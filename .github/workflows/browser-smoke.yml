@@ -2,36 +2,6 @@ name: browser smoke
 
 on:
   pull_request:
-    paths:
-      - '.github/workflows/browser-smoke.yml'
-      - 'playwright*.ts'
-      - 'tests/production.smoke.ts'
-      - 'tests/purchase-inquiry.spec.ts'
-      - 'tests/configurator-integration.spec.ts'
-      - 'tests/fixtures.ts'
-      - 'tests/shared/**'
-      - 'components/**'
-      - 'contexts/**'
-      - 'hooks/**'
-      - 'lib/**'
-      - 'utils/**'
-      - 'data/**'
-      - 'src/**'
-      - 'public/**'
-      - 'functions/**'
-      - 'App.tsx'
-      - 'index.tsx'
-      - 'index.html'
-      - '*.css'
-      - 'types.ts'
-      - 'launchFlags.ts'
-      - 'vite.config.ts'
-      - 'tsconfig.json'
-      - 'scripts/prerender-meta.ts'
-      - 'scripts/generate-stories.ts'
-      - 'scripts/build-pages-allowance.mjs'
-      - 'package*.json'
-      - '.nvmrc'
   workflow_dispatch:
 
 permissions:
@@ -48,15 +18,49 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # Report a check on every PR. Skip the browser only for a known diff
+      # that contains none of the production smoke suite's inputs.
+      - name: Decide whether to run the smoke suite
+        id: changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          paths="$RUNNER_TEMP/browser-smoke-paths"
+          if [[ "$(git rev-parse HEAD^1)" != "$BASE_SHA" || "$(git rev-parse HEAD^2)" != "$HEAD_SHA" ]] ||
+             ! git diff --no-renames --name-only -z "$BASE_SHA" HEAD > "$paths" ||
+             [[ ! -s "$paths" ]]; then
+            echo "Running browser smoke because the pull request diff could not be verified."
+            exit 0
+          fi
+
+          directories='^(components|contexts|hooks|lib|utils|data|src|public|functions|content|tests/shared)/'
+          root_files='^(playwright[^/]*\.ts|package[^/]*\.json|[^/]*\.css|App\.tsx|index\.(tsx|html)|types\.ts|launchFlags\.ts|vite\.config\.ts|postcss\.config\.js|tsconfig\.json|wrangler\.(toml|jsonc?)|\.nvmrc)$'
+          suite_files='^(\.github/workflows/browser-smoke\.yml|tests/(production\.smoke\.ts|purchase-inquiry\.spec\.ts|configurator-integration\.spec\.ts|fixtures\.ts)|scripts/(prerender-meta\.ts|generate-stories\.ts|story-source\.ts|build-pages-allowance\.mjs))$'
+          while IFS= read -r -d '' path; do
+            if [[ "$path" =~ $directories || "$path" =~ $root_files || "$path" =~ $suite_files ]]; then
+              exit 0
+            fi
+          done < "$paths"
+          echo "No browser smoke inputs changed."
+          echo "skip=true" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
+        if: steps.changes.outputs.skip != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+        if: steps.changes.outputs.skip != 'true'
       - run: npx playwright install --with-deps chromium
+        if: steps.changes.outputs.skip != 'true'
       # Builds once, then runs the bounded journeys at desktop and mobile widths.
       # Shared fixtures answer media locally. No provider or production data.
       - run: npx playwright test --config=playwright.smoke.config.ts
+        if: steps.changes.outputs.skip != 'true'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
