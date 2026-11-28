@@ -1,0 +1,72 @@
+name: Merge danger
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled, ready_for_review]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: merge-danger-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge-danger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the merge risk and owner approval
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          OWNER_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'owner-approved') }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          verdict="$(
+            printf '%s\n' "$PR_BODY" | perl -0pe 's/<!--.*?(?:-->|\z)//gs' | awk '
+              {
+                sub(/\r$/, "")
+                line = tolower($0)
+                if (line ~ /^##[[:blank:]]+merge danger[[:blank:]]*$/) {
+                  sections++
+                  section = 1
+                  next
+                }
+                if (line ~ /^##?[[:blank:]]/) section = 0
+                if (section && line ~ /^[[:blank:]]*door[[:blank:]]*:/) {
+                  doors++
+                  sub(/^[[:blank:]]*door[[:blank:]]*:[[:blank:]]*/, "", line)
+                  sub(/[[:blank:]]*$/, "", line)
+                  print line
+                }
+              }
+              END { if (sections != 1 || doors != 1) exit 1 }
+            '
+          )" || verdict=''
+
+          case "$verdict" in
+            'two-way door')
+              echo "Two-way door. CI may proceed."
+              ;;
+            'one-way door')
+              if [[ "$OWNER_APPROVED" == true ]] &&
+                 gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/events?per_page=100" |
+                 jq -e --arg owner "$REPOSITORY_OWNER" '
+                   [.[][] | select(.label.name == "owner-approved" and (.event == "labeled" or .event == "unlabeled"))]
+                   | max_by([.created_at, .id])
+                   | .event == "labeled" and ((.actor.login // "" | ascii_downcase) == ($owner | ascii_downcase))
+                 ' >/dev/null; then
+                echo "One-way door. The repository owner applied the owner-approved label."
+              else
+                echo "::error::One-way door. The repository owner must apply the owner-approved label."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Set exactly one Door line under '## Merge danger' to 'two-way door' or 'one-way door'."
+              exit 1
+              ;;
+          esac
