@@ -69,7 +69,7 @@ const SEO_BY_ROUTE: Record<string, SeoConfig> = {
   },
   '/atlas': {
     title: 'Atlas | Adrian Rasmussen',
-    description: 'Every piece that leaves the studio can come to rest on a shared map. See the atlas on mandalacodes.com.',
+    description: 'Every piece is on a shared map from the day it is made, beginning at the studio in Bali. See the atlas on mandalacodes.com.',
   },
   '/privacy': {
     title: 'Privacy Policy | Adrian Rasmussen',

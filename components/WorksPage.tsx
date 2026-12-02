@@ -878,7 +878,10 @@ function PublicIdentityRecord({
                         <DetailRow label="Artwork ID" value={identity.artworkId} />
                         <DetailRow label="Edition" value={identity.edition.label} />
                         <DetailRow label="Public code" value={identity.publicCode} />
-                        <DetailRow label="Plate status" value={formatPlateStatus(identity.plateStatus)} />
+                        <DetailRow
+                            label={identity.plateStatus === 'generated' ? 'Registration' : 'Plate status'}
+                            value={formatPlateStatus(identity.plateStatus)}
+                        />
                     </div>
 
                     <div className="max-w-md mx-auto min-w-0">
@@ -944,6 +947,21 @@ function PublicIdentityRecord({
                         </div>
                     )}
 
+                    <div data-testid="public-registry-onward" className="max-w-md mx-auto mt-10 pt-10 border-t border-wood-100 text-center min-w-0 print:hidden">
+                        <p className="font-label text-micro uppercase tracking-[0.2em] text-wood-600 font-semibold mb-5">
+                            Where it rests
+                        </p>
+                        <p className="font-sans text-caption leading-relaxed text-wood-600 mb-5">
+                            Every piece has a place on the Atlas, the shared map of the work, kept on Mandala Codes.
+                        </p>
+                        <a
+                            href={`https://mandalacodes.com/atlas?piece=${encodeURIComponent(identity.artworkId)}`}
+                            className="inline-block font-label text-label uppercase tracking-[0.15em] text-bronze-600 hover:text-bronze-800 transition-colors font-semibold border-b border-bronze-300 pb-1"
+                        >
+                            See it on the Atlas
+                        </a>
+                    </div>
+
                     {recordProbe.status === 'present' && recordProbe.publicCode === publicCode && (
                         <div className="max-w-md mx-auto mt-10 pt-10 border-t border-wood-100 text-center min-w-0 print:hidden">
                             <p className="font-label text-micro uppercase tracking-[0.2em] text-wood-400 font-semibold mb-5">
@@ -985,7 +1003,7 @@ function formatPlateStatus(status: PublicPlateIdentity['plateStatus']): string {
     if (status === 'registered') return 'Registered artwork record';
     if (status === 'active') return 'Active';
     if (status === 'superseded') return 'Superseded';
-    return 'Generated';
+    return 'Not yet registered';
 }
 
 /** Fetch the authored book page for a piece. Returns null until loaded or

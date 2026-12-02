@@ -113,11 +113,15 @@ test('/atlas loads locally, stays on this origin, and shows the atlas link', asy
   expect(page.url()).toContain('/atlas');
 
   await expect(page.getByRole('heading', { name: 'Atlas', exact: true })).toBeVisible();
-  await expect(page.getByText(/come to rest on a shared map/)).toBeVisible();
+  await expect(page.getByText(/on a shared map from the day it is made/)).toBeVisible();
 
   const link = page.getByRole('link', { name: 'See the atlas' });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', 'https://mandalacodes.com/atlas');
+  // The page is no longer only a way back to Mandala Codes: it says where
+  // things stand and offers the artwork on this site too.
+  await expect(page.getByText(/Keeper registration is not open yet/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See the artwork' })).toHaveAttribute('href', '/creations');
 
   // No globe, no filters, no table: the collector-field controls must not
   // be on this page.
@@ -134,13 +138,13 @@ test('the resting count reads the real ledger', async ({ page }) => {
   await routeAtlasApi(page, fixtureWithTwoAtRest);
   await page.goto('/atlas', { waitUntil: 'networkidle' });
   // Two identities in the fixture above carry a non-'unregistered' status.
-  await expect(page.getByText('2 pieces have come to rest.')).toBeVisible();
+  await expect(page.getByText('2 pieces have come to rest with their keepers. One piece rests at the studio in Bali.')).toBeVisible();
 });
 
-test('says so plainly when nothing has come to rest', async ({ page }) => {
+test('says where the pieces are when no keeper has one yet', async ({ page }) => {
   await routeAtlasApi(page, fixtureWithNoneAtRest);
   await page.goto('/atlas', { waitUntil: 'networkidle' });
-  await expect(page.getByText('No piece has come to rest yet.')).toBeVisible();
+  await expect(page.getByText('One piece rests at the studio in Bali.')).toBeVisible();
 });
 
 test('the old /atlas/* sub-paths still bounce to mandalacodes.com', async ({ page }) => {
