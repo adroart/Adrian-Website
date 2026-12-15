@@ -62,10 +62,20 @@ const Poetry = lazy(() => import('./components/Poetry'));
 const PoetryTrack = lazy(() => import('./components/PoetryTrack'));
 const CollectorFieldPage = lazy(() => import('./components/collector/legacy/CollectorFieldPage'));
 const AtlasPage = lazy(() => import('./components/AtlasPage'));
-// Version 2 (LAUNCH_FLAGS.artExperience, todo/plans/rebuild/v2-next.md)
-const OpeningV2 = lazy(() => import('./components/v2/Opening'));
-const WorkPageV2 = lazy(() => import('./components/v2/WorkPage'));
-const CollectionGridV2 = lazy(() => import('./components/v2/CollectionGrid'));
+// Version 2 (LAUNCH_FLAGS.artExperience, todo/plans/rebuild/framework/structure.md)
+const V2Layout = lazy(() => import('./components/v2/foundation/V2Layout'));
+const OpeningV2 = lazy(() => import('./components/v2/opening/OpeningPage'));
+const CollectionV2 = lazy(() => import('./components/v2/collection/CollectionPage'));
+const PieceV2 = lazy(() => import('./components/v2/piece/PiecePage'));
+const RoomV2 = lazy(() => import('./components/v2/room/RoomPage'));
+const HallV2 = lazy(() => import('./components/v2/hall/HallPage'));
+const MakingV2 = lazy(() => import('./components/v2/making/MakingPage'));
+const MakingEntryV2 = lazy(() => import('./components/v2/making/MakingEntry'));
+const AtlasV2 = lazy(() => import('./components/v2/atlas/AtlasPage'));
+const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
+const SpacesDoorV2 = lazy(() => import('./components/v2/commission/SpacesDoor'));
+const PersonalDoorV2 = lazy(() => import('./components/v2/commission/PersonalDoor'));
+const AboutV2 = lazy(() => import('./components/v2/about/AboutPage'));
 
 import { useSeoMeta } from './useSeoMeta';
 import { LAUNCH_FLAGS } from './launchFlags';
@@ -78,6 +88,12 @@ import Navigation from './components/Navigation';
 import CartDrawer from './components/CartDrawer';
 import MiniPlayer from './components/MiniPlayer';
 import { FULL_ARCHIVE } from './data/mockData';
+import { isV2Path } from './components/v2/foundation/v2Paths';
+
+/** Version 2 is on for this build or host. Every v2 route and swap reads this one flag. */
+const V2 = LAUNCH_FLAGS.artExperience;
+/** /atlas keeps the collector field page while livingLegacy routes it there (structure.md, Routes). */
+const V2_ATLAS = V2 && !LAUNCH_FLAGS.livingLegacy;
 
 const AppInner: React.FC = () => {
   const location = useLocation();
@@ -129,7 +145,9 @@ const SiteShell: React.FC = () => {
   // The collector journey is its own dark room: no site nav, no footer, no
   // generative background. It is drawn for a phone and reviewed at 390 wide.
   const isCollector = import.meta.env.DEV && location.pathname.startsWith('/collector');
-  const isChromeless = isInvoice || isViewing || isCollector;
+  // Version 2 rooms draw their own bar and globe foot (components/v2/foundation).
+  const isV2 = isV2Path(location.pathname, { enabled: V2, atlas: V2_ATLAS });
+  const isChromeless = isInvoice || isViewing || isCollector || isV2;
   // Theme follows the user's dark-mode preference so the nav explicitly matches.
   // Home keeps DARK regardless because the hero is always dark (dark-preserve).
   // GenerativeBackground reads isDarkMode separately for canvas colors.
@@ -144,11 +162,27 @@ const SiteShell: React.FC = () => {
       <main id="main-content">
         <div key={location.pathname} className="route-fade-in">
           <Routes>
-            <Route path="/" element={LAUNCH_FLAGS.artExperience ? <OpeningV2 /> : <><Hero /><Home /></>} />
-            <Route path="/collection" element={LAUNCH_FLAGS.artExperience ? <CollectionGridV2 /> : <Navigate to="/creations" replace />} />
+            {V2 ? (
+              <Route element={<V2Layout />}>
+                <Route path="/" element={<OpeningV2 />} />
+                <Route path="/creations" element={<CollectionV2 />} />
+                <Route path="/room/:id" element={<RoomV2 />} />
+                <Route path="/gallery" element={<HallV2 />} />
+                <Route path="/making" element={<MakingV2 />} />
+                <Route path="/making/:entry" element={<MakingEntryV2 />} />
+                <Route path="/commission" element={<DoorsV2 />} />
+                <Route path="/commission/spaces" element={<SpacesDoorV2 />} />
+                <Route path="/commission/personal" element={<PersonalDoorV2 />} />
+                <Route path="/about" element={<AboutV2 />} />
+                {V2_ATLAS && <Route path="/atlas" element={<AtlasV2 />} />}
+              </Route>
+            ) : (
+              <Route path="/" element={<><Hero /><Home /></>} />
+            )}
+            <Route path="/collection" element={V2 ? <CollectionRedirect /> : <Navigate to="/creations" replace />} />
 
             {/* Creations — static routes must come before /:id catch-all */}
-            <Route path="/creations" element={<Creations />} />
+            {!V2 && <Route path="/creations" element={<Creations />} />}
             <Route path="/creations/illuminated-works" element={<IlluminatedWorks />} />
             {/* Oracle hub — a directory page that points outward to the
                 oracle decks Adrian has made (Universal Language lives at
@@ -169,13 +203,19 @@ const SiteShell: React.FC = () => {
             <Route path="/creations/oracle-cards" element={<UniversalLanguageIndexExternalRedirect />} />
             <Route path="/creations/multidimensional-art" element={<MultidimensionalArt />} />
             <Route path="/creations/multidimensional-art/:subcategory" element={<SubcategoryPage />} />
-            <Route path="/creations/:id" element={LAUNCH_FLAGS.artExperience ? <WorkPageV2 /> : <PiecePage />} />
+            {V2 ? (
+              <Route element={<V2Layout />}>
+                <Route path="/creations/:id" element={<PieceV2 />} />
+              </Route>
+            ) : (
+              <Route path="/creations/:id" element={<PiecePage />} />
+            )}
 
             <Route path="/writings" element={<Writings />} />
             <Route path="/writings/:slug" element={<WritingArticle />} />
             <Route path="/poetry" element={<Poetry />} />
             <Route path="/poetry/:slug" element={<PoetryTrack />} />
-            <Route path="/about" element={<About />} />
+            {!V2 && <Route path="/about" element={<About />} />}
             <Route path="/inquire" element={<Inquire />} />
             <Route path="/shop" element={LAUNCH_FLAGS.shopEnabled ? <Store /> : <Navigate to="/inquire" replace />} />
             <Route path="/welcome" element={<Welcome />} />
@@ -224,7 +264,7 @@ const SiteShell: React.FC = () => {
             <Route path="/collector" element={import.meta.env.DEV ? <CollectorShell /> : <NotFound />} />
             <Route path="/qr" element={<QRIndex />} />
             <Route path="/viewing/:token" element={<Viewing />} />
-            <Route path="/atlas" element={LAUNCH_FLAGS.livingLegacy ? <CollectorFieldPage /> : <AtlasPage />} />
+            {!V2_ATLAS && <Route path="/atlas" element={LAUNCH_FLAGS.livingLegacy ? <CollectorFieldPage /> : <AtlasPage />} />}
             {/* Sub-paths keep the old external bounce: there is no local page
                 for a deep link here, only for the bare /atlas root above. */}
             <Route path="/atlas/*" element={LAUNCH_FLAGS.livingLegacy ? <CollectorFieldPage /> : <AtlasExternalRedirect />} />
@@ -263,6 +303,16 @@ const App: React.FC = () => (
     </DarkModeProvider>
   </AccountProvider>
 );
+
+/** Version 2: the PR 180 /collection page is dropped. Its address keeps its
+ *  filters and lands on See all, e.g. /collection?available=1. */
+const CollectionRedirect: React.FC = () => {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  if ([...params.keys()].length > 0 && !params.has('view')) params.set('view', 'all');
+  const search = params.toString();
+  return <Navigate to={`/creations${search ? `?${search}` : ''}`} replace />;
+};
 
 /** The old registration form lived at /admin/registrations. The ceremony at
  *  /admin/register replaces it; the query string travels so verified-sale
