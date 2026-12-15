@@ -1,5 +1,7 @@
 # Brief for Astra · catalogue sweep
 
+> **Stopped by Adrian, 15 December 2026.** Do not run more batches unless he asks. See [agents.md](../plans/rebuild/agents.md).
+
 Paste this whole file into the Codex app with **GPT-6.3 Astra** selected. Run one batch per conversation. Persistent mode is optional for a single batch; it is useful when running several batches in a row.
 
 ## Before you start

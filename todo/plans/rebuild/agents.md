@@ -96,12 +96,7 @@ Batch 01 was the first full run: 20 works, 20 photos, 92 seconds, every row pass
 
 What it showed: when a work has one photo and known dimensions, most fields add nothing. The hero image is the only image, the scale comes from the dimensions, and all 20 works got the same list of photo gaps. The useful answers were the colors and the visual families. Families are named separately in each batch, so they need one pass across all works before Wall or Grid can use them.
 
-| Batches | Use Astra? | Why |
-|---|---|---|
-| 04, 08, 09 | Yes, next | The only ones where works have several photos, so choosing a hero image is a real question. 08 and 09 also lack most dimensions |
-| 05 | Later, if 04 was useful | 4 of its 20 works have more than one photo |
-| 06, 07, 10 | Only if alt text drafts are wanted | One photo each |
-| 02, 03 | Skip | Same kind of work as batch 01: one photo, known dimensions, alt text made by the site |
+**Stopped by Adrian, 15 December 2026.** No more catalogue batches. The work is the version 2 site and its structure, not photos. Claude can do this kind of photo description too, so Astra was never required for it. The link to innerstellar stays in place, idle. Do not start a batch unless Adrian asks for one.
 
 Rules:
 
