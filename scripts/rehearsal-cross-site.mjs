@@ -166,8 +166,8 @@ async function lightweaver() {
     const hiddenBefore = piece(publicCode)?.hidden_at;
     const wrote = await light.writePieceLight(light.pieceLightWriter(env), publicCode, { name: 'Passing Dawn', colors: ['#ffcc00', '#00aaff'] });
     const row = piece(publicCode);
-    check('L5', 'after the passing the lighting site can still update the light; hidden_at is untouched by its writer (the new keeper inherits the hide)',
-      wrote && row.look_name === 'Passing Dawn' && row.hidden_at === hiddenBefore && Number(hiddenBefore) > 0, `hidden_at ${hiddenBefore} -> ${row.hidden_at}`);
+    check('L5', 'after the passing the lighting site can still update the light; the passing had already cleared the previous keeper\'s hide and the writer leaves hidden_at alone',
+      wrote && row.look_name === 'Passing Dawn' && hiddenBefore === null && row.hidden_at === hiddenBefore, `hidden_at ${hiddenBefore} -> ${row.hidden_at}`);
   }
 }
 
