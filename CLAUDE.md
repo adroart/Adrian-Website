@@ -30,6 +30,7 @@ Personal art website for Adrian Rasmussen, a multidisciplinary artist. It showca
 - `types.ts` (repo root) — TypeScript type definitions
 
 ## Where to look for…
+- **Website rebuild** → [Living build plan](todo/plans/art-experience.md). Start at Current work, check the decision log and update the relevant test evidence in the same change. The collector master below still governs its flow.
 - **Collector journey — the settled flow (READ BEFORE BUILDING ANY OF IT)** → `todo/plans/collector-screen-wording.md` is the master record: every screen's locked wording in Adrian's voice, the privacy model, the passing mechanic, the rules. Its two companions render the flow visually: `todo/plans/collector-flow-preview.html` (every screen as a phone card) and `todo/plans/collector-flow-chart.html` (the whole journey with branches). Open all three before touching registration, the piece page, unlock, transfer, or onboarding. The wording is locked; do not paraphrase it.
 - **QR registry and rules** → `data/qrRegistry.ts` (single source of truth for every issued QR code)
 - **Works page (permanent artwork record)** → `components/WorksPage.tsx` at `/works/:id`

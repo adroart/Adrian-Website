@@ -4,6 +4,8 @@ Living list of outstanding work on the artist portfolio + shop. See `CLAUDE.md` 
 
 ## Soon
 
+- [ ] Build the mobile artwork and Atlas pilot in [the living rebuild plan](todo/plans/art-experience.md), starting with B0 and recording evidence there _(band: agent-runnable)_ _(effort: deep)_
+
 - [ ] **Complete the 22 September artist audit.** _(band: agent-runnable)_ Apply canonical issuance, permanent identity, collector and operational repairs behind existing launch gates, then verify and deliver coherent increments. → [Execution and evidence](todo/plans/audit-2026-09-22-execution.md)
 
 - [ ] Give "When Poetry Becomes Sound" a picture, if you want one _(band: you-required | effort: quick)_
