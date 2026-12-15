@@ -1,18 +1,32 @@
-# Spaces · every page of version 2
+# Pages · every page of version 2
 
 [Framework](README.md) · [Features](features.md) · [Structure](structure.md) · [Creation list](creation-list.md)
 
-One section per space. Each has the same seven parts: purpose, first sight, the parts top to bottom, interactions, content needed, what it grows from in the code, and references. Feature names in **bold** are specified in [features.md](features.md). Content items like C07 point at [creation-list.md](creation-list.md).
+One section per page. The file is still called spaces.md, but from here on "Spaces" means only the menu word for the halls and rooms (sections 5 and 6). Each section has the same seven parts: purpose, first sight, the parts top to bottom, interactions, content needed, what it grows from in the code, and references. Feature names in **bold** are specified in [features.md](features.md). Content items like C07 point at [creation-list.md](creation-list.md).
 
-Rules that hold in every space:
+Rules that hold on every page:
 
 - Headings are thin, widely spaced capitals. One large heading per screen.
 - Dark ground for looking, pale ground for reading and for engravings.
 - Works float with no frame, no card and no rounded corner. The only shadow is real.
 - States are words. No icons, no badges. No em dashes. The middle dot separates details.
 - Every moving part has a still state and a tap. Reduced motion gets the still.
+- **A control appears only when its content exists.** A view, a light, a hall, a room type, a menu line: with no real photograph or record behind it, the word is not on the page. Nothing is greyed out, nothing says "coming soon".
+- **Every picture says what it is**, with one of three words: PHOTOGRAPH, RENDER, MODELLED ROOM. A real wall is a Photograph. Anything made by a computer or an image model is a Render. The halls are a Modelled room.
 - A part with no content is absent, never an empty box. On the v2 preview only, a missing part shows a thin outlined placeholder with the creation list number, so Adrian can see what each shoot unlocks.
 - Every public page ends at the **Globe foot**.
+
+The menu, and where each page sits:
+
+| Menu word | Pages | Sections here |
+|---|---|---|
+| Works | All works, the four series pages, the piece page | 2, 3, 4, 7 |
+| Spaces | The halls (Cabinet, Hall, Nave, Dark Room), In your room, Built spaces | 5, 6 |
+| Atlas | The globe itself | 9 |
+| Studio | Coming into form, Journal, Adrian | 8, 13, 14 |
+| Commission, set apart | For your space, A piece for you | 10, 11 |
+
+The certificate, viewing, invoice, collector, account and oracle pages stay exactly as they are (section 12).
 
 ---
 
@@ -27,22 +41,22 @@ Rules that hold in every space:
 **Parts, top to bottom.**
 
 1. **First Line** stage with the opening work (default Doorways Of The Unknown, Universal Language 48), its measured rule, its label, the three routes.
-2. **The parting.** As the visitor scrolls one screen, the same work turns a little and parts into its layers, holds for a breath with three layer names visible, then closes. This is the **Dissection** in teaser form, driven by the same model. One line under it: "These are not decoration. They are portals." and a text link "See how this piece is built", which opens the piece page on Layers.
+2. **The parting.** As the visitor scrolls one screen, the same work turns a little and parts into its layers, holds for a breath with three layer names visible, then closes. This is the **Take-apart** in teaser form, driven by the same softened layer pictures. One line under it: "These are not decoration. They are portals." and a text link "See how this piece is built", which opens the piece page on Layers.
 3. **Hands.** A real film frame of Adrian's hands at the bench, with "Watch Adrian · [real duration]". His line: "Art is the experience of listening, bringing what is felt from the whispers into form."
 4. **Five originals.** A single spaced row from the collection, each with title, size and status in words. "See all" beside it.
 5. **Two doors.** The two commission doors as two tall images side by side (stacked on a phone), with "Every piece begins with a conversation."
-6. **From the bench.** The latest dated entry from The Making.
+6. **From the Journal.** The latest dated entry.
 7. **Globe foot.**
 
 **Interactions.** Tap or scroll completes the line at once. The parting follows native scroll through a sticky stage one screen tall, never longer. A returning visitor in the same session gets the formed state.
 
-**Content needed.** Display drawing for the opening work (C09). The layer model for the same work (C05 to C08), or the parting is left out and part 2 is a still edge photograph (C17). One hands clip (C23). Stock counts for the five originals (C01).
+**Content needed.** Display drawing for the opening work (C09). The layer pictures for the same work (C05 to C08), or the parting is left out and part 2 is a still edge photograph (C17). One hands clip (C23). Stock counts for the five originals (C01).
 
 **References.** R001 (visible making), R003 (pulled apart). State of the art: Apple product pages for a scroll-driven part and reassemble that never traps the page; Active Theory and Resn for the quality bar of a WebGL opening that still shows text routes at once.
 
 ---
 
-## 2 · The Collection
+## 2 · All works
 
 **URL** `/creations`, `?view=wander` or `?view=all` · **Grows from** `components/Creations.tsx`, `components/GalleryTileCard.tsx`, and the filter logic of PR 180's `components/v2/CollectionGrid.tsx`. `/collection` redirects here.
 
@@ -60,7 +74,7 @@ Rules that hold in every space:
 
 ### See all
 
-**Parts.** A filter row in words: Available · Series · Size · Light. Then the grid, two columns on a phone and four on desktop, whole silhouettes, title and one data line such as UNIVERSAL LANGUAGE 48 · 90 CM. A count ("12 originals") shows only when every result is counted. Then the **Globe foot**.
+**Parts.** A filter row in words: Available · Series · Size · Light works. Then the grid, two columns on a phone and four on desktop, whole silhouettes, title and one data line such as UNIVERSAL LANGUAGE 48 · 90 CM. A count ("12 originals") shows only when every result is counted. Then the **Globe foot**.
 
 **Interactions.** Filters live in the URL and survive Back and refresh. Tapping a tile is the same passage as in Wander.
 
@@ -70,25 +84,26 @@ Rules that hold in every space:
 
 ---
 
-## 3 · Series rooms
+## 3 · Series pages
 
-**URLs** `/creations/multidimensional-art/universal-language`, `/mandala`, `/signature-pieces` · **Grows from** `components/MultidimensionalArt.tsx`, `components/SubcategoryPage.tsx`, `utils/universalLanguage.ts`.
+**URLs** `/creations/multidimensional-art/universal-language`, `/mandala`, `/signature-pieces`, `/light-codes` · **Grows from** `components/MultidimensionalArt.tsx`, `components/SubcategoryPage.tsx`, `utils/universalLanguage.ts`.
 
-These keep the shapes the design book gave them, with the new headings. They are the same collection filtered to one series, plus one idea each.
+Four pages, each called by the name of its series and nothing else. They are All works filtered to one series, plus one idea each. The earlier room names are retired, because Cabinet and Nave now name halls (section 6).
 
-- **The Sixty-Four** (Universal Language). The eight by eight field in low light, numbered 1 to 64. "By family" regroups by the existing kinship relationships. Never the word oracle on this page. One quiet line at the foot points to the companion deck at mandalacodes.com.
-- **The Round Room** (Mandala). The one series room on a pale ground in daylight, because the pigment needs white light. "A mandala is not something to look at. It is a place to enter."
-- **The Nave** (Signature Pieces). One work per screen, entering at human scale beside a 178 cm outline.
+- **Universal Language.** The eight by eight field in low light, numbered 1 to 64. "By family" regroups by the existing kinship relationships. Never the word oracle on this page. One quiet line at the foot points to the companion deck at mandalacodes.com.
+- **Mandala.** The one series page on a pale ground in daylight, because the pigment needs white light. "A mandala is not something to look at. It is a place to enter."
+- **Signature Pieces.** One work per screen, entering at human scale beside Adrian in a real photograph (C15), or a 178 cm outline until it exists.
+- **Light Codes.** The engravings. Section 7.
 
-Each ends with a link into The Hall for that series, when its hall exists, then the **Globe foot**.
+Each ends with a link into the hall that fits its works (section 6), when that hall exists, then the **Globe foot**.
 
 **Content needed.** Confirmed sizes for Communion, Metamorphosis and We Rise (C03).
 
 ---
 
-## 4 · The Piece
+## 4 · The piece page
 
-**URL** `/creations/:slug` with `?size=`, `?show=`, `?light=` · **Grows from** `components/PiecePage.tsx`, `components/PieceConfigurator.tsx`, `components/ZoomableImage.tsx`. The PR 180 `components/v2/WorkPage.tsx` is dropped. Its stock selector `utils/originals.ts` and inquiry link `utils/inquiryLink.ts` are kept and used here.
+**URL** `/creations/:slug` with `?size=`, `?show=`, `?view=`, `?light=` · **Grows from** `components/PiecePage.tsx`, `components/PieceConfigurator.tsx`, `components/ZoomableImage.tsx`. The PR 180 `components/v2/WorkPage.tsx` is dropped. Its stock selector `utils/originals.ts` and inquiry link `utils/inquiryLink.ts` are kept and used here.
 
 **Purpose.** The page that sells, by letting a collector understand the object the way they would in the room: its build, its depth under light, its size on a wall, and why it exists.
 
@@ -98,12 +113,18 @@ Each ends with a link into The Hall for that series, when its hall exists, then 
 
 ### Layer one · the work
 
-1. **The stage.** The work with **First Line** on arrival, then the **Dissection** control. Drawing shows the line. Layers pulls the piece apart in 3D with each layer named. Finished closes it and comes to rest on the real photograph. "Show photograph" is always there.
-2. **Light.** A row of four words: MORNING · RAKING · EVENING · GALLERY, and "Move the light". This is the **Light study**. The page ground follows the light, so Evening dims the whole page.
-3. **Close.** The **Material close-ups**: five real photographs in a horizontal strip, each with one line. Grain. Edge. Detail under raking light. The back. The signature.
-4. **Size.** The work beside the 178 cm outline, then "See at actual size" (**True size**) and "View in your room".
+1. **The stage and the take-apart.** The work arrives with **First Line**, then rests on the real photograph. The three words DRAWING · LAYERS · FINISHED drive the **Take-apart**: together, separating, open with a caption on each layer in the form "3 of 8 · [Adrian's name for it] · [material] · [thickness]", one layer forward, back together. Scroll drives it on a computer, a slider on a phone, the arrow keys work everywhere, and reduced motion gets five stills. It always ends on the photograph, and "Show photograph" is always there. Label: RENDER. Full spec in [dissection-and-light.md](dissection-and-light.md).
+2. **Views.** A row of up to five words: FRONT · SIDE · CLOSE · SCALE · BACK.
+   - Front. The catalogue face, straight on.
+   - Side. The piece from the side at an angle, the layers stacked like strata, the true thickness.
+   - Close. A short strip of close photographs, each with one line: the grain, the finest detail, the signature.
+   - Scale. The piece beside Adrian, or beside a 178 cm outline until that photograph exists. Then "See at actual size" (**True size**) and "View in your room".
+   - Back. The back panel, the hanging fixing, the label or plate.
+3. **Light.** A row of up to three words: DAY · EVENING · LIT. This is the **Light study**. Day is even daylight. Evening is one warm lamp in a darkened room, and the page ground dims with it. Lit is the piece's own light switched on in the dark, and exists only for light works. Where a ring of raking frames was shot (engravings first), "Move the light" appears beside the row.
 
-A piece with only one photograph shows the stage with the photograph and the size part. Light, close-ups and the control are simply absent.
+Every word in both rows appears only when its photograph is real. A piece with one photograph shows the stage, that photograph and the size, and neither row. Label on all of them: PHOTOGRAPH.
+
+**Objects and worn pieces use this same page.** A Lotus Stand or other object gains one more view word, IN USE, for a real photograph of it on a table. A talisman or piece of jewelry gains WORN, for a real photograph of it on a body. No separate page types, and again each word only when the photograph exists.
 
 ### Layer two · the story
 
@@ -123,9 +144,9 @@ Set in thin capitals and data type, like an engraved plate.
 
 Then the **Globe foot**, lit on this piece's placed siblings if any are public.
 
-**Interactions.** Changing size changes status, price, the rule, the room view and the inquiry link together. On desktop the stage is sticky on the left while the layers scroll on the right. On a phone everything is one column and the three word control sticks under the top bar while layer one is on screen. Saving a piece adds it to **Held**.
+**Interactions.** Changing size changes status, price, the rule, the room view and the inquiry link together. The three rows always come in the same order (take-apart, views, light), so a collector learns it once. On desktop the stage is sticky on the left while the layers scroll on the right. On a phone everything is one column and the three word control sticks under the top bar while layer one is on screen. Saving a piece adds it to **Held**.
 
-**Content needed.** Per hero piece: the layer set (C05 to C08), the display drawing (C09), the light set (C11), the close-ups (C12), layer names and one sentence each (C28), a story (C20 or C24 or C29), measured depth and weight (C02).
+**Content needed.** Per hero piece: the layer files when Adrian sends them (C05 to C08), the display drawing (C09), the three lights (C11), the side, close and back views (C12, C17), Adrian beside it (C15), layer names and one sentence each (C28), a story (C20 or C24 or C29), measured depth and weight (C02).
 
 **References.** R003, R006, R007 (app grade controls). State of the art: Apple's product pages for the one object, many lenses structure; the Google Arts and Culture "Art Camera" for close looking; Teenage Engineering product pages for exploded views with named parts.
 
@@ -133,55 +154,69 @@ Then the **Globe foot**, lit on this piece's placed siblings if any are public.
 
 ## 5 · In your room
 
-**URL** `/room/:slug?size=90+cm` · **New.** No existing component. Uses `components/v2/workDisplay.ts` for sizes.
+**URL** `/room/:slug?size=90+cm` · **New.** Menu: Spaces. Uses `components/v2/workDisplay.ts` for sizes.
 
 **Purpose.** Answer "how big is it really, and what would it do to my wall" honestly.
 
-**First sight.** A real photographed room, one wall square to the camera, the work hung at its true size. A data label: ROOM STUDY · 90 CM ON A 3.2 M WALL. Heading: IN YOUR ROOM.
+**First sight.** A real photographed wall, square to the camera, the work hung at its true size. A data label: PHOTOGRAPH · PLACED TO SCALE · 90 CM ON A 3.2 M WALL. Heading: IN YOUR ROOM.
 
 **Parts.**
 
-1. **Room view.** Three real rooms as words: Living room · Hallway · Studio wall. Size segments. A Day · Evening switch that swaps to the matching room photograph and the matching light frame of the piece.
+1. **Room view.** Room types as words, one per real wall. The six to photograph first (C26): Living room · Bedroom · Dining room · Hallway · Office · Lobby. A word appears only when its wall exists, so the row starts short and grows. Size segments. A Day · Evening switch that swaps to the matching wall photograph and the matching light photograph of the piece, shown only for walls shot both ways.
 2. **True size.** "See at actual size" fills the screen with a part of the piece at 1:1, panned with a thumb.
-3. **On your own wall** (phase 3). On a phone, "Place it on your wall" opens the camera with the piece's own 3D model at true scale. The camera view stays on the device.
-4. Actions: Ask about this original · Work with me (for a space).
+3. **On your own wall** (later). On a phone, "Place it on your wall" opens the camera with the piece as a flat picture at true scale. The camera view stays on the device.
+4. Actions: Ask about this original · For your space.
 
 **Interactions.** The work can be dragged along the wall. A thin rule shows the distance to the floor and the width of the wall. Changing size re-hangs it.
 
-**Content needed.** Three room photographs with one measured width each (C26). The cut-out of the piece (C16). The piece's light set gives Day and Evening for free.
+**Rules.** Every room is a real photographed wall with a measured mark: two bits of tape a known distance apart, or the measured width of the wall, recorded with the photograph. Without a measurement a wall is not used, because the scale would be a guess. A generated room never appears here.
 
-**Honesty.** A room view is always labelled ROOM STUDY. It never appears among installations.
+**Content needed.** Six wall photographs with one measured mark each (C26). The cut-out of the piece (C16). The piece's Day and Evening photographs (C11).
 
 **References.** R006. State of the art: the IKEA Place and Artsy "View in room" pattern, done with a real photograph and exact scale.
 
 ---
 
-## 6 · The Hall
+## 6 · Spaces · the halls
 
-**URL** `/gallery`, later `/gallery/:hall` · **New.** `components/gallery/GalleryDisplay.tsx` is a different, existing thing (a display mode) and is not changed.
+**URL** `/gallery`, `/gallery/cabinet`, `/gallery/hall`, `/gallery/nave`, `/gallery/dark-room`, `/gallery/built` · **New.** Menu: Spaces. `components/gallery/GalleryDisplay.tsx` is a different, existing thing (a display mode) and is not changed.
 
-**Purpose.** The feeling of walking in. Works at true relative size on real looking walls, with distance, so scale and presence are felt before anything is read.
+**Purpose.** The feeling of walking in. Works at true relative size on walls, with distance, so scale and presence are felt before anything is read. One hall does not suit a 22 cm mandala and a two metre piece alike, so there are three sizes of the same hall, and a dark one.
 
-**First sight.** You stand at the door of a long quiet hall: dark plaster, a pale stone floor, one pool of warm light per work. The nearest work is ahead on the left. Heading: THE HALL. One line: "Walk in."
+**First sight.** You stand at the door of a quiet hall: dark plaster, a pale stone floor, one pool of warm light per work. A text switch above: CABINET · HALL · NAVE · DARK ROOM. `/gallery` opens on the Hall. One line: "Walk in." Label in the corner: MODELLED ROOM.
 
-**Parts.**
+**The four halls, one set.** All four are the same modelled set (same plaster, same floor, same light, same door), so moving between them reads as walking deeper into one building, not as visiting four designs.
 
-1. **The walk.** A 3D hall with up to twelve works. You move along a rail, never free roaming. Scroll, drag, or the words Forward · Back move you. The camera eases to face each work in turn and stops at viewing distance. A 178 cm outline stands near the largest work.
+| Hall | For | The room |
+|---|---|---|
+| Cabinet | Small works, up to about 40 cm | A low, close room. Works hang at eye level and near |
+| Hall | Works from about 40 to 100 cm | The long hall, up to twelve works |
+| Nave | Large works, above about 100 cm | A tall room, one work per wall, Adrian's figure for scale |
+| Dark Room | Light works | The same set with the lights down. Each work is its own light |
+
+The size bounds are a proposal and Adrian can move them (C04). A hall appears in the switch only when works are placed in it. The Dark Room appears only when at least two light works have their Lit photographs (C35).
+
+**Parts of each hall.**
+
+1. **The walk.** You move along a rail, never free roaming. Scroll, drag, or the words Forward · Back move you. The camera eases to face each work in turn and stops at viewing distance.
 2. **The label.** At each stop: title, size, status in words, and "Open this piece".
 3. **The plan.** A thin line drawing of the hall with a dot where you stand. Tap a place on the plan to go there.
-4. **The end wall.** The last stop is the globe, large, as the end of the hall. It is the Globe foot of this space.
+4. **The end wall.** The last stop is the globe, large, as the end of the hall. It is the Globe foot of this page.
+5. **In your room.** One line under the halls: "See a piece on a real wall", which opens In your room (section 5) for the work you last faced.
 
-**Phone.** The same hall and the same rail. Swipe up to walk. On a phone that cannot run it, the hall becomes a horizontal strip of the same works at relative scale on a wall photograph, which still reads as a hall.
+**Built spaces.** `/gallery/built` shows spaces Adrian has really built: installations and commissioned rooms, each a Photograph with venue, date and his role. It is hidden until one is documented (C27): no menu line, no link, and the address returns to `/gallery`. When the first one exists, the link "Built spaces" joins the line under the halls and the Spaces menu.
 
-**Interactions.** No keyboard walking games, no jump, no free look beyond a few degrees of drift with the pointer or tilt. Each stop is a real link, so the hall is also a list.
+**Phone.** The same halls and the same rail. Swipe up to walk. On a phone that cannot run it, a hall becomes a horizontal strip of the same works at relative scale on a still of the modelled set, which still reads as a hall. This strip is what Phase 1 built.
 
-**Content needed.** Nothing new to open: the hall is built, and the works are their cut-outs at their measured sizes. Adrian chooses the twelve works and their order (C04). The label VIRTUAL HALL sits in the corner so nobody takes it for a real venue.
+**Interactions.** No keyboard walking games, no jump, no free look beyond a few degrees of drift with the pointer or tilt. Arrow keys step stop to stop. Each stop is a real link, so a hall is also a list.
+
+**Content needed.** Nothing new to open the Hall: the set is modelled, and the works are their cut-outs at their measured sizes. Adrian chooses the works and their order (C04). For the Dark Room, the Lit photographs (C35). For Built spaces, one documented space (C27).
 
 **References.** R006. State of the art: the walk-through exhibitions of David Zwirner and Hauser and Wirth online viewing rooms for restraint; Bruno Simon's work for how good motion on a rail can feel.
 
 ---
 
-## 7 · The Engraving Cabinet (Light Codes)
+## 7 · Light Codes
 
 **URL** `/creations/multidimensional-art/light-codes` · **Grows from** `components/SubcategoryPage.tsx`.
 
@@ -191,7 +226,7 @@ Then the **Globe foot**, lit on this piece's placed siblings if any are public.
 
 **Parts.**
 
-1. **The plate and the lamp.** One plate, large, with "Move the light". As the light drops toward the surface, the line goes from faint to deep. This is the **Light study** with a raking ring.
+1. **The plate and the lamp.** One plate, large, with "Move the light" (shown once the ring of raking photographs exists, C11). As the light drops toward the surface, the line goes from faint to deep. This is the **Light study** with a raking ring.
 2. **The dream.** Adrian's text: "After a vivid dream where I spoke a light language and sat in the high council of Ithaca, I awoke with a new style of art. These are anchorings of unseen realms."
 3. **Three drawers.** Frequency Foundations · Embodied Vibrations · Resonant Formations. Each drawer is a shallow tray of plates at true relative size. Pulling a drawer (tap) slides it open.
 4. **The line, close.** One macro strip: the burned groove, the grain crossing it, the edge of the plate.
@@ -199,31 +234,34 @@ Then the **Globe foot**, lit on this piece's placed siblings if any are public.
 
 **Interactions.** Drawers open in place. A plate comes forward into its piece page.
 
-**Content needed.** Light sets for three plates (C11), one macro strip (C12). The engraving has no layer stack, so no Dissection here. The control on a plate's piece page reads DRAWING · ENGRAVED instead of three steps.
+**Content needed.** The lights and the raking ring for three plates (C11), one close strip (C12). The engraving has no layer stack, so no Take-apart here. The control on a plate's piece page reads DRAWING · ENGRAVED instead of three steps.
 
 **References.** State of the art: museum print room viewers, and reflectance transformation imaging viewers used for coins and inscriptions, which is where the moving raking light comes from.
 
 ---
 
-## 8 · The Making
+## 8 · Coming into form
 
-**URL** `/making`, `/making/:entry` · **New.** Draws on `components/shared/StoryBody.tsx` and `components/MiniPlayer.tsx`.
+**URL** `/making`, `/making/:entry` · **New.** Menu: Studio. Draws on `components/shared/StoryBody.tsx` and `components/MiniPlayer.tsx`.
 
-**Purpose.** Hands and the making, up close. Adrian's first pick. Also the reason to come back.
+**Purpose.** Hands and the making, up close. Adrian's first pick. The name is his own line turned into a page: bringing the formless into form.
 
-**First sight.** A full width close film frame of hands at the bench, real, with its real duration. Heading: THE MAKING.
+**First sight.** A full width close film frame of hands at the bench, real, with its real duration. Heading: COMING INTO FORM.
 
 **Parts.**
 
-1. **Hands.** One close clip, 10 to 20 seconds, silent by default, plays on tap. On a phone it is vertical.
-2. **Five stations.** DRAWN · CUT · PAINTED · ASSEMBLED · FINISHED. One work carried through all five, held in the same place on screen, so the line visibly becomes the object. Each station is one real photograph or clip and one sentence from Adrian. The last station was "Lit" in the design book. It is now "Finished", because most works are not lit from within, and the lit ones get After Dark later.
-3. **Take it apart.** The same work's **Dissection**, full size, with the link "Open this piece".
-4. **The bench.** A dated journal: the date in thin capitals, one lead entry, then a plain text index. Filters as words: Watch · Listen · Read.
+1. **Hands.** One close clip, 10 to 20 seconds, silent by default, plays on tap. On a phone it is vertical. With sound on, it is the real sound of the bench (C37).
+2. **Five stages.** DRAWN · CUT · PAINTED · ASSEMBLED · LIT. One work carried through all five, held in the same place on screen, so the line visibly becomes the object. Each stage is one real photograph or clip and one sentence from Adrian.
+   - Drawn opens with the drawing time lapse (C36): the piece being drawn, sped up.
+   - Lit is the finished piece hung and under light. For a light work it is the piece switched on.
+   A stage word appears only when its picture exists, so the row can begin with two or three stages.
+3. **Take it apart.** The same work's **Take-apart**, full size, with the link "Open this piece".
+4. **From the Journal.** The latest bench entries, by date, each a link into the Journal (section 13).
 5. **Globe foot.**
 
-**Interactions.** Stations advance with scroll or with the five words. No feed, no auto advance, one active player.
+**Interactions.** Stages advance with scroll or with the five words. No feed, no auto advance, one active player.
 
-**Content needed.** The five station frames of one work (C18). Three hands clips (C23). One sentence per station (C30). One first journal entry (C21).
+**Content needed.** The five stage frames of one work (C18). The drawing time lapse (C36). Three hands clips (C23). Bench sound (C37). One sentence per stage (C30). One first bench entry (C21).
 
 **References.** R001, R005 (studio film). State of the art: Hermès and Loewe craft films for the dignity of close hands; the Apple "designed by" pages for one object carried through stages.
 
@@ -235,7 +273,7 @@ Then the **Globe foot**, lit on this piece's placed siblings if any are public.
 
 **Purpose.** Where the works live. The globe grows as the art does.
 
-**First sight.** A globe in gold and warm bronze, between the two looks Adrian liked: a dark bronze body, continents and a fine graticule engraved as gold lines, and one small warm light for each placed work. It turns slowly. Heading: THE ATLAS. One sentence with true numbers read from the registry, in the form "[N] works placed in [M] cities." With no public placements yet, the sentence is absent and only the studio ember is lit.
+**First sight.** The globe itself, live: it turns, and it answers the hand. Smooth warm bronze, with the continents and a fine graticule engraved as gold lines, and one small warm light for each placed work. No raised mountains and no terrain: Adrian found the relief looked scorched, so the body is smooth metal and the only detail is the engraved line. Heading: THE ATLAS. One sentence with true numbers read from the registry, in the form "[N] works placed in [M] cities." With no public placements yet, the sentence is absent and only the studio ember is lit.
 
 **Parts.**
 
@@ -265,20 +303,22 @@ The foot of every public page. A small version of the same globe, the sentence w
 
 **First sight.** Two tall doors side by side, stacked on a phone. Heading above: EVERY PIECE BEGINS WITH A CONVERSATION.
 
-- Left door, over a photograph of a real installation: **WORK WITH ME** · "For homes and spaces."
-- Right door, over a photograph of Adrian at the bench: **A PERSONAL COMMISSION** · "For a piece of your own."
+- Left door: **FOR YOUR SPACE** · "For homes and spaces." Its picture is a large work in a real place of arrival. A hotel lobby is the first one to try, because Adrian found the first mockup of this door looked machine made.
+- Right door, over a photograph of Adrian at the bench: **A PIECE FOR YOU** · "For a piece of your own."
 
 Hovering or touching a door brightens it and dims the other. Tapping it opens it: the image parts down the middle and the visitor passes through.
 
-### 10a · Work with me
+### 10a · For your space
 
 **URL** `/commission/spaces`
 
-**Parts.** 1. A full width photograph of the strongest real space, with venue, date and Adrian's role in data type. 2. Three plain facts: what he makes for spaces, the scale he works at, who he works with (architects, designers, hosts). 3. The path in five words: CONVERSATION · ESTIMATE · DIRECTION · MAKING · INSTALLATION. 4. One question at a time: "Tell me about the space." Then optional wall size, place and timing. 5. "This is what will be sent", then Send. 6. Globe foot.
+**Parts.** 1. A full width photograph of the strongest real space, with venue, date and Adrian's role in data type. 2. Three plain facts: what he makes for spaces, the scale he works at, who he works with (architects, designers, hosts). 3. The kinds of room, as a row of words, each opening one picture: Hotel lobby · Home · Restaurant · Retreat · Office · Ceremony space. A word appears only when it has a picture, and each picture carries its label. 4. The path in five words: CONVERSATION · ESTIMATE · DIRECTION · MAKING · INSTALLATION. 5. One question at a time: "Tell me about the space." Then optional wall size, place and timing. 6. "This is what will be sent", then Send. 7. Globe foot.
 
-**Content needed.** One documented space with venue, date, role and credits (C27). Until it exists, the door shows a real photograph of a large work on a real wall and the space gallery part is absent.
+**Pictures, in order of preference.** A documented built space, labelled PHOTOGRAPH (C27). Then a real photograph of a large work on a real wall. Then, for the mockup round and the preview only, a picture of a piece in a hotel lobby or another room type made with an image model, labelled RENDER ([render-briefs.md](render-briefs.md) F11 and F12). A Render goes public only if Adrian says yes to that picture, and never appears under Built spaces or In your room.
 
-### 10b · A personal commission
+**Content needed.** One documented space with venue, date, role and credits (C27). The same record opens Built spaces (section 6).
+
+### 10b · A piece for you
 
 **URL** `/commission/personal`
 
@@ -304,13 +344,13 @@ Hovering or touching a door brightens it and dims the other. Tapping it opens it
 
 ---
 
-## 12 · Collector spaces
+## 12 · Collector pages
 
 **URLs** `/qr/<number>`, `/works/:id`, `/account/*`, `/viewing/:token` · **Code** `functions/qr/[number].js`, `components/WorksPage.tsx`, `components/collector/*`, `components/viewing/Viewing.tsx`.
 
 **Purpose.** The caretaker's house. It already has its design and its words.
 
-**This framework changes nothing here.** The master record is `todo/plans/collector-screen-wording.md`, with its two companions `collector-flow-preview.html` and `collector-flow-chart.html`. The screens are referred to by their names in that record and are not restated:
+**This framework changes nothing here.** The certificate and living record, the unlock, the private viewing, the invoice, the collector way in, the account and the oracle directory stay exactly as they are. The master record is `todo/plans/collector-screen-wording.md`, with its two companions `collector-flow-preview.html` and `collector-flow-chart.html`. The screens are referred to by their names in that record and are not restated:
 
 - 1. The piece page (the QR landing)
 - 2. The unlock
@@ -321,25 +361,33 @@ Hovering or touching a door brightens it and dims the other. Tapping it opens it
 
 What version 2 does around them:
 
-- The piece page in this framework (space 4) links to a work's record with one quiet line, and the record links back with its own locked text link.
+- The piece page in this framework (section 4) links to a work's record with one quiet line, and the record links back with its own locked text link.
 - The new heading capitals are not applied inside the ritual until Adrian has seen them on the four locked screens and said yes. Until then the ritual keeps its current type, its espresso ground and its brass pill.
-- The Atlas globe (space 9) and the globe in the ritual show the same data. The ritual's own globe drawing and its wording stay as locked.
+- The Atlas globe (section 9) and the globe in the ritual show the same data. The ritual's own globe drawing and its wording stay as locked.
 - No menu, tray, Globe foot or sales prompt from version 2 appears inside any ritual screen.
-- The private viewing keeps its page. When it is restyled it uses the Reading Room type and hangs up to three works at true relative size.
+- The private viewing keeps its page. When it is restyled it uses the Journal type and hangs up to three works at true relative size.
 
 **Content needed.** None.
 
 ---
 
-## 13 · The Reading Room
+## 13 · Journal
 
-**URLs** `/writings`, `/writings/:slug`, `/poetry`, `/poetry/:slug` · **Grows from** `components/Writings.tsx`, `components/Poetry.tsx`, `components/PoetryTrack.tsx`, `components/shared/StoryBody.tsx`, `components/MiniPlayer.tsx`. Slugs do not change.
+**URLs** `/writings`, `/writings/:slug`, `/poetry`, `/poetry/:slug`, and bench entries at `/making/:entry` · Menu: Studio. **Grows from** `components/Writings.tsx`, `components/Poetry.tsx`, `components/PoetryTrack.tsx`, `components/shared/StoryBody.tsx`, `components/MiniPlayer.tsx`.
 
-**Purpose.** The calm space. Book typography on a pale ground.
+**Purpose.** Adrian's writing and voice in one calm place. Book typography on a pale ground.
 
-**First sight.** Heading STORIES in thin capitals, one lead essay opened by a single question, and three words to filter: Watch · Listen · Read.
+**The one hard rule.** Every existing essay and every existing poem stays at its present address. No slug changes, nothing is merged, nothing is redirected. The Journal is a new front door and a new name over the same pages.
 
-**Parts.** 1. Lead entry. 2. A text index by date. 3. On an essay: the text at a 58 to 68 character measure, with the works it mentions hanging small in the margin, each a link and each holdable. 4. On a poem: the audio player, with the stanza being spoken in solid type and the rest in outline. 5. Globe foot.
+**First sight.** Heading JOURNAL in thin capitals, one lead entry opened by a single question, and three words to filter: Read · Watch · Listen.
+
+- Read. The essays and the poems as text.
+- Watch. Films: bench entries, the talks, the time lapse.
+- Listen. The spoken poems and voice recordings.
+
+A filter word appears only when there is at least one entry of its kind.
+
+**Parts.** 1. Lead entry. 2. A text index by date, essays, poems and bench entries together. 3. On an essay: the text at a 58 to 68 character measure, with the works it mentions hanging small in the margin, each a link and each holdable. 4. On a poem: the audio player, with the stanza being spoken in solid type and the rest in outline. 5. Globe foot.
 
 **Interactions.** One active player across film, poetry and voice. A mini player follows if the visitor chooses to keep listening.
 
@@ -349,25 +397,27 @@ What version 2 does around them:
 
 ## 14 · Adrian
 
-**URL** `/about` · **Grows from** `components/About.tsx`.
+**URL** `/about` · Menu: Studio. **Grows from** `components/About.tsx`.
 
 **Purpose.** The face and the voice.
 
 **First sight.** A real portrait at the bench, large, with his name in thin capitals and one sentence in his words.
 
-**Parts.** 1. Portrait and sentence. 2. A short film or voice of him, as a **Story slot**. 3. His existing biography text, unchanged, in reading type. 4. The practice in three places as three photographs: the drawing table, the laser, the bench. 5. Where he works: Bali, with the studio ember on a small globe. 6. Two links: The Making · Commission. 7. Globe foot.
+**Parts.** 1. Portrait and sentence. 2. A short film or voice of him, as a **Story slot**. 3. His existing biography text, unchanged, in reading type. 4. The practice in three places as three photographs: the drawing table, the laser, the bench. 5. Where he works: Bali, with the studio ember on a small globe. 6. Two links: Coming into form · Commission. 7. Globe foot.
 
 **Content needed.** One portrait (C22). One film or voice introduction (C20), which also serves the opening.
 
 ---
 
-## Later spaces, designed in the book, waiting for content
+## Parts that wait for content
 
-| Space | URL | Waits for |
+Nothing here needs a new page. Each is a word or a hall that appears when its content is real.
+
+| Part | Where it appears | Waits for |
 |---|---|---|
-| After Dark (works lit from within) | `/creations/illuminated-works` | Adrian's list of which works have light, and one dark frame and clip each (C35) |
-| Walk In (installations) | category stays gated | One documented space. Until then its best photograph lives in "Work with me" |
-| The Table (Lotus Stands, tea) | existing objects category | One top down still life |
-| Worn (talismans, jewelry) | existing jewelry category | Each piece on a body |
+| Dark Room (light works) | The fourth hall, `/gallery/dark-room`. `/creations/illuminated-works` keeps today's page and gains one link into it | Adrian's list of light works, and each one photographed off and on (C35) |
+| Built spaces | `/gallery/built`, hidden until then | One documented space (C27) |
+| In use (Lotus Stands, tea objects) | A view word on the piece page | One real photograph of the object on a table |
+| Worn (talismans, jewelry) | A view word on the piece page | Each piece photographed on a body |
 
-Until then these series appear in The Collection like every other work, with the standard piece page.
+Until then these works appear in All works like every other, with the standard piece page.

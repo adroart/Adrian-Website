@@ -1,10 +1,12 @@
 # Features · the building blocks
 
-[Framework](README.md) · [Spaces](spaces.md) · [Dissection and light](dissection-and-light.md) · [Structure](structure.md)
+[Framework](README.md) · [Pages](spaces.md) · [Take-apart and light](dissection-and-light.md) · [Structure](structure.md)
 
 Two kinds of part. **Foundations** are quiet and used everywhere. **Signatures** are the things a visitor remembers. Each has what it does, what it needs, the technology, how it behaves on a weak phone, how it behaves with reduced motion, and where it sits in the build order at the end.
 
-One technical decision covers most of this file: **all 3D runs on three.js through react-three-fiber, loaded only when a 3D part is about to be seen.** One library for the dissection, the hall and the globe, one canvas on screen at a time, and nothing 3D in the first load of any page.
+One technical decision covers most of this file: **all 3D runs on three.js through react-three-fiber, loaded only when a 3D part is about to be seen.** One library for the halls and the globe, one canvas on screen at a time, and nothing 3D in the first load of any page. The take-apart does not use it: it is flat layer pictures moved with CSS, by Adrian's decision of 15 December.
+
+Two rules cover every part below. **A control appears only when its content exists.** **Every picture says what it is: Photograph, Render or Modelled room.**
 
 ## Device tiers
 
@@ -45,8 +47,9 @@ The Still tier is also what the server renders, so a shared link and a search en
 
 ### F4 · Text switch
 
-- **Does.** The one control pattern of the site: two to five words in a row, the chosen one underlined in brass. Used for Wander and See all, Drawing, Layers and Finished, the four lights, Day and Evening, Watch, Listen and Read.
+- **Does.** The one control pattern of the site: two to five words in a row, the chosen one underlined in brass. Used for Wander and See all, Drawing, Layers and Finished, the views, the lights, the halls, the room types, Read, Watch and Listen.
 - **Technology.** A radio group in plain HTML. State lives in the URL.
+- **Rule.** The switch takes its options from the data. An option with no content behind it is not rendered, and a switch left with one option is not rendered at all.
 - **Accessibility.** Arrow keys move, each option is 44 px tall.
 
 ### F5 · Measured rule
@@ -63,8 +66,11 @@ The Still tier is also what the server renders, so a shared link and a search en
 
 ### F7 · Honest label
 
-- **Does.** A tiny data label beside anything that is not a plain photograph: PHOTOGRAPH · 8 LIGHT POSITIONS, 3D CONSTRUCTION STUDY, STUDY FROM THE PHOTOGRAPH, ROOM STUDY, VIRTUAL HALL.
-- **Rule.** Required by every signature feature below. A test fails if a 3D or room part renders without one.
+- **Does.** A tiny data label beside every picture that could be mistaken for something else. It begins with one of three words and nothing else:
+  - **PHOTOGRAPH.** A camera pointed at the real thing. A work placed on a real photographed wall is PHOTOGRAPH · PLACED TO SCALE. A ring of raking frames is PHOTOGRAPH · 8 LIGHT POSITIONS.
+  - **RENDER.** Anything made by a computer or an image model: the take-apart, a mockup picture of a piece in a hotel lobby.
+  - **MODELLED ROOM.** The halls.
+- **Rule.** Required by every signature feature below. A detail may follow the word after a middle dot. A test fails if a take-apart, hall or room part renders without one of the three. On the v2 preview only, a fourth word, PLACEHOLDER, marks stand-in content.
 
 ### F8 · One player
 
@@ -75,6 +81,7 @@ The Still tier is also what the server renders, so a shared link and a search en
 
 ### F9 · 3D runtime
 
+- **Used by.** The halls and the globe only.
 - **Does.** Loads three.js, react-three-fiber, the GLB loader and the mesh and texture decoders on demand, and owns the single canvas.
 - **Technology.** A lazy chunk, about 180 KB compressed, requested when a 3D part is within one screen of view or on intent (hover or touch on its control). Meshopt for geometry, KTX2 for textures.
 - **Fallback.** If the chunk or a model fails, the part drops to the Light or Still tier without an error on screen.
@@ -98,30 +105,36 @@ The Still tier is also what the server renders, so a shared link and a search en
 - **Reduced motion.** The formed photograph at once.
 - **Performance.** The SVG is a few KB and is the first paint, so the signature moment is also the loading state.
 
-### S2 · Dissection
+### S2 · Take-apart
 
-- **Does.** Pulls a piece apart into its real layers in 3D, names each one, and puts it back together onto the real photograph. Drives the Drawing, Layers, Finished control.
-- **Needs.** A layer model (one GLB, one mesh per layer), a layer list (name, material, thickness, one sentence), the finished photograph, the display drawing.
-- **Technology.** F9 with one model. Scroll linked on desktop, slider and tap on a phone.
-- **Fallback.** Light tier: 48 pre-rendered frames scrubbed by the same slider. Still tier: one exploded still with the layer names beside it.
-- **Reduced motion.** Three stills, one per step, switched without movement.
+- **Does.** Takes a piece apart into its real layers, names each one, and puts it back together onto the real photograph. Five moments: together (the photograph), separating, open with a caption per layer ("3 of 8 · name · material · thickness"), one layer forward, back together. Drives the Drawing, Layers, Finished control.
+- **Needs.** One softened picture per layer, a layer list (name, material, thickness, one sentence), the finished photograph, the display drawing.
+- **Technology.** Flat layer pictures on CSS 3D planes, spaced by their real thickness. No three.js and no mesh. Built in Phase 1 as a placeholder on random shapes (`components/v2/piece/dissection/`), and it stays a placeholder until Adrian sends his vector files.
+- **Controls.** Scroll drives it on a computer. A horizontal slider drives it on a phone. Left and right arrow keys step through the moments and then layer by layer, everywhere. The three words jump to their stops.
+- **Reduced motion.** Five stills, one per moment, switched without movement.
+- **Fallback.** The same five stills and the layer list.
+- **Rule.** The browser only ever gets softened layer pictures: raster images with feathered edges at screen resolution. Never a vector outline that could be cut from, and never a mesh. The build check fails if a real layer carries a path.
+- **Label.** RENDER.
 - **Full spec.** [dissection-and-light.md](dissection-and-light.md).
 
 ### S3 · Light study
 
-- **Does.** Shows a piece under four named lights, and lets the visitor move a lamp around it.
-- **Needs.** A light set: four mood photographs and an eight frame raking ring, all from one locked camera.
-- **Technology.** Stacked aligned images cross faded with opacity. The lamp steps between the eight ring frames with a quick dissolve, like a light with eight detents, so there are never two shadows at once. No 3D needed. A later upgrade computes a surface map from the same eight frames for a continuous lamp on the flat engraved plates.
-- **Fallback.** Loads only the chosen mood. The ring loads on first touch of "Move the light".
-- **Reduced motion.** Moods switch without a fade. The lamp becomes eight tap positions.
+- **Does.** Shows a piece in up to three lights: DAY · EVENING · LIT. Lit is the piece's own light switched on in the dark, for light works. Where a ring was shot, lets the visitor move a lamp around the piece.
+- **Needs.** The lights from one locked camera: Day always, Evening and Lit when shot. Optional: an eight frame raking ring.
+- **Technology.** Stacked aligned photographs cross faded with opacity. The lamp steps between the eight ring frames with a quick dissolve, like a light with eight detents, so there are never two shadows at once. No 3D needed. A later upgrade computes a surface map from the same eight frames for a continuous lamp on the flat engraved plates.
+- **Rule.** Each word appears only when its photograph exists. "Move the light" appears only when the ring exists. With Day alone, the row is absent.
+- **Fallback.** Loads only the chosen light. The ring loads on first touch of "Move the light".
+- **Reduced motion.** Lights switch without a fade. The lamp becomes eight tap positions.
+- **Label.** PHOTOGRAPH.
 - **Full spec.** [dissection-and-light.md](dissection-and-light.md).
 
-### S4 · Material close-ups
+### S4 · Views
 
-- **Does.** A strip of five real macro photographs with one line each: grain, edge, detail in raking light, the back, the signature.
-- **Needs.** The five photographs.
-- **Technology.** Native horizontal scroll with snap. Tap opens `components/ZoomableImage.tsx` for pinch zoom.
-- **Fallback.** None needed. It is photographs.
+- **Does.** The picture row of a piece: FRONT · SIDE · CLOSE · SCALE · BACK. Close is a short strip (grain, finest detail, signature) with one line each. Scale is the piece beside Adrian or a 178 cm outline, and leads to True size and In your room. Objects add IN USE and worn pieces add WORN.
+- **Needs.** The photographs. Front is the Day frame of the light set.
+- **Technology.** F4 for the row. Close uses native horizontal scroll with snap, and tap opens `components/ZoomableImage.tsx` for pinch zoom.
+- **Rule.** Each word appears only when its photograph exists. With Front alone, the row is absent.
+- **Label.** PHOTOGRAPH.
 
 ### S5 · Story slot
 
@@ -155,24 +168,27 @@ The Still tier is also what the server renders, so a shared link and a search en
 ### S9 · Room view
 
 - **Does.** Hangs the piece at true scale on a real photographed wall, in day or evening light.
-- **Needs.** Room photographs with a known wall width and the pixel positions of two points that width apart. The cut-out. The Gallery and Evening frames from the light set.
+- **Needs.** Six wall photographs of several room types, each with a measured mark: a known wall width or two tape marks a known distance apart, and the pixel positions of those two points. The cut-out. The Day and Evening frames from the light set.
+- **Rule.** Real photographed walls only, each with its measurement. A room type appears only when its wall exists. Label: PHOTOGRAPH · PLACED TO SCALE.
 - **Technology.** An image with the cut-out positioned by CSS at the computed scale, with a soft shadow matched to the room's light direction. No 3D.
-- **Later.** "Place it on your wall" uses `<model-viewer>` with the piece's GLB (and a USDZ copy for iPhone) for camera AR at true scale. The layer model from S2 makes this nearly free.
+- **Later.** "Place it on your wall" places the piece as a flat picture at true scale in the phone camera. It is built from the cut-out, not from any layer file.
 
-### S10 · Gallery hall
+### S10 · Halls
 
-- **Does.** A walk along a rail through a 3D hall with works at true scale.
-- **Needs.** One hall model (a simple room with baked light, about 1 MB), a hall file listing up to twelve works with their wall positions, the cut-outs and sizes.
-- **Technology.** F9. The camera follows a spline. Scroll position or drag sets the place along it. Works are textured planes with a thin real edge, lit by the baked light plus one warm spot each. Only the three nearest works carry full size textures.
-- **Fallback.** Light and Still tiers get a horizontal strip of the same works at relative scale on a wall image, with the same labels and links.
+- **Does.** A walk along a rail through a modelled hall with works at true scale. Four halls from one set: Cabinet (small works), Hall, Nave (large works), Dark Room (light works, the same set with the lights down).
+- **Needs.** One modelled set with three room sizes and a dark state (baked light, about 1 MB each), a hall file listing the works of each hall with their wall positions, the cut-outs and sizes. For the Dark Room, each work's Lit photograph.
+- **Technology.** F9. The camera follows a spline. Scroll position or drag sets the place along it. Works are flat pictures with a thin real edge, lit by the baked light plus one warm spot each. Only the three nearest works carry full size textures. In the Dark Room the works are their Lit photographs and are the only light.
+- **Rule.** One consistent set: same materials, same light, same door in all four, so they read as one building. A hall appears in the switch only when it has works.
+- **Fallback.** Light and Still tiers get a horizontal strip of the same works at relative scale on a still of the set, with the same labels and links. This is the Phase 1 build.
 - **Reduced motion.** The camera jumps from stop to stop with a fade.
-- **Accessibility.** Forward and Back are real buttons. Each stop is a link in document order.
+- **Accessibility.** Forward and Back are real buttons. Arrow keys step between stops. Each stop is a link in document order.
+- **Label.** MODELLED ROOM.
 
 ### S11 · Globe
 
-- **Does.** The Atlas globe and the small Globe foot. Gold lines on bronze, one light per placed work.
+- **Does.** The Atlas globe and the small Globe foot. Gold lines on smooth bronze, one light per placed work. On the Atlas page it is live: it turns, and it can be dragged and brought closer.
 - **Needs.** The public placements from `/api/atlas` (work id, city, coordinates rounded to city level). Coastline data: Natural Earth at 1:110m, about 100 KB as TopoJSON.
-- **Technology.** F9, custom built. A sphere with a dark bronze metal material, coastlines and a 15 degree graticule as gold line geometry sitting just above the surface, and placements as small emissive points with a soft additive halo. One warm key light from the upper left so the lines catch it as the globe turns. No library globe: the look is the whole point, and library globes look like dashboards.
+- **Technology.** F9, custom built. A smooth sphere with a warm bronze metal material and no relief (no raised mountains, no terrain, no height map: the first mockup's mountains looked scorched), coastlines and a 15 degree graticule as gold line geometry sitting just above the surface, and placements as small emissive points with a soft additive halo. One warm key light from the upper left so the lines catch it as the globe turns. No library globe: the look is the whole point, and library globes look like dashboards.
 - **Globe foot.** A pre-rendered still of the globe for six fixed rotations, with the lights drawn over it on a 2D canvas from the same data. It never loads 3D. On the Atlas page the full globe replaces it.
 - **Fallback.** The Atlas on Light and Still tiers shows the still globe and the city list.
 - **Reduced motion.** No idle turning.
@@ -192,13 +208,13 @@ The Still tier is also what the server renders, so a shared link and a search en
 - **Technology.** `localStorage` only, no account, no server. It appears after the first save and never inside collector spaces.
 - **Rule.** It shows exactly what will be sent. Nothing is sent silently.
 
-### S14 · Stations
+### S14 · Stages
 
-- **Does.** The five stations of The Making: one work held in the same place while its state changes.
-- **Needs.** Five frames from one locked camera, one sentence each.
-- **Technology.** A sticky figure one screen tall whose image cross fades as each station's text passes. CSS scroll driven animation where supported, steps otherwise.
+- **Does.** The five stages of Coming into form (Drawn, Cut, Painted, Assembled, Lit): one work held in the same place while its state changes. Drawn can open with the drawing time lapse.
+- **Needs.** Five frames from one locked camera, one sentence each. A stage appears only when its frame exists.
+- **Technology.** A sticky figure one screen tall whose image cross fades as each stage's text passes. CSS scroll driven animation where supported, steps otherwise.
 
-### S15 · Cabinet drawers
+### S15 · Plate drawers
 
 - **Does.** The three Light Codes drawers that slide open to show plates at true relative size.
 - **Technology.** CSS transforms and `details` elements, so they work without JavaScript.
@@ -214,15 +230,15 @@ Built in this order so that every step leaves a site that works.
 | 1 | F1 tokens and type, F2 stage, F4 text switch, F7 honest label | Everything else stands on these |
 | 2 | F3 work image, F5 rule, F6 status line, S7 See all, the piece page shell with three layers | A buyer can already find a piece and ask about it |
 | 3 | F10 passage, S1 First Line, the Opening without the parting | The site now feels like version 2 |
-| 4 | S4 close-ups, S3 Light study (moods first, lamp second) | Photographs only, so real content can go in the day it is shot |
-| 5 | F8 one player, S5 Story slot, the Reading Room restyle | Voice and film |
-| 6 | F9 3D runtime, S2 Dissection on one piece, then the parting on the Opening | The headline feature, on the foundations it needs |
+| 4 | S4 views, S3 Light study (Day, Evening and Lit first, lamp second) | Photographs only, so real content can go in the day it is shot |
+| 5 | F8 one player, S5 Story slot, the Journal | Voice and film |
+| 6 | S2 Take-apart with real layer pictures, then the parting on the Opening | Waits for Adrian's vector files. The placeholder is already built and nothing more is built before they arrive |
 | 7 | S6 Wander canvas | Needs the cut-outs and the hang file |
-| 8 | S11 Globe and Globe foot | Reuses the 3D runtime |
+| 8 | F9 3D runtime, S11 Globe and Globe foot | The first real 3D on the site |
 | 9 | S9 Room view, S8 True size | Needs room photographs |
 | 10 | S12 doors and conversation, S13 Held | Reuses the inquiry |
-| 11 | S10 Gallery hall | The largest 3D build, last, when the runtime is proven |
-| 12 | S14 stations, S15 drawers, The Making | When the station frames exist |
+| 11 | S10 Halls: the Hall first, then Cabinet and Nave, then the Dark Room | The largest 3D build, last, when the runtime is proven |
+| 12 | S14 stages, S15 drawers, Coming into form | When the stage frames exist |
 
 ## Budgets
 
@@ -230,7 +246,7 @@ Built in this order so that every step leaves a site that works.
 |---|---|
 | First screen of any page | Under 600 KB, no 3D code |
 | 3D runtime chunk | About 180 KB compressed, loaded once |
-| One layer model | Under 1.5 MB for phones, under 3 MB for desktop |
-| One light set as delivered | Each frame under 250 KB at 1600 px. Moods load one at a time |
-| Hall model with twelve works | Under 4 MB before the works' full size textures |
+| One take-apart | Under 1.2 MB for all its layer pictures, under 300 KB for the five stills |
+| One light set as delivered | Each frame under 250 KB at 1600 px. Lights load one at a time |
+| One hall with twelve works | Under 4 MB before the works' full size textures |
 | Frame rate target | 60 on desktop, 30 held steadily on a four year old phone, or the part drops a tier |
