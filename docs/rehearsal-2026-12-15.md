@@ -26,7 +26,7 @@ Result words: **pass**, **fail**, **finding** (a real behaviour that was observe
 
 ## Numbered checks
 
-Chain run: 157 pass, 0 fail, 6 findings, 4 not built, 3 not run (it was 88 pass before parts A and B were added; F1 and F2 fixed, F3 fixed, see below). Browser walk: 14 pass, 0 fail, 0 findings. A first draft of the script failed 20 and later 1 to 2 checks; every one of those was my expectation being wrong (artwork id shape, the recovery qualification step, an admin-only response that returns the code by design, the replay reveal), not a code defect, and each was corrected against the real behaviour. They are not counted as defects below.
+Chain run: 166 pass, 0 fail, 2 findings, 5 not built, 3 not run after the passing rules (157 pass, 6 findings, 4 not built before them; it was 88 pass before parts A and B were added; F1 and F2 fixed, F3 fixed, see below). Browser walk: 14 pass, 0 fail, 0 findings. A first draft of the script failed 20 and later 1 to 2 checks; every one of those was my expectation being wrong (artwork id shape, the recovery qualification step, an admin-only response that returns the code by design, the replay reveal), not a code defect, and each was corrected against the real behaviour. They are not counted as defects below.
 
 | # | Check | Result | Detail |
 | --- | --- | --- | --- |
