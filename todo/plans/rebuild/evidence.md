@@ -6,9 +6,9 @@
 
 | ID | Scope | Required | Readiness |
 |---|---|---|---|
-| A | One signature original | Real front, edge and in-room scale, same-work video and actual layer order, verified overlays | Work selection and permissions pending |
-| B | Universal Language 48, UL-102 | Test three sizes, two distinct physical IDs, a synthetic public city and a separate available example | Catalogue example identified. Verify current baseline. Synthetic placement only |
-| C | Photo-only work | Single real still and factual caption, optional series link | Selection pending |
+| A | One signature original | Real front, edge and in-room scale, same-work video and actual layer order, verified overlays | Behaviour fixture `FIXTURE-SIG-A` built. Work selection and permissions pending |
+| B | Universal Language 48, UL-102 | Test three sizes, two distinct physical IDs, a synthetic public city and a separate available example | Synthetic fixture built: `tests/fixtures/artExperience.ts` (B0). UL-102 still has 29, 58 and 90 cm |
+| C | Photo-only work | Single real still and factual caption, optional series link | Behaviour fixture `FIXTURE-PHOTO-C` built. Real selection pending |
 | D | Lighting | One native phone clip with the work and effect identified, projection documented separately | Footage reported. Selection and rights pending |
 | E | Studio voice | One casual talk, one related essay, transcript, crop and series scope | Article candidates in production section 5. Media review pending |
 | F | Commissions | One credited personal project, one verified spatial example and consented words | Credits and permissions pending |
@@ -19,7 +19,7 @@ Use A and B as the two primary test paths. C through F can reuse cleared assets 
 
 | ID | Exercise | Expected evidence | Result |
 |---|---|---|---|
-| T00 | Start from AGENTS.md on a clean checkout | Plan discoverable, route owners and baseline revisions recorded, fixtures isolated | Unrun |
+| T00 | Start from AGENTS.md on a clean checkout | Plan discoverable, route owners and baseline revisions recorded, fixtures isolated | **Pass with notes**, 2026-12-15. See [baseline](baseline.md) and the log below |
 | T01 | Select 29, 58 and 90 cm on the mock UL-102 record | Only the mocked 90 cm original shows in Available. Changing size changes price policy, status and inquiry | Unrun |
 | T02 | Open C with script, film or model unavailable | Factual HTML, meaningful photo and an inquiry route. No empty tabs | Unrun |
 | T03 | Play A from the opening and open the linked work | Within two taps see real Adrian, captions and exact duration. Return resumes time. Narration and poetry never overlap | Unrun |
@@ -28,10 +28,15 @@ Use A and B as the two primary test paths. C through F can reuse cleared assets 
 | T06 | Open UL48-placed via a permitted city, then choose UL48-ready via Available. Return from Grid to Wall | UL48-placed stays collected. No fabricated placement for UL48-ready. The design, filters and prior position survive | Unrun |
 | T07 | Sell UL48-ready before registration, then withdraw UL48-placed city independently | All stock actions update, links survive, withdrawn placement disappears and no restricted data appears | Unrun |
 | T08 | Start a commission from D, then compare a ready piece | Test message names the intended subject, optional effect and selected context only. No accidental sale or hold | Unrun |
-| T09 | Check old routes and mobile release gates | QR, Atlas, old article and private links work. No indexing of restricted records. Test suite and manual results linked | Unrun |
+| T09 | Check old routes and mobile release gates | QR, Atlas, old article and private links work. No indexing of restricted records. Test suite and manual results linked | Unrun. Baseline found private token pages marked index ([baseline](baseline.md#findings-to-act-on)) |
+| T10 | Performance on the opening and one work page, phone | Mobile LCP at most 2.5 s, CLS at most 0.1, first screen under 600 KB transferred | Unrun |
+| T11 | Share and SEO | Raw HTML of each new route has its own title, description and image. No "wall art" anywhere, no "oracle" on art-series pages | Unrun |
+| T12 | Accessibility | axe reports no serious issues, reduced motion works, keyboard reaches every action | Unrun |
 
 ## Evidence log
 
 For each attempt append date, test ID, commit, device and browser, fixture aliases, observed result, pass or fail, sanitized evidence link, next correction and owner. Record blocked checks explicitly. Never paste private links, messages or screenshots of real accounts.
 
-**Next action at initialization** · B0. Record the current two-repo baseline and define the selection contract. Update the current action in the build plan when this changes.
+2026-12-15 · T00 · Adrian-Website `e467f5c`, mandalacodes `ad6882c` · Linux container, Node 22, Playwright Chromium at 390 px · fixtures B, A, C and fallbacks · Plan reachable from AGENTS.md and CLAUDE.md. Route matrix, owners, shared identifiers and baseline checks recorded in [baseline](baseline.md). Fixtures are synthetic, guarded by `tests/art-experience-fixtures.test.ts` (5 of 5 pass). Typecheck passes after a build; unit tests 1,408 of 1,408 with `sqlite3` installed; mobile e2e in baseline · **Pass with notes**: deployed site, Cloudflare settings and live D1 not checked from the container · next: Adrian answers Q06 to Q08 and sets up the v2 preview · owner Adrian, then Claude.
+
+**Next action** · Set up the `v2` branch and its preview database ([v2](v2.md)), then B1a, the physical original record.

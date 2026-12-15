@@ -6,11 +6,18 @@ Suggested implementation boundaries below are planning defaults. Reuse existing 
 
 ## B0 · Establish the baseline
 
-- [ ] Check the current branches, repo guides, package scripts, tests, launch flags, App.tsx, data/mockData.ts, types.ts and functions/api/atlas.js. Trace one work from the real catalogue into inquiry. In adroart/mandalacodes inspect components/AtlasPage.tsx, utils/kinship.ts and the public Atlas proxy. Record which public identifiers survive across both domains.
-- [ ] Produce a route matrix for the surfaces in production.md section 13 with existing route, owner, target, indexability, share preview and rollback. Check the canonical QR redirects. Capture baseline mobile behavior and existing test failures before redesign.
-- [ ] Create the two independent fixtures in evidence.md, plus the fallback cases. Use synthetic test data and public IDs only. Record what is missing. No production writes.
+- [x] Check the current branches, repo guides, package scripts, tests, launch flags, App.tsx, data/mockData.ts, types.ts and functions/api/atlas.js. Trace one work from the real catalogue into inquiry. In adroart/mandalacodes inspect components/AtlasPage.tsx, utils/kinship.ts and the public Atlas proxy. Record which public identifiers survive across both domains.
+- [x] Produce a route matrix for the surfaces in production.md section 13 with existing route, owner, target, indexability, share preview and rollback. Check the canonical QR redirects. Capture baseline mobile behavior and existing test failures before redesign.
+- [x] Create the two independent fixtures in evidence.md, plus the fallback cases. Use synthetic test data and public IDs only. Record what is missing. No production writes.
 
 Exit · T00 passes. If cross-domain behavior cannot be verified, isolate it behind a test adapter and keep the production link unchanged.
+
+**Done 2026-12-15.** Results in [baseline](baseline.md). Live-site and dashboard checks were out of reach from the container and are listed there.
+
+## Before B1 · version 2 setup
+
+- [ ] Create the `v2` branch, the preview D1 database and `[env.preview]` bindings, and turn on Access for previews, per [v2](v2.md). All B1 to B5 work merges into `v2`, not `main`.
+- [ ] B1a: a runtime record of physical originals (review item R01 in [decisions](decisions.md#independent-review-15-december-2026)). Build it against the B0 fixtures first.
 
 ## B1 · A trustworthy work page
 
@@ -45,6 +52,8 @@ Exit · T05. Further complex geometries are later experiments.
 Exit · T06 and T07. The accessible grid and existing public routes remain usable if enhanced views fail.
 
 ## B5 · Turn a saved idea into a conversation
+
+Depends on B1 + B3 (changed from B2 + B4 on 2026-12-15, review R05).
 
 - [ ] Reuse the existing inquiry flow and private viewing. Preserve the selected original, finish, work ID and explicitly saved clip time. Show a review step, cost drivers, expected reply and destination. Make an inquiry distinct from a hold.
 - [ ] Implement the two commission modes with a credited case each when cleared. Test one labeled room study using a known dimension and local sample image. Defer personal uploads until storage, deletion and privacy behavior are verified.
