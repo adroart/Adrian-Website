@@ -16,7 +16,7 @@
  *   node scripts/rehearsal-browser.mjs
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
@@ -30,6 +30,7 @@ const STATE = path.join(ROOT, 'state-registry');
 const PORT = Number(process.env.REHEARSAL_BROWSER_PORT || 8792);
 const BASE = `http://localhost:${PORT}`;
 const SHOTS = process.env.REHEARSAL_SHOTS || '/mnt/project-files/connected-accounts/rehearsal';
+const DECLINE_SHOTS = process.env.REHEARSAL_DECLINE_SHOTS || '/mnt/project-files/connected-accounts/decline/';
 const REPORT = process.env.REHEARSAL_BROWSER_REPORT || path.join(ROOT, 'browser-report.json');
 
 if (!existsSync(TREE) || !existsSync(STATE)) {
@@ -154,6 +155,128 @@ async function main() {
   const plainText = await anonPage.locator('body').innerText();
   const plainUnclaimed = /unclaimed artwork/i.test(plainText);
   check('F1b', 'anonymous page for the held, plateless piece (ZZ-902) does not say "Unclaimed artwork"', !plainUnclaimed, plainUnclaimed ? 'page still says Unclaimed artwork' : 'ok');
+  // ---------------------------------------------------------------------
+  // The declined passing, on the real screens, phone width, mail off.
+  // Sender S keeps ZZ-901 (reassigned in this local copy), writes a journal
+  // line, starts a passing to receiver R. R reads the offer, presses
+  // "This is not for me". S reads "It was not accepted". Then a second passing
+  // is accepted and S, now a past caretaker, reads their own words.
+  // ---------------------------------------------------------------------
+  mkdirSync(DECLINE_SHOTS, { recursive: true });
+  const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 };
+  const tag = randomBytes(3).toString('hex');
+  const actor = async (label) => {
+    const mail = `${label}-${tag}@rehearsal.invalid`;
+    const pass = `${randomBytes(12).toString('base64url')}Aa1!`;
+    const ctx = await browser.newContext(phone);
+    const up = await ctx.request.post(`${BASE}/api/auth/sign-up/email`, { headers: origin, data: { email: mail, password: pass, name: `${label} Rehearsal` } });
+    const dbh = db();
+    dbh.prepare('UPDATE user SET emailVerified = 1 WHERE email = ?').run(mail);
+    dbh.close();
+    const inn = await ctx.request.post(`${BASE}/api/auth/sign-in/email`, { headers: origin, data: { email: mail, password: pass } });
+    await ctx.request.post(`${BASE}/api/auth/sync-user`, { headers: origin, data: {} });
+    const dbh2 = db();
+    const authId = dbh2.prepare('SELECT id FROM user WHERE email = ?').get(mail).id;
+    dbh2.close();
+    return { ctx, mail, authId, ok: up.status() === 200 && inn.status() === 200 };
+  };
+  const S = await actor('sender');
+  const R = await actor('receiver');
+  check('D0', 'sender and receiver accounts signed up, verified and signed in', S.ok && R.ok);
+  {
+    const dbh = db();
+    dbh.prepare("UPDATE caretaker_passing_requests SET status = 'cancelled' WHERE keeper_piece_id = ? AND status = 'pending'").run(piece.id);
+    // This is a throwaway local copy of the state. Production's governed-steward
+    // trigger refuses a keeper change outside a transfer, so it is dropped here
+    // only, to hand ZZ-901 to the sender without re-running the whole bind.
+    // The passing itself (create, decline, accept) goes through the real endpoints.
+    dbh.exec('DROP TRIGGER IF EXISTS keeper_pieces_governed_steward_update');
+    dbh.prepare('UPDATE keeper_pieces SET keeper_user_id = ? WHERE id = ?').run(S.authId, piece.id);
+    dbh.close();
+  }
+  const secret = vars.CARETAKER_PASSING_SECRET || vars.REGISTRY_STEP_UP_SECRET;
+  const tokenFor = (id) => createHmac('sha256', secret).update(`caretaker-passing:v1:${id}`).digest('hex');
+  const post = (who, body, url = '/api/keeper/passing') => who.ctx.request.post(`${BASE}${url}`, { headers: origin, data: body });
+  const journalLine = `Placed by the sender ${tag}, while this piece was theirs.`;
+  const wrote = await post(S, { pieceId: piece.piece_id, editionNumber: 0, action: 'compose', kind: 'journal', body: journalLine }, '/api/keeper/intention');
+  check('D1', 'the sender writes a journal line while they keep the piece', wrote.status() === 200, `status ${wrote.status()}`);
+  const make = async (key) => (await (await post(S, {
+    action: 'create', keeperPieceId: piece.id, recipientEmail: R.mail, confirmedRecipientEmail: R.mail,
+    transferKind: 'gift', idempotencyKey: `decline-${tag}-${key}`,
+  })).json()).passing;
+  const first = await make('one');
+  const offerUrl = (id) => `${BASE}/works/${piece.piece_id}?instance=${piece.public_code}&passing=${tokenFor(id)}`;
+  const dshot = async (pg, name) => pg.screenshot({ path: path.join(DECLINE_SHOTS, name), fullPage: true });
+
+  const rp = await R.ctx.newPage();
+  const rErrors = [];
+  rp.on('pageerror', (e) => rErrors.push(String(e.message)));
+  await rp.goto(offerUrl(first.id), { waitUntil: 'load' });
+  const declineLink = rp.getByText('This is not for me', { exact: true });
+  await declineLink.waitFor({ timeout: 25000 });
+  await rp.waitForTimeout(800);
+  await dshot(rp, '01-offer-with-link.png');
+  check('D2', 'the offer screen shows "Accept it" with the quiet link "This is not for me"', (await rp.getByText('Accept it', { exact: true }).count()) === 1);
+  await declineLink.click();
+  await rp.getByText('It stays where it is', { exact: true }).waitFor({ timeout: 25000 });
+  await rp.waitForTimeout(800);
+  await dshot(rp, '02-after-declining.png');
+  const declinedBody = await rp.locator('body').innerText();
+  check('D3', 'pressing it ends the passing and the receiver reads the proposed result words',
+    declinedBody.includes('Nothing moved. Its caretaker still holds it, and can begin again if you change your mind.') && !/has expired/i.test(declinedBody));
+  const row = (() => { const dbh = db(); const r = dbh.prepare('SELECT status, delivery_error, sender_notice_status, sender_notice_error FROM caretaker_passing_requests WHERE id = ?').get(first.id); const k = dbh.prepare('SELECT keeper_user_id FROM keeper_pieces WHERE id = ?').get(piece.id); dbh.close(); return { ...r, keeper: k.keeper_user_id }; })();
+  check('D4', 'stored as declined, custody unchanged, and the sender notice is recorded softly because mail is off',
+    row.status === 'cancelled' && row.delivery_error === 'declined_by_recipient' && row.keeper === S.authId
+      && row.sender_notice_status === 'failed' && row.sender_notice_error === 'email_not_configured', JSON.stringify(row));
+  await rp.goto(offerUrl(first.id), { waitUntil: 'load' });
+  await rp.getByText('It stays where it is', { exact: true }).waitFor({ timeout: 25000 });
+  check('D5', 'reopening the link later reads the same declined result, not "The passing has expired"', !/has expired/i.test(await rp.locator('body').innerText()));
+  const replay = await post(R, { action: 'decline', token: tokenFor(first.id) });
+  const replayJson = await replay.json();
+  const after = (() => { const dbh = db(); const r = dbh.prepare('SELECT sender_notice_attempts FROM caretaker_passing_requests WHERE id = ?').get(first.id); dbh.close(); return r; })();
+  check('D6', 'a replayed decline answers replayed true and sends no second notice', replay.status() === 200 && replayJson.replayed === true && after.sender_notice_attempts === 1, `attempts ${after.sender_notice_attempts}`);
+
+  const sp = await S.ctx.newPage();
+  const sErrors = [];
+  sp.on('pageerror', (e) => sErrors.push(String(e.message)));
+  await sp.goto(`${BASE}/works/${piece.piece_id}?instance=${piece.public_code}`, { waitUntil: 'load' });
+  const passingRow = sp.getByText('Passing it on', { exact: true });
+  await passingRow.waitFor({ timeout: 25000 });
+  await passingRow.click();
+  await sp.getByText('It was not accepted', { exact: true }).waitFor({ timeout: 25000 });
+  await sp.waitForTimeout(800);
+  await dshot(sp, '03-caretaker-reads.png');
+  const senderBody = await sp.locator('body').innerText();
+  check('D7', 'the sender reads "It was not accepted" with the proposed line where "It is waiting for them" stood',
+    senderBody.includes('Nothing moved. It is still yours to carry, and you can begin again whenever you choose.') && !senderBody.includes('It is waiting for them'));
+  await sp.getByRole('button', { name: 'Passing it on' }).first().click();
+  await sp.getByText('To someone you love', { exact: false }).first().waitFor({ timeout: 25000 });
+  check('D8', 'from there the sender can begin a new passing (the fork opens)', true);
+  const second = await make('two');
+  check('D9', 'a new passing can be created after a decline', second?.status === 'pending' && second.id !== first.id);
+  const accept = await post(R, { action: 'accept', token: tokenFor(second.id) });
+  check('D10', 'the second passing is accepted and custody moves to the receiver', accept.status() === 200, `status ${accept.status()}`);
+
+  await sp.goto(`${BASE}/works/${piece.piece_id}?instance=${piece.public_code}`, { waitUntil: 'load' });
+  await sp.getByText('What you placed in it', { exact: true }).waitFor({ timeout: 25000 });
+  await sp.waitForTimeout(800);
+  await dshot(sp, '04-what-you-placed-in-it.png');
+  const pastBody = await sp.locator('body').innerText();
+  check('D11', 'the past caretaker reads the quiet section: label, line with the piece title, their own entry, nothing to write',
+    pastBody.includes('Only you can read them here. The piece has moved on.') && pastBody.includes(journalLine)
+      && (await sp.locator('textarea, input[type=text]').count()) === 0);
+  const rpage2 = await R.ctx.newPage();
+  await rpage2.goto(`${BASE}/works/${piece.piece_id}?instance=${piece.public_code}`, { waitUntil: 'load' });
+  await rpage2.waitForTimeout(6000);
+  const rBody = await rpage2.locator('body').innerText();
+  check('D12', 'the new caretaker sees no "What you placed in it" and none of the sender\'s words', !rBody.includes('What you placed in it') && !rBody.includes(journalLine));
+  const stranger = await actor('stranger');
+  const strangerPage = await stranger.ctx.newPage();
+  await strangerPage.goto(`${BASE}/works/${piece.piece_id}?instance=${piece.public_code}`, { waitUntil: 'load' });
+  await strangerPage.waitForTimeout(6000);
+  const strangerBody = await strangerPage.locator('body').innerText();
+  check('D13', 'a signed-in stranger sees no section and no error', !strangerBody.includes('What you placed in it') && !/error|failed|403/i.test(strangerBody));
+  check('D14', 'no uncaught page errors in the decline walk', rErrors.length + sErrors.length === 0, [...rErrors, ...sErrors].slice(0, 3).join(' | '));
   check('B10', 'no uncaught page errors during the walk', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
   await browser.close();
 }
