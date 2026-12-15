@@ -130,3 +130,47 @@ export async function setPieceLightHidden(env, publicCode, hidden, nowMs = Date.
     throw error;
   }
 }
+
+/**
+ * A piece has just passed from one keeper to another: the light is shown
+ * again, so the previous keeper's choice to hide it does not carry over.
+ * The new keeper can hide it themselves from the same control.
+ *
+ * Soft by design. Migration 053 is applied by hand, and a passing is already
+ * committed when this runs, so a missing table or a failed write is logged
+ * and never thrown. Call it once, right after a passing commits and never
+ * on a replay, or it would undo a hide the new keeper chose since.
+ * It finds the plate from the committed transfer intent. Returns true when a
+ * hide was cleared, false otherwise.
+ */
+export async function showLightAfterPassing(env, { transferIntentId } = {}) {
+  try {
+    if (!env?.DB || typeof transferIntentId !== 'string' || !transferIntentId) return false;
+    const intent = await env.DB
+      .prepare(
+        `SELECT piece.public_code AS public_code
+           FROM artwork_transfer_intents intent
+           JOIN artwork_transfer_receipts receipt ON receipt.transfer_intent_id = intent.id
+           JOIN keeper_pieces piece ON piece.id = intent.keeper_piece_id
+          WHERE intent.id = ?1`,
+      )
+      .bind(transferIntentId)
+      .first();
+    if (!intent || typeof intent.public_code !== 'string' || !intent.public_code) return false;
+    const before = await env.DB
+      .prepare('SELECT hidden_at FROM piece_lights WHERE public_code = ?1')
+      .bind(intent.public_code)
+      .first();
+    if (!before || before.hidden_at == null) return false;
+    await env.DB
+      .prepare('UPDATE piece_lights SET hidden_at = NULL WHERE public_code = ?1 AND hidden_at IS NOT NULL')
+      .bind(intent.public_code)
+      .run();
+    return true;
+  } catch (error) {
+    if (!isMissingTable(error)) {
+      console.error('[pieceLight] could not show the light after a passing:', error?.message);
+    }
+    return false;
+  }
+}

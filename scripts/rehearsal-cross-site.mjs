@@ -217,10 +217,10 @@ async function mandala() {
         && !asReceiver.text.includes(markers.journal) && !asReceiver.text.includes(markers.note)
         && !asSender.text.includes(markers.journal) && !asSender.text.includes('Passing Dawn'),
       JSON.stringify({ senderPieces: asSender.json.pieces?.length, receiver: theirs ? { intention: theirs.intention, restsIn: theirs.restsIn } : null }));
-    add('M2', 'hidden light and the passing in Your pieces', theirs?.hiddenLight ? 'finding' : 'pass',
+    add('M2', 'hidden light and the passing in Your pieces', theirs?.hiddenLight ? 'fail' : 'pass',
       theirs?.hiddenLight
-        ? `the new keeper's list carries hiddenLight "${theirs.hiddenLight.name}": the first keeper's hide is inherited, shown only to the new keeper`
-        : 'the new keeper\'s list carries no hiddenLight');
+        ? `the new keeper's list carries hiddenLight "${theirs.hiddenLight.name}": the first keeper's hide is still inherited`
+        : 'the new keeper\'s list carries no hiddenLight: the passing showed the light again, and the new keeper can hide it themselves');
   }
 }
 
