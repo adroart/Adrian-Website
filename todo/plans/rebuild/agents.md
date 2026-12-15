@@ -33,14 +33,15 @@ Partly. Astra is stronger at **seeing**: judging images, video, and a live page 
 
 How the two work together: Claude writes the brief and the code. Astra looks and reports in a fixed format (a JSON schema), so its output can be checked automatically. Claude merges what passes and shows Adrian the rest.
 
-## How Claude can call Astra
+## How Claude works with Astra
 
-Four ways, simplest first. Each needs one thing from Adrian.
+**Adrian's rule (15 December 2026): Astra runs in his ChatGPT app on his subscription. No OpenAI API key.** So there is no `codex exec` with a key and no Responses API from the cloud container.
 
-1. **Codex review on GitHub.** Adrian connects this repo in ChatGPT Codex settings. Then a PR comment `@codex review` asks for a review, and review rules can live in a `## Code Review Rules` section of `AGENTS.md` ([docs](https://learn.chatgpt.com/docs/third-party/github.md)). Claude can post that comment on its own PRs. Which model runs reviews is not documented.
-2. **Codex CLI from Claude's container.** Adrian adds an OpenAI API key as an environment secret (`CODEX_API_KEY`) in the Claude environment settings. Claude then runs, for example, `codex exec -m gpt-6.3-astra --sandbox read-only "Open https://v2.adrian-website.pages.dev on a 390 px phone and ..." -o report.md` and folds the report into the evidence log ([docs](https://learn.chatgpt.com/docs/non-interactive-mode.md)). The CLI is not installed in the container yet, and model access depends on the account.
-3. **Codex as a tool inside Claude Code.** OpenAI publishes a Claude Code plugin (`/plugin marketplace add openai/codex-plugin-cc`, then `/plugin install codex@openai-codex`), and `codex mcp-server` can be registered with `claude mcp add codex -- codex mcp-server`. Either gives Claude a `codex` tool that accepts a `model` per call. Both need the Codex CLI and a ChatGPT login or OpenAI key. Pin the model explicitly, since Codex otherwise picks its own default ([Cullerton](https://mattcullerton.com/tokdocs/can-you-run-gpt-6-astra-inside-claude-code-how-the-codex-plugin-works/), [setup notes](https://github.com/aliyzl/claude-code-codex-mcp), [ask_astra](https://github.com/jacklansing/ask_astra)). Third-party wrappers are unaudited; prefer OpenAI's own plugin or plain `codex exec`.
-4. **Responses API directly** with the same key, model `gpt-6.3-astra`, for video and image review tasks.
+1. **GitHub, recommended.** Adrian connects this repo once in ChatGPT Codex settings. Claude then posts an `@codex` comment on its own PRs with a precise task (for example a phone layout review), Codex runs it on Adrian's plan, and Claude reads the reply on the PR and acts on it. Review rules go in a `## Code Review Rules` section of `AGENTS.md` ([docs](https://learn.chatgpt.com/docs/third-party/github.md)). Which model runs a given task is set in Adrian's Codex settings; ask for Astra there.
+2. **Briefs Adrian runs in the app.** For long work such as the catalogue sweep, Claude writes a brief to `todo/astra/<slug>.md` with the goal, inputs, output schema and a stop condition. Adrian opens it in the Codex app, picks Astra and starts Persistent mode. Astra commits its output to a branch named `astra/<slug>`. Claude validates it and opens a PR for Adrian.
+3. **On Adrian's own computer, optional.** OpenAI's Claude Code plugin (`/plugin marketplace add openai/codex-plugin-cc`, then `/plugin install codex@openai-codex`) uses the Codex CLI signed in with his ChatGPT account (`codex login`), no key. Pin the model by name, since Codex otherwise picks its own default ([walkthrough](https://mattcullerton.com/tokdocs/can-you-run-gpt-6-astra-inside-claude-code-how-the-codex-plugin-works/)).
+
+Persistent runs can use many tokens. Keep each brief to a batch of about 20 works with a clear stop condition.
 
 The v2 preview sits behind Cloudflare Access (see [v2](v2.md)), so Astra needs a service token or an invited account to browse it.
 
