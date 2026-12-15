@@ -1570,7 +1570,7 @@ const LiveAccountRoom: React.FC<{
         {light && (
           <div data-testid="keeper-light" style={{ borderBottom: `1px solid ${C.hair}`, padding: '15px 0 13px' }}>
             <Eyebrow>{LIGHT_LABEL}</Eyebrow>
-            <div style={{ paddingTop: 6, fontFamily: F.body, fontSize: 15, color: C.ink, overflowWrap: 'anywhere' }}>
+            <div style={{ paddingTop: 6, fontFamily: F.body, fontSize: 'var(--text-body)', color: C.ink, overflowWrap: 'anywhere' }}>
               {light.name}
             </div>
             <PieceLightSwatches colors={light.colors} />
