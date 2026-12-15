@@ -25,7 +25,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
-  existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
@@ -38,6 +38,8 @@ const BASE = `http://localhost:${PORT}`;
 const ROOT = process.env.REHEARSAL_DIR || '/home/claude/rehearsal-run';
 const WORKTREE = path.join(ROOT, 'tree');
 const STATE = path.join(ROOT, 'state');
+// A copy of the state taken before parts A and B, which the browser walk uses (its rail confirms the newest registered row).
+const STATE_REGISTRY = path.join(ROOT, 'state-registry');
 const STATIC_DIR = path.join(ROOT, 'static');
 const REPORT = process.env.REHEARSAL_REPORT || path.join(ROOT, 'report.json');
 const KEEP = process.env.REHEARSAL_KEEP === '1';
@@ -630,6 +632,14 @@ async function main() {
   const kept = rowKept.prepare('SELECT removed_at FROM staff_members WHERE email = ?').get(tableAdmin.email);
   rowKept.close();
   check('6', 'removal keeps the row and stamps removed_at', Boolean(kept?.removed_at));
+
+  // The browser walk (scripts/rehearsal-browser.mjs) confirms the newest registered row and expects the
+  // piece of checks 2 to 7, so keep a copy of the state as it is here, before parts A and B add newer pieces.
+  stopServer();
+  await new Promise((resolve) => { if (server.exitCode !== null) resolve(); else { server.once('exit', resolve); setTimeout(resolve, 20000); } });
+  cpSync(STATE, STATE_REGISTRY, { recursive: true });
+  const up2 = await startServer();
+  check('S', 'server restarted after copying the registry state for the browser walk', up2);
 
   // Parts A and B: passing a piece, and a practice sale through to the registry.
   const bag = {

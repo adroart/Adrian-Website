@@ -7,7 +7,9 @@ An end-to-end run of the collector registry on an isolated local backend, with t
 | Piece | What it is |
 | --- | --- |
 | `scripts/rehearsal-chain.mjs` | Builds a throwaway git worktree, flips `livingLegacy` to true there only, applies every migration to a fresh local D1, starts `wrangler pages dev` (workerd, local D1 and R2) and drives the real HTTP functions with `fetch`. |
-| `scripts/rehearsal-browser.mjs` | Builds the frontend in that same worktree, serves it on the same local state and walks `/admin/rehearsal` with Chromium (Playwright). |
+| `scripts/rehearsal-browser.mjs` | Builds the frontend in that same worktree, serves it on a copy of the local state taken just before parts A and B (so the newest registered row is still the piece of checks 2 to 7) and walks `/admin/rehearsal` with Chromium (Playwright). |
+| `scripts/rehearsal-passing.mjs` | Parts A and B (passing a piece, and a practice sale), driven by the chain script with its helpers. |
+| `scripts/rehearsal-cross-site.mjs` | Cross-site rehearsal. Runs the lighting site's registry modules and the Mandala Codes "Your pieces" handler, read from `origin/main` of the local clones, against the same local database. Needs `/home/claude/LED-Programming` and `/home/claude/mandalacodes`; skips itself ("not run") when either is absent. |
 
 Commands (from the repo root, on a machine with `node` 22+ and the repo's `node_modules`):
 
@@ -24,7 +26,7 @@ Result words: **pass**, **fail**, **finding** (a real behaviour that was observe
 
 ## Numbered checks
 
-Chain run: 88 pass, 0 fail, 0 findings (F1 and F2 fixed, see below). Browser walk: 14 pass, 0 fail, 0 findings. A first draft of the script failed 20 and later 1 to 2 checks; every one of those was my expectation being wrong (artwork id shape, the recovery qualification step, an admin-only response that returns the code by design, the replay reveal), not a code defect, and each was corrected against the real behaviour. They are not counted as defects below.
+Chain run: 157 pass, 0 fail, 6 findings, 4 not built, 3 not run (it was 88 pass before parts A and B were added; F1 and F2 fixed, F3 fixed, see below). Browser walk: 14 pass, 0 fail, 0 findings. A first draft of the script failed 20 and later 1 to 2 checks; every one of those was my expectation being wrong (artwork id shape, the recovery qualification step, an admin-only response that returns the code by design, the replay reveal), not a code defect, and each was corrected against the real behaviour. They are not counted as defects below.
 
 | # | Check | Result | Detail |
 | --- | --- | --- | --- |
@@ -56,8 +58,112 @@ Same endpoint and clause as F1, for a plate between `prepare-plate` and `activat
 
 **Observation, not a defect.** A new identity cannot be bound until its identity recovery copy has been downloaded and verified (`identity_recovery_not_qualified`, 409). That matches runbook steps 4 to 6 and is the intended gate; it is listed because a rehearsal that skips the step sees every claim refused.
 
+## Part A. Passing a piece from one keeper to another
+
+Run in the same chain (checks `P0` to `P12`, `L`, `M`), through the real endpoints so the database triggers ran. The only direct database writes are the ones that have no endpoint: the birth profile rows the privacy endpoint requires, one `piece_lights` row for ZZ-902, and the expiry date of one throwaway passing (the 30 day clock is not injectable). Mail is off: `RESEND_API_KEY` is not in the throwaway `.dev.vars`, so every send takes the `email_not_configured` branch (`functions/api/_lib/caretakerPassing.js` `sendInvitation` and `sendSenderAcceptanceNotice`); checks P1 and P6 assert the recorded `delivery_error` and `sender_notice_error`. The invitation token is not returned by the API (it travels only in the email), so the script derives it with the same HMAC the server uses (`REGISTRY_STEP_UP_SECRET`, `invitationToken`).
+
+### What exists for passing a piece
+
+| Path | Where | State |
+| --- | --- | --- |
+| Caretaker passing (recipient verified): create, resend, cancel, accept | `functions/api/keeper/passing.js`, `_lib/caretakerPassing.js`, migration 046 | built, run |
+| Expiry of a passing (30 days) | same | built, run (lazy: marked expired when read or accepted) |
+| Wrong receiver, unverified receiver, sender accepting their own passing | same | built, run |
+| Artist's governed steward transfer | `functions/api/admin/maintenance/[id]/actions.js` (`transfer_steward`) | built, run (ZZ-902) |
+| Contested claim, steward refuses | `functions/api/keeper/claim-refusal.js` | built, run (ZZ-901) |
+| Contested claim, thirty-day silence pass | `functions/api/_lib/claimSilence.js` | built, not run: it records a reminder only after an email really sent, so with mail off it cannot complete (verified: window stays open with zero reminders) |
+| A keeper releasing a piece | none | not built: nothing sets `keeper_pieces.released_at` (only `_lib/keeperClaim.js:170` clears it) |
+| Receiver declining, or undoing an accepted passing | none | not built: cancel works only while pending |
+
+### Results
+
+| Check | What was run | Result |
+| --- | --- | --- |
+| P0 | ZZ-903 issued, qualified, bound to S, plate activated; S writes a journal line and a private note, shares city and name; artist leaves a sealed message that S opens; the lighting site's real writer seeds the light and S hides it | pass |
+| P1 | create (gift), replay, same key with a changed body (409), second pending (409), to oneself (409), wrong read-back, bad kind, value on a gift (400), non-keeper (403), anonymous (401), resend, sender view | pass |
+| P2 | wrong receiver W inspect and accept (403 `recipient_mismatch`), sender accepting own passing (403), anonymous (401), unknown token (404), true receiver inspects; custody unchanged | pass |
+| P3 | cancel by another account (404), by the sender (200), again (200 replayed), accept after cancel (409), custody unchanged | pass |
+| P4 | receiver whose email is not verified cannot accept (403) | pass |
+| P5 | expired passing: accept 410, reads as expired; a new passing is allowed afterwards | pass |
+| P6 | R accepts (200), accepts again (replay), W (403), old keeper accept (403) and cancel (409); one transfer receipt; sender notice recorded as failed `email_not_configured` | pass |
+| P7 | public lineage gains one `transferred` event with only `fromRef`, `toRef`, `transferKind`; no email, name, journal, note, artist message, Ownership Code or declared value on lineage, registry or Atlas; `held` stays true; S's consent no longer places or names the piece on `/api/atlas` | pass |
+| P8 | old keeper S: `byYou` false, no light, note or history; cannot show or hide the light (403), read or write intentions (403), edit the note (403), read the sealed message (404), change the piece's privacy (404 `piece_not_held`) | pass |
+| P9 | new keeper R: sees the piece as theirs, display location null, empty intention list, none of S's words, default privacy; can show the inherited-hidden light; placing the piece in their own city shows no name of S or R | pass |
+| P10 | artist transfer of the plateless ZZ-902 to W: locked registry 403, stale version 409, unverified target 409, same keeper 409, bad kind 400, correct 200, replay 200 with no second transfer; light never hidden stays visible; `held` true | pass |
+| P11 | open contested claim on ZZ-901 stays open with zero reminders (fail closed, mail off); claimant cannot refuse (403); keeper refuses (200); repeat 404 | pass |
+| L1 to L5 | Lightweaver modules (see Cross-site below) | pass |
+| M1, M2 | Mandala Codes Your pieces (see Cross-site below) | pass, one finding |
+| P12 | keeper releasing a piece; declining or undoing an accepted passing | not built |
+| P12 | silence pass completing; email delivery of invitation and sender notice | not run (mail off by design; the refusal branch of the first was run) |
+
+### Cross-site (lighting site and Mandala Codes), reading `origin/main` of each clone
+
+Lightweaver at `f81e9609`, Mandala Codes at `a18d5bd`. Substitutions, both named in the results: Lightweaver's `artworks.js` is replaced by a stub holding its real `REGISTRY_CODE` line (the real file imports the Studio's project model), and Mandala Codes' `_lib/auth.js` is replaced by a stub that trusts a header (the real one verifies a Better Auth session). Everything else is the other repository's code. Nothing in either repository was edited.
+
+| Check | Result |
+| --- | --- |
+| L1 `registryLight` writer writes the plate's light; the art site serves that exact row (name and colours) on `/api/registry/:code`; a malformed code is refused | pass |
+| L2 `registryKeepers`: before the passing S's person id gets the plate code, R's and a third person's do not; after the passing (real endpoint) it is the other way round | pass |
+| L3 `registryPlates` lists the plate with the title "NON-PRODUCTION Passing Rehearsal Piece" and "Unique", before and after | pass |
+| L4 `registryStaff`: a worker added through the staff endpoint is listed; a removed row and an unknown address are not | pass |
+| L5 a light update from the lighting site while the keeper has it hidden keeps `hidden_at` and stays off the public record; after the passing the writer still leaves `hidden_at` alone | pass |
+| M1 Your pieces: before, S sees ZZ-903 with their own journal line, note and hidden light, R sees nothing; after, S sees nothing and R sees the piece with no intention and no note, and neither list contains the other's private text | pass |
+| M2 after the passing the new keeper's Your pieces list carries `hiddenLight` (the previous keeper's hide, inherited) | finding |
+
+### The answer on `piece_lights.hidden_at` across a passing
+
+It is unchanged. Before the passing S hid the light (`hidden_at` 1797339183742 in the last run); after the accepted passing the value is the same millisecond. The row is keyed by plate code, not by keeper, and nothing in the passing path (`_lib/caretakerPassing.js`, the admin transfer in `maintenance/[id]/actions.js`) touches `piece_lights`. So the new keeper inherits the old keeper's hide: the public record shows no light, the new keeper's `GET /api/keeper/piece` reports `light.hidden: true`, and Mandala Codes lists it as `hiddenLight` to the new keeper only. The new keeper can show it (`POST /api/keeper/light`, 200). The lighting site's own writer preserves `hidden_at` too (`registryLight.js` line 12, `ON CONFLICT ... DO UPDATE` leaves the column alone), before and after the passing. A light that was never hidden stays visible across an artist transfer (ZZ-902). Behaviour recorded, not changed: whether a passing should clear the hide is Adrian's decision.
+
+## Part B. A practice sale through to the registry
+
+Checks `SA1` to `SA9`, synthetic data only. Mail: invoice sharing (`functions/api/admin/invoices/[id]/send.js`) sends no email at all (it marks the invoice sent and returns a link path); invitation creation (`functions/api/admin/invitations.js`) returns the token to the admin and sends nothing; none of the functions in this path (invoices, mark-paid, sale review, invitations, redeem) calls a mail provider, and `RESEND_API_KEY` is not set in the local run (checked by the `email_not_configured` records in Part A). Stripe checkout was not touched.
+
+### The path that is implemented
+
+Artist creates an invoice in the studio tool (needs a payment preset) → shares it → records a manual payment (`mark-paid`, idempotent by key) → reviews the paid invoice into a verified sale (`/api/admin/collector-sales/invoices/:id`, ties the sale to one artwork record and, when it exists, the keeper identity) → the artist creates an invitation for that keeper piece by hand (`/api/admin/invitations`) → the buyer redeems it with a verified account (`/api/invitations/redeem`), which binds them as first keeper.
+
+| Check | What was run | Result |
+| --- | --- | --- |
+| SA1 | two similarly named synthetic pieces issued and qualified: ZZ-905 edition 1 of 3 and ZZ-906 unique; the registry record of the first is ZZ-905 edition 1 | pass |
+| SA2 | payment preset and a synthetic invoice created (201); sharing marks it sent and sends no email | pass |
+| SA3 | an unpaid invoice cannot become a sale (409); a manual payment is recorded once, the retry with the same key is a replay (one event), a further payment is refused as overpayment | pass |
+| SA4 | the review refuses an edition beyond the edition size and a wrong edition kind (400, nothing recorded); the true review records one sale linked to ZZ-905's keeper piece id | pass |
+| SA5 | a retried review returns the same sale; the same invoice for another piece (ZZ-906) is refused (409 `invoice_sale_conflict`); one sale row and one item; sale record, artwork record and registry identity are the same piece | pass |
+| SA6 | invitation created (201, token to the admin only); retry with the same key refused (409); the preview names ZZ-905, not ZZ-906 | pass |
+| SA6 | link between the sale and the invitation | finding |
+| SA7 | a different verified person is refused (403); the buyer redeems (200, after fix F3); redeeming again (409 `invitation_used`); a second open invitation for the same piece cannot give a second ownership (409 `piece_already_held`); one redemption | pass |
+| SA8 | the buyer keeps ZZ-905 and not ZZ-906; public record held true and false respectively; registry keeper is the buyer's account, the same identity the sale points to; `/qr` resolves to ZZ-905 and the same instance | pass |
+| SA9 | Stripe checkout and automatic payment events | not built (off on purpose) |
+| SA9 | a public inquiry feeding a sale record (`/api/inquire` creates no invoice, sale, invitation or registry record) | not built |
+| SA9 | a duplicate event from a payment provider | not run (no provider webhook exists); the manual payment retry was run |
+
+## Part C. 27 unit tests failing locally
+
+| Question | Answer |
+| --- | --- |
+| Cause | The three test files `tests/living-legacy.test.ts`, `tests/registry-maintenance.test.ts` and `tests/registry-recovery-qualification.test.ts` shell out to the `sqlite3` command line program (`living-legacy.test.ts:117` and `:124`, `registry-maintenance.test.ts:100` and `:108`, `registry-recovery-qualification.test.ts:45`). It is not installed in this container (`which sqlite3` finds nothing), so the first call throws `spawnSync sqlite3 ENOENT` (16 tests) and the assertions that read the missing `stderr` fail with `The "string" argument must be of type string` (10 tests, `assert.match` on `undefined`). 11 + 11 + 5 = 27 failing tests, no other test fails. |
+| Not the cause | Node version (v22.23.5 here; the files run), missing local keys (the ownership code encryption test fails only on its migration-reading subtest), or test ordering (the same 27 fail when each file runs alone). |
+| CI | `.github/workflows/test.yml` runs on `ubuntu-latest`; the workflow installs nothing for `sqlite3`, so the runner image has to provide it (not verified from here, but CI's test job is green). |
+| Fix | Install the CLI: `sudo apt-get install sqlite3` (Linux) or nothing on macOS (preinstalled). Then `npm run test:unit`. Verified here with a stand-in `sqlite3` program on `PATH` (the container cannot install packages): `npm run test:unit` gives 1445 tests, 1445 pass, 0 fail. |
+| Defect? | No code defect. The undeclared dependency on the `sqlite3` binary is a documentation gap only, recorded here. |
+
+## Defects and findings from parts A and B
+
+**F3. First keeper redemption of an invitation reported failure after it had succeeded (fixed).** `redeemArtworkInvitation` (`functions/api/_lib/artworkInvitations.js`, line 350) required the guarded `UPDATE keeper_pieces` inside the batch to report exactly one changed row. Under the local D1 (workerd) `meta.changes` also counts the rows the table's triggers write, so it reported 2 (`[1,2,2,1,1,1]`), the code threw `piece_already_held` after the batch had committed, and the buyer got a 409 while the redemption receipt and the keeper binding already existed (a retry then said `invitation_used`). Whether production D1 counts trigger writes the same way is not verified; the code is now right either way: only "changed nothing" (`< 1`) means the guard refused. Test: `tests/artwork-invitations.test.ts`, "binds the keeper when the database counts trigger writes in the update's change count" (red before, green after; the other 10 tests in that file still pass). Other `changes !== 1` checks exist (for example `_lib/registryMaintenance.js:978`, `_lib/artistMessage.js:87`); they did not misfire in this run and were not changed.
+
+Recorded, not changed (each needs the artist's decision, or is behaviour to know):
+
+1. **Hidden light is inherited by the next keeper** (`piece_lights.hidden_at`, see above). `functions/api/keeper/light.js`, `_lib/pieceLight.js`.
+2. **The sealed artist message is stamped revealed once per piece.** After a passing the new keeper reads it with `firstReveal: false` although they never saw it (`_lib/artistMessage.js:129` `revealForKeeper`). Decision needed: does a passing re-seal it, since the locked wording meets the vault opening with "Something was left for you"?
+3. **The previous keeper's journal stays in the database and is unreadable to everyone**, including its author: `keeper/intention.js` requires an active binding (`findActiveBinding`, line 54). Not erased, not handed over.
+4. **A locked yearly motivation by the previous keeper blocks the new keeper's** for that year: the check in `keeper/intention.js` line 172 (`kind = 'motivation' AND confirmed_at IS NOT NULL`) is not filtered by author. Read from the code, not run (it needs the birthday window). A new keeper would see `already_locked_this_year` for words they cannot read.
+5. **The old keeper's `collector_piece_privacy` row stays** with their user id; it is inert (the Atlas join requires the row's user to be the current keeper) and is replaced by the new keeper's first privacy write.
+6. **No automatic invitation follows a recorded sale, and the two are not tied.** The invitation is made by hand from the keeper piece id; the invitation's recipient is not compared with the sale's `buyer_email`; a second open invitation for the same piece is allowed (only redemption is exclusive).
+7. **An admin can type any artwork id into the paid-invoice review**; the review checks the id against the catalog and edition rules, not against the invoice's line text. A second review of the same invoice for another piece is refused. (The wrong-piece first review was not run against the real invoice, so only the refusal after the true review is evidenced.)
+
 ## Not run, and why
 
+- A silence pass completing, and any email delivery (mail is off by design). Parts A and B are driven through endpoints only; none of their screens were clicked through.
 - Registration ceremony UI, plate wizard UI, collector claim screens and archive download driven by the browser: not run. The rail was driven for real, but each linked screen was exercised through the endpoint it calls rather than by clicking through it.
 - Email delivery, Stripe, Cloudflare Access, the real R2 bucket and the real D1: not run by design (production boundary). The local R2 is workerd's in-memory/persisted emulation, so "backup verified" here proves the code path, not the production bucket.
 - `workers.cloudflare.com` and `sparrow.cloudflare.com` are blocked in this sandbox; wrangler's telemetry and update checks fail harmlessly and nothing else needed them.
@@ -65,4 +171,4 @@ Same endpoint and clause as F1, for a plate between `prepare-plate` and `activat
 
 ## Re-running
 
-`npm run rehearsal` (add `REHEARSAL_KEEP=1` to keep the worktree for the browser walk), then `npm run rehearsal:browser`. Both exit non-zero on any `fail`; findings do not fail the run. Ports are 8791 and 8792, overridable with `REHEARSAL_PORT` and `REHEARSAL_BROWSER_PORT`. The run directory defaults to `/home/claude/rehearsal-run` (`REHEARSAL_DIR`) and is wiped at the start of each chain run.
+`npm run rehearsal` (add `REHEARSAL_KEEP=1` to keep the worktree for the browser walk; the cross-site checks need the two other repositories at `/home/claude/LED-Programming` and `/home/claude/mandalacodes`, overridable with `REHEARSAL_LIGHTWEAVER_REPO` and `REHEARSAL_MANDALA_REPO`), then `npm run rehearsal:browser`. The worktree is created from the committed `HEAD`, so commit a code change before re-running to have the rehearsal run it. Both exit non-zero on any `fail`; findings do not fail the run. Ports are 8791 and 8792, overridable with `REHEARSAL_PORT` and `REHEARSAL_BROWSER_PORT`. The run directory defaults to `/home/claude/rehearsal-run` (`REHEARSAL_DIR`) and is wiped at the start of each chain run.
