@@ -1,5 +1,7 @@
 # Things only you can create
 
+**The list to follow is `todo/plans/rebuild/framework/creation-list.md`.** This one is an earlier draft, kept for its shot notes.
+
 [Structure](structure.md) · [Picks](picks.md) · 15 December 2026
 
 Nothing here blocks the build. Each session makes one page real instead of modelled. A phone on a tripod is enough.
