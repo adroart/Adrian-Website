@@ -1,5 +1,7 @@
 # Who builds what · Claude and Astra
 
+**15 December 2026, Adrian:** Claude builds version 2. The catalogue photo sweep below is dropped. Astra is optional and rare, only when Adrian asks. The rest of this page is kept as reference.
+
 [Build plan](../art-experience.md) · Researched 15 December 2026. Check again before relying on it: Astra 6.3 was released four days earlier.
 
 "Astra" here is OpenAI's GPT-6 Astra family, current model `gpt-6.3-astra`, available in ChatGPT, Codex (app, CLI, IDE) and the Responses API ([OpenAI notes](https://learn.chatgpt.com/docs/whats-new/gpt-63-astra)). Google's Project Astra is a closed research prototype with no developer access, so it is not an option ([DeepMind](https://deepmind.google/models/project-astra/)).
@@ -78,7 +80,7 @@ Machines (from Adrian's Tailscale list, 15 December 2026):
 1. Keep a separate clone of the repo for Astra only, for example `~/astra/Adrian-Website`, with no Cloudflare, Stripe or deploy credentials in it.
 2. Install the Codex app, sign in with ChatGPT, and select GPT-6.3 Astra.
 3. Run `npm ci` once, then `npm run astra:batches` to produce the inputs in `todo/astra/catalogue/`.
-4. Start a run with [the catalogue brief](../../astra/catalogue-sweep.md), one batch per conversation. Astra stops when `npm run astra:check` passes, and commits on `astra/catalogue-NN`.
+4. (Dropped 15 December 2026: the catalogue sweep brief and checker were removed.)
 5. Claude (on either computer) pulls those branches, re-runs the checker, and opens one PR per batch for Adrian. Accepted rows are merged into the catalogue by hand in a separate PR, never automatically.
 
 Starting runs without Adrian at the machine: a project thread starts a Remote Control session on `innerstellar` in the Astra clone, which runs the next batch through Codex and the checker, then reports back.

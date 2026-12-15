@@ -15,9 +15,9 @@ Built on the `v2` branch only. The live site does not change.
 | S0 | Create `v2` from `main`. Add `LAUNCH_FLAGS.artExperience` (false on `main`, true on `v2`) | none | Claude | `v2` builds and all current tests pass |
 | S1 | B1a: physical originals. D1 migration, a selector `availabilityFor(design, size)`, and a small studio screen to add or change a count | S0 | Claude | Fixture B behaves as T01 says. Adrian can add one real count in under a minute |
 | S2 | Work page layout (below) at the existing `/creations/:slug` URL, behind the flag | S1 | Claude | T01 and T02 pass. Screenshots at 390 and 1440 px in the PR |
-| S3 | Grid with Available (below) | S1, and Astra hero photos for the first batches | Claude | Filters survive Back and refresh. Only counted originals show as available |
+| S3 | Grid with Available (below) | S1 | Claude | Filters survive Back and refresh. Only counted originals show as available |
 | S4 | Opening (below) at `/` behind the flag | S2, one signature work from Adrian | Claude | Three routes visible at 360 px without scrolling |
-| S5 | Phone rehearsal of V2-1 | S2 to S4 | Astra once, then Adrian | One report, fixes merged, Adrian approves on his phone |
+| S5 | Phone rehearsal of V2-1 | S2 to S4 | Claude (Playwright at phone sizes), then Adrian | One report, fixes merged, Adrian approves on his phone |
 
 The preview address needs the Cloudflare token ([v2](v2.md)). Until then each PR carries phone screenshots, and Adrian can run `npm run dev` on Creation.
 
@@ -50,7 +50,7 @@ Status wording, one line, always true: "original available now", "made to order,
 
 ### Grid (phone)
 
-Two columns, square crops from the hero photo Astra picks (Adrian can override), title and size under each in Lora 14 px. A single text filter row above: **Available** · Series · Size · Light. Available is a toggle; the others open a short list. A count ("12 originals") shows only when every item is counted. Desktop: four columns. Each tile opens the work page; Back returns to the same place.
+Two columns, square crops of each work's cover photo, title and size under each in Lora 14 px. A single text filter row above: **Available** · Series · Size · Light. Available is a toggle; the others open a short list. A count ("12 originals") shows only when every item is counted. Desktop: four columns. Each tile opens the work page; Back returns to the same place.
 
 ### Opening (phone)
 
@@ -60,21 +60,11 @@ One real work fills the first screen on the dark wood ground, title small at the
 
 Claude runs these, not Astra: the existing contrast and axe tests (`npm run test:e2e`), Playwright screenshots at 360, 390 and 1440 px, reduced motion, keyboard. The banned words test from review R08.
 
-## Astra budget
+## Astra
 
-Astra costs more and drifts without supervision, so it does only the jobs Claude cannot do well, at fixed points.
-
-| Use Astra for | How often | Why it earns the cost |
-|---|---|---|
-| Catalogue sweep (hero photo, colors, light, families) | Once, 10 batches. Re-run a batch only if the checker or Adrian rejects it | Looking at 300+ photos is its strength. Feeds the Grid and families directly |
-| Phone QA of a finished milestone | Once per milestone (V2-1 is one run) | Real browser use and screenshots catch what tests miss |
-| Footage review when Adrian supplies film (B2) | Once per film | Native video input: poster frame, chapters, captions |
-
-**Not Astra:** writing or reviewing code (Claude, with a Codex review only on PRs that touch inventory, inquiry or the registry), design generation, routine checks, anything a test already covers.
-
-Rules: Persistent mode only for catalogue batches. Every brief has a stop condition. Each run is logged in [agents](agents.md) with date, task, result. After 15 runs, stop and show Adrian the log before continuing.
+**Decision, 15 December 2026 (Adrian):** Claude builds version 2. The catalogue photo sweep is dropped; the goal is the site and its structure. Astra is not on the critical path. It may be used, rarely and only when Adrian asks, for a phone QA pass or a film review. Every run is logged in [agents](agents.md).
 
 ## Questions for Adrian
 
-1. Which work should open the site? One piece you love that photographs well. Until you choose, S4 waits and the opening uses the best hero from the catalogue sweep only on the preview.
-2. Dark wood or paper ground for the opening and work page photos? The design system defaults to dark for heroes; the current piece pages are light.
+1. Which work should open the site? One piece you love that photographs well. Default until he chooses: the current home page hero work, set in one constant so it is a one-line change.
+2. Dark wood or paper ground for the opening and work page photos? Default: dark wood for the opening (the design system's hero ground), paper for the work page (as today). One token each, easy to swap.
