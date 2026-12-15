@@ -4,7 +4,7 @@ One link should let a visitor meet Adrian, understand how an original came into 
 
 ## Current work
 
-**B0 · Verified 2026-12-15. Next: set up version 2, then B1a.** This is the implementation index. All new work happens on the `v2` branch so the live site stays up ([v2](rebuild/v2.md)). Baseline is Adrian-Website at `fc1688fb` and mandalacodes at `ad6882c` ([baseline](rebuild/baseline.md)). Q06 to Q08 were answered on 15 December. Cloudflare setup waits on an API token in the agent environment ([v2](rebuild/v2.md)). Check current code before implementation. Keep [the root list](../../TODO.md) as the entry point and update progress here.
+**B0 · Verified 2026-12-15. Next: milestone V2-1 ([next step](rebuild/v2-next.md)), starting with the `v2` branch and B1a.** This is the implementation index. All new work happens on the `v2` branch so the live site stays up ([v2](rebuild/v2.md)). Baseline is Adrian-Website at `fc1688fb` and mandalacodes at `ad6882c` ([baseline](rebuild/baseline.md)). Q06 to Q08 were answered on 15 December. Cloudflare setup waits on an API token in the agent environment ([v2](rebuild/v2.md)). Check current code before implementation. Keep [the root list](../../TODO.md) as the entry point and update progress here.
 
 | Read in order | What it governs |
 |---|---|
@@ -15,6 +15,7 @@ One link should let a visitor meet Adrian, understand how an original came into 
 | [Pilot evidence](rebuild/evidence.md) | Asset readiness, test scenarios, results and next action |
 | [Production details](rebuild/production.md) | Studio workflow, commerce, light, Blender, legacy and route preservation |
 | [Baseline](rebuild/baseline.md) | B0 audit: routes, shared ids, test baseline, fixtures, findings |
+| [Version 2 · next step](rebuild/v2-next.md) | Milestone V2-1: work page, Grid, opening. Layouts, build order, Astra budget |
 | [Version 2](rebuild/v2.md) | How v2 is built and previewed while the live site stays up, and the cutover |
 | [Claude and Astra](rebuild/agents.md) | Which agent does which work, and how Claude calls Astra |
 
