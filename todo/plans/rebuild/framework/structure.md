@@ -29,6 +29,10 @@ One flag, unchanged: `LAUNCH_FLAGS.artExperience` in `launchFlags.ts`. It is on 
 - The v2 preview shows placeholders for missing content. That is decided by the same host check, in one helper `isPreview()`, never by a new flag.
 - `shopEnabled`, `livingLegacy` and every other flag stay as they are. Nothing here needs them changed.
 
+## Type decision (Phase 1, 15 December 2026)
+
+Headings in the v2 rooms are thin, widely spaced capitals (Adrian's pick 7). The face is **Jost, weight 300**, self-hosted from `@fontsource/jost` and imported in `index.tsx` beside the other three faces, so nothing is fetched from Google. Weight 300 rather than the 200 first proposed, because 200 thins out on dark ground at phone sizes. It does not add a fourth role: inside `.v2` the display role `--font-display` resolves to Jost (see `src/master.css`, Version 2), and body (Lora) and label (Karla) are unchanged. The class `.v2-caps` sets weight 300, uppercase and 0.24em tracking. Outside `.v2` the display role is still Cormorant Garamond, so the live site is unchanged.
+
 ## Routes
 
 Static routes stay ahead of `:id` routes in `App.tsx`. With the flag off, every line behaves as it does today.
@@ -233,6 +237,8 @@ Goal: every space exists, links to its neighbours, and can be walked on a phone,
 - Tests: the v2 suite at 360, 390 and 1440 px, contrast, banned words, honest labels, keyboard, reduced motion.
 
 Exit: Adrian walks it on his phone. Nothing in it claims content that does not exist.
+
+**Phase 1 status, 15 December 2026 (PR 180).** Built behind the flag: the shell and Globe foot, Opening, Collection (Wander and See all), the piece page with its three layers, the Dissection and Light placeholders, Room, Hall (strip version), Making, Atlas, the two commission doors with their conversations, About, and `data/v2/experience.ts`. Not yet: the series rooms (`SeriesIndex`, `SeriesRoom`, the Cabinet) keep today's pages; `/inquire`, the Reading Room and the prerender, sitemap and share image entries for the new routes wait for launch, because the new routes do not exist on the live site; True size, Held, the One player and Passage are phase 2. Placeholders show only on the v2 preview (`isPreview()`). Tests: `tests/v2-framework.test.ts` and `tests/art-experience.v2.ts`.
 
 ### Phase 2 · the signature features, on the hero pieces
 

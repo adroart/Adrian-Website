@@ -37,6 +37,19 @@ The piece page opens on the finished work. Under it are three words: DRAWING · 
 
 A tiny label stays on screen while the model is showing: 3D CONSTRUCTION STUDY.
 
+## Phase 1 viewer · how the real files plug in
+
+Built 15 December 2026 in `components/v2/piece/dissection/`. It runs today on random abstract layers and is wired exactly the way Adrian's vector files will arrive.
+
+- **The shape of the data.** `Dissection` takes one `DissectionSet`: a shared `viewBox` and `layers: { id, name, svgPath | url, thicknessMm, material?, note? }[]`, back panel first (`types.ts`). Every layer is drawn in the same viewBox, so they line up the way the layers on one artboard do.
+- **Today.** `randomLayers(seed)` makes five to seven abstract layers, seeded by the catalogue id so a piece always gets the same stack, named Layer 1 Back board, Ground, Field and so on. The set carries `placeholder: true`, which shows the label "Placeholder layers, not the real piece". It only renders on the v2 preview.
+- **How it moves.** Plain DOM and SVG with CSS 3D transforms, no three.js: each layer is a flat plane, `translateZ` from `offsets.ts` (closed at the true stacked depth from `thicknessMm`, fully parted about 1.2 times the stage width), and the stack turns `rotateX` 12 and `rotateY` -28 degrees as it parts. A horizontal slider drives it, so it never fights vertical scroll. Tapping a layer row brings that layer forward and dims the rest. With reduced motion the layers are a still side by side list.
+- **When Adrian's files arrive (C05, C06, C28).** The private SVGs stay off the repo. A build step on Adrian's machine simplifies each outline into a display path (fine curves lose cutting accuracy, alignment holes and hidden joinery removed, units normalised), and writes one entry per layer into `data/v2/experience.ts` under `layers.stack` with the name, material and thickness from the layer sheet. The page then passes `{ viewBox, layers, placeholder: false }` built from that record instead of `randomLayers`. Where a layer should show its real painted face, `url` points at a pre-rendered layer image under `/media/image/work/<id>/<size>/layer-NN` instead of `svgPath`. The label switches to 3D CONSTRUCTION STUDY.
+- **Before it goes public.** `layers.approvedOn` must be set (C08). `hasApprovedLayers()` gates it; with no date the three word control stays preview only.
+- **Phase 2.** The real time model (GLB) replaces the CSS stack behind the same props and the same slider, and the CSS stack becomes the Still tier.
+
+The light switcher (`components/v2/piece/light/`) is the same kind of stand-in: Morning, Raking, Evening and Gallery apply a filter and a wash to the one existing photograph, labelled as a preview until the photographed light set (C11) exists. When it does, each word cross fades to its real photograph from `light.moods`, and the filters are deleted.
+
 ## Desktop
 
 - The stage is sticky and one screen tall. The section behind it is three screens long, and native scroll drives the sequence: the first third draws, the second parts, the last closes.
