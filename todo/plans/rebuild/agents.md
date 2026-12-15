@@ -35,13 +35,16 @@ How the two work together: Claude writes the brief and the code. Astra looks and
 
 ## How Claude works with Astra
 
-**Adrian's rule (15 December 2026): Astra runs in his ChatGPT app on his subscription. No OpenAI API key.** So there is no `codex exec` with a key and no Responses API from the cloud container.
+**Adrian's rules (15 December 2026): Astra runs on his ChatGPT subscription, never an API key, and not through GitHub. Both agents work on his own computer.**
 
-1. **GitHub, recommended.** Adrian connects this repo once in ChatGPT Codex settings. Claude then posts an `@codex` comment on its own PRs with a precise task (for example a phone layout review), Codex runs it on Adrian's plan, and Claude reads the reply on the PR and acts on it. Review rules go in a `## Code Review Rules` section of `AGENTS.md` ([docs](https://learn.chatgpt.com/docs/third-party/github.md)). Which model runs a given task is set in Adrian's Codex settings; ask for Astra there.
-2. **Briefs Adrian runs in the app.** For long work such as the catalogue sweep, Claude writes a brief to `todo/astra/<slug>.md` with the goal, inputs, output schema and a stop condition. Adrian opens it in the Codex app, picks Astra and starts Persistent mode. Astra commits its output to a branch named `astra/<slug>`. Claude validates it and opens a PR for Adrian.
-3. **On Adrian's own computer, optional.** OpenAI's Claude Code plugin (`/plugin marketplace add openai/codex-plugin-cc`, then `/plugin install codex@openai-codex`) uses the Codex CLI signed in with his ChatGPT account (`codex login`), no key. Pin the model by name, since Codex otherwise picks its own default ([walkthrough](https://mattcullerton.com/tokdocs/can-you-run-gpt-6-astra-inside-claude-code-how-the-codex-plugin-works/)).
+Options researched on 15 December 2026, best first:
 
-Persistent runs can use many tokens. Keep each brief to a batch of about 20 works with a clear stop condition.
+1. **Claude Code on Adrian's computer, calling Codex signed in with ChatGPT.** Install the Codex CLI and run `codex login` with "Sign in with ChatGPT", which draws on the plan, not API billing ([auth docs](https://learn.chatgpt.com/docs/auth)). Then add OpenAI's official Claude Code plugin (`/plugin marketplace add openai/codex-plugin-cc`, `/plugin install codex@openai-codex`), which gives Claude `/codex:review`, `/codex:rescue` and `/codex:transfer` ([guide](https://elvex.ai/guides/make-claude-code-and-codex-talk-to-each-other)). Pin Astra by model name. Most reliable. One way: Claude drives, Codex answers.
+2. **Claude driving the ChatGPT app with computer use.** A Claude thread connected to Adrian's Mac can open the ChatGPT or Codex app, paste a brief, choose Astra and start Persistent mode, then read the result off the screen. Uses the real app, including Persistent mode. Slower and more fragile than option 1, and Adrian approves the app once ([Claude computer use](https://code.claude.com/docs/en/computer-use)). The ChatGPT app has its own computer use too, so the reverse direction is possible ([OpenAI](https://learn.chatgpt.com/docs/computer-use)).
+3. **Two-way chat between Claude Code and the Codex app.** AgentPeers installs a plugin in both and works with the Codex desktop app on macOS, no API key ([repo](https://github.com/agenteer/agentpeers)). Preview quality with almost no users yet. Watch, do not depend on it.
+4. **Shared files.** Claude writes a brief to `todo/astra/<slug>.md`; Astra in the app writes its output next to it. Always works, but Adrian carries it between the apps.
+
+Recommended: option 1 for reviews and short tasks, option 2 when a task needs Persistent mode (the catalogue sweep). Keep each Persistent run to a batch of about 20 works with a stop condition, since long runs can use many tokens.
 
 The v2 preview sits behind Cloudflare Access (see [v2](v2.md)), so Astra needs a service token or an invited account to browse it.
 

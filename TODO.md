@@ -5,7 +5,7 @@ Living list of outstanding work on the artist portfolio + shop. See `CLAUDE.md` 
 ## Soon
 
 - [ ] Build the mobile artwork and Atlas pilot in [the living rebuild plan](todo/plans/art-experience.md), B0 is verified, so next set up the version 2 preview and build B1a, recording evidence there _(band: agent-runnable)_ _(effort: deep)_
-- [ ] Connect this repo in ChatGPT Codex settings so Claude can hand Astra tasks on PRs _(band: human)_ _(effort: quick)_
+- [ ] Pick how Claude and Astra work together on Adrian's computer, see [agents](todo/plans/rebuild/agents.md) _(band: human)_ _(effort: quick)_
 - [ ] Add a Cloudflare API token to the agent environment so the v2 preview can be set up, see [v2](todo/plans/rebuild/v2.md) _(band: human)_ _(effort: quick)_
 - [ ] Count physical stock a few records at a time so v2 can show them as available _(band: human)_ _(effort: ongoing)_
 
