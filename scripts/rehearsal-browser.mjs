@@ -25,7 +25,8 @@ import { fileURLToPath } from 'node:url';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = process.env.REHEARSAL_DIR || '/home/claude/rehearsal-run';
 const TREE = path.join(ROOT, 'tree');
-const STATE = path.join(ROOT, 'state');
+// The chain copies its state here just before parts A and B (the passing and the sale), so the newest registered row is still the piece of checks 2 to 7.
+const STATE = path.join(ROOT, 'state-registry');
 const PORT = Number(process.env.REHEARSAL_BROWSER_PORT || 8792);
 const BASE = `http://localhost:${PORT}`;
 const SHOTS = process.env.REHEARSAL_SHOTS || '/mnt/project-files/connected-accounts/rehearsal';

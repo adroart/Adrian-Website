@@ -25,11 +25,12 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
-  existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { passingRehearsal, saleRehearsal } from './rehearsal-passing.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.REHEARSAL_PORT || 8791);
@@ -37,6 +38,8 @@ const BASE = `http://localhost:${PORT}`;
 const ROOT = process.env.REHEARSAL_DIR || '/home/claude/rehearsal-run';
 const WORKTREE = path.join(ROOT, 'tree');
 const STATE = path.join(ROOT, 'state');
+// A copy of the state taken before parts A and B, which the browser walk uses (its rail confirms the newest registered row).
+const STATE_REGISTRY = path.join(ROOT, 'state-registry');
 const STATIC_DIR = path.join(ROOT, 'static');
 const REPORT = process.env.REHEARSAL_REPORT || path.join(ROOT, 'report.json');
 const KEEP = process.env.REHEARSAL_KEEP === '1';
@@ -630,6 +633,26 @@ async function main() {
   rowKept.close();
   check('6', 'removal keeps the row and stamps removed_at', Boolean(kept?.removed_at));
 
+  // The browser walk (scripts/rehearsal-browser.mjs) confirms the newest registered row and expects the
+  // piece of checks 2 to 7, so keep a copy of the state as it is here, before parts A and B add newer pieces.
+  stopServer();
+  await new Promise((resolve) => { if (server.exitCode !== null) resolve(); else { server.once('exit', resolve); setTimeout(resolve, 20000); } });
+  cpSync(STATE, STATE_REGISTRY, { recursive: true });
+  const up2 = await startServer();
+  check('S', 'server restarted after copying the registry state for the browser walk', up2);
+
+  // Parts A and B: passing a piece, and a practice sale through to the registry.
+  const bag = {
+    call, Actor, check, record, rand, secrets, admin, anon, keeperA, keeperB, keeperC,
+    plain: { publicCode: plainCode, keeperPieceId: plain.json?.keeperPieceId },
+    mainPublicCode: publicCode, BASE, signUp, markVerified, localDb, dbAll, findIdentity,
+    dbPath: localDbPath, crossSite,
+    issueQualified: (id, title, edition) => issueQualified(admin, id, title, edition),
+    activatePlate: (kp) => activatePlate(admin, kp),
+  };
+  const passing = await passingRehearsal(bag);
+  const sale = await saleRehearsal(bag);
+
   // 7c. final sweep: the code never in the server log, never in the db in clear text
   check('7', 'Ownership Code absent from the server log of the whole run', !serverLog.includes(ownershipCode) && !serverLog.includes(codeShape));
   const finalDb = localDb();
@@ -644,7 +667,70 @@ async function main() {
   finalDb.close();
   check('7', 'Ownership Code stored in no table in clear text (verifier and encrypted envelope only)', clearTextHits.length === 0, clearTextHits.join(', '));
 
-  return { startedAt, publicCode, keeperPieceId, dbPath: localDbPath() };
+  return { startedAt, publicCode, keeperPieceId, passing, sale, dbPath: localDbPath() };
+}
+
+
+// ------------------------------------------------ helpers for parts A and B
+
+const dbAll = (sql, ...args) => {
+  const db = localDb();
+  try { return db.prepare(sql).all(...args); } finally { db.close(); }
+};
+
+/** Issue a synthetic identity through the real API and qualify its identity recovery copy. */
+async function issueQualified(admin, artworkId, title, edition = { kind: 'unique' }) {
+  const issued = await call(admin, 'POST', '/api/admin/register-artwork', {
+    newArtwork: { id: artworkId, title, series: 'Rehearsal' }, edition, idempotencyKey: `rehearsal-${rand(8)}`,
+  });
+  const keeperPieceId = issued.json?.keeperPieceId;
+  const copy = await call(admin, 'GET', `/api/admin/pieces/${keeperPieceId}/backup?kind=identity`);
+  const qualified = await call(admin, 'POST', `/api/admin/pieces/${keeperPieceId}/verify-recovery`, {
+    backupDocument: copy.text, qualificationKind: 'identity',
+  });
+  check('H', `${artworkId} issued (${issued.status}) and identity recovery qualified (${qualified.status})`,
+    issued.status === 201 && qualified.status === 200, `${issued.json?.error || ''} ${qualified.json?.error || ''}`);
+  return {
+    publicCode: issued.json?.publicCode, ownershipCode: issued.json?.ownershipCode, keeperPieceId,
+    qualified: qualified.status === 200,
+  };
+}
+
+/** Prepare, qualify and activate the plate of an issued identity (physical confirmations simulated). */
+async function activatePlate(admin, keeperPieceId) {
+  const prepared = await call(admin, 'POST', `/api/admin/pieces/${keeperPieceId}/prepare-plate`, {});
+  const copy = await call(admin, 'GET', `/api/admin/pieces/${keeperPieceId}/backup?kind=plate`);
+  const verified = await call(admin, 'POST', `/api/admin/pieces/${keeperPieceId}/verify-recovery`, {
+    backupDocument: copy.text, qualificationKind: 'plate',
+  });
+  const activated = await call(admin, 'POST', `/api/admin/pieces/${keeperPieceId}/activate`, {
+    realMetalQrScanned: true, artworkEditionPublicCodeMatch: true, undersideOwnershipCodeMatch: true,
+    attachmentAndAbrasionInspected: true, frontSha256: prepared.json?.frontSha256, undersideSha256: prepared.json?.undersideSha256,
+  });
+  check('H', 'plate prepared, qualified and activated', prepared.status === 201 && verified.status === 200 && activated.status < 300,
+    `${prepared.status} ${verified.status} ${activated.status}`);
+}
+
+/**
+ * Run the cross-site rehearsal (scripts/rehearsal-cross-site.mjs) against the live local database
+ * and server. It reads the Lightweaver and Mandala Codes repositories and skips itself when absent.
+ */
+async function crossSite(phase, manifest) {
+  const manifestPath = path.join(ROOT, 'cross-site-manifest.json');
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  let out = '';
+  try {
+    out = sh(process.execPath, ['--import', 'tsx', path.join(REPO, 'scripts/rehearsal-cross-site.mjs'), phase, manifestPath], {
+      cwd: REPO, timeout: 180000,
+    });
+  } catch (error) {
+    record('XS', `cross-site phase ${phase}`, 'fail', String(error.stderr || error.message).split('\n').slice(-6).join(' | ').slice(0, 400));
+    return;
+  }
+  const last = out.trim().split('\n').filter(Boolean).pop() || '[]';
+  let list = [];
+  try { list = JSON.parse(last); } catch { record('XS', `cross-site phase ${phase} output unreadable`, 'fail', last.slice(0, 200)); return; }
+  for (const item of list) record(item.id, item.name, item.status, item.detail || '');
 }
 
 let meta = {};
@@ -664,6 +750,7 @@ try {
   };
   mkdirSync(path.dirname(REPORT), { recursive: true });
   writeFileSync(REPORT, JSON.stringify(summary, null, 2));
+  try { writeFileSync(path.join(ROOT, 'server.log'), serverLog); } catch { /* ignore */ }
   if (!KEEP) {
     try { sh('git', ['worktree', 'remove', '--force', WORKTREE], { cwd: REPO }); } catch { /* ignore */ }
   }

@@ -32,7 +32,12 @@ const migrationNames = [
   '025_artwork_registration.sql', '026_artwork_invitations.sql',
 ];
 
-function invitationEnvironment(options: { staleIdentityBeforeRedemption?: boolean } = {}) {
+function invitationEnvironment(options: {
+  staleIdentityBeforeRedemption?: boolean;
+  // A D1 whose meta.changes counts every row a statement changed, trigger writes included
+  // (what the local workerd D1 reports; see docs/rehearsal-2026-12-15.md, defect F3).
+  countTriggerChanges?: boolean;
+} = {}) {
   const database = new DatabaseSync(':memory:');
   database.exec('PRAGMA foreign_keys = ON;');
   for (const name of migrationNames) {
@@ -77,9 +82,14 @@ function invitationEnvironment(options: { staleIdentityBeforeRedemption?: boolea
       }
       database.exec('BEGIN IMMEDIATE;');
       try {
+        const totalChanges = () => Number(database.prepare('SELECT total_changes() AS n').get()?.n);
         const results = statements.map((statement) => {
+          const before = totalChanges();
           const result = database.prepare(statement.sql).run(...statement.values);
-          return { success: true, meta: { changes: Number(result.changes) } };
+          return {
+            success: true,
+            meta: { changes: options.countTriggerChanges ? totalChanges() - before : Number(result.changes) },
+          };
         });
         database.exec('COMMIT;');
         return results;
@@ -434,6 +444,30 @@ describe('artwork invitation proof', () => {
         }),
         (error: Error & { code?: string }) => error.code === 'invitation_used',
       );
+    } finally {
+      fixture.database.close();
+    }
+  });
+
+  it('binds the keeper when the database counts trigger writes in the update\'s change count', async () => {
+    const fixture = invitationEnvironment({ countTriggerChanges: true });
+    try {
+      const registration = await registeredPiece(fixture);
+      const created = await createArtworkInvitation(
+        fixture.env,
+        invitationInput(registration.keeperPieceId),
+      );
+      const result = await redeemArtworkInvitation(fixture.env, {
+        token: created.token,
+        claimant: claimant(),
+        evidence: { ipAddress: '203.0.113.8', userAgent: 'Invitation test' },
+        redeemedAt: '2026-08-10T00:00:00.000Z',
+      });
+      assert.equal(result.keeper.pieceId, 'SIG-100');
+      const bound = fixture.database.prepare(
+        'SELECT keeper_user_id FROM keeper_pieces WHERE id = ?1',
+      ).get(registration.keeperPieceId);
+      assert.equal(bound?.keeper_user_id, 'collector-one');
     } finally {
       fixture.database.close();
     }
