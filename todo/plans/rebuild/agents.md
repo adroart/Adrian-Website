@@ -50,13 +50,15 @@ Recommended: option 1 for reviews and short tasks, option 2 when a task needs Pe
 
 Adrian approved this setup. Claude runs on both machines.
 
-**Hands-on computer ("Creation").** Daily building and review.
+Adrian already uses a tool he calls Inner Stellar (or Interstellar) that links Codex with Claude. It could not be identified from public sources on 15 December 2026. Once its name or link is known, record what it does here and use it in place of the plugin step below if it covers the same job.
+
+**Hands-on computer.** Daily building and review.
 
 1. Install the Codex CLI (`npm install -g @openai/codex`), then run `codex login` and choose **Sign in with ChatGPT**. This uses his plan, not an API key.
 2. In Claude Code: `/plugin marketplace add openai/codex-plugin-cc`, `/reload-plugins`, `/plugin install codex@openai-codex`.
 3. Working pattern: Claude builds on a `v2` work branch, runs `/codex:review --base v2`, then checks each comment against the code and fixes only the real ones. Do not enable the automatic review gate.
 
-**Workshop computer ("Inner Stellar", unattended).** Long Astra runs.
+**Workshop computer (unattended).** Long Astra runs.
 
 1. Keep a separate clone of the repo for Astra only, for example `~/astra/Adrian-Website`, with no Cloudflare, Stripe or deploy credentials in it.
 2. Install the Codex app, sign in with ChatGPT, and select GPT-6.3 Astra.
