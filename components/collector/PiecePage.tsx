@@ -165,6 +165,10 @@ export const PiecePage: React.FC<Props> = ({
     : undefined;
 
   const isCaretaker = relationship === 'yours';
+  /* a past caretaker's words add height like the caretaker's extra rows do, so
+     the page keeps the light at a fixed height and scrolls the rows instead of
+     clipping the foot */
+  const tall = isCaretaker || Boolean(pastKeeper && pastKeeper.entries.length > 0);
   const registered = relationship !== 'unclaimed' && relationship !== 'loading';
   const publicCode = live?.identity.publicCode ?? null;
   const recordProbe = usePublicRecordProbe(publicCode);
@@ -337,9 +341,9 @@ export const PiecePage: React.FC<Props> = ({
         style={{
           position: 'relative',
           width: '100%',
-          flex: isCaretaker ? 'none' : '1 1 auto',
-          height: isCaretaker ? 'var(--pp-band-max,186px)' : undefined,
-          minHeight: isCaretaker ? undefined : 'var(--pp-band-min,190px)',
+          flex: tall ? 'none' : '1 1 auto',
+          height: tall ? 'var(--pp-band-max,186px)' : undefined,
+          minHeight: tall ? undefined : 'var(--pp-band-min,190px)',
           maxHeight: 'var(--pp-band-max,none)',
           overflow: 'hidden',
         }}
@@ -398,7 +402,7 @@ export const PiecePage: React.FC<Props> = ({
           width: '100%',
           maxWidth: 'var(--pp-measure,100%)',
           marginInline: 'auto',
-          ...(isCaretaker
+          ...(tall
             ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto' as const }
             : { flex: 'none' }),
         }}
