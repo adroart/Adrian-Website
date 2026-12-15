@@ -70,7 +70,11 @@ Machines (from Adrian's Tailscale list, 15 December 2026):
 
 **Workshop computer, `innerstellar` (Windows 11, unattended).** Long Astra runs.
 
-0. Install Claude Code and link a folder for Remote Control, so project threads can start sessions there.
+0. Link it to Claude once (needs someone at the machine, or a remote desktop into it over Tailscale at `100.106.111.31`):
+   1. Open the Claude desktop app and sign in with the same Claude account as on `creation`.
+   2. Settings, Claude Code, Remote Control: turn the switch on and keep the computer from sleeping.
+   3. Add folder: the Astra-only clone, for example `C:\astra\Adrian-Website`.
+   4. It then appears in the project's device list as `innerstellar`, and a thread can start sessions there. If the desktop app has no such setting, run `claude remote-control` in a terminal inside that folder instead.
 1. Keep a separate clone of the repo for Astra only, for example `~/astra/Adrian-Website`, with no Cloudflare, Stripe or deploy credentials in it.
 2. Install the Codex app, sign in with ChatGPT, and select GPT-6.3 Astra.
 3. Run `npm ci` once, then `npm run astra:batches` to produce the inputs in `todo/astra/catalogue/`.
