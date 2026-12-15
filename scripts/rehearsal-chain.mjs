@@ -291,9 +291,25 @@ async function main() {
   const plainLineage = await call(anon, 'GET', `/api/lineage/${plainCode}`);
   const plainRegistry = await call(anon, 'GET', `/api/registry/${plainCode}`);
   const plainAtlas = findIdentity((await call(anon, 'GET', '/api/atlas')).json?.state, plainCode)[0];
-  record('F1', 'FINDING: a held, plateless identity has no public lineage, so the anonymous piece page reads it as unclaimed',
-    plainLineage.status === 404 && plainRegistry.status === 200 && plainAtlas?.status === 'private' ? 'finding' : 'pass',
-    `lineage ${plainLineage.status} ${plainLineage.json?.error || ''}; registry ${plainRegistry.status}; atlas status ${plainAtlas?.status}; components/collector/wired.tsx maps lineage not_found to unclaimed`);
+  const heldKeys = Object.keys(plainRegistry.json?.identity || {});
+  check('F1', 'a held identity with a legacy plate: no public lineage (404, unchanged), but the public record says held, so the anonymous page cannot read it as unclaimed',
+    plainLineage.status === 404 && plainRegistry.status === 200 && plainRegistry.json?.identity?.held === true && plainAtlas?.status === 'private',
+    `lineage ${plainLineage.status} ${plainLineage.json?.error || ''}; registry held ${plainRegistry.json?.identity?.held}; atlas status ${plainAtlas?.status}`);
+  check('F1', 'the public record exposes no keeper id, name, date or place beside held',
+    !heldKeys.some((k) => /keeper|claimed|released|user|email|name$/i.test(k) && k !== 'artistName') && ![keeperC.email, keeperC.name, plainOwnership].some((secret) => plainRegistry.text.includes(secret)),
+    heldKeys.join(','));
+  const plainRow = localDb();
+  const plainId = plain.json?.keeperPieceId;
+  const plainLegacy = plainRow.prepare('SELECT plate_status FROM keeper_pieces WHERE id = ?').get(plainId);
+  check('F1', 'the held identity really is on a legacy plate', plainLegacy?.plate_status === 'legacy', `plate_status ${plainLegacy?.plate_status}`);
+  plainRow.prepare('UPDATE keeper_pieces SET released_at = ? WHERE id = ?').run(new Date().toISOString(), plainId);
+  const plainReleased = await call(anon, 'GET', `/api/registry/${plainCode}`);
+  plainRow.prepare('UPDATE keeper_pieces SET released_at = NULL WHERE id = ?').run(plainId);
+  const plainRestored = await call(anon, 'GET', `/api/registry/${plainCode}`);
+  plainRow.close();
+  check('F1', 'held flips to false when the keeper releases, and back to true when restored (local database edit on the throwaway piece)',
+    plainReleased.json?.identity?.held === false && plainRestored.json?.identity?.held === true,
+    `released ${plainReleased.json?.identity?.held}; restored ${plainRestored.json?.identity?.held}`);
 
   const artworkId = 'ZZ-901'; // ids are two or three capitals, a dash, three digits; ZZ is not a real series
   const registerBody = {
@@ -348,8 +364,10 @@ async function main() {
 
 
   const genLineage = await call(anon, 'GET', `/api/lineage/${publicCode}`);
-  record('F2', 'FINDING: a plate that is generated but not yet activated has no public lineage either',
-    genLineage.status === 404 ? 'finding' : 'pass', `lineage ${genLineage.status} ${genLineage.json?.error || ''}`);
+  const genRegistry = await call(anon, 'GET', `/api/registry/${publicCode}`);
+  check('F2', 'generated plate, no keeper yet: no public lineage and held is false (the piece is genuinely unclaimed)',
+    genLineage.status === 404 && genRegistry.json?.identity?.plateStatus === 'generated' && genRegistry.json?.identity?.held === false,
+    `lineage ${genLineage.status}; plateStatus ${genRegistry.json?.identity?.plateStatus}; held ${genRegistry.json?.identity?.held}`);
 
   // 7a. QR before registration of a keeper
   const qrBefore = await call(anon, 'GET', `/qr/${publicCode}`);
@@ -379,6 +397,11 @@ async function main() {
     firstBind.status === 200 && firstBind.json?.ok === true && firstBind.json?.keeper?.pieceId === artworkId,
     `status ${firstBind.status} ${firstBind.text.slice(0, 200)}`);
   check('3', 'bind response never echoes the Ownership Code', leak('bind', firstBind.text));
+  const genHeldLineage = await call(anon, 'GET', `/api/lineage/${publicCode}`);
+  const genHeldRegistry = await call(anon, 'GET', `/api/registry/${publicCode}`);
+  check('F2', 'generated, not yet activated plate that a keeper holds: lineage still 404, but the public record says held, so it is not presented as unclaimed',
+    genHeldLineage.status === 404 && genHeldRegistry.json?.identity?.plateStatus === 'generated' && genHeldRegistry.json?.identity?.held === true,
+    `lineage ${genHeldLineage.status}; plateStatus ${genHeldRegistry.json?.identity?.plateStatus}; held ${genHeldRegistry.json?.identity?.held}`);
 
   const retryBind = await call(keeperA, 'POST', '/api/keeper/bind', { publicCode, ownershipCode });
   check('3', 'safe retry: same keeper binds again, idempotent with the same claimedAt',

@@ -149,16 +149,10 @@ async function main() {
   // Finding F1 in the browser: the same page for the plateless identity, held by a keeper.
   await anonPage.goto(`${BASE}/qr/${plateless.public_code}`, { waitUntil: 'load' });
   await anonPage.waitForTimeout(6000);
-  await anonPage.screenshot({ path: path.join(SHOTS, '07-finding-plateless-held-piece-reads-unclaimed.png'), fullPage: true });
+  await anonPage.screenshot({ path: path.join(SHOTS, '07-plateless-held-piece-reads-registered.png'), fullPage: true });
   const plainText = await anonPage.locator('body').innerText();
   const plainUnclaimed = /unclaimed artwork/i.test(plainText);
-  results.push({
-    id: 'F1b',
-    name: 'FINDING: anonymous page for the held, plateless piece (ZZ-902) says "Unclaimed artwork" with a lit Begin',
-    status: plainUnclaimed ? 'finding' : 'pass',
-    detail: 'see 07-finding-plateless-held-piece-reads-unclaimed.png',
-  });
-  console.log(`${plainUnclaimed ? 'FINDING' : 'PASS'} F1b  held plateless piece reads unclaimed to an anonymous visitor`);
+  check('F1b', 'anonymous page for the held, plateless piece (ZZ-902) does not say "Unclaimed artwork"', !plainUnclaimed, plainUnclaimed ? 'page still says Unclaimed artwork' : 'ok');
   check('B10', 'no uncaught page errors during the walk', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
   await browser.close();
 }
