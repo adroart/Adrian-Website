@@ -67,4 +67,6 @@ Not adopted yet, needs Adrian: whether Wall and Globe stay on mandalacodes while
 
 2026-12-15 · Q06 to Q08 · Adrian in the project thread · open questions · public prices stay, Adrian counts stock as time allows, Adrian owns every role · affects B1, B1a, T01.
 
+2026-12-15 · Phase 1 skeleton · framework (structure.md) and Adrian's picks · previous rule: PR 180 screens (Opening, WorkPage, CollectionGrid) · replacement: the framework's rooms behind `LAUNCH_FLAGS.artExperience`, display capitals in Jost 300 inside `.v2`, Dissection and Light as labelled preview placeholders (Adrian: "don't build [the 3D] anymore, just have a placeholder"), `/collection` redirects to See all · affects T01, the v2 suite · PR 180.
+
 Future entry format: date · decision ID · authority or evidence · previous rule · replacement · affected surfaces and tests · PR.

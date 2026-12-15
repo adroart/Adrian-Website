@@ -1,0 +1,132 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+
+/** The four menu words (README.md, The journey). Studio opens three words beneath it. */
+export const NAV = [
+  { to: '/creations', label: 'Works' },
+  { to: '/gallery', label: 'Spaces' },
+  { to: '/atlas', label: 'Atlas' },
+] as const;
+
+export const STUDIO = [
+  { to: '/making', label: 'Coming into form' },
+  { to: '/writings', label: 'Journal' },
+  { to: '/about', label: 'Adrian' },
+] as const;
+
+/** Commission sits apart from the other four, at the right. */
+export const COMMISSION = { to: '/commission', label: 'Commission' } as const;
+
+/**
+ * The shell of every v2 room: a thin top bar with the name and the five words,
+ * Works · Spaces · Atlas · Studio · Commission, with Commission set apart. On a
+ * phone it is one text "Menu". Each page draws its own Globe foot, so Wander
+ * can leave it to See all. Never used on collector routes.
+ */
+const V2Layout: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const studioRef = useRef<HTMLLIElement>(null);
+  const location = useLocation();
+  useEffect(() => {
+    setOpen(false);
+    setStudioOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!studioOpen) return undefined;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== 'Escape') return;
+      if (e instanceof MouseEvent && studioRef.current?.contains(e.target as Node)) return;
+      setStudioOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [studioOpen]);
+
+  const inStudio = STUDIO.some((s) => location.pathname === s.to || location.pathname.startsWith(`${s.to}/`));
+
+  return (
+    <div className="v2 min-h-screen" data-v2-shell>
+      <a href="#v2-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 v2-link">Skip to the page</a>
+      <header className="sticky top-0 z-40 bg-v2-ground border-b border-v2-line" data-v2-furniture="menu">
+        <div className="max-w-7xl mx-auto px-5 md:px-8 h-14 flex items-center justify-between gap-6">
+          <Link to="/" className="v2-caps text-sm text-v2-ink whitespace-nowrap">Adrian Rasmussen</Link>
+          <nav aria-label="Main" className="hidden lg:flex items-center gap-14">
+            <ul className="flex items-center gap-6">
+              {NAV.map((n) => (
+                <li key={n.to}>
+                  <NavLink to={n.to} className="v2-word text-xs inline-flex items-center">{n.label}</NavLink>
+                </li>
+              ))}
+              <li ref={studioRef} className="relative">
+                <button
+                  type="button"
+                  className="v2-word text-xs inline-flex items-center"
+                  aria-expanded={studioOpen}
+                  aria-controls="v2-studio"
+                  aria-current={inStudio ? 'page' : undefined}
+                  onClick={() => setStudioOpen((o) => !o)}
+                >
+                  Studio
+                </button>
+                {studioOpen && (
+                  <ul id="v2-studio" className="absolute left-0 top-full mt-1 min-w-56 px-5 py-2 bg-v2-ground border border-v2-line flex flex-col">
+                    {STUDIO.map((s) => (
+                      <li key={s.to}>
+                        <NavLink to={s.to} className="v2-word text-xs flex items-center whitespace-nowrap">{s.label}</NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            </ul>
+            <NavLink to={COMMISSION.to} className="v2-word text-xs inline-flex items-center" data-nav-apart>{COMMISSION.label}</NavLink>
+          </nav>
+          <button
+            type="button"
+            className="v2-word text-xs lg:hidden"
+            aria-expanded={open}
+            aria-controls="v2-menu"
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? 'Close' : 'Menu'}
+          </button>
+        </div>
+        {open && (
+          <nav id="v2-menu" aria-label="Main" className="lg:hidden border-t border-v2-line bg-v2-ground">
+            <ul className="px-5 py-4 flex flex-col">
+              {NAV.map((n) => (
+                <li key={n.to}>
+                  <NavLink to={n.to} className="v2-word text-base flex items-center">{n.label}</NavLink>
+                </li>
+              ))}
+              <li>
+                <p className="v2-data text-v2-ink-muted pt-3 pb-1" id="v2-menu-studio">Studio</p>
+                <ul aria-labelledby="v2-menu-studio" className="pl-5 flex flex-col">
+                  {STUDIO.map((s) => (
+                    <li key={s.to}>
+                      <NavLink to={s.to} className="v2-word text-base flex items-center">{s.label}</NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+              <li className="mt-4 pt-3 border-t border-v2-line">
+                <NavLink to={COMMISSION.to} className="v2-word text-base flex items-center">{COMMISSION.label}</NavLink>
+              </li>
+            </ul>
+          </nav>
+        )}
+      </header>
+      <div id="v2-main">
+        <Outlet />
+      </div>
+    </div>
+  );
+};
+
+export default V2Layout;

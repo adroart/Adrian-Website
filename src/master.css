@@ -803,3 +803,135 @@
   accent-color: var(--accent);
   flex-shrink: 0;
 }
+
+/* ─── Version 2 (LAUNCH_FLAGS.artExperience) ─────────────────────────────── */
+/* The v2 rooms: a near-black ground for looking, ivory ink, brass for the one
+   accent, and a pale paper band for reading. Named by role, not by step, so
+   the "600 step on light grounds" rule stays about the paper/wood/bronze ramps.
+   Every pair below is AA or better: ink on ground 16:1, ink-muted on ground
+   9:1, brass on ground 8:1, paper-ink on paper 15:1, paper-muted on paper 7:1.
+   These names are not remapped by .dark, so the v2 rooms look the same in
+   both themes. Plan: todo/plans/rebuild/framework/structure.md. */
+@theme {
+  --color-v2-ground: #0d0b09;
+  --color-v2-raised: #17130f;
+  --color-v2-line: #3a3128;
+  --color-v2-line-strong: #6e5d45;
+  --color-v2-ink: #f1eadc;
+  --color-v2-ink-muted: #b9ae9b;
+  --color-v2-brass: #d0ad6c;
+  --color-v2-brass-deep: #8a6b3a;
+  --color-v2-paper: #efe8dc;
+  --color-v2-paper-ink: #211c16;
+  --color-v2-paper-muted: #574b3d;
+}
+
+/* Inside a v2 room the display role is thin, widely spaced capitals (Adrian's
+   pick 7). Jost 300 is the face; body and label roles are unchanged. The site
+   still has three roles: display, body, label. */
+.v2 {
+  --font-display: "Jost", "Helvetica Neue", Arial, sans-serif;
+  background: var(--color-v2-ground);
+  color: var(--color-v2-ink);
+}
+.v2-caps {
+  font-family: var(--font-display);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  line-height: 1.25;
+}
+.v2-data {
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: var(--text-xs);
+}
+.v2-link {
+  color: var(--color-v2-brass);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.v2-link:hover { color: var(--color-v2-ink); }
+.v2-paper .v2-link { color: var(--color-v2-paper-ink); }
+.v2-paper {
+  background: var(--color-v2-paper);
+  color: var(--color-v2-paper-ink);
+}
+.v2 :focus-visible {
+  outline: 2px solid var(--color-v2-brass);
+  outline-offset: 3px;
+}
+/* A word that switches state. Pressed is shown by ink and an underline, never a badge. */
+.v2-word {
+  font-family: var(--font-display);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: var(--color-v2-ink-muted);
+  min-height: var(--control-h-touch);
+  padding: 0 var(--space-1);
+  border-bottom: 1px solid transparent;
+}
+.v2-word:hover { color: var(--color-v2-ink); }
+.v2-word[aria-pressed='true'],
+.v2-word[aria-current='page'] {
+  color: var(--color-v2-ink);
+  border-bottom-color: var(--color-v2-brass);
+}
+.v2-paper .v2-word { color: var(--color-v2-paper-muted); }
+.v2-paper .v2-word[aria-pressed='true'] { color: var(--color-v2-paper-ink); }
+/* The preview-only outline that names the creation list item a part waits for. */
+.v2-placeholder {
+  border: 1px solid var(--color-v2-line-strong);
+  color: var(--color-v2-ink-muted);
+  background: var(--color-v2-raised);
+}
+.v2-paper .v2-placeholder {
+  border-color: var(--color-v2-paper-muted);
+  color: var(--color-v2-paper-muted);
+  background: transparent;
+}
+.v2-input {
+  width: 100%;
+  background: transparent;
+  color: var(--color-v2-ink);
+  border: 0;
+  border-bottom: 1px solid var(--color-v2-line-strong);
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  padding: var(--space-2) 0;
+}
+.v2-input:focus { outline: none; border-bottom-color: var(--color-v2-brass); }
+.v2-range { accent-color: var(--color-v2-brass); width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .v2-rise { animation: v2-rise 1600ms var(--ease-standard, ease-out) both; }
+}
+@keyframes v2-rise {
+  from { opacity: 0; filter: brightness(0.2); transform: translateY(12px); }
+  to   { opacity: 1; filter: none; transform: none; }
+}
+
+/* Light study stand-in (phase 1, preview only): filters and washes over the one
+   photograph until the photographed light set exists (creation list C11). */
+.v2-light { position: relative; isolation: isolate; }
+.v2-light img { transition: filter 500ms var(--ease-standard); }
+.v2-light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms var(--ease-standard);
+}
+/* Day is the photograph as it is. Evening is one warm lamp, low. Lit needs a real lit photograph, never a filter. */
+.v2-light[data-light='evening'] img { filter: sepia(0.35) brightness(0.62) saturate(1.2); }
+.v2-light[data-light='evening']::after {
+  opacity: 1;
+  background: radial-gradient(circle at 82% 88%, rgb(255 168 80 / 34%), transparent 62%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2-light img, .v2-light::after { transition: none; }
+}

@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+
+import { fetchCollectorField } from '../../../utils/collectorField';
+
+/** One public placement: a work whose caretaker chose to place it, at city level only. */
+export interface Placement {
+  artworkId: string;
+  title: string;
+  series: string | null;
+  city: string;
+  country: string;
+  lat: number;
+  lng: number;
+}
+
+let cache: Promise<Placement[] | null> | null = null;
+
+function load(): Promise<Placement[] | null> {
+  if (!cache) {
+    cache = fetchCollectorField()
+      .then((state) => {
+        const out: Placement[] = [];
+        for (const art of state.lights) {
+          for (const identity of art.identity) {
+            if (identity.status !== 'registered' || !identity.city) continue;
+            out.push({
+              artworkId: art.artworkId,
+              title: art.title,
+              series: art.series,
+              city: identity.city.label,
+              country: identity.city.country,
+              lat: identity.city.lat,
+              lng: identity.city.lng,
+            });
+          }
+        }
+        return out;
+      })
+      .catch(() => null);
+  }
+  return cache;
+}
+
+/** The registry's public placements from /api/atlas. null while loading or when it cannot be read. */
+export function useAtlasField(): { placements: Placement[] | null; loaded: boolean } {
+  const [state, setState] = useState<{ placements: Placement[] | null; loaded: boolean }>({ placements: null, loaded: false });
+  useEffect(() => {
+    let current = true;
+    load().then((placements) => {
+      if (current) setState({ placements, loaded: true });
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  return state;
+}
+
+/** "3 works placed in 2 cities." with true numbers, or null when there is nothing to say. */
+export function placementSentence(placements: Placement[] | null): string | null {
+  if (!placements || placements.length === 0) return null;
+  const cities = new Set(placements.map((p) => `${p.city}|${p.country}`)).size;
+  const works = placements.length === 1 ? 'One work placed' : `${placements.length} works placed`;
+  return `${works} in ${cities === 1 ? 'one city' : `${cities} cities`}.`;
+}

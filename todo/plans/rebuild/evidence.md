@@ -20,7 +20,7 @@ Use A and B as the two primary test paths. C through F can reuse cleared assets 
 | ID | Exercise | Expected evidence | Result |
 |---|---|---|---|
 | T00 | Start from AGENTS.md on a clean checkout | Plan discoverable, route owners and baseline revisions recorded, fixtures isolated | **Pass with notes**, 2026-12-15. See [baseline](baseline.md) and the log below |
-| T01 | Select 29, 58 and 90 cm on the mock UL-102 record | Only the mocked 90 cm original shows in Available. Changing size changes price policy, status and inquiry | Unrun |
+| T01 | Select 29, 58 and 90 cm on the mock UL-102 record | Only the mocked 90 cm original shows in Available. Changing size changes price policy, status and inquiry | **Pass** 2026-12-15, `tests/art-experience.v2.ts` and `tests/physical-originals.test.ts` on fixture B |
 | T02 | Open C with script, film or model unavailable | Factual HTML, meaningful photo and an inquiry route. No empty tabs | Unrun |
 | T03 | Play A from the opening and open the linked work | Within two taps see real Adrian, captions and exact duration. Return resumes time. Narration and poetry never overlap | Unrun |
 | T04 | Publish E as a dated series talk and open a shared chapter from the essay | Correct scope, poster and transcript. A single edit updates every relevant surface. Record elapsed editing time | Unrun |
@@ -38,5 +38,7 @@ Use A and B as the two primary test paths. C through F can reuse cleared assets 
 For each attempt append date, test ID, commit, device and browser, fixture aliases, observed result, pass or fail, sanitized evidence link, next correction and owner. Record blocked checks explicitly. Never paste private links, messages or screenshots of real accounts.
 
 2026-12-15 · T00 · Adrian-Website `e467f5c`, mandalacodes `ad6882c` · Linux container, Node 22, Playwright Chromium at 390 px · fixtures B, A, C and fallbacks · Plan reachable from AGENTS.md and CLAUDE.md. Route matrix, owners, shared identifiers and baseline checks recorded in [baseline](baseline.md). Fixtures are synthetic, guarded by `tests/art-experience-fixtures.test.ts` (5 of 5 pass). Typecheck passes after a build; unit tests 1,408 of 1,408 with `sqlite3` installed; mobile e2e in baseline · **Pass with notes**: deployed site, Cloudflare settings and live D1 not checked from the container · next: Adrian answers Q06 to Q08 and sets up the v2 preview · owner Adrian, then Claude.
+
+2026-12-15 · T01 and the v2 guards · branch `claude/project-thread-agbsvd` (PR 180) · Linux container, Node 22, Playwright Chromium at 390 and 1440 px · fixture B and an empty stock record, every API stubbed · `npm run test:v2` 36 of 36 (honest availability, collector isolation, banned words, Dissection slider, reduced motion, axe), `tests/v2-framework.test.ts` 18 of 18 (Wander spacing rule, hero ids), unit suite 1,439 of 1,439, typecheck and build pass · **Pass with notes**: images are grey because the media host is blocked in the container; Adrian's phone walk-through still to do · next: Adrian walks the v2 preview on his phone · owner Adrian.
 
 **Next action** · Set up the `v2` branch and its preview database ([v2](v2.md)), then B1a, the physical original record.

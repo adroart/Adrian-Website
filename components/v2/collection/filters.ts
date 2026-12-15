@@ -1,0 +1,57 @@
+/**
+ * The See all filters, all in the URL so Back, refresh and a shared link land
+ * on the same view. Moved from PR 180's CollectionGrid. The old Creations
+ * parameters keep working: ?view=archive&available=1 and ?category= both open
+ * See all with the same meaning.
+ */
+import type { Artwork } from '../../../types';
+import { hasAvailableOriginal, type PublicOriginal } from '../../../utils/originals';
+import { sizeBand, type SizeBand } from '../workDisplay';
+
+export const SIZE_LABELS: Record<SizeBand, string> = { small: 'Under 40 cm', medium: '40 to 80 cm', large: 'Over 80 cm' };
+
+export interface CollectionFilters {
+  available: boolean;
+  series: string | null;
+  size: SizeBand | null;
+  light: boolean;
+  category: string | null;
+}
+
+export type CollectionView = 'wander' | 'all';
+
+const FILTER_KEYS = ['available', 'series', 'size', 'light', 'category'];
+
+export function readFilters(params: URLSearchParams): CollectionFilters {
+  const size = params.get('size');
+  return {
+    available: params.get('available') === '1',
+    series: params.get('series'),
+    size: size === 'small' || size === 'medium' || size === 'large' ? size : null,
+    light: params.get('light') === '1',
+    category: params.get('category'),
+  };
+}
+
+/** Wander unless asked for See all, or unless any filter is set (old links included). */
+export function readView(params: URLSearchParams): CollectionView {
+  const view = params.get('view');
+  if (view === 'wander') return 'wander';
+  if (view === 'all' || view === 'archive') return 'all';
+  return FILTER_KEYS.some((k) => params.has(k)) ? 'all' : 'wander';
+}
+
+/** The series a work belongs to on this page: its series, Signature Pieces, or its category. */
+export function groupOf(art: Pick<Artwork, 'series' | 'isSignaturePiece' | 'category'>): string {
+  return art.series ?? (art.isSignaturePiece ? 'Signature Pieces' : art.category);
+}
+
+export function applyFilters(list: Artwork[], f: CollectionFilters, originals: PublicOriginal[] | null): Artwork[] {
+  let out = list.filter((a) => a.coverImage);
+  if (f.category) out = out.filter((a) => a.category === f.category);
+  if (f.series) out = out.filter((a) => groupOf(a) === f.series);
+  if (f.size) out = out.filter((a) => sizeBand(a) === f.size);
+  if (f.light) out = out.filter((a) => a.illuminated);
+  if (f.available) out = out.filter((a) => hasAvailableOriginal(a.id, originals));
+  return out;
+}

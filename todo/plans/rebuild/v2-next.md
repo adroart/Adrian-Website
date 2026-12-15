@@ -8,6 +8,12 @@
 
 Built on the `v2` branch only. The live site does not change.
 
+## Progress
+
+**15 December 2026.** S0 to S4 built on `claude/v2-1-work-page`, proposed into `v2`. Screens: [screenshots](screens/v2-1/). Tests: `npm run test:v2` (12 of 12 pass, phone and desktop, accessibility included), `tests/physical-originals.test.ts` (8 of 8). The live site is unchanged with the switch off; the existing e2e suites give the same results as the B0 baseline. Next: S5, Adrian looks at it on his phone; then apply migration 053 to the preview database once it exists.
+
+How to see it: `VITE_ART_EXPERIENCE=1 npm run dev`, or any deploy served from a host starting with `v2.`. Defaults chosen while waiting for Adrian: the opening uses the first featured work (`OPENING_WORK_ID` in `components/v2/workDisplay.ts`), on dark wood; the work page follows the site's day and night palette.
+
 ## Build order
 
 | Step | What | Depends on | Who | Done when |

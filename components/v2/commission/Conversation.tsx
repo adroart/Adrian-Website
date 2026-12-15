@@ -1,0 +1,170 @@
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+
+export interface Question {
+  key: string;
+  prompt: string;
+  hint?: string;
+  optional?: boolean;
+  multiline?: boolean;
+  type?: 'text' | 'email';
+}
+
+/**
+ * One question at a time (features.md S12): a text field, Next and Back, never
+ * a wall of form fields. The last screen shows "This is what will be sent",
+ * then Send posts to the existing /api/inquire, the same endpoint and fields
+ * as the inquiry page, so the studio email is unchanged. If sending fails, a
+ * prepared email is offered instead.
+ */
+const Conversation: React.FC<{
+  questions: Question[];
+  commissionType: 'personal' | 'spatial';
+  door: 'spaces' | 'personal';
+  reference?: { id: string; title: string };
+  /** Builds the vision text the studio reads from the answers. */
+  compose: (answers: Record<string, string>) => string;
+  location?: (answers: Record<string, string>) => string;
+  timeline?: (answers: Record<string, string>) => string;
+}> = ({ questions, commissionType, door, reference, compose, location, timeline }) => {
+  const all: Question[] = useMemo(
+    () => [
+      ...questions,
+      { key: 'name', prompt: 'And your name?', type: 'text' },
+      { key: 'email', prompt: 'Where can Adrian write back to you?', hint: 'An email address.', type: 'email' },
+    ],
+    [questions],
+  );
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [state, setState] = useState<'asking' | 'review' | 'sending' | 'sent' | 'error'>('asking');
+  const [error, setError] = useState('');
+
+  const q = all[step];
+  const value = answers[q?.key] ?? '';
+  const valid = (question: Question, v: string) =>
+    question.optional || (question.type === 'email' ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) : v.trim().length > 0);
+
+  const vision = compose(answers);
+  const body = {
+    name: (answers.name ?? '').trim(),
+    email: (answers.email ?? '').trim(),
+    vision,
+    commissionType,
+    door,
+    budget: '',
+    location: location?.(answers) ?? '',
+    timeline: timeline?.(answers) ?? '',
+    ...(reference ? { pieceId: reference.id, pieceTitle: reference.title } : {}),
+  };
+
+  const mailto = `mailto:hello@adrianrasmussen.com?subject=${encodeURIComponent(`Commission Inquiry: ${commissionType === 'spatial' ? 'Spatial' : 'Personal'}`)}&body=${encodeURIComponent(
+    [`Name: ${body.name}`, `Email: ${body.email}`, '', vision, body.location ? `Location: ${body.location}` : '', body.timeline ? `Timing: ${body.timeline}` : ''].filter(Boolean).join('\n'),
+  )}`;
+
+  const send = async () => {
+    setState('sending');
+    try {
+      const res = await fetch('/api/inquire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error((data as { error?: string })?.error || 'Sending did not work.');
+      }
+      setState('sent');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sending did not work.');
+      setState('error');
+    }
+  };
+
+  if (state === 'sent') {
+    return (
+      <div className="flex flex-col gap-4" role="status">
+        <p className="v2-caps text-lg text-v2-ink">Sent</p>
+        <p className="font-body text-lg text-v2-ink">Thank you. Your message is on its way to the studio.</p>
+        <Link to="/creations" className="v2-link font-body">Wander all works</Link>
+      </div>
+    );
+  }
+
+  if (state === 'review' || state === 'sending' || state === 'error') {
+    return (
+      <div className="flex flex-col gap-6">
+        <p className="v2-caps text-base text-v2-ink">This is what will be sent</p>
+        <dl className="font-body text-base text-v2-ink flex flex-col gap-3">
+          <div><dt className="v2-data text-v2-ink-muted">From</dt><dd>{body.name} · {body.email}</dd></div>
+          {reference && <div><dt className="v2-data text-v2-ink-muted">About</dt><dd>{reference.title}</dd></div>}
+          <div><dt className="v2-data text-v2-ink-muted">Message</dt><dd className="whitespace-pre-wrap">{vision}</dd></div>
+        </dl>
+        <p className="font-body text-sm text-v2-ink-muted">A request is not a reservation. It starts a conversation.</p>
+        {state === 'error' && (
+          <p className="font-body text-sm text-v2-ink" role="alert">
+            {error} <a href={mailto} className="v2-link">Send it as an email instead</a>.
+          </p>
+        )}
+        <div className="flex items-center gap-6">
+          <button type="button" className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3 disabled:opacity-60" onClick={send} disabled={state === 'sending'}>
+            {state === 'sending' ? 'Sending' : 'Send'}
+          </button>
+          <button type="button" className="v2-word text-sm" onClick={() => { setState('asking'); setStep(all.length - 1); }}>Back</button>
+        </div>
+      </div>
+    );
+  }
+
+  const next = () => {
+    if (!valid(q, value)) return;
+    if (step === all.length - 1) setState('review');
+    else setStep(step + 1);
+  };
+
+  const inputId = `q-${q.key}`;
+  return (
+    <form
+      className="flex flex-col gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        next();
+      }}
+      data-conversation-step={step + 1}
+    >
+      <p className="v2-data text-v2-ink-muted">{step + 1} of {all.length}</p>
+      <label htmlFor={inputId} className="font-body text-xl md:text-2xl text-v2-ink leading-snug">{q.prompt}</label>
+      {q.hint && <p className="font-body text-sm text-v2-ink-muted -mt-3">{q.hint}{q.optional ? ' Optional.' : ''}</p>}
+      {!q.hint && q.optional && <p className="font-body text-sm text-v2-ink-muted -mt-3">Optional.</p>}
+      {q.multiline ? (
+        <textarea
+          id={inputId}
+          key={inputId}
+          className="v2-input min-h-32 resize-y"
+          value={value}
+          autoFocus={step > 0}
+          onChange={(e) => setAnswers({ ...answers, [q.key]: e.target.value })}
+        />
+      ) : (
+        <input
+          id={inputId}
+          key={inputId}
+          type={q.type ?? 'text'}
+          className="v2-input"
+          value={value}
+          autoFocus={step > 0}
+          autoComplete={q.key === 'name' ? 'name' : q.key === 'email' ? 'email' : 'off'}
+          onChange={(e) => setAnswers({ ...answers, [q.key]: e.target.value })}
+        />
+      )}
+      <div className="flex items-center gap-6">
+        <button type="submit" className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3 disabled:opacity-60" disabled={!valid(q, value)}>
+          Next
+        </button>
+        {step > 0 && <button type="button" className="v2-word text-sm" onClick={() => setStep(step - 1)}>Back</button>}
+      </div>
+    </form>
+  );
+};
+
+export default Conversation;
