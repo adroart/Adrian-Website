@@ -36,3 +36,11 @@ Some migrations are applied to production by hand, on purpose, after review:
   admins can open the admin; nothing breaks.
 
   `npx wrangler d1 execute adrian-website --remote --file migrations/054_staff_members.sql`
+- `055_per_keeper_passing_rules.sql` (each keeper's own first reveal of the artist's
+  message, and the yearly intention locked per keeper instead of per piece). It
+  creates one table and replaces one unique index; every statement is safe to run
+  twice. Until it is applied the message keeps its once-per-piece first reveal
+  and a locked yearly intention by a previous keeper still blocks the new keeper's
+  confirm for that year; nothing breaks.
+
+  `npx wrangler d1 execute adrian-website --remote --file migrations/055_per_keeper_passing_rules.sql`

@@ -3,6 +3,7 @@ import { claimEvidenceStatement, prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 import { legacyEnabled } from './keeper.js';
+import { showLightAfterPassing } from './pieceLight.js';
 
 async function sha(value) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -152,6 +153,7 @@ export async function elevateOwnershipCodeClaim(env, {
     }
     return result;
   }
+  if (!result.replayed) await showLightAfterPassing(env, { transferIntentId: intentId });
   await syncTransferCollectorLetters(env, { transferIntentId: intentId }).catch(() => {});
   await refreshPieceRecord(env, {
     publicCode: piece.public_code, trigger: 'transfer', generatedAt: claimedAt,

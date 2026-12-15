@@ -16,6 +16,7 @@ import { handleRegistryPlateLifecycle } from '../../../_lib/registryPlateLifecyc
 import { prepareNextLineageEvent } from '../../../_lib/lineage.js';
 import { syncTransferCollectorLetters } from '../../../_lib/collectorLetters.js';
 import { legacyEnabled } from '../../../_lib/keeper.js';
+import { showLightAfterPassing } from '../../../_lib/pieceLight.js';
 import { refreshPieceRecord } from '../../../_lib/pieceRecordRefresh.js';
 
 const REQUEST_FIELDS = new Set([
@@ -440,6 +441,7 @@ export async function onRequest({ request, env, params }) {
   // snapshot()/SNAPSHOT_FIELDS -- that shape is fingerprinted and persisted
   // in maintenance before/after JSON, and widening it would break
   // exactReplay against historical events.
+  await showLightAfterPassing(env, { transferIntentId });
   let letterSyncError = null;
   try {
     await syncTransferCollectorLetters(env, { transferIntentId });

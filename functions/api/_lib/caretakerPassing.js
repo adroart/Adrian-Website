@@ -3,6 +3,7 @@ import { prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 import { legacyEnabled } from './keeper.js';
+import { showLightAfterPassing } from './pieceLight.js';
 
 const DAY_MS = 86_400_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -422,6 +423,7 @@ export async function acceptCaretakerPassing(env, input) {
     if (replay.status === 'accepted' && replay.transfer_intent_id) return { passing: view(replay), replayed: true };
     throw coded(result.error || 'passing_accept_failed');
   }
+  if (!result.replayed) await showLightAfterPassing(env, { transferIntentId: intentId });
   await syncTransferCollectorLetters(env, { transferIntentId: intentId }).catch(() => {});
   await sendSenderAcceptanceNotice(env, row.id).catch(() => {});
   await refreshPieceRecord(env, { publicCode: piece.public_code, trigger: 'transfer', generatedAt: now,
