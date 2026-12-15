@@ -31,6 +31,7 @@ Personal art website for Adrian Rasmussen, a multidisciplinary artist. It showca
 
 ## Where to look for…
 - **Website rebuild** → [Living build plan](todo/plans/art-experience.md). Start at Current work, check the decision log and update the relevant test evidence in the same change. The collector master below still governs its flow.
+- **Claude and Astra (Codex) working together** → `todo/plans/rebuild/agents.md` (who does what, setup on both computers). Astra briefs live in `todo/astra/`; check Astra's catalogue output with `npm run astra:check`.
 - **Collector journey — the settled flow (READ BEFORE BUILDING ANY OF IT)** → `todo/plans/collector-screen-wording.md` is the master record: every screen's locked wording in Adrian's voice, the privacy model, the passing mechanic, the rules. Its two companions render the flow visually: `todo/plans/collector-flow-preview.html` (every screen as a phone card) and `todo/plans/collector-flow-chart.html` (the whole journey with branches). Open all three before touching registration, the piece page, unlock, transfer, or onboarding. The wording is locked; do not paraphrase it.
 - **QR registry and rules** → `data/qrRegistry.ts` (single source of truth for every issued QR code)
 - **Works page (permanent artwork record)** → `components/WorksPage.tsx` at `/works/:id`
@@ -91,3 +92,14 @@ Push to `main` → Cloudflare Pages auto-deploys. Remaining work lives in `TODO.
 
 ## TODO format
 `TODO.md` follows the workspace TODO convention: one plain sentence with `_(band: …)_ _(effort: …)_`; big items link a plan in `todo/plans/<slug>.md`. The old **Bold lead.** format is retired.
+
+## Code Review Rules
+
+For Codex or any reviewing agent on this repo:
+
+- Flag any em dash or en dash in user-facing copy, "wall art" anywhere, and "oracle" in SEO for `/creations/multidimensional-art/*`.
+- Flag text colour classes below the 600 step on light grounds, and icons, badges or stickers used to show state.
+- Flag any change to wording from `todo/plans/collector-screen-wording.md`, to `functions/qr/[number].js`, or to old URL redirects in `public/_redirects` and `App.tsx`.
+- Flag anything that writes to the production database from a preview or test, and any private data (tokens, prices paid, keeper identities, addresses) reaching a public page or log.
+- Flag availability shown as "available" without a confirmed physical original once B1a exists, and flag `LAUNCH_FLAGS` changes.
+- Do not flag style preferences that the design system above does not state.

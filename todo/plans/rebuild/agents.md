@@ -46,6 +46,26 @@ Options researched on 15 December 2026, best first:
 
 Recommended: option 1 for reviews and short tasks, option 2 when a task needs Persistent mode (the catalogue sweep). Keep each Persistent run to a batch of about 20 works with a stop condition, since long runs can use many tokens.
 
+## Setup on Adrian's two computers (decided 15 December 2026)
+
+Adrian approved this setup. Claude runs on both machines.
+
+**Hands-on computer ("Creation").** Daily building and review.
+
+1. Install the Codex CLI (`npm install -g @openai/codex`), then run `codex login` and choose **Sign in with ChatGPT**. This uses his plan, not an API key.
+2. In Claude Code: `/plugin marketplace add openai/codex-plugin-cc`, `/reload-plugins`, `/plugin install codex@openai-codex`.
+3. Working pattern: Claude builds on a `v2` work branch, runs `/codex:review --base v2`, then checks each comment against the code and fixes only the real ones. Do not enable the automatic review gate.
+
+**Workshop computer ("Inner Stellar", unattended).** Long Astra runs.
+
+1. Keep a separate clone of the repo for Astra only, for example `~/astra/Adrian-Website`, with no Cloudflare, Stripe or deploy credentials in it.
+2. Install the Codex app, sign in with ChatGPT, and select GPT-6.3 Astra.
+3. Run `npm ci` once, then `npm run astra:batches` to produce the inputs in `todo/astra/catalogue/`.
+4. Start a run with [the catalogue brief](../../astra/catalogue-sweep.md), one batch per conversation. Astra stops when `npm run astra:check` passes, and commits on `astra/catalogue-NN`.
+5. Claude (on either computer) pulls those branches, re-runs the checker, and opens one PR per batch for Adrian. Accepted rows are merged into the catalogue by hand in a separate PR, never automatically.
+
+Starting runs without Adrian at the machine: a Claude thread connected to the workshop computer can open the Codex app with computer use and start the next batch. This needs that computer linked to the project.
+
 ## What people recommend · past month (researched 15 December 2026)
 
 - **Claude builds, Codex reviews, Claude filters.** The common daily pattern with OpenAI's plugin: run `/codex:review` on Claude's changes, then have Claude check each comment against the code and drop false positives before fixing. Avoid the automatic review gate, which loops and drains both plans ([Nathan Onn](https://www.nathanonn.com/codex-plugin-claude-code-review/)).
