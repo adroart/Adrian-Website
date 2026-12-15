@@ -33,9 +33,9 @@ P03 · Start with inquiries and approved price guidance. A visitor can ask about
 | Q03 | Which asking prices and commission examples can be published? | Adrian | Explain cost drivers and invite an estimate. Never infer prices from the smallest size. |
 | Q04 | Which existing cross-domain selection parameters and public data are safe? | Engineering | Use public IDs and an allowlisted return route. Test the bridge before changing domains. |
 | Q05 | Can a particular keeper record or dream be shown? | Registry and consent checks | Hide anything unverified. Follow the existing collector master, including access gates. |
-| Q06 | Do the current public prices stay? Today a piece with sizes shows "From" the smallest price, sold work shows "Originally", and product JSON-LD carries the cheapest USD price | Adrian | Leave the live site as is. On v2 show only the selected size's price |
-| Q07 | Who counts physical stock (Bali and California) for the 100 records marked ready to ship, and by when? | Adrian | v2 shows Confirm availability for every uncounted record |
-| Q08 | Who owns stock, media rights, price approval, publishing, rollback and consent review? Roles in these documents ("studio stock lead", "editor") have no names | Adrian | Default owner is Adrian. Agents build and test only |
+| Q06 | Do the current public prices stay? | Adrian | **Resolved 2026-12-15: yes.** Keep the published prices, including "From" on pieces with sizes, "Originally" on sold work and the product JSON-LD. v2 may still highlight the selected size |
+| Q07 | Who counts physical stock for the records marked ready to ship? | Adrian | **Resolved 2026-12-15: Adrian, as time allows, no date.** v2 shows Confirm availability for every record not yet counted, and B1a must let him add counts a few at a time |
+| Q08 | Who owns stock, media rights, prices, publishing, rollback and consent review? | Adrian | **Resolved 2026-12-15: Adrian owns all of it.** Read every role in these documents ("studio stock lead", "editor", "studio") as Adrian. Agents build, test and propose |
 
 ## Independent review · 15 December 2026
 
@@ -57,12 +57,14 @@ A second model (Claude Fable) read the plan against the code on 15 December 2026
 | R12 | Scope is large for one person, and every fixture A to F waits on content | Pilot is B0, B1 with B1a, B2 with one existing clip, and Grid with Available. B3 starts after Adrian confirms a complete cut stack |
 | R13 | Small fixes: `/qr/:code` should read `/qr/<number>`; plan copy uses en dash ranges and bullet separators, which CLAUDE.md forbids in UI copy | Corrected in production.md. Normalise wording before it is copied into components |
 
-Not adopted yet, needs Adrian: Q06 to Q08, and whether Wall and Globe stay on mandalacodes while Grid and Available live here (the review's proposal; the B0 identifier map supports it).
+Not adopted yet, needs Adrian: whether Wall and Globe stay on mandalacodes while Grid and Available live here (the review's proposal; the B0 identifier map supports it).
 
 ## Revision log
 
 2026-12-15 · D02/D03/D04 · Independent review identified that the earlier Direction PDF promoted a crowded composite while later feedback rejected it. V03 now governs the exploded midpoint only. The new pilot separates the signature film from the Universal Language fixture, replaces several competing play labels and removes the assumption that a globe marker indicates availability. Recheck T01 through T06.
 
 2026-12-15 · B0 · Adrian asked for a version 2 that keeps the live site up, and for an outside review of the plan · previous rule: build plan assumed work lands on `main` behind launch flags · replacement: build on the `v2` branch with a preview database ([v2](v2.md)), adopt review proposals R01 to R13 pending Adrian, add Q06 to Q08, record the B0 baseline ([baseline](baseline.md)) and the Claude and Astra split ([agents](agents.md)) · affects B1 to B6, T00, T08, new T10 to T12.
+
+2026-12-15 · Q06 to Q08 · Adrian in the project thread · open questions · public prices stay, Adrian counts stock as time allows, Adrian owns every role · affects B1, B1a, T01.
 
 Future entry format: date · decision ID · authority or evidence · previous rule · replacement · affected surfaces and tests · PR.
