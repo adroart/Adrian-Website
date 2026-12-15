@@ -344,7 +344,10 @@ export async function redeemArtworkInvitation(env, {
     if (!results?.[0]?.success || !results?.[1]?.success) {
       throw invitationError('invitation_redemption_failed');
     }
-    if ((results[1].meta?.changes ?? 0) !== 1) {
+    // The guarded UPDATE changes the one keeper row. A database that counts the
+    // rows its triggers write (the local D1 does) reports more than 1, so only
+    // "changed nothing" means the guard refused it.
+    if ((results[1].meta?.changes ?? 0) < 1) {
       throw invitationError('piece_already_held');
     }
     const completionResult = results[results.length - 1];
