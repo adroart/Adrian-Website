@@ -59,7 +59,7 @@ function sourceIdentityIsPublic(events) {
   return visible && !retired;
 }
 
-function identityProjection(row, consent) {
+function identityProjection(row, consent, light) {
   const ordinal = Number.isSafeInteger(Number(row.claim_ordinal)) && Number(row.claim_ordinal) > 0
     ? Number(row.claim_ordinal)
     : null;
@@ -74,6 +74,7 @@ function identityProjection(row, consent) {
     ordinal,
     city,
     ...(city && cleanText(consent?.placed_by) ? { placedBy: cleanText(consent.placed_by).slice(0, 200) } : {}),
+    ...(light ? { light } : {}),
     brightness: isRegistered
       ? COLLECTOR_FIELD_RESTING_BRIGHTNESS
       : COLLECTOR_FIELD_DIM_BRIGHTNESS,
@@ -107,6 +108,7 @@ export function projectCollectorField({
   consentRows,
   metadataByArtworkId,
   sourceEventsByPiece,
+  lightsByCode = new Map(),
 }) {
   const catalogById = new Map(catalogRows.map((row) => [row.artwork_id, row]));
   const consentByIdentity = new Map(consentRows.map((row) => [row.keeper_piece_id, row]));
@@ -122,7 +124,11 @@ export function projectCollectorField({
     const hasSource = sourceEvents.length > 0;
     if (row.registration_status !== 'registered' && !hasSource) continue;
     if (row.registration_status !== 'registered' && !sourceIdentityIsPublic(sourceEvents)) continue;
-    const projected = identityProjection(row, consentByIdentity.get(row.id));
+    const projected = identityProjection(
+      row,
+      consentByIdentity.get(row.id),
+      row.public_code ? lightsByCode.get(row.public_code) : undefined,
+    );
     const list = identitiesByArtwork.get(row.piece_id) || [];
     list.push(projected);
     identitiesByArtwork.set(row.piece_id, list);
