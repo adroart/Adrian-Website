@@ -166,8 +166,8 @@ async function lightweaver() {
     const hiddenBefore = piece(publicCode)?.hidden_at;
     const wrote = await light.writePieceLight(light.pieceLightWriter(env), publicCode, { name: 'Passing Dawn', colors: ['#ffcc00', '#00aaff'] });
     const row = piece(publicCode);
-    check('L5', 'after the passing the lighting site can still update the light; hidden_at is untouched by its writer (the new keeper inherits the hide)',
-      wrote && row.look_name === 'Passing Dawn' && row.hidden_at === hiddenBefore && Number(hiddenBefore) > 0, `hidden_at ${hiddenBefore} -> ${row.hidden_at}`);
+    check('L5', 'after the passing the lighting site can still update the light; the passing had already cleared the previous keeper\'s hide and the writer leaves hidden_at alone',
+      wrote && row.look_name === 'Passing Dawn' && hiddenBefore === null && row.hidden_at === hiddenBefore, `hidden_at ${hiddenBefore} -> ${row.hidden_at}`);
   }
 }
 
@@ -217,10 +217,10 @@ async function mandala() {
         && !asReceiver.text.includes(markers.journal) && !asReceiver.text.includes(markers.note)
         && !asSender.text.includes(markers.journal) && !asSender.text.includes('Passing Dawn'),
       JSON.stringify({ senderPieces: asSender.json.pieces?.length, receiver: theirs ? { intention: theirs.intention, restsIn: theirs.restsIn } : null }));
-    add('M2', 'hidden light and the passing in Your pieces', theirs?.hiddenLight ? 'finding' : 'pass',
+    add('M2', 'hidden light and the passing in Your pieces', theirs?.hiddenLight ? 'fail' : 'pass',
       theirs?.hiddenLight
-        ? `the new keeper's list carries hiddenLight "${theirs.hiddenLight.name}": the first keeper's hide is inherited, shown only to the new keeper`
-        : 'the new keeper\'s list carries no hiddenLight');
+        ? `the new keeper's list carries hiddenLight "${theirs.hiddenLight.name}": the first keeper's hide is still inherited`
+        : 'the new keeper\'s list carries no hiddenLight: the passing showed the light again, and the new keeper can hide it themselves');
   }
 }
 

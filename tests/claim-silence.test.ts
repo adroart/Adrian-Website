@@ -631,3 +631,36 @@ describe('thirty-day passing via lazy silence windows', () => {
     }
   });
 });
+
+describe('the light after a silence pass', () => {
+  it('shows the light again when the governed pass commits, and a later touch does not undo a new hide', async () => {
+    const fx = await fixture();
+    const { windowId } = await contest(fx);
+    void windowId;
+    // Migration 053 is applied by hand and is not part of this fixture's list.
+    fx.database.exec(readMigration('053_piece_lights.sql'));
+    fx.database.prepare(`INSERT INTO piece_lights (public_code, look_name, colors, updated_at, hidden_at)
+      VALUES (?, 'Slow tide', '["#ff8800"]', 1700000000000, 1700000500000)`).run(PUBLIC_CODE);
+    const hidden = () => (fx.database.prepare(
+      'SELECT hidden_at FROM piece_lights WHERE public_code = ?',
+    ).get(PUBLIC_CODE) as any).hidden_at;
+    const touch = (now: string) => evaluateSilence(fx.db, fx.env, {
+      keeperPieceId: 'kp-silence', touchUserId: 'user-claimant',
+    }, now);
+    try {
+      await touch(DAY7);
+      await touch(DAY21);
+      await touch(DAY28);
+      assert.equal(hidden(), 1700000500000, 'nothing changes before the pass');
+      const passed = await touch(DAY31) as { status: string };
+      assert.equal(passed.status, 'passed');
+      assert.equal(hidden(), null);
+      fx.database.prepare('UPDATE piece_lights SET hidden_at = 1800000000000 WHERE public_code = ?').run(PUBLIC_CODE);
+      const again = await touch(DAY31) as { status: string };
+      assert.ok(['none', 'passed'].includes(again.status));
+      assert.equal(hidden(), 1800000000000);
+    } finally {
+      fx.database.close();
+    }
+  });
+});

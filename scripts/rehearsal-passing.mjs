@@ -60,8 +60,30 @@ export async function passingRehearsal(h) {
       VALUES (?, ?, '09:00', 'Rehearsal Passing Birthplace', 1.5, 2.5, 'UTC', '{}')`).run(appId(actor), birth);
     db.close();
   };
-  seedProfile(S, '1980-01-01');
-  seedProfile(R, '1985-06-06');
+  // Both birthdays are today (UTC month and day), so the yearly intention's
+  // birthday window is open for each of them in the passing-rules checks.
+  const birthToday = (year) => `${year}-${new Date().toISOString().slice(5, 10)}`;
+  seedProfile(S, birthToday('1980'));
+  seedProfile(R, birthToday('1985'));
+  // The 30 second grace before a yearly intention can lock is real. The
+  // rehearsal moves the written time back instead of waiting (no endpoint
+  // writes created_at), then confirms through the endpoint.
+  const lockMotivation = async (actor, body) => {
+    const made = await call(actor, 'POST', '/api/keeper/intention', {
+      pieceId: 'ZZ-903', editionNumber: 0, action: 'compose', kind: 'motivation', body,
+    });
+    const intentionId = made.json?.intention?.id;
+    if (intentionId) {
+      const db = h.localDb();
+      db.prepare('UPDATE keeper_intentions SET created_at = ? WHERE id = ?')
+        .run(new Date(Date.now() - 5 * 60 * 1000).toISOString(), intentionId);
+      db.close();
+    }
+    const locked = intentionId
+      ? await call(actor, 'POST', '/api/keeper/intention', { pieceId: 'ZZ-903', editionNumber: 0, action: 'confirm', intentionId })
+      : null;
+    return { made, locked, intentionId };
+  };
   const journal = await call(S, 'POST', '/api/keeper/intention', {
     pieceId: 'ZZ-903', editionNumber: 0, action: 'compose', kind: 'journal', body: PRIVATE.journal,
   });
@@ -215,6 +237,10 @@ export async function passingRehearsal(h) {
   const lineageBefore = await call(anon, 'GET', `/api/lineage/${publicCode}`);
   const typesBefore = (lineageBefore.json?.events || []).map((e) => e.eventType);
   await h.crossSite('before', manifest);
+  const sMotivation = await lockMotivation(S, 'PASSING-S-MOTIVATION-MARKER');
+  check('P0', 'S sets this year\'s yearly intention (written, then locked through the endpoint)',
+    sMotivation.made.status === 200 && sMotivation.locked?.status === 200 && sMotivation.locked?.json?.intention?.state === 'locked',
+    `compose ${sMotivation.made.status} ${sMotivation.made.json?.error || ''} confirm ${sMotivation.locked?.status} ${sMotivation.locked?.json?.error || ''}`);
 
   // ----------------------------------------------------------- accept
   const accept = await call(R, 'POST', '/api/keeper/passing', { action: 'accept', token: tokenD });
@@ -266,10 +292,16 @@ export async function passingRehearsal(h) {
   const sMsg = await call(S, 'GET', `/api/keeper/message?publicCode=${publicCode}`);
   const sPrivacyWrite = await call(S, 'PUT', '/api/collector/privacy', { piece: { keeperPieceId, shareCity: true, cityId: 'denpasar-id' } });
   const sPrivacyRead = await call(S, 'GET', `/api/collector/privacy?piece=${keeperPieceId}`);
-  check('P8', 'old keeper S: piece reads byYou false with no light, note or history; cannot show or hide the light (403); cannot read or write intentions (403); cannot edit the note (403); cannot read the sealed message (404)',
+  check('P8', 'old keeper S: piece reads byYou false with no light, note or history; cannot show or hide the light (403); cannot write intentions (403); cannot edit the note (403); cannot read the sealed message (404)',
     sPiece.json?.byYou === false && !('light' in sPiece.json) && !('currentDisplayLocation' in sPiece.json) && !('stewardHistory' in sPiece.json)
-      && sHide.status === 403 && sIntentGet.status === 403 && sIntentPost.status === 403 && sNote.status === 403 && sMsg.status === 404,
+      && sHide.status === 403 && sIntentPost.status === 403 && sNote.status === 403 && sMsg.status === 404,
     [sPiece.status, sHide.status, sIntentGet.status, sIntentPost.status, sNote.status, sMsg.status].join(','));
+  const sIntentRows = sIntentGet.json?.intentions || [];
+  check('P8', 'old keeper S can still read their OWN journal line and yearly intention on the piece they used to keep (200, readOnly true, no birthday window to write in), and nothing else',
+    sIntentGet.status === 200 && sIntentGet.json?.readOnly === true && sIntentGet.json?.birthdayWindow === null
+      && sIntentRows.some((r) => r.body === PRIVATE.journal) && sIntentRows.some((r) => r.body === 'PASSING-S-MOTIVATION-MARKER')
+      && !text(sIntentGet.json).includes('PASSING-R-'),
+    `${sIntentGet.status} readOnly ${sIntentGet.json?.readOnly} rows ${sIntentRows.length} ${sIntentGet.json?.error || ''}`);
   check('P8', 'old keeper S cannot change this piece\'s privacy (write refused) and reads none of the piece\'s privacy',
     sPrivacyWrite.status >= 400 && !text(sPrivacyRead.json).includes('denpasar-id'),
     `write ${sPrivacyWrite.status} ${sPrivacyWrite.json?.error || ''}; read ${sPrivacyRead.status} ${text(sPrivacyRead.json).slice(0, 160)}`);
@@ -286,16 +318,39 @@ export async function passingRehearsal(h) {
   const rLight = rPiece.json?.light;
   const lightAfter = rows('SELECT look_name, hidden_at, updated_at FROM piece_lights WHERE public_code = ?', publicCode)[0];
   const regAfterLight = (await call(anon, 'GET', `/api/registry/${publicCode}`)).json;
-  const inherited = Number(lightAfter?.hidden_at) === Number(lightBefore?.hidden_at) && Number(lightAfter?.hidden_at) > 0;
-  record('P9', 'piece_lights.hidden_at across the passing', inherited ? 'finding' : 'fail',
-    `before ${lightBefore?.hidden_at}, after ${lightAfter?.hidden_at}: ${inherited ? 'UNCHANGED, so the new keeper inherits the old keeper\'s hide' : 'changed'}; R reads light.hidden ${rLight?.hidden}; the public record shows the light: ${'light' in (regAfterLight || {})}. The row belongs to the plate, not the keeper; nothing in the passing path touches piece_lights (grep functions/api/_lib/caretakerPassing.js, admin maintenance actions).`);
+  check('P9', 'the previous keeper\'s hide on the light is cleared by the passing: hidden_at is NULL, R reads light.hidden false, and the public record shows the light again',
+    lightAfter?.hidden_at === null && rLight?.hidden === false && Boolean(regAfterLight?.light?.name),
+    `before ${lightBefore?.hidden_at}, after ${lightAfter?.hidden_at}; R reads light.hidden ${rLight?.hidden}; public light ${regAfterLight?.light?.name || 'none'}`);
+  const rHide = await call(R, 'POST', '/api/keeper/light', { publicCode, hidden: true });
+  const regHidden = (await call(anon, 'GET', `/api/registry/${publicCode}`)).json;
   const rShow = await call(R, 'POST', '/api/keeper/light', { publicCode, hidden: false });
   const regShown = (await call(anon, 'GET', `/api/registry/${publicCode}`)).json;
-  check('P9', 'R can show the inherited-hidden light (200) and it then appears on the public record',
-    rShow.status === 200 && Boolean(regShown?.light?.name), `${rShow.status} ${regShown?.light?.name || ''}`);
+  check('P9', 'R can hide the light themselves (200, gone from the public record) and show it again (200, back)',
+    rHide.status === 200 && !regHidden?.light && rShow.status === 200 && Boolean(regShown?.light?.name),
+    `hide ${rHide.status} public after hide ${regHidden?.light?.name || 'none'}; show ${rShow.status} public ${regShown?.light?.name || 'none'}`);
   const rMsg = await call(R, 'GET', `/api/keeper/message?publicCode=${publicCode}`);
-  record('P9', 'the artist\'s sealed message at a passing', 'finding',
-    `R reads it: ${rMsg.status} body present ${Boolean(rMsg.json?.message?.body)}, firstReveal ${rMsg.json?.message?.firstReveal}. The reveal is stamped once per piece (artistMessage.js revealForKeeper), so the new keeper's first view is firstReveal false although S already opened it. Not changed: it needs the artist's decision (whether a passing re-seals the message).`);
+  const rMsg2 = await call(R, 'GET', `/api/keeper/message?publicCode=${publicCode}`);
+  const reveals = rows(`SELECT r.keeper_user_id, r.revealed_at FROM artist_message_reveals r
+    JOIN artist_messages m ON m.id = r.message_id WHERE m.keeper_piece_id = ? ORDER BY r.revealed_at`, keeperPieceId);
+  const stamp = rows('SELECT revealed_at, body FROM artist_messages WHERE keeper_piece_id = ? AND superseded_at IS NULL', keeperPieceId)[0];
+  check('P9', 'the artist\'s sealed message: R\'s first opening is firstReveal true although S opened it earlier, the second is false; S\'s earlier reveal record and the message\'s own stamp are kept, and the message is neither hidden nor re-sealed',
+    rMsg.status === 200 && rMsg.json?.message?.body === 'PASSING-ARTIST-MESSAGE-MARKER' && rMsg.json?.message?.firstReveal === true
+      && rMsg2.json?.message?.firstReveal === false && sMsg.status === 404
+      && reveals.length === 2 && reveals.some((r) => r.keeper_user_id === ids.S) && reveals.some((r) => r.keeper_user_id === ids.R)
+      && Boolean(stamp?.revealed_at) && stamp.revealed_at === reveals.find((r) => r.keeper_user_id === ids.S)?.revealed_at,
+    `R first ${rMsg.json?.message?.firstReveal}, second ${rMsg2.json?.message?.firstReveal}; reveal rows ${reveals.length}; stamp ${stamp?.revealed_at}`);
+  // The yearly intention is per person: S's locked one for this year does not stop R's.
+  const rMotivation = await lockMotivation(R, 'PASSING-R-MOTIVATION-MARKER');
+  const lockedNow = rows(`SELECT author_user_id FROM keeper_intentions WHERE piece_id = 'ZZ-903' AND kind = 'motivation' AND confirmed_at IS NOT NULL`);
+  check('P9', 'the yearly intention is per person: R writes and locks theirs for the same year (200, 200) although S\'s is locked; both stay locked, each by its own author',
+    rMotivation.made.status === 200 && rMotivation.locked?.status === 200 && lockedNow.length === 2
+      && lockedNow.some((r) => r.author_user_id === ids.S) && lockedNow.some((r) => r.author_user_id === ids.R),
+    `compose ${rMotivation.made.status} ${rMotivation.made.json?.error || ''} confirm ${rMotivation.locked?.status} ${rMotivation.locked?.json?.error || ''} locked rows ${lockedNow.length}`);
+  const rIntentAfter = await call(R, 'GET', '/api/keeper/intention?pieceId=ZZ-903&editionNumber=0');
+  check('P9', 'R still reads none of S\'s words; R sees only their own yearly intention',
+    rIntentAfter.status === 200 && !text(rIntentAfter.json).includes(PRIVATE.journal) && !text(rIntentAfter.json).includes('PASSING-S-MOTIVATION-MARKER')
+      && text(rIntentAfter.json).includes('PASSING-R-MOTIVATION-MARKER'),
+    `${rIntentAfter.status} rows ${(rIntentAfter.json?.intentions || []).length}`);
   // R now places the piece themselves, through the endpoint: only R's own choices show.
   const rPlace = await call(R, 'PUT', '/api/collector/privacy', { piece: { keeperPieceId, shareCity: true, cityId: 'denpasar-id' } });
   const atlasR = h.findIdentity((await call(anon, 'GET', '/api/atlas')).json?.state, publicCode)[0];
@@ -303,9 +358,11 @@ export async function passingRehearsal(h) {
   check('P9', 'R places the piece in their own city (their own consent row replaces S\'s); the public view shows the city and neither S\'s name nor R\'s (R has not shared a name)',
     rPlace.status === 200 && atlasR?.city?.id === 'denpasar-id' && !('placedBy' in atlasR) && !afterText.includes(S.name) && !afterText.includes(R.name),
     `${rPlace.status} ${rPlace.json?.error || ''} city ${atlasR?.city?.id} placedBy ${atlasR?.placedBy}`);
-  const sJournalRow = rows('SELECT author_user_id FROM keeper_intentions WHERE piece_id = ?', 'ZZ-903');
-  record('P9', 'S\'s journal line after the passing', 'finding',
-    `${sJournalRow.length} row kept in keeper_intentions, author S; unreadable by R (shown above) and also unreadable by S, because keeper/intention requires an active binding. It is not erased or handed over.`);
+  const sJournalRow = rows('SELECT author_user_id FROM keeper_intentions WHERE piece_id = ? AND kind = ?', 'ZZ-903', 'journal');
+  check('P9', 'S\'s journal line is preserved after the passing: one row kept, author S, readable by S alone (shown in P8), unreadable by R',
+    sJournalRow.length === 1 && sJournalRow[0].author_user_id === ids.S, `${sJournalRow.length} row(s)`);
+  record('P9', 'the author permitting the successor to read their journal', 'not built',
+    'no locked wording yet; entries are preserved, the successor does not read them, only the author does');
   // ------------------------------------------- the artist's own transfer
   // ZZ-902 (plateless, held by C since check 3) goes to W through the admin
   // steward transfer. Light visible before, to compare with ZZ-903.
@@ -315,6 +372,10 @@ export async function passingRehearsal(h) {
       .run(plain.publicCode, 'Plateless Dawn', JSON.stringify(['#ffcc00']), Date.now());
     db.close();
   }
+  const cHide = await call(keeperC, 'POST', '/api/keeper/light', { publicCode: plain.publicCode, hidden: true });
+  const plainHiddenBefore = rows('SELECT hidden_at FROM piece_lights WHERE public_code = ?', plain.publicCode)[0]?.hidden_at;
+  check('P10', 'C hides the light of ZZ-902 before the artist transfers it (200, hidden_at set)',
+    cHide.status === 200 && Number(plainHiddenBefore) > 0, `${cHide.status} ${cHide.json?.error || ''} hidden_at ${plainHiddenBefore}`);
   const version0 = rows('SELECT steward_version FROM keeper_pieces WHERE id = ?', plain.keeperPieceId)[0]?.steward_version;
   const version = () => rows('SELECT steward_version FROM keeper_pieces WHERE id = ?', plain.keeperPieceId)[0]?.steward_version;
   const adminBody = (extra = {}) => ({
@@ -343,7 +404,7 @@ export async function passingRehearsal(h) {
   const wNew = await call(W, 'GET', `/api/keeper/piece?publicCode=${plain.publicCode}`);
   const plainRegistry = await call(anon, 'GET', `/api/registry/${plain.publicCode}`);
   const plainLight = rows('SELECT hidden_at FROM piece_lights WHERE public_code = ?', plain.publicCode)[0];
-  check('P10', 'after the artist transfer: C no longer keeps it, W does, held true, the light never hidden stays visible, and no private text is public',
+  check('P10', 'after the artist transfer: C no longer keeps it, W does, held true, the light C had hidden is shown again (hidden_at cleared by the transfer), and no private text is public',
     cOld.json?.byYou === false && wNew.json?.byYou === true && plainRegistry.json?.identity?.held === true
       && plainLight?.hidden_at === null && plainRegistry.json?.light?.name === 'Plateless Dawn'
       && ![keeperC.email, W.email, keeperC.name].some((v) => plainRegistry.text.includes(v)),

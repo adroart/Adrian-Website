@@ -26,7 +26,7 @@ Result words: **pass**, **fail**, **finding** (a real behaviour that was observe
 
 ## Numbered checks
 
-Chain run: 157 pass, 0 fail, 6 findings, 4 not built, 3 not run (it was 88 pass before parts A and B were added; F1 and F2 fixed, F3 fixed, see below). Browser walk: 14 pass, 0 fail, 0 findings. A first draft of the script failed 20 and later 1 to 2 checks; every one of those was my expectation being wrong (artwork id shape, the recovery qualification step, an admin-only response that returns the code by design, the replay reveal), not a code defect, and each was corrected against the real behaviour. They are not counted as defects below.
+Chain run: 166 pass, 0 fail, 2 findings, 5 not built, 3 not run after the passing rules (157 pass, 6 findings, 4 not built before them; it was 88 pass before parts A and B were added; F1 and F2 fixed, F3 fixed, see below). Browser walk: 14 pass, 0 fail, 0 findings. A first draft of the script failed 20 and later 1 to 2 checks; every one of those was my expectation being wrong (artwork id shape, the recovery qualification step, an admin-only response that returns the code by design, the replay reveal), not a code defect, and each was corrected against the real behaviour. They are not counted as defects below.
 
 | # | Check | Result | Detail |
 | --- | --- | --- | --- |
@@ -108,9 +108,11 @@ Lightweaver at `f81e9609`, Mandala Codes at `a18d5bd`. Substitutions, both named
 | L4 `registryStaff`: a worker added through the staff endpoint is listed; a removed row and an unknown address are not | pass |
 | L5 a light update from the lighting site while the keeper has it hidden keeps `hidden_at` and stays off the public record; after the passing the writer still leaves `hidden_at` alone | pass |
 | M1 Your pieces: before, S sees ZZ-903 with their own journal line, note and hidden light, R sees nothing; after, S sees nothing and R sees the piece with no intention and no note, and neither list contains the other's private text | pass |
-| M2 after the passing the new keeper's Your pieces list carries `hiddenLight` (the previous keeper's hide, inherited) | finding |
+| M2 after the passing the new keeper's Your pieces list carries no `hiddenLight` (the passing shows the light again; superseded finding, see Passing rules) | pass |
 
 ### The answer on `piece_lights.hidden_at` across a passing
+
+*Superseded 2026-12-15: a passing now clears the hide, see "Passing rules" below. The text that follows is what the first run found.*
 
 It is unchanged. Before the passing S hid the light (`hidden_at` 1797339183742 in the last run); after the accepted passing the value is the same millisecond. The row is keyed by plate code, not by keeper, and nothing in the passing path (`_lib/caretakerPassing.js`, the admin transfer in `maintenance/[id]/actions.js`) touches `piece_lights`. So the new keeper inherits the old keeper's hide: the public record shows no light, the new keeper's `GET /api/keeper/piece` reports `light.hidden: true`, and Mandala Codes lists it as `hiddenLight` to the new keeper only. The new keeper can show it (`POST /api/keeper/light`, 200). The lighting site's own writer preserves `hidden_at` too (`registryLight.js` line 12, `ON CONFLICT ... DO UPDATE` leaves the column alone), before and after the passing. A light that was never hidden stays visible across an artist transfer (ZZ-902). Behaviour recorded, not changed: whether a passing should clear the hide is Adrian's decision.
 
@@ -168,6 +170,21 @@ Recorded, not changed (each needs the artist's decision, or is behaviour to know
 - Email delivery, Stripe, Cloudflare Access, the real R2 bucket and the real D1: not run by design (production boundary). The local R2 is workerd's in-memory/persisted emulation, so "backup verified" here proves the code path, not the production bucket.
 - `workers.cloudflare.com` and `sparrow.cloudflare.com` are blocked in this sandbox; wrangler's telemetry and update checks fail harmlessly and nothing else needed them.
 - The migration journal was exercised on an empty database only. Migrating a populated database (production) was not rehearsed.
+
+## Passing rules, 2026-12-15 (second round)
+
+Adrian decided four rules about what a passing does. Each is built server side, has unit tests (`tests/passing-rules.test.ts`, plus one test each added to `tests/elevated-ownership-claim.test.ts` and `tests/claim-silence.test.ts`) and rehearsal checks (`scripts/rehearsal-passing.mjs`, `scripts/rehearsal-cross-site.mjs`). No collector-facing wording changed.
+
+| Rule | What changed | Rehearsal check |
+| --- | --- | --- |
+| Light shown again | After a passing commits, `piece_lights.hidden_at` for that plate becomes NULL (`showLightAfterPassing` in `_lib/pieceLight.js`, called by the caretaker accept, the elevated code claim, the silence pass and the artist's steward transfer, never on a replay and never on a first claim). Soft: a missing table or a failed write is logged and the passing still stands. The new keeper can hide it themselves. | P9 "hide cleared by the passing", P9 "R can hide ... and show it again", P10 (ZZ-902 hidden by C, shown after the artist transfer), M2 now a pass, L5 now expects NULL before the lighting site's write |
+| First reveal for each new keeper | `revealForKeeperUser` in `_lib/artistMessage.js`: a new table `artist_message_reveals` (migration 055) holds one row per keeper and message. The message's own reveal stamp and the earlier keeper's row are kept; nothing is hidden or re-sealed. A reveal made before the table existed, inside the current keeper's custody, counts as theirs. | P9 "the artist's sealed message": R first true, second false, two reveal rows, stamp unchanged |
+| Journal readable by its author | `GET /api/keeper/intention` answers a past keeper (someone who authored entries on the piece but no longer keeps it) with their own entries only, `readOnly: true`, `birthdayWindow: null`. Writes still need the active binding (403). The successor reads none of them. "Author permits the successor to read" is not built (no locked wording). | P8 "S can still read their OWN journal", P9 "S's journal line is preserved", P9 not built entry |
+| Yearly intention per person | The check in compose is filtered by author, and the unique index `uniq_keeper_motivation_year` (008) is replaced by `uniq_keeper_motivation_year_author` (migration 055). Reproduced red first: the new keeper's compose answered 409 `already_locked_this_year`, and with the code fixed the old index still failed their confirm. | P0 (S locks theirs), P9 "per person" (R composes and locks the same year, two locked rows) |
+
+Migration `055_per_keeper_passing_rules.sql` is applied to production by hand (`npx wrangler d1 execute adrian-website --remote --file migrations/055_per_keeper_passing_rules.sql`). Until it is applied the code behaves as before: the first reveal stays once per piece, and a previous keeper's locked yearly intention still blocks the new keeper's confirm for that year.
+
+Not run in the rehearsal: the silence pass and the elevated code claim (covered by their unit tests; the silence pass needs sent reminder emails). The artist's steward transfer and the caretaker accept ran through their real endpoints.
 
 ## Re-running
 
