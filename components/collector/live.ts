@@ -133,4 +133,8 @@ export type PieceLive = {
    * when it landed; the caller keeps the typed value either way.
    */
   setDisplayLocation: ((value: string) => Promise<boolean>) | null;
+  /** the light inside the piece, when the piece is yours and has one */
+  light?: { name: string; colors: string[]; updatedAt: number; hidden: boolean } | null;
+  /** hide or show that light on the public record; resolves true when it landed */
+  setLightHidden?: ((hidden: boolean) => Promise<boolean>) | null;
 };

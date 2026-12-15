@@ -24,6 +24,7 @@ import { Garden } from './garden';
 import { RecordEntries } from './RecordEntries';
 import type { FamilyPerson, PieceLive } from './live';
 import type { CurrentKeeperPriceEntry } from './api';
+import PieceLightSwatches, { lightDateLabel } from '../PieceLightSwatches';
 import { formatLineageEventLabel } from '../../utils/publicLineage';
 
 /**
@@ -53,6 +54,15 @@ const FAMILY_KEEP_CONFIRM = ph('Kept in the record.');
 const ACCOUNT_KEPT = ph('Kept. The light moves with you.');
 const ACCOUNT_KEPT_GENERIC = ph('Kept.');
 const ACCOUNT_KEEP_ACTION = ph('Keep it');
+/* the piece's light: its look, its colours, when it was last set, and the one
+   choice the keeper has over it, whether it shows on the public record. */
+const LIGHT_LABEL = ph('Light');
+const LIGHT_SET_WORD = ph('Last set');
+const LIGHT_SHOWN = ph('Shown on the public record.');
+const LIGHT_HIDDEN = ph('Kept off the public record.');
+const LIGHT_HIDE_ACTION = ph('Keep it off the record');
+const LIGHT_SHOW_ACTION = ph('Show it on the record');
+const LIGHT_FAILED = ph('That did not save. Please try again.');
 const ACCOUNT_SHOWS_ROW = ph('What shows');
 const ACCOUNT_LETTERS_ROW = ph('Letters');
 const ACCOUNT_LIVES_LABEL = ph('Where the art lives');
@@ -1503,6 +1513,21 @@ const LiveAccountRoom: React.FC<{
   const [location, setLocation] = useState(live.displayLocation ?? '');
   const [kept, setKept] = useState(false);
   const save = live.setDisplayLocation;
+  const light = live.light ?? null;
+  const setLightHidden = live.setLightHidden ?? null;
+  const [lightHidden, setLightHiddenState] = useState(light?.hidden ?? false);
+  const [lightFailed, setLightFailed] = useState(false);
+  useEffect(() => { setLightHiddenState(light?.hidden ?? false); }, [light?.hidden]);
+
+  const toggleLight = () => {
+    if (!setLightHidden) return;
+    const next = !lightHidden;
+    setLightFailed(false);
+    void setLightHidden(next).then(landed => {
+      if (landed) setLightHiddenState(next);
+      else setLightFailed(true);
+    });
+  };
 
   const keep = () => {
     if (!save) return;
@@ -1539,6 +1564,25 @@ const LiveAccountRoom: React.FC<{
               {kept ? <Note>{ACCOUNT_KEPT}</Note> : <span />}
               <TLink onClick={keep}>{ACCOUNT_KEEP_ACTION}</TLink>
             </div>
+          </div>
+        )}
+
+        {light && (
+          <div data-testid="keeper-light" style={{ borderBottom: `1px solid ${C.hair}`, padding: '15px 0 13px' }}>
+            <Eyebrow>{LIGHT_LABEL}</Eyebrow>
+            <div style={{ paddingTop: 6, fontFamily: F.body, fontSize: 'var(--text-body)', color: C.ink, overflowWrap: 'anywhere' }}>
+              {light.name}
+            </div>
+            <PieceLightSwatches colors={light.colors} />
+            {lightDateLabel(light.updatedAt) && (
+              <Note top={10}>{LIGHT_SET_WORD} {lightDateLabel(light.updatedAt)}</Note>
+            )}
+            {setLightHidden && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, paddingTop: 10 }}>
+                <Note>{lightFailed ? LIGHT_FAILED : lightHidden ? LIGHT_HIDDEN : LIGHT_SHOWN}</Note>
+                <TLink onClick={toggleLight}>{lightHidden ? LIGHT_SHOW_ACTION : LIGHT_HIDE_ACTION}</TLink>
+              </div>
+            )}
           </div>
         )}
 

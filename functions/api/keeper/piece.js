@@ -31,6 +31,7 @@ import {
   isPublicRegistryCode,
   projectPublicCreatorHistory,
 } from '../../../utils/publicRegistry.ts';
+import { readPieceLight } from '../_lib/pieceLight.js';
 import {
   legacyEnabled,
   notFound,
@@ -104,12 +105,15 @@ async function handleGet(context, auth) {
   `).bind(row.id, auth.userId).first() : null;
   const authorHistory = !byYou && Number(authoredRow?.has_history) === 1;
   let stewardHistory = [];
+  let keeperLight = null;
   // Additive: an open silence window against the steward's own piece, if
   // any. Never affects a guest or non-steward response, and a missing
   // migration 038 silently omits the field rather than failing the whole
   // lookup — the same fail-open-on-absence stance evaluateSilence takes.
   let pendingClaim;
   if (byYou) {
+    const lightRead = await readPieceLight(env, publicCode);
+    if (lightRead.light) keeperLight = { ...lightRead.light, hidden: lightRead.hidden };
     const historyRows = await env.DB.prepare(
       `SELECT entry_type AS entryType, title, detail, role, occurred_at AS occurredAt
          FROM artwork_provenance_entries
@@ -152,6 +156,9 @@ async function handleGet(context, auth) {
     ...(byYou ? {
       currentDisplayLocation: row.current_display_location ?? null,
       stewardHistory,
+      // The light inside this piece, for its keeper only. hidden says whether
+      // the keeper has kept it off the public record.
+      ...(keeperLight ? { light: keeperLight } : {}),
     } : {}),
     ...(pendingClaim ? { pendingClaim } : {}),
   });

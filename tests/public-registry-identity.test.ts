@@ -16,6 +16,7 @@ type DbOptions = {
   artwork?: Record<string, unknown> | null;
   creatorHistory?: Record<string, unknown>[];
   snapshot?: Record<string, unknown> | null;
+  light?: Record<string, unknown> | null;
   error?: Error;
 };
 
@@ -35,6 +36,7 @@ function registryDb(options: DbOptions = {}) {
           if (/FROM keeper_pieces/i.test(sql)) return options.plate ?? null;
           if (/FROM registry_artworks/i.test(sql)) return options.artwork ?? null;
           if (/FROM artwork_catalog_snapshots/i.test(sql)) return options.snapshot ?? null;
+          if (/FROM piece_lights/i.test(sql)) return options.light ?? null;
           throw new Error(`Unexpected query: ${sql}`);
         },
         async all() {
@@ -376,6 +378,24 @@ describe('GET /api/registry/:publicCode', () => {
     assert.doesNotMatch(JSON.stringify(disclosedIdentity), /ownership|recovery|steward|amount|cipher|nonce/i);
   });
 
+  it('adds the light beside the identity, validated, and only when it is not hidden', async () => {
+    const plate = { id: 'kp-snapshot', piece_id: 'UL-100', edition_number: 2, public_code: PUBLIC_CODE, plate_status: 'active' };
+    const artwork = { id: 'UL-100', title: 'Mutable draft', edition_size: 7 };
+    const shown = await (await lookup({
+      plate, artwork,
+      light: { public_code: PUBLIC_CODE, look_name: 'Slow tide', colors: '["#FF8800","bad"]', updated_at: 1_700_000_000_000, hidden_at: null },
+    })).response.json();
+    assert.deepEqual(shown.light, { name: 'Slow tide', colors: ['#ff8800'], updatedAt: 1_700_000_000_000 });
+    assert.equal(shown.ok, true);
+    const hidden = await (await lookup({
+      plate, artwork,
+      light: { public_code: PUBLIC_CODE, look_name: 'Slow tide', colors: '[]', updated_at: 1_700_000_000_000, hidden_at: 5 },
+    })).response.json();
+    assert.equal('light' in hidden, false);
+    const none = await (await lookup({ plate, artwork })).response.json();
+    assert.equal('light' in none, false);
+  });
+
   it('resolves a generated numbered plate with canonical static metadata and overlay size', async () => {
     const { response, calls } = await lookup({
       plate: {
@@ -403,9 +423,9 @@ describe('GET /api/registry/:publicCode', () => {
         creatorHistory: [],
       },
     });
-    assert.equal(calls.length, 4);
+    assert.equal(calls.length, 5);
     assert.deepEqual(calls.map((call) => call.values), [
-      [PUBLIC_CODE], ['UL-100'], ['kp-generated'], ['UL-100'],
+      [PUBLIC_CODE], ['UL-100'], ['kp-generated'], ['UL-100'], [PUBLIC_CODE],
     ]);
   });
 

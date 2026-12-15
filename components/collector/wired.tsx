@@ -91,6 +91,7 @@ import {
   setCollectorDreamTier,
   publishHistoricalCollectorDream,
   setKeeperDisplayLocation,
+  setKeeperLightHidden,
   shareCollectorDream,
   updateCollectorDream,
   CollectorApiNetworkError,
@@ -1114,6 +1115,16 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     }
   }, [publicCode, refresh]);
 
+  const setLightHidden = useCallback(async (hidden: boolean): Promise<boolean> => {
+    try {
+      const outcome = await setKeeperLightHidden(publicCode, hidden);
+      if (outcome.ok) refresh();
+      return outcome.ok;
+    } catch {
+      return false;
+    }
+  }, [publicCode, refresh]);
+
   const live: PieceLive = useMemo(
     () => ({
       identity,
@@ -1139,8 +1150,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       family: familyLive,
       letters: isYours ? letters : null,
       setDisplayLocation: isYours ? setDisplayLocation : null,
+      light: isYours ? keeperStatus?.light ?? null : null,
+      setLightHidden: isYours ? setLightHidden : null,
     }),
-    [identity, dream, certificate, lineage, ordinalValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation],
+    [identity, dream, certificate, lineage, ordinalValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
   );
 
   /* ---------------- copy, dressed with the real piece ----------------

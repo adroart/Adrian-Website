@@ -1,5 +1,6 @@
 import { findStaticArtwork } from '../_lib/artworkCatalog.js';
 import { latestCatalogSnapshot } from '../_lib/catalogSnapshot.js';
+import { readPublicPieceLight } from '../_lib/pieceLight.js';
 import {
   isPublicRegistryCode,
   projectPublicPlateIdentity,
@@ -198,7 +199,11 @@ export async function onRequest({ request, env, params }) {
         ...(discloseSuccessor ? { currentPublicCode: plate.current_public_code } : {}),
       } : {}),
     });
-    return json({ ok: true, identity });
+    // The light inside the piece, when it has one and its keeper has not hidden
+    // it. A sibling of identity, never part of it: the identity is validated
+    // field by field and stays exactly as it was.
+    const light = await readPublicPieceLight(env, publicCode);
+    return json({ ok: true, identity, ...(light ? { light } : {}) });
   } catch {
     return integrityError();
   }
