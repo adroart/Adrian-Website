@@ -90,6 +90,26 @@ Done on 15 December 2026: Codex CLI updated from 0.153.4 to 0.177.4 (the old one
 
 After `collect` passes, Claude opens one PR per batch for Adrian. Accepted rows are merged into the catalogue by hand in a separate PR, never automatically.
 
+## Using Astra only where it is needed (Adrian, 15 December 2026)
+
+Batch 01 was the first full run: 20 works, 20 photos, 92 seconds, every row passed the checker. The weekly allowance read 3% before and after.
+
+What it showed: when a work has one photo and known dimensions, most fields add nothing. The hero image is the only image, the scale comes from the dimensions, and all 20 works got the same list of photo gaps. The useful answers were the colors and the visual families. Families are named separately in each batch, so they need one pass across all works before Wall or Grid can use them.
+
+| Batches | Use Astra? | Why |
+|---|---|---|
+| 04, 08, 09 | Yes, next | The only ones where works have several photos, so choosing a hero image is a real question. 08 and 09 also lack most dimensions |
+| 05 | Later, if 04 was useful | 4 of its 20 works have more than one photo |
+| 06, 07, 10 | Only if alt text drafts are wanted | One photo each |
+| 02, 03 | Skip | Same kind of work as batch 01: one photo, known dimensions, alt text made by the site |
+
+Rules:
+
+- Claude does planning, code, copy and layout. Astra gets a job only when it must look at many photos, watch video, or tap through a finished page.
+- One visual check per finished v2 screen, not one per change. No Persistent mode and no automatic review gate.
+- One batch at a time, started by Claude after Adrian says yes. Never on a schedule.
+- `astra-pc.mjs` will not start a batch once 40% of the weekly allowance is used, and `status` shows the current figure.
+
 ## What people recommend · past month (researched 15 December 2026)
 
 - **Claude builds, Codex reviews, Claude filters.** The common daily pattern with OpenAI's plugin: run `/codex:review` on Claude's changes, then have Claude check each comment against the code and drop false positives before fixing. Avoid the automatic review gate, which loops and drains both plans ([Nathan Onn](https://www.nathanonn.com/codex-plugin-claude-code-review/)).

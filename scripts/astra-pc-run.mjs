@@ -6,6 +6,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const CLONE = 'C:/astra/Adrian-Website';
@@ -13,6 +14,7 @@ const RUNS = 'C:/astra/runs';
 const IMAGES = 'C:/astra/images';
 const MODEL = 'gpt-6.3-astra';
 const MAX_MINUTES = 90;
+const MAX_WEEKLY_PERCENT = 40; // do not start a batch above this; the rest of the week's allowance is Adrian's
 const [command, batch, limitText] = process.argv.slice(2);
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -23,11 +25,26 @@ const readStatus = (name) => {
   if (s.state === 'running' && !alive(s.pid)) s.state = 'stopped without finishing';
   return s;
 };
+/** Weekly ChatGPT allowance used, as Codex last recorded it on this computer. null when unknown. */
+const weeklyPercent = () => {
+  const root = join(homedir(), '.codex/sessions');
+  if (!existsSync(root)) return null;
+  const files = readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith('.jsonl')).sort().reverse().slice(0, 10);
+  for (const file of files) {
+    const line = readFileSync(join(root, file), 'utf8').split('\n').filter((l) => l.includes('"rate_limits":{')).at(-1);
+    const limits = line && JSON.parse(line).payload?.rate_limits;
+    const weekly = [limits?.primary, limits?.secondary].find((l) => l?.window_minutes === 10080);
+    if (weekly) return weekly.resets_at * 1000 < Date.now() ? 0 : weekly.used_percent;
+  }
+  return null;
+};
 const allRuns = () => (existsSync(RUNS) ? readdirSync(RUNS).filter((n) => n.startsWith('batch-')) : []);
 
 if (command === 'status') {
   const names = batch ? [`batch-${batch}`] : allRuns();
   for (const name of names) console.log(JSON.stringify({ name, ...(readStatus(name) ?? { state: 'never started' }) }));
+  console.log(`weekly allowance used: ${weeklyPercent() ?? 'unknown'}%`);
+  if (existsSync(join(RUNS, 'refused.txt'))) console.log(`refused: ${readFileSync(join(RUNS, 'refused.txt'), 'utf8').trim()}`);
   process.exit(0);
 }
 if (command !== 'run' || !/^\d\d$/.test(batch ?? '')) { console.error('usage: run <NN> [limit] | status [NN]'); process.exit(2); }
@@ -35,11 +52,19 @@ if (command !== 'run' || !/^\d\d$/.test(batch ?? '')) { console.error('usage: ru
 const busy = allRuns().find((n) => readStatus(n)?.state === 'running');
 if (busy) { console.error(`${busy} is already running; one at a time`); process.exit(1); }
 
+const before = weeklyPercent();
+if (before !== null && before >= MAX_WEEKLY_PERCENT) {
+  // Recorded so `status` shows why nothing started; a finished answer for this batch is left alone.
+  writeFileSync(join(RUNS, 'refused.txt'), `${new Date().toISOString()} batch ${batch}: ${before}% of the weekly allowance is used, the limit is ${MAX_WEEKLY_PERCENT}%\n`);
+  process.exit(1);
+}
+rmSync(join(RUNS, 'refused.txt'), { force: true });
+
 const dir = join(RUNS, `batch-${batch}`);
 rmSync(dir, { recursive: true, force: true });
 mkdirSync(dir, { recursive: true });
 mkdirSync(IMAGES, { recursive: true });
-const status = { state: 'running', pid: process.pid, model: MODEL, startedAt: new Date().toISOString() };
+const status = { state: 'running', pid: process.pid, model: MODEL, startedAt: new Date().toISOString(), weeklyPercentBefore: before };
 const save = (patch) => writeFileSync(join(dir, 'status.json'), JSON.stringify(Object.assign(status, patch), null, 2));
 save({ step: 'fetching images' });
 
@@ -81,7 +106,7 @@ ${JSON.stringify(items, null, 1)}
   const rows = JSON.parse(readFileSync(join(dir, 'answer.txt'), 'utf8').trim().replace(/^```(?:json)?|```$/g, ''));
   writeFileSync(join(dir, 'output.json'), `${JSON.stringify(rows, null, 2)}\n`);
   const usage = readFileSync(join(dir, 'events.jsonl'), 'utf8').split('\n').filter((l) => l.includes('"turn.completed"')).map((l) => JSON.parse(l).usage).at(-1);
-  save({ state: 'finished', step: 'done', rows: rows.length, usage, endedAt: new Date().toISOString() });
+  save({ state: 'finished', step: 'done', rows: rows.length, usage, weeklyPercentAfter: weeklyPercent(), endedAt: new Date().toISOString() });
 } catch (error) {
   save({ state: 'failed', error: String(error.message ?? error), endedAt: new Date().toISOString() });
   process.exitCode = 1;

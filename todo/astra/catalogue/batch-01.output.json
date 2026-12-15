@@ -1,0 +1,462 @@
+[
+  {
+    "id": "UL-100",
+    "heroImage": "32_x9qxas",
+    "colors": [
+      "natural wood",
+      "dark brown",
+      "tan",
+      "cream",
+      "red"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Scalloped Florals",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-101",
+    "heroImage": "36_k8tlcz",
+    "colors": [
+      "natural wood",
+      "tan",
+      "dark brown",
+      "cream",
+      "black"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Geometric Stars",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-102",
+    "heroImage": "48_ttflpq",
+    "colors": [
+      "golden brown",
+      "cream",
+      "dark brown",
+      "white",
+      "tan"
+    ],
+    "scale": "large",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Floral Squares",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-103",
+    "heroImage": "9_tjug04",
+    "colors": [
+      "gold",
+      "reddish brown",
+      "dark brown",
+      "cream",
+      "tan"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Interlocking Petals",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-104",
+    "heroImage": "20_e4a4zp",
+    "colors": [
+      "natural wood",
+      "golden brown",
+      "dark brown",
+      "cream",
+      "red"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Geometric Crosses",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-105",
+    "heroImage": "7_bzq8ct",
+    "colors": [
+      "dark brown",
+      "tan",
+      "gray",
+      "gold",
+      "cream"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Layered Diamonds",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-106",
+    "heroImage": "57_ykvrmw",
+    "colors": [
+      "dark brown",
+      "natural wood",
+      "gold",
+      "white",
+      "gray"
+    ],
+    "scale": "large",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Floral Squares",
+    "notes": "White highlights follow the surface patterns. No internal illumination is visible.",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-107",
+    "heroImage": "46_hqh9va",
+    "colors": [
+      "natural wood",
+      "dark brown",
+      "golden brown",
+      "cream",
+      "black"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Layered Diamonds",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-108",
+    "heroImage": "6_w1otd0",
+    "colors": [
+      "dark brown",
+      "natural wood",
+      "tan",
+      "cream",
+      "gold"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Scalloped Florals",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-109",
+    "heroImage": "18_kznsph",
+    "colors": [
+      "natural wood",
+      "dark brown",
+      "cream",
+      "gold",
+      "black"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Floral Squares",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-110",
+    "heroImage": "42_jb7xjb",
+    "colors": [
+      "golden brown",
+      "reddish brown",
+      "dark brown",
+      "tan",
+      "amber"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Scalloped Florals",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-111",
+    "heroImage": "39_rnqs4x",
+    "colors": [
+      "dark brown",
+      "tan",
+      "cream",
+      "gold",
+      "reddish brown"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Scalloped Florals",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-112",
+    "heroImage": "8_nff0od",
+    "colors": [
+      "dark brown",
+      "golden brown",
+      "gray",
+      "cream",
+      "amber"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Geometric Crosses",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-113",
+    "heroImage": "54_m3cjgp",
+    "colors": [
+      "natural wood",
+      "golden brown",
+      "dark brown",
+      "tan",
+      "black"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Floral Squares",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-114",
+    "heroImage": "11_rtesiu",
+    "colors": [
+      "natural wood",
+      "gold",
+      "dark brown",
+      "white",
+      "black"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Geometric Stars",
+    "notes": "The outer star points reach the image boundaries. Preserve the full square when displaying.",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-115",
+    "heroImage": "19_imppfd",
+    "colors": [
+      "dark brown",
+      "tan",
+      "gray",
+      "cream",
+      "golden brown"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Geometric Stars",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-116",
+    "heroImage": "44_p9s6o1",
+    "colors": [
+      "natural wood",
+      "gold",
+      "tan",
+      "dark brown",
+      "cream"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Interlocking Petals",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-117",
+    "heroImage": "25_aelw6r",
+    "colors": [
+      "natural wood",
+      "dark brown",
+      "tan",
+      "cream",
+      "gold"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Geometric Crosses",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-118",
+    "heroImage": "31_wiywrb",
+    "colors": [
+      "dark brown",
+      "natural wood",
+      "tan",
+      "gold",
+      "cream"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Geometric Stars",
+    "notes": "",
+    "confidence": "high"
+  },
+  {
+    "id": "UL-119",
+    "heroImage": "22_lldo5g",
+    "colors": [
+      "dark brown",
+      "mauve",
+      "tan",
+      "pink",
+      "gray"
+    ],
+    "scale": "medium",
+    "builtInLight": "no",
+    "photoGaps": [
+      "edge or side",
+      "detail",
+      "in-room scale",
+      "back"
+    ],
+    "altText": null,
+    "family": "Interlocking Petals",
+    "notes": "",
+    "confidence": "high"
+  }
+]

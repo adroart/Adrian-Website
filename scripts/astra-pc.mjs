@@ -36,7 +36,7 @@ if (command === 'start') {
 } else if (command === 'status') {
   console.log(remote(`node ${REMOTE} status ${batch ?? ''}`) || 'no runs yet');
 } else if (command === 'collect') {
-  const state = JSON.parse(remote(`node ${REMOTE} status ${batch}`));
+  const state = JSON.parse(remote(`node ${REMOTE} status ${batch}`).split('\n')[0]);
   if (state.state !== 'finished') { console.error(`batch ${batch}: ${state.state}${state.error ? `, ${state.error}` : ''}`); process.exit(1); }
   const file = `todo/astra/catalogue/batch-${batch}.output.json`;
   go('scp', [...SSH, `${HOST}:C:/astra/runs/batch-${batch}/output.json`, join(ROOT, file)]);
