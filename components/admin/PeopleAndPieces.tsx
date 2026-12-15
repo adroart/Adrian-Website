@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import StaffList from './StaffList';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 
 /**
  * People and pieces (/admin/people): read only. Who keeps which plate, how
  * many intentions and dreams they have written, and for every plate whether a
  * light is recorded and whether its keeper has hidden it. Reads
- * functions/api/admin/people.js. There is deliberately no staff list here:
- * the admin area does not expose the ADMIN_EMAILS list anywhere, and this
- * page does not add that.
+ * functions/api/admin/people.js. The staff list below them is its own
+ * component (StaffList), reading functions/api/admin/staff.js.
  */
 
 interface PersonPiece { publicCode: string; artworkId: string; title: string }
@@ -66,6 +66,7 @@ const PeopleAndPieces: React.FC = () => {
         title="People and pieces"
         description="Who keeps which piece, and what light each one holds."
       />
+      <StaffList />
       {state === 'loading' && <p className="font-body text-sm text-[#b3aa9d]" role="status">Loading.</p>}
       {state === 'failed' && <AdminAlert tone="error">This could not be read right now.</AdminAlert>}
       {state === 'ready' && (

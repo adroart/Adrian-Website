@@ -24,3 +24,15 @@ Two rules follow:
 
 Files whose work belongs to the Mandala Codes site say so in their name
 (`NNN_mandalacodes_*.sql`), so where a table came from stays readable.
+
+## Applied by hand
+
+Some migrations are applied to production by hand, on purpose, after review:
+
+- `053_piece_lights.sql` (piece lights).
+- `054_staff_members.sql` (the staff list shared with the lighting site, managed
+  at /admin/people). It is `CREATE TABLE IF NOT EXISTS`, so running it twice is
+  harmless. Until it is applied the table grants nothing and only `ADMIN_EMAILS`
+  admins can open the admin; nothing breaks.
+
+  `npx wrangler d1 execute adrian-website --remote --file migrations/054_staff_members.sql`
