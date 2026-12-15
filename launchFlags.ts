@@ -125,4 +125,20 @@ export const LAUNCH_FLAGS = {
    * Keep this false until that runbook's production and prototype gates pass.
    */
   livingLegacy: false,
+
+  /**
+   * ART EXPERIENCE (version 2): the new opening, work page and collection grid.
+   * Off on the live site. On when either:
+   *   - the page is served from a host starting with "v2." (the v2 branch preview,
+   *     v2.adrian-website.pages.dev, or v2.adrianrasmussen.com if added), or
+   *   - the build sets VITE_ART_EXPERIENCE=1 (local work and the v2 e2e tests).
+   * Launch is replacing this expression with `true` on `main`; rollback is
+   * reverting that one line. Plan: todo/plans/rebuild/v2-next.md.
+   * Files affected:
+   *   - App.tsx (/, /creations/:id and /collection)
+   *   - components/v2/* (all new screens)
+   */
+  artExperience:
+    (typeof window !== 'undefined' && window.location.hostname.startsWith('v2.'))
+    || (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ART_EXPERIENCE === '1',
 };

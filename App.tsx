@@ -62,6 +62,10 @@ const Poetry = lazy(() => import('./components/Poetry'));
 const PoetryTrack = lazy(() => import('./components/PoetryTrack'));
 const CollectorFieldPage = lazy(() => import('./components/collector/legacy/CollectorFieldPage'));
 const AtlasPage = lazy(() => import('./components/AtlasPage'));
+// Version 2 (LAUNCH_FLAGS.artExperience, todo/plans/rebuild/v2-next.md)
+const OpeningV2 = lazy(() => import('./components/v2/Opening'));
+const WorkPageV2 = lazy(() => import('./components/v2/WorkPage'));
+const CollectionGridV2 = lazy(() => import('./components/v2/CollectionGrid'));
 
 import { useSeoMeta } from './useSeoMeta';
 import { LAUNCH_FLAGS } from './launchFlags';
@@ -140,7 +144,8 @@ const SiteShell: React.FC = () => {
       <main id="main-content">
         <div key={location.pathname} className="route-fade-in">
           <Routes>
-            <Route path="/" element={<><Hero /><Home /></>} />
+            <Route path="/" element={LAUNCH_FLAGS.artExperience ? <OpeningV2 /> : <><Hero /><Home /></>} />
+            <Route path="/collection" element={LAUNCH_FLAGS.artExperience ? <CollectionGridV2 /> : <Navigate to="/creations" replace />} />
 
             {/* Creations — static routes must come before /:id catch-all */}
             <Route path="/creations" element={<Creations />} />
@@ -164,7 +169,7 @@ const SiteShell: React.FC = () => {
             <Route path="/creations/oracle-cards" element={<UniversalLanguageIndexExternalRedirect />} />
             <Route path="/creations/multidimensional-art" element={<MultidimensionalArt />} />
             <Route path="/creations/multidimensional-art/:subcategory" element={<SubcategoryPage />} />
-            <Route path="/creations/:id" element={<PiecePage />} />
+            <Route path="/creations/:id" element={LAUNCH_FLAGS.artExperience ? <WorkPageV2 /> : <PiecePage />} />
 
             <Route path="/writings" element={<Writings />} />
             <Route path="/writings/:slug" element={<WritingArticle />} />

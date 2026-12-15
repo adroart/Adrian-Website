@@ -26,7 +26,7 @@ One link should let a visitor meet Adrian, understand how an original came into 
 | ID | Depends on | Deliverable | Status |
 |---|---|---|---|
 | B0 | Current code | Route, asset and public data audit with two isolated test fixtures | Verified |
-| B1 | B0 + v2 setup + B1a | Exact original, availability and inquiry on a shareable work page | Ready once v2 exists |
+| B1 | B0 + v2 setup + B1a | Exact original, availability and inquiry on a shareable work page | In progress: V2-1 built, awaiting Adrian's phone review |
 | B2 | B1 | Phone opening, real video, writing and photo-only fallback | Planned |
 | B3 | B2 | Measured layer reveal and short light study | Planned |
 | B4 | B1 | Shared selection across Wall, Globe and Grid | Planned |

@@ -20,7 +20,7 @@ Use A and B as the two primary test paths. C through F can reuse cleared assets 
 | ID | Exercise | Expected evidence | Result |
 |---|---|---|---|
 | T00 | Start from AGENTS.md on a clean checkout | Plan discoverable, route owners and baseline revisions recorded, fixtures isolated | **Pass with notes**, 2026-12-15. See [baseline](baseline.md) and the log below |
-| T01 | Select 29, 58 and 90 cm on the mock UL-102 record | Only the mocked 90 cm original shows in Available. Changing size changes price policy, status and inquiry | Unrun |
+| T01 | Select 29, 58 and 90 cm on the mock UL-102 record | Only the mocked 90 cm original shows in Available. Changing size changes price policy, status and inquiry | **Pass** 2026-12-15, `tests/art-experience.v2.ts` and `tests/physical-originals.test.ts` on fixture B |
 | T02 | Open C with script, film or model unavailable | Factual HTML, meaningful photo and an inquiry route. No empty tabs | Unrun |
 | T03 | Play A from the opening and open the linked work | Within two taps see real Adrian, captions and exact duration. Return resumes time. Narration and poetry never overlap | Unrun |
 | T04 | Publish E as a dated series talk and open a shared chapter from the essay | Correct scope, poster and transcript. A single edit updates every relevant surface. Record elapsed editing time | Unrun |

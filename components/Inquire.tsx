@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { CheckCircle, AlertCircle, ArrowRight, Check } from 'lucide-react';
 import { img } from '../utils/media';
+import { inquiryStateFromSearch, type InquiryRouterState } from '../utils/inquiryLink';
 
 // Update this with your actual WhatsApp number (international format, no + or spaces, e.g. 6281234567890)
 const WHATSAPP_NUMBER = '18313259164';
@@ -132,16 +133,11 @@ const Inquire: React.FC = () => {
   const [prefilled, setPrefilled] = useState(false);
   const [pieceTitle, setPieceTitle] = useState('');
 
-  const routerState = routerLocation.state as {
-    piece?: string;
-    pieceId?: string;
-    mandalaCard?: number;
-    mode?: 'purchase';
-    price?: string;
-    size?: string;
-    addOns?: string[];
-    availability?: string;
-  } | null;
+  // A piece page passes its selection in router state. A shared or refreshed
+  // link carries it in the URL instead (?piece=UL-102&size=90+cm&mode=purchase),
+  // so the version 2 work page can be linked to directly.
+  const routerState = (routerLocation.state as InquiryRouterState | null)
+    ?? inquiryStateFromSearch(routerLocation.search);
 
   const purchaseMode = routerState?.mode === 'purchase';
   const pieceId = routerState?.pieceId;
