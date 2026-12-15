@@ -173,6 +173,7 @@ async function lightweaver() {
 
 // ---------------------------------------------------------------- M: Mandala
 async function mandala() {
+  if (phase === 'seed') return; // nothing to read yet
   if (!repoReady(MANDALA_REPO)) {
     add('M', 'Mandala Codes "Your pieces"', 'not run', `${MANDALA_REPO} is absent or has no origin/main`);
     return;
