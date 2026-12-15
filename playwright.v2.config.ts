@@ -8,7 +8,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:5556', trace: 'on-first-retry' },
+  use: {
+    baseURL: 'http://localhost:5556',
+    trace: 'on-first-retry',
+    // Optional: a preinstalled Chromium, e.g. PW_CHROMIUM=/opt/pw-browsers/chromium in a container.
+    launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
+  },
   projects: [
     { name: 'Mobile Chrome', use: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 } } },
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
