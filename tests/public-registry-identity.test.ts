@@ -81,6 +81,40 @@ describe('public registry identity projection', () => {
     assert.equal(identity.title, 'Registered sculpture title');
     assert.deepEqual(identity.edition, { kind: 'numbered', number: 2, size: 9, label: 'Edition 2 of 9' });
   });
+  it('says whether someone holds the identity, and nothing about who', async () => {
+    const base = { id: 'kp-held', piece_id: 'UL-100', edition_number: 2, public_code: PUBLIC_CODE };
+    const artwork = { id: 'UL-100', title: 'Held piece', edition_size: 7 };
+    const keeperFields = { keeper_user_id: 'user-secret-1', claimed_at: '2026-12-01T00:00:00Z', released_at: null };
+    for (const plateStatus of ['legacy', 'generated', 'active']) {
+      const { response } = await lookup({
+        plate: { ...base, ...keeperFields, plate_status: plateStatus, registration_status: 'registered' },
+        artwork,
+      });
+      assert.equal(response.status, 200, plateStatus);
+      const text = await response.text();
+      const { identity } = JSON.parse(text);
+      assert.equal(identity.held, true, plateStatus);
+      assert.equal(validatePublicPlateIdentity(identity), true, plateStatus);
+      for (const leaked of ['user-secret-1', 'keeper_user_id', 'claimed_at', 'released_at', '2026-12-01']) {
+        assert.equal(text.includes(leaked), false, `${plateStatus} leaks ${leaked}`);
+      }
+    }
+    const released = await lookup({
+      plate: { ...base, ...keeperFields, released_at: '2026-12-10T00:00:00Z', plate_status: 'active' },
+      artwork,
+    });
+    assert.equal((await released.response.json()).identity.held, false);
+    const unclaimed = await lookup({
+      plate: { ...base, keeper_user_id: null, claimed_at: null, released_at: null, plate_status: 'generated' },
+      artwork,
+    });
+    const unclaimedIdentity = (await unclaimed.response.json()).identity;
+    assert.equal(unclaimedIdentity.held, false);
+    assert.equal(validatePublicPlateIdentity(unclaimedIdentity), true);
+    assert.equal(validatePublicPlateIdentity({ ...unclaimedIdentity, held: 'yes' }), false);
+    const { held: _held, ...withoutHeld } = unclaimedIdentity;
+    assert.equal(validatePublicPlateIdentity(withoutHeld), true);
+  });
   it('accepts only canonical ambiguity-safe AR codes', () => {
     assert.equal(isPublicRegistryCode(PUBLIC_CODE), true);
     for (const value of ['AR-I0O1BAD!', 'AR-abcdefgh', 'AR-TOO-SHORT', ` ${PUBLIC_CODE}`, null]) {
@@ -287,6 +321,7 @@ describe('GET /api/registry/:publicCode', () => {
         publicCode: PUBLIC_CODE,
         artistName: 'Adrian Rasmussen',
         plateStatus: 'registered',
+        held: false,
         publicProvenance: [],
         creatorHistory: [],
       },
@@ -294,7 +329,7 @@ describe('GET /api/registry/:publicCode', () => {
     const sql = calls.map((call) => call.sql).join('\n');
     assert.doesNotMatch(
       sql,
-      /keeper_user|ownership_code|ciphertext|nonce|key_version|backup|maintenance|svg|plate_generated/i,
+      /ownership_code|ciphertext|nonce|key_version|backup|maintenance|svg|plate_generated/i,
     );
   });
 
@@ -419,6 +454,7 @@ describe('GET /api/registry/:publicCode', () => {
         publicCode: PUBLIC_CODE,
         artistName: 'Adrian Rasmussen',
         plateStatus: 'generated',
+        held: false,
         publicProvenance: [],
         creatorHistory: [],
       },
@@ -527,15 +563,17 @@ describe('GET /api/registry/:publicCode', () => {
 
     assert.deepEqual(Object.keys(payload).sort(), ['identity', 'ok']);
     assert.deepEqual(Object.keys(payload.identity).sort(), [
-      'artistName', 'artworkId', 'creatorHistory', 'edition', 'plateStatus',
+      'artistName', 'artworkId', 'creatorHistory', 'edition', 'held', 'plateStatus',
       'publicCode', 'publicProvenance', 'series', 'title',
     ]);
     assert.deepEqual(Object.keys(payload.identity.edition as object).sort(), ['kind', 'label', 'number', 'size']);
     const sql = calls.map((call) => call.sql).join('\n');
     assert.doesNotMatch(
       sql,
-      /amount|currency|buyer|steward|keeper_user|ownership|envelope|verifier|recovery|audit|evidence/i,
+      /amount|currency|buyer|steward|ownership|envelope|verifier|recovery|audit|evidence/i,
     );
+    // The keeper columns are read only to derive the one `held` boolean; none is
+    // ever put in the response (checked above by the exact key list).
   });
 
   it('returns 404 for malformed, unknown, and non-issued codes', async () => {

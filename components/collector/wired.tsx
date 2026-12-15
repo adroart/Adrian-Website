@@ -51,6 +51,7 @@ import { COPY, PIECE, PLACEHOLDERS } from './copy';
 import { CollectorStyles } from './styles';
 import { Ground } from './ui';
 import { PiecePage, Relationship } from './PiecePage';
+import { deriveAnonymousRelationship } from './anonymousRelationship';
 import type { GroundInputs } from './PiecePage';
 import { CodePage, CodeSubmitOutcome } from './CodePage';
 import { InvitationPage } from './InvitationPage';
@@ -598,18 +599,8 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       if (status.kept) return 'signedin';
       return 'unclaimed';
     }
-    if (lineage.status === 'loading') return 'loading';
-    if (lineage.status === 'failed') return 'registered';
-    const outcome = lineage.data;
-    if (outcome.kind === 'ok') {
-      const claimed = outcome.events.some(
-        event => event.eventType === 'first_bound' || event.eventType === 'transferred',
-      );
-      return claimed ? 'registered' : 'unclaimed';
-    }
-    if (outcome.kind === 'dark' || outcome.kind === 'not_found') return 'unclaimed';
-    return 'registered';
-  }, [account.isLoaded, signedIn, keeper, lineage]);
+    return deriveAnonymousRelationship(lineage, identity.held);
+  }, [account.isLoaded, signedIn, keeper, lineage, identity.held]);
 
   /* the light. The orbit's `placed` axis counts what has been PLACED in the
      piece — placed-words data only. Today that is at most the one standing

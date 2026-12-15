@@ -28,6 +28,8 @@
     "collector:prototype": "node scripts/build-collector-prototype.mjs",
     "prerender": "node --import tsx scripts/prerender-meta.ts",
     "stripe:sync": "node --import tsx scripts/stripe-sync-prices.ts",
+    "rehearsal": "node scripts/rehearsal-chain.mjs",
+    "rehearsal:browser": "node scripts/rehearsal-browser.mjs",
     "test:allowance": "node --test tests/shared-allowance.test.mjs",
     "build:allowance": "node scripts/build-pages-allowance.mjs --project adrian-website --binding DB"
   },
