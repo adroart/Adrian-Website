@@ -228,11 +228,47 @@ export async function passingRehearsal(h) {
       && rows('SELECT keeper_user_id FROM keeper_pieces WHERE id = ?', keeperPieceId)[0]?.keeper_user_id === ids.S,
     `accept ${expiredAccept.status} view ${expiredView.json?.passing?.status}`);
 
+  // ------------------------------------------------ P13 the receiver declines
+  const typesBeforeDecline = ((await call(anon, 'GET', `/api/lineage/${publicCode}`)).json?.events || []).map((e) => e.eventType).join(',');
+  const createE = await call(S, 'POST', '/api/keeper/passing', passBody());
+  const passE = createE.json?.passing;
+  const tokenE = tokenFor(passE?.id);
+  const declineW = await call(W, 'POST', '/api/keeper/passing', { action: 'decline', token: tokenE });
+  const declineS = await call(S, 'POST', '/api/keeper/passing', { action: 'decline', token: tokenE });
+  const declineU = await call(U, 'POST', '/api/keeper/passing', { action: 'decline', token: tokenE });
+  const declineAnon = await call(anon, 'POST', '/api/keeper/passing', { action: 'decline', token: tokenE });
+  const declineBad = await call(R, 'POST', '/api/keeper/passing', { action: 'decline', token: 'f'.repeat(64) });
+  const stillPending = rows('SELECT status FROM caretaker_passing_requests WHERE id = ?', passE?.id)[0]?.status;
+  check('P13', 'decline refused for anyone but the named, verified receiver: W 403, the sender 403, an unverified account 403, anonymous 401, an unknown token 404; the passing is still pending',
+    createE.status === 200 && declineW.status === 403 && declineS.status === 403 && declineU.status === 403
+      && declineAnon.status === 401 && declineBad.status === 404 && stillPending === 'pending',
+    [createE, declineW, declineS, declineU, declineAnon, declineBad].map((r) => r.status).join(',') + ` ${stillPending}`);
+  const declineR = await call(R, 'POST', '/api/keeper/passing', { action: 'decline', token: tokenE });
+  const declineRAgain = await call(R, 'POST', '/api/keeper/passing', { action: 'decline', token: tokenE });
+  const acceptDeclined = await call(R, 'POST', '/api/keeper/passing', { action: 'accept', token: tokenE });
+  const cancelDeclined = await call(S, 'POST', '/api/keeper/passing', { action: 'cancel', passingId: passE?.id });
+  const senderSees = await call(S, 'GET', `/api/keeper/passing?keeperPieceId=${keeperPieceId}`);
+  const receiverSees = await inspect(R, tokenE);
+  check('P13', 'R declines (200, declined, not a replay); the same decline again is a replay (200); accepting afterwards is refused (409 passing_not_pending); the sender cannot cancel it as if pending (409); the sender reads declined',
+    declineR.status === 200 && declineR.json?.passing?.status === 'declined' && declineR.json?.replayed === false
+      && declineRAgain.status === 200 && declineRAgain.json?.replayed === true && declineRAgain.json?.passing?.status === 'declined'
+      && acceptDeclined.status === 409 && acceptDeclined.json?.error === 'passing_not_pending'
+      && cancelDeclined.status === 409 && senderSees.json?.passing?.status === 'declined'
+      && receiverSees.json?.passing?.status === 'declined',
+    [declineR, declineRAgain, acceptDeclined, cancelDeclined].map((r) => `${r.status}${r.json?.error ? ':' + r.json.error : ''}`).join(' ') + ` sender sees ${senderSees.json?.passing?.status}`);
+  const afterDecline = rows('SELECT keeper_user_id, steward_version FROM keeper_pieces WHERE id = ?', keeperPieceId)[0];
+  const declineRow = rows('SELECT status, cancelled_at, transfer_intent_id FROM caretaker_passing_requests WHERE id = ?', passE?.id)[0];
+  check('P13', 'custody is unchanged by a decline (S still keeps ZZ-903, no transfer intent, no receipt for it, no new lineage event)',
+    afterDecline?.keeper_user_id === ids.S && declineRow?.transfer_intent_id === null && Boolean(declineRow?.cancelled_at)
+      && rows('SELECT COUNT(*) AS n FROM artwork_transfer_intents WHERE keeper_piece_id = ?', keeperPieceId)[0].n === 0
+      && (await call(anon, 'GET', `/api/lineage/${publicCode}`)).json?.events?.map((e) => e.eventType).join(',') === typesBeforeDecline,
+    JSON.stringify({ afterDecline, declineRow }));
+
   // ------------------------------------------- the real passing, before
   const createD = await call(S, 'POST', '/api/keeper/passing', passBody({ transferKind: 'sale', declaredValueRaw: 'USD 100', declaredValueMethod: 'paid' }));
   const passD = createD.json?.passing;
   const tokenD = tokenFor(passD?.id);
-  check('P5', 'a new passing after the expired one is allowed (kind sale, declared value kept private)',
+  check('P5', 'a new passing after the expired one, and after the declined one, is allowed (kind sale, declared value kept private)',
     createD.status === 200 && passD?.status === 'pending', `${createD.status} ${createD.json?.error || ''}`);
   const lineageBefore = await call(anon, 'GET', `/api/lineage/${publicCode}`);
   const typesBefore = (lineageBefore.json?.events || []).map((e) => e.eventType);
@@ -427,8 +463,10 @@ export async function passingRehearsal(h) {
   // ---------------------------------------------------- not built
   record('P12', 'a keeper releasing a piece (no passing, no recipient)', 'not built',
     'no endpoint sets keeper_pieces.released_at; the only writer of that column in functions/ is the re-bind in _lib/keeperClaim.js, which clears it');
-  record('P12', 'the sender cancelling after the receiver accepted, or the receiver declining', 'not built',
-    'cancel works only while pending (409 passing_not_pending after accept, shown in P6); there is no decline action and no undo of a completed passing');
+  record('P12', 'the sender cancelling after the receiver accepted, or undoing a completed passing', 'not built',
+    'cancel works only while pending (409 passing_not_pending after accept, shown in P6); there is no undo of a completed passing. The receiver declining a pending passing is now built (P13)');
+  record('P12', 'a keeper giving a piece up with no receiver', 'not built',
+    'on purpose: the settled rule is that a piece is never orphaned, so there is no action that ends a keeper\'s hold without a named receiver or the thirty-day silence pass');
   record('P12', 'a passing completing without the receiver (silence pass) in this rehearsal', 'not run',
     'implemented in _lib/claimSilence.js but it records a reminder only after an email really sent, so it cannot complete with mail off; the refusal branch was run (P11)');
   record('P12', 'email delivery of the invitation and of the sender notice', 'not run', 'mail is off by design; the token was derived with the server\'s own HMAC (the same value the email link carries)');
@@ -512,43 +550,51 @@ export async function saleRehearsal(h) {
   const itemRows = rows(`SELECT item.artwork_record_id, rec.artwork_id, rec.keeper_piece_id FROM artist_verified_sale_items item
     JOIN artist_artwork_records rec ON rec.id = item.artwork_record_id`);
   check('SA5', 'a retried review returns the same sale (200); a review of the same invoice for another piece is refused (409 invoice_sale_conflict); exactly one sale row and one item exist',
-    retry.status === 200 && JSON.stringify(retry.json?.result) === JSON.stringify(saleResult)
+    retry.status === 200 && ['saleId', 'artworkRecordId', 'keeperPieceId'].every((k) => retry.json?.result?.[k] === saleResult?.[k])
       && different.status === 409 && saleCount === 1 && itemRows.length === 1,
     `retry ${retry.status} different ${different.status}:${different.json?.error || ''} sales ${saleCount} items ${itemRows.length}`);
   check('SA5', 'the sales record, the artwork record and the registry identity are the same piece: ZZ-905 and the same keeper piece id',
     itemRows[0]?.artwork_id === 'ZZ-905' && itemRows[0]?.keeper_piece_id === sold.keeperPieceId, JSON.stringify(itemRows[0] || null));
 
-  // Invitation and registration of the buyer.
+  // The invitation: made by the sale itself (SA4), tied to the buyer.
+  const auto = saleResult?.invitation;
+  const autoRow = rows(`SELECT id, keeper_piece_id, intended_recipient_email, idempotency_key, revoked_at FROM artwork_invitations WHERE keeper_piece_id = ?`, sold.keeperPieceId);
+  check('SA6', 'the paid-invoice review made the buyer\'s invitation in the same step: created, addressed to the invoice\'s buyer email, linked to the sale by its key, token returned to the admin only, nothing emailed',
+    auto?.created === true && typeof auto?.token === 'string' && autoRow.length === 1
+      && autoRow[0].intended_recipient_email === buyer.email && autoRow[0].idempotency_key === `sale-invitation:${saleResult?.saleId}`
+      && autoRow[0].keeper_piece_id === sold.keeperPieceId && !JSON.stringify(retry.json).includes(auto.token),
+    JSON.stringify({ created: auto?.created, rows: autoRow.length, to: autoRow[0]?.intended_recipient_email, key: autoRow[0]?.idempotency_key }));
+  check('SA6', 'a retried review returns the same sale and the same single invitation (created false, invitation_exists, no token again, one invitation row)',
+    retry.json?.result?.invitation?.created === false && retry.json?.result?.invitation?.reason === 'invitation_exists'
+      && retry.json?.result?.invitation?.invitationId === auto?.invitationId && !('token' in (retry.json?.result?.invitation || {}))
+      && rows('SELECT COUNT(*) AS n FROM artwork_invitations WHERE keeper_piece_id = ?', sold.keeperPieceId)[0].n === 1,
+    JSON.stringify(retry.json?.result?.invitation));
   const expiresAt = new Date(Date.now() + 14 * 86_400_000).toISOString();
-  const inviteKey = `rehearsal-invite-${rand(8)}`;
-  const invite = await call(admin, 'POST', '/api/admin/invitations', {
-    keeperPieceId: sold.keeperPieceId, intendedRecipientEmail: buyer.email, expiresAt, idempotencyKey: inviteKey,
+  const handBody = (piece, extra = {}) => ({
+    keeperPieceId: piece, intendedRecipientEmail: buyer.email, expiresAt, idempotencyKey: `rehearsal-invite-${rand(8)}`, ...extra,
   });
-  const inviteRetry = await call(admin, 'POST', '/api/admin/invitations', {
-    keeperPieceId: sold.keeperPieceId, intendedRecipientEmail: buyer.email, expiresAt, idempotencyKey: inviteKey,
-  });
-  const inviteSecond = await call(admin, 'POST', '/api/admin/invitations', {
-    keeperPieceId: sold.keeperPieceId, intendedRecipientEmail: buyer.email, expiresAt, idempotencyKey: `rehearsal-invite-${rand(8)}`,
-  });
-  const inviteDecoy = await call(admin, 'POST', '/api/admin/invitations', {
-    keeperPieceId: decoy.keeperPieceId, intendedRecipientEmail: buyer.email, expiresAt, idempotencyKey: `rehearsal-invite-${rand(8)}`,
-  });
-  check('SA6', 'the admin creates an invitation for the sold identity (201, token returned to the admin only, nothing emailed); a retry with the same key is refused (409 invitation_already_created)',
-    invite.status === 201 && typeof invite.json?.token === 'string' && inviteRetry.status === 409 && inviteRetry.json?.error === 'invitation_already_created',
-    `${invite.status} ${invite.json?.error || ''} retry ${inviteRetry.status}:${inviteRetry.json?.error || ''}`);
-  const tokenView = await call(anon, 'POST', '/api/invitations/inspect', { token: invite.json?.token });
+  const inviteSecond = await call(admin, 'POST', '/api/admin/invitations', handBody(sold.keeperPieceId));
+  const inviteReserved = await call(admin, 'POST', '/api/admin/invitations', handBody(decoy.keeperPieceId, { idempotencyKey: `sale-invitation:${saleResult?.saleId}` }));
+  const inviteDecoy = await call(admin, 'POST', '/api/admin/invitations', handBody(decoy.keeperPieceId));
+  const inviteDecoyTwice = await call(admin, 'POST', '/api/admin/invitations', handBody(decoy.keeperPieceId));
+  check('SA6', 'a second open invitation for the same piece is refused (409 open_invitation_exists); a hand-made invitation for a piece with none still works (201, the decoy); a second one for the decoy is refused (409); the sale-made key cannot be typed by hand (400)',
+    inviteSecond.status === 409 && inviteSecond.json?.error === 'open_invitation_exists'
+      && inviteDecoy.status === 201 && typeof inviteDecoy.json?.token === 'string'
+      && inviteDecoyTwice.status === 409 && inviteDecoyTwice.json?.error === 'open_invitation_exists'
+      && inviteReserved.status === 400,
+    [inviteSecond, inviteDecoy, inviteDecoyTwice, inviteReserved].map((r) => `${r.status}:${r.json?.error || ''}`).join(' '));
+  const tokenView = await call(anon, 'POST', '/api/invitations/inspect', { token: auto?.token });
   check('SA6', 'the invitation preview names ZZ-905 edition 1 (not ZZ-906)', tokenView.status === 200 && /ZZ-905|Sale Rehearsal Piece/.test(tokenView.text) && !/Piece Two/.test(tokenView.text), `${tokenView.status} ${tokenView.text.slice(0, 200)}`);
-  record('SA6', 'link between the sale and the invitation', 'finding',
-    `no automatic invitation follows a recorded sale (not built); the admin creates it by hand from the keeper piece id. Neither side checks the other: a second invitation for the same open piece was ${inviteSecond.status === 201 ? 'ALLOWED (201)' : 'refused ' + inviteSecond.status}; the invitation recipient is not compared with the sale's buyer email.`);
-  const redeemOther = await call(other, 'POST', '/api/invitations/redeem', { token: invite.json?.token });
-  const redeem = await call(buyer, 'POST', '/api/invitations/redeem', { token: invite.json?.token });
-  const redeemAgain = await call(buyer, 'POST', '/api/invitations/redeem', { token: invite.json?.token });
-  const redeemSecond = inviteSecond.status === 201 ? await call(buyer, 'POST', '/api/invitations/redeem', { token: inviteSecond.json?.token }) : null;
+  record('SA6', 'delivery of the invitation to the buyer', 'not built',
+    'the admin still hands the invitation link over by hand: the review returns the token to the admin once and nothing is emailed. Automatic sending is held back on purpose (money and account email must not cross between the owner\'s sites; the delivery wording is not settled). A lost token cannot be shown again: revoke the invitation in the admin list, then make a new one by hand.');
+  const redeemOther = await call(other, 'POST', '/api/invitations/redeem', { token: auto?.token });
+  const redeem = await call(buyer, 'POST', '/api/invitations/redeem', { token: auto?.token });
+  const redeemAgain = await call(buyer, 'POST', '/api/invitations/redeem', { token: auto?.token });
   const holders = rows('SELECT COUNT(*) AS n FROM artwork_invitation_redemptions WHERE invitation_id IN (SELECT id FROM artwork_invitations WHERE keeper_piece_id = ?)', sold.keeperPieceId)[0].n;
-  check('SA7', 'redemption: a different verified person is refused (403 invitation_recipient_mismatch); the buyer redeems (200); redeeming the same invitation again is refused (409); a second open invitation cannot give a second ownership (409 piece_already_held); exactly one redemption exists',
-    redeemOther.status === 403 && redeem.status === 200 && redeemAgain.status === 409
-      && (!redeemSecond || (redeemSecond.status === 409 && redeemSecond.json?.error === 'piece_already_held')) && holders === 1,
-    `${redeemOther.status}:${redeemOther.json?.error || ''} ${redeem.status}:${redeem.json?.error || ''} ${redeemAgain.status}:${redeemAgain.json?.error || ''} ${redeemSecond ? redeemSecond.status + ':' + (redeemSecond.json?.error || '') : 'no second'} redemptions ${holders}`);
+  check('SA7', 'redemption: a different verified person is refused (403 invitation_recipient_mismatch); the buyer redeems the sale-made invitation (200); redeeming again is refused (409); exactly one redemption exists',
+    redeemOther.status === 403 && redeemOther.json?.error === 'invitation_recipient_mismatch' && redeem.status === 200 && redeemAgain.status === 409 && holders === 1,
+    `${redeemOther.status}:${redeemOther.json?.error || ''} ${redeem.status}:${redeem.json?.error || ''} ${redeemAgain.status}:${redeemAgain.json?.error || ''} redemptions ${holders}`);
+  // The decoy's hand-made invitation is left open on purpose: the decoy must stay unheld for SA8.
   const keptSold = await call(buyer, 'GET', `/api/keeper/piece?publicCode=${sold.publicCode}`);
   const keptDecoy = await call(buyer, 'GET', `/api/keeper/piece?publicCode=${decoy.publicCode}`);
   const decoyRegistry = await call(anon, 'GET', `/api/registry/${decoy.publicCode}`);
@@ -562,6 +608,47 @@ export async function saleRehearsal(h) {
   const qr = await call(anon, 'GET', `/qr/${sold.publicCode}`);
   check('SA8', 'the plate code resolves to the same artwork and edition on /qr',
     qr.status === 302 && (qr.headers.get('location') || '').includes('/works/ZZ-905') && (qr.headers.get('location') || '').includes(`instance=${sold.publicCode}`), qr.headers.get('location') || '');
+  // SA10: the typed artwork against the invoice's own artwork reference.
+  // Invoice lines are free text and carry no artwork id; the only machine-readable
+  // reference is the accepted quote's artworkId on an invoice made from a saved estimate.
+  const quote = await call(admin, 'POST', '/api/pricing/quotes', {
+    name: 'NON-PRODUCTION reference check', artworkId: 'ZZ-906', configuration: 'Synthetic', quote: 500, suggestedRetail: 500, actualPrice: 500,
+  });
+  const accepted = await call(admin, 'POST', `/api/pricing/quotes/${quote.json?.quote?.id}/accept`, {
+    clientName: buyer.name, clientEmail: buyer.email, artworkTitle: 'NON-PRODUCTION reference check',
+    configuration: 'Synthetic', amountCents: 50000, termMode: 'single', conversation: 'Rehearsal',
+  });
+  const quoteInvoiceId = accepted.json?.invoiceId;
+  let mismatch = null; let quotePaid = null;
+  if (quoteInvoiceId) {
+    {
+      // An invoice accepted from a quote may only be paid once a payment option is attached;
+      // attaching one is a studio-screen edit with strict quote-matching, so the snapshot is
+      // set directly here (the only direct write in this check).
+      const db = h.localDb();
+      db.prepare("UPDATE invoices SET payment_snapshot_json = '{\"label\":\"Rehearsal bank transfer\"}' WHERE id = ?").run(quoteInvoiceId);
+      db.close();
+    }
+    await call(admin, 'POST', `/api/admin/invoices/${quoteInvoiceId}/send`, undefined);
+    quotePaid = await call(admin, 'POST', `/api/admin/invoices/${quoteInvoiceId}/mark-paid`, { paidCents: 50000, totalCents: 50000, idempotencyKey: `rehearsal-pay-${rand(8)}` });
+    const quoteReview = await call(admin, 'GET', `/api/admin/collector-sales/invoices/${quoteInvoiceId}`);
+    mismatch = await call(admin, 'POST', `/api/admin/collector-sales/invoices/${quoteInvoiceId}`, {
+      revision: quoteReview.json?.invoice?.revision, artworkId: 'ZZ-905', edition: { kind: 'numbered', number: 1 },
+      saleDate: '2026-12-15', artworkPriceCents: 50000, singleArtwork: true,
+    });
+  }
+  if (mismatch) {
+    check('SA10', 'an invoice made from a quote that names ZZ-906 cannot be reviewed as a sale of ZZ-905 (409 invoice_artwork_mismatch); no second sale is recorded',
+      mismatch.status === 409 && mismatch.json?.error === 'invoice_artwork_mismatch'
+        && rows('SELECT COUNT(*) AS n FROM artist_verified_sales')[0].n === 1,
+      `${quotePaid?.status} ${mismatch.status}:${mismatch.json?.error || ''}`);
+  } else {
+    record('SA10', 'the typed artwork against a quote-sourced invoice', 'not run', `quote ${quote.status} accept ${accepted.status} ${accepted.json?.error || ''}`);
+  }
+  check('SA10', 'the invoice made by hand (SA2) names no artwork in a machine-readable way, so its review reports invoiceArtworkReference none',
+    ok.json?.result?.invoiceArtworkReference === 'none', String(ok.json?.result?.invoiceArtworkReference));
+  record('SA10', 'invoice line items and an artwork reference', 'finding',
+    'line items are free text (description, terms, amount) with no artwork field, so the typed artwork id cannot be checked against them and was not invented a reference. Only an invoice accepted from a saved estimate carries one (source_quote_json.artworkId), and the review now compares against it when it is a piece id.');
   record('SA9', 'Stripe checkout and automatic payment events', 'not built', 'Stripe checkout is off on purpose (payment links are placeholders); the only implemented payment is the artist recording a manual payment on an invoice (SA3)');
   record('SA9', 'a public inquiry form feeding a sale record', 'not built', 'POST /api/inquire sends an inquiry and creates no invoice, sale, invitation or registry record; the sale begins with the artist\'s invoice');
   record('SA9', 'a duplicate payment event from a payment provider', 'not run', 'there is no provider webhook; the manual payment retry (same idempotency key) was run and is a replay (SA3)');

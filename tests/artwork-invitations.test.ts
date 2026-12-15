@@ -7,6 +7,7 @@ import { FULL_ARCHIVE } from '../data/mockData.ts';
 import { registerArtwork } from '../functions/api/_lib/artworkRegistration.js';
 import {
   createArtworkInvitation,
+  saleInvitationKey,
   inspectArtworkInvitation,
   redeemArtworkInvitation,
   revokeArtworkInvitation,
@@ -584,6 +585,63 @@ describe('artwork invitation proof', () => {
       assert.equal(fixture.database.prepare(
         'SELECT keeper_user_id FROM keeper_pieces WHERE id = ?1',
       ).get(registration.keeperPieceId).keeper_user_id, 'current-holder');
+    } finally {
+      fixture.database.close();
+    }
+  });
+
+  it('refuses a second open invitation when exclusive, but allows one after revoking or expiry', async () => {
+    const fixture = invitationEnvironment();
+    try {
+      const registration = await registeredPiece(fixture);
+      const first = await createArtworkInvitation(fixture.env, invitationInput(
+        registration.keeperPieceId, { exclusive: true },
+      ));
+      await assert.rejects(
+        createArtworkInvitation(fixture.env, invitationInput(
+          registration.keeperPieceId, { exclusive: true, idempotencyKey: 'second' },
+        )),
+        (error: Error & { code?: string }) => error.code === 'open_invitation_exists',
+      );
+      assert.equal(fixture.database.prepare('SELECT COUNT(*) AS n FROM artwork_invitations').get().n, 1);
+      await revokeArtworkInvitation(fixture.env, {
+        invitationId: first.invitationId, revokedBy: 'admin-one', revokedAt: '2026-08-09T03:00:00.000Z',
+      });
+      await createArtworkInvitation(fixture.env, invitationInput(
+        registration.keeperPieceId, { exclusive: true, idempotencyKey: 'third', createdAt: '2026-08-09T04:00:00.000Z' },
+      ));
+      assert.equal(fixture.database.prepare('SELECT COUNT(*) AS n FROM artwork_invitations').get().n, 2);
+    } finally {
+      fixture.database.close();
+    }
+  });
+
+  it('keeps the sale-made key to sales, and a sale-tied invitation also needs the sale\'s buyer email', async () => {
+    const fixture = invitationEnvironment();
+    try {
+      const registration = await registeredPiece(fixture);
+      await assert.rejects(
+        createArtworkInvitation(fixture.env, invitationInput(
+          registration.keeperPieceId, { idempotencyKey: saleInvitationKey('sale-x') },
+        )),
+        (error: Error & { code?: string }) => error.code === 'invalid_invitation',
+      );
+      fixture.database.exec(readFileSync(new URL('../migrations/032_artist_verified_sales.sql', import.meta.url), 'utf8'));
+      // A sale-tied invitation whose sale cannot be read fails closed: nobody redeems it.
+      const tied = await createArtworkInvitation(fixture.env, invitationInput(
+        registration.keeperPieceId, { saleId: 'sale-missing' },
+      ));
+      assert.equal(
+        fixture.database.prepare('SELECT idempotency_key AS k FROM artwork_invitations').get().k,
+        saleInvitationKey('sale-missing'),
+      );
+      await assert.rejects(
+        redeemArtworkInvitation(fixture.env, {
+          token: tied.token, claimant: claimant(), redeemedAt: '2026-08-10T00:00:00.000Z',
+        }),
+        (error: Error & { code?: string }) => error.code === 'invitation_recipient_mismatch',
+      );
+      assert.equal(fixture.database.prepare('SELECT COUNT(*) AS n FROM artwork_invitation_redemptions').get().n, 0);
     } finally {
       fixture.database.close();
     }

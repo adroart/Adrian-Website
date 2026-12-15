@@ -6,6 +6,7 @@ import {
   acceptCaretakerPassing,
   cancelCaretakerPassing,
   createCaretakerPassing,
+  declineCaretakerPassing,
   getCaretakerPassingForSender,
   inspectCaretakerPassing,
   resendCaretakerPassing,
@@ -373,5 +374,92 @@ describe('recipient-verified caretaker passing', () => {
         ...createInput, keeperPieceId: 'keeper-unclaimed', idempotencyKey: 'unclaimed-create',
       }), (error: any) => error.code === 'not_your_piece');
     } finally { fx.database.close(); }
+  });
+
+  describe('the receiver declining', () => {
+    const recipient = (token: string, extra: Record<string, unknown> = {}) => ({
+      token, accountEmail: 'recipient@example.com', emailVerified: true,
+      now: '2026-09-22T05:00:00.000Z', ...extra,
+    });
+
+    it('ends the passing, leaves custody alone, lets the sender read it and start again', async () => {
+      const fx = fixture();
+      try {
+        const created = await createCaretakerPassing(fx.env, createInput);
+        const token = await tokenFor(fx.env, created.passing.id);
+        const declined = await declineCaretakerPassing(fx.env, recipient(token));
+        assert.equal(declined.passing.status, 'declined');
+        assert.equal(declined.replayed, false);
+        const owner: any = fx.database.prepare("SELECT keeper_user_id, steward_version FROM keeper_pieces WHERE id='keeper-pass'").get();
+        assert.equal(owner.keeper_user_id, 'sender');
+        assert.equal(fx.database.prepare('SELECT count(*) AS count FROM artwork_transfer_intents').get().count, 0);
+        const seen = await getCaretakerPassingForSender(fx.env, {
+          keeperPieceId: 'keeper-pass', senderUserId: 'sender', now: '2026-09-22T06:00:00.000Z',
+        });
+        assert.equal(seen?.status, 'declined');
+        const second = await createCaretakerPassing(fx.env, {
+          ...createInput, idempotencyKey: 'passing-create-2', now: '2026-09-22T07:00:00.000Z',
+        });
+        assert.equal(second.passing.status, 'pending');
+        assert.notEqual(second.passing.id, created.passing.id);
+      } finally { fx.database.close(); }
+    });
+
+    it('is idempotent on replay and refuses accept and sender cancel afterwards', async () => {
+      const fx = fixture();
+      try {
+        const created = await createCaretakerPassing(fx.env, createInput);
+        const token = await tokenFor(fx.env, created.passing.id);
+        await declineCaretakerPassing(fx.env, recipient(token));
+        const before = fx.database.prepare('SELECT updated_at, cancelled_at FROM caretaker_passing_requests').get();
+        const replay = await declineCaretakerPassing(fx.env, recipient(token, { now: '2026-09-22T09:00:00.000Z' }));
+        assert.equal(replay.replayed, true);
+        assert.equal(replay.passing.status, 'declined');
+        assert.deepEqual(fx.database.prepare('SELECT updated_at, cancelled_at FROM caretaker_passing_requests').get(), before);
+        await assert.rejects(() => acceptCaretakerPassing(fx.env, {
+          token, userId: 'recipient', accountEmail: 'recipient@example.com', emailVerified: true,
+          now: '2026-09-22T10:00:00.000Z',
+        }), (error: any) => error.code === 'passing_not_pending');
+        await assert.rejects(() => cancelCaretakerPassing(fx.env, {
+          passingId: created.passing.id, senderUserId: 'sender', now: '2026-09-22T10:00:00.000Z',
+        }), (error: any) => error.code === 'passing_not_pending');
+        assert.equal(fx.database.prepare("SELECT keeper_user_id FROM keeper_pieces WHERE id='keeper-pass'").get().keeper_user_id, 'sender');
+      } finally { fx.database.close(); }
+    });
+
+    it('refuses anyone but the named, verified receiver, and refuses a decided or expired passing', async () => {
+      const fx = fixture();
+      try {
+        const created = await createCaretakerPassing(fx.env, createInput);
+        const token = await tokenFor(fx.env, created.passing.id);
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { accountEmail: 'stranger@example.com' })),
+          (error: any) => error.code === 'recipient_mismatch');
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { accountEmail: 'sender@example.com' })),
+          (error: any) => error.code === 'recipient_mismatch');
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { emailVerified: false })),
+          (error: any) => error.code === 'recipient_mismatch');
+        assert.equal(fx.database.prepare('SELECT status FROM caretaker_passing_requests').get().status, 'pending');
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { now: '2026-11-30T00:00:00.000Z' })),
+          (error: any) => error.code === 'passing_expired');
+        await cancelCaretakerPassing(fx.env, { passingId: created.passing.id, senderUserId: 'sender', now: '2026-09-22T02:00:00.000Z' });
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token)),
+          (error: any) => error.code === 'passing_not_pending');
+      } finally { fx.database.close(); }
+    });
+
+    it('cannot decline an accepted passing', async () => {
+      const fx = fixture();
+      try {
+        const created = await createCaretakerPassing(fx.env, createInput);
+        const token = await tokenFor(fx.env, created.passing.id);
+        await acceptCaretakerPassing(fx.env, {
+          token, userId: 'recipient', accountEmail: 'recipient@example.com', emailVerified: true,
+          now: '2026-09-23T01:00:00.000Z',
+        });
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { now: '2026-09-23T02:00:00.000Z' })),
+          (error: any) => error.code === 'passing_not_pending');
+        assert.equal(fx.database.prepare("SELECT keeper_user_id FROM keeper_pieces WHERE id='keeper-pass'").get().keeper_user_id, 'recipient');
+      } finally { fx.database.close(); }
+    });
   });
 });

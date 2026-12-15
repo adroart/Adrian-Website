@@ -1,5 +1,6 @@
 import { createVerifiedSale } from './artistSales.js';
 import { resolveArtwork } from './artworkCatalog.js';
+import { createSaleInvitation } from './artworkInvitations.js';
 
 function fail(code) {
   throw Object.assign(new Error(code), { code });
@@ -39,6 +40,54 @@ async function linkedSale(env, id) {
 
 function safeLink(row) {
   return { saleId: row.saleId, artworkRecordId: row.artworkRecordId, keeperPieceId: row.keeperPieceId };
+}
+
+/**
+ * The artwork the invoice itself names, if it names one in machine-readable form.
+ * Line items are free text (description, terms, amount) and carry no artwork id,
+ * so the only reference is the accepted quote's snapshot (`artworkId`), present on
+ * invoices made from a saved estimate. Read apart from invoiceRow so the review
+ * revision digest keeps covering exactly the columns it always did.
+ */
+async function invoiceArtworkReference(env, id) {
+  let row = null;
+  try {
+    row = await env.DB.prepare('SELECT source_quote_json FROM invoices WHERE id = ?1').bind(id).first();
+  } catch { return { kind: 'none' }; }
+  let snapshot = null;
+  try { snapshot = row?.source_quote_json ? JSON.parse(row.source_quote_json) : null; } catch { snapshot = null; }
+  const recorded = typeof snapshot?.artworkId === 'string' ? snapshot.artworkId.trim() : '';
+  if (!recorded) return { kind: 'none' };
+  if (!/^[A-Z]{2,3}-\d{3}$/i.test(recorded)) return { kind: 'not_comparable', recorded };
+  return { kind: 'named', recorded: recorded.toUpperCase() };
+}
+
+/** Attach the invitation outcome without ever letting it fail the sale. */
+async function withInvitation(env, link, invoice, administrator, now) {
+  let invitation;
+  try {
+    const keeper = link.keeperPieceId
+      ? await env.DB.prepare(
+        'SELECT id, keeper_user_id, claimed_at, released_at FROM keeper_pieces WHERE id = ?1',
+      ).bind(link.keeperPieceId).first()
+      : null;
+    if (!keeper) {
+      invitation = { created: false, reason: 'no_registered_piece' };
+    } else if (keeper.keeper_user_id || keeper.claimed_at || keeper.released_at) {
+      invitation = { created: false, reason: 'piece_already_held' };
+    } else {
+      invitation = await createSaleInvitation(env, {
+        saleId: link.saleId,
+        keeperPieceId: keeper.id,
+        buyerEmail: invoice.client_email,
+        createdBy: administrator.userId,
+        now,
+      });
+    }
+  } catch {
+    invitation = { created: false, reason: 'invitation_not_created' };
+  }
+  return { ...link, invitation };
 }
 
 export async function loadPaidInvoiceReview(env, id) {
@@ -87,12 +136,14 @@ export async function reviewPaidInvoice(env, id, body, administrator, now) {
     return safeLink(linked);
   };
   const previous = await replay();
-  if (previous) return previous;
+  if (previous) return withInvitation(env, previous, await invoiceRow(env, id), administrator, now);
 
   const invoice = await invoiceRow(env, id);
   requirePaid(invoice);
   if (await digest(invoice) !== revision) fail('invoice_changed');
   if (artworkPriceCents !== null && artworkPriceCents > invoice.total_cents) fail('invalid_request');
+  const reference = await invoiceArtworkReference(env, id);
+  if (reference.kind === 'named' && reference.recorded !== artworkId) fail('invoice_artwork_mismatch');
   const artwork = await resolveArtwork(env, artworkId);
   if (!artwork) fail('artwork_not_found');
   if (artwork.editionKind !== 'unspecified' && artwork.editionKind !== kind) fail('invalid_edition');
@@ -117,7 +168,7 @@ export async function reviewPaidInvoice(env, id, body, administrator, now) {
     .bind(invoice.invoice_number).first();
   if (priorSale) {
     const concurrent = await replay();
-    if (concurrent) return concurrent;
+    if (concurrent) return withInvitation(env, concurrent, invoice, administrator, now);
     fail('existing_invoice_reference');
   }
 
@@ -139,11 +190,14 @@ export async function reviewPaidInvoice(env, id, body, administrator, now) {
     }, { invoice, confirmationDigest, revision, keeperPieceId: keeper?.id ?? null, record, artworkId, kind, number });
   } catch (error) {
     const concurrent = await replay();
-    if (concurrent) return concurrent;
+    if (concurrent) return withInvitation(env, concurrent, invoice, administrator, now);
     if (await digest(await invoiceRow(env, id)) !== revision) fail('invoice_changed');
     throw error;
   }
   const linked = await replay();
   if (!linked) fail('atomic_write_failed');
-  return linked;
+  return {
+    ...(await withInvitation(env, linked, invoice, administrator, now)),
+    invoiceArtworkReference: reference.kind,
+  };
 }

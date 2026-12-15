@@ -120,7 +120,7 @@ async function invitationByToken(env, token) {
   const row = await env.DB.prepare(
     `SELECT invitation.id, invitation.keeper_piece_id, invitation.token_hash,
             invitation.intended_recipient_email, invitation.expires_at,
-            invitation.revoked_at, redemption.redeemed_at,
+            invitation.revoked_at, invitation.idempotency_key, redemption.redeemed_at,
             piece.piece_id, piece.edition_number, piece.public_code,
             piece.keeper_user_id, piece.claimed_at, piece.released_at,
             piece.recovery_code_hash, piece.plate_status, piece.backup_status,
@@ -147,19 +147,39 @@ async function invitationByToken(env, token) {
   };
 }
 
+/**
+ * An invitation made by a verified sale carries this idempotency key prefix,
+ * followed by the sale id. That is the whole link between the two records: no
+ * column is needed, the key is unique, and an administrator cannot type it by
+ * hand (createArtworkInvitation refuses the prefix unless a saleId is given).
+ */
+export const SALE_INVITATION_KEY_PREFIX = 'sale-invitation:';
+
+/** How long an invitation made by a sale stays open (the admin hands it over by hand). */
+export const SALE_INVITATION_DAYS = 30;
+
+export function saleInvitationKey(saleId) {
+  return `${SALE_INVITATION_KEY_PREFIX}${saleId}`;
+}
+
 export async function createArtworkInvitation(env, {
   keeperPieceId,
   intendedRecipientEmail,
   createdBy,
   expiresAt,
   idempotencyKey,
+  saleId = null,
+  exclusive = false,
   createdAt = new Date().toISOString(),
 }) {
   if (!env?.DB) throw invitationError('db_not_configured');
   const pieceId = requiredText(keeperPieceId, 'invalid_invitation');
   const recipientEmail = normalizedEmail(intendedRecipientEmail);
   const administratorId = requiredText(createdBy, 'invalid_creator');
-  const key = requiredText(idempotencyKey, 'idempotency_key_required');
+  const key = saleId
+    ? saleInvitationKey(requiredText(saleId, 'invalid_invitation'))
+    : requiredText(idempotencyKey, 'idempotency_key_required');
+  if (!saleId && key.startsWith(SALE_INVITATION_KEY_PREFIX)) throw invitationError('invalid_invitation');
   const created = isoInstant(createdAt, 'invalid_created_at');
   const expires = isoInstant(expiresAt, 'invalid_expiry');
   if (Date.parse(expires) <= Date.parse(created)) throw invitationError('invalid_expiry');
@@ -182,12 +202,27 @@ export async function createArtworkInvitation(env, {
   const token = createToken();
   const tokenHash = await sha256Hex(token);
   const invitationId = `iv-${crypto.randomUUID()}`;
+  let inserted;
   try {
-    await env.DB.prepare(
+    // With `exclusive` (the admin endpoint and the sale both set it) the insert
+    // itself refuses when another invitation for the piece is still open (not
+    // revoked, not expired, not redeemed). Not the default of this function only
+    // because an existing unit test builds several open invitations on one piece.
+    inserted = await env.DB.prepare(
       `INSERT INTO artwork_invitations
          (id, keeper_piece_id, token_hash, intended_recipient_email,
           created_by_user_id, idempotency_key, created_at, expires_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+        WHERE (?9 = 0 OR NOT EXISTS (
+          SELECT 1 FROM artwork_invitations open_invitation
+           WHERE open_invitation.keeper_piece_id = ?2
+             AND open_invitation.revoked_at IS NULL
+             AND julianday(open_invitation.expires_at) > julianday(?7)
+             AND NOT EXISTS (
+               SELECT 1 FROM artwork_invitation_redemptions redemption
+                WHERE redemption.invitation_id = open_invitation.id
+             )
+        ))`,
     ).bind(
       invitationId,
       pieceId,
@@ -197,6 +232,7 @@ export async function createArtworkInvitation(env, {
       key,
       created,
       expires,
+      exclusive ? 1 : 0,
     ).run();
   } catch (error) {
     const raced = await env.DB.prepare(
@@ -205,7 +241,77 @@ export async function createArtworkInvitation(env, {
     if (raced) throw invitationError('invitation_already_created');
     throw error;
   }
+  // Only "changed nothing" means refused; the count may include trigger writes.
+  if ((inserted?.meta?.changes ?? 0) < 1) throw invitationError('open_invitation_exists');
   return { invitationId, token };
+}
+
+/**
+ * The invitation a verified sale makes for its buyer. Never throws: a sale must
+ * not fail because its invitation could not be made. Retried calls return the
+ * same single invitation (found by the sale-derived key); the token is only
+ * known at creation and is never returned on a replay.
+ */
+export async function createSaleInvitation(env, {
+  saleId,
+  keeperPieceId,
+  buyerEmail,
+  createdBy,
+  now = new Date().toISOString(),
+}) {
+  try {
+    if (!saleId || !keeperPieceId) return { created: false, reason: 'no_registered_piece' };
+    if (!buyerEmail) return { created: false, reason: 'no_buyer_email' };
+    const existing = await env.DB.prepare(
+      'SELECT id, expires_at FROM artwork_invitations WHERE idempotency_key = ?1',
+    ).bind(saleInvitationKey(saleId)).first();
+    if (existing) {
+      return { created: false, reason: 'invitation_exists', invitationId: existing.id };
+    }
+    const expiresAt = new Date(Date.parse(now) + SALE_INVITATION_DAYS * 86400000).toISOString();
+    const made = await createArtworkInvitation(env, {
+      keeperPieceId,
+      intendedRecipientEmail: buyerEmail,
+      createdBy,
+      expiresAt,
+      saleId,
+      exclusive: true,
+      createdAt: now,
+    });
+    return { created: true, invitationId: made.invitationId, token: made.token, expiresAt };
+  } catch (error) {
+    const code = typeof error?.code === 'string' ? error.code : '';
+    if (code === 'invitation_already_created' || code === 'open_invitation_exists') {
+      // A concurrent retry may have made the invitation just now.
+      const existing = await env.DB.prepare(
+        'SELECT id FROM artwork_invitations WHERE idempotency_key = ?1',
+      ).bind(saleInvitationKey(saleId)).first().catch(() => null);
+      if (existing || code === 'invitation_already_created') {
+        return { created: false, reason: 'invitation_exists', invitationId: existing?.id ?? null };
+      }
+      return { created: false, reason: 'open_invitation_exists' };
+    }
+    if (['piece_already_held', 'piece_not_registered', 'piece_not_found',
+      'invalid_recipient_email'].includes(code)) {
+      return { created: false, reason: code === 'invalid_recipient_email' ? 'no_buyer_email' : code };
+    }
+    return { created: false, reason: 'invitation_not_created' };
+  }
+}
+
+/** The buyer email of the sale that made this invitation, or null for a hand-made one. */
+async function saleBuyerEmailForInvitation(env, idempotencyKey) {
+  if (typeof idempotencyKey !== 'string' || !idempotencyKey.startsWith(SALE_INVITATION_KEY_PREFIX)) {
+    return { tied: false, buyerEmail: null };
+  }
+  const saleId = idempotencyKey.slice(SALE_INVITATION_KEY_PREFIX.length);
+  const sale = await env.DB.prepare(
+    'SELECT buyer_email FROM artist_verified_sales WHERE id = ?1',
+  ).bind(saleId).first();
+  return {
+    tied: true,
+    buyerEmail: typeof sale?.buyer_email === 'string' ? sale.buyer_email.trim().toLowerCase() : null,
+  };
 }
 
 export async function inspectArtworkInvitation(
@@ -304,6 +410,11 @@ export async function redeemArtworkInvitation(env, {
   const status = invitationStatus(row, at);
   if (status !== 'available') throw invitationError(`invitation_${status}`);
   if (row.intended_recipient_email !== verifiedEmail) {
+    throw invitationError('invitation_recipient_mismatch');
+  }
+  // An invitation made by a sale also answers to the sale's own buyer email.
+  const sale = await saleBuyerEmailForInvitation(env, row.idempotency_key);
+  if (sale.tied && sale.buyerEmail !== verifiedEmail) {
     throw invitationError('invitation_recipient_mismatch');
   }
   if (row.keeper_user_id || row.claimed_at || row.released_at) {

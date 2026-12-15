@@ -23,7 +23,7 @@ function statusFor(code) {
   if ([
     'piece_not_registered', 'piece_already_held', 'invitation_already_created',
     'invitation_used', 'invitation_expired', 'invitation_revoked',
-    'invitation_unavailable',
+    'invitation_unavailable', 'open_invitation_exists',
   ].includes(code)) return 409;
   return 500;
 }
@@ -82,6 +82,7 @@ export async function onRequest({ request, env }) {
       expiresAt: parsed.value.expiresAt,
       idempotencyKey: parsed.value.idempotencyKey,
       createdBy: authorization.userId,
+      exclusive: true,
       createdAt: new Date().toISOString(),
     });
     return jsonResponse({ ok: true, ...result }, 201);

@@ -45,6 +45,17 @@ async function invitationToken(env, passingId) {
     new TextEncoder().encode(`caretaker-passing:v1:${passingId}`));
   return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+/**
+ * A declined passing is stored as a cancelled one carrying this marker in
+ * delivery_error (no schema change: the status column's CHECK does not allow a
+ * 'declined' value). delivery_error is only ever written while a passing is
+ * pending, so the marker cannot be overwritten. view() reads it back as
+ * status 'declined'.
+ */
+const DECLINED_MARKER = 'declined_by_recipient';
+function isDeclined(row) {
+  return row.status === 'cancelled' && row.delivery_error === DECLINED_MARKER;
+}
 function view(row) {
   return {
     id: row.id, keeperPieceId: row.keeper_piece_id, pieceId: row.piece_id,
@@ -52,7 +63,7 @@ function view(row) {
     recipientEmail: row.recipient_email, transferKind: row.transfer_kind,
     declaredValueRaw: row.declared_value_raw || null,
     declaredValueMethod: row.declared_value_method || null,
-    status: row.status, deliveryStatus: row.delivery_status,
+    status: isDeclined(row) ? 'declined' : row.status, deliveryStatus: row.delivery_status,
     senderNoticeStatus: row.sender_notice_status || null,
     createdAt: row.created_at, expiresAt: row.expires_at,
   };
@@ -291,9 +302,35 @@ export async function cancelCaretakerPassing(env, input) {
       WHERE id = ?1 AND sender_user_id = ?2 AND status = 'pending'`,
   ).bind(passingId, senderUserId, now).run();
   if (result?.meta?.changes === 1) return { status: 'cancelled' };
-  const row = await env.DB.prepare('SELECT sender_user_id, status FROM caretaker_passing_requests WHERE id = ?1').bind(passingId).first();
+  const row = await env.DB.prepare('SELECT sender_user_id, status, delivery_error FROM caretaker_passing_requests WHERE id = ?1').bind(passingId).first();
   if (!row || row.sender_user_id !== senderUserId) throw coded('passing_not_found');
-  if (row.status === 'cancelled') return { status: 'cancelled', replayed: true };
+  if (row.status === 'cancelled' && row.delivery_error !== DECLINED_MARKER) return { status: 'cancelled', replayed: true };
+  throw coded('passing_not_pending');
+}
+
+/**
+ * The named, verified receiver turns a pending passing down. The passing ends,
+ * custody is untouched (nothing here writes to keeper_pieces), the sender reads
+ * 'declined' and may begin a new passing. Replaying the same decline is
+ * idempotent; accepting afterwards is refused because the passing is no longer
+ * pending.
+ */
+export async function declineCaretakerPassing(env, input) {
+  const row = await loadByToken(env, input.token);
+  const accountEmail = email(input.accountEmail);
+  if (input.emailVerified !== true || accountEmail !== row.recipient_email) throw coded('recipient_mismatch');
+  if (isDeclined(row)) return { passing: view(row), replayed: true };
+  if (row.status !== 'pending') throw coded('passing_not_pending');
+  const now = input.now || new Date().toISOString();
+  if (Date.parse(row.expires_at) <= Date.parse(now)) throw coded('passing_expired');
+  await env.DB.prepare(
+    `UPDATE caretaker_passing_requests
+        SET status = 'cancelled', cancelled_at = ?2, delivery_error = ?3, updated_at = ?2
+      WHERE id = ?1 AND status = 'pending' AND julianday(expires_at) > julianday(?2)`,
+  ).bind(row.id, now, DECLINED_MARKER).run();
+  // Re-read instead of trusting a change count: the other writer may have won.
+  const latest = await loadByToken(env, input.token);
+  if (isDeclined(latest)) return { passing: view(latest), replayed: false };
   throw coded('passing_not_pending');
 }
 

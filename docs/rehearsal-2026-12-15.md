@@ -73,7 +73,7 @@ Run in the same chain (checks `P0` to `P12`, `L`, `M`), through the real endpoin
 | Contested claim, steward refuses | `functions/api/keeper/claim-refusal.js` | built, run (ZZ-901) |
 | Contested claim, thirty-day silence pass | `functions/api/_lib/claimSilence.js` | built, not run: it records a reminder only after an email really sent, so with mail off it cannot complete (verified: window stays open with zero reminders) |
 | A keeper releasing a piece | none | not built: nothing sets `keeper_pieces.released_at` (only `_lib/keeperClaim.js:170` clears it) |
-| Receiver declining, or undoing an accepted passing | none | not built: cancel works only while pending |
+| Receiver declining a pending passing | `_lib/caretakerPassing.js` `declineCaretakerPassing`, action `decline` | built, run (P13, see the later section). Undoing an accepted passing is not built |
 
 ### Results
 
@@ -160,8 +160,8 @@ Recorded, not changed (each needs the artist's decision, or is behaviour to know
 3. **The previous keeper's journal stays in the database and is unreadable to everyone**, including its author: `keeper/intention.js` requires an active binding (`findActiveBinding`, line 54). Not erased, not handed over.
 4. **A locked yearly motivation by the previous keeper blocks the new keeper's** for that year: the check in `keeper/intention.js` line 172 (`kind = 'motivation' AND confirmed_at IS NOT NULL`) is not filtered by author. Read from the code, not run (it needs the birthday window). A new keeper would see `already_locked_this_year` for words they cannot read.
 5. **The old keeper's `collector_piece_privacy` row stays** with their user id; it is inert (the Atlas join requires the row's user to be the current keeper) and is replaced by the new keeper's first privacy write.
-6. **No automatic invitation follows a recorded sale, and the two are not tied.** The invitation is made by hand from the keeper piece id; the invitation's recipient is not compared with the sale's `buyer_email`; a second open invitation for the same piece is allowed (only redemption is exclusive).
-7. **An admin can type any artwork id into the paid-invoice review**; the review checks the id against the catalog and edition rules, not against the invoice's line text. A second review of the same invoice for another piece is refused. (The wrong-piece first review was not run against the real invoice, so only the refusal after the true review is evidenced.)
+6. **(Addressed in the later section "A paid sale makes the buyer's invitation".) No automatic invitation follows a recorded sale, and the two are not tied.** The invitation is made by hand from the keeper piece id; the invitation's recipient is not compared with the sale's `buyer_email`; a second open invitation for the same piece is allowed (only redemption is exclusive).
+7. **(Addressed in the later section, with a limit.) An admin can type any artwork id into the paid-invoice review**; the review checks the id against the catalog and edition rules, not against the invoice's line text. A second review of the same invoice for another piece is refused. (The wrong-piece first review was not run against the real invoice, so only the refusal after the true review is evidenced.)
 
 ## Not run, and why
 
@@ -189,3 +189,43 @@ Not run in the rehearsal: the silence pass and the elevated code claim (covered 
 ## Re-running
 
 `npm run rehearsal` (add `REHEARSAL_KEEP=1` to keep the worktree for the browser walk; the cross-site checks need the two other repositories at `/home/claude/LED-Programming` and `/home/claude/mandalacodes`, overridable with `REHEARSAL_LIGHTWEAVER_REPO` and `REHEARSAL_MANDALA_REPO`), then `npm run rehearsal:browser`. The worktree is created from the committed `HEAD`, so commit a code change before re-running to have the rehearsal run it. Both exit non-zero on any `fail`; findings do not fail the run. Ports are 8791 and 8792, overridable with `REHEARSAL_PORT` and `REHEARSAL_BROWSER_PORT`. The run directory defaults to `/home/claude/rehearsal-run` (`REHEARSAL_DIR`) and is wiped at the start of each chain run.
+
+
+## A paid sale makes the buyer's invitation, and the receiver can decline (later the same day)
+
+Checks `SA6`, `SA7`, `SA10` (changed and new) and `P13` (new). Same method as above: real endpoints through `wrangler pages dev`, synthetic data, mail off. The script uses one fixed run directory and port by default, so two sessions running it at once on one machine break each other (a run overlapped with another session's failed, and a run with a separate `REHEARSAL_DIR` and `REHEARSAL_PORT` also failed at sign-up); the counts above are from a run with the machine otherwise idle.
+
+**Chain run: 164 pass, 0 fail, 6 findings, 6 not built, 3 not run** (it was 157 pass, 0 fail). The 6 not built are the earlier 4, plus two lines this change added on purpose: the manual delivery of the invitation to the buyer, and a keeper giving a piece up with no receiver.
+
+### Sale to invitation (owner decision A)
+
+| Check | What was run | Result |
+| --- | --- | --- |
+| SA6 | the paid-invoice review (SA4) made the invitation in the same step: created, addressed to the invoice's buyer email, linked to the sale by its idempotency key `sale-invitation:<saleId>`, token returned to the admin only, one row | pass |
+| SA6 | a retried review returns the same sale and the same invitation (`created` false, `invitation_exists`, same id, no token again, still one row) | pass |
+| SA6 | a second open invitation for the sold piece by hand is refused (409 `open_invitation_exists`); a hand-made invitation for a piece with none (the decoy) still works (201); a second for the decoy is refused (409); the sale-made key cannot be typed by hand (400) | pass |
+| SA7 | a different verified person is refused (403 `invitation_recipient_mismatch`); the buyer redeems the sale-made invitation (200); again 409 `invitation_used`; one redemption | pass |
+| SA10 | an invoice accepted from a quote that names ZZ-906, reviewed as a sale of ZZ-905: 409 `invoice_artwork_mismatch`, no second sale | pass |
+| SA10 | an invoice made by hand names no artwork in machine-readable form: the review reports `invoiceArtworkReference` `none` | pass |
+
+How the link works without a schema change: the invitation's existing unique `idempotency_key` carries `sale-invitation:` and the sale id. The sale finds its invitation by that key; the invitation finds its sale by cutting the key. `createArtworkInvitation` refuses that prefix unless a sale supplies it, so the link cannot be typed by hand. Redemption of a sale-tied invitation also requires the verified email to equal the sale's `buyer_email` (case-insensitive); that is in addition to the existing recipient check, which already applied to hand-made invitations too. A sale-tied invitation whose sale cannot be read fails closed.
+
+If the piece is already held, already has an open invitation, is not registered, or the invoice has no buyer email, the review still records the sale and answers with `invitation: { created: false, reason }` (`piece_already_held`, `open_invitation_exists`, `no_registered_piece`, `no_buyer_email`, `invitation_not_created`). The invitation step cannot fail the sale: it runs after the sale commits and catches everything. The invitation lasts 30 days (`SALE_INVITATION_DAYS`), a number the owner can change.
+
+Remaining manual step: nothing emails the buyer. The admin reads `result.invitation.token` from the review response once and hands the link over. The token is stored only as a hash, so it cannot be shown again; if it is lost, revoke the invitation in the admin list and make a new one by hand. Automatic sending was held back on purpose (money and account email do not cross between the owner's sites; the delivery wording is not settled).
+
+Typed artwork against the invoice (finding 7): invoice line items are free text (`description`, `terms`, `amountCents`) and carry no artwork field, so nothing was invented. The one machine-readable reference is `source_quote_json.artworkId` on an invoice accepted from a saved estimate. The review compares the typed id with it when it is a piece id (`AB-123` shape) and refuses a difference (409). A hand-made invoice has no reference, so for those the typed id is still only checked against the catalog and edition rules, as before.
+
+### The receiver declining (owner decision B)
+
+| Check | What was run | Result |
+| --- | --- | --- |
+| P13 | decline by W (403), the sender (403), an unverified account (403), anonymous (401), unknown token (404): the passing stays pending | pass |
+| P13 | R declines (200 `declined`); the same decline again is a replay (200); accept afterwards 409 `passing_not_pending`; the sender cannot cancel it (409); the sender and the receiver both read `declined` | pass |
+| P13 | custody unchanged: S still keeps ZZ-903, no transfer intent, no receipt, no new lineage event; the next passing (P5, kind sale) is allowed afterwards | pass |
+
+No schema change. The `status` column's CHECK allows only pending, accepted, cancelled and expired, and its row CHECK ties each status to its date columns, so a `declined` value would need the table rebuilt. A decline is stored as `cancelled` with `cancelled_at` set and the marker `declined_by_recipient` in `delivery_error` (only written while a passing is pending, so it cannot be overwritten). The API reads it back as status `declined`. A later migration could give it a status of its own; nothing needs it now.
+
+Not built, on purpose: a keeper giving a piece up with no receiver. The settled rule is that a piece is never orphaned, so there is no action that ends a hold without a named receiver or the thirty-day silence pass.
+
+The screen: the locked wording has "This is not my piece" only on the invitation of door two (artwork invitation), not on the receiver's screen for a caretaker passing, so no button was wired. Words needed from the owner are listed in the pull request.
