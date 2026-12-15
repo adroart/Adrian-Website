@@ -55,33 +55,40 @@ Machines (from Adrian's Tailscale list, 15 December 2026):
 | Machine | What it is | Role here |
 |---|---|---|
 | `creation` | Adrian's Mac, hands-on. Tailscale Funnel is on, and it serves an MCP endpoint at `creation.taile3a9a2.ts.net/mcp`. Already linked to Claude for Remote Control (folders under `4 Coding`) | Daily building and review |
-| `innerstellar` | Windows 11 desktop in the workshop, unattended, on the tailnet. Not yet linked to Claude | Long Astra runs |
+| `innerstellar` | Windows 11 desktop in the workshop, unattended, on the tailnet, set to never sleep on mains power. **Linked: Claude on `creation` reaches it with `ssh innerstellar`** | Long Astra runs |
 | `srv1609343` | Linux server, on the tailnet, linked to Claude for Remote Control | Not used for this work |
 
-**How Claude reaches innerstellar.** Install Claude Code there and serve one folder for Remote Control (the Astra-only clone below), the same way `creation` already does. Then any project thread can start a session on innerstellar, and that session runs Codex locally with Astra, signed in with ChatGPT. No API key, no GitHub step, nothing exposed to the internet. Tailscale stays as the private network between the machines.
+**How Claude reaches innerstellar (working, tested 15 December 2026).** Claude on `creation` uses `ssh innerstellar` over Tailscale. Nothing needs to be clicked at the workshop and nothing is exposed to the internet. Codex there is signed in with ChatGPT, with no API key on the machine. Remote Control on innerstellar is not needed for this. The Claude command line there is not signed in (the desktop app is separate), and these runs do not use it.
 
-**The MCP endpoint on creation.** If it is meant for Claude, add it in claude.ai as a custom connector so every thread gets its tools. Funnel makes it reachable by anyone on the internet, not just the tailnet, so it must require sign-in. If it only needs to serve Adrian's own machines, switch it from Funnel to Tailscale Serve (tailnet only). What program serves it is not yet known.
+From the repo on `creation`:
+
+```
+node scripts/astra-pc.mjs start 01      # start batch 01 and return at once
+node scripts/astra-pc.mjs status        # running, finished, failed or stopped
+node scripts/astra-pc.mjs collect 01    # bring the answer here and run astra:check
+```
+
+`start 01 2` runs only the first two items, as a cheap test; `collect` then reports the other items as missing. The run continues after the connection closes, one at a time, with a 90 minute limit.
+
+**The MCP endpoint on creation.** It is AR Create's own remote connector (login item `com.arcreate.remote-8876`), not a link to innerstellar. Funnel makes the address public, but requests without a sign-in token get a 401, and its code accepts new apps only during a setup window opened on the Mac. Checked against the local service. Leave it alone for this work.
 
 **Hands-on computer.** Daily building and review.
+
+Done on 15 December 2026: Codex CLI updated from 0.153.4 to 0.177.4 (the old one was refused `gpt-6.3-astra`), signed in with ChatGPT, plugin installed. The default model in its settings is still `gpt-6.2-astra`, so name `gpt-6.3-astra` when a job needs it.
 
 1. Install the Codex CLI (`npm install -g @openai/codex`), then run `codex login` and choose **Sign in with ChatGPT**. This uses his plan, not an API key.
 2. In Claude Code: `/plugin marketplace add openai/codex-plugin-cc`, `/reload-plugins`, `/plugin install codex@openai-codex`.
 3. Working pattern: Claude builds on a `v2` work branch, runs `/codex:review --base v2`, then checks each comment against the code and fixes only the real ones. Do not enable the automatic review gate.
 
-**Workshop computer, `innerstellar` (Windows 11, unattended).** Long Astra runs.
+**Workshop computer, `innerstellar` (Windows 11, unattended).** Long Astra runs. Set up 15 December 2026:
 
-0. Link it to Claude once (needs someone at the machine, or a remote desktop into it over Tailscale at `100.106.111.31`):
-   1. Open the Claude desktop app and sign in with the same Claude account as on `creation`.
-   2. Settings, Claude Code, Remote Control: turn the switch on and keep the computer from sleeping.
-   3. Add folder: the Astra-only clone, for example `C:\astra\Adrian-Website`.
-   4. It then appears in the project's device list as `innerstellar`, and a thread can start sessions there. If the desktop app has no such setting, run `claude remote-control` in a terminal inside that folder instead.
-1. Keep a separate clone of the repo for Astra only, for example `~/astra/Adrian-Website`, with no Cloudflare, Stripe or deploy credentials in it.
-2. Install the Codex app, sign in with ChatGPT, and select GPT-6.3 Astra.
-3. Run `npm ci` once, then `npm run astra:batches` to produce the inputs in `todo/astra/catalogue/`.
-4. Start a run with [the catalogue brief](../../astra/catalogue-sweep.md), one batch per conversation. Astra stops when `npm run astra:check` passes, and commits on `astra/catalogue-NN`.
-5. Claude (on either computer) pulls those branches, re-runs the checker, and opens one PR per batch for Adrian. Accepted rows are merged into the catalogue by hand in a separate PR, never automatically.
+- Codex CLI updated from 0.128.0 to 0.177.4. The old one could not read the Codex app's settings file.
+- Astra-only clone at `C:\astra\Adrian-Website`, on `docs/art-experience-plan`, with its push address disabled. Photos are kept in `C:\astra\images` and runs in `C:\astra\runs`.
+- Astra runs read-only. The runner downloads the photos, Astra looks at them and answers, and the runner saves the answer. Astra does not write files, commit or push. This replaces the commit step in [the catalogue brief](../../astra/catalogue-sweep.md) for runs started this way.
+- Known limit: shell commands inside Codex's sandbox time out when a run is started over SSH, so the runner tells Astra not to use them. Viewing images works. `npm` packages are not installed in the clone; the checker runs on `creation` instead.
+- These runs use `codex exec`, not Persistent mode, which is a Codex app feature. One batch of about 20 works per run does not need it.
 
-Starting runs without Adrian at the machine: a project thread starts a Remote Control session on `innerstellar` in the Astra clone, which runs the next batch through Codex and the checker, then reports back.
+After `collect` passes, Claude opens one PR per batch for Adrian. Accepted rows are merged into the catalogue by hand in a separate PR, never automatically.
 
 ## What people recommend · past month (researched 15 December 2026)
 
