@@ -51,6 +51,8 @@ import { COPY, PIECE, PLACEHOLDERS } from './copy';
 import { CollectorStyles } from './styles';
 import { Ground } from './ui';
 import { PiecePage, Relationship } from './PiecePage';
+import { passingResultState } from './passingState';
+import type { PassingResultState } from './passingState';
 import { deriveAnonymousRelationship } from './anonymousRelationship';
 import type { GroundInputs } from './PiecePage';
 import { CodePage, CodeSubmitOutcome } from './CodePage';
@@ -66,6 +68,7 @@ import {
   bindKeeper,
   acceptCaretakerPassing,
   cancelCaretakerPassing,
+  declineCaretakerPassing,
   createCaretakerPassing,
   completeYearlyRitual,
   createCollectorDream,
@@ -80,6 +83,7 @@ import {
   getKeeperMessage,
   getKeeperPieceStatus,
   getCaretakerPassingForSender,
+  getKeeperIntentions,
   getLineage,
   getPublicDream,
   getRegistryIdentity,
@@ -275,7 +279,7 @@ type Step =
    * as authored.
    */
   | { kind: 'gift-message'; stage: 'sealed' | 'written' }
-  | { kind: 'passing-result'; state: 'accepted' | 'cancelled' | 'expired' | 'error' }
+  | { kind: 'passing-result'; state: PassingResultState }
   | {
       kind: 'state';
       /**
@@ -433,12 +437,26 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       setActivePassing(incomingPassing.data);
       setStep({ kind: 'walk', key: 'passaccept' });
     } else if (incomingPassing.status === 'ready' && incomingPassing.data) {
-      setStep({ kind: 'passing-result', state: incomingPassing.data.status === 'accepted'
-        ? 'accepted' : incomingPassing.data.status === 'cancelled' ? 'cancelled' : 'expired' });
+      setStep({ kind: 'passing-result', state: passingResultState(incomingPassing.data.status) });
     } else if (incomingPassingError) {
       setStep({ kind: 'passing-result', state: 'error' });
     }
   }, [passingToken, signedIn, incomingPassing, incomingPassingError]);
+
+  /* A past caretaker's own words. The server answers readOnly:true only to a
+     signed-in person who wrote here while they kept the piece; a current
+     keeper (writable) and a stranger (403) both read as no section, no error. */
+  const pastWords = useQuiet<{ id: string; body: string; createdAt: string }[] | null>(
+    Boolean(signedIn && !isYours && keeper.status === 'ready'),
+    async () => {
+      const outcome = await getKeeperIntentions(identity.artworkId, identity.edition.number ?? 0);
+      if (!outcome.ok || !outcome.data.readOnly) return null;
+      return outcome.data.intentions
+        .filter(entry => typeof entry.body === 'string' && entry.body.length > 0)
+        .map(entry => ({ id: entry.id, body: entry.body as string, createdAt: entry.createdAt }));
+    },
+    [identity.artworkId, identity.edition.number, account.userId, refreshTick, isYours],
+  );
 
   const lineage = useQuiet<LineageOutcome>(
     true,
@@ -1220,6 +1238,18 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     setStep({ kind: 'piece' });
   }, [passingToken, refresh]);
 
+  const declinePassing = useCallback(async () => {
+    if (!passingToken) return;
+    const outcome = await declineCaretakerPassing(passingToken);
+    if (!outcome.ok) {
+      setStep({ kind: 'passing-result', state: failCode(outcome) === 'passing_expired' ? 'expired' : 'error' });
+      return;
+    }
+    setActivePassing(null);
+    refresh();
+    setStep({ kind: 'passing-result', state: 'declined' });
+  }, [passingToken, refresh]);
+
   const resendPassing = useCallback(async () => {
     if (!activePassing) return;
     const outcome = await resendCaretakerPassing(activePassing.id);
@@ -1320,7 +1350,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         screen.link = ph('Review your private records');
         screen.linkTo = '__privateHistory';
       }
-      if (key === 'passaccept') screen.to = '__acceptPassing';
+      if (key === 'passaccept') {
+        screen.to = '__acceptPassing';
+        screen.linkTo = '__declinePassing';
+      }
       if (key === 'passvalue' && screen.rows) {
         const targets = [
           '__passingPaid', '__passingPartTrade', '__passingTraded', '__passingGiven',
@@ -1428,6 +1461,14 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         void acceptPassing();
         return;
       }
+      if (key === '__declinePassing') {
+        void declinePassing();
+        return;
+      }
+      if (key === '__beginPassing') {
+        setStep({ kind: 'walk', key: 'passfork' });
+        return;
+      }
 
       /* the removal: the grave two-press confirm (the seal-confirm idiom).
          First press arms and the screen says what a second press does;
@@ -1476,6 +1517,8 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         if (senderPassing.status === 'ready' && senderPassing.data?.status === 'pending') {
           setActivePassing(senderPassing.data);
           setStep({ kind: 'walk', key: 'passdone' });
+        } else if (senderPassing.status === 'ready' && senderPassing.data?.status === 'declined') {
+          setStep({ kind: 'walk', key: 'passdeclined' });
         } else {
           setStep({ kind: 'walk', key: 'passfork' });
         }
@@ -1504,7 +1547,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       if (key in WALK) setStep({ kind: 'walk', key: key as keyof typeof WALK });
     },
-    [step, submitGathering, submitRitual, submitInvite, submitRemove, submitResendInvite, submitPassing, cancelPassing, acceptPassing, resendPassing, person, removeArmed, lamps, typed, refresh, senderPassing],
+    [step, submitGathering, submitRitual, submitInvite, submitRemove, submitResendInvite, submitPassing, cancelPassing, acceptPassing, declinePassing, resendPassing, person, removeArmed, lamps, typed, refresh, senderPassing],
   );
 
   /* ---------------- the account bridge ---------------- */
@@ -1536,6 +1579,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         initialRoom={step.room ?? null}
         ground={groundInputs}
         canOpenGarden={Boolean(keeperStatus?.authorHistory)}
+        pastKeeper={pastWords.status === 'ready' && pastWords.data
+          ? { title: identity.title, entries: pastWords.data }
+          : null}
         onBegin={() => setStep({ kind: 'code' })}
         onSignIn={() => setAuthOpen(true)}
         onWalk={go}
@@ -1698,6 +1744,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     const copy = {
       accepted: ['The passing is complete', 'This piece now rests with its next caretaker.'],
       cancelled: ['The passing was stopped', 'Nothing moved.'],
+      declined: [COPY.passing.declinedHead, COPY.passing.declinedBody],
       expired: ['The passing has expired', 'Nothing moved. Its caretaker can begin again.'],
       error: ['The passing did not land', 'Nothing moved. Return to the piece and try again.'],
     }[step.state];

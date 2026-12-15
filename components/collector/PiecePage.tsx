@@ -130,6 +130,11 @@ type Props = {
   /** the ground reading's inputs; absent, the fixed demo ground stands */
   ground?: GroundInputs | null;
   canOpenGarden?: boolean;
+  /**
+   * A signed-in person who no longer keeps this piece but wrote entries while
+   * they did. Their own words, read only. Absent for everyone else.
+   */
+  pastKeeper?: { title: string; entries: { id: string; body: string; createdAt: string }[] } | null;
 };
 
 export const PiecePage: React.FC<Props> = ({
@@ -143,6 +148,7 @@ export const PiecePage: React.FC<Props> = ({
   initialRoom = null,
   ground = null,
   canOpenGarden = false,
+  pastKeeper = null,
 }) => {
   const [room, setRoom] = useState<RoomKey | null>(initialRoom);
   /* true only while the room now showing was opened by pressing the orbit
@@ -416,6 +422,31 @@ export const PiecePage: React.FC<Props> = ({
             <Row label={COPY.page.rowPassing} onClick={() => onWalk?.('passfork')} />
             <Row label={COPY.page.rowAccount} onClick={() => setRoom('account')} last />
           </>
+        )}
+
+        {pastKeeper && pastKeeper.entries.length > 0 && (
+          <section data-testid="past-keeper-words" style={{ paddingTop: 17 }}>
+            <Eyebrow size={10.5}>{COPY.page.pastHead}</Eyebrow>
+            <Note top={8}>{COPY.page.pastLine(pastKeeper.title)}</Note>
+            {pastKeeper.entries.map(entry => (
+              <p
+                key={entry.id}
+                style={{
+                  margin: 0,
+                  padding: '12px 0',
+                  borderTop: `1px solid ${C.hair}`,
+                  fontFamily: F.body,
+                  fontSize: 'var(--text-small)',
+                  lineHeight: 1.5,
+                  color: C.inkBody,
+                  overflowWrap: 'anywhere',
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {entry.body}
+              </p>
+            ))}
+          </section>
         )}
 
         {/* links, not rows, because rows open in place and links travel */}
