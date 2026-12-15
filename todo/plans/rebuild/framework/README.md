@@ -117,3 +117,15 @@ Rules of the journey:
 - **Back returns to the same place.** Wander remembers position and zoom. See all remembers filters and scroll.
 - **The collector spaces are a separate house.** A person who scans a QR goes straight to their piece. No menu, no sales prompt and no part of this framework's furniture appears inside the ritual. The only door from there to here is the locked text link "Into the artist's website".
 - **Nothing is called available without a counted original.** Until Adrian counts a piece in the stock record, its status reads "confirm availability".
+
+## Build status, 15 December 2026 (night)
+
+Phase 1 (the skeleton) is built on PR 180 and merged into `v2`. Every route in [structure.md](structure.md) exists behind `LAUNCH_FLAGS.artExperience`, with labelled placeholders for content that does not exist yet. The take-apart is a placeholder made from random shapes until Adrian sends his layer vector files and sheet thicknesses.
+
+Not finished in Phase 1, carried to the backlog (`todo/plans/rebuild/backlog.md`):
+
+- Series pages (`/creations/multidimensional-art/*`), `/inquire` and the Reading Room still use today's pages.
+- No prerender or sitemap entries for the new routes yet.
+- True size, Held, real coastlines on the globe, and `/gallery/:hall` are Phase 2.
+- e2e test 10 needs the media host, which the cloud container cannot reach; run it on Adrian's Mac.
+- A second page plan was written on the Mac (`design/structure.md`, with the Studio, Journal and Dark Room naming). It is to be folded into this framework so there is one plan.
