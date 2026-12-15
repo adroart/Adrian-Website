@@ -184,17 +184,17 @@ On the evening of 15 December a second page plan was written on Adrian's Mac bes
 11. **For your space.** The door picture tries a hotel lobby, and the page names several room types.
 12. **Creation list.** The top is now six sessions. C11, C12, C26, C30, C32 and C35 were reworded under the same numbers. C36 (drawing time lapse) and C37 (bench sound) were added at the end.
 
-### To do in the code (labels only, no URL changes)
+### To do in the code (labels only, no URL changes), done 15 December
 
-- [ ] `foundation/V2Layout.tsx`: menu becomes Works `/creations` · Spaces `/gallery` · Atlas `/atlas` · Studio (Coming into form `/making`, Journal `/writings`, Adrian `/about`) · Commission `/commission`, set apart. Remove Gallery, Making and Stories as top words.
-- [ ] `making/MakingPage.tsx`, `making/MakingEntry.tsx`, `about/AboutPage.tsx`, `opening/OpeningPage.tsx`: "The Making" becomes "Coming into form" (heading, page title, "Back to Coming into form", placeholder text). Station label "Finished" becomes "Lit".
-- [ ] `commission/*`: door labels become FOR YOUR SPACE and A PIECE FOR YOU. Sublines stay until Adrian answers C32.
-- [ ] `collection/CollectionPage.tsx`: heading and page title "All works".
-- [ ] `hall/HallPage.tsx`: page title "Spaces". Add the text switch CABINET · HALL · NAVE · DARK ROOM over `/gallery/:hall` (values `cabinet`, `hall`, `nave`, `dark-room`), showing only halls that have works. Add the static route `/gallery/built` ahead of `:hall`, redirecting to `/gallery` while no built space is documented.
-- [ ] `foundation/HonestLabel.tsx`: the allowed first words are PHOTOGRAPH, RENDER, MODELLED ROOM (and PLACEHOLDER on the preview only). ROOM STUDY becomes PHOTOGRAPH · PLACED TO SCALE. VIRTUAL HALL becomes MODELLED ROOM.
-- [ ] `piece/light/lightModes.ts`: labels and values become Day `day`, Evening `evening`, Lit `lit`. Read the old values `morning`, `raking` and `gallery` as `day`. Lit shows only for a work with a lit photograph.
-- [ ] `piece/WorkLayer.tsx`: add the view row FRONT · SIDE · CLOSE · SCALE · BACK on `?view=`, each word only when its picture exists. The close-ups placeholder moves under Close.
-- [ ] `piece/dissection/`: keep the placeholder. Add left and right arrow keys to the slider, the "3 of 8" caption form, and five stills for reduced motion. Visible link text "Take it apart".
-- [ ] `room/RoomPage.tsx`: placeholder text names six walls and the room types in [spaces.md](spaces.md) section 5.
-- [ ] `foundation/creationList.ts`: C04 title "Four choices", C08 "Approve each take-apart", C11 "The lights", C12 "Close and Back", C17 "The side", C26 "Six walls", C35 "Light works, off and on", add C36 "Drawing time lapse" and C37 "Bench sound".
-- [ ] `data/v2/experience.ts` types: `light.moods` keys become `day`, `evening`, `lit`; add `views`; drop `model` and `shipMesh` (see [structure.md](structure.md)).
+- [x] `foundation/V2Layout.tsx`: menu becomes Works `/creations` · Spaces `/gallery` · Atlas `/atlas` · Studio (Coming into form `/making`, Journal `/writings`, Adrian `/about`) · Commission `/commission`, set apart. Remove Gallery, Making and Stories as top words.
+- [x] `making/MakingPage.tsx`, `making/MakingEntry.tsx`, `about/AboutPage.tsx`, `opening/OpeningPage.tsx`: "The Making" becomes "Coming into form" (heading, page title, "Back to Coming into form", placeholder text). Station label "Finished" becomes "Lit".
+- [x] `commission/*`: door labels become FOR YOUR SPACE and A PIECE FOR YOU. Sublines stay until Adrian answers C32.
+- [x] `collection/CollectionPage.tsx`: heading and page title "All works".
+- [x] `hall/HallPage.tsx`: page title "Spaces". Add the text switch CABINET · HALL · NAVE · DARK ROOM over `/gallery/:hall` (values `cabinet`, `hall`, `nave`, `dark-room`), showing only halls that have works. Add the static route `/gallery/built` ahead of `:hall`, redirecting to `/gallery` while no built space is documented.
+- [x] `foundation/HonestLabel.tsx`: the allowed first words are PHOTOGRAPH, RENDER, MODELLED ROOM (and PLACEHOLDER on the preview only). ROOM STUDY becomes PHOTOGRAPH · PLACED TO SCALE once a real wall (C26) is in; while the wall is still drawn it reads RENDER · PLACED TO SCALE. VIRTUAL HALL becomes MODELLED ROOM.
+- [x] `piece/light/lightModes.ts`: labels and values become Day `day`, Evening `evening`, Lit `lit`. Read the old values `morning`, `raking` and `gallery` as `day`. Lit shows only for a work with a lit photograph.
+- [x] `piece/WorkLayer.tsx`: add the view row FRONT · SIDE · CLOSE · SCALE · BACK on `?view=`, each word only when its picture exists. The close-ups placeholder moves under Close.
+- [x] `piece/dissection/`: keep the placeholder. Add left and right arrow keys to the slider, the "3 of 8" caption form, and five stills for reduced motion. Visible link text "Take it apart".
+- [x] `room/RoomPage.tsx`: placeholder text names six walls and the room types in [spaces.md](spaces.md) section 5.
+- [x] `foundation/creationList.ts`: C04 title "Four choices", C08 "Approve each take-apart", C11 "The lights", C12 "Close and Back", C17 "The side", C26 "Six walls", C35 "Light works, off and on", add C36 "Drawing time lapse" and C37 "Bench sound".
+- [x] `data/v2/experience.ts` types: `light.moods` keys become `day`, `evening`, `lit`; add `views`; drop `model` and `shipMesh` (see [structure.md](structure.md)).

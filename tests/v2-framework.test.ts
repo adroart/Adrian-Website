@@ -11,7 +11,7 @@ import { describe, it } from 'node:test';
 import { FULL_ARCHIVE } from '../data/mockData.ts';
 import { buildHang, spacingViolations, SPACING } from '../data/v2/hang.ts';
 import { EXPERIENCES, HERO_WORK_IDS, hasApprovedLayers, OPENING_WORK, physicalFor } from '../data/v2/experience.ts';
-import { FIRST_HALL } from '../data/v2/halls.ts';
+import { BUILT_SPACES, hallForCm, hangHalls, openHalls, PROPOSED_WORK_IDS } from '../data/v2/halls.ts';
 import { groupOf, readFilters, readView } from '../components/v2/collection/filters.ts';
 import { largestCm } from '../components/v2/workDisplay.ts';
 import { layerOffsets } from '../components/v2/piece/dissection/offsets.ts';
@@ -19,6 +19,13 @@ import { randomLayers } from '../components/v2/piece/dissection/randomLayers.ts'
 import { project } from '../components/v2/foundation/projection.ts';
 import { placementSentence } from '../components/v2/foundation/useAtlasField.ts';
 import { isV2Path } from '../components/v2/foundation/v2Paths.ts';
+import { CREATION_ITEMS } from '../components/v2/foundation/creationList.ts';
+import { COMMISSION, NAV, STUDIO } from '../components/v2/foundation/V2Layout.tsx';
+import { HONEST_KINDS } from '../components/v2/foundation/HonestLabel.tsx';
+import { LIGHT_MODES, lightModesFor, parseLight } from '../components/v2/piece/light/lightModes.ts';
+import { parseView, viewWords } from '../components/v2/piece/views.ts';
+import { layerCaption, step, stillFor, stops } from '../components/v2/piece/dissection/moments.ts';
+import { STAGES } from '../data/v2/making.ts';
 
 const root = new URL('..', import.meta.url).pathname;
 
@@ -37,7 +44,7 @@ const V2_FILES = [...filesUnder(join(root, 'components/v2')), ...filesUnder(join
 describe('v2 hero pieces (data/v2/experience.ts)', () => {
   it('names the five hero pieces from the framework, all in the catalogue', () => {
     assert.deepEqual(HERO_WORK_IDS, ['UL-102', 'LC-100', 'MAN-004', 'SIG-107', 'UL-100']);
-    for (const id of [...HERO_WORK_IDS, OPENING_WORK, ...FIRST_HALL.workIds]) {
+    for (const id of [...HERO_WORK_IDS, OPENING_WORK, ...PROPOSED_WORK_IDS]) {
       assert.ok(FULL_ARCHIVE.some((a) => a.id === id), `${id} is not in data/mockData.ts`);
     }
   });
@@ -128,7 +135,7 @@ describe('Dissection placeholder', () => {
 describe('v2 routes and isolation', () => {
   const on = { enabled: true, atlas: true };
   it('draws the v2 shell only on v2 rooms', () => {
-    for (const p of ['/', '/creations', '/creations/doorways-of-the-unknown-48', '/room/bodi', '/gallery', '/making', '/making/x', '/commission', '/commission/spaces', '/about', '/atlas']) {
+    for (const p of ['/', '/creations', '/creations/doorways-of-the-unknown-48', '/room/bodi', '/gallery', '/gallery/cabinet', '/gallery/built', '/making', '/making/x', '/commission', '/commission/spaces', '/about', '/atlas']) {
       assert.equal(isV2Path(p, on), true, p);
     }
     for (const p of ['/works/UL-102', '/viewing/abc', '/account', '/account/orders', '/qr', '/collector', '/invoice/x', '/admin', '/writings', '/inquire', '/oracle', '/creations/multidimensional-art', '/creations/multidimensional-art/universal-language', '/creations/illuminated-works']) {
@@ -195,5 +202,103 @@ describe('Globe', () => {
     const at = (city: string) => ({ artworkId: 'UL-102', title: 't', series: null, city, country: 'X', lat: 0, lng: 0 });
     assert.equal(placementSentence([at('Lisbon')]), 'One work placed in one city.');
     assert.equal(placementSentence([at('Lisbon'), at('Lisbon'), at('Kyoto')]), '3 works placed in 2 cities.');
+  });
+});
+
+describe('Names after the Mac plan (framework/README.md)', () => {
+  it('has five menu words, Studio grouping three, Commission set apart', () => {
+    assert.deepEqual(NAV.map((n) => n.label), ['Works', 'Spaces', 'Atlas']);
+    assert.deepEqual(STUDIO.map((n) => [n.label, n.to]), [['Coming into form', '/making'], ['Journal', '/writings'], ['Adrian', '/about']]);
+    assert.deepEqual([COMMISSION.label, COMMISSION.to], ['Commission', '/commission']);
+  });
+
+  it('names the five stages, ending at Lit', () => {
+    assert.deepEqual([...STAGES], ['Drawn', 'Cut', 'Painted', 'Assembled', 'Lit']);
+  });
+
+  it('labels a picture with one of three words, and Placeholder on the preview', () => {
+    assert.deepEqual(Object.values(HONEST_KINDS), ['Photograph', 'Render', 'Modelled room', 'Placeholder']);
+  });
+
+  it('follows the creation list titles, numbers unchanged', () => {
+    const doc = readFileSync(join(root, 'todo/plans/rebuild/framework/creation-list.md'), 'utf8');
+    const titles = Object.fromEntries([...doc.matchAll(/\*\*(C\d+) · ([^*]+?)\.?\*\*/g)].map((m) => [m[1], m[2]]));
+    for (const [id, title] of Object.entries(CREATION_ITEMS)) assert.equal(title, titles[id], id);
+    assert.equal(CREATION_ITEMS.C36, 'Drawing time lapse');
+    assert.equal(CREATION_ITEMS.C37, 'Bench sound');
+  });
+});
+
+describe('Light and views on the piece page', () => {
+  it('reads Day, Evening and Lit, and the old values as Day', () => {
+    assert.deepEqual(LIGHT_MODES.map((m) => m.value), ['day', 'evening', 'lit']);
+    for (const old of ['morning', 'raking', 'gallery', null, 'nonsense']) assert.equal(parseLight(old), 'day', String(old));
+    assert.equal(parseLight('evening'), 'evening');
+    assert.equal(parseLight('lit'), 'lit');
+  });
+
+  it('shows Lit only for a work with a lit photograph', () => {
+    assert.deepEqual(lightModesFor(false).map((m) => m.value), ['day', 'evening']);
+    assert.deepEqual(lightModesFor(true).map((m) => m.value), ['day', 'evening', 'lit']);
+  });
+
+  it('shows a view word only when its photograph exists, and no row for Front alone', () => {
+    assert.deepEqual(viewWords(undefined, false), []);
+    assert.deepEqual(viewWords({ workId: 'x', views: { side: 's' } }, false).map((v) => v.value), ['front', 'side']);
+    assert.deepEqual(viewWords(undefined, true).map((v) => v.value), ['front', 'side', 'close', 'scale', 'back']);
+    assert.deepEqual(viewWords({ workId: 'x', views: { inUse: 'u' } }, false).map((v) => v.value), ['front', 'in-use']);
+    const five = viewWords(undefined, true);
+    assert.equal(parseView('close', five), 'close');
+    assert.equal(parseView('worn', five), 'front');
+    assert.equal(parseView(null, five), 'front');
+  });
+});
+
+describe('The take-apart placeholder: moments, arrow keys, captions', () => {
+  it('captions a layer in the "3 of 8" form', () => {
+    assert.equal(layerCaption(2, 8, { name: 'Gold ring', material: 'Birch', thicknessMm: 3 }), '3 of 8 · Gold ring · Birch · 3 mm');
+    assert.equal(layerCaption(0, 5, { name: 'Back board', thicknessMm: 6 }), '1 of 5 · Back board · 6 mm');
+  });
+
+  it('steps through the moments and then layer by layer, and back together', () => {
+    const n = 4;
+    const all = stops(n);
+    assert.equal(all.length, 3 + n + 1);
+    let s = all[0];
+    const seen = [s];
+    for (let i = 0; i < all.length - 1; i += 1) {
+      s = step(s, n, 1);
+      seen.push(s);
+    }
+    assert.deepEqual(seen, all);
+    assert.deepEqual(step(all[0], n, -1), all[0]);
+    assert.deepEqual(step({ spread: 100, active: 0 }, n, -1), { spread: 100, active: null });
+    assert.deepEqual(step({ spread: 70, active: null }, n, 1), { spread: 100, active: null });
+    assert.deepEqual(step({ spread: 70, active: null }, n, -1), { spread: 40, active: null });
+  });
+
+  it('has five stills for reduced motion', () => {
+    assert.deepEqual(stillFor('together'), { spread: 0, active: null });
+    assert.deepEqual(stillFor('open'), { spread: 100, active: null });
+    assert.deepEqual(stillFor('forward', 1), { spread: 100, active: 1 });
+    assert.deepEqual(stillFor('back'), { spread: 0, active: null });
+  });
+});
+
+describe('Spaces: the halls', () => {
+  it('splits works by size, and opens the Dark Room only with two lit works', () => {
+    assert.equal(hallForCm(22), 'cabinet');
+    assert.equal(hallForCm(40), 'cabinet');
+    assert.equal(hallForCm(90), 'hall');
+    assert.equal(hallForCm(119), 'nave');
+    const one = hangHalls([{ id: 'a', cm: 22, lit: true }, { id: 'b', cm: 90, lit: false }]);
+    assert.deepEqual(one['dark-room'], []);
+    assert.deepEqual(openHalls(one), ['cabinet', 'hall']);
+    const two = hangHalls([{ id: 'a', cm: 22, lit: true }, { id: 'b', cm: 90, lit: true }, { id: 'c', cm: 150, lit: false }]);
+    assert.deepEqual(two, { cabinet: [], hall: [], nave: ['c'], 'dark-room': ['a', 'b'] });
+  });
+
+  it('keeps Built spaces hidden until one is documented', () => {
+    assert.deepEqual(BUILT_SPACES, []);
   });
 });

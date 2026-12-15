@@ -24,8 +24,9 @@ const HANG_CENTRE_CM = 150;
 /**
  * In your room (spaces.md section 5), phase 1: the work at its true size on a
  * drawn wall 3.2 m wide, with a measured scale and the distance to the floor.
- * Always labelled ROOM STUDY. Drag the work along the wall. The real room
- * photographs (C26) and the cut-out (C16) replace the drawing in phase 2.
+ * The wall is drawn, so it is labelled RENDER · PLACED TO SCALE. Drag the work
+ * along the wall. The six real walls (C26) and the cut-out (C16) replace the
+ * drawing in phase 2, and then the label reads PHOTOGRAPH · PLACED TO SCALE.
  */
 const RoomPage: React.FC = () => {
   const art = usePieceFromParams('/room');
@@ -50,7 +51,7 @@ const RoomPage: React.FC = () => {
 
   useMetaTags({
     title: art ? `${displayTitle(art)} in your room` : undefined,
-    description: art ? `${displayTitle(art)} by Adrian Rasmussen at its true size on a wall, as a room study.` : undefined,
+    description: art ? `${displayTitle(art)} by Adrian Rasmussen at its true size on a wall, placed to scale.` : undefined,
   });
 
   if (!art) return <NotFound />;
@@ -88,7 +89,7 @@ const RoomPage: React.FC = () => {
 
         {physical ? (
           <>
-            <HonestLabel>Room study · {sizeLabel} on a {WALL_CM / 100} m wall · drawn wall, not a photograph</HonestLabel>
+            <HonestLabel kind="render">Placed to scale · {sizeLabel} on a {WALL_CM / 100} m drawn wall</HonestLabel>
             <div
               ref={wallRef}
               className="relative w-full overflow-hidden bg-v2-raised border border-v2-line"
@@ -146,7 +147,7 @@ const RoomPage: React.FC = () => {
 
         <Placeholder
           items={['C26', 'C16']}
-          what="Three real rooms, Living room, Hallway and Studio wall, each with one measured width, and the work cut out from its background."
+          what="Six real walls, one per room type: Living room · Bedroom · Dining room · Hallway · Office · Lobby. Each photographed straight on with a measured mark, by day and in the evening, and the work cut out from its background. A room type shows only when its wall exists."
           size="min-h-28"
         />
 
@@ -159,7 +160,7 @@ const RoomPage: React.FC = () => {
               Ask about this original
             </Link>
           )}
-          <Link to="/commission/spaces" className="v2-link font-body">Work with me on a space</Link>
+          <Link to="/commission/spaces" className="v2-link font-body">For your space</Link>
           <Link to={`${piecePath(art)}${size !== ONE_SIZE ? `?size=${encodeURIComponent(size)}` : ''}`} className="v2-link font-body">Back to the piece</Link>
         </div>
       </div>

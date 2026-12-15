@@ -13,6 +13,8 @@ import type { Artwork } from '../../types';
 export interface LayerFact {
   /** 1 = back panel, counting toward the viewer. */
   n: number;
+  /** Softened layer picture, raster only, under /media/image/. Never a vector. */
+  image: string;
   name: string;
   material: string;
   thicknessMm: number;
@@ -33,25 +35,33 @@ export interface WorkExperience {
     };
   };
   drawing?: string;
+  /** The take-apart: flat softened layer pictures, no mesh. Captions read "3 of 8" from n and stack.length. */
   layers?: {
     size: string;
-    model?: { phone: string; desktop: string };
-    frames?: { base: string; count: number };
-    stills: { drawing: string; parted: string };
-    shipMesh: boolean;
+    /** The five moments, for reduced motion and weak phones. */
+    stills: { together: string; separating: string; open: string; forward: string; back: string };
     stack: LayerFact[];
     approvedBy: 'Adrian';
     approvedOn: string;
   };
+  /** Each word of the view row shows only when its key is set. Front is light.moods.day. */
+  views?: {
+    side?: string;
+    scale?: string;
+    back?: string;
+    inUse?: string;
+    worn?: string;
+  };
   light?: {
     size: string;
-    moods: { gallery: string; morning?: string; evening?: string };
+    /** lit = its own light on, in the dark. */
+    moods: { day: string; evening?: string; lit?: string };
     ring?: Array<{ clock: string; src: string }>;
-    within?: string;
     surfaceMap?: string;
   };
+  /** The strip under the Close view. */
   closeups?: Array<{
-    kind: 'grain' | 'edge' | 'detail' | 'back' | 'signature';
+    kind: 'grain' | 'detail' | 'signature';
     src: string;
     line: string;
   }>;

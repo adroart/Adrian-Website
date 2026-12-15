@@ -28,6 +28,8 @@ const ROUTES: Array<[string, boolean]> = [
   [PIECE, true],
   ['/room/doorways-of-the-unknown-48', true],
   ['/gallery', true],
+  ['/gallery/cabinet', true],
+  ['/gallery/nave', true],
   ['/making', true],
   ['/atlas', false], // the Atlas is the globe
   ['/commission', true],
@@ -175,11 +177,11 @@ test('collector isolation: no v2 furniture inside the collector house', async ({
 test('the dissection slider pulls the placeholder layers apart and back', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(`${PIECE}?show=layers`);
-  await expect(page.getByText('Placeholder layers, not the real piece')).toBeVisible();
+  await expect(page.getByText('Placeholder · Random shapes, not the real piece')).toBeVisible();
   const layers = page.locator('[data-layer-index]');
   expect(await layers.count()).toBeGreaterThanOrEqual(5);
   expect(await layers.count()).toBeLessThanOrEqual(7);
-  await expect(page.getByText(/Layer 1 · Back board/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^1 of [5-7] · Back board · Placeholder · 6 mm$/ })).toBeVisible();
   const top = layers.last();
   const z = async () => Number((await top.evaluate((el) => (el as HTMLElement).style.transform)).match(/translateZ\((-?[\d.]+)px\)/)![1]);
   const closed = await z();
@@ -190,31 +192,142 @@ test('the dissection slider pulls the placeholder layers apart and back', async 
   await expect.poll(z).toBe(closed);
 });
 
-test('with reduced motion the layers are shown side by side, still', async ({ page }) => {
+test('with reduced motion the take-apart is five stills, switched without movement', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await stub(page, FIXTURE_B);
   await page.goto(`${PIECE}?show=layers`);
-  await expect(page.locator('[data-dissection="still"]')).toBeVisible();
+  const still = page.locator('[data-dissection="still"]');
+  await expect(still).toBeVisible();
   await expect(page.locator('[data-dissection="3d"]')).toHaveCount(0);
-  await expect(page.getByText('Placeholder layers, not the real piece')).toBeVisible();
+  await expect(page.getByText('Placeholder · Random shapes, not the real piece')).toBeVisible();
+  const moments = page.getByRole('group', { name: 'Moment' }).getByRole('button');
+  await expect(moments).toHaveText(['Together', 'Separating', 'Open', 'One layer forward', 'Back together']);
+  await moments.nth(3).click();
+  await expect(still).toHaveAttribute('data-moment', 'forward');
+  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^3 of [5-7] · /);
 });
 
-test('the light switcher is labelled a preview and keeps its light in the URL', async ({ page }) => {
+test('the arrow keys step the take-apart through the moments, then layer by layer', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
-  await expect(page.getByText(/Preview of the light study/)).toBeVisible();
-  await page.getByRole('group', { name: 'Light' }).getByRole('button', { name: 'Evening' }).click();
-  await expect(page).toHaveURL(/light=evening/);
-  await expect(page.locator('[data-light="evening"]')).toBeVisible();
+  await page.getByRole('link', { name: 'Take it apart' }).click();
+  await expect(page).toHaveURL(/show=layers/);
+  const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveValue('40');
+  await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveValue('100');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^1 of [5-7] · Back board/);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^2 of [5-7] · /);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/layers, back to front/);
 });
 
-test('honest labels: the room and the hall say what they are', async ({ page }) => {
+test('the light row says Day and Evening, keeps its light in the URL, and reads old values as Day', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  await expect(page.getByText(/^Placeholder · Preview of the light/)).toBeVisible();
+  const row = page.getByRole('group', { name: 'Light' }).getByRole('button');
+  // Lit shows only for a work with a lit photograph, and no work has one yet.
+  await expect(row).toHaveText(['Day', 'Evening']);
+  await row.nth(1).click();
+  await expect(page).toHaveURL(/light=evening/);
+  await expect(page.locator('[data-light="evening"]')).toBeVisible();
+  for (const old of ['morning', 'raking', 'gallery', 'lit']) {
+    await page.goto(`${PIECE}?light=${old}`);
+    await expect(page.locator('[data-light="day"]'), old).toBeVisible();
+    await expect(row.first(), old).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+test('the view row is Front, Side, Close, Scale, Back and keeps its view in the URL', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const row = page.getByRole('group', { name: 'View', exact: true }).getByRole('button');
+  await expect(row).toHaveText(['Front', 'Side', 'Close', 'Scale', 'Back']);
+  await row.nth(2).click();
+  await expect(page).toHaveURL(/view=close/);
+  await expect(page.locator('[data-view="close"] [data-placeholder="C12"]')).toBeVisible();
+  await page.goto(`${PIECE}?view=side`);
+  await expect(page.locator('[data-view="side"] [data-placeholder="C17"]')).toBeVisible();
+  await page.goto(`${PIECE}?view=worn`);
+  await expect(page.locator('[data-light-study]')).toBeVisible();
+});
+
+test('honest labels: every label starts with Photograph, Render, Modelled room or Placeholder', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
-  await expect(page.locator('[data-honest-label]').first()).toContainText(/Room study/i);
+  // The wall is still drawn, so the room is a Render until the real walls (C26) arrive.
+  await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Render · Placed to scale · 90 cm on a 3.2 m drawn wall$/);
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '90');
   await page.goto('/gallery');
-  await expect(page.locator('[data-honest-label]').first()).toContainText(/Virtual hall/i);
+  await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Modelled room · /);
+  for (const path of ['/room/doorways-of-the-unknown-48', '/gallery', '/gallery/cabinet', PIECE, `${PIECE}?show=layers`, '/atlas']) {
+    await page.goto(path);
+    await page.locator('[data-v2]').first().waitFor();
+    for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
+      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER)( · |$)/i);
+    }
+  }
+});
+
+test('the menu has five words, Studio opens three, Commission sits apart', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations?view=all');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.locator('a, button')).toHaveText(['Works', 'Spaces', 'Atlas', 'Studio', 'Commission']);
+  await nav.getByRole('button', { name: 'Studio' }).click();
+  await expect(nav.locator('#v2-studio a')).toHaveText(['Coming into form', 'Journal', 'Adrian']);
+  await nav.getByRole('link', { name: 'Coming into form' }).click();
+  await expect(page).toHaveURL(/\/making$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
+  await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button')).toHaveText(['Drawn', 'Cut', 'Painted', 'Assembled', 'Lit']);
+});
+
+test('the phone menu is one word, with Studio and Commission set apart', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/commission');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.locator('#v2-menu a')).toHaveText(['Works', 'Spaces', 'Atlas', 'Coming into form', 'Journal', 'Adrian', 'Commission']);
+  await expect(page.locator('main, #v2-main').getByRole('link', { name: /For your space/i })).toBeVisible();
+  await expect(page.locator('main, #v2-main').getByRole('link', { name: /A piece for you/i })).toBeVisible();
+});
+
+test('Spaces: the hall switch names only halls with works, and hidden pages return to /gallery', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/gallery');
+  const halls = page.getByRole('navigation', { name: 'Halls' }).getByRole('link');
+  await expect(halls).toHaveText(['Cabinet', 'Hall', 'Nave']);
+  await expect(halls.nth(1)).toHaveAttribute('aria-current', 'page');
+  await halls.first().click();
+  await expect(page).toHaveURL(/\/gallery\/cabinet$/);
+  await expect(page.locator('[data-hall="cabinet"]')).toBeVisible();
+  await expect(halls.first()).toHaveAttribute('aria-current', 'page');
+  const strip = page.getByRole('region', { name: /^The Cabinet/ });
+  await strip.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText(/^2 of \d+$/)).toBeVisible();
+  for (const hidden of ['/gallery/built', '/gallery/dark-room', '/gallery/nowhere']) {
+    await page.goto(hidden);
+    await expect(page, hidden).toHaveURL(/\/gallery$/);
+  }
+});
+
+test('All works and the doors carry their new names', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations?view=all');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/All works/i);
+  await expect(page).toHaveTitle(/All works/);
+  await page.goto('/commission/spaces');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/For your space/i);
+  await page.goto('/commission/personal');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/A piece for you/i);
 });
 
 test('Wander brings a work forward with Open and Back', async ({ page }) => {

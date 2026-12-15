@@ -926,16 +926,7 @@
   opacity: 0;
   transition: opacity 500ms var(--ease-standard);
 }
-.v2-light[data-light='morning'] img { filter: brightness(1.06) saturate(0.92); }
-.v2-light[data-light='morning']::after {
-  opacity: 1;
-  background: linear-gradient(100deg, rgb(255 238 205 / 28%), transparent 55%, rgb(13 11 9 / 30%));
-}
-.v2-light[data-light='raking'] img { filter: contrast(1.35) brightness(0.82); }
-.v2-light[data-light='raking']::after {
-  opacity: 1;
-  background: linear-gradient(135deg, rgb(255 250 240 / 30%), transparent 30%, rgb(0 0 0 / 55%));
-}
+/* Day is the photograph as it is. Evening is one warm lamp, low. Lit needs a real lit photograph, never a filter. */
 .v2-light[data-light='evening'] img { filter: sepia(0.35) brightness(0.62) saturate(1.2); }
 .v2-light[data-light='evening']::after {
   opacity: 1;

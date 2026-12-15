@@ -1,8 +1,9 @@
 import React from 'react';
 
+import { layerCaption } from './moments';
 import type { DissectionLayer } from './types';
 
-/** The numbered rows under the stage, back panel first. Tapping one brings it forward. */
+/** The numbered rows under the stage, back panel first, captioned "3 of 8 · name · material · thickness". Tapping one brings it forward. */
 const LayerList: React.FC<{
   layers: DissectionLayer[];
   active: number | null;
@@ -17,9 +18,7 @@ const LayerList: React.FC<{
           aria-pressed={active === i}
           onClick={() => onSelect(active === i ? null : i)}
         >
-          <span className="tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-          <span>Layer {i + 1} · {layer.name}</span>
-          <span className="ml-auto">{layer.material ? `${layer.material} · ` : ''}{layer.thicknessMm} mm</span>
+          {layerCaption(i, layers.length, layer)}
         </button>
         {active === i && layer.note && <p className="font-body text-sm text-v2-ink-muted px-1 pb-3">{layer.note}</p>}
       </li>

@@ -15,7 +15,7 @@ const VIEWS: ReadonlyArray<{ value: CollectionView; label: string }> = [
 ];
 
 /**
- * The Collection (spaces.md section 2): one page, one switch. Wander is for
+ * All works (spaces.md section 2): one page, one switch. Wander is for
  * wonder, See all is for finding and buying. Arriving from the menu opens
  * Wander; arriving with any filter, or from "Available originals", opens See all.
  */
@@ -26,8 +26,8 @@ const CollectionPage: React.FC = () => {
   const filters = readFilters(params);
 
   useMetaTags({
-    title: 'The collection',
-    description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen. Wander the collection, or see every work with filters for series, size and what is available now.',
+    title: 'All works',
+    description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen. Wander all works, or see every work with filters for series, size and what is available now.',
   });
 
   const setView = (next: CollectionView) =>
@@ -53,7 +53,7 @@ const CollectionPage: React.FC = () => {
     <div className={view === 'wander' ? 'flex flex-col h-[calc(100svh-3.5rem)]' : ''} data-collection-view={view}>
       <div className="max-w-7xl w-full mx-auto px-5 md:px-8 pt-6 pb-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
         <div className="flex items-center gap-6">
-          <h1 className="sr-only">The collection</h1>
+          <h1 className="v2-caps text-sm text-v2-ink whitespace-nowrap">All works</h1>
           <TextSwitch options={VIEWS} value={view} onChange={setView} label="View" />
         </div>
         <button type="button" className="v2-word text-sm" aria-pressed={filters.available} onClick={toggleAvailable}>
