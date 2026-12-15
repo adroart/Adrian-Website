@@ -46,6 +46,16 @@ Options researched on 15 December 2026, best first:
 
 Recommended: option 1 for reviews and short tasks, option 2 when a task needs Persistent mode (the catalogue sweep). Keep each Persistent run to a batch of about 20 works with a stop condition, since long runs can use many tokens.
 
+## What people recommend · past month (researched 15 December 2026)
+
+- **Claude builds, Codex reviews, Claude filters.** The common daily pattern with OpenAI's plugin: run `/codex:review` on Claude's changes, then have Claude check each comment against the code and drop false positives before fixing. Avoid the automatic review gate, which loops and drains both plans ([Nathan Onn](https://www.nathanonn.com/codex-plugin-claude-code-review/)).
+- **Persistent mode only for bounded, tedious jobs with a visible finish line.** Write down what must stay true first, give it a stopping rule, and have it restate scope and acceptance criteria before the long run. Turn it off for small tasks, which it over-polishes ([Claire Vo, 14 Dec](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)).
+- **Astra is strong at video and browser QA, uneven at design.** It catches details in recordings and its sites look more distinctive, but it falls into stock aesthetics without precise references, and Claude was faster on simple UI edits ([Flavio Copes](https://flaviocopes.com/gpt-6-3-astra/), Claire Vo above).
+- **Fence long runs.** Run on a separate copy with only the workspace writable, no deploy keys, a time and spend cap, and every push behind human review ([DEV, 13 Dec](https://dev.to/paxtechnologyservices/gpt-63-astra-can-work-for-a-day-who-checks-what-it-did-at-hour-14-1g11)).
+- **Split big results into small PRs** and never trust the agent's estimate of review time.
+
+For this project that means: the catalogue sweep runs on a separate folder copy, read only on the catalogue, writing one output file per batch of about 20 works, with the visual references from [visuals](visuals.md) and the CLAUDE.md alt text format in the brief, and Claude validating each batch before Adrian sees it.
+
 The v2 preview sits behind Cloudflare Access (see [v2](v2.md)), so Astra needs a service token or an invited account to browse it.
 
 **Recommended for this project:** option 2 in cloud threads (one secret, no plugin), and OpenAI's plugin (option 3) on Adrian's own computer. Persistent mode is a Codex app feature; from the CLI, split the catalogue sweep into batches of about 20 works so each run is checkable and cheap. Persistent runs can burn many tokens, so set a budget before starting one.
