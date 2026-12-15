@@ -1,0 +1,418 @@
+[
+  {
+    "id": "R001",
+    "file": "R001.jpg",
+    "source_path": "Adrian-Website branch, todo/plans/rebuild/refs/V01-wave.webp",
+    "created": "2026-12-15",
+    "project": "Adrian-Website",
+    "description": "Wave: carving in progress, drawing to layers to finished, then the Atlas"
+  },
+  {
+    "id": "R002",
+    "file": "R002.jpg",
+    "source_path": "Adrian-Website branch, todo/plans/rebuild/refs/V02-scale.webp",
+    "created": "2026-12-15",
+    "project": "Adrian-Website",
+    "description": "Scale: one giant lit work with a small person, then the collection"
+  },
+  {
+    "id": "R003",
+    "file": "R003.jpg",
+    "source_path": "Adrian-Website branch, todo/plans/rebuild/refs/V03-layers.webp",
+    "created": "2026-12-15",
+    "project": "Adrian-Website",
+    "description": "Layers: a work pulled apart into its layers, collection, studio notes, Atlas"
+  },
+  {
+    "id": "R004",
+    "file": "R004.jpg",
+    "source_path": "Adrian-Website branch, todo/plans/rebuild/refs/V04-canvas.webp",
+    "created": "2026-12-15",
+    "project": "Adrian-Website",
+    "description": "Canvas: all works on one wall you can move around, then one piece"
+  },
+  {
+    "id": "R005",
+    "file": "R005.jpg",
+    "source_path": "Adrian-Website branch, todo/plans/rebuild/refs/V05-film.webp",
+    "created": "2026-12-15",
+    "project": "Adrian-Website",
+    "description": "Film: a studio film leads, then sessions, originals and the Atlas"
+  },
+  {
+    "id": "R006",
+    "file": "R006.jpg",
+    "source_path": "Adrian-Website branch, todo/plans/rebuild/refs/V06-placement.webp",
+    "created": "2026-12-15",
+    "project": "Adrian-Website",
+    "description": "Placement: a walk-through gallery and a viewing room at real scale"
+  },
+  {
+    "id": "R007",
+    "file": "R007.jpg",
+    "source_path": "Adrian-Website branch, todo/plans/rebuild/refs/V07-world.webp",
+    "created": "2026-12-15",
+    "project": "Adrian-Website",
+    "description": "World: the Collector Atlas globe, available originals, commission"
+  },
+  {
+    "id": "R008",
+    "file": "R008.jpg",
+    "source_path": "Adrian-Website branch, todo/plans/rebuild/refs/V08-light.webp",
+    "created": "2026-12-15",
+    "project": "Adrian-Website",
+    "description": "Light: a light paper study of layers and the path of light"
+  },
+  {
+    "id": "R009",
+    "file": "R009.jpg",
+    "source_path": "~/.codex/generated_images/019f5e09-8666-7761-9063-be10917ae5cb/exec-ef8510b8-67d7-4168-a5d8-a3dabffe9da6.png",
+    "created": "2026-07-14",
+    "project": "mandalacodes",
+    "description": "Phone reading page, long text on black"
+  },
+  {
+    "id": "R010",
+    "file": "R010.jpg",
+    "source_path": "~/.codex/generated_images/019f7578-3259-7203-83ed-48f4172e2838/exec-f1c95c6d-5c8e-42f1-ab81-8f7246f274ee.png",
+    "created": "2026-07-18",
+    "project": "mandalacodes",
+    "description": "Oracle home, desktop: card on ivory with the 64 hexagrams along the foot"
+  },
+  {
+    "id": "R011",
+    "file": "R011.jpg",
+    "source_path": "~/.codex/generated_images/019f7578-3259-7203-83ed-48f4172e2838/exec-0d55cdbc-d9cf-4640-ac2e-864e4116764f.png",
+    "created": "2026-07-18",
+    "project": "mandalacodes",
+    "description": "Oracle home, desktop: the darker version"
+  },
+  {
+    "id": "R012",
+    "file": "R012.jpg",
+    "source_path": "~/.codex/generated_images/019f7578-3259-7203-83ed-48f4172e2838/exec-ae7d12fc-c4bc-46c2-b005-765a618241ad.png",
+    "created": "2026-07-18",
+    "project": "mandalacodes",
+    "description": "Oracle home, phone"
+  },
+  {
+    "id": "R013",
+    "file": "R013.jpg",
+    "source_path": "~/.codex/generated_images/019f7578-3259-7203-83ed-48f4172e2838/exec-afe8403f-80e6-4807-8756-0138e2fb8bb5.png",
+    "created": "2026-07-18",
+    "project": "mandalacodes",
+    "description": "Reading page on light paper, desktop and phone"
+  },
+  {
+    "id": "R014",
+    "file": "R014.jpg",
+    "source_path": "~/.codex/generated_images/019f7578-3259-7203-83ed-48f4172e2838/exec-7f6c3392-151e-40d1-85c3-0ee127b23adf.png",
+    "created": "2026-07-19",
+    "project": "mandalacodes",
+    "description": "Reading page on black, desktop"
+  },
+  {
+    "id": "R015",
+    "file": "R015.jpg",
+    "source_path": "~/.codex/generated_images/019f7578-3259-7203-83ed-48f4172e2838/exec-22772528-034c-46b8-a2f3-c62badf6be29.png",
+    "created": "2026-07-19",
+    "project": "mandalacodes",
+    "description": "Reading page on black, two phones"
+  },
+  {
+    "id": "R016",
+    "file": "R016.jpg",
+    "source_path": "~/.codex/generated_images/019fa07f-d124-7b02-a232-78c9514d1785/exec-37f68fee-23f0-414a-99f9-af7eeb588331.png",
+    "created": "2026-07-27",
+    "project": "mandalacodes",
+    "description": "Dark brown surface texture"
+  },
+  {
+    "id": "R017",
+    "file": "R017.jpg",
+    "source_path": "~/.codex/generated_images/01a0dcbf-23b9-7bc1-a0c8-43c6d02c450f/exec-626aacbf-191e-46a1-b545-83a0745ded04.png",
+    "created": "2026-09-26",
+    "project": "Mandala wall art",
+    "description": "Layered wood mandala on a black garden wall, natural and green"
+  },
+  {
+    "id": "R018",
+    "file": "R018.jpg",
+    "source_path": "~/.codex/generated_images/01a0dcbf-23b9-7bc1-a0c8-43c6d02c450f/exec-ad34d3d4-f944-4395-8389-d029a38dc516.png",
+    "created": "2026-09-26",
+    "project": "Mandala wall art",
+    "description": "Layered wood mandala on a black garden wall, blue version 1"
+  },
+  {
+    "id": "R019",
+    "file": "R019.jpg",
+    "source_path": "~/.codex/generated_images/01a0dcbf-23b9-7bc1-a0c8-43c6d02c450f/exec-318a2f5b-0b04-4dc8-97a1-794e30271ee8.png",
+    "created": "2026-09-26",
+    "project": "Mandala wall art",
+    "description": "Layered wood mandala on a black garden wall, blue version 2"
+  },
+  {
+    "id": "R020",
+    "file": "R020.jpg",
+    "source_path": "~/.codex/generated_images/01a0dcbf-23b9-7bc1-a0c8-43c6d02c450f/exec-28c139d3-4aaf-4efe-841a-3e5a1e5b5bc6.png",
+    "created": "2026-09-26",
+    "project": "Mandala wall art",
+    "description": "Layered wood mandala on a black garden wall, blue version 3"
+  },
+  {
+    "id": "R021",
+    "file": "R021.jpg",
+    "source_path": "~/.codex/generated_images/01a0dcbf-23b9-7bc1-a0c8-43c6d02c450f/exec-6b09d093-b531-4533-b217-cd4709b5826f.png",
+    "created": "2026-09-26",
+    "project": "Mandala wall art",
+    "description": "The blue mandala in a garden courtyard, tall view 1"
+  },
+  {
+    "id": "R022",
+    "file": "R022.jpg",
+    "source_path": "~/.codex/generated_images/01a0dcbf-23b9-7bc1-a0c8-43c6d02c450f/exec-fd47837c-683d-45e1-bbe5-f9b3170e7481.png",
+    "created": "2026-09-26",
+    "project": "Mandala wall art",
+    "description": "The blue mandala in a garden courtyard, tall view 2"
+  },
+  {
+    "id": "R023",
+    "file": "R023.jpg",
+    "source_path": "~/.codex/generated_images/01a0e68d-7b9d-7121-9e3d-ee20ff144a92/exec-4195264c-38bd-44cd-8686-16a624960944.png",
+    "created": "2026-09-28",
+    "project": "Mandala wall art",
+    "description": "The blue and gold layered mandala, straight on"
+  },
+  {
+    "id": "R024",
+    "file": "R024.jpg",
+    "source_path": "~/Desktop/large-art.jpg",
+    "created": "2026-11-12",
+    "project": "Mandala wall art",
+    "description": "The blue and gold layered mandala on grey, straight on"
+  },
+  {
+    "id": "R025",
+    "file": "R025.jpg",
+    "source_path": "~/Downloads/ChatGPT_Image_Sep_28,_2026,_01_48_25_PM.jpg",
+    "created": "2026-12-04",
+    "project": "Mandala wall art",
+    "description": "Pierced line pattern drawn from a mandala, pale on green"
+  },
+  {
+    "id": "R026",
+    "file": "R026.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-75156c86-9dd6-4a59-9225-f27f8fb59903.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Balinese split gate in layered white and natural wood, curved carving"
+  },
+  {
+    "id": "R027",
+    "file": "R027.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-8a94a374-852e-49c6-b6e3-3fa60ae32e74.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Balinese split gate in layered white and natural wood, straight geometry"
+  },
+  {
+    "id": "R028",
+    "file": "R028.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-34ad7d80-1b8c-4de7-b124-e2bd6b96c744.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Four curved gate designs as flat patterns"
+  },
+  {
+    "id": "R029",
+    "file": "R029.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-4af99051-4d1a-4437-9165-1323e416b51d.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Four geometric gate designs as flat patterns"
+  },
+  {
+    "id": "R030",
+    "file": "R030.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-90bb96cf-4119-42a1-86ce-9175a4d74b64.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Gate used as an authenticity card layout"
+  },
+  {
+    "id": "R031",
+    "file": "R031.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-9f1b1019-8b72-488e-9cde-bb308708440a.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Four gate outlines side by side, set 1"
+  },
+  {
+    "id": "R032",
+    "file": "R032.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-27a84168-4d75-4acb-bb4c-ab55dfe714ae.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Four gate outlines side by side, set 2"
+  },
+  {
+    "id": "R033",
+    "file": "R033.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-307c07b5-ca63-4c9e-9675-f9f61a4d4a67.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Single simplified gate, version 1"
+  },
+  {
+    "id": "R034",
+    "file": "R034.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-da3c8f7b-722a-4a7e-85a6-52f2cc237108.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Single simplified gate, version 2"
+  },
+  {
+    "id": "R035",
+    "file": "R035.jpg",
+    "source_path": "~/.codex/generated_images/01a09321-09f9-7ed0-a9cb-557cd35f067c/exec-fbefcf7d-2057-4512-8719-49212c331716.png",
+    "created": "2026-09-12",
+    "project": "Split gate",
+    "description": "Single simplified gate, version 3"
+  },
+  {
+    "id": "R036",
+    "file": "R036.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-a9913e48-4499-4bae-af84-90e0231a37c3.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 1"
+  },
+  {
+    "id": "R037",
+    "file": "R037.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-0c786ee9-b1a5-4974-941f-b20eda631232.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 2"
+  },
+  {
+    "id": "R038",
+    "file": "R038.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-1bdbc69e-db22-4ded-925f-114e12ef7743.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 3"
+  },
+  {
+    "id": "R039",
+    "file": "R039.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-d6873fad-7f29-4b79-a931-21fdc4460dec.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 4"
+  },
+  {
+    "id": "R040",
+    "file": "R040.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-9ad89b1a-e949-433e-8d15-a937ae5640f6.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 5"
+  },
+  {
+    "id": "R041",
+    "file": "R041.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-e7a8f61c-c600-45a8-bbe8-7ee64d25300d.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 6"
+  },
+  {
+    "id": "R042",
+    "file": "R042.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-aaaa3884-c3cb-4c9b-af29-8bd620bc2a8c.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 7"
+  },
+  {
+    "id": "R043",
+    "file": "R043.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-573cde2a-8a70-48a1-a4a5-6bcb0c1a3630.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 8"
+  },
+  {
+    "id": "R044",
+    "file": "R044.jpg",
+    "source_path": "~/.codex/generated_images/019fe6cc-084b-76d3-8218-8d16cca77972/exec-24734b57-90f9-4f85-8211-da833b8a2e6a.png",
+    "created": "2026-08-09",
+    "project": "Illustrated figures (project not recorded)",
+    "description": "Four robed or insect-like figures in flat colour, version 9"
+  },
+  {
+    "id": "R045",
+    "file": "R045.jpg",
+    "source_path": "~/Downloads/scroll/1.png",
+    "created": "2026-05-14",
+    "project": "Scroll prints (Downloads)",
+    "description": "Daoist verse on aged paper with an ink landscape, sheet 1"
+  },
+  {
+    "id": "R046",
+    "file": "R046.jpg",
+    "source_path": "~/Downloads/scroll/2.png",
+    "created": "2026-05-14",
+    "project": "Scroll prints (Downloads)",
+    "description": "Daoist verse on aged paper with an ink landscape, sheet 2"
+  },
+  {
+    "id": "R047",
+    "file": "R047.jpg",
+    "source_path": "~/Downloads/scroll/3.png",
+    "created": "2026-05-14",
+    "project": "Scroll prints (Downloads)",
+    "description": "Daoist verse on aged paper with an ink landscape, sheet 3"
+  },
+  {
+    "id": "R048",
+    "file": "R048.jpg",
+    "source_path": "~/Downloads/scroll/4.png",
+    "created": "2026-05-14",
+    "project": "Scroll prints (Downloads)",
+    "description": "Daoist verse on aged paper with an ink landscape, sheet 4"
+  },
+  {
+    "id": "R049",
+    "file": "R049.jpg",
+    "source_path": "~/Downloads/scroll/6.png",
+    "created": "2026-05-14",
+    "project": "Scroll prints (Downloads)",
+    "description": "Daoist verse on aged paper with an ink landscape, sheet 5"
+  },
+  {
+    "id": "R050",
+    "file": "R050.jpg",
+    "source_path": "~/Downloads/scroll/5.png",
+    "created": "2026-05-14",
+    "project": "Scroll prints (Downloads)",
+    "description": "Daoist verse on aged paper with an ink landscape, sheet 6"
+  },
+  {
+    "id": "R051",
+    "file": "R051.jpg",
+    "source_path": "~/Downloads/scroll/7.png",
+    "created": "2026-05-14",
+    "project": "Scroll prints (Downloads)",
+    "description": "Daoist verse on aged paper with an ink landscape, sheet 7"
+  },
+  {
+    "id": "R052",
+    "file": "R052.jpg",
+    "source_path": "~/.codex/generated_images/01a23254-c5e7-7152-9086-6cf958099d81/exec-1aed80bd-c1b2-4585-8b77-f07f4fa23065.png",
+    "created": "2026-12-01",
+    "project": "Site banner (project not recorded)",
+    "description": "Blue and gold mountain under a moon, wide banner"
+  }
+]
