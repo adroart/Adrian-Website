@@ -76,6 +76,10 @@ export function feedingGlow(acts: number): number {
  * - dreamPlaced: the garden's answer, a dream standing in the piece
  * - dreamShared: that dream chosen to shine for others
  * - rituals: each birthday ritual completed with the piece, once a year at most
+ * - gardenQuestions: how many distinct questions of the garden have been
+ *   answered in the piece, in any home (utils/gardenQuestions.ts). Answering
+ *   the same question again, or writing more, adds nothing (G5). "The more
+ *   questions answered, the brighter the light" (WORDING section 6).
  *
  * Letters are NOT feeding. They are written by the registry, not placed by
  * the caretaker: kin letters come from other people's claims and exist only
@@ -94,6 +98,7 @@ export type FeedingInputs = {
   dreamPlaced?: boolean;
   dreamShared?: boolean;
   rituals?: number;
+  gardenQuestions?: number;
 };
 
 function count(value: number | undefined): number {
@@ -103,7 +108,8 @@ function count(value: number | undefined): number {
 export function feedingActs(inputs: FeedingInputs): number {
   return (inputs.dreamPlaced ? 1 : 0)
     + (inputs.dreamShared ? 1 : 0)
-    + count(inputs.rituals);
+    + count(inputs.rituals)
+    + count(inputs.gardenQuestions);
 }
 
 /** True when a value is a glow the feed may carry for a registered light. */

@@ -38,9 +38,10 @@ import React, { useRef, useState } from 'react';
 import { C, F } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
 import { Area, Brass, Eyebrow, Flag, Ground, Note, Plus, RoomBody, RoomHead, TLink } from './ui';
-import { GARDEN_HELD_LINE, GardenReview, type GardenDraft } from './gardenReview';
+import { GARDEN_HELD_LINE, GardenReview, answersQuestion, type GardenDraft } from './gardenReview';
 import type { GardenLive } from './live';
 import type { DreamTier } from './api';
+import { askedGardenQuestions } from '../../utils/gardenQuestions';
 
 /**
  * The §7 reminder where the name will shine: when the placing would shine and
@@ -85,8 +86,19 @@ function livePlaced(live: GardenLive): (string | null)[] {
   if (live.dreams.status === 'ready' && live.dreams.data?.current) {
     placed[0] = live.dreams.data.current.body;
   }
+  /* the garden's many answers (migration 056): every other slot carries the
+     newest answer to its own question. Sealed words are the writer's alone
+     and are listed only to them; the server never sends them to anyone else. */
+  if (live.answers?.status === 'ready' && live.answers.data) {
+    const keys = askedGardenQuestions().map((question) => question.key);
+    for (const answer of live.answers.data.answers) {
+      const slot = keys.indexOf(answer.questionKey);
+      if (slot > 0) placed[slot] = answer.body;
+    }
+  }
   return placed;
 }
+
 
 /** Resolve index rows without allowing a real, empty surface to borrow the
  * walkthrough's sample answers. Exported so this privacy boundary stays
@@ -151,6 +163,7 @@ export const Garden: React.FC<{
     return (
       <GardenReview
         question={COPY.garden.questions[which]}
+        questionIndex={which}
         draft={draft}
         live={live}
         onBack={() => setView('write')}
@@ -178,7 +191,7 @@ export const Garden: React.FC<{
         nameShines={nameShines}
         draft={draft}
         initialText={
-          live && which === 0 && live.dreams.status === 'ready'
+          live && which === 0 && !answersQuestion(live, which) && live.dreams.status === 'ready'
             ? live.dreams.data?.current?.body ?? ''
             : ''
         }
@@ -654,7 +667,11 @@ export const QuestionPage: React.FC<{
 }) => {
   /* the standing dream, when the garden is wired. The dreams contract holds
      one current dream per piece, and it is what `place` touches. */
-  const current = live && live.dreams.status === 'ready' ? live.dreams.data?.current ?? null : null;
+  /* a question that places a garden answer is always a first placement:
+     the dream is not touched, nothing is locked, and the heirs' choice is open */
+  const current = live && !answersQuestion(live, index) && live.dreams.status === 'ready'
+    ? live.dreams.data?.current ?? null
+    : null;
   const settled: DreamTier | null = current
     ? current.tier ?? (current.visibility === 'private' ? 'keep' : 'shine')
     : null;
