@@ -9,7 +9,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { describe, it } from 'node:test';
 
 import {
-  LETTER, letterStage, personalInvitationLink, renderInvitationLetter, sendInvitationLetter,
+  isPreviewOrigin, LETTER, letterOrigin, letterStage, personalInvitationLink, renderInvitationLetter, sendInvitationLetter,
 } from '../functions/api/_lib/invitationLetter.js';
 import {
   DOOR_LIMITS, keepDoorRequest, listDoorRequests, normalizeDoorRequest, openReconnectionFromDoor,
@@ -161,6 +161,32 @@ describe('G2 · the studio letter', () => {
     await assert.rejects(sendInvitationLetter({ ...env, RESEND_API_KEY: 'k' }, {
       invitationId: 'iv-00000000-0000-4000-8000-000000000001', token: TOKEN, createdBy: 'artist-admin', now: NOW, fetcher,
     }), /letter_already_sent/);
+  });
+
+  it('on a preview, links back to the preview and writes only to the test list', async () => {
+    assert.equal(isPreviewOrigin('https://v2.adrian-website-421.pages.dev'), true);
+    assert.equal(isPreviewOrigin('https://adrianrasmussen.com'), false);
+    assert.equal(letterOrigin({}, 'https://v2.adrian-website-421.pages.dev'), 'https://v2.adrian-website-421.pages.dev');
+    assert.equal(letterOrigin({}, 'https://adrianrasmussen.com'), 'https://adrianrasmussen.com');
+    const preview = 'https://v2.adrian-website-421.pages.dev';
+    const calls: string[] = [];
+    const fetcher = (async (_url: string, init: RequestInit) => {
+      calls.push(String(init.body));
+      return new Response(JSON.stringify({ id: 'msg_1' }), { status: 200 });
+    }) as typeof fetch;
+    const held = environment();
+    const out = await sendInvitationLetter({ ...held.env, RESEND_API_KEY: 'k' }, {
+      invitationId: 'iv-00000000-0000-4000-8000-000000000001', token: TOKEN, createdBy: 'artist-admin', now: NOW, fetcher, requestOrigin: preview,
+    });
+    assert.equal(out.deliveryStatus, 'not_configured');
+    assert.equal(out.held, true);
+    assert.equal(calls.length, 0, 'a real caretaker is never written to from a preview');
+    const listed = environment();
+    const sent = await sendInvitationLetter({ ...listed.env, RESEND_API_KEY: 'k', LETTER_TEST_RECIPIENTS: 'Collector@example.com' }, {
+      invitationId: 'iv-00000000-0000-4000-8000-000000000001', token: TOKEN, createdBy: 'artist-admin', now: NOW, fetcher, requestOrigin: preview,
+    });
+    assert.equal(sent.deliveryStatus, 'sent');
+    assert.ok(calls[0].includes(`${preview}/works/`), 'the link points at the preview');
   });
 
   it('records a failed delivery without the link, and not_configured without a provider', async () => {
