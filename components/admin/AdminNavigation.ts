@@ -19,6 +19,7 @@ const salesTools = [
   { label: 'Invoices', href: '/admin/invoices', description: 'Find a draft, record a payment, or review a paid invoice.' },
   { label: 'Private viewings', href: '/admin/viewings', description: 'Prepare a viewing or follow up on a request.' },
   { label: 'Verified sales', href: '/admin/collector-sales', description: 'Find a sale, its artwork, or a collector reconnection.' },
+  { label: 'Stock', href: '/admin/stock', description: 'Count the originals you have, and say which one went.' },
   { label: 'Pricing', href: '/admin/pricing', description: 'Calculate and save an estimate.' },
 ];
 

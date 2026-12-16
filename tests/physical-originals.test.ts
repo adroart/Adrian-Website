@@ -137,3 +137,68 @@ describe('originals API', () => {
     assert.equal((await res.json()).ok, false);
   });
 });
+
+describe('stock meets the registry (migration 061)', () => {
+  const registry = (db: DatabaseSync) => {
+    db.exec(`CREATE TABLE keeper_pieces (id TEXT PRIMARY KEY, piece_id TEXT NOT NULL, edition_number INTEGER NOT NULL DEFAULT 0,
+      keeper_user_id TEXT, registered_at TEXT, released_at TEXT);
+      INSERT INTO keeper_pieces VALUES ('kp-one', 'UL-102', 1, 'user-secret', '2026-12-01T00:00:00Z', NULL);
+      INSERT INTO keeper_pieces VALUES ('kp-other', 'UL-101', 1, NULL, '2026-12-02T00:00:00Z', NULL);`);
+  };
+  const add = async (admin: any, env: any) =>
+    (await (await call(admin, env, 'POST', '/api/admin/originals', { artworkId: 'UL-102', size: '90 cm', status: 'available' })).json()).original;
+
+  it('answers not ready before the migration and changes nothing', async () => {
+    const { onRequest: admin } = await import('../functions/api/admin/originals.js');
+    const { db, DB } = d1();
+    registry(db);
+    const env = { DB };
+    const original = await add(admin, env);
+    const res = await call(admin, env, 'PATCH', '/api/admin/originals', { id: original.id, keeperPieceId: 'kp-one' });
+    assert.equal(res.status, 409);
+    assert.equal((await res.json()).error, 'stock_link_not_ready');
+    const list = await (await call(admin, env, 'GET', '/api/admin/originals')).json();
+    assert.equal(list.originals[0].status, 'available');
+    assert.equal(list.linkReady, false);
+  });
+
+  it('links a counted original to its registered piece, marks it collected, and never says who', async () => {
+    const { onRequest: admin } = await import('../functions/api/admin/originals.js');
+    const { onRequestGet: publicGet } = await import('../functions/api/originals.js');
+    const { db, DB } = d1();
+    registry(db);
+    db.exec(readFileSync(new URL('../migrations/061_original_registry_link.sql', import.meta.url), 'utf8'));
+    const env = { DB };
+    const first = await add(admin, env);
+    const second = await add(admin, env);
+
+    let list = await (await call(admin, env, 'GET', '/api/admin/originals')).json();
+    assert.equal(list.linkReady, true);
+    assert.deepEqual(list.registered.map((p: any) => [p.keeperPieceId, p.artworkId, p.number, p.held]), [
+      ['kp-other', 'UL-101', 1, false],
+      ['kp-one', 'UL-102', 1, true],
+    ]);
+    assert.equal(JSON.stringify(list).includes('user-secret'), false);
+
+    assert.equal((await call(admin, env, 'PATCH', '/api/admin/originals', { id: first.id, keeperPieceId: 'kp-nope' })).status, 404);
+    const wrong = await call(admin, env, 'PATCH', '/api/admin/originals', { id: first.id, keeperPieceId: 'kp-other' });
+    assert.equal((await wrong.json()).error, 'piece_is_another_artwork');
+    assert.equal((await call(admin, env, 'PATCH', '/api/admin/originals', { id: first.id, keeperPieceId: 7 })).status, 400);
+
+    const linked = await (await call(admin, env, 'PATCH', '/api/admin/originals', { id: first.id, keeperPieceId: 'kp-one' })).json();
+    assert.equal(linked.original.keeperPieceId, 'kp-one');
+    assert.equal(linked.original.status, 'collected');
+
+    const twice = await call(admin, env, 'PATCH', '/api/admin/originals', { id: second.id, keeperPieceId: 'kp-one' });
+    assert.equal(twice.status, 409);
+    assert.equal((await twice.json()).error, 'piece_already_linked');
+
+    const feed = await (await publicGet({ env, request: new Request('https://example.test/api/originals?artwork=UL-102') })).json();
+    assert.deepEqual(feed.originals.map((o: any) => o.status).sort(), ['available', 'collected']);
+    assert.equal(JSON.stringify(feed).includes('kp-one'), false);
+
+    const undone = await (await call(admin, env, 'PATCH', '/api/admin/originals', { id: first.id, keeperPieceId: null, status: 'available' })).json();
+    assert.equal(undone.original.keeperPieceId, null);
+    assert.equal(undone.original.status, 'available');
+  });
+});
