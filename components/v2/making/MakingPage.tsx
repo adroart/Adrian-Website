@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { activeStation, BENCH_ENTRIES, HANDS_FILM, MAKING_LEAD, STAGES, STAGES_WORK, STATIONS, type Stage, type Station } from '../../../data/v2/making';
+import { activeStation, BENCH_ENTRIES, HANDS_FILM, MAKING_BAND, MAKING_LEAD, MAKING_VOICE, SKETCH_FILM, SKETCH_WORK, STAGES, STAGES_WORK, STATIONS, type Stage, type Station } from '../../../data/v2/making';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { imageSrc, img, mediaUrl } from '../../../utils/media';
@@ -17,6 +17,7 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import Dissection from '../piece/dissection/Dissection';
 import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { altFor, displayTitle } from '../workDisplay';
+import SketchAround from './SketchAround';
 
 /**
  * Stand-in studies of the finished photograph, one per stage, for the preview
@@ -40,6 +41,8 @@ const STUDY: Record<Stage, string> = {
  */
 const MakingPage: React.FC = () => {
   const work = FULL_ARCHIVE.find((a) => a.id === STAGES_WORK)!;
+  const centre = FULL_ARCHIVE.find((a) => a.id === MAKING_BAND.centreWork) ?? work;
+  const sketchWork = FULL_ARCHIVE.find((a) => a.id === SKETCH_WORK) ?? work;
   const preview = isPreview();
   const reduced = useReducedMotion();
   const [active, setActive] = useState(STAGES.length - 1);
@@ -76,11 +79,38 @@ const MakingPage: React.FC = () => {
   return (
     <div data-v2="making">
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-14">
-        <header className="flex flex-col gap-6">
-          <h1 className="v2-title">Coming into form</h1>
-          <blockquote className="font-display text-2xl md:text-4xl leading-snug text-v2-title max-w-[30ch]" data-making-lead>
+        <header className="flex flex-col gap-10" data-making-band>
+          <h1 className="v2-title text-center">Coming into form</h1>
+          <div className="grid grid-cols-2 md:grid-cols-12 gap-3 md:gap-6 items-center">
+            <figure className="order-2 md:order-1 md:col-span-3 aspect-[4/5] overflow-hidden">
+              <img src={img(MAKING_BAND.left.image, { w: 800 })} alt={MAKING_BAND.left.alt} className="v2-band-side w-full h-full object-cover" />
+            </figure>
+            <figure className="order-1 md:order-2 col-span-2 md:col-span-6 relative aspect-square">
+              <div aria-hidden className="v2-band-glow absolute inset-0" />
+              <ArtImage publicId={centre.coverImage} alt={altFor(centre)} variant="gallery" className="relative w-full h-full object-contain" />
+            </figure>
+            <figure className="order-3 md:col-span-3 aspect-[4/5] overflow-hidden">
+              <img src={img(MAKING_BAND.right.image, { w: 800 })} alt={MAKING_BAND.right.alt} className="v2-band-side w-full h-full object-cover" />
+            </figure>
+          </div>
+          <blockquote className="font-display text-2xl md:text-4xl leading-snug text-v2-title max-w-[30ch] mx-auto text-center border-none pl-0" data-making-lead>
             {MAKING_LEAD.line}
           </blockquote>
+          {MAKING_VOICE ? (
+            <figure className="flex flex-col gap-2 max-w-2xl mx-auto w-full" data-making-voice>
+              {MAKING_VOICE.kind === 'film' ? (
+                <video controls preload="none" playsInline poster={MAKING_VOICE.poster ? img(MAKING_VOICE.poster, { w: 1200 }) : undefined} className="w-full">
+                  <source src={mediaUrl(MAKING_VOICE.src)} type="video/mp4" />
+                  {MAKING_VOICE.captions && <track kind="captions" src={mediaUrl(MAKING_VOICE.captions)} srcLang="en" label="English" default />}
+                </video>
+              ) : (
+                <audio controls preload="none" className="w-full" src={mediaUrl(MAKING_VOICE.src)} />
+              )}
+              <figcaption><HonestLabel kind="photograph">Adrian speaking · {MAKING_VOICE.label}</HonestLabel></figcaption>
+            </figure>
+          ) : (
+            <Placeholder items={['C20', 'C37']} what="Adrian speaking, here: one short film or voice note about a piece and the bench, with the room's sound under it. Sound starts only with a tap." size="min-h-20" />
+          )}
           <figure className="flex flex-col gap-2">
             <div className="relative bg-v2-raised h-[40svh] md:h-[60svh] overflow-hidden">
               <video
@@ -100,6 +130,12 @@ const MakingPage: React.FC = () => {
           </figure>
           <Placeholder items={['C23']} what="Hands: one close clip at the bench, 10 to 20 seconds, silent until tapped. It takes the place of the studio film above." size="min-h-20" />
         </header>
+
+        <section aria-labelledby="drawing-heading" className="flex flex-col gap-5 items-center text-center">
+          <h2 id="drawing-heading" className="v2-heading">The drawing</h2>
+          <SketchAround work={sketchWork} film={SKETCH_FILM} />
+          {!SKETCH_FILM && <Placeholder items={['C36']} what="Adrian's drawing time lapse plays inside these lines, 20 to 40 seconds, from the first line to the finished drawing." size="min-h-16" />}
+        </section>
 
         <section aria-labelledby="stages-heading" className="flex flex-col gap-5">
           <h2 id="stages-heading" className="v2-heading">Five stages</h2>

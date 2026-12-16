@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { physicalFor } from '../../../data/v2/experience';
 import { useMetaTags } from '../../../hooks/useMetaTags';
@@ -8,7 +8,10 @@ import { inquiryHref } from '../../../utils/inquiryLink';
 import { availabilityFor, ONE_SIZE } from '../../../utils/originals';
 import { clampX, hangWork, pxPerCm, validSizes, workBoxPx } from '../../../utils/v2/roomScale';
 import { roomByType, ROOMS, roomsFor, type RoomType } from '../../../data/v2/rooms';
-import { piecePath } from '../../../utils/pieceSlug';
+import { roomWorks } from '../../../data/v2/roomWorks';
+import { FULL_ARCHIVE } from '../../../data/mockData';
+import { img } from '../../../utils/media';
+import { piecePath, pieceSlug } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import NotFound from '../../NotFound';
 import GlobeFoot from '../foundation/GlobeFoot';
@@ -41,6 +44,7 @@ const RoomPage: React.FC = () => {
   const wallRef = useRef<HTMLDivElement>(null);
   const [wallPx, setWallPx] = useState(360);
   const drag = useRef<{ x: number; xCm: number } | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const el = wallRef.current;
@@ -71,6 +75,8 @@ const RoomPage: React.FC = () => {
   const hang = work ? hangWork(room, work, xCm ?? room.wallWidthCm / 2) : null;
   const box = work && hang ? workBoxPx(room, wallPx, work, hang) : null;
   const s = pxPerCm(room, wallPx);
+  const rooms = roomsFor(preview);
+  const works = roomWorks(art, FULL_ARCHIVE);
 
   const setRoom = (t: RoomType) =>
     setParams((prev) => {
@@ -104,26 +110,14 @@ const RoomPage: React.FC = () => {
   return (
     <div data-v2="room">
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          <h1 className="v2-title">In your room</h1>
-          <p className="font-body text-base text-v2-ink-muted">
-            <Link to={piecePath(art)} className="v2-link">{displayTitle(art)}</Link>
-          </p>
+        <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h1 className="v2-caps text-base text-v2-ink">In your room</h1>
+          <Link to={piecePath(art)} className="v2-word text-xs">{displayTitle(art)}</Link>
         </header>
 
-        <TextSwitch<RoomType>
-          options={roomsFor(preview).map((r) => ({ value: r.type, label: r.name }))}
-          value={room.type}
-          onChange={setRoom}
-          label="Room"
-        />
-
         {work && hang && box ? (
-          <>
-            <HonestLabel kind={room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
-              {room.photo ? 'Room study' : 'Drawn room'} · placed to scale · {sizeText} on a {room.wallWidthCm / 100} m wall
-            </HonestLabel>
-            <div ref={wallRef} className="w-full">
+          <figure className="flex flex-col gap-3">
+            <div ref={wallRef} className="relative w-full">
               <RoomScene room={room} widthPx={wallPx} mood={mood}>
                 <div
                   className="v2-room-work absolute cursor-grab active:cursor-grabbing touch-none focus:outline-2 focus:outline-v2-brass"
@@ -146,28 +140,70 @@ const RoomPage: React.FC = () => {
                   <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="object-contain pointer-events-none" draggable={false} />
                 </div>
               </RoomScene>
+              <div className="absolute right-3 bottom-3 v2-room-chip px-3">
+                <TextSwitch<'day' | 'evening'>
+                  options={[{ value: 'day', label: 'Day' }, { value: 'evening', label: 'Evening' }]}
+                  value={mood}
+                  onChange={setMood}
+                  label="Light in the room"
+                  size="text-xs"
+                />
+              </div>
             </div>
-            <p className="font-body text-sm text-v2-ink-muted" data-room-hang>
-              {hang.over
-                ? `Hung ${hang.bottomCm - hang.over.heightCm} cm above the ${hang.over.kind}, its centre at ${hang.centreCm} cm.`
-                : `Hung with its centre at ${hang.centreCm} cm, gallery height.`}{' '}
-              {physical?.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the work along the wall.
-              {!hang.fits && ' This size is too large for this wall.'}
-            </p>
-            <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
-              {fitting.length > 1 && (
-                <TextSwitch options={fitting.map((v) => ({ value: v, label: choices.find((c) => c.size === v)?.label ?? v }))} value={size} onChange={chooseSize} label="Size" />
-              )}
-              <TextSwitch<'day' | 'evening'>
-                options={[{ value: 'day', label: 'Day' }, { value: 'evening', label: 'Evening' }]}
-                value={mood}
-                onChange={setMood}
-                label="Light in the room"
-              />
-            </div>
-          </>
+            <figcaption className="flex flex-col gap-1">
+              <HonestLabel kind={room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
+                {room.photo ? 'Room study' : 'Drawn room'} · placed to scale · {sizeText} on a {room.wallWidthCm / 100} m wall
+              </HonestLabel>
+              <p className="font-body text-xs text-v2-ink-muted" data-room-hang>
+                {hang.over
+                  ? `Hung ${hang.bottomCm - hang.over.heightCm} cm above the ${hang.over.kind}, its centre at ${hang.centreCm} cm.`
+                  : `Hung with its centre at ${hang.centreCm} cm, gallery height.`}{' '}
+                {physical?.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the work along the wall.
+                {!hang.fits && ' This size is too large for this wall.'}
+              </p>
+            </figcaption>
+          </figure>
         ) : (
           <p className="font-body text-base text-v2-ink-muted">This work has no recorded size yet, so it cannot be hung at true size.</p>
+        )}
+
+        <PictureStrip label="Room">
+          {rooms.map((r) => (
+            <button
+              key={r.type}
+              type="button"
+              aria-pressed={r.type === room.type}
+              aria-label={r.name}
+              onClick={() => setRoom(r.type)}
+              className="v2-room-pick shrink-0 w-36 md:w-44 flex flex-col gap-2 text-left snap-start"
+              data-room-pick={r.type}
+            >
+              <span className="block w-full overflow-hidden pointer-events-none">
+                <RoomScene room={r} widthPx={176} mood={mood} thumb />
+              </span>
+              <span aria-hidden className="v2-data text-v2-ink-muted">{r.name}</span>
+            </button>
+          ))}
+        </PictureStrip>
+
+        <PictureStrip label="Work">
+          {works.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              aria-pressed={w.id === art.id}
+              aria-label={displayTitle(w)}
+              onClick={() => navigate(`/room/${pieceSlug(w)}${room.type !== ROOMS[0].type ? `?room=${room.type}` : ''}`)}
+              className="v2-room-pick shrink-0 w-20 md:w-24 aspect-square overflow-hidden bg-v2-raised snap-start"
+              data-work-pick={w.id}
+            >
+              <img src={img(w.coverImage, { w: 200, h: 200, crop: 'fill' })} alt="" loading="lazy" className="block w-full h-full object-cover pointer-events-none" />
+            </button>
+          ))}
+        </PictureStrip>
+
+        {work && fitting.length > 1 && (
+          <TextSwitch options={fitting.map((v) => ({ value: v, label: choices.find((c) => c.size === v)?.label ?? v }))} value={size} onChange={chooseSize} label="Size" />
         )}
 
         {room.photo?.kind !== 'photograph' && (
@@ -199,5 +235,15 @@ const RoomPage: React.FC = () => {
     </div>
   );
 };
+
+/** A row of pictures, one chosen, that scrolls sideways on a phone. */
+const PictureStrip: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex flex-col gap-2">
+    <p className="v2-data text-v2-ink-muted" aria-hidden>{label}</p>
+    <div role="group" aria-label={label} className="flex gap-3 overflow-x-auto snap-x pb-2 -mx-5 px-5 md:mx-0 md:px-0">
+      {children}
+    </div>
+  </div>
+);
 
 export default RoomPage;

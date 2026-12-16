@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { heldForInquiry } from '../../../utils/v2/held';
 import { useHeld } from '../foundation/useHeld';
+import { INQUIRE_WORDS, sentWords, WHATSAPP_NUMBER } from './doors';
 
 export interface Question {
   key: string;
@@ -12,6 +13,8 @@ export interface Question {
   optional?: boolean;
   multiline?: boolean;
   type?: 'text' | 'email';
+  /** Picked with one tap instead of typed, for example the budget ranges. */
+  choices?: string[];
 }
 
 /**
@@ -65,7 +68,7 @@ const Conversation: React.FC<{
     vision,
     commissionType,
     door,
-    budget: '',
+    budget: (answers.budget ?? '').trim(),
     location: location?.(answers) ?? '',
     timeline: timeline?.(answers) ?? '',
     ...(reference ? { pieceId: reference.id, pieceTitle: reference.title } : {}),
@@ -96,11 +99,24 @@ const Conversation: React.FC<{
   };
 
   if (state === 'sent') {
+    const words = sentWords(door, body.budget);
     return (
-      <div className="flex flex-col gap-4" role="status">
-        <p className="v2-caps text-lg text-v2-ink">Sent</p>
-        <p className="font-body text-lg text-v2-ink">Thank you. Your message is on its way to the studio.</p>
-        <Link to="/creations" className="v2-link font-body">Wander all works</Link>
+      <div className="flex flex-col gap-4" role="status" data-sent>
+        <p className="v2-caps text-lg text-v2-ink">{words.title}</p>
+        <p className="font-body text-lg text-v2-ink">{words.line}</p>
+        <p className="font-body text-base text-v2-ink-muted" data-sent-next>{words.next}</p>
+        <p className="v2-data text-v2-ink-muted mt-4">While you wait</p>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 font-body">
+          <Link to={words.suggest.to} className="v2-link">{words.suggest.label}</Link>
+          <Link to="/writings" className="v2-link">Read the Writings</Link>
+        </div>
+        <button
+          type="button"
+          className="v2-word text-sm self-start mt-4"
+          onClick={() => { setAnswers({ ...initial }); setStep(0); setState('asking'); }}
+        >
+          Send another message
+        </button>
       </div>
     );
   }
@@ -112,6 +128,7 @@ const Conversation: React.FC<{
         <dl className="font-body text-base text-v2-ink flex flex-col gap-3">
           <div><dt className="v2-data text-v2-ink-muted">From</dt><dd>{body.name} · {body.email}</dd></div>
           {reference && <div><dt className="v2-data text-v2-ink-muted">About</dt><dd>{reference.title}</dd></div>}
+          {body.budget && <div><dt className="v2-data text-v2-ink-muted">Budget</dt><dd>{body.budget}</dd></div>}
           {heldTitles.length > 0 && <div data-held-sent><dt className="v2-data text-v2-ink-muted">Held</dt><dd>{heldTitles.join(' · ')}</dd></div>}
           <div><dt className="v2-data text-v2-ink-muted">Message</dt><dd className="whitespace-pre-wrap">{message}</dd></div>
         </dl>
@@ -121,6 +138,10 @@ const Conversation: React.FC<{
             {error} <a href={mailto} className="v2-link">Send it as an email instead</a>.
           </p>
         )}
+        <p className="font-body text-sm text-v2-ink-muted">
+          Or write directly: <a href={`mailto:${INQUIRE_WORDS.email}`} className="v2-link">{INQUIRE_WORDS.email}</a>
+          {' · '}<a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="v2-link">WhatsApp</a>
+        </p>
         <div className="flex items-center gap-6">
           <button type="button" className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3 disabled:opacity-60" onClick={send} disabled={state === 'sending'}>
             {state === 'sending' ? 'Sending' : 'Send'}
@@ -148,10 +169,25 @@ const Conversation: React.FC<{
       data-conversation-step={step + 1}
     >
       <p className="v2-data text-v2-ink-muted">{step + 1} of {all.length}</p>
-      <label htmlFor={inputId} className="font-body text-xl md:text-2xl text-v2-ink leading-snug">{q.prompt}</label>
+      <label id={`${inputId}-label`} htmlFor={q.choices ? undefined : inputId} className="font-body text-xl md:text-2xl text-v2-ink leading-snug">{q.prompt}</label>
       {q.hint && <p className="font-body text-sm text-v2-ink-muted -mt-3">{q.hint}{q.optional ? ' Optional.' : ''}</p>}
       {!q.hint && q.optional && <p className="font-body text-sm text-v2-ink-muted -mt-3">Optional.</p>}
-      {q.multiline ? (
+      {q.choices ? (
+        <div role="radiogroup" aria-labelledby={`${inputId}-label`} className="flex flex-wrap gap-3" data-choices>
+          {q.choices.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={value === c}
+              className="v2-word text-sm border border-v2-line px-4 aria-checked:border-v2-brass aria-checked:text-v2-ink"
+              onClick={() => setAnswers({ ...answers, [q.key]: value === c ? '' : c })}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      ) : q.multiline ? (
         <textarea
           id={inputId}
           key={inputId}

@@ -50,6 +50,68 @@ export interface DoorFlow {
   questions: Question[];
 }
 
+/**
+ * The live inquiry page's words (components/Inquire.tsx on main), unchanged,
+ * so version 2 starts from what Adrian already built (his note, 16 December
+ * 2026: "Please don't start from zero").
+ */
+export const INQUIRE_WORDS = {
+  title: 'Inquire',
+  subtitle: 'Commissions and collaborations.',
+  intro: 'I take on a small number of commissions each year. Some become intimate pieces for personal spaces. Others become installations that transform environments.',
+  selective: 'I am selective. Not every project is the right project. The right ones find me, and I recognize them when they do.',
+  pull: 'If you are feeling a pull toward working together, trust that.',
+  pastLabel: 'Past commissions include',
+  past: 'Oracle deck illustrations, hand-carved furniture, festival stage designs, and illuminated altar pieces.',
+  formTitle: 'Tell me what you are imagining.',
+  hello: 'Just want to say hello?',
+  email: 'hello@adrianrasmussen.com',
+} as const;
+
+/** WhatsApp from the live inquiry page, international format without +. */
+export const WHATSAPP_NUMBER = '18313259164';
+
+/** The live page's common questions, word for word. */
+export const COMMON_QUESTIONS = [
+  {
+    q: 'How long does a commission take?',
+    a: "Personal pieces typically take 4 to 8 weeks from our first conversation to completion. Spatial commissions and installations vary widely depending on scope, anywhere from 2 months to a year. We'll establish a timeline together once the vision is clear.",
+  },
+  {
+    q: 'Where do pieces ship from?',
+    a: 'Most pieces are created in my studio and ship internationally. Ready-to-ship items typically arrive within 2 to 3 weeks. Commissioned work ships upon completion. I handle packaging personally to ensure safe arrival.',
+  },
+  {
+    q: 'What sizes are available?',
+    a: "I work across all scales, from palm-sized talismans and jewelry to room-filling installations. For commissions, size is part of the conversation. For ready-to-ship pieces, dimensions are listed on each piece's page.",
+  },
+] as const;
+
+/** The live page's budget ranges. At or above $1,000 a call is offered. */
+export const BUDGET_PRESETS = ['Under $1,000', '$1,000 to $5,000', '$5,000 to $15,000', '$15,000+'] as const;
+const CALL_BUDGETS = new Set<string>(['$1,000 to $5,000', '$5,000 to $15,000', '$15,000+']);
+
+export const BUDGET_QUESTION: Question = {
+  key: 'budget',
+  prompt: 'Is there a budget range?',
+  choices: [...BUDGET_PRESETS],
+  optional: true,
+};
+
+/** What the visitor reads once it is sent, from the live page. */
+export function sentWords(door: 'spaces' | 'personal', budget: string): { title: string; line: string; next: string; suggest: { to: string; label: string } } {
+  return {
+    title: 'The conversation has begun.',
+    line: door === 'spaces' ? 'Your spatial vision is on its way to the studio.' : 'Your vision for a personal piece is on its way to the studio.',
+    next: CALL_BUDGETS.has(budget)
+      ? "I'll be in touch within a few days. If the project feels like a fit, we'll schedule a call to talk it through."
+      : "I'll be in touch within a few days by email.",
+    suggest: door === 'spaces'
+      ? { to: '/creations/multidimensional-art', label: 'See Spatial Installations' }
+      : { to: '/creations', label: 'Explore the Creations' },
+  };
+}
+
 export const EXPECT_STEPS = [
   { label: 'You inquire', sub: 'Right now' },
   { label: 'We talk', sub: 'Within days' },
@@ -76,6 +138,7 @@ export const SPACES_FLOW: DoorFlow = {
     { key: 'wall', prompt: 'How large is the wall or the room?', hint: 'Rough sizes are fine.', optional: true },
     { key: 'place', prompt: 'Where is it?', hint: 'A city or a region.', optional: true },
     { key: 'timing', prompt: 'Is there a timing in mind?', optional: true },
+    BUDGET_QUESTION,
   ],
 };
 
@@ -97,6 +160,7 @@ export const PERSONAL_FLOW: DoorFlow = {
     { key: 'hold', prompt: 'What would you love this piece to hold?', multiline: true },
     { key: 'size', prompt: 'What size are you imagining?', hint: 'Any size: pieces are made and painted to order.', optional: true },
     { key: 'place', prompt: 'Where will it live?', hint: 'A city, and the room if you like.', optional: true },
+    BUDGET_QUESTION,
   ],
 };
 
