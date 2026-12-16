@@ -10,7 +10,7 @@ const art = (id: string) => FULL_ARCHIVE.find((a) => a.id === id)!;
 describe('v2 sizes: visitors pick their size (Adrian, 16 December)', () => {
   it('offers the piece’s own sizes, then every size its series is made in, then the visitor’s own', () => {
     const choices = sizeChoicesFor(art('MAN-004'));
-    assert.deepEqual(choices.map((c) => c.label), ['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Your size']);
+    assert.deepEqual(choices.map((c) => c.label), ['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
     assert.equal(choices[0].origin, 'own');
     assert.equal(choices.at(-1)!.size, CUSTOM_SIZE);
     assert.deepEqual(seriesSizes('Universal Language'), [29, 58, 90]);

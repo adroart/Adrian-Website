@@ -27,7 +27,7 @@ export function usePieceFromParams(base: '/creations' | '/room'): Artwork | unde
  * data/v2/sizes.ts), otherwise its first own size with a counted original,
  * then the first the catalogue has in stock, then its first own size. Changing it rewrites the URL in place.
  */
-export function useSelectedSize(art: Artwork | undefined, originals: PublicOriginal[] | null) {
+export function useSelectedSize(art: Artwork | undefined, originals: PublicOriginal[] | null, preferred?: string | null) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   if (!art) return { size: '', sizes: [] as string[], choices: [] as SizeChoice[], chooseSize: () => undefined };
@@ -37,7 +37,8 @@ export function useSelectedSize(art: Artwork | undefined, originals: PublicOrigi
   const variants = art.sizeVariants ?? art.madeToOrderSizes;
   const requested = searchParams.get('size');
   const fallback =
-    own.find((s) => availabilityFor(art, s, originals).kind === 'available')
+    (preferred && own.includes(preferred) ? preferred : undefined)
+    ?? own.find((s) => availabilityFor(art, s, originals).kind === 'available')
     ?? own.find((s) => variants?.find((v) => v.size === s)?.availability === 'IN_STOCK')
     ?? own[0];
   const size = requested && sizes.includes(requested) ? requested : fallback;

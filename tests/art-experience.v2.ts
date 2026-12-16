@@ -688,18 +688,18 @@ test('a personal commission asks one question at a time and sends through the in
   expect((sent[0] as { vision: string }).vision).toContain('Size: 90 cm');
 });
 
-test('every piece offers its series sizes and the visitor’s own size, made to order, with no guessed price', async ({ page }) => {
+test('every piece offers its real sizes first, then one Custom for a much bigger piece (S8), with no guessed price', async ({ page }) => {
   await stub(page, NOTHING_COUNTED);
   await page.goto('/creations/MAN-004');
   const sizes = page.getByRole('group', { name: 'Size' }).getByRole('button');
-  await expect(sizes).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Your size']);
+  await expect(sizes).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
   await sizes.nth(4).click();
   await expect(page.locator('[data-layer="details"]')).toContainText('58 cm · Made to order');
   await expect(page.locator('[data-layer="details"]')).toContainText('On request');
   await sizes.last().click();
-  await expect(page).toHaveURL(/size=your\+size|size=your%20size/);
-  await expect(page.locator('[data-layer="details"]')).toContainText('Made to order');
-  await expect(page.getByRole('link', { name: 'Ask for your size' })).toHaveAttribute('href', /\/commission\/personal\?piece=MAN-004&size=your/);
+  await expect(page).toHaveURL(/size=custom/);
+  await expect(page.locator('[data-custom-size]')).toHaveText('Made significantly bigger than the sizes above, by commission.');
+  await expect(page.getByRole('link', { name: 'Ask for a custom size' })).toHaveAttribute('href', /\/commission\/personal\?piece=MAN-004&size=custom/);
 });
 
 test('version 2 rooms have no serious accessibility issues', async ({ page }) => {
@@ -783,10 +783,10 @@ test('every piece page carries a story from his writings, labelled before the ta
   await expect(slot.getByRole('link', { name: /Read the story/ })).toHaveAttribute('href', '/writings/the-universal-language');
 });
 
-test('In your room: six rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
+test('In your room: nine rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
-  await page.getByRole('button', { name: 'Place', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Room', exact: true })).toHaveAttribute('aria-selected', 'true');
   const rooms = page.getByRole('group', { name: 'Room', exact: true }).getByRole('button');
   await expect(rooms).toHaveText(['Living room', 'Bedroom', 'Dining room', 'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house']);
   await expect(page.locator('[data-room-hang]')).toHaveText(/above the sofa/);
@@ -809,25 +809,47 @@ test('In your room: six rooms, the work clears the furniture, and true size reme
   await expect(page.locator('[data-true-size]')).toHaveAttribute('data-true-size', 'calibrated');
 });
 
-test('In your room, look B: Piece and Place open pictures over the room, and every swap says what changed', async ({ page }) => {
+test('In your room (R16): Room and Art tabs beside the picture, light travels with the room, every swap says what changed', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
-  await page.getByRole('button', { name: 'Place', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Place', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('tab', { name: 'Room', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('group', { name: 'Room', exact: true }).getByRole('button', { name: 'Terrace' }).click();
   await expect(page).toHaveURL(/room=terrace/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'terrace');
   await expect(page.locator('[data-room-wall]')).toHaveClass(/v2-room-outside/);
-  await expect(page.locator('[data-swap-note]')).toHaveText('Now in the Terrace');
-  await page.getByRole('button', { name: 'Piece', exact: true }).click();
-  const works = page.getByRole('group', { name: 'Work', exact: true }).getByRole('button');
+  await expect(page.locator('[data-swap-note]')).toHaveText('Now in the Terrace · day');
+  await page.getByRole('group', { name: 'Light in the room' }).getByRole('button', { name: 'Evening' }).click();
+  await expect(page).toHaveURL(/light=evening/);
+  await expect(page.locator('[data-swap-note]')).toHaveText('Evening in the Terrace');
+  await page.getByRole('tab', { name: 'Art', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Art', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const works = page.locator('[data-work-pick]');
   await expect(works.first()).toHaveAttribute('aria-pressed', 'true');
   expect(await works.count()).toBeGreaterThan(3);
   await works.nth(1).click();
   await expect(page).toHaveURL(/room=terrace/);
+  await expect(page).toHaveURL(/light=evening/);
   await expect(page).not.toHaveURL(/doorways-of-the-unknown-48/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'terrace');
   await expect(page.locator('[data-swap-note]')).toHaveText(/^Now hanging /);
+});
+
+test('In your room (R16): more pieces hang on one wall, each at its true size, and come down again', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48');
+  await page.getByRole('tab', { name: 'Art', exact: true }).click();
+  const add = page.locator('[data-work-add]');
+  const first = await add.first().getAttribute('data-work-add');
+  await add.first().click();
+  await expect(page).toHaveURL(new RegExp(`with=${first}`));
+  await expect(page.locator('[data-room-extra]')).toHaveCount(1);
+  await expect(page.locator('[data-swap-note]')).toHaveText(/^Added /);
+  const main = await page.locator('[data-room-work]').boundingBox();
+  const extra = await page.locator('[data-room-extra]').boundingBox();
+  expect(main && extra && (extra.x >= main.x + main.width || extra.x + extra.width <= main.x)).toBeTruthy();
+  await page.locator(`[data-work-add="${first}"]`).click();
+  await expect(page.locator('[data-room-extra]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/with=/);
 });
 
 test('Adrian page keeps the live About order, words and pictures, with a reading index', async ({ page }) => {

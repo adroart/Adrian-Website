@@ -70,6 +70,48 @@ export function hangWork(room: Room, work: WorkSize, xCm: number = room.wallWidt
   };
 }
 
+/** Space between pieces hung side by side. */
+export const GROUP_GAP_CM = 20;
+
+/**
+ * Several pieces on one wall (ruling R16), each at its true size: the first
+ * in the middle, the next to its right, then left, and so on, a gap between
+ * them, all sharing one centre line that clears every piece of furniture
+ * under any of them. The group is kept on the wall; `fits` is false for a
+ * piece that runs off it or under the ceiling.
+ */
+export function hangGroup(room: Room, works: WorkSize[], centreX: number = room.wallWidthCm / 2): Hang[] {
+  if (works.length === 0) return [];
+  const order: number[] = [];
+  works.forEach((_, i) => {
+    if (i === 0) order.push(i);
+    else if (i % 2 === 1) order.push(i);
+    else order.unshift(i);
+  });
+  const total = works.reduce((t, w) => t + w.widthCm, 0) + GROUP_GAP_CM * (works.length - 1);
+  const half = total / 2 + EDGE_CM;
+  const cx = half * 2 >= room.wallWidthCm ? room.wallWidthCm / 2 : Math.min(room.wallWidthCm - half, Math.max(half, centreX));
+  let left = cx - total / 2;
+  const xs: number[] = new Array(works.length);
+  for (const i of order) {
+    xs[i] = left + works[i].widthCm / 2;
+    left += works[i].widthCm + GROUP_GAP_CM;
+  }
+  // Each alone first, then one shared centre line high enough for all of them.
+  const alone = works.map((w, i) => {
+    const h = hangWork(room, w, xs[i]);
+    return { ...h, xCm: Math.round(xs[i] * 10) / 10 };
+  });
+  const centre = Math.max(...alone.map((h) => h.centreCm));
+  const ceiling = room.wallHeightCm - CEILING_CM;
+  return alone.map((h, i) => {
+    const w = works[i];
+    const bottom = Math.max(0, Math.round((centre - w.heightCm / 2) * 10) / 10);
+    const onWall = xs[i] - w.widthCm / 2 >= EDGE_CM - 0.5 && xs[i] + w.widthCm / 2 <= room.wallWidthCm - EDGE_CM + 0.5;
+    return { ...h, bottomCm: bottom, centreCm: centre, fits: h.fits && onWall && bottom + w.heightCm <= ceiling };
+  });
+}
+
 /** Only the sizes that fit this wall may be hung on it. */
 export function validSizes<T>(sizes: T[], sizeOf: (s: T) => WorkSize | null, room: Room): T[] {
   return sizes.filter((s) => {

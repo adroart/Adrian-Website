@@ -14,11 +14,16 @@ const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'
   const h = frameHeightPx(room, widthPx);
   const setting = isOutside(room) ? ' v2-room-outside' : '';
   if (room.photo) {
-    const src = mood === 'evening' && room.photo.evening ? room.photo.evening : room.photo.day;
+    const w = Math.min(2000, Math.ceil(widthPx * 2));
+    const evening = room.photo.evening;
+    // Day and evening are both in the frame and cross fade, so the light changes in place (ruling R16).
     return (
-      <div className={`relative w-full overflow-hidden v2-room-${mood}${setting}`} style={{ height: h }} {...(thumb ? {} : { 'data-room-wall': '', 'data-room': room.type })}>
-        <img src={imageSrc(src, { w: Math.min(2000, Math.ceil(widthPx * 2)) })} alt="" className="absolute inset-0 w-full h-full object-cover" />
-        {mood === 'evening' && !room.photo.evening && <div className="absolute inset-0 bg-v2-ground/50 pointer-events-none" aria-hidden="true" />}
+      <div className={`relative w-full overflow-hidden v2-room-${mood}${setting}`} style={{ height: h }} {...(thumb ? {} : { 'data-room-wall': '', 'data-room': room.type, 'data-mood': mood })}>
+        <img src={imageSrc(room.photo.day, { w })} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        {evening && (
+          <img src={imageSrc(evening, { w })} alt="" loading={mood === 'evening' ? 'eager' : 'lazy'} className="v2-mood-layer absolute inset-0 w-full h-full object-cover" style={{ opacity: mood === 'evening' ? 1 : 0 }} />
+        )}
+        {!evening && <div className="v2-mood-layer absolute inset-0 bg-v2-ground/50 pointer-events-none" style={{ opacity: mood === 'evening' ? 1 : 0 }} aria-hidden="true" />}
         {children}
       </div>
     );

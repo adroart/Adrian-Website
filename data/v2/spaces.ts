@@ -1,6 +1,7 @@
 import type { Artwork } from '../../types';
 import { ONE_SIZE } from '../../utils/originals';
-import { experienceFor, OPENING_WORK, physicalFor } from './experience';
+import { experienceFor, OPENING_WORK } from './experience';
+import { catalogueSize } from './sizes';
 
 /**
  * Spaces (Adrian, 16 December 2026, rulings R12 and R14): his art rendered
@@ -10,10 +11,7 @@ import { experienceFor, OPENING_WORK, physicalFor } from './experience';
  */
 export const SPACES_WORK = OPENING_WORK;
 
-/** The size a work hangs at when a space first shows it: its chosen room size, its first listed size, or its one size. */
-export function spaceSize(art: Pick<Artwork, 'id' | 'series' | 'dimensions' | 'sizeVariants'>): string {
-  const chosen = experienceFor(art.id)?.roomDefaultSize;
-  if (chosen) return chosen;
-  const first = art.sizeVariants?.find((v) => physicalFor(art, v.size))?.size;
-  return first ?? ONE_SIZE;
+/** The size a work hangs at when a space first shows it: its chosen room size, else the size the catalogue states for it. */
+export function spaceSize(art: Artwork): string {
+  return experienceFor(art.id)?.roomDefaultSize ?? catalogueSize(art) ?? ONE_SIZE;
 }

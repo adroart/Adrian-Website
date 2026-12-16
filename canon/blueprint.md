@@ -84,8 +84,9 @@ Looks to pick from (renders, preview only, never shipped):
 
 - **Where:** `/room/:piece` · **Connects to:** Piece page
 - **Intention:** See the piece at true scale on a wall: six rooms, by day and by evening lamplight.
-- **Rulings:** P2 (renders preview only)
-- **Status:** Built with stand-ins · **Next:** Built (PR 224): rooms and works are picked as pictures; Terrace, Garden wall and Tea house added, drawn until their renders arrive (ChatGPT round 7). Adrian picks the look. · **Owner:** Remaining sections
+- **Adrian:** "Swap the room should be connected to the day and night." "Super minimal writing so the image looks really good. But obvious that it's a button."
+- **Rulings:** P2 (renders preview only), R12, R15, R16, S8
+- **Status:** Built with stand-ins · **Next:** Built (PR 258): Room and Art text tabs beside the picture, day and evening go with the room, up to three pieces on one wall at true size, real sizes then one Custom, "Size not on record" instead of drawing small. Next: clean cutouts from the Mac into public/v2/cutouts (Path of the Ordinary and Mystics Journey first), round 7 renders for Terrace, Garden and Tea house wired in. Waiting on Adrian: sizes for Metamorphosis, Communion and We Rise; Beyond the Matrix's recorded size does not match its photo. · **Owner:** Remaining sections
 
 ![Room view desktop](blueprint/screens/room-desktop.jpg) ![Room view phone](blueprint/screens/room-phone.jpg) ![Room view desktop](blueprint/screens/room-true-size-desktop.jpg)
 

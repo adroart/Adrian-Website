@@ -17,7 +17,7 @@ describe('v2 origin line (rulings P13 to P15)', () => {
 
   it('calls a mandala one of a kind, and a custom size simply an original', () => {
     assert.equal(originLine({ series: 'Mandala' }, 'one size'), `${ORIGIN_SENTENCE} One of a kind.`);
-    assert.equal(originLine(ul, 'your size'), ORIGIN_SENTENCE);
+    assert.equal(originLine(ul, 'custom'), ORIGIN_SENTENCE);
   });
 
   it('never says edition, print or reproduction', () => {
