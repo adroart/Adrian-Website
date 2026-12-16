@@ -25,10 +25,11 @@ const HERO_POSTER = '/media/image/video-posters/adrian-website/site/hero/studio-
 
 /**
  * The Opening (spaces.md section 1). Adrian, 16 December 2026: the opening is
- * about the artist, so it starts with the studio film from today's site, full
- * bleed with nothing laid over it, and his own two lines on a solid band below
- * it. Round 6 pick E8-A (16 December): the film runs across the top on every
- * screen and his words sit centred below it. One piece follows on the next screen.
+ * about the artist, so it starts with the studio film from today's site (R10),
+ * with no words laid on the picture (D4). His title sits on a small tag card,
+ * like the label beside an artwork, in the film's lower corner and slightly
+ * overlapping its edge (R11). The card has its own ground, so nothing is read
+ * against the film. One piece follows on the next screen.
  */
 const OpeningPage: React.FC = () => {
   const { originals, loaded } = useOriginals();
@@ -61,17 +62,23 @@ const OpeningPage: React.FC = () => {
             <source src={HERO_VIDEO} type="video/mp4" />
           </video>
         </div>
-        <div className="bg-v2-ground flex flex-col justify-center md:items-center md:text-center gap-4 md:gap-5 px-5 md:px-12 py-6 md:py-10">
-          <h1 id="opening-heading" className="v2-title">Bringing the formless into form</h1>
-          <p className="font-body text-base md:text-lg leading-relaxed text-v2-ink-muted max-w-[34ch] md:max-w-[52ch]">
-            From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
-          </p>
-          <nav aria-label="Ways in" className="flex flex-wrap md:justify-center gap-x-5 md:gap-x-8">
+        <div className="bg-v2-ground px-5 md:px-12 pb-6 md:pb-10">
+          {/* The tag card (R11): an artwork label in the corner, overlapping the film's lower edge. */}
+          <div
+            data-v2-tag
+            className="relative z-10 -mt-10 md:-mt-14 w-fit max-w-[18rem] md:max-w-[21rem] bg-v2-ground border border-v2-line-strong px-4 py-3 md:px-5 md:py-4 flex flex-col gap-1.5 md:gap-2 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.8)]"
+          >
+            <h1 id="opening-heading" className="v2-heading !text-base md:!text-lg">Bringing the formless into form</h1>
+            <p className="font-body text-xs md:text-sm leading-relaxed text-v2-ink-muted">
+              From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
+            </p>
+            <p className="v2-data text-v2-ink-muted">Adrian Rasmussen · Bali</p>
+          </div>
+          <nav aria-label="Ways in" className="flex flex-wrap gap-x-5 md:gap-x-8 mt-5 md:mt-6">
             <Link to="/creations?view=all&available=1" className="v2-word text-xs inline-flex items-center v2-tap">Available originals</Link>
             <Link to="/commission" className="v2-word text-xs inline-flex items-center v2-tap">Commission a piece</Link>
             <Link to="/atlas" className="v2-word text-xs inline-flex items-center v2-tap">Explore the Atlas</Link>
           </nav>
-          <p className="v2-data text-v2-ink-muted">Film · Adrian in the studio, Bali</p>
         </div>
       </section>
 
