@@ -28,3 +28,24 @@
 
 ## Output
 Files go in this folder as `E1-A.png`, `E1-B.png`, `E1-phone.png` and so on, with `results.md` listing tries and problems, like round 1. Push to branch `claude/codex-round-6` and say when it's done.
+
+## Batch 4 · placeholder renders that drop straight into data (asked by the sections build, PR 206)
+
+Placeholder art only, never Adrian's pieces, never words on the image.
+
+**Rooms (`data/v2/rooms.ts`).** Six walls, straight on, eye level, empty wall area centred above the furniture. Two images each: by day, and the same room in evening lamplight. 3:2 landscape, 2400 px wide. Files `R-<room>-day.png`, `R-<room>-evening.png`.
+
+| Room | Wall | Furniture |
+|---|---|---|
+| living | 420 cm | sofa 230 cm wide, 82 cm high, centred; floor lamp right; plant left |
+| bedroom | 380 cm | bed 180 wide, 105 high, centred; two side tables |
+| dining | 400 cm | table 200 wide, 76 high; two chairs |
+| hallway | 300 cm | console 120 wide, 80 high, centred; door frame at left |
+| office | 360 cm | desk 150 wide, 75 high; chair; plant right |
+| lobby | 900 cm | low bench 260 wide; two large plants (preview only) |
+
+For each image, measure in pixels and write in `rooms-measure.json`: `floorPx` (floor line y), `wallLeftPx` (wall's left edge x), and `ref: { aPx, bPx, distanceCm }`, two points on the wall at hang height with their real distance apart (for example the two ends of the sofa).
+
+**The Making (`data/v2/making.ts` STATIONS[].media).** Five square frames of ONE placeholder layered wooden mandala from one locked camera position: `M-drawn.png` (pencil drawing on paper), `M-cut.png` (raw laser-cut birch layers, unpainted), `M-painted.png` (painted layers drying), `M-assembled.png` (layers stacked, hands sanding an edge, hands only, no face), `M-lit.png` (finished piece in warm light).
+
+**Commission, optional.** `C27-space.png` (one documented space) and `C22-bench.png` (Adrian at the bench, hands or from behind).
