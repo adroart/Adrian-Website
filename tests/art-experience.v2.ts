@@ -400,7 +400,8 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
     for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
-      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER)( · |$)/i);
+      // Adrian 12:48: sample lights and dreams carry a plain "Sample" stamp, no placeholder wording.
+      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER|SAMPLE)( · | lights$|$)/i);
     }
   }
 });
