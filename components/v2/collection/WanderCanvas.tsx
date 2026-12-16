@@ -3,14 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { cutoutAt } from '../../../data/v2/cutouts';
-import { makingFor, makingPath } from '../../../data/v2/making';
 import { COLOUR_LABELS, WORK_COLOURS, type ColourFamily } from '../../../data/v2/workColours';
 import type { Artwork } from '../../../types';
+import { formatPrice } from '../../../utils/formatPrice';
 import { img } from '../../../utils/media';
 import { hasAvailableOriginal, sizesOf, type PublicOriginal } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
-import ChapterFilm from '../making/ChapterFilm';
 import StatusLine from '../foundation/StatusLine';
 import TextSwitch from '../foundation/TextSwitch';
 import { useAtlasField } from '../foundation/useAtlasField';
@@ -22,7 +21,7 @@ import { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout,
 import { groupOf } from './filters';
 import { arrangeGrid, CELL, GRID_SORTS, groupsOf, type GridItem, type GridSort } from './gridField';
 import CutImage from './CutImage';
-import WanderDock, { SeriesRail, type Show } from './WanderDock';
+import WanderDock, { type Show } from './WanderDock';
 import { colourOptions, hasColour, isPlaced, lightOf, ON_GLOBE, placeOptions, readColour } from './wanderFacets';
 import { arrivalWait, depthOf, DRIFT, DRIFT_IDLE_MS, easeScale, ENTER_FACTOR, furthestScale, holdIn, MAX_SCALE, restView, scaleAt, teachFrame, type TeachDot } from './wanderView';
 
@@ -39,16 +38,23 @@ export const PIECE_SCALES = [0.6, 0.8, 1, 1.3, 1.7, 2.2] as const;
 const DEFAULT_SCALE_STEP = 5;
 /** A work's name appears under it once its cell is this wide on screen. */
 const NAME_AT_PX = 420;
-/** The ring that holds the middle work appears once its cell is this wide on screen. */
-const KEEP_AT_PX = 110;
 /** Press a work this long without moving and it is held. */
 const LONG_PRESS_MS = 480;
+
+/** The lowest published price of a work, or null: sold works and works priced on request have none. */
+export function fromPrice(art: Pick<Artwork, 'availability' | 'price' | 'sizeVariants'>): number | null {
+  if (art.availability === 'SOLD') return null;
+  const all = [art.price, ...(art.sizeVariants ?? []).map((v) => v.price)].filter((n): n is number => typeof n === 'number' && n > 0);
+  return all.length ? Math.min(...all) : null;
+}
+/** Signature pieces stand two cells wide and high (A37). */
+const SIGNATURE_SPAN = 2;
 
 function readBand(v: string | null): SizeBand | null {
   return v === 'small' || v === 'medium' || v === 'large' ? v : null;
 }
 function readShow(v: string | null): Show {
-  return v === 'available' || v === 'lit' || v === 'held' ? v : 'all';
+  return v === 'available' || v === 'priced' || v === 'lit' || v === 'held' ? v : 'all';
 }
 function readScaleStep(v: string | null): number {
   const n = Number(v);
@@ -71,6 +77,7 @@ type Phase =
 interface WorkProps {
   id: string;
   title: string;
+  price: string | null;
   src: string;
   wait: number;
   x: number;
@@ -86,7 +93,7 @@ interface WorkProps {
 }
 
 /** One work on the canvas. Memoised: the canvas moves every frame, a work only when the grid regathers. */
-const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit, fed, kept, named, glide, onOpen }) => (
+const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, inGrid, lit, fed, kept, named, glide, onOpen }) => (
   <button
     type="button"
     className="absolute left-0 top-0 flex items-center justify-center"
@@ -112,10 +119,10 @@ const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit
     {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
     {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
     <CutImage src={src} wait={wait} className="v2-wander-art max-w-full max-h-full object-contain pointer-events-none" />
-    {/* A work the visitor holds keeps a small light at its corner (A32). */}
+    {/* A work the visitor has collected carries a small tick on its corner, as in a photo library (A35). */}
     {kept && inGrid && <span aria-hidden="true" className="v2-kept" />}
     {/* Close in, every work says its name under it, never over it (D4, H14); the middle one brightest. */}
-    {named && inGrid && <span aria-hidden="true" className="v2-wander-label font-body text-sm" data-wander-name={lit || undefined} data-wander-label>{title}</span>}
+    {named && inGrid && <span aria-hidden="true" className="v2-wander-label font-body text-sm" data-wander-name={lit || undefined} data-wander-label>{title}{price && <span className="v2-wander-price">{price}</span>}</span>}
   </button>
 ));
 Work.displayName = 'Work';
@@ -134,12 +141,13 @@ Work.displayName = 'Work';
  * Depth: scroll, on a wheel or a trackpad (A30), pinch, double tap the
  * ground, plus and minus, or slide the bead on the depth line; every one of
  * them glides. Closer in, pictures sharpen (100 to 1600 px), every work's
- * name appears under it and, on a wide screen, how the middle work is made
- * shows small at the left (H14); spread past the closest view and you walk into the
+ * name appears under it (H14); spread past the closest view and you walk into the
  * work. Tapping a work brings it forward, where a size can be picked.
  *
- * Holding (A32): the middle work carries a small ring at its corner; touch it,
- * press H, or press and hold any work, and the work is held (utils/v2/held.ts, the same list the piece
+ * Collecting (A32, A35): Select in the dock works as in a photo library: while
+ * it is on, a touch on a work collects it and a tick sits on its corner. Press
+ * and hold any work, or H on the middle one, does the same without Select.
+ * A collected work is held (utils/v2/held.ts, the same list the piece
  * page and the conversation read). Held works keep a light, and one seed in
  * the dock shows only those. Clear (A31) is one plain button while anything
  * narrows the grid, and Escape does the same.
@@ -153,7 +161,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const works = useMemo(() => FULL_ARCHIVE.filter((a) => a.coverImage), []);
   const byId = useMemo(() => new Map(works.map((a) => [a.id, a])), [works]);
   const items: GridItem[] = useMemo(
-    () => works.map((a) => ({ id: a.id, group: groupOf(a), title: displayTitle(a), cm: largestCm(a) })),
+    () => works.map((a) => ({ id: a.id, group: groupOf(a), title: displayTitle(a), cm: largestCm(a), price: fromPrice(a), span: a.isSignaturePiece ? SIGNATURE_SPAN : 1 })),
     [works],
   );
   const groups = useMemo(() => groupsOf(items), [items]);
@@ -187,6 +195,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       const art = byId.get(it.id)!;
       if (band && sizeBand(art) !== band) return false;
       if (show === 'available' && !hasAvailableOriginal(it.id, loaded ? originals : null)) return false;
+      if (show === 'priced' && it.price == null) return false;
       if (show === 'lit' && !art.illuminated) return false;
       if (show === 'held' && !keptIds.has(it.id)) return false;
       if (!hasColour(it.id, colour)) return false;
@@ -205,6 +214,19 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   }, [inCells, layout.tile]);
   const tile = ONCE;
 
+  /** The resting view stands on a work: the one nearest the middle of the grid, whatever room each takes. */
+  const restOn = (view: Camera): Camera => {
+    let best: (typeof inCells)[number] | null = null;
+    let bestD = Infinity;
+    for (const c of inCells) {
+      const d = Math.hypot(c.x - view.x, c.y - view.y);
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return best ? { ...view, x: best.x, y: best.y } : view;
+  };
   const reduced = useReducedMotion();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
@@ -227,6 +249,10 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const arrivedAt = useRef(-Infinity);
   const waits = useRef(new Map<string, number>());
   const [forward, setForward] = useState<Artwork | null>(null);
+  /** Select, as in a photo library (A35): while it is on, a touch on a work collects it instead of opening it. */
+  const [collecting, setCollecting] = useState(false);
+  const collectingRef = useRef(false);
+  collectingRef.current = collecting;
   const [held, setHeld] = useState(false);
   const [ghost, setGhost] = useState<TeachDot[]>([]);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -261,7 +287,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const flyRaf = useRef(0);
   useEffect(() => {
     if (!vp) return undefined;
-    const rest = restView(vp, field);
+    const rest = restOn(restView(vp, field));
     const from = sessionStorage.getItem(WANDER_FROM_KEY);
     const cell = from ? inCells.find((c) => c.id === from) : undefined;
     sessionStorage.removeItem(WANDER_FROM_KEY);
@@ -283,6 +309,21 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       };
       flyRaf.current = requestAnimationFrame(step);
       return () => cancelAnimationFrame(flyRaf.current);
+    }
+    // From the opening's field of works (?wo=<work id>): that work is the lit centre, once, and the address forgets it.
+    const wo = params.get('wo');
+    if (wo) {
+      const on = inCells.find((c) => c.id === wo);
+      setParams((prev) => {
+        const p = new URLSearchParams(prev);
+        p.delete('wo');
+        return p;
+      }, { replace: true });
+      if (on) {
+        setCam({ x: on.x, y: on.y, scale: rest.scale });
+        arrivedAt.current = performance.now();
+        return undefined;
+      }
     }
     if (cam) return undefined;
     if (reduced) {
@@ -307,7 +348,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     stopCoast();
     lastTouch.current = performance.now();
     goal.current = null;
-    setCam((c) => restView(vp, field, c?.scale));
+    setCam((c) => restOn(restView(vp, field, c?.scale)));
   }, [layoutKey, vp, field, setCam]);
 
   // Remember where the visitor stood, a moment after they stop.
@@ -597,6 +638,11 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!cam || !vp) return;
+    if (e.key === 'Escape' && collecting) {
+      e.preventDefault();
+      setCollecting(false);
+      return;
+    }
     if (e.key === 'Escape' && filtered) {
       e.preventDefault();
       clearAll();
@@ -634,6 +680,10 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
 
   const open = useCallback((id: string) => {
     if (moved.current > 6 || pressed.current) return;
+    if (collectingRef.current) {
+      toggleRef.current(id);
+      return;
+    }
     const art = byId.get(id);
     if (art) setForward(art);
   }, [byId]);
@@ -698,16 +748,22 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const close = !!cam && ghost.length === 0 && cam.scale * CELL >= NAME_AT_PX;
   const glide = reduced ? undefined : 'transform 700ms cubic-bezier(.2,.7,.2,1), opacity 600ms ease-in';
 
+  const priceLine = (art: Artwork) => {
+    const from = fromPrice(art);
+    if (from == null) return null;
+    return (art.sizeVariants?.length ?? 0) > 1 ? `from ${formatPrice(from)}` : formatPrice(from);
+  };
   const work = (copy: (typeof visible)[number], inGrid: boolean) => {
     const cell = copy.spot;
     const art = byId.get(cell.id)!;
     // Every work grows or shrinks in its own cell (A18); the grid keeps its rhythm.
-    const w = Math.min(CELL * 0.92, cell.w * pieceScale);
+    const w = Math.min(CELL * 0.92, cell.w * pieceScale) * (cell.span === 1 ? 1 : cell.span * 0.94);
     return (
       <Work
         key={copy.key}
         id={cell.id}
         title={displayTitle(art)}
+        price={priceLine(art)}
         src={pictureFor(cell.id, art.coverImage, w * (cam?.scale ?? 1))}
         wait={waitFor(copy.key, copy.x, copy.y)}
         x={copy.x}
@@ -747,18 +803,13 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   };
 
   const litW = lit ? Math.min(CELL * 0.92, lit.spot.w * pieceScale) : 0;
-  const litKept = lit ? keptIds.has(lit.spot.id) : false;
-  const canKeep = lit && cam && ghost.length === 0 && cam.scale * Math.min(CELL * 0.92, lit.spot.w * pieceScale) >= KEEP_AT_PX;
-  const litArt = lit ? byId.get(lit.spot.id) ?? null : null;
-  // How this piece is made: the first filmed act of its own making (data/v2/making.ts).
-  const litFilm = litArt ? makingFor(litArt).find((m) => m.film)?.film ?? null : null;
-
   return (
     <div className="flex flex-col flex-1 min-h-0" data-v2="wander" data-wander-sort={sort} data-wander-group={group} data-wander-count={layout.count}>
       <div
         ref={viewportRef}
         className="v2-wander relative flex-1 min-h-0 overflow-hidden touch-none select-none bg-v2-ground"
         data-held={held || undefined}
+        data-collecting={collecting || undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -780,56 +831,23 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
                 <div
                   aria-hidden="true"
                   className="v2-wander-pool absolute left-0 top-0 pointer-events-none"
-                  style={{ width: CELL * 1.6, height: CELL * 1.6, transform: `translate(${lit.x - CELL * 0.8}px, ${lit.y - CELL * 0.8}px)`, transition: glide }}
+                  style={{ width: CELL * 1.6 * lit.spot.span, height: CELL * 1.6 * lit.spot.span, transform: `translate(${lit.x - CELL * 0.8 * lit.spot.span}px, ${lit.y - CELL * 0.8 * lit.spot.span}px)`, transition: glide }}
                   data-wander-pool
                 />
               )}
               {leaving.map((copy) => work(copy, false))}
               {visible.map((copy) => work(copy, true))}
-              {canKeep && lit && (
-                // The ring at the middle work's corner: touch it and the work is held; touch again to let it go.
-                <button
-                  type="button"
-                  className="v2-keep absolute left-0 top-0"
-                  style={{ transform: `translate(${lit.x + litW / 2}px, ${lit.y - litW / 2}px) scale(${1 / cam.scale}) translate(-100%, 0)` }}
-                  aria-label={litKept ? `Held: ${displayTitle(byId.get(lit.spot.id)!)}. Let go` : `Hold ${displayTitle(byId.get(lit.spot.id)!)}`}
-                  title={litKept ? 'Held. Touch to let go' : 'Hold this piece'}
-                  aria-pressed={litKept}
-                  data-wander-keep={lit.spot.id}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onDoubleClick={(e) => e.stopPropagation()}
-                  onClick={() => {
-                    touched();
-                    toggleKept(lit!.spot.id);
-                  }}
-                >
-                  <span aria-hidden="true" />
-                </button>
-              )}
             </div>
           </div>
         )}
+        {layout.count === 0 && (
+          // An empty canvas says why in one plain line, so it never looks broken.
+          <p className="v2-wander-empty font-body text-sm text-v2-ink-muted" role="status" data-wander-empty>
+            {show === 'available' && loaded ? 'No works are counted in stock yet.' : show === 'available' ? 'Checking what is in stock.' : 'No works match. Clear to see every work.'}
+          </p>
+        )}
         {/* The art runs off every edge into the dark, so it is plain there is more that way. */}
         <div aria-hidden="true" className="v2-wander-edge" />
-        {close && litArt && (
-          // On a wide screen, close in: how the middle work is made, small at the left, opening its own making page (H14, P25).
-          <Link
-            to={makingPath(piecePath(litArt))}
-            state={{ from: '/creations?view=wander' }}
-            className="v2-wander-made"
-            data-wander-made={litArt.id}
-            onPointerDown={(e) => e.stopPropagation()}
-            onDoubleClick={(e) => e.stopPropagation()}
-          >
-            <span className="v2-wander-made-frame">
-              {litFilm
-                ? <ChapterFilm film={litFilm} plain className="w-full h-full object-cover" />
-                : <CutImage src={cutoutAt(litArt, 300) ?? img(litArt.coverImage, { w: 300 })} className="w-full h-full object-contain" />}
-            </span>
-            <span className="font-body text-sm text-v2-ink leading-snug">{displayTitle(litArt)}</span>
-            <span className="v2-link font-body text-sm">How it is made</span>
-          </Link>
-        )}
         {ghost.map((d, i) => (
           // The shown hand: first one point dragging, then two spreading.
           <span key={i} aria-hidden="true" className="v2-wander-ghost" data-down={d.down || undefined} data-wander-ghost style={{ transform: `translate(${d.x}px, ${d.y}px)`, opacity: d.opacity }} />
@@ -858,9 +876,11 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         >
           <span className="v2-depth-bead" style={{ top: `${(1 - depth) * 100}%` }} />
         </div>
-        <SeriesRail series={series} group={group === ALL ? null : group} onGroup={(g) => setParam('wg', g)} />
         <WanderDock
           count={layout.count}
+          series={series}
+          group={group === ALL ? null : group}
+          onGroup={(g) => setParam('wg', g)}
           filtered={filtered}
           onClear={clearAll}
           colours={colours}
@@ -872,6 +892,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
           onShow={(s) => setParam('wf', s === 'all' ? null : s)}
           kept={keptIds.size}
           roomHref="/gallery"
+          collecting={collecting}
+          onCollecting={setCollecting}
           places={placeList}
           place={place}
           onPlace={(pl) => setParam('wp', pl)}

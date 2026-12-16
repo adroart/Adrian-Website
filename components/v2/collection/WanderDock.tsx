@@ -11,15 +11,18 @@ import { GRID_SORTS, type GridSort } from './gridField';
 import CutImage from './CutImage';
 import { ON_GLOBE } from './wanderFacets';
 
-export type Show = 'all' | 'available' | 'lit' | 'held';
-export const SHOW_LABELS: Record<Show, string> = { all: 'Every work', available: 'Ready now', lit: 'Lit from within', held: 'Held' };
+export type Show = 'all' | 'available' | 'priced' | 'lit' | 'held';
+export const SHOW_LABELS: Record<Show, string> = { all: 'Every work', available: 'In stock, ready to ship', priced: 'With a price', lit: 'Lit from within', held: 'Held' };
 const BANDS: SizeBand[] = ['small', 'medium', 'large'];
-const SORT_NAMES: Record<GridSort, string> = { series: 'By series', size: 'By size', title: 'By title' };
+const SORT_NAMES: Record<GridSort, string> = { series: 'By series', size: 'By size', title: 'By title', price: 'By price, lowest first' };
 
 type Tray = 'colour' | 'size' | 'show' | 'place' | 'arrange';
 
 export interface DockProps {
   count: number;
+  series: readonly Series[];
+  group: string | null;
+  onGroup: (name: string | null) => void;
   filtered: boolean;
   onClear: () => void;
   colours: ReadonlyArray<{ value: ColourFamily; label: string }>;
@@ -33,6 +36,9 @@ export interface DockProps {
   kept: number;
   /** Where held works are compared and seen in a room. */
   roomHref: string;
+  /** Select is on: a touch on a work collects it. */
+  collecting: boolean;
+  onCollecting: (on: boolean) => void;
   places: readonly string[];
   place: string | null;
   onPlace: (p: string | null) => void;
@@ -74,7 +80,7 @@ const Pick: React.FC<{
 );
 
 /** Drawn marks, a few strokes each. They are shapes of the thing itself, never a badge. */
-const Mark: React.FC<{ kind: 'series' | 'size' | 'title' | 'rows' | 'arrange' | 'globe' | 'pin' | 'room' }> = ({ kind }) => (
+const Mark: React.FC<{ kind: 'series' | 'size' | 'title' | 'rows' | 'arrange' | 'globe' | 'pin' | 'room' | 'price' }> = ({ kind }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true" className="v2-mark">
     {kind === 'series' && (<><circle cx="6" cy="7" r="2.2" /><circle cx="12" cy="7" r="2.2" /><circle cx="6" cy="16" r="2.2" fill="currentColor" /><circle cx="12" cy="16" r="2.2" fill="currentColor" /><circle cx="18" cy="16" r="2.2" fill="currentColor" /></>)}
     {kind === 'size' && (<><circle cx="6.5" cy="13" r="5" /><circle cx="15.5" cy="15" r="3" /><circle cx="21" cy="16.5" r="1.5" /></>)}
@@ -83,6 +89,7 @@ const Mark: React.FC<{ kind: 'series' | 'size' | 'title' | 'rows' | 'arrange' | 
     {kind === 'arrange' && (<>{[6, 12, 18].flatMap((y) => [6, 12, 18].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.1" fill="currentColor" />))}</>)}
     {kind === 'globe' && (<><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c3.2 2.6 3.2 13.4 0 16M12 4c-3.200 2.600-3.200 13.4 0 16" /></>)}
     {kind === 'room' && (<><path d="M3 4h18v13H3zM3 20h18" /><rect x="9" y="7.5" width="6" height="6" /></>)}
+    {kind === 'price' && (<><path d="M4 4h7l9 9-7 7-9-9z" /><circle cx="8" cy="8" r="1.2" fill="currentColor" /></>)}
     {kind === 'pin' && (<><circle cx="12" cy="12" r="8" /><circle cx="14.5" cy="9.5" r="1.8" fill="currentColor" /></>)}
   </svg>
 );
@@ -95,26 +102,17 @@ export interface Series {
 }
 
 /**
- * The series, shown on the canvas itself (A23; Adrian, 16 December 2026:
- * "the different series can be depicted in an interesting way... display
- * them, but in a nice minimal way to change them"). Each series is one of its
- * own works, cut out to its outline, in a quiet column at the left edge
- * facing the depth line: a square relief, a round mandala, a lotus. Touch one
- * and the canvas becomes that series; touch it again for every work. The name
- * of the one under the finger, or the one chosen, stands beside it.
+ * The series, along the foot of the canvas (A23, A36; Adrian, 16 December
+ * 2026: "Maybe the selections are more the series? Not the sort modes on the
+ * bottoms"). Each series is one of its own works, cut out to its outline.
+ * Touch one and the canvas becomes that series; touch it again for every
+ * work. The name of the one under the finger, or the one chosen, stands above it.
  */
-export const SeriesRail: React.FC<{ series: readonly Series[]; group: string | null; onGroup: (name: string | null) => void }> = ({ series, group, onGroup }) => {
+const SeriesRow: React.FC<{ series: readonly Series[]; group: string | null; onGroup: (name: string | null) => void }> = ({ series, group, onGroup }) => {
   const [hover, setHover] = useState<string | null>(null);
   const named = hover ?? group;
   return (
-    <div
-      role="group"
-      aria-label="Series"
-      className="v2-rail"
-      data-wander-rail
-      onPointerDown={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-    >
+    <div role="group" aria-label="Series" className="v2-series" data-wander-rail>
       <button type="button" className="v2-rail-all" aria-label="Every series" title="Every series" aria-pressed={group === null} onClick={() => onGroup(null)}>
         <span aria-hidden="true" />
       </button>
@@ -142,8 +140,9 @@ export const SeriesRail: React.FC<{ series: readonly Series[]; group: string | n
 };
 
 /**
- * The Wander dock (A22): a few small seeds at the foot of the canvas and
- * nothing else. A seed shows what is chosen as a picture (a colour, a circle
+ * The Wander dock (A22, A36): the series along the foot of the canvas with
+ * Select beside them, and the tools (colour, size, what to show, place,
+ * arrange) as a few small seeds at the left edge. A seed shows what is chosen as a picture (a colour, a circle
  * the size of the piece, a light). Touch one and a
  * single row of choices opens above it; touch a choice and the canvas
  * regathers. The only words are one quiet line naming the choice under the
@@ -199,7 +198,8 @@ const WanderDock: React.FC<DockProps> = (p) => {
   };
 
   return (
-    <div ref={ref} className="v2-dock" data-wander-dock onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+    <>
+    <div ref={ref} className="v2-tools" data-wander-tools onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
       {tray && (
         <div className="v2-tray" data-wander-tray={tray}>
           <p className="v2-data v2-micro text-v2-ink-muted v2-tray-name" aria-live="polite" data-tray-name>{hover ?? chosenName[tray]}</p>
@@ -221,8 +221,8 @@ const WanderDock: React.FC<DockProps> = (p) => {
           )}
           {tray === 'show' && (
             <div role="group" aria-label="Show" className="v2-tray-row">
-              {(['all', 'available', 'lit', ...(p.kept > 0 || p.show === 'held' ? ['held'] : [])] as Show[]).map((s) => (
-                <Pick key={s} name={SHOW_LABELS[s]} pressed={p.show === s} onPick={() => p.onShow(s)} onName={setHover}><span className="v2-show-light" data-show={s} /></Pick>
+              {(['all', 'available', 'priced', 'lit', ...(p.kept > 0 || p.show === 'held' ? ['held'] : [])] as Show[]).map((s) => (
+                <Pick key={s} name={SHOW_LABELS[s]} pressed={p.show === s} onPick={() => p.onShow(s)} onName={setHover}>{s === 'priced' ? <Mark kind="price" /> : <span className="v2-show-light" data-show={s} />}</Pick>
               ))}
             </div>
           )}
@@ -262,20 +262,30 @@ const WanderDock: React.FC<DockProps> = (p) => {
           )}
         </div>
       )}
-      <div className="v2-dock-bar">
+      <div className="v2-tools-bar">
+        {p.colours.length > 1 && seed('colour', `Colour: ${chosenName.colour}`, !!p.colour, <span className="v2-swatch" data-colour={p.colour ?? 'all'} />)}
+        {seed('size', `Size: ${chosenName.size}`, !!p.band, p.band ? <span className="v2-round" data-band={p.band} /> : <span className="v2-rings" />)}
+        {seed('show', `Show: ${chosenName.show}`, p.show !== 'all', p.show === 'priced' ? <Mark kind="price" /> : <span className="v2-show-light" data-show={p.show} />)}
+        {p.places.length > 0 && seed('place', `Place: ${chosenName.place}`, p.place !== null, <Mark kind="pin" />)}
+        {seed('arrange', 'Arrange', false, <Mark kind="arrange" />)}
+      </div>
+    </div>
         {p.filtered && (
-          // Clear (A31): one plain button while anything narrows the grid, with the count beside the word.
-          <button type="button" className="v2-clear" onClick={p.onClear} aria-label={`Clear. ${p.count} ${p.count === 1 ? 'work' : 'works'} shown, show every work`} title="Show every work" data-wander-clear>
+          // Clear (A31): one plain button at the head of the canvas while anything narrows the grid, with the count beside the word.
+          <button type="button" className="v2-clear" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onClick={p.onClear} aria-label={`Clear. ${p.count} ${p.count === 1 ? 'work' : 'works'} shown, show every work`} title="Show every work" data-wander-clear>
+            <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" /></svg>
             <span>Clear</span>
             <span className="v2-clear-count" data-wander-shown>{p.count}</span>
           </button>
         )}
-        {p.colours.length > 1 && seed('colour', `Colour: ${chosenName.colour}`, !!p.colour, <span className="v2-swatch" data-colour={p.colour ?? 'all'} />)}
-        {seed('size', `Size: ${chosenName.size}`, !!p.band, p.band ? <span className="v2-round" data-band={p.band} /> : <span className="v2-rings" />)}
-        {seed('show', `Show: ${chosenName.show}`, p.show !== 'all', <span className="v2-show-light" data-show={p.show} />)}
-        {p.places.length > 0 && seed('place', `Place: ${chosenName.place}`, p.place !== null, <Mark kind="pin" />)}
+    <div className="v2-dock" data-wander-dock onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+      <div className="v2-dock-bar">
+        <SeriesRow series={p.series} group={p.group} onGroup={p.onGroup} />
         <span aria-hidden="true" className="v2-dock-sep" />
-        {seed('arrange', 'Arrange', false, <Mark kind="arrange" />)}
+        {/* Select, as in a photo library (A35): on, a touch on a work collects it; Done turns it off. */}
+        <button type="button" className="v2-select" aria-pressed={p.collecting} data-wander-select onClick={() => { setTray(null); p.onCollecting(!p.collecting); }}>
+          {p.collecting ? 'Done' : 'Select'}
+        </button>
         {p.kept > 0 && (
           // The works you hold (A32): one touch shows only those, another shows every work again.
           <button
@@ -290,7 +300,7 @@ const WanderDock: React.FC<DockProps> = (p) => {
               p.onShow(p.show === 'held' ? 'all' : 'held');
             }}
           >
-            <span aria-hidden="true" className="v2-show-light" data-show="held" />
+            <span aria-hidden="true" className="v2-tick" />
             <span className="v2-kept-count">{p.kept}</span>
           </button>
         )}
@@ -303,6 +313,7 @@ const WanderDock: React.FC<DockProps> = (p) => {
       </div>
       <p className="sr-only" aria-live="polite">{`${p.count} ${p.count === 1 ? 'work' : 'works'}`}</p>
     </div>
+    </>
   );
 };
 
