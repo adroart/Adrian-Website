@@ -38,6 +38,22 @@ export interface DissectionBaked {
   journeyFrames?: number;
 }
 
+/**
+ * The finished studio film of the take-apart (made in Blender with
+ * tools/layer-studio, ruling P17): one sequence, whole, apart, back together,
+ * onto the wall, the wall lit. Scrolling scrubs it, so it is encoded with a
+ * key frame every few frames. Stills are 2400 px renders of four moments.
+ */
+export interface DissectionFilm {
+  /** 1920 wide, for wide screens on the full tier. */
+  src: string;
+  /** 1280 wide, for phones and the light tier. */
+  small: string;
+  poster: string;
+  durationSec: number;
+  stills: Array<{ src: string; label: string }>;
+}
+
 export interface DissectionSet {
   /** viewBox shared by every layer so they line up, e.g. "0 0 100 100". */
   viewBox: string;
@@ -48,4 +64,6 @@ export interface DissectionSet {
   model?: DissectionModel;
   /** Baked frames for phones, data saver and reduced motion. */
   baked?: DissectionBaked;
+  /** The finished studio film. Present, the scroll journey plays it instead of the live scene. */
+  film?: DissectionFilm;
 }

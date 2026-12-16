@@ -26,6 +26,21 @@ export const MANDALA_SIX: DissectionSet = {
   placeholder: false,
   model: { url: '/v2/model/12ac830bb6bd168b.bin', key: 'SIG-105-layers', skins: 6 },
   baked: { base: '/v2/take-apart/creation-unfolding', frames: 24, journeyFrames: 36 },
+  // The Mac's studio film, 16 December 2026 (14 s, 24 fps). Times in it:
+  // whole to 1.5 s, opens to 5.7, held apart to 7.7, closed by 10.6, onto the
+  // wall 10.1 to 11.75, wall fully lit by 12.9.
+  film: {
+    src: '/v2/film/creation-unfolding/film.mp4',
+    small: '/v2/film/creation-unfolding/film-720.mp4',
+    poster: '/v2/film/creation-unfolding/poster.webp',
+    durationSec: 14,
+    stills: [
+      { src: '/v2/film/creation-unfolding/1-whole.webp', label: 'Whole' },
+      { src: '/v2/film/creation-unfolding/2-opening.webp', label: 'Opening' },
+      { src: '/v2/film/creation-unfolding/3-apart.webp', label: 'Apart' },
+      { src: '/v2/film/creation-unfolding/4-on-the-wall.webp', label: 'On the wall' },
+    ],
+  },
   layers: [
     { id: 'm6-1', name: 'Back board', thicknessMm: 5 },
     { id: 'm6-2', name: 'Deep ground', thicknessMm: 5 },

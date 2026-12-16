@@ -172,6 +172,20 @@ const MakingPage: React.FC = () => {
         <section id="take-apart" aria-labelledby="apart-heading" className="flex flex-col gap-4 scroll-mt-24">
           <h2 id="apart-heading" className="v2-heading">Take it apart</h2>
           <p className="font-body text-v2-ink-muted max-w-prose">Creation Unfolding is six sheets of wood, 5 mm each, cut from Adrian's own drawing and stacked with no spacers. The back is one solid sheet; every layer above it is cut away to let the one below show. Pull them apart to see how the depth is built.</p>
+          {MANDALA_SIX.film && (
+            <figure className="flex flex-col gap-3" data-film-stills>
+              {/* Four moments from the studio film (P17): renders, labelled as such. */}
+              <ul className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {MANDALA_SIX.film.stills.map((st) => (
+                  <li key={st.src} className="flex flex-col gap-2">
+                    <img src={st.src} alt={`Creation Unfolding, ${st.label.toLowerCase()}`} loading="lazy" className="w-full aspect-video object-cover bg-v2-raised" />
+                    <span className="v2-data text-v2-ink-muted">{st.label}</span>
+                  </li>
+                ))}
+              </ul>
+              <figcaption><HonestLabel kind="render">From the studio film, made from the real layers</HonestLabel></figcaption>
+            </figure>
+          )}
           <Dissection set={MANDALA_SIX} title="Creation Unfolding" />
           <Link to={piecePath({ id: 'SIG-105', title: 'Creation Unfolding' })} className="v2-link font-body text-sm">See Creation Unfolding</Link>
         </section>
