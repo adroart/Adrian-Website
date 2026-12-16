@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-import { MAKING_BAND, STATIONS } from '../../../data/v2/making';
+import { STATIONS } from '../../../data/v2/making';
 import ArtImage from '../../ArtImage';
 import HonestLabel from '../foundation/HonestLabel';
 
@@ -12,11 +12,14 @@ import HonestLabel from '../foundation/HonestLabel';
  * word for word from his writings), leading to the Making page. No render
  * stands in here: only the photograph that already exists.
  */
+/** The existing photograph of Adrian at the bench (it opened the Making band before round 7). */
+export const STUDIO_PHOTO = { image: 'adriancreation_onklg1', alt: 'Adrian Rasmussen in the studio, making a piece' } as const;
+
 const MadeByHand: React.FC = () => (
   <section aria-labelledby="hand-heading" className="flex flex-col gap-4" data-made-by-hand>
     <h2 id="hand-heading" className="v2-heading">Made by hand</h2>
     <figure className="flex flex-col gap-2">
-      <ArtImage publicId={MAKING_BAND.left.image} alt={MAKING_BAND.left.alt} variant="tile" className="w-full aspect-[4/3] object-cover" />
+      <ArtImage publicId={STUDIO_PHOTO.image} alt={STUDIO_PHOTO.alt} variant="tile" className="w-full aspect-[4/3] object-cover" />
       <figcaption><HonestLabel kind="photograph">In the studio, Bali</HonestLabel></figcaption>
     </figure>
     <ol className="flex flex-col">
