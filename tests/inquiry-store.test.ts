@@ -176,3 +176,39 @@ describe('studio inquiries (admin)', () => {
     assert.equal((await call({ DB }, 'PATCH', '/api/admin/inquiries', { id: 'inq_ffff', status: 'closed' })).status, 404);
   });
 });
+
+describe('an inquiry is kept even when email cannot be sent (canon/launch-plan.md)', () => {
+  const post = async (env: Record<string, unknown>) => {
+    const { onRequestPost } = await import('../functions/api/inquire.js');
+    return onRequestPost({
+      request: new Request('https://adrianrasmussen.com/api/inquire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.77' },
+        body: JSON.stringify({ name: 'Kept Visitor', email: 'kept@example.test', commissionType: 'personal', vision: 'Something for the hallway.' }),
+      }),
+      env,
+    } as any);
+  };
+  const recordingDb = () => {
+    const writes: string[] = [];
+    const DB = { prepare: (sql: string) => ({ bind: () => ({ run: async () => { writes.push(sql); return {}; }, first: async () => null }) }) };
+    return { DB, writes };
+  };
+
+  it('stores the row before it finds there is no mail key, and tells the visitor to write directly', async () => {
+    const { DB, writes } = recordingDb();
+    const res = await post({ DB });
+    assert.equal(res.status, 503);
+    assert.equal(writes.filter((sql) => /INSERT INTO inquiries/.test(sql)).length, 1);
+    assert.equal(writes.some((sql) => /SET emailed = 1/.test(sql)), false);
+  });
+
+  it('stores the row when the mail service refuses, and never marks it emailed', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'refused' }, { status: 422 }));
+    const { DB, writes } = recordingDb();
+    const res = await post({ DB, RESEND_API_KEY: 're_test_fixture' });
+    assert.equal(res.status, 502);
+    assert.equal(writes.filter((sql) => /INSERT INTO inquiries/.test(sql)).length, 1);
+    assert.equal(writes.some((sql) => /SET emailed = 1/.test(sql)), false);
+  });
+});

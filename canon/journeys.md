@@ -47,10 +47,10 @@ Walked on 16 December 2026: every page of the `v2` branch crawled on a desktop (
 | Step | Where | How they get to the next step | State |
 |---|---|---|---|
 | Arrive | `/` the studio film, the tag card | Scroll: Doorways, the take-apart, the pull back to the globe. Three words: Available originals, Commission a piece, Explore the Atlas | Works |
-| See everything | `/creations` Wander, See all | Touch a work | Works. No word for the globe in the switch (gap J4) |
-| One piece | `/creations/:piece` | View in your room, Ask about this original, Commission a piece like this, More from this family, the globe at the foot | Works. Zoom back out to the canvas arrives with PR 227. No card for the 64 (gap J2). The globe at the foot opens the Atlas, not this piece's light (gap J6) |
+| See everything | `/creations` Wander, See all | Touch a work | Works. The switch reads Wander · See all · Globe |
+| One piece | `/creations/:piece` | View in your room, Ask about this original, Commission a piece like this, More from this family, the globe at the foot | Works. Zoom out returns to the canvas around the piece. Each of the 64 carries its card. The globe opens this piece's light |
 | At true size | `/room/:piece` | Back to the piece, Ask, Commission | Works |
-| On the planet | `/atlas` | Places list, dream board cards | The lights on the globe cannot be touched (gap J5) |
+| On the planet | `/atlas` | Places list, dream board cards | Touch a light to open its piece on the dream board |
 | Ask or commission | `/inquire?piece=`, `/commission/*` | Sends a note to Adrian | Works. Asking about an original used to drop into the old site's look (gap J1) |
 
 ## Journey 2 · A caretaker
@@ -58,20 +58,20 @@ Walked on 16 December 2026: every page of the `v2` branch crawled on a desktop (
 | Step | Where | How they get to the next step | State |
 |---|---|---|---|
 | Arrive with a letter or a QR | `/works/:id` with their invitation | Accept, sign in, the four screens | Works, in the caretaker's house |
-| Arrive with nothing | Any piece page or the Atlas: "Do you live with one of these?" then `/door` | The door walk, then Adrian's letter | Works. After "Thank you" the only way on is back to the opening (gap J9) |
+| Arrive with nothing | Any piece page or the Atlas: "Do you live with one of these?" then `/door` | The door walk, then Adrian's letter | Works. "Thank you" leads on to the Atlas |
 | Ignition | "You are Light N" on the real globe | "Open its page" | Works |
 | Their page | `/works/:id` as its caretaker | The dot, the dream, the garden | Works |
 | Feeding the glow | Garden answers, the dream, the year turning | Seen as glow on the Atlas globe and words on the dream board | Works in data |
 | Coming back another day | They open the site at `/` | There was no way in from version 2: no Sign in anywhere on the bar or the foot (gap J7) | Fixed in this change |
-| From their piece to the planet | "See it on the Atlas" on `/works/:id` | Went to mandalacodes.com, though version 2 has its own Atlas (gap J8) | Open |
+| From their piece to the planet | "See it on the Atlas" on `/works/:id` | Opens their light on this site's Atlas | Works |
 | The garden on the piece page | `/creations/:piece` | A caretaker looking at their own work on the public page sees nothing of what they placed (gap J10) | Open, dreams thread |
 
 ## Journey 3 · Mandala Codes and the oracle
 
 | Step | Where | How they get to the next step | State |
 |---|---|---|---|
-| From a card to the sculpture | mandalacodes.com card, "see the piece" | Lands on `/creations/:piece?from=mandalacodes&card=N` | Lands, but version 2 gave no way back to their reading (gap J2) |
-| From a sculpture to its card | A Universal Language piece page | "Explore this piece's companion card on Mandala Codes" on the live site | Missing on version 2 (gap J2). This is the connector Adrian asked for |
+| From a card to the sculpture | mandalacodes.com card, "see the piece" | Lands on `/creations/:piece?from=mandalacodes&card=N` | Works: "Return to your reading on Mandala Codes" |
+| From a sculpture to its card | A Universal Language piece page | "Explore this piece's companion card on Mandala Codes" on the live site | Works on version 2 too. This is the connector Adrian asked for |
 | The QR on a plaque | `/qr/:n` | 1 to 64 open the card, others open the original's page | Works, permanent, not touched |
 | The oracle hub | `/oracle` | Out to mandalacodes.com | Works, but nothing on version 2 leads to it (gap J3) |
 | One account | Sign in on either site | The same person on both | Works |
@@ -94,20 +94,29 @@ Fixed means merged into `v2`. Each open gap names who it belongs to.
 
 | # | Gap | What a person feels | Who | State |
 |---|---|---|---|---|
-| J1 | Two sites in one. Journal, Inquire ("Ask about this original"), Privacy, Terms, the old series pages, Poetry, the oracle hub and the not-found page wore the old site's bar (Creations · Writings · Oracle · Inquire · About) and its footer | Touching Journal or Ask changes the whole menu, the Atlas and Commission vanish, and the page no longer ends at the globe | Journeys thread | Fixed: on version 2 every public page wears the one bar and ends at the globe. The account pages still wear the old bar: a test counts them as the caretaker's house, which has no menu at all (R7), so they wait for that house's own dress |
-| J2 | No card connector. A Universal Language piece page on version 2 has no door to its card on mandalacodes.com, and no way back for someone who came from a reading | "The mandala ones are connected to the oracle. I don't see a connector" | Journeys thread | Open, next |
-| J3 | Nothing on version 2 leads to `/oracle` or to Mandala Codes as a whole | The second half of the body of work is invisible from the first | Needs Adrian's word on where the door sits | Open |
-| J4 | The All works switch has no word for the globe, and the Atlas has no word back to the grid | The catalogue and the planet read as two sections | Journeys thread | Open, next |
-| J5 | A light on the Atlas globe cannot be touched to open its piece. Pieces open only from the Places list or the dream board | The globe is a picture, not a way in | Core mechanics | Open, asked |
-| J6 | The globe at the foot of a piece page opens the Atlas in general, not that piece's light (`/atlas?light=<id>` exists and is unused here) | They lose the piece the moment they follow it to the planet | Journeys thread, then core mechanics for the globe under the piece | Open, next |
+| J1 | Two sites in one. Journal, Inquire ("Ask about this original"), Privacy, Terms, the old series pages, Poetry, the oracle hub and the not-found page wore the old site's bar (Creations · Writings · Oracle · Inquire · About) and its footer | Touching Journal or Ask changes the whole menu, the Atlas and Commission vanish, and the page no longer ends at the globe | Journeys thread | Fixed: on version 2 every public page wears the one bar and ends at the globe. The account pages belong to the caretaker's house: no menu, one way back, "Into the artist's website" (provisional) |
+| J2 | No card connector. A Universal Language piece page on version 2 has no door to its card on mandalacodes.com, and no way back for someone who came from a reading | "The mandala ones are connected to the oracle. I don't see a connector" | Journeys thread | Fixed: one line under the title of each of the 64, in the words the live page already uses, and "Return to your reading on Mandala Codes" for someone who came from a card |
+| J3 | Nothing on version 2 leads to `/oracle` or to Mandala Codes as a whole | The second half of the body of work is invisible from the first | Journeys thread | Fixed, provisional: one line on the Atlas above the dream board opens mandalacodes.com (stand-in words) |
+| J4 | The All works switch has no word for the globe, and the Atlas has no word back to the grid | The catalogue and the planet read as two sections | Journeys thread | Fixed: Wander · See all · Globe on See all, and the same three words on the Atlas. Wander itself now shows art and no words (ruling A22), so its way to the globe is the grid thread's to place in the dock |
+| J5 | A light on the Atlas globe cannot be touched to open its piece. Pieces open only from the Places list or the dream board | The globe is a picture, not a way in | Core mechanics | Fixed in PR 237: touching a light opens that piece on the dream board |
+| J6 | The globe at the foot of a piece page opens the Atlas in general, not that piece's light (`/atlas?light=<id>` exists and is unused here) | They lose the piece the moment they follow it to the planet | Journeys thread (the foot), core mechanics (the globe under the piece, PR 237) | Fixed: the foot and the globe under the piece open `/atlas?light=<work id>`, and the Atlas opens that piece |
 | J7 | No way in for a returning caretaker: version 2 had no Sign in | Someone who lives with a piece has to remember an address | Journeys thread | Fixed: Sign in sits in the foot line of every page, beside Privacy and Terms |
-| J8 | An original's own page says the Atlas is "kept on Mandala Codes" and sends people there | They leave the site to see their own light | Journeys thread | Open |
-| J9 | The door ends at "Return to the site" and reloads the opening | After giving their piece they are shown the front door, not the grid they were just promised | Past caretakers | Open, asked |
+| J8 | An original's own page says the Atlas is "kept on Mandala Codes" and sends people there | They leave the site to see their own light | Journeys thread | Fixed: on version 2 "See it on the Atlas" opens `/atlas?light=<work id>` here |
+| J9 | The door ends at "Return to the site" and reloads the opening | After giving their piece they are shown the front door, not the grid they were just promised | Past caretakers | Fixed in PR 238: "See the grid" goes to the Atlas (stand-in words) |
 | J10 | The garden and the dream are not on the version 2 piece page for its caretaker | Their page and the public page feel like two different pieces | Dreams wall and garden (already their next step) | Open |
-| J11 | The Atlas here and the Atlas on Mandala Codes do not point at each other | Two maps of one grid | Needs Adrian's word (which is the front one) | Open |
+| J11 | The Atlas here and the Atlas on Mandala Codes do not point at each other | Two maps of one grid | Journeys thread here; Mandala Codes repo for the line back | Half fixed, provisional: this site's Atlas is the front one and names the other. The line back from Mandala Codes is not written yet |
 | J12 | "Ask about this original" goes to the old Inquire form while Commission has its own rebuilt form | Two forms that look alike and behave differently | Remaining sections | Open, asked |
 | J13 | The old series pages (`/creations/multidimensional-art/*`) still stand as a second catalogue, reached from Journal entries and search | A second way to browse that ignores Wander, See all and the globe | Journeys thread: point them at All works with the series chosen, keeping the Universal Language page for search | Open |
+| J15 | On a Universal Language piece the line above the work reads its place in the alphabet ("15 of 64") while the title line reads its code (48) | Two numbers for one piece | Grid thread: order the 64 by their number | Open, asked |
 | J14 | A Journal entry about a work does not lead to that work or its light | The writing floats apart from the art | Remaining sections | Open |
+
+## Provisional decisions, Adrian may overturn any of them
+
+These were not decided by Adrian. They were taken on 16 December 2026 so the work could go on, each is one line to undo, and none is a ruling until he says so.
+
+1. The door to Mandala Codes as a whole is one line on the Atlas, beside the dream board. Not a menu word.
+2. This site's Atlas is the front one. Each Atlas names the other with one quiet line.
+3. The account pages wear the caretaker's house look on version 2: no menu, one way back.
 
 ## Rules for anyone adding a crossing
 

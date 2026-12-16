@@ -23,6 +23,8 @@ import { ulCardNumber } from './universalLanguage';
 
 export type BoardStatus = 'anchored' | 'waiting-dream' | 'held-private' | 'at-studio';
 
+export type BoardPlace = { city: string; country: string; lat: number; lng: number };
+
 export type BoardAnswer = { id: string; question: string | null; body: string; sharedAt: string };
 
 export type BoardCard = {
@@ -42,6 +44,8 @@ export type BoardCard = {
   status: BoardStatus;
   /** "alive in {city}", only where its caretaker placed it */
   city: string | null;
+  /** where on the planet it is, at city level, only where its caretaker placed it (G41) */
+  place: BoardPlace | null;
   /** its Light number */
   light: number | null;
   dream: string | null;
@@ -89,6 +93,13 @@ export function statusLine(card: Pick<BoardCard, 'status' | 'city'>): string {
   if (card.status === 'held-private') return 'held, location private';
   if (card.status === 'at-studio') return 'at the studio in Bali';
   return 'waiting for a dream';
+}
+
+/** "8.65° S · 115.22° E": the place on the planet, at city level. */
+export function coordinates(place: Pick<BoardPlace, 'lat' | 'lng'>): string {
+  const lat = `${Math.abs(place.lat).toFixed(2)}° ${place.lat < 0 ? 'S' : 'N'}`;
+  const lng = `${Math.abs(place.lng).toFixed(2)}° ${place.lng < 0 ? 'W' : 'E'}`;
+  return `${lat} · ${lng}`;
 }
 
 /* ─── Building the board ────────────────────────────────────────────────── */
@@ -165,7 +176,8 @@ export function buildBoard(
       .filter((identity) => identity.status !== 'unregistered' && identity.publicCode);
     if (registered.length === 0) {
       const words = wordsFor(byWork.get(art.id) ?? []);
-      const sampleCity = (byWork.get(art.id) ?? []).find((e) => e.city)?.city?.city ?? null;
+      const sampleAt = (byWork.get(art.id) ?? []).find((e) => e.city)?.city ?? null;
+      const sampleCity = sampleAt?.city ?? null;
       const hasWords = Boolean(words.dream || words.answers.length);
       cards.push({
         ...base(art),
@@ -175,6 +187,7 @@ export function buildBoard(
         // so the board can be judged with words on it.
         status: hasWords ? statusOf(true, sampleCity, words.dream, null) : 'at-studio',
         city: sampleCity,
+        place: sampleAt ? { city: sampleAt.city, country: sampleAt.country, lat: sampleAt.lat, lng: sampleAt.lng } : null,
         light: null,
         ...words,
         order: order++,
@@ -191,6 +204,7 @@ export function buildBoard(
         publicCode: code,
         status: statusOf(true, city, words.dream, identity.ordinal),
         city,
+        place: identity.city && city ? { city, country: identity.city.country, lat: identity.city.lat, lng: identity.city.lng } : null,
         light: identity.ordinal,
         ...words,
         order: order++,
@@ -216,6 +230,7 @@ export function buildBoard(
       ...wordsFor(list),
       status: statusOf(true, first.city?.city ?? null, list.find((e) => e.kind === 'dream')?.body ?? null, first.light),
       city: first.city?.city ?? null,
+      place: first.city ? { city: first.city.city, country: first.city.country, lat: first.city.lat, lng: first.city.lng } : null,
       light: first.light,
       order: order++,
     });

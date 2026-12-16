@@ -33,6 +33,7 @@
     "test:allowance": "node --test tests/shared-allowance.test.mjs",
     "build:allowance": "node scripts/build-pages-allowance.mjs --project adrian-website --binding DB",
     "test:v2": "npx playwright test -c playwright.v2.config.ts",
+    "db:preflight": "node scripts/migration-preflight.mjs",
     "test:launch": "npx playwright test -c playwright.launch.config.ts"
   },
   "dependencies": {

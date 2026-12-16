@@ -130,20 +130,26 @@ test('the art shows on every card, in connected pieces, and the opened record cl
   await expect.poll(async () => (await big.boundingBox())?.height ?? 0).toBeGreaterThan(100);
 });
 
-test('the fire takes offered words and sends nothing anywhere', async ({ page }) => {
+test('dreams are read whole, tied to their piece and their place on the planet', async ({ page }) => {
   await stub(page, WALL);
-  const posts: string[] = [];
-  page.on('request', (r) => { if (r.method() !== 'GET') posts.push(r.url()); });
   await page.goto('/atlas');
-  const fire = page.locator('[data-v2="dream-fire"]');
-  await expect(fire.locator('[data-fire-canvas]')).toBeVisible();
-  await fire.getByLabel('Words to offer the fire').fill('what I love most');
-  await fire.getByLabel('Words to offer the fire').press('Enter');
-  await expect(fire.getByLabel('Words to offer the fire')).toHaveValue('');
-  await fire.getByRole('button', { name: 'galaxy' }).click();
-  await expect(page).toHaveURL(/fire=galaxy/);
-  await expect(fire).toHaveAttribute('data-fire-look', 'galaxy');
-  expect(posts).toEqual([]);
+  const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
+  await expect(entry.locator('[data-entry-words]')).toHaveText('That the children never doubt they were wanted.');
+  await expect(entry.locator('[data-place]')).toContainText('Denpasar, Indonesia');
+  await expect(entry.locator('[data-place]')).toContainText('8.65° S · 115.22° E');
+  await expect(entry).not.toContainText('never@example.com');
+});
+
+test('feeding your piece is shown as the real act: how, the questions, and where words live', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const feed = page.locator('[data-v2="feed-your-piece"]');
+  await expect(feed.getByRole('heading', { name: 'Feed your piece' })).toBeVisible();
+  expect(await feed.locator('[data-feed-how] p').count()).toBeGreaterThan(1);
+  await expect(feed.locator('[data-feed-questions] li')).toHaveCount(9);
+  await expect(feed.locator('[data-feed-tiers]')).toContainText('Let it shine');
+  await expect(feed.locator('[data-feed-tiers]')).toContainText('Seal it');
+  await expect(page.locator('canvas[data-fire-canvas]')).toHaveCount(0);
 });
 
 test('a piece page link names the work, and the Atlas opens that piece on the board (J6)', async ({ page }) => {

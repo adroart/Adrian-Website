@@ -267,8 +267,9 @@ const SentScreen: React.FC = () => (
       <Head size={34}>{T.sentHead}</Head>
       <Body top={16}>{T.sentBody}</Body>
     </div>
-    <div style={{ position: 'relative', flex: 'none', paddingTop: 18 }}>
+    <div style={{ position: 'relative', flex: 'none', paddingTop: 18, display: 'flex', justifyContent: 'space-between', gap: 16 }}>
       <TLink onClick={() => { window.location.href = '/'; }}>{T.sentReturn}</TLink>
+      <TLink onClick={() => { window.location.href = '/atlas'; }}>{T.sentAtlas}</TLink>
     </div>
   </Ground>
 );

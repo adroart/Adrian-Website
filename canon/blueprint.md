@@ -55,10 +55,10 @@ Every work, at its true size, one of a kind.
 ### All works: the infinite grid
 
 - **Where:** `/creations` · **Connects to:** Piece page, Atlas (switch to the globe)
-- **Intention:** Every work in rows and columns at true relative size. Drag, zoom without end, sort and filter; pick a series and the rest drop away while the matches gather. People are shown how.
-- **Adrian:** "I like the artworks as a grid... if you click on something and you want to see all mandalas, the other ones animate and drop away, and they come together."
-- **Rulings:** A17, A18, R5
-- **Status:** Built · **Next:** CHECKED OFF by Adrian, look E2-A (A18). Built (PR 227): one small rounded dock instead of the bars (Filter, Sort, Smaller and Larger, Closer and Further); filters by series, size and ready now or lit from within; a warm light behind the middle work and soft shadows. Next (filters thread): colour and place filters, a light behind every work by its glow. · **Owner:** Core mechanics
+- **Intention:** Every work in rows and columns, filling the screen edge to edge and running off every side. Nothing is explained in words: the canvas dives in, a shown hand drags and spreads it, and left alone it drifts. Filters are small pictures; pick a series and the rest drop away while the matches gather.
+- **Adrian:** "Right now still, you're using words as your navigation and it's taking up so much room. It's not giving me infinite grid feel or look. I don't even know I can scroll and zoom in and zoom out and move all around this."
+- **Rulings:** A17, A18, A20, A22, A23, A24, R5
+- **Status:** Built · **Next:** Rebuilt after Adrian's note of 06:24 (A22): the page header, the word dock, the hint sentence and the foot bar are gone. The art runs from the bar to the foot of the screen. One dock of six small picture seeds (series as its own work, colour, size, light, place, arrange) opens a single row of choices, also on a phone. It opens far out and dives in, a shown hand drags and pinches it once, then it drifts; two fingers or a wheel move it every way, a pinch zooms, a depth line at the right edge shows how deep you are, and spreading past the closest view walks into the work. Adrian (06:58): a lot closer; drop the white behind pieces and show the series. Now the white backdrops are dropped out so those pieces stand by their own outline, and the series stand at the left edge as their own works, one touch to change. Adrian looks again on the preview. · **Owner:** Infinite grid thread
 
 ![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
 
@@ -131,9 +131,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** All the dreams beside the pieces they live in, as rich as the board Adrian built: many kinds of information, and an inviting way to put a dream in.
 - **Adrian:** "I already built a dream board... the level of information and data, as well as how people put in their dreams, is very important to me."
 - **Rulings:** G32, G34
-- **Status:** Built, look to pick · **Next:** Now picture first (D9, PR 220): cards are the art alone with a light behind pieces that hold words, one line of controls with refine, the opened piece shows its art beside its words and its connected pieces as pictures. Adrian looks again. (Earlier screens show the text-heavy version.) · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Round 7 (G41): dreams now read whole, each beside its piece and its place on the planet (city, country, coordinates, a small light), in calm columns; pieces without words follow as art. Real UI on the v2 Atlas, sample words labelled. Adrian reads it again. · **Owner:** Dreams wall and garden
 
-![Dream board desktop](blueprint/screens/atlas-dreams-visual-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dreams-visual-phone.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-visual-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dream-open-visual-phone.jpg) ![Dream board desktop](blueprint/screens/atlas-dreams-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-desktop.jpg)
+![Dream board desktop](blueprint/screens/atlas-dreams-full-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dreams-full-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -145,9 +145,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** When a dream is shared, its words burst apart and come back together, so people understand what it is.
 - **Adrian:** "Like Web 3.0 words kind of exploding and coming back together."
 - **Rulings:** G35
-- **Status:** Built, look to pick · **Next:** Feed the fire is on the v2 Atlas (PR 220): shining dreams drift in, your words burst, gather and pour into one fire, which flares. Three looks to pick: fire, galaxy, seed (?fire= on /atlas). Next: Adrian picks one; a 3D version of the pick follows over the same machinery. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Round 7 (G40): the fire picture is gone. Feed your piece is the real act: a paragraph on how (placeholder until Adrian writes it), the garden questions, and where words live (shine, keep, seal), with the way into the garden. What shines joins the dream board. Adrian writes the paragraph and the questions. · **Owner:** Dreams wall and garden
 
-![Spreading a dream desktop](blueprint/screens/spread-fire-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-fire-phone.jpg) ![Spreading a dream desktop](blueprint/screens/spread-galaxy-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-galaxy-phone.jpg) ![Spreading a dream desktop](blueprint/screens/spread-seed-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-seed-phone.jpg)
+![Spreading a dream desktop](blueprint/screens/feed-your-piece-desktop.jpg) ![Spreading a dream phone](blueprint/screens/feed-your-piece-phone.jpg)
 
 ### The garden
 

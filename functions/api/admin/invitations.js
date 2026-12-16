@@ -110,7 +110,7 @@ export async function onRequest({ request, env }) {
       exclusive: true,
       createdAt: new Date().toISOString(),
     });
-    const link = await invitationLinkFor(env, result.invitationId, result.token).catch(() => null);
+    const link = await invitationLinkFor(env, result.invitationId, result.token, new URL(request.url).origin).catch(() => null);
     if (!sendLetter) return jsonResponse({ ok: true, ...result, link }, 201);
     let letter;
     try {
@@ -118,6 +118,7 @@ export async function onRequest({ request, env }) {
         invitationId: result.invitationId,
         token: result.token,
         createdBy: authorization.userId,
+        requestOrigin: new URL(request.url).origin,
       });
     } catch (error) {
       letter = { deliveryStatus: 'failed', error: typeof error?.code === 'string' ? error.code : 'letter_failed' };

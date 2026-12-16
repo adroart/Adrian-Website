@@ -15,6 +15,7 @@ import DoorInvite from '../door/DoorInvite';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
 import { altFor, displayTitle, metaLine } from '../workDisplay';
+import CardDoor from './CardDoor';
 import DetailsLayer from './DetailsLayer';
 import { pieceFacts } from './pieceFacts';
 import { DEFAULT_LIGHT, parseLight, type LightMode } from './light/lightModes';
@@ -119,6 +120,7 @@ const PiecePage: React.FC = () => {
           <header>
             <h1 className="v2-title">{displayTitle(art)}</h1>
             <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
+            <CardDoor art={art} className="mt-3" />
           </header>
 
           {sizes.length > 1 && (
