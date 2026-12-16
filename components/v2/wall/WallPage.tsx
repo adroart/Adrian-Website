@@ -18,9 +18,10 @@ import {
 } from '../../../utils/pieceWall';
 import ArtImage from '../../ArtImage';
 import SignInModal from '../../account/SignInModal';
-import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
 import { altFor } from '../workDisplay';
+import { publicVenueFor } from '../../../data/v2/globe/venues';
+import { atlasLightPath } from '../foundation/v2Paths';
 
 /*
  * A piece's own wall (Adrian, 16 December 2026, after his friend's idea): a QR
@@ -102,6 +103,9 @@ const Compose: React.FC<{
   );
 };
 
+/** Adrian's own Instagram, as the About page names it (components/v2/about/AboutPage.tsx). */
+const ADRIAN_INSTAGRAM = 'https://www.instagram.com/adrianrasmussen';
+
 const WallPage: React.FC = () => {
   const { id = '' } = useParams();
   const art = archiveById.get(id);
@@ -158,11 +162,12 @@ const WallPage: React.FC = () => {
     );
   }
 
+  const venue = publicVenueFor(art.id);
   const posts = load.state === 'ready' ? load.wall.posts : [];
   const canWrite = account.isSignedIn;
   const signIn = (
     <button type="button" onClick={() => setSigningIn(true)} className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
-      Sign in to leave your words
+      Sign in or join to leave your dream
     </button>
   );
 
@@ -193,24 +198,44 @@ const WallPage: React.FC = () => {
           {art.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="w-full h-auto object-contain" />}
         </div>
         <figcaption className="flex flex-wrap items-baseline justify-between gap-3">
-          <span className="font-display text-xl text-v2-title">{art.title}</span>
+          <span className="font-body text-sm text-v2-ink-muted">{[art.year, art.material].filter(Boolean).join(' · ')}</span>
           <Link to={piecePath(art)} className="v2-link font-body text-sm">The piece</Link>
         </figcaption>
       </figure>
 
-      <section aria-labelledby="wall-heading" className="flex flex-col gap-8 min-w-0">
-        <header className="flex flex-col gap-3">
-          <h1 id="wall-heading" className="v2-heading">Its wall</h1>
+      <section aria-labelledby="wall-heading" className="flex flex-col gap-10 min-w-0">
+        {/* Someone has just scanned the QR beside the piece (Adrian, 23:41 16 December:
+            "they can scan in a QR and start to understand what this grid is and get to
+            share their dreams as well as follow me, follow the project, log into the
+            ecosystem"). Where they stand, what the grid is, then the four ways in. */}
+        <header className="flex flex-col gap-4" data-wall-arrival>
+          {venue && <p className="v2-data text-v2-ink-muted" data-wall-venue>You are standing in front of it · {venue.venue}, {venue.city}</p>}
+          <h1 id="wall-heading" className="v2-heading">{art.title}</h1>
+          <p className="v2-reading text-v2-ink" data-wall-grid>
+            We are drawn to these pieces by resonance. The people who hold them are connected by something that cannot be spoken, and the globe is where that shows: a resonant grid across the planet, people who cherish what these pieces hold.
+          </p>
           <p className="v2-reading text-v2-ink-muted" data-wall-intro>
-            Leave what this piece stirs in you: a dream, a thank you, what you were living through when you stood here. Answer each other.
+            This piece is one light in it. Leave your dream here, read what others left, and answer each other.
           </p>
         </header>
 
-        {canWrite
-          ? <Compose label="Leave your words" placeholder="What does it stir in you?" onSend={(body) => act({ action: 'post', body })} />
-          : signIn}
+        <nav aria-label="Ways in" className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-wall-ways>
+          <a href="#leave" className="v2-wall-way" data-wall-way="dream"><span className="v2-wall-way-name">Leave your dream</span><span className="v2-wall-way-line">Your words stay with this piece</span></a>
+          <Link to={atlasLightPath(art.id)} className="v2-wall-way" data-wall-way="grid"><span className="v2-wall-way-name">See the grid</span><span className="v2-wall-way-line">Every piece, a light on the planet</span></Link>
+          <a href={ADRIAN_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="v2-wall-way" data-wall-way="follow"><span className="v2-wall-way-name">Follow Adrian</span><span className="v2-wall-way-line">Instagram · @adrianrasmussen</span></a>
+          {canWrite
+            ? <Link to="/" className="v2-wall-way" data-wall-way="enter"><span className="v2-wall-way-name">Into the website</span><span className="v2-wall-way-line">The works, the making, the studio</span></Link>
+            : <button type="button" onClick={() => setSigningIn(true)} className="v2-wall-way text-left" data-wall-way="join"><span className="v2-wall-way-name">Join</span><span className="v2-wall-way-line">One account for the whole website</span></button>}
+        </nav>
+
+        <div id="leave" className="flex flex-col gap-4 scroll-mt-24">
+          <h2 className="v2-data text-v2-ink-muted">Its wall</h2>
+          {canWrite
+            ? <Compose label="Leave your dream" placeholder="What do you dream of, standing here?" onSend={(body) => act({ action: 'post', body })} />
+            : signIn}
+        </div>
         {notice && <p className="font-body text-sm text-v2-ink" role="status">{notice}</p>}
-        {load.state === 'ready' && load.sample && <HonestLabel kind="placeholder">Sample words on the preview, nobody wrote these</HonestLabel>}
+        {load.state === 'ready' && load.sample && <span className="v2-sample-stamp self-start" data-sample-stamp data-honest-label="placeholder">Sample</span>}
         {load.state === 'closed' && <p className="font-body text-v2-ink-muted" data-wall-closed>This wall is not open yet.</p>}
 
         {load.state === 'ready' && (posts.length ? (

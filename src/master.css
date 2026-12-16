@@ -2091,3 +2091,8 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   }
   .v2-journey-stage { overflow: hidden; }
 }
+/* The ways in on a public piece's wall (Adrian, 23:41 16 December): four plain doors. */
+.v2-wall-way { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.95rem 1.1rem; border: 1px solid var(--color-v2-line-strong); transition: border-color 0.2s ease; }
+.v2-wall-way:hover, .v2-wall-way:focus-visible { border-color: var(--color-v2-title); }
+.v2-wall-way-name { font-family: var(--font-label); font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-v2-title); }
+.v2-wall-way-line { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink-muted); }
