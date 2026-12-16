@@ -370,3 +370,32 @@ describe('v2 globe: turning goes the way you move (Adrian, 16 December 2026: "Le
     assert.match(renderer, /turn\(degrees\) \{\s*touch\(\);\s*spin \+= degrees/);
   });
 });
+
+describe('v2 piece page: the planet comes in with the scroll, holds while the art shrinks, then zooms out (A40)', () => {
+  it('moves something at every step, in that order', async () => {
+    const { revealView, REVEAL_FROM, ZOOM_FROM } = await import('../components/v2/piece/AtlasReveal');
+    const { followerPhase } = await import('../components/v2/piece/PieceFollower');
+    const { arriving, PULLBACK_CENTRE } = await import('../components/v2/foundation/globe/renderer');
+    // Rising: it turns into place the whole way in, and does not zoom.
+    for (let i = 1; i <= 20; i += 1) {
+      assert.ok(revealView(i / 20, 0).arrive > revealView((i - 1) / 20, 0).arrive, `the planet waits at ${i}`);
+      assert.equal(revealView(i / 20, 0).pull, REVEAL_FROM);
+    }
+    // Held: the art shrinks first, and the zoom out starts only when it has nearly gone.
+    const sunk = (p: number) => followerPhase(-1, -p, p).sunk;
+    assert.equal(sunk(0.1), 0);
+    assert.equal(revealView(1, ZOOM_FROM).pull, REVEAL_FROM);
+    assert.ok(sunk(ZOOM_FROM) > 0.8);
+    for (let p = 0.15; p < 1; p += 0.05) {
+      const moved = sunk(p + 0.05) > sunk(p) || revealView(1, p + 0.05).pull > revealView(1, p).pull;
+      assert.ok(moved, `nothing moves at ${p.toFixed(2)}`);
+    }
+    assert.equal(revealView(1, 1).pull, 1);
+    // It shows its curved edge first, below the top of its stage, then settles with the light in its place.
+    const h = 800;
+    const r = 900;
+    assert.ok(arriving(r, h, 0).cy - r > 0, 'the edge of the world is in sight as it comes in');
+    assert.ok(Math.abs(arriving(r, h, 1).cy - h * PULLBACK_CENTRE) < 1e-6);
+    assert.ok(Math.abs(arriving(r, h, 1).turn) < 1e-6);
+  });
+});

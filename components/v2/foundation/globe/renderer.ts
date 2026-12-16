@@ -55,8 +55,12 @@ export interface GlobeScene {
 
 export interface GlobeHandle {
   setScene(scene: GlobeScene): void;
-  /** Pull back progress, 0 (the piece) to 1 (the whole globe). */
-  setProgress(p: number): void;
+  /**
+   * Pull back progress, 0 (the piece) to 1 (the whole globe). `arrive`, 0 to 1,
+   * is how far the planet has risen into place, and 1 to 2 how far it has turned
+   * on since (see `arriving`); 1 when left out.
+   */
+  setProgress(p: number, arrive?: number): void;
   setVisible(visible: boolean): void;
   turn(degrees: number): void;
   /**
@@ -110,6 +114,31 @@ export const MAX_ZOOM = 60;
 
 /** Where the pull back's light sits, as a share of the stage height; the piece is centred there too (master.css .v2-pullback-piece). */
 export const PULLBACK_CENTRE = 0.44;
+
+/** Where the planet's top edge sits while it is still rising, as a share of the stage height. */
+const RISE_EDGE = 0.07;
+/** How far the planet still has to turn, in degrees, when its edge first shows. */
+const RISE_TURN = 34;
+/** How far it keeps turning once it has settled, so it never stands still under a moving page. */
+const LATE_TURN = 18;
+
+/**
+ * The planet coming in (Adrian, 16 December 2026, on one piece: "it shouldn't
+ * just stop, it should start bringing the planet in as it's scrolling in").
+ * At 0 the curve of the world shows along the top of the stage, so it rises
+ * like a horizon instead of a flat map with a cut edge. At 1 it has turned and
+ * settled with the piece's light at PULLBACK_CENTRE; from 1 to 2 it turns
+ * gently on while the words arrive. Returns the centre's
+ * height in pixels and the turn still to go, in degrees.
+ */
+export function arriving(r: number, h: number, arrive: number): { cy: number; turn: number } {
+  // The turn runs the whole way; the edge stays in sight for the first half, then the world settles.
+  const s = ease(clamp01(arrive));
+  const settle = ease(clamp01((arrive - 0.45) / 0.55));
+  const risen = h * PULLBACK_CENTRE;
+  const rising = Math.max(risen, h * RISE_EDGE + r);
+  return { cy: rising + (risen - rising) * settle, turn: RISE_TURN * (1 - s) - LATE_TURN * clamp01(arrive - 1) };
+}
 
 export const EARTH_TEXTURE = '/v2/globe/earth.jpg';
 
@@ -356,6 +385,8 @@ export function createGlobe(
   let edges: Edge[] = [];
   let focusIndex = -1;
   let progress = 0;
+  /** How far the pull back's planet has risen into place. */
+  let arrive = 1;
   let visible = true;
   let spin = 0; // degrees turned since the scene was set
   let velocity = 0;
@@ -430,12 +461,14 @@ export function createGlobe(
       case 'pullback': {
         const e = ease(clamp01((progress - 0.08) / 0.84));
         const R = Math.min(h * 0.34, w * 0.42);
+        const r = R * Math.pow(9, 1 - e);
+        const rise = arriving(r, h, arrive);
         return {
-          r: R * Math.pow(9, 1 - e),
+          r,
           cx: w / 2,
-          cy: h * PULLBACK_CENTRE,
+          cy: rise.cy,
           lat: c.lat + look.lat,
-          lng: c.lng + look.lng,
+          lng: c.lng + look.lng + rise.turn,
           web: still ? 1 : clamp01((e - 0.55) / 0.4),
           others: still ? 1 : clamp01((e - 0.35) / 0.4),
         };
@@ -1002,9 +1035,10 @@ export function createGlobe(
       seats = [];
       kick();
     },
-    setProgress(p) {
-      if (p === progress) return;
+    setProgress(p, a = 1) {
+      if (p === progress && a === arrive) return;
       progress = p;
+      arrive = a;
       kick();
     },
     setVisible(v) {

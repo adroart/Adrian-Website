@@ -1389,6 +1389,23 @@ test('P25: the story is words under the art, the piece follows the page down and
   await expect(page.locator('[data-buy]')).toHaveAttribute('href', '#piece-page');
 });
 
+test('P23: the planet rises with the scroll, already moving before it fills the screen', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const reveal = page.locator('[data-atlas-reveal="scroll"]');
+  // Scroll until it has landed: the page may still be settling, or moving back to its top, just after it opens.
+  const riseAt = async (share: number, low: number, high: number) => {
+    await expect.poll(async () => {
+      await reveal.evaluate((el, at) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight * at, behavior: 'instant' }), share);
+      return Number(await reveal.getAttribute('data-rise'));
+    }).toBeGreaterThan(low);
+    expect(Number(await reveal.getAttribute('data-rise'))).toBeLessThan(high);
+  };
+  await riseAt(0.8, 0.1, 0.35);
+  await riseAt(0.4, 0.5, 0.8);
+  await expect(reveal).toHaveAttribute('data-progress', '0.00');
+});
+
 test('P25: with reduced motion nothing follows the page', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await stub(page, FIXTURE_B);

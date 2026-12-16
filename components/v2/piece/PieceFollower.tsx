@@ -36,7 +36,8 @@ export function followerPhase(artBottom: number, revealTop: number, revealProgre
   return {
     away: ramp(1 - artBottom, 0.4, 1),
     bright: ramp(1 - revealTop, 0.35, 1),
-    sunk: ramp(revealProgress, 0.2, 0.55),
+    // A40: the map holds, then the art shrinks, and the zoom out begins as it goes (ZOOM_FROM in AtlasReveal.tsx).
+    sunk: ramp(revealProgress, 0.12, 0.46),
   };
 }
 
