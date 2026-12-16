@@ -29,3 +29,36 @@ Answers Adrian gave on the "What you like" board, with the recommendation that g
 ## Next
 
 Codex renders of this direction: opening, collection (canvas and grid), piece page, gallery hall and room, Atlas globe, both commission doors. Shown side by side for Adrian's yes or no before any building.
+
+---
+
+# Adrian's picks, 16 December 2026
+
+Seven answers from the decisions board, verbatim, with what each changes. Where a pick differs from the framework, the pick wins and the framework was updated the same day.
+
+1. **Shipping today's work.** "Merge as tests pass."
+   - A change merges to `v2` once its tests pass. No separate yes is needed for work that follows a pick already made.
+2. **The private preview.** "Your Mac does it with your login."
+   - The preview is published from Adrian's Mac, signed in as him. Nothing here asks him to set up another login.
+3. **The hotel lobby picture.** "Preview only, real photo for launch."
+   - The image model picture of a piece in a hotel lobby is shown on the v2 preview and nowhere else. At launch the "For your space" door carries a real photograph (C27 or C26), or the door is plain. See [spaces.md](../framework/spaces.md) section 10 and [render-briefs.md](../framework/render-briefs.md) F11.
+4. **The 3D take-apart for every piece.** "Film only for some."
+   - Not every piece gets a take-apart. The real one (layer by layer, named) is built only where Adrian sends layer files. Some other pieces get a short film or a few frames of the piece opened up. The rest keep the photograph. See [dissection-and-light.md](../framework/dissection-and-light.md).
+5. **Light Codes with layers.** "Engravings for launch."
+   - Every Light Code is shown as an engraving at launch, with the moving light. No Light Code gets a take-apart before launch, even one built from more than one layer.
+6. **The five pieces and the opening.** "Keep all five, Doorways opens." And in his words: "I really like Metamorphosis. I do have some filming of projection mapping on that. Creation Unfolding, Doorways of the Unknown is actually pretty cool. Show me visual and tell me why."
+   - The five hero pieces stay: UL-102, LC-100, MAN-004, SIG-107, UL-100. Doorways Of The Unknown opens the site. The comparison he asked for, with one picture prompt per candidate, is [opening-candidates.md](../framework/opening-candidates.md).
+7. **Is the 90 cm Doorways in the studio?** "Yes, it is here."
+   - It is counted. Its status can read available as soon as its row is entered in the stock record (admin, Stock). Until the row exists the page still says "confirm availability", because the site reads the record and not this note. It is also the first piece to photograph.
+
+Claude's decisions on the same board: "all fine as they are."
+
+## Heading type, chosen the same day
+
+Jost 300, capitals, 0.2em tracking, from the decisions board. Already applied (`.v2-title`, `.v2-heading` in `src/master.css`).
+
+## Design direction, in his words
+
+"Also connecting to the grid and the mandala code, knowing how to design this and integrate this because this is a huge portion of my work. It shouldn't feel like a separate section. It should feel like this is the atlas is where they can find all of my work and discover. They feel that everything it is I do is connected to this much larger art project of leaving their intention, sharing their love into the artwork."
+
+- Answered in [atlas-woven.md](../framework/atlas-woven.md): the Atlas stops being one menu section and becomes the frame of the whole site.

@@ -46,7 +46,7 @@ const AtlasPage: React.FC = () => {
         </div>
         <div className="flex flex-col gap-8">
           <header className="flex flex-col gap-4">
-            <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">The Atlas</h1>
+            <h1 className="v2-title">The Atlas</h1>
             {sentence && <p className="font-body text-lg text-v2-ink">{sentence}</p>}
             <p className="font-body text-base text-v2-ink-muted max-w-[52ch]">
               Every piece is on a shared map from the day it is made. It begins at the studio in Bali, and comes to rest in the place its keeper calls home.
@@ -54,7 +54,7 @@ const AtlasPage: React.FC = () => {
           </header>
 
           <section aria-labelledby="cities-heading" className="flex flex-col gap-3">
-            <h2 id="cities-heading" className="v2-caps text-base text-v2-ink">By city</h2>
+            <h2 id="cities-heading" className="v2-heading">By city</h2>
             {cities.length > 0 ? (
               <ul className="divide-y divide-v2-line border-y border-v2-line" data-city-list>
                 {cities.map(([city, list]) => (
@@ -83,7 +83,7 @@ const AtlasPage: React.FC = () => {
           <Placeholder items={['C33']} what="Works Adrian placed in public venues, each with venue, city and date, drawn as their own kind of light." size="min-h-28" />
 
           <section aria-labelledby="available-heading" className="flex flex-col gap-2">
-            <h2 id="available-heading" className="v2-caps text-base text-v2-ink">Available originals</h2>
+            <h2 id="available-heading" className="v2-heading">Available originals</h2>
             <p className="font-body text-base text-v2-ink-muted">A light on the globe never means a work is for sale. The originals that are here now are listed separately.</p>
             <Link to="/creations?view=all&available=1" className="v2-link font-body">See the available originals</Link>
           </section>

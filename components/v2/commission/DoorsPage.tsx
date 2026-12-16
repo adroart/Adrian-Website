@@ -15,7 +15,7 @@ const DoorsPage: React.FC = () => {
   return (
     <div data-v2="commission">
       <section className="max-w-7xl mx-auto px-5 md:px-8 pt-10 pb-16" aria-labelledby="doors-heading">
-        <h1 id="doors-heading" className="v2-caps text-xl md:text-3xl text-v2-ink text-center">Every piece begins with a conversation</h1>
+        <h1 id="doors-heading" className="v2-title text-center">Every piece begins with a conversation</h1>
         <div className="mt-10 grid md:grid-cols-2 gap-6 group/doors">
           {DOORS.map((d) => (
             <Link

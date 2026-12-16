@@ -46,7 +46,7 @@ const Dissection: React.FC<{
 
   const label = set.placeholder
     ? <HonestLabel kind="placeholder">Random shapes, not the real piece</HonestLabel>
-    : <HonestLabel kind="render">The take-apart</HonestLabel>;
+    : <HonestLabel kind="render">Made from the artist's layer files</HonestLabel>;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;

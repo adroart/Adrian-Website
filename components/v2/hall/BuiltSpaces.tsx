@@ -22,7 +22,7 @@ const BuiltSpaces: React.FC = () => {
     <div data-v2="built">
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-12">
         <header className="flex flex-col gap-3">
-          <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">Built spaces</h1>
+          <h1 className="v2-title">Built spaces</h1>
           <Link to="/gallery" className="v2-link font-body text-sm">Back to the halls</Link>
         </header>
         {BUILT_SPACES.map((space) => (
@@ -31,7 +31,7 @@ const BuiltSpaces: React.FC = () => {
               <img src={img(space.photographs[0], { w: 1600 })} alt={`${space.title}, ${space.venue}, ${space.city}`} className="w-full max-h-[70svh] object-cover" />
             )}
             <HonestLabel kind="photograph">{space.venue} · {space.city} · {space.date}</HonestLabel>
-            <h2 id={`built-${space.slug}`} className="v2-caps text-base text-v2-ink">{space.title}</h2>
+            <h2 id={`built-${space.slug}`} className="v2-heading">{space.title}</h2>
             <p className="font-body text-base text-v2-ink-muted">{space.role}</p>
           </section>
         ))}

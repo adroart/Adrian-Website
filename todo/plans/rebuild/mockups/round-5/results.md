@@ -14,8 +14,6 @@ All pictures were made with Codex on the ChatGPT plan. Every one is a concept, n
 
 ## Working pieces, in `page/`
 
-Only `earth.jpg` is in this branch (land outlines from Natural Earth, public domain). The page code listed here stays on Adrian's Mac.
-
 - `globe.js`: live globe. Real land outlines (Natural Earth), real day and night, drag or arrow keys, one light per piece. Only Bali is real; other lights are examples. `earth.jpg` is made by `land.mjs`.
 - `making.js`: coming into form, from drawn to lit. Invented shapes only. It also stands in for the piece that comes apart until Adrian supplies a vector file.
 - `rooms.json`: scale and wall position for each room.

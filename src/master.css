@@ -813,13 +813,14 @@
    These names are not remapped by .dark, so the v2 rooms look the same in
    both themes. Plan: todo/plans/rebuild/framework/structure.md. */
 @theme {
-  --color-v2-ground: #0d0b09;
-  --color-v2-raised: #17130f;
-  --color-v2-line: #3a3128;
+  --color-v2-ground: #14100b;
+  --color-v2-raised: #221a13;
+  --color-v2-line: #3b2e22;
   --color-v2-line-strong: #6e5d45;
-  --color-v2-ink: #f1eadc;
-  --color-v2-ink-muted: #b9ae9b;
-  --color-v2-brass: #d0ad6c;
+  --color-v2-ink: #efe6d8;
+  --color-v2-title: #f3e7cf;
+  --color-v2-ink-muted: #c2b19c;
+  --color-v2-brass: #d4ac68;
   --color-v2-brass-deep: #8a6b3a;
   --color-v2-paper: #efe8dc;
   --color-v2-paper-ink: #211c16;
@@ -838,8 +839,39 @@
   font-family: var(--font-display);
   font-weight: 300;
   text-transform: uppercase;
-  letter-spacing: 0.24em;
-  line-height: 1.25;
+  letter-spacing: 0.2em;
+  line-height: 1.15;
+}
+/* The page title, from the "Version 2 · this morning" board Adrian chose on
+   16 December 2026: Jost 300, capitals, 0.2em tracking, warm ivory, sized
+   with the screen. */
+.v2-title {
+  font-family: var(--font-display);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  line-height: 1.15;
+  font-size: clamp(1.875rem, 5vw, 3.125rem);
+  color: var(--color-v2-title);
+  text-wrap: balance;
+}
+/* Section headings, same voice one size down. */
+.v2-heading {
+  font-family: var(--font-display);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  line-height: 1.15;
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  color: var(--color-v2-title);
+}
+/* A large brass figure (counts, sizes), same face and weight. */
+.v2-figure {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 2.75rem;
+  line-height: 1;
+  color: var(--color-v2-brass);
 }
 .v2-data {
   font-family: var(--font-label);
