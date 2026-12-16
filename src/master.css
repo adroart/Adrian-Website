@@ -1136,8 +1136,9 @@
 .v2-globe-behind-wrap { position: relative; isolation: isolate; }
 /* The piece on its globe (the store). The world sits low beneath the work, the
    piece's light facing you; a straight hairline joins it to the tag. */
-.v2-store { position: relative; isolation: isolate; padding-bottom: clamp(12rem, 30vw, 17rem); }
-.v2-store-globe { position: absolute; left: -10%; right: -10%; top: 32%; bottom: 0; z-index: -1; }
+/* P23: the planet smaller and lower, so the piece is bigger. */
+.v2-store { position: relative; isolation: isolate; padding-bottom: clamp(8rem, 18vw, 12rem); }
+.v2-store-globe { position: absolute; left: 4%; right: 4%; top: 52%; bottom: 0; z-index: -1; }
 .v2-store-globe .v2-globe { width: 100%; height: 100%; }
 .v2-store-art { position: relative; filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.55)); }
 .v2-store-ring { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--color-v2-globe-arc, #e2ac68); box-shadow: 0 0 14px 2px rgb(255 200 130 / 0.35); opacity: 0; pointer-events: none; z-index: 2; transition: opacity 0.4s ease; }
@@ -1251,3 +1252,11 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 /* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
 .v2-data-small { font-size: 0.7rem; }
 .v2-micro { font-size: 0.65rem; }
+
+/* Ruling P23: scrolling past the piece pulls its planet back into the Atlas (components/v2/piece/AtlasReveal.tsx). */
+.v2-reveal { position: relative; height: 200svh; }
+/* P23 side columns: the title and the story line sized for a third of the screen. */
+@media (min-width: 1024px) {
+  [data-piece-side] .v2-title { font-size: clamp(1.5rem, 2.1vw, 2.25rem); overflow-wrap: anywhere; }
+  [data-piece-side="talk"] [data-story-line] { font-size: 1.375rem; }
+}

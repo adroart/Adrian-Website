@@ -102,7 +102,7 @@ const PieceOnGlobe: React.FC<{ art: Artwork; facts: StoreFacts }> = ({ art, fact
         publicId={art.coverImage}
         alt={altFor(art)}
         variant="gallery"
-        className="v2-store-art max-h-[64svh] w-full object-contain"
+        className="v2-store-art max-h-[70svh] w-full object-contain"
         loading="eager"
       />
       <span ref={ring} className="v2-store-ring" aria-hidden="true" />

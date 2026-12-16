@@ -762,3 +762,23 @@ test('Held: a piece is held on the device, shows in the tray, and travels with t
   await expect(page.getByText('Your vision for a personal piece is on its way to the studio.')).toBeVisible();
   expect(sent[0]).toMatchObject({ held: ['UL-102 · 58 cm'] });
 });
+
+test('P23: the piece stands in the middle, the talk on one side and the page on the other, and scrolling on reveals the Atlas', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const centre = await page.locator('[data-piece-centre]').boundingBox();
+  const talk = await page.locator('[data-piece-side="talk"]').boundingBox();
+  const side = await page.locator('[data-piece-side="page"]').boundingBox();
+  expect(talk!.x + talk!.width).toBeLessThanOrEqual(centre!.x + 1);
+  expect(side!.x).toBeGreaterThanOrEqual(centre!.x + centre!.width - 1);
+  // Made by hand: a real photograph and his own words for each station.
+  const hand = page.locator('[data-made-by-hand]');
+  await expect(hand.locator('[data-honest-label]')).toHaveText(/^Photograph/);
+  await expect(hand.locator('li')).toHaveCount(5);
+  // The page side carries the working page: the price and the way to ask.
+  await expect(page.locator('[data-piece-side="page"] [data-layer="details"]')).toBeVisible();
+  // Further down the same world pulls back into the Atlas, on this piece.
+  await expect(page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]')).toHaveCount(1);
+  await expect(page.locator('[data-reveal-link]')).toHaveAttribute('href', /\/atlas\?light=/);
+});
