@@ -397,7 +397,7 @@ describe('Wander is a sortable infinite grid (components/v2/collection/gridField
     assert.ok(g.cells.every((c) => c.in));
     const spots = new Set(g.cells.map((c) => `${c.x},${c.y}`));
     assert.equal(spots.size, 5);
-    // The grid packs on half cells, so a work takes the room its size needs (A42).
+    // The works pack on a fine unit, so each takes the room its size needs (A42, A44).
     assert.equal(g.tile.w, g.columns * UNIT);
     assert.equal(g.tile.h, g.rows * UNIT);
   });
@@ -407,7 +407,9 @@ describe('Wander is a sortable infinite grid (components/v2/collection/gridField
     assert.equal(g.count, 3);
     const inCells = g.cells.filter((c) => c.in);
     assert.deepEqual(inCells.map((c) => c.id).sort(), ['a', 'c', 'e']);
-    assert.ok(inCells.every((c) => c.y === UNIT / 2), 'three matches sit in the first row');
+    // The matches close up at the head of the ground, the first of them in its corner (A44: no strict grid).
+    assert.ok(inCells.some((c) => c.x - (c.spanW * UNIT) / 2 === 0 && c.y - (c.spanH * UNIT) / 2 === 0));
+    assert.ok(g.tile.w * g.tile.h < arrangeGrid(items, 'series').tile.w * arrangeGrid(items, 'series').tile.h);
     assert.deepEqual(g.cells.filter((c) => !c.in).map((c) => c.id).sort(), ['b', 'd']);
   });
 

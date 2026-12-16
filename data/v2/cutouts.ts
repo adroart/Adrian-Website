@@ -190,13 +190,6 @@ export function cutoutFor(art: Pick<Artwork, 'id'>): string | null {
 }
 
 /**
- * Pieces whose recorded measurement wins over the shape of their photograph
- * (ruling S9): the cut-out is fitted to the measured box, not kept to the
- * photo's proportions. Beyond the Matrix is recorded at 38 by 81 in.
- */
-export const FIT_TO_MEASURE = new Set<string>(['SIG-101']);
-
-/**
  * The cut-out for a picture this many pixels wide. The Wander canvas shows
  * every work at once, so small views get a small file (public/v2/cutouts-small,
  * 300 px, made from the full cut-outs) and only close views load the full one.

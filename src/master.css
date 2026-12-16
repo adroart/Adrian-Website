@@ -1444,6 +1444,11 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-rail-all:hover { color: var(--color-v2-ink); }
 .v2-rail-all[aria-pressed='true'] { color: var(--color-v2-brass); }
 .v2-pick-cut { width: 1.9rem; height: 1.9rem; object-fit: contain; }
+/* A lit note set into the wall among the works (A45). It is part of the wall, so it grows and shrinks with it. */
+.v2-wander-note { gap: 1.25rem; padding: 2.5rem; border: 1px solid var(--color-v2-brass-deep); color: var(--color-v2-ink); background: radial-gradient(closest-side, rgb(255 196 128 / 0.2), rgb(240 160 80 / 0.07) 70%, transparent 100%), var(--color-v2-ground); box-shadow: 0 0 90px rgb(255 196 128 / 0.14); text-decoration: none; -webkit-user-drag: none; }
+.v2-wander-note .v2-caps { font-size: 1.5rem; line-height: 1.35; }
+.v2-wander-note .font-body { font-size: 1.375rem; color: var(--color-v2-ink-muted); }
+.v2-wander-note:hover, .v2-wander-note:focus-visible { border-color: var(--color-v2-brass); }
 .v2-wander-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 80%; pointer-events: none; }
 /* The tools, a few seeds in a quiet column at the left edge; one row of choices opens beside them. */
 .v2-tools { position: absolute; left: 0.4rem; top: 50%; transform: translateY(-50%); z-index: 6; cursor: default; }
