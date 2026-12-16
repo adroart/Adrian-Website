@@ -185,6 +185,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const placeParam = params.get('wp');
   const place = placeParam === ON_GLOBE || (placeParam && placeList.includes(placeParam)) ? placeParam : null;
   const colours = useMemo(() => colourOptions(works.map((a) => a.id)), [works]);
+  /** The work the address asked to open on (?wo=), kept in the middle until the grid is sorted or narrowed. */
+  const [pinned, setPinned] = useState<string | null>(() => params.get('wo'));
   const filtered = group !== ALL || !!band || show !== 'all' || !!colour || !!place;
   const keeping = useHeld();
   const keptIds = useMemo(() => new Set(keeping.items.map((i) => i.workId)), [keeping.items]);
@@ -202,9 +204,27 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       if (!isPlaced(it.id, place, placements)) return false;
       return true;
     };
-    return arrangeGrid(items, sort, filtered ? match : undefined);
+    const made = arrangeGrid(items, sort, filtered ? match : undefined);
+    // A work named in the address (?wo=) trades places with the work at the middle of the grid,
+    // so it opens with works on every side of it, never at a rim with empty ground beyond.
+    const own = pinned ? made.cells.find((c) => c.id === pinned && c.in) : undefined;
+    if (!own) return made;
+    let mid: (typeof made.cells)[number] | null = null;
+    let midD = Infinity;
+    for (const c of made.cells) {
+      if (!c.in || c.span !== own.span) continue;
+      const d = Math.hypot(c.x - made.tile.w / 2, c.y - made.tile.h / 2);
+      if (d < midD) {
+        midD = d;
+        mid = c;
+      }
+    }
+    if (!mid || mid.id === own.id) return made;
+    const there = { x: mid.x, y: mid.y };
+    const here = { x: own.x, y: own.y };
+    return { ...made, cells: made.cells.map((c) => (c.id === own.id ? { ...c, ...there } : c.id === mid!.id ? { ...c, ...here } : c)) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, sort, group, band, show, colour, place, placements, byId, originals, loaded, filtered, keptKey]);
+  }, [items, sort, group, band, show, colour, place, placements, byId, originals, loaded, filtered, keptKey, pinned]);
   const inCells = useMemo(() => layout.cells.filter((c) => c.in), [layout]);
   // Every work once (A28): the grid is one field, never repeated.
   // The field is only as wide as the works in it, so a handful of works (a filter, the held ones) sit in the middle of the view.
@@ -345,6 +365,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   useEffect(() => {
     if (lastKey.current === layoutKey || !vp) return;
     lastKey.current = layoutKey;
+    setPinned(null);
     stopCoast();
     lastTouch.current = performance.now();
     goal.current = null;

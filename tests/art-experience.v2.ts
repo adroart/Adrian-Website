@@ -715,11 +715,20 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
 test('Wander opens on the work named in the address, once (wo)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations?view=wander&wo=UL-110');
-  await expect(page.locator('[data-wander-lit]')).toHaveAttribute('data-wander-work', 'UL-110');
+  await page.goto('/creations?view=wander&wo=UL-102');
+  await expect(page.locator('[data-wander-lit]')).toHaveAttribute('data-wander-work', 'UL-102');
   const box = (await page.locator('[data-wander-lit]').boundingBox())!;
   expect(Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(4);
   await expect(page).not.toHaveURL(/wo=/);
+  // It stands in the middle of the field, with works above, below and on both sides of it.
+  const sides = await page.locator('[data-wander-work]').evaluateAll((els) => {
+    const lit = document.querySelector('[data-wander-lit]')!.getBoundingClientRect();
+    const mid = (r: DOMRect) => [r.left + r.width / 2, r.top + r.height / 2];
+    const [lx, ly] = mid(lit);
+    const all = els.map((e) => mid(e.getBoundingClientRect()));
+    return [all.some(([, y]) => y < ly - 50), all.some(([, y]) => y > ly + 50), all.some(([x]) => x < lx - 50), all.some(([x]) => x > lx + 50)];
+  });
+  expect(sides).toEqual([true, true, true, true]);
 });
 
 test('Wander collects the works you like: Select as in a photo library, one seed for only those, Clear and Escape show every work', async ({ page }) => {
