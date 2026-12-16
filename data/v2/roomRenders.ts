@@ -9,9 +9,9 @@
 import type { RoomPhoto, RoomType } from './rooms';
 
 /**
- * Round 7 places (R12, R14): rendered and measured, but not yet rooms in
- * rooms.ts, so the site does not offer them. To switch one on, add its type
- * and its wall to ROOM_TYPES and ROOMS there. Measured sizes: terrace wall
+ * Round 7 places (R12, R14): rendered and measured, and offered as rooms in
+ * rooms.ts (terrace, garden, teahouse), on the preview only like every render.
+ * Measured sizes: terrace wall
  * 500 by 300 cm, bench 220 wide and 45 high; garden wall 600 by 260 cm,
  * planting 90 wide and up to 120 high at each end; teahouse wall 360 by
  * 250 cm, table 140 wide and 35 high.
