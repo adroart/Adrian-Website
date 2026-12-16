@@ -85,13 +85,28 @@ export const EARTH_TEXTURE = '/v2/globe/earth.jpg';
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // The prototype's shader with a fixed key light (G2 is always lit the same way)
 // and a transparent ground, so the page colour shows around the planet.
-const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;
+const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;uniform float K;uniform vec3 SEA,LND,CST,GRD,RIM;
 const float PI=3.14159265;vec2 uv(vec3 n){return vec2(atan(n.x,n.z)/(2.*PI)+.5,acos(clamp(n.y,-1.,1.))/PI);}
 vec3 tx(vec3 n){return texture2D(T,uv(n)).rgb;}
 float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
+
+vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
+float l0=smoothstep(.35,.65,tx(n).r);
+float lx=smoothstep(.35,.65,tx(normalize(n+e*d)).r)-smoothstep(.35,.65,tx(normalize(n-e*d)).r);
+float ly=smoothstep(.35,.65,tx(normalize(n+k*d)).r)-smoothstep(.35,.65,tx(normalize(n-k*d)).r);
+float coast=clamp(length(vec2(lx,ly))*1.2,0.,1.);
+float lat=asin(clamp(n.y,-1.,1.)),lon=atan(n.x,n.z);float st=PI/12.;
+float dl=abs(fract(lat/st+.5)-.5)*st,dn=abs(fract(lon/st+.5)-.5)*st*cos(lat);
+float grid=(1.-smoothstep(0.,1.1*px,dl))+(1.-smoothstep(0.,1.1*px,dn))*step(abs(lat),1.45);
+grid=clamp(grid,0.,1.)*(.35+.65*v.z);
+float lit=.7+.5*max(dot(n,S),0.);float sheen=pow(max(dot(v,normalize(vec3(-.45,.55,.7))),0.),6.)*.18;
+vec3 col=mix(SEA,LND*lit,l0)+GRD*grid*.6+CST*coast*(.38+.4*v.z)+RIM*sheen;
+float rim=pow(1.-v.z,5.);col+=RIM*rim*.55;return col;}
 void main(){vec2 q=(gl_FragCoord.xy-C.xy)/C.z;float r2=dot(q,q);float d1=sqrt(r2);
+if(K>.5){if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 col=glass(v,n);float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.,0.)*C.z/W)*.16;
+gl_FragColor=vec4(col,1.)*a+vec4(RIM*g,g)*(1.-a);}else{float g=exp(-(d1-1.)*C.z/W)*.16;gl_FragColor=vec4(RIM*g,g);}return;}
 if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
 vec3 b=normalize(n-(e*hx+k*hy)*2.6);float land=smoothstep(.35,.65,t.r);
@@ -173,6 +188,14 @@ export function createGlobe(
   let uM: WebGLUniformLocation | null = null;
   let uS: WebGLUniformLocation | null = null;
   let uW: WebGLUniformLocation | null = null;
+  const skin = getComputedStyle(host).getPropertyValue('--v2-globe-skin').trim() === 'relief' ? 0 : 1;
+  const skinColours = {
+    SEA: cssColour(host, '--color-v2-globe-sea', [11, 9, 8]),
+    LND: cssColour(host, '--color-v2-globe-land', [37, 29, 22]),
+    CST: cssColour(host, '--color-v2-globe-coast', [201, 154, 98]),
+    GRD: cssColour(host, '--color-v2-globe-grid', [58, 46, 34]),
+    RIM: cssColour(host, '--color-v2-globe-rim', [185, 138, 85]),
+  };
   let textureReady = false;
   let destroyed = false;
 
@@ -197,6 +220,10 @@ export function createGlobe(
       uM = gl.getUniformLocation(p, 'M');
       uS = gl.getUniformLocation(p, 'S');
       uW = gl.getUniformLocation(p, 'W');
+      gl.uniform1f(gl.getUniformLocation(p, 'K'), skin);
+      for (const [name, c] of Object.entries(skinColours)) {
+        gl.uniform3f(gl.getUniformLocation(p, name), c[0] / 255, c[1] / 255, c[2] / 255);
+      }
       program = p;
       loadEarth()
         .then((im) => {
@@ -304,10 +331,12 @@ export function createGlobe(
     const dt = Math.min(50, t - last || 16);
     last = t;
     if (!drag) {
-      spin -= velocity;
+      spin += velocity;
       velocity *= 0.92;
       if (Math.abs(velocity) < 0.005) velocity = 0;
-      if (turning()) spin += dt * 0.0016 * (mode === 'atlas' ? 1.6 : 1);
+      // The idle drift carries the surface west (right to left), as the
+      // Mandala Codes globe does.
+      if (turning()) spin -= dt * 0.0016 * (mode === 'atlas' ? 1.6 : 1);
     }
     // Ease toward a zoom, tilt or turn goal (wheel, pinch, fly-to).
     const k = still ? 1 : 0.14;
@@ -487,23 +516,23 @@ export function createGlobe(
       // A large crowd packs tighter so it stays at its one place; its dots shrink with it.
       const packed = crowdSpacing(crowd, spacing) / spacing;
       const pulse = still ? 1 : 1 + 0.14 * Math.sin(t / 900 + i * 1.7);
-      // The dot's size is the piece (size); the reach and warmth of its halo is how much it is fed (warmth).
+      // Each dot is a glow (G37): brightest at the centre, fading out. How far
+      // it fades is the piece (size, G1); how bright it is is the feeding (G2).
       const s = lightSize(sceneLights[i]);
       const warmth = igniting ? clamp01(igniting.lightGlow) : lightGlow(sceneLights[i]);
       const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback') ? pulse : 1) * Math.max(0.45, packed);
-      // In a crowd the halos are shorter, so each dot stays its own.
-      const reach = z * (3.6 + 3.2 * warmth) * (crowded ? 0.55 : 1);
+      // In a crowd the glows are shorter, so each light stays its own.
+      const reach = z * 3.4 * (crowded ? 0.6 : 1);
+      const bright = (0.3 + 0.7 * warmth) * alpha;
       const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], reach);
-      g.addColorStop(0, rgba(light, (0.46 + 0.4 * warmth) * alpha));
-      g.addColorStop(0.3, rgba(glow, (0.08 + 0.26 * warmth) * alpha));
+      g.addColorStop(0, rgba(light, bright));
+      g.addColorStop(0.12, rgba(light, bright * 0.85));
+      g.addColorStop(0.3, rgba(glow, bright * 0.42));
+      g.addColorStop(0.6, rgba(glow, bright * 0.12));
       g.addColorStop(1, rgba(glow, 0));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(c[0], c[1], reach, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = rgba(light, (0.55 + 0.45 * warmth) * alpha);
-      ctx.beginPath();
-      ctx.arc(c[0], c[1], z * 0.75, 0, Math.PI * 2);
       ctx.fill();
     });
     lastAnchors = anchors;
@@ -572,7 +601,8 @@ export function createGlobe(
       drag = { x: e.clientX, y: e.clientY };
       // Degrees per pixel shrink as the globe grows, so a drag moves the ground under the finger.
       const per = 0.28 / zoom;
-      spin -= dx * per;
+      // The ground follows the finger: drag right and the surface moves right.
+      spin += dx * per;
       velocity = still ? 0 : dx * per;
       tiltGoal = tilt = Math.max(-75, Math.min(75, tilt + dy * per));
     }
@@ -662,7 +692,7 @@ export function createGlobe(
     },
     turn(degrees) {
       touch();
-      spin -= degrees / zoom;
+      spin += degrees / zoom;
       kick();
     },
     setIgnition(index, frame) {

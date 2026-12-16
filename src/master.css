@@ -978,6 +978,16 @@
   --color-v2-globe-light: #ffe9c4;
   --color-v2-globe-glow: #f0a050;
   --color-v2-globe-arc: #e2ac68;
+  /* The globe's skin (Adrian, 16 December: "too golden, not sexy"). 'glass'
+     follows the round 6 renders: dark sea, land a shade lighter, a fine
+     coastline, a faint grid of latitude and longitude, a thin rim. 'relief'
+     is the earlier golden embossed earth. Placeholder values until he picks. */
+  --v2-globe-skin: glass;
+  --color-v2-globe-sea: #0b0908;
+  --color-v2-globe-land: #2a2119;
+  --color-v2-globe-coast: #c99a62;
+  --color-v2-globe-grid: #3a2e22;
+  --color-v2-globe-rim: #b98a55;
   /* The take-apart's sheets, back board to front, and the burned cut edge
      (components/v2/three/theme.ts). Placeholder wood tones until Adrian picks. */
   --color-v2-sheet-1: #4a2614;

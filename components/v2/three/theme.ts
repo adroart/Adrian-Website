@@ -52,8 +52,8 @@ export const DEFAULT_THEME: TakeApartTheme = {
   key: 2.8,
   fill: 0.55,
   shadows: true,
-  // Placeholder look, not yet picked by Adrian (P12: one folding and
-  // unfolding way, still to choose). A frontal three-quarter view with the
+  // Placeholder look, not yet picked by Adrian (the movement itself is P17,
+  // the scroll journey). A frontal three-quarter view with the
   // sheets fanned along the viewing axis; change these values, not the engine.
   openDepth: 0.6,
   turnX: 6,
