@@ -1,3 +1,4 @@
+import { ROOM_RENDERS } from '../data/v2/roomRenders';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -33,7 +34,9 @@ describe('v2 rooms (backlog 2F.1)', () => {
   });
 
   it('shows the Codex room renders on the preview only, and a real photograph always wins', () => {
-    assert.ok(roomsFor(true).every((r) => r.photo?.kind === 'render'));
+    // Every room that has a Codex render shows it on the preview; the newer outside rooms stay drawn until theirs arrive.
+    assert.ok(roomsFor(true).every((r) => (ROOM_RENDERS[r.type] ? r.photo?.kind === 'render' : !r.photo)));
+    assert.ok(roomsFor(true).filter((r) => r.photo).length >= 6);
     assert.ok(roomsFor(false).every((r) => !r.photo));
     const real = { ...ROOMS[0].photo, day: 'x', kind: 'photograph' as const, imageW: 10, imageH: 10, ref: { aPx: [0, 0] as [number, number], bPx: [10, 0] as [number, number], distanceCm: 1 }, floorPx: 10, wallLeftPx: 0 };
     ROOMS[0].photo = real;
@@ -45,7 +48,7 @@ describe('v2 rooms (backlog 2F.1)', () => {
   });
 
   it('measures each render to its room, and hangs only within what the picture shows', () => {
-    for (const r of roomsFor(true)) {
+    for (const r of roomsFor(true).filter((room) => room.photo)) {
       const p = r.photo!;
       const pxPerCm = Math.hypot(p.ref.bPx[0] - p.ref.aPx[0], p.ref.bPx[1] - p.ref.aPx[1]) / p.ref.distanceCm;
       assert.equal(p.ref.distanceCm, r.wallWidthCm, r.type);

@@ -169,8 +169,9 @@ describe('v2 copy rules (CLAUDE.md)', () => {
   });
 
   it('never says oracle in the v2 rooms', () => {
-    // about.ts is Adrian's biography (it lists his oracle cards) and v2Paths.ts names an old URL; neither is an art series page.
-    for (const file of V2_FILES.filter((f) => !f.endsWith('data/v2/about.ts') && !f.endsWith('foundation/v2Paths.ts'))) {
+    // about.ts is Adrian's biography (it lists his oracle cards), commission/doors.ts keeps the live inquiry page's
+    // "Past commissions include" line word for word, and v2Paths.ts names an old URL; none is an art series page.
+    for (const file of V2_FILES.filter((f) => !f.endsWith('data/v2/about.ts') && !f.endsWith('commission/doors.ts') && !f.endsWith('foundation/v2Paths.ts'))) {
       assert.doesNotMatch(readFileSync(file, 'utf8'), /oracle/i, file);
     }
   });
