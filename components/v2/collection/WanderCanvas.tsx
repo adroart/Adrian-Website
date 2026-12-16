@@ -20,13 +20,15 @@ import { arrangeGrid, CELL, GRID_SORTS, groupsOf, type GridItem, type GridSort }
 import CutImage from './CutImage';
 import WanderDock, { SeriesRail, type Show } from './WanderDock';
 import { colourOptions, hasColour, isPlaced, lightOf, ON_GLOBE, placeOptions, readColour } from './wanderFacets';
-import { arrivalScale, depthOf, DRIFT, DRIFT_IDLE_MS, ENTER_FACTOR, MAX_SCALE, MIN_SCALE, restView, scaleAt, teachFrame, type TeachDot } from './wanderView';
+import { arrivalWait, depthOf, DRIFT, DRIFT_IDLE_MS, easeScale, ENTER_FACTOR, furthestScale, holdIn, MAX_SCALE, restView, scaleAt, teachFrame, type TeachDot } from './wanderView';
 
 const CAMERA_KEY = 'v2-wander-camera';
 /** Set by a piece page when the visitor zooms out of it: Wander opens close on that work and pulls back. */
 export const WANDER_FROM_KEY = 'v2-wander-from';
 const HINT_KEY = 'v2-wander-hint-seen';
 const ALL = 'all';
+/** The engine can repeat a grid like a tiled floor. Wander shows every work once, so its one tile is larger than any view. */
+const ONCE = { w: 1e9, h: 1e9 };
 
 /** How big each work sits in its cell. Step 2 is the true relative size; the canvas opens fuller than that. */
 export const PIECE_SCALES = [0.6, 0.8, 1, 1.3, 1.7, 2.2] as const;
@@ -55,7 +57,6 @@ function readCamera(): Camera | null {
 }
 
 type Phase =
-  | { kind: 'arrive'; t0: number; from: number; to: number }
   | { kind: 'teach'; t0: number; pan: { x: number; y: number }; zoom: number }
   | { kind: 'rest' };
 
@@ -63,6 +64,7 @@ interface WorkProps {
   id: string;
   title: string;
   src: string;
+  wait: number;
   x: number;
   y: number;
   w: number;
@@ -74,7 +76,7 @@ interface WorkProps {
 }
 
 /** One work on the canvas. Memoised: the canvas moves every frame, a work only when the grid regathers. */
-const Work = React.memo<WorkProps>(({ id, title, src, x, y, w, inGrid, lit, fed, glide, onOpen }) => (
+const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit, fed, glide, onOpen }) => (
   <button
     type="button"
     className="absolute left-0 top-0 flex items-center justify-center"
@@ -98,26 +100,24 @@ const Work = React.memo<WorkProps>(({ id, title, src, x, y, w, inGrid, lit, fed,
   >
     {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
     {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
-    <CutImage src={src} className="v2-wander-art max-w-full max-h-full object-contain pointer-events-none" />
+    <CutImage src={src} wait={wait} className="v2-wander-art max-w-full max-h-full object-contain pointer-events-none" />
   </button>
 ));
 Work.displayName = 'Work';
 
 /**
- * Wander (A17, A18, A20, A22; Adrian, 16 December 2026): every work in an infinite
- * grid of rows and columns that never ends in any direction (gridField.ts,
- * endlessField.ts), filling the screen edge to edge with nothing laid over it
+ * Wander (A17, A18, A20, A22; Adrian, 16 December 2026): every work, once (A28), in a
+ * wide grid of rows and columns (gridField.ts, endlessField.ts), filling the screen edge to edge with nothing laid over it
  * but one small dock and a depth line.
  *
  * Nothing on it is explained in words; the canvas shows how it works
- * (wanderView.ts). It opens far out and dives in. On the first visit a shown
+ * (wanderView.ts). It opens in its middle under a spotlight and the works come up outward. On the first visit a shown
  * hand drags it and spreads it. Left alone it drifts. Held, it gives a little
  * under the hand, and let go it coasts.
  *
- * Moving: drag, two fingers on a trackpad, a wheel, or the arrow keys (which
- * step from work to work). Depth: pinch, hold Control or Command and scroll,
- * double tap the ground, plus and minus, or slide the bead on the depth
- * line. Closer in, pictures sharpen (100 to 1600 px) and the middle work's
+ * Moving: drag, two fingers on a trackpad, or the arrow keys (which step from
+ * work to work). Depth: pinch, a mouse wheel, double tap the ground, plus
+ * and minus, or slide the bead on the depth line; every one of them glides. Closer in, pictures sharpen (100 to 1600 px) and the middle work's
  * name appears under it; spread past the closest view and you walk into the
  * work. Tapping a work brings it forward, where a size can be picked.
  *
@@ -169,12 +169,31 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     return arrangeGrid(items, sort, filtered ? match : undefined);
   }, [items, sort, group, band, show, colour, place, placements, byId, originals, loaded, filtered]);
   const inCells = useMemo(() => layout.cells.filter((c) => c.in), [layout]);
-  const tile = layout.tile;
+  // Every work once (A28): the grid is one field, never repeated.
+  const field = layout.tile;
+  const tile = ONCE;
 
   const reduced = useReducedMotion();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
-  const [cam, setCam] = useState<Camera | null>(() => (typeof window === 'undefined' ? null : readCamera()));
+  // The furthest view shows every work at once; there is nothing beyond it.
+  const minScale = vp ? furthestScale(vp, layout.tile) : 0.1;
+  const [cam, setCamRaw] = useState<Camera | null>(() => (typeof window === 'undefined' ? null : readCamera()));
+  const fieldRef = useRef(field);
+  fieldRef.current = field;
+  /** Every move of the camera is held inside the grid, so the view is never empty ground. */
+  const setCam = useCallback((next: Camera | null | ((c: Camera | null) => Camera | null)) => {
+    setCamRaw((c) => {
+      const to = typeof next === 'function' ? next(c) : next;
+      return to ? holdIn(to, fieldRef.current) : to;
+    });
+  }, []);
+  /** Where an eased zoom is heading, and the screen point it holds still. */
+  const goal = useRef<{ scale: number; px: number; py: number } | null>(null);
+  const driftDir = useRef({ x: 1, y: 1 });
+  /** When the canvas opened in its middle, and how long each work was told to wait for its picture. */
+  const arrivedAt = useRef(-Infinity);
+  const waits = useRef(new Map<string, number>());
   const [forward, setForward] = useState<Artwork | null>(null);
   const [held, setHeld] = useState(false);
   const [ghost, setGhost] = useState<TeachDot[]>([]);
@@ -210,7 +229,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const flyRaf = useRef(0);
   useEffect(() => {
     if (!vp) return undefined;
-    const rest = restView(vp);
+    const rest = restView(vp, field);
     const from = sessionStorage.getItem(WANDER_FROM_KEY);
     const cell = from ? inCells.find((c) => c.id === from) : undefined;
     sessionStorage.removeItem(WANDER_FROM_KEY);
@@ -238,9 +257,10 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       setCam(rest);
       return undefined;
     }
-    const far = arrivalScale(rest.scale);
-    setCam({ ...rest, scale: far });
-    phase.current = { kind: 'arrive', t0: performance.now() + 700, from: far, to: rest.scale };
+    // It opens in the middle, sharp and lit; the works come up outward from there (A29).
+    setCam(rest);
+    arrivedAt.current = performance.now();
+    phase.current = sessionStorage.getItem(HINT_KEY) ? { kind: 'rest' } : { kind: 'teach', t0: performance.now() + 3000, pan: { x: 0, y: 0 }, zoom: 1 };
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vp !== null]);
@@ -254,8 +274,9 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     lastKey.current = layoutKey;
     stopCoast();
     lastTouch.current = performance.now();
-    setCam((c) => restView(vp, c?.scale));
-  }, [layoutKey, vp]);
+    goal.current = null;
+    setCam((c) => restView(vp, field, c?.scale));
+  }, [layoutKey, vp, field, setCam]);
 
   // Remember where the visitor stood, a moment after they stop.
   useEffect(() => {
@@ -264,7 +285,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     return () => window.clearTimeout(t);
   }, [cam, tile]);
 
-  /** Any touch of the canvas: the dive and the shown hand stop, the drift rests. */
+  /** Any touch of the canvas: the shown hand stops, the drift rests. */
   const touched = useCallback(() => {
     lastTouch.current = performance.now();
     beyond.current = 1;
@@ -274,7 +295,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     setGhost([]);
   }, []);
 
-  // The life of the canvas: the dive, the shown hand, then a slow drift
+  // The life of the canvas: the shown hand, then a slow drift
   // whenever it has been left alone.
   useEffect(() => {
     if (!vp || reduced) return undefined;
@@ -286,14 +307,12 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       const dt = Math.min(64, t - last);
       last = t;
       const p = phase.current;
-      if (p.kind === 'arrive') {
-        const k = Math.max(0, Math.min(1, (t - p.t0) / 1700));
-        const e = 1 - Math.pow(1 - k, 4);
-        setCam((c) => (c ? { ...c, scale: p.from * Math.pow(p.to / p.from, e) } : c));
-        if (k >= 1) {
-          phase.current = sessionStorage.getItem(HINT_KEY) ? { kind: 'rest' } : { kind: 'teach', t0: t + 300, pan: { x: 0, y: 0 }, zoom: 1 };
-          lastTouch.current = t - DRIFT_IDLE_MS;
-        }
+      const g = goal.current;
+      if (g && p.kind === 'rest') {
+        // An eased zoom: glide most of the way each frame, holding its point still.
+        const at = camRef.current?.scale ?? g.scale;
+        if (at === g.scale) goal.current = null;
+        else setCam((c) => (c ? zoomAbout(c, vp, g.px, g.py, easeScale(c.scale, g.scale, dt) / c.scale, minScale, MAX_SCALE) : c));
       } else if (p.kind === 'teach') {
         const f = teachFrame(t - p.t0, vp);
         const dx = f.pan.x - p.pan.x;
@@ -301,7 +320,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         const dz = f.zoom / p.zoom;
         p.pan = f.pan;
         p.zoom = f.zoom;
-        setCam((c) => (c ? zoomAbout({ ...c, x: c.x - dx / c.scale, y: c.y - dy / c.scale }, vp, cx, cy, dz, MIN_SCALE, MAX_SCALE) : c));
+        setCam((c) => (c ? zoomAbout({ ...c, x: c.x - dx / c.scale, y: c.y - dy / c.scale }, vp, cx, cy, dz, minScale, MAX_SCALE) : c));
         setGhost(f.dots);
         if (f.done) {
           sessionStorage.setItem(HINT_KEY, '1');
@@ -313,14 +332,24 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         const idle = t - lastTouch.current - DRIFT_IDLE_MS;
         if (idle > 0) {
           const ramp = Math.min(1, idle / 1500);
-          setCam((c) => (c ? { ...c, x: c.x + (DRIFT.x * ramp * dt) / 1000 / c.scale, y: c.y + (DRIFT.y * ramp * dt) / 1000 / c.scale } : c));
+          // At the rim of the grid the drift turns back, so it wanders over the works for ever.
+          const at = camRef.current;
+          const f = fieldRef.current;
+          const d = driftDir.current;
+          if (at) {
+            if (at.x >= f.w) d.x = -1;
+            else if (at.x <= 0) d.x = 1;
+            if (at.y >= f.h) d.y = -1;
+            else if (at.y <= 0) d.y = 1;
+          }
+          setCam((c) => (c ? { ...c, x: c.x + (d.x * DRIFT.x * ramp * dt) / 1000 / c.scale, y: c.y + (d.y * DRIFT.y * ramp * dt) / 1000 / c.scale } : c));
         }
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [vp, reduced]);
+  }, [vp, reduced, minScale, setCam]);
   useEffect(() => {
     paused.current = forward !== null;
     lastTouch.current = performance.now();
@@ -335,29 +364,26 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
 
   const zoomAt = useCallback((px: number, py: number, factor: number) => {
     if (!vp) return;
-    setCam((c) => (c ? zoomAbout(c, vp, px, py, factor, MIN_SCALE, MAX_SCALE) : c));
-  }, [vp]);
+    setCam((c) => (c ? zoomAbout(c, vp, px, py, factor, minScale, MAX_SCALE) : c));
+  }, [vp, minScale, setCam]);
 
-  /** A zoom that eases over a moment, for a key, a double tap or the depth line. */
-  const easeRaf = useRef(0);
+  /**
+   * Every zoom but a two-finger pinch on glass eases: a wheel, a trackpad
+   * pinch, a key, a double tap and the depth line all set where the zoom is
+   * heading, and the canvas glides there (Adrian: "a smoother zoom in and zoom out").
+   */
   const easeZoom = useCallback((px: number, py: number, factor: number) => {
-    cancelAnimationFrame(easeRaf.current);
+    const c = camRef.current;
+    if (!c) return;
+    const from = goal.current?.scale ?? c.scale;
+    const to = Math.min(MAX_SCALE, Math.max(minScale, from * factor));
     if (reduced) {
-      zoomAt(px, py, factor);
+      goal.current = null;
+      zoomAt(px, py, to / c.scale);
       return;
     }
-    const t0 = performance.now();
-    let done = 1;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / 320);
-      const now = Math.pow(factor, 1 - Math.pow(1 - k, 3));
-      zoomAt(px, py, now / done);
-      done = now;
-      if (k < 1) easeRaf.current = requestAnimationFrame(step);
-    };
-    easeRaf.current = requestAnimationFrame(step);
-  }, [reduced, zoomAt]);
-  useEffect(() => () => cancelAnimationFrame(easeRaf.current), []);
+    goal.current = { scale: to, px, py };
+  }, [reduced, zoomAt, minScale]);
 
   const litId = useRef<string | null>(null);
   const camRef = useRef(cam);
@@ -365,7 +391,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   /** Spreading past the closest view walks into the work in the middle. */
   const pushIn = (factor: number) => {
     const c = camRef.current;
-    if (!c || factor <= 1 || c.scale < MAX_SCALE * 0.999) {
+    if (!c || factor <= 1 || (goal.current?.scale ?? c.scale) < MAX_SCALE * 0.999) {
       beyond.current = 1;
       return;
     }
@@ -384,15 +410,19 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       const wasBeyond = beyond.current;
       touched();
       const unit = e.deltaMode === 1 ? 16 : 1;
-      if (e.ctrlKey || e.metaKey) {
+      const rect = el.getBoundingClientRect();
+      // A mouse wheel turns in whole notches; a trackpad does not. A notched wheel zooms, as on a map.
+      const notches = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0;
+      const mouseWheel = e.deltaX === 0 && !e.shiftKey && (e.deltaMode === 1 || (notches !== 0 && notches % 120 === 0));
+      if (e.ctrlKey || e.metaKey || mouseWheel) {
         // A pinch on a trackpad arrives as a wheel with Control held.
-        const rect = el.getBoundingClientRect();
-        const factor = Math.exp(-e.deltaY * unit * 0.01);
+        const factor = Math.exp(-e.deltaY * unit * (mouseWheel && !e.ctrlKey ? 0.0022 : 0.01));
         beyond.current = wasBeyond;
         pushIn(factor);
-        zoomAt(e.clientX - rect.left, e.clientY - rect.top, factor);
+        easeZoom(e.clientX - rect.left, e.clientY - rect.top, factor);
       } else {
-        // Two fingers, or a wheel, move the canvas the way they would move a page, in every direction.
+        // Two fingers on a trackpad move the canvas the way they would move a page, in every direction.
+        goal.current = null;
         const dx = (e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX) * unit;
         const dy = (e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY) * unit;
         setCam((c) => (c ? { ...c, x: c.x + dx / c.scale, y: c.y + dy / c.scale } : c));
@@ -438,6 +468,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       const wasBeyond = beyond.current;
       touched();
       if (before > 0) {
+        goal.current = null;
         beyond.current = wasBeyond;
         pushIn(after / before);
         zoomAt((e.clientX + other.x) / 2 - rect.left, (e.clientY + other.y) / 2 - rect.top, after / before);
@@ -588,6 +619,14 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     return () => window.clearTimeout(t);
   }, [departing, reduced]);
 
+  const waitFor = (key: string, x: number, y: number) => {
+    const known = waits.current.get(key);
+    if (known !== undefined) return known;
+    const wait = cam && !reduced ? arrivalWait(Math.hypot(x - cam.x, y - cam.y), performance.now() - arrivedAt.current) : 0;
+    waits.current.set(key, wait);
+    return wait;
+  };
+
   const glide = reduced ? undefined : 'transform 700ms cubic-bezier(.2,.7,.2,1), opacity 600ms ease-in';
 
   const work = (copy: (typeof visible)[number], inGrid: boolean) => {
@@ -601,6 +640,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         id={cell.id}
         title={displayTitle(art)}
         src={pictureFor(cell.id, art.coverImage, w * (cam?.scale ?? 1))}
+        wait={waitFor(copy.key, copy.x, copy.y)}
         x={copy.x}
         y={copy.y}
         w={w}
@@ -615,14 +655,14 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   };
 
   // The depth line: drag the bead, or press the line, to come closer or step back.
-  const depth = cam ? depthOf(cam.scale) : 0;
+  const depth = cam ? depthOf(cam.scale, minScale) : 0;
   const railRef = useRef<HTMLDivElement>(null);
   const railTo = (clientY: number) => {
     const rect = railRef.current?.getBoundingClientRect();
     if (!rect || !vp || !camRef.current) return;
     const k = 1 - (clientY - rect.top) / rect.height;
     touched();
-    zoomAt(vp.w / 2, vp.h / 2, scaleAt(k) / camRef.current.scale);
+    easeZoom(vp.w / 2, vp.h / 2, scaleAt(k, minScale) / (goal.current?.scale ?? camRef.current.scale));
   };
   const onRailKey = (e: React.KeyboardEvent) => {
     if (!vp) return;
@@ -652,7 +692,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         onKeyDown={onKeyDown}
         tabIndex={0}
         role="region"
-        aria-label="Wander, an endless grid of every work. Drag or scroll to move in any direction, pinch to zoom, arrow keys step between works, plus and minus zoom."
+        aria-label="Wander, a wide grid of every work. Drag or scroll to move in any direction, pinch to zoom, arrow keys step between works, plus and minus zoom."
       >
         {cam && vp && (
           <div className="v2-wander-hold absolute inset-0">
