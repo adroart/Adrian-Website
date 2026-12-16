@@ -13,12 +13,13 @@ import { neighboursOf } from './neighbours';
  * above the title: touching it zooms out (ZoomOut.tsx) onto this piece in the
  * grid. Arrow keys step to the neighbours, Escape zooms out.
  */
-const PieceWayfinder: React.FC<{ art: Artwork; onOut: () => void }> = ({ art, onOut }) => {
+const PieceWayfinder: React.FC<{ art: Artwork; onOut: () => void; keys?: boolean; className?: string; where?: string }> = ({ art, onOut, keys = true, className = '', where = 'title' }) => {
   const zoom = useZoomNavigate();
   const near = useMemo(() => neighboursOf(art), [art]);
   const from = '/creations?view=wander';
 
   useEffect(() => {
+    if (!keys) return undefined;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       const t = e.target as HTMLElement | null;
@@ -36,13 +37,13 @@ const PieceWayfinder: React.FC<{ art: Artwork; onOut: () => void }> = ({ art, on
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [near, from, zoom, onOut]);
+  }, [near, from, zoom, onOut, keys]);
 
   // H14 (Adrian, 16 December 2026): the bar above the piece "doesn't look very
   // good". No bar: the family line above the title is the way back out to
   // every work, and the arrow keys still step to the neighbours.
   return (
-    <nav aria-label="Where this piece sits" className="v2-way" data-piece-way>
+    <nav aria-label="Where this piece sits" className={`v2-way ${className}`} data-piece-way={where}>
       <button type="button" onClick={onOut} className="v2-data text-v2-ink-muted hover:text-v2-brass text-left" data-zoom-out data-way-place>
         {near ? `${near.group}${near.count > 1 ? ` · ${near.index} of ${near.count}` : ''}` : 'All works'}
       </button>
