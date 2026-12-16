@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
@@ -74,7 +75,11 @@ const PullBack: React.FC<{
       const e = ease(ramp(progress, 0.36, 0.9));
       // R21: formless into form. The piece gathers out of particles while the
       // section arrives, then its photograph takes over, before anything shrinks.
-      const formed = forming ? ramp(flow, 0.03, 0.4) : 1;
+      // R24: the forming starts at the top of the page, over the film, and is
+      // whole by the time the frame settles, so it is seen the whole way down.
+      const pageTop = top + window.scrollY;
+      const arrival = clamp01(window.scrollY / Math.max(1, pageTop - stickyTop));
+      const formed = forming ? Math.max(ramp(arrival, 0, 0.94), ramp(progress, 0, 0.02)) : 1;
       if (forming) {
         grains.current?.set(formed);
         if (grainsCanvas.current) grainsCanvas.current.style.opacity = String(1 - ramp(formed, 0.9, 1));
@@ -166,10 +171,11 @@ const PullBack: React.FC<{
         <div ref={globeWrap} className="v2-pullback-globe">
           <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />
         </div>
-        {forming && (
-          <div ref={grainsCanvas} className="absolute inset-x-0 bottom-0 top-20 md:top-24 pointer-events-none">
+        {forming && typeof document !== 'undefined' && createPortal(
+          <div ref={grainsCanvas} className="v2-forming-overlay">
             <FormingParticles ref={grains} src={forming} target={pieceInner} className="w-full h-full" />
-          </div>
+          </div>,
+          document.body,
         )}
         <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5">
           <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>

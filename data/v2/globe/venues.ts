@@ -23,3 +23,8 @@ export const PUBLIC_VENUES: PublicVenue[] = [
 
 /** The studio in Bali, one symbolic ember labelled STUDIO. Ubud, at city level. */
 export const STUDIO_EMBER = { label: 'Studio', city: 'Bali', lat: -8.51, lng: 115.26 } as const;
+
+/** The public place a work stands in, when Adrian placed it in one (its wall's QR stands beside it). */
+export function publicVenueFor(workId: string): PublicVenue | null {
+  return PUBLIC_VENUES.find((v) => v.workId === workId) ?? null;
+}

@@ -26,8 +26,9 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
  * should be like particles that starts forming into the art piece"). Grains
  * take their colour from the piece's own cut-out, start scattered across the
  * screen and travel to their place in the piece as `set` moves from 0 to 1.
- * The real photograph then takes over (the caller fades it in). It draws only
- * when `set` is called, so nothing runs while the page is still.
+ * The real photograph then takes over (the caller fades it in). While it is
+ * still forming it keeps turning (R24: "can it be spinning on top of the video
+ * and on top of the whole site"); once formed it stops drawing.
  */
 const FormingParticles = forwardRef<FormingHandle, {
   /** A same-origin picture of the piece to take the grains' colours from (its cut-out). */
@@ -39,9 +40,22 @@ const FormingParticles = forwardRef<FormingHandle, {
   const canvas = useRef<HTMLCanvasElement>(null);
   const grains = useRef<{ list: Grain[]; aspect: number; cols: number } | null>(null);
   const last = useRef(0);
+  const loop = useRef(0);
+  const born = useRef(typeof performance === 'undefined' ? 0 : performance.now());
 
+  // R24: while the piece is still forming it keeps turning, even when the page is still.
+  const spin = () => {
+    loop.current = 0;
+    paint(last.current);
+    if (last.current < 1 && !document.hidden) loop.current = requestAnimationFrame(spin);
+  };
   const draw = (t: number) => {
     last.current = t;
+    if (t < 1 && !loop.current && typeof requestAnimationFrame !== 'undefined') loop.current = requestAnimationFrame(spin);
+    if (t >= 1) paint(t);
+  };
+
+  const paint = (t: number) => {
     const c = canvas.current;
     const g = grains.current;
     const host = target.current;
@@ -76,13 +90,26 @@ const FormingParticles = forwardRef<FormingHandle, {
     const cy = h / 2;
     const reach = Math.max(w, h) * 0.7;
     const cell = pw / g.cols;
+    // The piece turns about its upright axis as it gathers, slowing to face you
+    // as it forms, and the grains wheel round its centre like a slow galaxy.
+    const secs = (performance.now() - born.current) / 1000;
+    const settle = Math.pow(1 - clamp01(t), 2);
+    const turn = settle * (Math.PI * 3 + secs * 0.9);
+    const face = Math.cos(turn);
+    const pcx = px + pw / 2;
+    const pcy = py + ph / 2;
+    const wheel = settle * (secs * 0.25 + 2.4);
+    const cw = Math.cos(wheel);
+    const swh = Math.sin(wheel);
     for (const p of g.list) {
       const k = clamp01((t - p.delay) / (1 - SPREAD));
       const e = 1 - Math.pow(1 - k, 3);
-      const tx = px + p.u * pw;
+      const tx = pcx + (p.u - 0.5) * pw * face;
       const ty = py + p.v * ph;
-      const sx = cx + p.sx * reach;
-      const sy = cy + p.sy * reach;
+      const ox = p.sx * reach;
+      const oy = p.sy * reach;
+      const sx = cx + ox * cw - oy * swh;
+      const sy = cy + ox * swh + oy * cw;
       const x = sx + (tx - sx) * e;
       const y = sy + (ty - sy) * e;
       // Soft round grains, like dust in light, that close up into the surface as they land.
@@ -97,6 +124,7 @@ const FormingParticles = forwardRef<FormingHandle, {
   };
 
   useImperativeHandle(ref, () => ({ set: draw }));
+  useEffect(() => () => { if (loop.current) cancelAnimationFrame(loop.current); }, []);
 
   useEffect(() => {
     let alive = true;
@@ -140,10 +168,11 @@ const FormingParticles = forwardRef<FormingHandle, {
         }
       }
       grains.current = { list, aspect, cols };
+      paint(last.current);
       draw(last.current);
     };
     pic.src = src;
-    const onResize = () => draw(last.current);
+    const onResize = () => paint(last.current);
     window.addEventListener('resize', onResize);
     return () => {
       alive = false;

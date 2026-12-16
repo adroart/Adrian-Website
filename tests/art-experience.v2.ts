@@ -138,6 +138,8 @@ test('opening: the tag card sits on the right with no text links under it, and t
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('#opening-heading')).toHaveText('Formless into form');
+  // R24: the tag is a door.
+  await expect(page.locator('a[data-v2-tag]')).toHaveAttribute('href', '/about');
   // R21: the film keeps its own shape, and the tag is wide and short.
   const film = (await page.locator('[data-opening-film]').boundingBox())!;
   expect(Math.abs(film.width / film.height - 16 / 9)).toBeLessThan(0.02);
@@ -147,7 +149,9 @@ test('opening: the tag card sits on the right with no text links under it, and t
   // The whole tag is on the first screen.
   expect(tag!.y + tag!.height).toBeLessThanOrEqual(900);
   await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
-  await expect(page.locator('[data-pullback-side="left"] [data-feature="made"]')).toBeVisible();
+  await expect(page.locator('[data-pullback-side="left"] [data-feature="made"]')).toHaveAttribute('href', '/making');
+  // R24: the process in his order, each thumbnail a step of the making.
+  await expect(page.locator('[data-pullback-side="left"] [data-feature="cutting"]')).toHaveAttribute('href', '/making#cutting');
   await expect(page.locator('[data-pullback-side="right"] [data-opening-enter] a')).toHaveAttribute('href', /metamorphosis/i);
   await expect(page.locator('[data-pullback-sides-narrow]')).toBeHidden();
 });
@@ -1081,7 +1085,10 @@ test('the opening piece forms out of particles as it scrolls in, then its photog
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto('/');
-  await expect(page.locator('[data-pullback="scroll"] canvas[data-forming]')).toHaveCount(1);
+  // R24: the grains float over the film and the whole page, above everything, and let touches through.
+  const overlay = page.locator('.v2-forming-overlay canvas[data-forming]');
+  await expect(overlay).toHaveCount(1);
+  expect(await page.locator('.v2-forming-overlay').evaluate((el) => [getComputedStyle(el).position, getComputedStyle(el).pointerEvents].join(' '))).toBe('fixed none');
   const photo = page.locator('[data-pullback-piece] > div');
   await expect.poll(async () => Number(await photo.evaluate((el) => (el as HTMLElement).style.opacity))).toBeLessThan(0.1);
   const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
