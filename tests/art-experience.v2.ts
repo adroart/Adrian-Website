@@ -57,7 +57,7 @@ async function stub(page: Page, originals: unknown | 'down', inquiries: unknown[
 test('T01: each size of UL-102 says something true, and the inquiry carries the size', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
-  const status = page.locator('[data-layer="details"] [data-status]');
+  const status = page.locator('[data-configurator] [data-status]');
   await expect(status).toHaveText(/90 cm · Original available now · ships from Bali/);
   const total = page.locator('[data-configurator] [data-config-price]');
   await expect(total).toHaveText('$3,000');
@@ -75,7 +75,7 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
 test('never claims available when the stock record is down', async ({ page }) => {
   await stub(page, 'down');
   await page.goto(`${PIECE}?size=90%20cm`);
-  await expect(page.locator('[data-layer="details"] [data-status]')).toHaveText(/Confirm availability/);
+  await expect(page.locator('[data-configurator] [data-status]')).toHaveText(/Confirm availability/);
   await expect(page.getByText(/available now/i)).toHaveCount(0);
 
   await page.goto('/creations?view=all&available=1');
@@ -400,7 +400,8 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
     for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
-      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER)( · |$)/i);
+      // Adrian 12:48: sample lights and dreams carry a plain "Sample" stamp, no placeholder wording.
+      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER|SAMPLE)( · | lights$|$)/i);
     }
   }
 });
@@ -720,8 +721,10 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await expect(cfg).toHaveAttribute('data-config-path', 'make');
   await expect(cfg.locator('[data-config-go]')).toContainText('Begin yours');
   await expect(cfg.locator('[data-config-price]')).toHaveText('$295');
-  await expect(cfg.locator('[data-config-thumb]')).toHaveAttribute('data-config-thumb', 'coming');
-  await expect(cfg.locator('[data-config-note]')).toHaveText('29 cm · About two weeks');
+  // Adrian 15:17: the line under the button says what the choice means, never the button again.
+  await expect(cfg.locator('[data-config-note]')).toHaveText(/^29 cm · Made to order/);
+  await expect(cfg.locator('[data-config-group="now"]')).toHaveText('Here now');
+  await expect(cfg.locator('[data-config-group="make"]')).toHaveText('Or made for you');
   await cfg.locator('[data-config-size="58 cm"]').click();
   await expect(cfg.locator('[data-config-price]')).toHaveText('$1,111');
   // Custom: how big, and the action begins the commission with that size.
@@ -730,8 +733,8 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await cfg.locator('[data-config-custom] input').fill('150');
   await expect(cfg.locator('[data-config-cm]')).toHaveText('150 cm');
   await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm');
-  // The room is reached through the size drawing, not a line of text.
-  await expect(cfg.locator('[data-config-room]')).toHaveAttribute('href', /^\/room\//);
+  // One list, one button, one line: no thumbnail or drawing beside the button.
+  await expect(cfg.locator('[data-config-thumb], [data-config-room]')).toHaveCount(0);
   for (const words of ['Commission a piece like this', 'See it in a space', 'View in your room']) {
     await expect(page.getByRole('link', { name: words })).toHaveCount(0);
   }
@@ -926,7 +929,7 @@ test('every piece offers its real sizes first, then one Custom for a much bigger
   const sizes = cfg.locator('[data-config-size]');
   await expect(sizes.locator('span:first-child')).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
   await sizes.nth(4).click();
-  await expect(page.locator('[data-layer="details"]')).toContainText('58 cm · Made to order');
+  await expect(page.locator('[data-configurator] [data-status]')).toContainText('58 cm · Made to order');
   await expect(sizes.nth(4)).toContainText('On request');
   await expect(cfg.locator('[data-config-price]')).toHaveText('');
   await sizes.last().click();
@@ -1091,11 +1094,12 @@ test('In your room: nine rooms, the work clears the furniture, and true size rem
 test('In your room (R16, H14): one bar under the picture with Room, Art, day and evening; light travels with the room, every swap says what changed', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
-  const bar = page.locator('[data-place-bar]');
+  // Adrian 15:19: the options sit on the picture and in a side panel, never below it.
   const stage = (await page.locator('[data-room-stage]').boundingBox())!;
-  expect((await bar.boundingBox())!.y).toBeGreaterThanOrEqual(stage.y + stage.height - 2);
-  await expect(bar.locator('[data-room-tab]')).toHaveCount(2);
-  await expect(bar.getByRole('group', { name: 'Light in the room' })).toBeVisible();
+  const corner = (await page.locator('[data-place-bar]').boundingBox())!;
+  expect(corner.y).toBeLessThan(stage.y + stage.height / 2);
+  await expect(page.locator('[data-place-side] [data-room-tab]')).toHaveCount(2);
+  await expect(page.getByRole('group', { name: 'Light in the room' })).toBeVisible();
   await page.locator('[data-room-tab="room"]').click();
   await page.getByRole('group', { name: 'Room', exact: true }).getByRole('button', { name: 'Terrace' }).click();
   await expect(page).toHaveURL(/room=terrace/);
@@ -1127,6 +1131,8 @@ test('a title dragged onto the wall hangs its piece and makes no room', async ({
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
   await page.locator('[data-room-tab="art"]').click();
+  // The panel slides in and the picture refits beside it; measure once both have settled.
+  await page.waitForTimeout(700);
   const pick = page.locator('[data-work-pick]:not([data-work-main])').first();
   const id = await pick.getAttribute('data-work-pick');
   // Dropped right on the piece already hanging, the likeliest place to let go.
@@ -1266,6 +1272,67 @@ test('Spaces (H14): full screen grows the picture and Smaller brings it back; pl
   await work.focus();
   await page.keyboard.press('+');
   await expect(page).toHaveURL(/size=/);
+});
+
+// Adrian, 16 December 15:19 and 15:21: a side panel over the picture's edge; pieces move up and down too,
+// snap gently at the middle, move together, and come off when dragged off the picture.
+test('In your room: the side panel opens over the picture and widens; pieces move up and down, snap at the middle, and drag off', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'Mouse dragging and the side panel width are for a desktop; the phone panel rises from the foot.');
+  await stub(page, FIXTURE_B);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
+  const stage = (await page.locator('[data-room-stage]').boundingBox())!;
+  const side = page.locator('[data-place-side]');
+  const closedW = (await side.boundingBox())!.width;
+  await page.locator('[data-room-tab="art"]').click();
+  await expect.poll(async () => (await side.boundingBox())!.width).toBeGreaterThan(closedW + 150);
+  const side1 = (await side.boundingBox())!;
+  expect(side1.y).toBeGreaterThanOrEqual(stage.y - 1);
+  expect(side1.y + side1.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
+  // The grip widens the panel.
+  const grip = page.locator('[data-side-grip]');
+  await grip.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(async () => (await side.boundingBox())!.width).toBeGreaterThan(side1.width + 20);
+  await page.locator('[data-side-close]').click();
+  await expect(page.locator('[data-room-tray]')).toHaveCount(0);
+
+  // Up and down: the whole group moves together.
+  const main = page.locator('[data-room-work]');
+  const extra = page.locator('[data-room-extra]');
+  const m0 = (await main.boundingBox())!;
+  const e0 = (await extra.boundingBox())!;
+  await page.mouse.move(m0.x + m0.width / 2, m0.y + m0.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(m0.x + m0.width / 2, m0.y + m0.height / 2 - 30, { steps: 4 });
+  await page.mouse.move(m0.x + m0.width / 2, m0.y + m0.height / 2 - 80, { steps: 4 });
+  await page.mouse.up();
+  const m1 = (await main.boundingBox())!;
+  const e1 = (await extra.boundingBox())!;
+  expect(m1.y).toBeLessThan(m0.y - 40);
+  expect(Math.abs((e1.y - e0.y) - (m1.y - m0.y))).toBeLessThan(2);
+  // Back near its natural height it snaps, and a faint line shows while held.
+  await page.mouse.move(m1.x + m1.width / 2, m1.y + m1.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(m1.x + m1.width / 2 + 1, m1.y + m1.height / 2 + (m0.y - m1.y) - 3, { steps: 6 });
+  await expect(page.locator('[data-snap="y"]')).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page.locator('[data-snap]')).toHaveCount(0);
+  expect(Math.abs((await main.boundingBox())!.y - m0.y)).toBeLessThan(2);
+  // Arrow keys move it up and down too.
+  await main.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await main.boundingBox())!.y).toBeLessThan(m0.y - 2);
+
+  // Dragged off the picture, a piece comes off the wall.
+  const e2 = (await extra.boundingBox())!;
+  await page.mouse.move(e2.x + e2.width / 2, e2.y + e2.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(e2.x + e2.width / 2, stage.y - 40, { steps: 8 });
+  await expect(page.locator('[data-leaving]')).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator('[data-room-extra]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/with=/);
 });
 
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {

@@ -1543,6 +1543,18 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-store-art, .v2-piece-art, .v2-zoom-art { view-transition-name: v2-piece; }
 ::view-transition-group(v2-piece) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; }
+/* Going down into a piece (zoomNavigate.ts ENTER_LOOKS). through: the grid keeps zooming in. */
+html[data-enter='through']::view-transition-group(v2-piece) { animation-duration: 640ms; }
+html[data-enter='through']::view-transition-old(root) { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); animation: v2-enter-through 560ms cubic-bezier(.5, 0, .3, 1) both; }
+html[data-enter='through']::view-transition-new(root) { animation: v2-enter-rise 420ms 360ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes v2-enter-through { to { transform: scale(2.6); opacity: 0; } }
+@keyframes v2-enter-rise { from { opacity: 0; transform: translateY(14px); } }
+/* settle: the grid steps back into the dark, the picture lifts off it, the page follows. */
+html[data-enter='settle']::view-transition-group(v2-piece) { animation-duration: 720ms; animation-delay: 120ms; }
+html[data-enter='settle']::view-transition-old(root) { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); animation: v2-enter-settle 520ms ease-in both; }
+html[data-enter='settle']::view-transition-new(root) { animation: v2-enter-write 480ms 520ms ease-out both; }
+@keyframes v2-enter-settle { to { transform: scale(0.94); opacity: 0; filter: brightness(0.35); } }
+@keyframes v2-enter-write { from { opacity: 0; clip-path: inset(0 0 0 100%); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
@@ -1551,7 +1563,9 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
    the piece page and the opening. Buy this one is a lit card with the piece
    itself; the sizes to begin are plain rows with their price; one action
    carries the running total. Type: one body size, one label size. */
-.v2-cfg { display: flex; flex-direction: column; gap: 1rem; }
+.v2-cfg { display: flex; flex-direction: column; gap: 0.75rem; }
+.v2-cfg-group { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: var(--v2-text-label); color: var(--color-v2-ink-muted); margin-top: 0.5rem; }
+.v2-cfg-group:first-child { margin-top: 0; }
 .v2-cfg-name { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.2; color: var(--color-v2-ink); }
 .v2-cfg-sub { font-family: var(--font-body); font-size: 0.875rem; line-height: 1.4; color: var(--color-v2-ink-muted); }
 .v2-cfg-price { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; color: var(--color-v2-ink); }
@@ -1568,20 +1582,8 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-cfg-custom b { font-weight: 400; }
 .v2-cfg-custom input { accent-color: var(--color-v2-title); width: 100%; }
 .v2-cfg-total { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.25rem; }
-.v2-cfg-chosen { display: flex; align-items: flex-end; gap: 1rem; }
-.v2-cfg-thumb { display: block; width: 5.5rem; height: 5.5rem; }
-.v2-cfg-thumb img { width: 100%; height: 100%; object-fit: contain; }
 /* The piece still to come: it fills in from a faint drawing, a gift being made. */
-.v2-cfg-coming img { animation: v2-cfg-born 1.6s ease-out both; }
-@keyframes v2-cfg-born { from { filter: grayscale(1) brightness(1.6) contrast(0.6); opacity: 0.35; } 55% { filter: grayscale(0.6) brightness(1.2); opacity: 0.8; } to { filter: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .v2-cfg-coming img { animation: none; } }
-.v2-cfg-scale { display: block; width: 5.5rem; height: 5.5rem; opacity: 0.8; transition: opacity 0.2s ease; }
-.v2-cfg-scale:hover, .v2-cfg-scale:focus-visible { opacity: 1; }
-.v2-cfg-scale svg { width: 100%; height: 100%; }
-.v2-cfg-floor { stroke: var(--color-v2-line-strong); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.v2-cfg-person { stroke: var(--color-v2-ink-muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.v2-cfg-piece { fill: color-mix(in srgb, var(--color-v2-title) 10%, transparent); stroke: var(--color-v2-title); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: all 0.4s ease; }
-.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.875rem; transition: background-color 0.2s ease; }
+.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.8125rem; white-space: nowrap; margin-top: 0.75rem; transition: background-color 0.2s ease; }
 .v2-cfg-go:hover { background: color-mix(in srgb, var(--color-v2-title) 10%, transparent); }
 .v2-cfg-go [data-config-price] { letter-spacing: 0.05em; font-size: 1.125rem; }
 /* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
@@ -1760,22 +1762,59 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-dream-card-sign { position: absolute; left: 1.25rem; right: 7rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-body); font-style: italic; font-size: 0.95rem; color: var(--color-v2-paper-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v2-dream-card-more { position: absolute; right: 1.25rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--color-v2-paper-muted); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 639px) { .v2-dream-card { aspect-ratio: auto; max-height: 22rem; min-height: 14rem; } }
-/* One place for Spaces and the room (H14): the picture, one bar under it, pull-outs below. */
-.v2-place { background: var(--color-v2-ground); }
+/* One place for Spaces and the room (H14; Adrian 15:19): the picture, glass controls on its corners,
+   Room and Art in a side panel that opens over the picture's edge on a desktop and rises from the foot on a phone. */
+.v2-place { position: relative; background: var(--color-v2-ground); }
 .v2-place-full { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
 .v2-place:fullscreen { overflow-y: auto; }
-.v2-place-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.25rem; min-height: 52px; padding: 0 1.25rem; border-bottom: 1px solid var(--color-v2-line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-.v2-place-bar::-webkit-scrollbar { display: none; }
-.v2-place-bar .v2-room-tab { letter-spacing: 0.3em; font-size: var(--v2-text-label); }
-.v2-place-bar .v2-room-text { text-shadow: none; }
-.v2-place-pull { padding: 1rem 1.25rem 1.25rem; border-bottom: 1px solid var(--color-v2-line); animation: v2-pull 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@keyframes v2-pull { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .v2-place-pull { animation: none; } }
+.v2-glass { background: color-mix(in srgb, var(--color-v2-ground) 62%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); }
+.v2-place-chip { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.9rem; color: var(--color-v2-ink); font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.22em; text-transform: uppercase; background: color-mix(in srgb, var(--color-v2-ground) 58%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 12%, transparent); transition: background 0.3s, border-color 0.3s; }
+.v2-place-chip:hover { border-color: color-mix(in srgb, var(--color-v2-brass) 55%, transparent); }
+.v2-place-tl { position: absolute; left: 1rem; top: 1rem; z-index: 3; }
+.v2-place-tr { position: absolute; top: 1rem; z-index: 3; display: flex; gap: 0.5rem; transition: right 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.v2-chip-word { color: var(--color-v2-ink-muted); text-transform: uppercase; letter-spacing: 0.22em; font-family: var(--font-label); font-size: var(--v2-text-label); transition: color 0.25s; }
+.v2-chip-word:hover, .v2-chip-word[aria-pressed='true'] { color: var(--color-v2-title); }
+.v2-place-chip.v2-chip-word { color: var(--color-v2-ink); }
+.v2-scene-move { transition: left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.v2-side { position: absolute; top: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: row-reverse; overflow: hidden; background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1); border-left: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.v2-side-rail { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 2rem; padding-top: 4.5rem; }
+.v2-side-tab { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.3em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.75rem 0.4rem; border-right: 1px solid transparent; transition: color 0.25s, border-color 0.25s; }
+.v2-side-tab:hover { color: var(--color-v2-ink); }
+.v2-side-tab[aria-expanded='true'] { color: var(--color-v2-title); border-right-color: var(--color-v2-brass); }
+.v2-side-body { flex: 1 1 auto; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 0.5rem 1.5rem 1.25rem; scrollbar-width: thin; animation: v2-side-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes v2-side-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.v2-side-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; cursor: ew-resize; touch-action: none; }
+.v2-side-grip::after { content: ''; position: absolute; left: 3px; top: 50%; width: 2px; height: 2.5rem; transform: translateY(-50%); background: color-mix(in srgb, var(--color-v2-ink) 25%, transparent); transition: background 0.25s, height 0.25s; }
+.v2-side-grip:hover::after, .v2-side-grip:focus-visible::after { background: var(--color-v2-brass); height: 4rem; }
+.v2-side-grid { display: grid; gap: 0.75rem; }
+.v2-side-grid-rooms { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
+.v2-side-grid-art { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
+@media (prefers-reduced-motion: reduce) { .v2-side, .v2-side-body, .v2-scene-move, .v2-place-tr { transition: none; animation: none; } }
+@media (max-width: 767px) {
+  .v2-side { top: auto; left: 0; flex-direction: column-reverse; max-height: 62%; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+  .v2-side-rail { flex: 0 0 auto; flex-direction: row; justify-content: center; gap: 2.5rem; padding: 0.35rem 0 0.5rem; }
+  .v2-side-tab { writing-mode: horizontal-tb; transform: none; border-right: 0; border-bottom: 1px solid transparent; }
+  .v2-side-tab[aria-expanded='true'] { border-bottom-color: var(--color-v2-brass); }
+  .v2-side-body { padding: 1rem 1rem 0.5rem; animation-name: v2-side-up; }
+  .v2-side-grid-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v2-side-grid-art { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .v2-place-tl { display: none; }
+  .v2-place-tr { left: 1rem; right: 1rem !important; justify-content: space-between; }
+}
+@keyframes v2-side-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Gentle snaps: a faint brass line while the pieces are held at a middle or their natural height. */
+.v2-snap { position: absolute; pointer-events: none; background: color-mix(in srgb, var(--color-v2-brass) 70%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--color-v2-brass) 45%, transparent); animation: v2-snap-in 0.25s ease both; }
+.v2-snap-v { top: 0; bottom: 0; width: 1px; }
+.v2-snap-h { left: 0; right: 0; height: 1px; }
+@keyframes v2-snap-in { from { opacity: 0; } to { opacity: 1; } }
+.v2-size-chip { position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap; }
 .v2-pull-row { scrollbar-width: thin; }
-.v2-resize { position: absolute; right: -7px; bottom: -7px; width: 22px; height: 22px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.2s; }
+/* The corner that makes a piece bigger or smaller: two brass strokes, clear on hover, always shown on touch. */
+.v2-resize { position: absolute; right: -10px; bottom: -10px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
+.v2-resize::before { content: ''; position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); }
+.v2-resize:hover { transform: scale(1.15); }
 .v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
-@media (hover: none) { .v2-resize { opacity: 0.85; } }
-@media (min-width: 768px) { .v2-place-bar, .v2-place-pull { padding-left: 2rem; padding-right: 2rem; } }
+@media (hover: none) { .v2-resize { opacity: 0.9; } }
 .v2-let-go { font-size: var(--v2-text-label); }
 /* How it is made, as a door beside the piece (components/v2/piece/MakingDoor.tsx, H14). */
 .v2-making-door { display: flex; flex-direction: column; gap: 0.75rem; }
