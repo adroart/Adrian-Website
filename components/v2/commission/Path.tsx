@@ -1,12 +1,12 @@
 import React from 'react';
 
-/** The path in five words, CONVERSATION · ESTIMATE · DIRECTION · MAKING · and the last step. */
+/** The path in five words, CONVERSATION · ESTIMATE · DIRECTION · MAKING · and the last step, counted along one line. */
 const Path: React.FC<{ steps: string[] }> = ({ steps }) => (
-  <ol className="flex flex-wrap gap-x-3 gap-y-2 v2-caps text-xs text-v2-ink-muted" aria-label="The path">
+  <ol className="v2c-path" aria-label="The path">
     {steps.map((s, i) => (
-      <li key={s} className="flex items-center gap-3">
-        {i > 0 && <span aria-hidden="true">·</span>}
-        <span>{s}</span>
+      <li key={s}>
+        <span className="v2-data text-v2-ink-muted" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+        <span className="v2-data text-v2-ink">{s}</span>
       </li>
     ))}
   </ol>

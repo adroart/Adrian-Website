@@ -1502,3 +1502,129 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-path-ghost { filter: grayscale(1) contrast(0.7) brightness(1.2); opacity: 0.3; transition: opacity 0.6s ease, filter 0.6s ease; }
 .v2-path[data-on] .v2-path-ghost { opacity: 0.55; filter: grayscale(0.85) contrast(0.8) brightness(1.15); }
 .v2-let-go { font-size: var(--v2-text-label); }
+
+/* ─── Version 2 Commission ───────────────────────────────────────────────── */
+/* Five sizes of type and no others on these pages (Adrian, 16 December 2026:
+   "making fonts similar sizes is very important"): the title, the heading and
+   his spoken lines at the heading's size, reading text, a small note, a label. */
+.v2c-voice {
+  font-family: var(--font-body);
+  font-size: var(--v2-text-heading);
+  line-height: 1.25;
+  color: var(--color-v2-title);
+  text-wrap: balance;
+}
+/* A band of the page: its heading on the left, its matter on the right. */
+.v2c-band {
+  display: grid;
+  gap: 1.5rem 2rem;
+  padding: 3.5rem 0;
+  border-top: 1px solid var(--color-v2-line);
+}
+@media (min-width: 64rem) {
+  .v2c-band { grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 5rem 0; }
+}
+/* The two doors, edge to edge. The one looked at opens wider and comes into
+   full colour; the other draws back, as the live page's two cards do. */
+.v2c-doors { display: grid; gap: 1px; background: var(--color-v2-line); border-block: 1px solid var(--color-v2-line); }
+.v2c-door { display: flex; flex-direction: column; background: var(--color-v2-ground); min-width: 0; }
+.v2c-door-picture { position: relative; display: block; height: 46svh; overflow: hidden; background: var(--color-v2-raised); }
+.v2c-door-picture img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: grayscale(0.3) brightness(0.82);
+  transition: filter 700ms var(--ease-standard, ease-out), transform 1200ms var(--ease-standard, ease-out);
+}
+.v2c-door-name { display: block; padding: 1.25rem 1.25rem 1.1rem; transition: color 500ms; }
+.v2c-door-words { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem 1.25rem 2.5rem; max-width: 34rem; transition: opacity 500ms; }
+.v2c-door-enter {
+  align-self: flex-start; margin-top: 0.5rem; padding-bottom: 0.4rem;
+  color: var(--color-v2-brass);
+  border-bottom: 1px solid var(--color-v2-brass-deep);
+  transition: border-color 300ms, color 300ms;
+}
+.v2c-door:hover .v2c-door-picture img, .v2c-door:focus-visible .v2c-door-picture img { filter: none; transform: scale(1.03); }
+.v2c-door:hover .v2c-door-enter, .v2c-door:focus-visible .v2c-door-enter { color: var(--color-v2-ink); border-bottom-color: var(--color-v2-brass); }
+.v2c-door:focus-visible { outline-offset: -2px; }
+@media (min-width: 48rem) {
+  .v2c-doors { display: flex; }
+  .v2c-door { flex: 1 1 0; }
+  .v2c-door-picture { height: 56svh; }
+  .v2c-door-name { padding: 1.5rem 2rem 1.25rem; }
+  .v2c-door-words { padding: 1.75rem 2rem 3.5rem; }
+}
+@media (min-width: 64rem) and (hover: hover) {
+  .v2c-door { transition: flex-grow 800ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .v2c-doors:hover .v2c-door:not(:hover), .v2c-doors:focus-within .v2c-door:not(:focus-visible):not(:hover) { flex-grow: 0.9; }
+  .v2c-doors:hover .v2c-door:not(:hover) .v2c-door-words, .v2c-doors:focus-within .v2c-door:not(:focus-visible):not(:hover) .v2c-door-words { opacity: 0.55; }
+  .v2c-doors:hover .v2c-door:not(:hover) .v2c-door-name, .v2c-doors:focus-within .v2c-door:not(:focus-visible):not(:hover) .v2c-door-name { color: var(--color-v2-ink-muted); }
+  .v2c-doors:hover .v2c-door:not(:hover) .v2c-door-picture img { filter: grayscale(0.5) brightness(0.6); }
+  .v2c-door:hover, .v2c-door:focus-visible { flex-grow: 1.2; }
+  .v2c-door-words { max-width: 26rem; }
+}
+@media (min-width: 80rem) {
+  .v2c-door-words { max-width: 32rem; box-sizing: content-box; }
+  .v2c-door:first-child .v2c-door-words, .v2c-door:first-child .v2c-door-name { padding-left: max(2rem, calc((100vw - 80rem) / 2 + 2rem)); }
+  .v2c-door + .v2c-door .v2c-door-words, .v2c-door + .v2c-door .v2c-door-name { padding-left: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2c-door, .v2c-door-picture img { transition: none; }
+  .v2c-door:hover .v2c-door-picture img { transform: none; }
+}
+/* What happens next: three stations on one line, the first one lit. */
+.v2c-stations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; }
+.v2c-stations::before { content: ''; position: absolute; top: 0.4rem; left: 0; right: 0; height: 1px; background: var(--color-v2-line-strong); }
+.v2c-stations > li { position: relative; display: flex; flex-direction: column; gap: 0.35rem; padding: 1.75rem 0.75rem 0 0; }
+.v2c-stations > li::before {
+  content: ''; position: absolute; top: 0; left: 0; width: 0.85rem; height: 0.85rem; border-radius: 50%;
+  background: var(--color-v2-ground); border: 1px solid var(--color-v2-line-strong);
+}
+.v2c-stations > li[data-now]::before { background: var(--color-v2-brass); border-color: var(--color-v2-brass); box-shadow: 0 0 12px color-mix(in srgb, var(--color-v2-brass) 60%, transparent); }
+/* The path in five words, counted along one line. */
+.v2c-path { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; }
+.v2c-path > li { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.9rem; border-top: 1px solid var(--color-v2-line-strong); }
+@media (min-width: 48rem) { .v2c-path { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem; } }
+/* The conversation. */
+.v2c-ask { border-top: 1px solid var(--color-v2-brass-deep); padding-top: 2rem; }
+.v2c-progress { flex: 1; height: 2px; background: var(--color-v2-line); transition: background 400ms; }
+.v2c-progress[data-done] { background: var(--color-v2-line-strong); }
+.v2c-progress[data-now] { background: var(--color-v2-title); }
+.v2c-said {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; row-gap: 0.25rem; align-items: baseline;
+  padding: 0.7rem 0; border-bottom: 1px solid var(--color-v2-line);
+  font-family: var(--font-body); font-size: var(--text-lg); color: var(--color-v2-ink);
+}
+.v2c-said > dt { grid-column: 1 / -1; }
+.v2c-said > dd { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.v2c-said > button { grid-column: 2; min-height: 0; }
+@media (min-width: 40rem) {
+  .v2c-said { grid-template-columns: 11rem minmax(0, 1fr) auto; }
+  .v2c-said > dt { grid-column: 1; }
+  .v2c-said > dd { grid-column: 2; }
+  .v2c-said > button { grid-column: 3; }
+}
+.v2-input::placeholder { color: color-mix(in srgb, var(--color-v2-ink-muted) 70%, transparent); }
+.v2c-choice {
+  background: var(--color-v2-ground); color: var(--color-v2-ink-muted);
+  font-family: var(--font-body); font-size: var(--text-lg); text-align: left;
+  padding: 1rem 1.1rem; min-height: var(--control-h-touch, 2.75rem);
+  transition: background 200ms, color 200ms;
+}
+.v2c-choice:hover { color: var(--color-v2-ink); background: var(--color-v2-raised); }
+.v2c-choice[aria-checked='true'] { color: var(--color-v2-ground); background: var(--color-v2-brass); }
+.v2c-send {
+  font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.2em;
+  font-size: var(--text-xs); line-height: 1;
+  color: var(--color-v2-ground); background: var(--color-v2-brass);
+  padding: 1.05rem 1.6rem; min-height: var(--control-h-touch, 2.75rem);
+  transition: background 200ms;
+}
+.v2c-send:hover { background: var(--color-v2-ink); }
+.v2c-send:disabled { opacity: 0.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .v2c-step { animation: v2c-step 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+@keyframes v2c-step { from { opacity: 0; transform: translateY(0.6rem); } to { opacity: 1; transform: none; } }
+/* The hello line: the rule between the words grows when pointed at. */
+.v2c-hello { display: inline-flex; align-items: center; gap: 0.9rem; min-height: var(--control-h-touch, 2.75rem); }
+.v2c-hello-line { width: 1.5rem; height: 1px; background: var(--color-v2-line-strong); transition: width 300ms, background 300ms; }
+.v2c-hello:hover .v2c-hello-line { width: 2.25rem; background: var(--color-v2-brass); }

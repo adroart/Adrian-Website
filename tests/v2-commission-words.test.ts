@@ -9,7 +9,7 @@ const live = readFileSync(new URL('../components/Inquire.tsx', import.meta.url),
 
 describe('version 2 commission keeps the live inquiry page words', () => {
   it('every sentence comes from components/Inquire.tsx unchanged', () => {
-    for (const key of ['subtitle', 'intro', 'selective', 'pull', 'past', 'formTitle', 'hello'] as const) {
+    for (const key of ['subtitle', 'intro', 'selective', 'pull', 'past', 'formTitle', 'hello', 'visionLabel', 'visionPlaceholder', 'start', 'optional', 'optionalHelp', 'budgetLabel', 'locationHint', 'direct', 'change', 'nextTitle', 'questionsTitle', 'selectPath', 'whileYouWait', 'another'] as const) {
       assert.ok(live.includes(INQUIRE_WORDS[key]), `${key} differs from the live page`);
     }
     for (const c of COMMON_QUESTIONS) {
