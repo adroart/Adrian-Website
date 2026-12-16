@@ -1120,7 +1120,7 @@
   white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 300;
-  font-size: 0.65rem;
+  font-size: var(--text-label-lg);
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--color-v2-ink);
