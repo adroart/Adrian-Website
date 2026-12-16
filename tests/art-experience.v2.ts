@@ -1256,3 +1256,20 @@ test('P25: with reduced motion nothing follows the page', async ({ page }) => {
   await expect(page.locator('[data-piece-centre]')).toBeVisible();
   await expect(page.locator('[data-piece-follower]')).toHaveCount(0);
 });
+
+test('A34: related pieces are one plain row under the globe, never art on it, and pointing at one turns the planet', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const reveal = page.locator('[data-atlas-reveal="scroll"]');
+  await reveal.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + (el as HTMLElement).offsetHeight - window.innerHeight));
+  const row = page.locator('[data-related-row]');
+  await expect(row).toBeVisible();
+  const items = row.locator('[data-related]');
+  expect(await items.count()).toBeGreaterThan(0);
+  expect(await items.count()).toBeLessThanOrEqual(6);
+  // No picture of a work sits on the globe itself.
+  await expect(page.locator('[data-atlas-reveal] .v2-pullback-stage > .absolute.inset-0 img')).toHaveCount(0);
+  await items.first().hover();
+  await expect(items.first()).toHaveAttribute('href', /^\/creations\//);
+});

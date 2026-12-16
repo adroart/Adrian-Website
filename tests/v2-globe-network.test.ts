@@ -358,3 +358,15 @@ describe('v2 globe: a crowd sits on the planet as it turns (Adrian, 16 December 
     assert.doesNotMatch(source, /offsets\[i\]/);
   });
 });
+
+describe('v2 globe: turning goes the way you move (Adrian, 16 December 2026: "Left moves it left, right moves it right")', () => {
+  it('a drag carries the ground with the finger, and the arrow keys turn it the same way', () => {
+    const renderer = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
+    const canvas = readFileSync(join(root, 'components/v2/foundation/globe/GlobeCanvas.tsx'), 'utf8');
+    // The view looks at lng = centre - spin, and a place at lng L sits at x ∝ sin(L - lng): more spin, the ground moves right.
+    assert.match(renderer, /lng: c\.lng - spin/);
+    assert.match(renderer, /spin \+= dx \* per/);
+    assert.match(canvas, /ArrowLeft: -10, ArrowRight: 10/);
+    assert.match(renderer, /turn\(degrees\) \{\s*touch\(\);\s*spin \+= degrees/);
+  });
+});

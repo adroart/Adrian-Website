@@ -5,7 +5,7 @@ import { takeApartFor } from '../../../data/v2/takeApart';
 import { Link } from 'react-router-dom';
 import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
-import ArtImage from '../../ArtImage';
+import PieceImage from './PieceImage';
 import { altFor, displayTitle } from '../workDisplay';
 import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
@@ -45,8 +45,9 @@ const WorkLayer: React.FC<{
       <MeasuredRule cm={heightCm} className="py-4" />
       <div className="flex-1 min-w-0">
         {/* Ruling P24 (Adrian, 16 December 2026): under the art is its story, not the globe. The globe waits further down, as the Atlas. */}
-        <ArtImage
-          publicId={art.coverImage}
+        <PieceImage
+          art={art}
+          px={1600}
           alt={altFor(art)}
           variant="gallery"
           className="v2-piece-art max-h-[74svh] w-full object-contain"

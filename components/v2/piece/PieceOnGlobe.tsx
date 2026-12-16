@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
-import ArtImage from '../../ArtImage';
+import PieceImage from './PieceImage';
 import GlobeCanvas, { useGlobeLights, type FocusPoint } from '../foundation/globe/GlobeCanvas';
 import { altFor, displayTitle } from '../workDisplay';
 
@@ -98,8 +98,9 @@ const PieceOnGlobe: React.FC<{ art: Artwork; facts: StoreFacts }> = ({ art, fact
           <GlobeCanvas mode="piece" work={work} onFocusPoint={onFocusPoint} className="w-full h-full" />
         </Link>
       </div>
-      <ArtImage
-        publicId={art.coverImage}
+      <PieceImage
+        art={art}
+        px={1400}
         alt={altFor(art)}
         variant="gallery"
         className="v2-store-art max-h-[70svh] w-full object-contain"
