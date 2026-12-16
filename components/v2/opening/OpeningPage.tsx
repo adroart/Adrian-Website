@@ -66,9 +66,9 @@ const OpeningPage: React.FC = () => {
             From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
           </p>
           <nav aria-label="Ways in" className="flex flex-wrap md:flex-col gap-x-5 md:gap-3">
-            <Link to="/creations?view=all&available=1" className="v2-word text-xs inline-flex items-center min-h-11">Available originals</Link>
-            <Link to="/commission" className="v2-word text-xs inline-flex items-center min-h-11">Commission a piece</Link>
-            <Link to="/atlas" className="v2-word text-xs inline-flex items-center min-h-11">Explore the Atlas</Link>
+            <Link to="/creations?view=all&available=1" className="v2-word text-xs inline-flex items-center v2-tap">Available originals</Link>
+            <Link to="/commission" className="v2-word text-xs inline-flex items-center v2-tap">Commission a piece</Link>
+            <Link to="/atlas" className="v2-word text-xs inline-flex items-center v2-tap">Explore the Atlas</Link>
           </nav>
           <p className="v2-data text-v2-ink-muted">Film · Adrian in the studio, Bali</p>
         </div>
