@@ -55,6 +55,11 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.changes.outputs.skip != 'true'
+      # The runner image lists packages.microsoft.com as an apt source; when
+      # that host refuses (403, unsigned, 16 December 2026) apt-get update fails
+      # and the browser never installs. Chromium needs nothing from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+        if: steps.changes.outputs.skip != 'true'
       - run: npx playwright install --with-deps chromium
         if: steps.changes.outputs.skip != 'true'
       # Builds once, then runs the bounded journeys at desktop and mobile widths.

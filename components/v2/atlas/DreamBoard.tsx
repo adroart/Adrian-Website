@@ -15,6 +15,7 @@ import {
   type Kin,
 } from '../../../utils/dreamBoard';
 import { piecePath } from '../../../utils/pieceSlug';
+import { LINK_PLACE, linkLabel, type Signature } from '../../../utils/sharedLinks';
 import ArtImage from '../../ArtImage';
 import HonestLabel from '../foundation/HonestLabel';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -181,12 +182,43 @@ const PlaceLine: React.FC<{ card: BoardCard; onGlobe?: () => void }> = ({ card, 
 };
 
 /**
+ * Who wrote it, in their own words: the name they signed with and the links
+ * they chose to share (Adrian, 16 December: "a place that people can
+ * connect. They can share who they are... they can have their Instagram").
+ * Only ever under a signed dream; the server sends nothing else.
+ */
+const Signer: React.FC<{ signer: Signature; large?: boolean }> = ({ signer, large = false }) => (
+  <div className="flex flex-col gap-1" data-signer>
+    <p className={`font-body italic text-v2-ink-muted ${large ? 'text-lg' : ''}`} data-record-signature={large || undefined}>{signer.name}</p>
+    {signer.links.length > 0 && (
+      <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label={`Where to find ${signer.name}`} data-signer-links>
+        {signer.links.map((link) => (
+          <li key={link.url}>
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+              title={LINK_PLACE[link.kind]}
+              aria-label={`${signer.name} on ${LINK_PLACE[link.kind]}: ${linkLabel(link)}`}
+              className="v2-link font-body text-sm"
+              data-signer-link={link.kind}
+            >
+              {linkLabel(link)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+);
+
+/**
  * Dreams are never one line (G41): each piece that holds words is set as a
  * readable entry, its art beside the whole of its dream, signed where its
  * writer signed, and tied to where it lives. A piece holding only garden
  * answers shows its first answer with the question it answers.
  */
-const DreamEntry: React.FC<{ card: BoardCard; leaving: boolean; kin: Kin | null; onOpen: () => void }> = ({ card, leaving, kin, onOpen }) => {
+const DreamEntry: React.FC<{ card: BoardCard; leaving: boolean; kin: Kin | null; onOpen: () => void; onGlobe: () => void }> = ({ card, leaving, kin, onOpen, onGlobe }) => {
   const art = archiveById.get(card.artworkId);
   const lead = card.dream ? { question: null as string | null, body: card.dream } : card.answers[0] ?? null;
   const more = card.dream ? card.answers.length : Math.max(0, card.answers.length - 1);
@@ -219,11 +251,11 @@ const DreamEntry: React.FC<{ card: BoardCard; leaving: boolean; kin: Kin | null;
           <div className="flex flex-col gap-3">
             {lead.question && <p className="v2-data text-v2-ink-muted">{lead.question}</p>}
             <p className="v2-reading text-v2-ink whitespace-pre-line" data-entry-words>{lead.body}</p>
-            {card.dream && card.signedBy && <p className="font-body italic text-v2-ink-muted">{card.signedBy.name}</p>}
+            {card.dream && card.signedBy && <Signer signer={card.signedBy} />}
           </div>
         )}
         <div className="flex flex-col gap-2">
-          <PlaceLine card={card} />
+          <PlaceLine card={card} onGlobe={card.place ? onGlobe : undefined} />
           {more > 0 && (
             <button type="button" onClick={onOpen} className="self-start v2-link font-body text-sm">
               read what else lives with it
@@ -326,7 +358,7 @@ const Record: React.FC<{
                     threadOf={threadWord}
                     className="font-body text-xl md:text-2xl leading-relaxed text-v2-title whitespace-pre-line"
                   />
-                  {card.signedBy && <p className="font-body italic text-v2-ink-muted" data-record-signature>{card.signedBy.name}</p>}
+                  {card.signedBy && <Signer signer={card.signedBy} large />}
                 </div>
               ) : (
                 <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its caretaker.' : 'Waiting for a dream.'}</p>
@@ -354,7 +386,7 @@ const Record: React.FC<{
           )}
           {kin.length > 0 && (
             <div className="mt-6 border-t border-v2-line pt-4 flex flex-col gap-3" data-record-kin>
-              <p className="v2-data text-v2-ink-muted">Connected pieces</p>
+              <p className="v2-data text-v2-ink-muted">Connected pieces, and the people who hold them</p>
               <ul className="grid grid-cols-3 sm:grid-cols-6 gap-3">
                 {kin.map(({ card: other, bonds }) => {
                   const otherArt = archiveById.get(other.artworkId);
@@ -372,6 +404,7 @@ const Record: React.FC<{
                             <ArtImage publicId={otherArt.coverImage} alt={altFor(otherArt)} variant="tile" />
                           )}
                         </span>
+                        {other.signedBy && <span className="block font-body italic text-sm text-v2-ink truncate" data-kin-signer>{other.signedBy.name}</span>}
                         <span className="block v2-data text-v2-ink-muted truncate">{bonds[0]}</span>
                       </button>
                     </li>
@@ -398,7 +431,7 @@ const Record: React.FC<{
 
 /* ─── The board ─────────────────────────────────────────────────────────── */
 
-const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({ board, onGlobe }) => {
+const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: (card: BoardCard) => void }> = ({ board, onGlobe }) => {
   const reduced = useReducedMotion();
   const list = useRef<HTMLUListElement>(null);
   const { shown, leaving } = useDroppingList(board.visible, reduced);
@@ -420,7 +453,7 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
       hasNext={openIndex < board.visible.length - 1}
       onStep={board.step}
       onClose={board.close}
-      onGlobe={onGlobe}
+      onGlobe={() => onGlobe(card)}
     />
   );
   const [typed, setTyped] = useState(board.query.search);
@@ -531,7 +564,7 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
             /* the pieces holding words, read at full length in calm columns */
             <ul ref={wordsList} className="columns-1 md:columns-2 xl:columns-3 gap-12" data-board-words>
               {wordsShown.map((card) => (card.key === board.openKey && openIndex >= 0 ? renderRecord(card, 'mb-10 block [column-span:all]') : (
-                <DreamEntry key={card.key} card={card} leaving={leaving.has(card.key)} kin={kinByKey.get(card.key) ?? null} onOpen={() => board.open(card.key)} />
+                <DreamEntry key={card.key} card={card} leaving={leaving.has(card.key)} kin={kinByKey.get(card.key) ?? null} onOpen={() => board.open(card.key)} onGlobe={() => onGlobe(card)} />
               )))}
             </ul>
           )}

@@ -1578,3 +1578,29 @@ export async function setCollectorGardenAnswerTier(input: {
     body: JSON.stringify({ action: 'tier', answerId: input.answerId, tier: input.tier }),
   });
 }
+
+/*
+ * The person's own links (migration 062, functions/api/collector/links.js).
+ * Shown only under a dream they signed, and only once shareLinks is on.
+ */
+export type CollectorLinksState = {
+  links: Array<{ kind: 'website' | 'instagram' | 'x' | 'facebook' | 'tiktok' | 'youtube' | 'other'; url: string }>;
+  shareLinks: boolean;
+};
+
+export async function getCollectorLinks(): Promise<ApiOutcome<CollectorLinksState>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  return jsonRequest<CollectorLinksState>('/api/collector/links');
+}
+
+export async function saveCollectorLinks(input: {
+  /** a full address, or a bare handle with its kind ("@name", kind 'instagram') */
+  links: Array<{ url: string; kind?: CollectorLinksState['links'][number]['kind'] }>;
+  shareLinks: boolean;
+}): Promise<ApiOutcome<CollectorLinksState>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  return jsonRequest<CollectorLinksState>('/api/collector/links', {
+    method: 'POST',
+    body: JSON.stringify({ links: input.links, shareLinks: input.shareLinks }),
+  });
+}
