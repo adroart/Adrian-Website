@@ -8,10 +8,10 @@ import Conversation from './Conversation';
 import { DOORS } from './doors';
 import Path from './Path';
 
-/** 10a · Work with me, for homes and spaces (spaces.md). */
+/** 10a · For your space, for homes and spaces (spaces.md). */
 const SpacesDoor: React.FC = () => {
   useMetaTags({
-    title: 'Work with me · homes and spaces',
+    title: 'For your space · homes and spaces',
     description: 'Adrian Rasmussen makes art for homes and spaces: installations, tea houses and stages. Tell him about the space.',
   });
   const door = DOORS[0];
@@ -22,7 +22,7 @@ const SpacesDoor: React.FC = () => {
       </div>
       <div className="max-w-3xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-10">
         <header className="flex flex-col gap-4">
-          <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">Work with me</h1>
+          <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">For your space</h1>
           <p className="font-body text-lg text-v2-ink-muted max-w-[62ch]">
             When you walk into a space, there is something you can feel. I love creating spaces that bring this through. Installations. Tea houses. Stages. The art, the ceremony, the intention. All in service of what happens between people when presence is held.
           </p>
@@ -30,7 +30,7 @@ const SpacesDoor: React.FC = () => {
         </header>
         <Placeholder
           items={['C27']}
-          what="One documented space: a wide photograph with the venue, the date and Adrian's role, then three plain facts about what he makes for spaces."
+          what="One documented space: a wide photograph with the venue, the date and Adrian's role, then three plain facts about what he makes for spaces, then the kinds of room as words, each opening one picture: Hotel lobby · Home · Restaurant · Retreat · Office · Ceremony space."
           size="min-h-40"
         />
         <section aria-label="The conversation" className="border-t border-v2-line pt-10">

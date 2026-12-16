@@ -58,7 +58,7 @@ const AboutPage: React.FC = () => {
           <h2 id="where-heading" className="v2-caps text-base text-v2-ink">Where he works</h2>
           <p className="font-body text-lg text-v2-ink">The studio is in Bali.</p>
           <div className="flex gap-8 mt-2">
-            <Link to="/making" className="v2-link font-body">The Making</Link>
+            <Link to="/making" className="v2-link font-body">Coming into form</Link>
             <Link to="/commission" className="v2-link font-body">Commission</Link>
           </div>
         </div>

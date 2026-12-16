@@ -1,13 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, NavLink, useParams } from 'react-router-dom';
 
-import { FIRST_HALL } from '../../../data/v2/halls';
-import { physicalFor } from '../../../data/v2/experience';
+import {
+  BUILT_SPACES,
+  DEFAULT_HALL,
+  HALL_LINES,
+  HALL_NAMES,
+  hangHalls,
+  isHallId,
+  openHalls,
+  PROPOSED_WORK_IDS,
+  type HallId,
+} from '../../../data/v2/halls';
+import { experienceFor, physicalFor } from '../../../data/v2/experience';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { useOriginals } from '../../../hooks/useOriginals';
 import { sizesOf } from '../../../utils/originals';
-import { piecePath } from '../../../utils/pieceSlug';
+import { pieceSlug as pieceSlugOf, piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import Globe from '../foundation/Globe';
 import GlobeFoot from '../foundation/GlobeFoot';
@@ -21,13 +31,40 @@ const HANG_CENTRE_CM = 150;
 const SPACE_CM = 140;
 const FIGURE_CM = 178;
 
+type Hung = { art: (typeof FULL_ARCHIVE)[number]; size: string; sizes: string[]; physical: NonNullable<ReturnType<typeof physicalFor>> };
+
+/** Every proposed work at its largest size, split into the halls. */
+function hangAll(): { byId: Map<string, Hung>; halls: Record<HallId, string[]> } {
+  const byId = new Map<string, Hung>();
+  for (const id of PROPOSED_WORK_IDS) {
+    const art = FULL_ARCHIVE.find((a) => a.id === id);
+    if (!art) continue;
+    const sizes = sizesOf(art);
+    const size = sizes.at(-1)!;
+    const physical = physicalFor(art, size);
+    if (physical) byId.set(id, { art, size, sizes, physical });
+  }
+  const halls = hangHalls([...byId.values()].map(({ art, physical }) => ({
+    id: art.id,
+    cm: Math.max(physical.widthCm, physical.heightCm),
+    lit: !!experienceFor(art.id)?.light?.moods.lit,
+  })));
+  return { byId, halls };
+}
+
 /**
- * The Hall (spaces.md section 6), phase 1: the strip version, the same works at
- * their relative sizes along one drawn wall, walked with Forward and Back or a
- * sideways swipe. Every stop is a real link, so the hall is also a list. The
- * plan shows where you stand. The walk-in 3D hall is phase 2.
+ * Spaces (spaces.md section 6), phase 1: the strip version of each hall, the
+ * same works at their relative sizes along one drawn wall, walked with Forward
+ * and Back, a sideways swipe or the arrow keys. Every stop is a real link, so a
+ * hall is also a list. The plan shows where you stand. The switch CABINET ·
+ * HALL · NAVE · DARK ROOM names only halls that have works. `/gallery` opens on
+ * the Hall. The walk-in modelled halls are phase 2.
  */
 const HallPage: React.FC = () => {
+  const { hall: param } = useParams<{ hall?: string }>();
+  const { byId, halls } = React.useMemo(hangAll, []);
+  const open = openHalls(halls);
+  const hallId: HallId | null = param === undefined ? DEFAULT_HALL : isHallId(param) ? param : null;
   const { originals, loaded } = useOriginals();
   const stripRef = useRef<HTMLDivElement>(null);
   const stopRefs = useRef<Array<HTMLElement | null>>([]);
@@ -35,8 +72,8 @@ const HallPage: React.FC = () => {
   const [pxPerCm, setPxPerCm] = useState(1.6);
 
   useMetaTags({
-    title: 'The Hall',
-    description: 'Walk past the works of Adrian Rasmussen at their relative sizes, one after another, as in a quiet gallery.',
+    title: hallId && hallId !== DEFAULT_HALL ? `${HALL_NAMES[hallId]} · Spaces` : 'Spaces',
+    description: 'Walk past the works of Adrian Rasmussen at their relative sizes, one after another, in a quiet modelled hall.',
   });
 
   useEffect(() => {
@@ -46,46 +83,83 @@ const HallPage: React.FC = () => {
     return () => window.removeEventListener('resize', measure);
   }, []);
 
-  const works = FIRST_HALL.workIds
-    .map((id) => FULL_ARCHIVE.find((a) => a.id === id))
-    .filter((a): a is NonNullable<typeof a> => !!a)
-    .map((art) => {
-      const sizes = sizesOf(art);
-      const size = sizes.at(-1)!;
-      return { art, size, sizes, physical: physicalFor(art, size) };
-    })
-    .filter((w) => w.physical);
+  const works = (hallId ? halls[hallId] : []).map((id) => byId.get(id)!);
   const stops = works.length + 1; // the last stop is the globe
+
+  // A step by Forward, Back or an arrow key scrolls smoothly; until it settles,
+  // the scroll does not decide where you stand.
+  const steppedAt = useRef(0);
 
   useEffect(() => {
     const strip = stripRef.current;
-    if (!strip || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setCurrent(Number((e.target as HTMLElement).dataset.stop));
-        }
-      },
-      { root: strip, threshold: 0.6 },
-    );
-    stopRefs.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
+    if (!strip) return undefined;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (Date.now() - steppedAt.current < 900) return;
+        const mid = strip.getBoundingClientRect().left + strip.clientWidth / 2;
+        let best = 0;
+        let bestD = Infinity;
+        stopRefs.current.forEach((el, i) => {
+          if (!el) return;
+          const r = el.getBoundingClientRect();
+          const d = Math.abs(r.left + r.width / 2 - mid);
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        setCurrent(best);
+      });
+    };
+    strip.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      strip.removeEventListener('scroll', onScroll);
+    };
   }, [stops]);
 
   const go = (i: number) => {
     const n = Math.max(0, Math.min(stops - 1, i));
+    steppedAt.current = Date.now();
     stopRefs.current[n]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     setCurrent(n);
   };
 
   const wallH = WALL_H_CM * pxPerCm;
 
+  // A hall that does not exist, or has no works yet, returns to /gallery.
+  if (!hallId || !open.includes(hallId)) return <Navigate to="/gallery" replace />;
+
+  // The work you last faced: the current stop, or the last work when you stand at the globe.
+  const faced = works[Math.min(current, works.length - 1)];
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+  };
+
   return (
-    <div data-v2="hall">
-      <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 pb-6 flex flex-col gap-2">
-        <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">The Hall</h1>
+    <div data-v2="hall" data-hall={hallId}>
+      <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 pb-6 flex flex-col gap-3">
+        <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">Spaces</h1>
+        {open.length > 1 && (
+          <nav aria-label="Halls" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {open.map((id, i) => (
+              <React.Fragment key={id}>
+                {i > 0 && <span aria-hidden="true" className="text-v2-line-strong">·</span>}
+                <NavLink
+                  to={id === DEFAULT_HALL ? '/gallery' : `/gallery/${id}`}
+                  end
+                  className="v2-word text-sm inline-flex items-center"
+                >
+                  {HALL_NAMES[id]}
+                </NavLink>
+              </React.Fragment>
+            ))}
+          </nav>
+        )}
         <p className="font-body text-lg text-v2-ink-muted">Walk in.</p>
-        <HonestLabel>Virtual hall · a drawn wall · works at their relative sizes</HonestLabel>
+        <p className="font-body text-sm text-v2-ink-muted">{HALL_LINES[hallId]}</p>
+        <HonestLabel kind="modelled">a drawn wall · works at their relative sizes</HonestLabel>
       </div>
 
       <div
@@ -93,7 +167,8 @@ const HallPage: React.FC = () => {
         className="flex overflow-x-auto snap-x snap-mandatory bg-v2-raised border-y border-v2-line"
         tabIndex={0}
         role="region"
-        aria-label="The hall, one work at a time"
+        aria-label={`The ${HALL_NAMES[hallId]}, one work at a time. Left and right arrow keys step between works.`}
+        onKeyDown={onKeyDown}
       >
         <div className="shrink-0 w-[10vw]" aria-hidden="true" />
         {works.map(({ art, size, sizes, physical }, i) => (
@@ -150,7 +225,7 @@ const HallPage: React.FC = () => {
           <button type="button" className="v2-word text-sm" onClick={() => go(current + 1)} disabled={current === stops - 1}>Forward</button>
           <span className="v2-data text-v2-ink-muted">{current + 1} of {stops}</span>
         </div>
-        <svg viewBox={`0 0 ${stops * 30 + 10} 24`} className="w-full max-w-md h-8" role="group" aria-label="The plan of the hall">
+        <svg viewBox={`0 0 ${stops * 30 + 10} 24`} className="w-full max-w-md h-8" role="group" aria-label={`The plan of the ${HALL_NAMES[hallId]}`}>
           <line x1={5} x2={stops * 30 + 5} y1={12} y2={12} style={{ stroke: 'var(--color-v2-line-strong)' }} strokeWidth={1} />
           {Array.from({ length: stops }, (_, i) => (
             <circle
@@ -166,9 +241,13 @@ const HallPage: React.FC = () => {
             </circle>
           ))}
         </svg>
+        <p className="font-body text-sm">
+          <Link to={`/room/${pieceSlugOf(faced.art)}`} className="v2-link">View in your room</Link>
+          {BUILT_SPACES.length > 0 && <> · <Link to="/gallery/built" className="v2-link">Built spaces</Link></>}
+        </p>
         <Placeholder
           items={['C04']}
-          what="Adrian chooses up to twelve works for the first hall and the order he would hang them. Then the walk-in hall, on a rail, in 3D."
+          what="Adrian chooses up to twelve works and their order, and says yes or no to the split: small works in the Cabinet, large works in the Nave, light works in the Dark Room. Then the walk-in halls, on a rail, in one modelled set."
           size="min-h-28"
         />
       </div>

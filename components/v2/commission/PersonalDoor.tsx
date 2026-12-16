@@ -11,14 +11,14 @@ import { DOORS } from './doors';
 import Path from './Path';
 
 /**
- * 10b · A personal commission (spaces.md). "Commission a piece like this" on a
+ * 10b · A piece for you (spaces.md). "Commission a piece like this" on a
  * piece page arrives here with ?piece=<id>, and the request names that work.
  */
 const PersonalDoor: React.FC = () => {
   const [params] = useSearchParams();
   const ref = FULL_ARCHIVE.find((a) => a.id === params.get('piece'));
   useMetaTags({
-    title: 'A personal commission',
+    title: 'A piece for you',
     description: 'Ask Adrian Rasmussen for a piece of your own, made by hand from a conversation about what it should hold.',
   });
   const door = DOORS[1];
@@ -29,7 +29,7 @@ const PersonalDoor: React.FC = () => {
       </div>
       <div className="max-w-3xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-10">
         <header className="flex flex-col gap-4">
-          <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">A personal commission</h1>
+          <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">A piece for you</h1>
           <p className="font-body text-lg text-v2-ink-muted max-w-[62ch]">
             Something for your home, your altar, your life. A centerpiece. An alternative to passive consumption. A place to sit with. To feel held. To feel connected. Created from conversation about what wants to exist.
           </p>

@@ -12,7 +12,7 @@ import { applyFilters, groupOf, readFilters, SIZE_LABELS } from './filters';
 const SCROLL_KEY = 'v2-see-all-scroll:';
 
 /**
- * See all (spaces.md, The Collection): a filter row in words, then the grid,
+ * See all (spaces.md, All works): a filter row in words, then the grid,
  * two columns on a phone and four on desktop. Available means a counted
  * physical original, nothing less; while the stock record is down nothing is
  * shown as available.

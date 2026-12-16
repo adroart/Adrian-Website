@@ -1,5 +1,5 @@
 /**
- * The hang of the Wander canvas (spaces.md, The Collection, Wander). Works sit
+ * The hang of the Wander canvas (spaces.md, All works, Wander). Works sit
  * in loose constellations by series. Adrian said the earlier canvas sat too
  * close, so one rule is fixed: the gap between two works is never less than
  * one and a half times the width of the larger one.

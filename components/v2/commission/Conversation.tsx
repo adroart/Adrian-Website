@@ -86,7 +86,7 @@ const Conversation: React.FC<{
       <div className="flex flex-col gap-4" role="status">
         <p className="v2-caps text-lg text-v2-ink">Sent</p>
         <p className="font-body text-lg text-v2-ink">Thank you. Your message is on its way to the studio.</p>
-        <Link to="/creations" className="v2-link font-body">Wander the collection</Link>
+        <Link to="/creations" className="v2-link font-body">Wander all works</Link>
       </div>
     );
   }

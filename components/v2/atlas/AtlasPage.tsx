@@ -42,7 +42,7 @@ const AtlasPage: React.FC = () => {
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 grid md:grid-cols-2 gap-10 md:gap-16 items-start">
         <div className="flex flex-col items-center gap-4">
           <Globe lights={lights} size={440} turnable title="The globe. Drag sideways to turn it." />
-          <HonestLabel>Still globe · drag to turn · studio ember in Bali</HonestLabel>
+          <HonestLabel kind="render">Still globe · drag to turn · studio ember in Bali</HonestLabel>
         </div>
         <div className="flex flex-col gap-8">
           <header className="flex flex-col gap-4">

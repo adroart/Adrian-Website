@@ -32,7 +32,7 @@ const OpeningPage: React.FC = () => {
 
   useMetaTags({
     title: 'Adrian Rasmussen | Bringing the Formless into Form',
-    description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen, layered by hand in Bali. See the collection, commission a piece, or explore where the works live.',
+    description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen, layered by hand in Bali. See all works, commission a piece, or explore where the works live.',
   });
 
   return (
@@ -61,7 +61,7 @@ const OpeningPage: React.FC = () => {
         <section aria-label="How it is built" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-4">
           <Placeholder
             items={['C17', 'C05', 'C08']}
-            what="The parting: the opening work turns a little and parts into its layers, then closes. Until the model exists, a wide edge photograph stands here."
+            what="The parting: the opening work turns a little and parts into its layers, then closes. Until the layer pictures exist, the side photograph stands here."
             size="min-h-64"
           />
           <p className="font-body text-lg text-v2-ink text-center">These are not decoration. They are portals.</p>
@@ -118,8 +118,8 @@ const OpeningPage: React.FC = () => {
         </div>
       </section>
 
-      <section aria-label="From the bench" className="max-w-4xl mx-auto px-5 md:px-8 py-12">
-        <Placeholder items={['C21']} what="From the bench: the latest dated entry from The Making." size="min-h-40" />
+      <section aria-label="From the Journal" className="max-w-4xl mx-auto px-5 md:px-8 py-12">
+        <Placeholder items={['C21']} what="From the Journal: the latest dated bench entry." size="min-h-40" />
       </section>
 
       <GlobeFoot />
