@@ -16,15 +16,22 @@ import Placeholder from '../foundation/Placeholder';
 import StatusLine from '../foundation/StatusLine';
 import { altFor, displayTitle, metaLine, openingWork, sizeSummary } from '../workDisplay';
 import { DOORS } from '../commission/doors';
+import { useReducedMotion } from '../foundation/useReducedMotion';
+
+/** The studio film from the current site's Hero (same files, same poster). */
+const HERO_VIDEO = '/media/video/adrian-website/site/hero/studio-creation-process.mp4';
+const HERO_POSTER = '/media/image/video-posters/adrian-website/site/hero/studio-creation-process';
 
 /**
- * The Opening (spaces.md section 1), phase 1. First Line is the photograph
- * rising out of the dark until the display drawing exists (C09); the parting
- * waits for the layer model. Three routes show without scrolling at 360 px.
+ * The Opening (spaces.md section 1). Adrian, 16 December 2026: the opening is
+ * about the artist, so it starts with the studio film from today's site, full
+ * bleed with nothing laid over it, and his own two lines on a solid band beside
+ * it (below it on a phone). One piece follows on the next screen.
  */
 const OpeningPage: React.FC = () => {
   const { originals, loaded } = useOriginals();
   const preview = isPreview();
+  const reduced = useReducedMotion();
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
   const physical = physicalFor(work, workSize);
@@ -37,19 +44,42 @@ const OpeningPage: React.FC = () => {
 
   return (
     <div data-v2="opening">
-      <section aria-labelledby="opening-heading" className="relative max-w-7xl mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-10">
-        <h1 id="opening-heading" className="v2-title text-center">
-          Bringing the formless into form
-        </h1>
-        <nav aria-label="Ways in" className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <Link to="/creations?view=all&available=1" className="v2-word text-xs inline-flex items-center">Available originals</Link>
-          <Link to="/commission" className="v2-word text-xs inline-flex items-center">Commission a piece</Link>
-          <Link to="/atlas" className="v2-word text-xs inline-flex items-center">Explore the Atlas</Link>
-        </nav>
-        <div className="mt-6 md:mt-10 flex items-stretch justify-center gap-4">
+      <section aria-labelledby="opening-heading" className="grid md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:min-h-[calc(100svh-4rem)]">
+        {/* The studio film from today's site, with nothing laid over it (Adrian, 16 Dec: words on top of the art are hard to read). */}
+        <div className="relative bg-v2-raised h-[34svh] md:h-auto overflow-hidden">
+          <video
+            className="absolute inset-0 w-full h-full object-cover"
+            autoPlay={!reduced}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            poster={HERO_POSTER}
+            aria-hidden="true"
+          >
+            <source src={HERO_VIDEO} type="video/mp4" />
+          </video>
+        </div>
+        <div className="bg-v2-ground flex flex-col justify-center gap-4 md:gap-6 px-5 md:px-12 py-6 md:py-16">
+          <h1 id="opening-heading" className="v2-title">Bringing the formless into form</h1>
+          <p className="font-body text-base md:text-lg leading-relaxed text-v2-ink-muted max-w-[34ch]">
+            From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
+          </p>
+          <nav aria-label="Ways in" className="flex flex-wrap md:flex-col gap-x-5 md:gap-3">
+            <Link to="/creations?view=all&available=1" className="v2-word text-xs inline-flex items-center min-h-11">Available originals</Link>
+            <Link to="/commission" className="v2-word text-xs inline-flex items-center min-h-11">Commission a piece</Link>
+            <Link to="/atlas" className="v2-word text-xs inline-flex items-center min-h-11">Explore the Atlas</Link>
+          </nav>
+          <p className="v2-data text-v2-ink-muted">Film · Adrian in the studio, Bali</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="featured-heading" className="max-w-7xl mx-auto px-5 md:px-8 pt-16 pb-10">
+        <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
+        <div className="mt-8 flex items-stretch justify-center gap-4">
           <MeasuredRule cm={physical?.heightCm ?? null} className="py-6" />
           <Link to={piecePath(work)} className="block w-full max-w-[640px] v2-rise">
-            <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="max-h-[56svh] w-full object-contain" loading="eager" />
+            <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="max-h-[70svh] w-full object-contain" />
           </Link>
         </div>
         <p className="v2-data text-v2-ink-muted text-center mt-4">
