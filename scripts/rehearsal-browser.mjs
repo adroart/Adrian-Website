@@ -247,7 +247,7 @@ async function main() {
   await sp.waitForTimeout(800);
   await dshot(sp, '03-caretaker-reads.png');
   const senderBody = await sp.locator('body').innerText();
-  check('D7', 'the sender reads "It was not accepted" with the proposed line where "It is waiting for them" stood',
+  check('D7', 'the sender reads "It was not accepted" with its line where "It is waiting for them" stood',
     senderBody.includes('Nothing moved. It is still yours to carry, and you can begin again whenever you choose.') && !senderBody.includes('It is waiting for them'));
   await sp.getByRole('button', { name: 'Passing it on' }).first().click();
   await sp.getByText('To someone you love', { exact: false }).first().waitFor({ timeout: 25000 });
