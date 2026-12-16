@@ -167,3 +167,10 @@ export const CUTOUTS: Record<string, string> = {
 export function cutoutFor(art: Pick<Artwork, 'id'>): string | null {
   return experienceFor(art.id)?.cutout ?? CUTOUTS[art.id] ?? null;
 }
+
+/**
+ * Pieces whose recorded measurement wins over the shape of their photograph
+ * (ruling S9): the cut-out is fitted to the measured box, not kept to the
+ * photo's proportions. Beyond the Matrix is recorded at 38 by 81 in.
+ */
+export const FIT_TO_MEASURE = new Set<string>(['SIG-101']);
