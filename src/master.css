@@ -1469,6 +1469,38 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-piece-sketch-art { max-width: 46%; max-height: 58%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 0 18px color-mix(in srgb, #f2a650 40%, transparent)); }
 .v2-piece-sketch path[data-kind='arc'] { opacity: 0.7; }
 a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outline-offset: 3px; }
+/* P29: the making as one scroll. The piece stays beside the reader (above, on a phone) and comes into form. */
+.v2-making-scroll { display: flex; flex-direction: column; }
+.v2-making-stage { position: sticky; top: 3.25rem; z-index: 5; display: flex; flex-direction: column; height: 44svh; padding: 0.75rem 0; background: var(--color-v2-ground); border-bottom: 1px solid var(--color-v2-line); }
+.v2-making-steps { display: flex; flex-direction: column; }
+.v2-making-step { display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-height: 56svh; padding: 2.5rem 0; border-top: 1px solid var(--color-v2-line); scroll-margin-top: 50svh; opacity: 0.45; transition: opacity 0.5s ease; }
+.v2-making-step:first-child { border-top: 0; }
+.v2-making-step[data-active] { opacity: 1; }
+@media (min-width: 768px) {
+  .v2-making-scroll { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3.5rem; align-items: start; }
+  .v2-making-stage { top: 5rem; height: calc(100svh - 6.5rem); border-bottom: 0; padding: 0; }
+  .v2-making-step { min-height: 88svh; scroll-margin-top: 6rem; }
+}
+/* One piece coming into form: outline, bare wood, colour, finished, on the wall. */
+.v2-forming { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--color-v2-brass) 9%, #0d0a08), #0a0807); }
+.v2-forming-wall { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 35%, #d9ccb8, #b8a48a 70%, #9c876d); transition: opacity 0.9s ease; }
+.v2-forming-piece { position: relative; display: grid; place-items: center; width: 82%; height: 86%; transition: transform 0.9s cubic-bezier(.2,.9,.3,1.1); }
+.v2-forming-photo, .v2-forming-outline { grid-area: 1 / 1; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.v2-forming-photo { opacity: 0; transition: opacity 1s ease, filter 1.4s ease; }
+.v2-forming-outline { opacity: 0; clip-path: circle(0% at 50% 50%); transition: opacity 1s ease, clip-path 2.6s cubic-bezier(.4,0,.2,1); }
+.v2-forming[data-traced] .v2-forming-outline { clip-path: circle(75% at 50% 50%); }
+.v2-forming[data-phase='sketch'] .v2-forming-outline { opacity: 1; }
+.v2-forming[data-phase='sketch']:not([data-traced]) .v2-forming-photo { opacity: 0.12; filter: grayscale(1); }
+.v2-forming[data-phase='cutting'] .v2-forming-photo { opacity: 1; filter: grayscale(1) sepia(0.9) saturate(1.15) brightness(0.9); }
+.v2-forming[data-phase='cutting'] .v2-forming-outline { opacity: 0.4; }
+.v2-forming[data-phase='engraving'] .v2-forming-photo { opacity: 1; filter: none; }
+.v2-forming[data-phase='engraving'] .v2-forming-outline { opacity: 0.25; }
+.v2-forming[data-phase='painting'] .v2-forming-photo { opacity: 1; filter: none; }
+.v2-forming[data-phase='gluing'] .v2-forming-photo, .v2-forming[data-phase='finished'] .v2-forming-photo { opacity: 1; filter: drop-shadow(0 0 26px color-mix(in srgb, #f2a650 45%, transparent)); }
+.v2-forming[data-phase='wall'] .v2-forming-wall { opacity: 1; }
+.v2-forming[data-phase='wall'] .v2-forming-piece { transform: scale(0.6); }
+.v2-forming[data-phase='wall'] .v2-forming-photo { opacity: 1; filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.45)); }
+@media (prefers-reduced-motion: reduce) { .v2-forming-wall, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline, .v2-making-step { transition: none; } }
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
 .v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }
