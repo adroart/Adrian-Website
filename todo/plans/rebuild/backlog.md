@@ -282,6 +282,6 @@ The full list, with timings and why each matters, is the framework's [creation l
 ## Morning list (only what truly needs Adrian)
 
 1. **Cloudflare token.** Add `CLOUDFLARE_API_TOKEN` (Pages and D1 edit) to the project's cloud environment and allow `api.cloudflare.com`, so the private v2 preview with its own database can be made (P1). Everything else builds without it.
-2. **For Creation Unfolding** (the one pull apart piece, vector already received): layer order back to front, board thickness and spacers per layer, and its real finished size. Then **the framework's remaining questions**, answered once ([creation list, end](framework/creation-list.md)): what program your layer files are in and whether each layer exports as its own SVG in millimetres; whether the 90 cm Doorways Of The Unknown is in the studio to photograph; whether any Light Codes have more than one layer. (The fourth question, 3D on every piece, is answered: no, see the decision above.)
+2. **For Creation Unfolding** (the one pull apart piece, vector already received): layer order back to front, board thickness and spacers per layer, and its real finished size. Then **the framework's remaining questions**, answered once ([creation list, end](framework/creation-list.md)): whether the 90 cm Doorways Of The Unknown is in the studio to photograph; whether any Light Codes have more than one layer. (Answered already: the files are Illustrator, and 3D is never on every piece.)
 
 Everything else has a default and goes ahead.
