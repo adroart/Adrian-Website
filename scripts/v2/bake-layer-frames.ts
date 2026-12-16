@@ -59,6 +59,7 @@ const layers = await page.evaluate(([b, k, th, wl, sk]) => window.bakeInit(b, k,
 const save = (name: string, url: string) => writeFileSync(join(out, name), Buffer.from(url.split(',')[1], 'base64'));
 if (masksPx > 0) {
   if (out.startsWith(resolve('.'))) throw new Error('Masks trace the cut file: write them outside the repository');
+  mkdirSync(out, { recursive: true });
   const masks = await page.evaluate(([b, k, w]) => window.bakeMasks(b, k, w), [modelB64, key, masksPx] as const);
   for (const m of masks) save(m.name, m.url);
   await browser.close();

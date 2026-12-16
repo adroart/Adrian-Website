@@ -27,6 +27,7 @@ ap.add_argument('masks')
 ap.add_argument('out')
 ap.add_argument('--name', required=True)
 ap.add_argument('--width', type=int, default=1024)
+ap.add_argument('--jpg', action='store_true', help='also write JPEG skins, for tools/layer-studio')
 args = ap.parse_args()
 
 names = sorted(f for f in os.listdir(args.masks) if f.startswith('mask-'))
@@ -122,4 +123,7 @@ for i in range(n):
     out = out.resize((args.width, round(args.width * H / W)), Image.LANCZOS)
     path = os.path.join(args.out, f'{args.name}-skin-{i + 1}.webp')
     out.save(path, quality=84)
+    if args.jpg:
+        # A JPEG beside it for the layer studio's GLB (glTF reads JPEG and PNG, not WebP).
+        out.save(path[:-5] + '.jpg', quality=88)
     print(path, f'{visible.mean() * 100:.1f}% seen in the photo')
