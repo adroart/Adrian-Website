@@ -131,9 +131,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** All the dreams beside the pieces they live in, as rich as the board Adrian built: many kinds of information, and an inviting way to put a dream in.
 - **Adrian:** "I already built a dream board... the level of information and data, as well as how people put in their dreams, is very important to me."
 - **Rulings:** G32, G34
-- **Status:** Built, look to pick · **Next:** Adrian: much better, but too text heavy; it does not invite reading, and the navigation the same (D9). Next: picture first, few words woven in. None of the looks yet. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Now picture first (D9, PR 220): cards are the art alone with a light behind pieces that hold words, one line of controls with refine, the opened piece shows its art beside its words and its connected pieces as pictures. Adrian looks again. (Earlier screens show the text-heavy version.) · **Owner:** Dreams wall and garden
 
-![Dream board desktop](blueprint/screens/atlas-dreams-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dreams-if-repaired-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-desktop.jpg)
+![Dream board desktop](blueprint/screens/atlas-dreams-visual-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dreams-visual-phone.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-visual-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dream-open-visual-phone.jpg) ![Dream board desktop](blueprint/screens/atlas-dreams-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -145,9 +145,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** When a dream is shared, its words burst apart and come back together, so people understand what it is.
 - **Adrian:** "Like Web 3.0 words kind of exploding and coming back together."
 - **Rulings:** G35
-- **Status:** Built, look to pick · **Next:** Adrian loves it (G39): feeding a galactic fire with your words and dreams, shared with the community. Next: a graphical 3D moment that looks great on a phone; show him more looks. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Feed the fire is on the v2 Atlas (PR 220): shining dreams drift in, your words burst, gather and pour into one fire, which flares. Three looks to pick: fire, galaxy, seed (?fire= on /atlas). Next: Adrian picks one; a 3D version of the pick follows over the same machinery. · **Owner:** Dreams wall and garden
 
-_Screenshot of the preview: not yet taken._
+![Spreading a dream desktop](blueprint/screens/spread-fire-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-fire-phone.jpg) ![Spreading a dream desktop](blueprint/screens/spread-galaxy-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-galaxy-phone.jpg) ![Spreading a dream desktop](blueprint/screens/spread-seed-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-seed-phone.jpg)
 
 ### The garden
 
@@ -155,7 +155,7 @@ _Screenshot of the preview: not yet taken._
 - **Intention:** Where a caretaker feeds their piece: their answers, their love. The pieces are visibly joined to each other, never random tendrils.
 - **Adrian:** "The pieces are interconnected to each other."
 - **Rulings:** G34, G36, G2
-- **Status:** Built, look to pick · **Next:** Adrian already built this as a phone-style step-through on his site (R13). Next: start from his flow, not from zero, and continue it. Screens of his flow are being taken from his Mac. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Adrian already built this as a phone-style step-through (R13). It now opens on the v2 preview at /collector (look only; ?screen=garden opens the garden). Its answers already save and shine (PR 205). Next: carry it into the v2 piece page for the caretaker, keeping his screens and locked words. · **Owner:** Dreams wall and garden
 
 _Screenshot of the preview: not yet taken._
 
