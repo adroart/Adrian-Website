@@ -1,5 +1,8 @@
 # The opening piece · three candidates
 
+> **Settled 16 December 2026 (Adrian).** The opening is about the artist, not one artwork. It starts with the studio film from today's site (Adrian at the bench, airbrushing, the layers, a finished piece), full bleed with nothing laid over it, because words over art make his name hard to read. His own two lines, "Bringing the formless into form" and "From intimate talismans to immersive spaces. Woven from light, geometry, and intention.", sit in Jost 300 capitals on a solid band beside the film (below it on a phone), with the three ways in. One featured piece (Doorways Of The Unknown) follows on the next screen. Metamorphosis has loose clips, not an edited film, so it is not promised a film screen; it becomes a filmed piece if he shoots for it (creation list). Supersedes the recommendation below. Built in `components/v2/opening/OpeningPage.tsx`.
+
+
 [Framework](README.md) · [Pages](spaces.md) · [The Atlas, woven](atlas-woven.md) · [Picks](../design/picks.md)
 
 Written 16 December 2026 for Adrian, by Fable as design lead. His pick 6, in his words: "Keep all five, Doorways opens" and "I really like Metamorphosis. I do have some filming of projection mapping on that. Creation Unfolding, Doorways of the Unknown is actually pretty cool. Show me visual and tell me why."

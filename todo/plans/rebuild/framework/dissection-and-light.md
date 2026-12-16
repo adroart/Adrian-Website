@@ -87,6 +87,8 @@ Adrian draws each piece as a stack of vector layers and cuts each one from a she
 
 ## Never cuttable vectors in the browser
 
+> **16 December 2026 (Adrian):** the six layer pictures of the mandala may stay public for now. Once the 3D file exists, the vector-derived pictures are removed and the model is locked down so it cannot simply be downloaded. The steps are ticket 2C.6 in [the backlog](../backlog.md).
+
 This is a rule, not a preference.
 
 - The vector files never leave the private build. They are not in the repo and not in R2.
@@ -255,6 +257,6 @@ After these, the lights and views become part of how any new piece is photograph
 ## Questions only Adrian can answer
 
 1. What program are the layer files in, and can each layer be exported on its own from one shared artboard?
-2. ~~Is the 90 cm Doorways Of The Unknown in the studio now, to photograph?~~ Answered 16 December: "Yes, it is here." It is the first piece to photograph, and it is counted for the stock record.
+2. ~~Is the 90 cm Doorways Of The Unknown in the studio now, to photograph?~~ Answered 16 December, then corrected the same morning: "The Doorways piece is in a shop in Canggu. I still own it." It is counted for the stock record, and its photography happens at the shop or after it comes back.
 3. ~~Do any Light Codes have more than one layer?~~ Answered 16 December: "Engravings for launch." No Light Code gets a take-apart before launch.
 4. Which works carry their own light, and are two of them in the studio to photograph off and on?

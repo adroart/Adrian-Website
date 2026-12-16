@@ -865,6 +865,8 @@
   font-size: clamp(1.375rem, 3vw, 1.875rem);
   color: var(--color-v2-title);
 }
+/* A link that must stay a comfortable tap target on a phone. */
+.v2-tap { min-height: 2.75rem; }
 /* A large brass figure (counts, sizes), same face and weight. */
 .v2-figure {
   font-family: var(--font-display);
