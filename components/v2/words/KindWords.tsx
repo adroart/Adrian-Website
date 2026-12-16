@@ -12,7 +12,7 @@ import { isPreview } from '../foundation/isPreview';
  */
 export const SignedWords: React.FC<{ w: Words; size?: 'lg' | 'md' }> = ({ w, size = 'md' }) => (
   <figure className="flex flex-col gap-4" data-kind-words={w.id} data-kind={w.kind}>
-    <blockquote className={`font-display text-v2-title leading-snug ${size === 'lg' ? 'text-2xl md:text-[1.7rem]' : 'text-xl'}`}>
+    <blockquote className={`font-display text-v2-title leading-snug ${size === 'lg' ? 'text-2xl' : 'text-xl'}`}>
       <p>“{w.words}”</p>
     </blockquote>
     <figcaption className="flex flex-col gap-1 border-t border-v2-line pt-3 max-w-[22rem]">
