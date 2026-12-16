@@ -31,6 +31,7 @@ const PORT = Number(process.env.REHEARSAL_BROWSER_PORT || 8792);
 const BASE = `http://localhost:${PORT}`;
 const SHOTS = process.env.REHEARSAL_SHOTS || '/mnt/project-files/connected-accounts/rehearsal';
 const DECLINE_SHOTS = process.env.REHEARSAL_DECLINE_SHOTS || '/mnt/project-files/connected-accounts/decline/';
+const OWNER_SHOTS = process.env.REHEARSAL_OWNER_SHOTS || '/mnt/project-files/owner-journey/';
 const REPORT = process.env.REHEARSAL_BROWSER_REPORT || path.join(ROOT, 'browser-report.json');
 
 if (!existsSync(TREE) || !existsSync(STATE)) {
@@ -277,6 +278,181 @@ async function main() {
   const strangerBody = await strangerPage.locator('body').innerText();
   check('D13', 'a signed-in stranger sees no section and no error', !strangerBody.includes('What you placed in it') && !/error|failed|403/i.test(strangerBody));
   check('D14', 'no uncaught page errors in the decline walk', rErrors.length + sErrors.length === 0, [...rErrors, ...sErrors].slice(0, 3).join(' | '));
+  // ---------------------------------------------------------------------
+  // The invitation as a link, on the real screens: a practice piece with a
+  // plate, a link built by buildInvitationLink exactly as the admin screen
+  // builds it, a fresh signed-out browser, sign-in, the letter, acceptance,
+  // a second use, and the door to the lights. Practice data only.
+  // ---------------------------------------------------------------------
+  {
+    const { register } = await import('tsx/esm/api');
+    register();
+    const { buildInvitationLink, invitationStorageKey } = await import('../utils/invitationLink.ts');
+    mkdirSync(OWNER_SHOTS, { recursive: true });
+    const adm = (method, url, data) => context.request.fetch(`${BASE}${url}`, { method, headers: origin, data });
+    const tail = randomBytes(3).toString('hex');
+    const requests = [];
+    const watch = (ctx, who) => ctx.on('request', (r) => requests.push({ who, url: r.url(), referer: r.headers().referer || '' }));
+    const walkErrors = [];
+
+    // The piece: issued, identity recovery qualified, plate prepared, qualified and activated.
+    const issuedPiece = await (await adm('POST', '/api/admin/register-artwork', {
+      newArtwork: { id: 'ZZ-911', title: 'NON-PRODUCTION Invitation Link Piece', series: 'Rehearsal' },
+      edition: { kind: 'unique' }, idempotencyKey: `invite-link-${tail}`,
+    })).json();
+    const kp = issuedPiece.keeperPieceId;
+    const idCopy = await (await adm('GET', `/api/admin/pieces/${kp}/backup?kind=identity`)).text();
+    const idOk = (await adm('POST', `/api/admin/pieces/${kp}/verify-recovery`, { backupDocument: idCopy, qualificationKind: 'identity' })).status();
+    const prep = await (await adm('POST', `/api/admin/pieces/${kp}/prepare-plate`, {})).json();
+    const plCopy = await (await adm('GET', `/api/admin/pieces/${kp}/backup?kind=plate`)).text();
+    const plOk = (await adm('POST', `/api/admin/pieces/${kp}/verify-recovery`, { backupDocument: plCopy, qualificationKind: 'plate' })).status();
+    const actOk = (await adm('POST', `/api/admin/pieces/${kp}/activate`, {
+      realMetalQrScanned: true, artworkEditionPublicCodeMatch: true, undersideOwnershipCodeMatch: true,
+      attachmentAndAbrasionInspected: true, frontSha256: prep.frontSha256, undersideSha256: prep.undersideSha256,
+    })).status();
+    const code = issuedPiece.publicCode;
+    check('E0', 'practice piece ZZ-911 issued with a plate (identity and plate qualified, plate activated)',
+      Boolean(kp && code) && idOk === 200 && plOk === 200 && actOk < 300, `code ${code} identity ${idOk} plate ${plOk} activate ${actOk}`);
+
+    // The intended recipient and a different person, with verified accounts.
+    const person = async (label) => {
+      const mail = `${label}-${tail}@rehearsal.invalid`;
+      const pass = `${randomBytes(12).toString('base64url')}Aa1!`;
+      const up = await fetch(`${BASE}/api/auth/sign-up/email`, { method: 'POST', headers: origin, body: JSON.stringify({ email: mail, password: pass, name: `${label} Invited` }) });
+      const dbh = db();
+      dbh.prepare('UPDATE user SET emailVerified = 1 WHERE email = ?').run(mail);
+      dbh.close();
+      return { mail, pass, signedUp: up.status === 200 };
+    };
+    const signInPerson = async (ctx, who) => {
+      const inn = await ctx.request.post(`${BASE}/api/auth/sign-in/email`, { headers: origin, data: { email: who.mail, password: who.pass } });
+      await ctx.request.post(`${BASE}/api/auth/sync-user`, { headers: origin, data: {} });
+      return inn.status() === 200;
+    };
+    const recipient = await person('recipient');
+    const other = await person('someoneelse');
+
+    // 1. The invitation, made through the admin API, and its link built as the admin screen builds it.
+    const made = await adm('POST', '/api/admin/invitations', {
+      keeperPieceId: kp, intendedRecipientEmail: recipient.mail,
+      expiresAt: new Date(Date.now() + 14 * 86_400_000).toISOString(), idempotencyKey: `invite-link-${tail}`,
+    });
+    const madeJson = await made.json();
+    const link = buildInvitationLink(BASE, madeJson.publicCode, madeJson.token);
+    const token = madeJson.token;
+    check('E1', 'an invitation exists for the practice piece and the link is built by buildInvitationLink (<origin>/qr/<code>#invitation=<token>)',
+      made.status() === 201 && Boolean(link) && link === `${BASE}/qr/${code}#invitation=${token}` && recipient.signedUp && other.signedUp,
+      `status ${made.status()} publicCode ${madeJson.publicCode} link shape ok ${Boolean(link)}`);
+
+    // 2. A fresh browser context opens the link, signed out.
+    const rctx = await browser.newContext(phone);
+    watch(rctx, 'recipient');
+    const rpage = await rctx.newPage();
+    rpage.on('pageerror', (e) => walkErrors.push(`recipient: ${e.message}`));
+    await rpage.goto(link, { waitUntil: 'load' });
+    await rpage.waitForURL(new RegExp(`/works/ZZ-911\\?.*instance=${code}`), { timeout: 25000 });
+    await rpage.waitForTimeout(2500);
+    const afterUrl = rpage.url();
+    const stored = await rpage.evaluate((key) => sessionStorage.getItem(key), invitationStorageKey(code));
+    check('E2a', 'a fresh signed-out browser opening the link ends on the piece page',
+      afterUrl.startsWith(`${BASE}/works/ZZ-911`) && afterUrl.includes(`instance=${code}`), afterUrl);
+    check('E2b', 'the address bar no longer carries "invitation=" or the token, and the token is kept only in this tab\'s sessionStorage',
+      !afterUrl.includes('invitation=') && !afterUrl.includes(token) && stored === token, `url ${afterUrl}; stored ${stored === token ? 'the token' : String(stored)}`);
+
+    // 3. The intended recipient signs in. The letter opens by itself.
+    const rin = await signInPerson(rctx, recipient);
+    await rpage.reload({ waitUntil: 'load' });
+    const accept = rpage.getByRole('button', { name: 'Accept the invitation' });
+    await accept.waitFor({ timeout: 30000 });
+    await rpage.waitForTimeout(800);
+    await rpage.screenshot({ path: path.join(OWNER_SHOTS, '01-letter-opened-by-itself.png'), fullPage: true });
+    const letterBody = await rpage.locator('body').innerText();
+    check('E3', 'after sign-in the invitation letter opens by itself with its one action, with nothing pasted (no token field on screen)',
+      rin && (await accept.count()) === 1 && letterBody.includes('AN INVITATION FROM ADRIAN') && (await rpage.locator('#first-bind-invitation').count()) === 0
+        && !rpage.url().includes('invitation=') && !rpage.url().includes(token), `signed in ${rin}; url ${rpage.url()}`);
+
+    // 4. Accept.
+    await accept.click();
+    await rpage.waitForFunction((key) => sessionStorage.getItem(key) === null, invitationStorageKey(code), { timeout: 30000 });
+    await rpage.waitForTimeout(2500);
+    await rpage.goto(`${BASE}/works/ZZ-911?instance=${code}`, { waitUntil: 'load' });
+    await rpage.getByText('Your account', { exact: true }).waitFor({ timeout: 30000 });
+    await rpage.waitForTimeout(800);
+    await rpage.screenshot({ path: path.join(OWNER_SHOTS, '02-piece-page-after-accepting.png'), fullPage: true });
+    const bound = (() => {
+      const dbh = db();
+      const row = dbh.prepare('SELECT keeper_user_id FROM keeper_pieces WHERE id = ?').get(kp);
+      const uid = dbh.prepare('SELECT id FROM user WHERE email = ?').get(recipient.mail)?.id;
+      const used = dbh.prepare('SELECT COUNT(*) AS n FROM artwork_invitation_redemptions WHERE keeper_piece_id = ?').get(kp).n;
+      dbh.close();
+      return { keeper: row?.keeper_user_id, uid, used };
+    })();
+    const mine = await (await rctx.request.get(`${BASE}/api/keeper/piece?publicCode=${code}`)).json();
+    const leftover = await rpage.evaluate((key) => sessionStorage.getItem(key), invitationStorageKey(code));
+    check('E4', 'accepting binds the piece to the recipient (keeper row, one redemption, byYou) and the stored token is gone from sessionStorage',
+      Boolean(bound.uid) && bound.keeper === bound.uid && bound.used === 1 && mine.byYou === true && leftover === null,
+      `keeper ${bound.keeper === bound.uid ? 'is the recipient' : bound.keeper}; redemptions ${bound.used}; byYou ${mine.byYou}; sessionStorage ${leftover}`);
+
+    // 5. A second use of the same link, by a different signed-in person (and by the recipient again).
+    const octx = await browser.newContext(phone);
+    watch(octx, 'other');
+    const opage = await octx.newPage();
+    opage.on('pageerror', (e) => walkErrors.push(`other: ${e.message}`));
+    await signInPerson(octx, other);
+    await opage.goto(link, { waitUntil: 'load' });
+    const answered = opage.getByText('This invitation has already been answered. If that was not you, contact Adrian.', { exact: true });
+    await answered.waitFor({ timeout: 30000 });
+    await opage.waitForTimeout(800);
+    await opage.screenshot({ path: path.join(OWNER_SHOTS, '03-second-use-already-answered.png'), fullPage: true });
+    const otherLeft = await opage.evaluate((key) => sessionStorage.getItem(key), invitationStorageKey(code));
+    check('E5a', 'a second use of the same link by another signed-in person shows the locked "already answered" wording, and the stored token is cleared',
+      (await answered.count()) === 1 && otherLeft === null && !opage.url().includes('invitation='), `sessionStorage ${otherLeft}; url ${opage.url()}`);
+    const rctx2 = await browser.newContext(phone);
+    watch(rctx2, 'recipient-again');
+    const rpage2 = await rctx2.newPage();
+    await signInPerson(rctx2, recipient);
+    await rpage2.goto(link, { waitUntil: 'load' });
+    await rpage2.getByText('This invitation has already been answered. If that was not you, contact Adrian.', { exact: true }).waitFor({ timeout: 30000 });
+    const againLeft = await rpage2.evaluate((key) => sessionStorage.getItem(key), invitationStorageKey(code));
+    check('E5b', 'the same person using the link again reads the same wording, and the stored token is cleared', againLeft === null, `sessionStorage ${againLeft}`);
+
+    // 6. The lights. Seed one piece_lights row, as the chain does, then look at the account room as three people.
+    const lightDb = db();
+    lightDb.prepare('INSERT OR REPLACE INTO piece_lights (public_code, look_name, colors, updated_at, hidden_at) VALUES (?, ?, ?, ?, NULL)')
+      .run(code, 'Invitation Dusk', JSON.stringify(['#ff8800', '#220044', '#00ccaa']), Date.now());
+    lightDb.close();
+    const doorOf = async (pg) => {
+      await pg.goto(`${BASE}/works/ZZ-911?instance=${code}`, { waitUntil: 'load' });
+      await pg.waitForTimeout(6000);
+      const row = pg.getByText('Your account', { exact: true });
+      if (await row.count()) { await row.first().click(); await pg.waitForTimeout(1500); }
+      const door = pg.getByTestId('keeper-light-door');
+      return { count: await door.count(), href: (await door.count()) ? await door.first().getAttribute('href') : null, door, text: await pg.locator('body').innerText() };
+    };
+    const care = await doorOf(rpage);
+    const expectHref = `https://led.mandalacodes.com/#screen=pieces&plate=${code}`;
+    if (care.count) { await care.door.first().scrollIntoViewIfNeeded(); }
+    await rpage.screenshot({ path: path.join(OWNER_SHOTS, '04-account-room-with-lights-link.png'), fullPage: true });
+    check('E6a', 'the caretaker\'s account room shows "Open the lights" linking to the lights site with the plate selected',
+      care.count === 1 && care.href === expectHref && care.text.includes('Open the lights'), `href ${care.href}`);
+    const strangerPage = await octx.newPage();
+    const strange = await doorOf(strangerPage);
+    check('E6b', 'a different signed-in person sees no "Open the lights" link', strange.count === 0 && !strange.text.includes('Open the lights'), `links ${strange.count}`);
+    const actx = await browser.newContext(phone);
+    watch(actx, 'anonymous');
+    const apage = await actx.newPage();
+    const anonDoor = await doorOf(apage);
+    check('E6c', 'a signed-out visitor sees no "Open the lights" link', anonDoor.count === 0 && !anonDoor.text.includes('Open the lights'), `links ${anonDoor.count}`);
+
+    // Across the whole walk.
+    const seen = requests.map((r) => ({ ...r, noFragment: r.url.split('#')[0] }));
+    const leaks = seen.filter((r) => r.noFragment.includes(token) || r.referer.includes(token));
+    const fragmentLeak = seen.filter((r) => r.url.includes('invitation=')).length;
+    check('E7', 'no network request URL (or Referer) in the whole link walk contains the token',
+      seen.length > 20 && leaks.length === 0 && fragmentLeak === 0, `${seen.length} requests across ${new Set(seen.map((r) => r.who)).size} browsers; token in ${leaks.length}; "invitation=" in ${fragmentLeak}`);
+    check('E8', 'no uncaught page errors in the invitation link walk', walkErrors.length === 0, walkErrors.slice(0, 3).join(' | '));
+    for (const c of [rctx, rctx2, octx, actx]) await c.close();
+  }
   check('B10', 'no uncaught page errors during the walk', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
   await browser.close();
 }
