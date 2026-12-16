@@ -131,7 +131,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** All the dreams beside the pieces they live in, as rich as the board Adrian built: many kinds of information, and an inviting way to put a dream in.
 - **Adrian:** "I already built a dream board... the level of information and data, as well as how people put in their dreams, is very important to me."
 - **Rulings:** G32, G34
-- **Status:** Built, look to pick · **Next:** Adrian compares it with his own board and says what's missing. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Adrian looks at it in the preview: his Mandala Codes board grown further, with connected pieces (each with its reason) and word threads (touch a word, every piece that carries it gathers). He says what to change. Merged in PRs 213 and 215. · **Owner:** Dreams wall and garden
 
 _Screenshot of the preview: not yet taken._
 
@@ -145,7 +145,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** When a dream is shared, its words burst apart and come back together, so people understand what it is.
 - **Adrian:** "Like Web 3.0 words kind of exploding and coming back together."
 - **Rulings:** G35
-- **Status:** Built, look to pick · **Next:** First version is on the dream board; Adrian judges the motion. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Words gather when a dream opens on the board (GatherWords). The look of a dream travelling outward is still to come; Adrian judges the motion. · **Owner:** Dreams wall and garden
 
 _Screenshot of the preview: not yet taken._
 
@@ -155,7 +155,7 @@ _Screenshot of the preview: not yet taken._
 - **Intention:** Where a caretaker feeds their piece: their answers, their love. The pieces are visibly joined to each other, never random tendrils.
 - **Adrian:** "The pieces are interconnected to each other."
 - **Rulings:** G34, G36, G2
-- **Status:** Built, look to pick · **Next:** Adrian picks a look; Adrian writes the garden's questions. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Answers are kept and shown on the board (PR 205). The connected look inside the garden is still to come. Adrian picks a look and writes the garden's questions. · **Owner:** Dreams wall and garden
 
 _Screenshot of the preview: not yet taken._
 
