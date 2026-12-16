@@ -119,7 +119,7 @@ Every piece is a light. Each caretaker feeds it.
 - **Rulings:** G1, G2, G30, G31, G37, A15
 - **Status:** Built, look to pick · **Next:** Look E4-A (A19). Next: far less text; skin toward the earlier renders (Bali spiral, golden lines); STRAIGHT lines from piece to piece (it is a grid); many pieces in one place orbit like planets, zoom in and out. · **Owner:** Core mechanics
 
-![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
+![Atlas globe already-built](blueprint/screens/already-built/mandala-atlas-desktop.jpg) ![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -157,7 +157,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** G34, G36, G2
 - **Status:** Built, look to pick · **Next:** Adrian already built this as a phone-style step-through (R13). It now opens on the v2 preview at /collector (look only; ?screen=garden opens the garden). Its answers already save and shine (PR 205). Next: carry it into the v2 piece page for the caretaker, keeping his screens and locked words. · **Owner:** Dreams wall and garden
 
-_Screenshot of the preview: not yet taken._
+![The garden already-built](blueprint/screens/already-built/strip-3-garden.jpg) ![The garden already-built](blueprint/screens/already-built/strip-4-dreams-and-the-year.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -171,7 +171,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** G-rules, A-rules
 - **Status:** Built, look to pick · **Next:** Same as the garden (R13): start from Adrian's existing step-through flow and continue it. · **Owner:** Past caretakers
 
-_Screenshot of the preview: not yet taken._
+![Ignition and embers already-built](blueprint/screens/already-built/strip-1-ignition.jpg) ![Ignition and embers already-built](blueprint/screens/already-built/strip-2-registering.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -185,7 +185,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** G28, W1
 - **Status:** Built with stand-ins · **Next:** Adrian: not right (G38). It is an email or a link; they add their OWN piece (most are new to the site, not store cards), and it guides them through registering, why, and seeing their dreams. · **Owner:** Past caretakers
 
-![Past caretakers: the letter and the door desktop](blueprint/screens/door-desktop.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-phone.jpg)
+![Past caretakers: the letter and the door already-built](blueprint/screens/already-built/strip-5-letters-and-passing.jpg) ![Past caretakers: the letter and the door desktop](blueprint/screens/door-desktop.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-phone.jpg)
 
 ## The studio
 
@@ -209,7 +209,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `/gallery, /gallery/built` · **Connects to:** Piece page, Room view, Atlas
 - **Intention:** Halls to walk through, and the built spaces where his work lives.
 - **Rulings:** R4
-- **Status:** Not started · **Next:** Adrian: completely off, no pictures of spaces (R14). Open question for him, shown in pictures: a 3D digital gallery, or simply rendering the art into spaces. · **Owner:** Remaining sections
+- **Status:** Not started · **Next:** Adrian: completely off, no pictures of spaces (R14). Recommendation: drop the walk-through 3D gallery and render his art into beautiful rooms and outdoor places, swappable at true size (folds into the room view, R12). Waiting on his word. · **Owner:** Remaining sections
 
 ![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 
@@ -219,9 +219,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** His story in his words. History stays general.
 - **Adrian:** "The more specific you get, the more inaccurate."
 - **Rulings:** W15
-- **Status:** Built, look to pick · **Next:** Adrian: his previous About page looked and felt good and had most of the information (R13). Next: start from it, fix the layout, add some sparkle. · **Owner:** Design thread
+- **Status:** Built, look to pick · **Next:** His current About page is on this card. Adrian: his previous About page looked and felt good and had most of the information (R13). Next: start from it, fix the layout, add some sparkle. · **Owner:** Design thread
 
-![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
+![Adrian already-built](blueprint/screens/already-built/live-about-whole-desktop.jpg) ![Adrian already-built](blueprint/screens/already-built/live-about-whole-phone.jpg) ![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
 
 ## Commission
 
@@ -233,9 +233,9 @@ Where a new piece begins.
 - **Intention:** Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).
 - **Adrian:** "It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary."
 - **Rulings:** R9, P14, P15
-- **Status:** Built, look to pick · **Next:** Adrian: don't start from zero (R13). Next: start from his current Commission page and build from there, with the two doors by scale (R9). · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** Adrian: don't start from zero (R13). His current page is /inquire on the live site (on this card). Next: start from it and build from there, with the two doors by scale (R9). · **Owner:** Remaining sections
 
-![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
+![Commission already-built](blueprint/screens/already-built/live-inquire-whole-desktop.jpg) ![Commission already-built](blueprint/screens/already-built/live-inquire-whole-phone.jpg) ![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
