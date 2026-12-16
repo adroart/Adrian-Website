@@ -26,7 +26,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * The conversation, laid out so it cannot be missed (Adrian, 16 December
  * 2026: "how can we make it more prominent and easy not to miss... I'm more
- * of a box man"). A pale panel on the dark page; every field a box, all in
+ * of a box man"). A craft paper panel on the dark page; every field a box, all in
  * view, in four numbered parts: what wants to exist, the range (his own
  * "Find your range" estimate, where it is switched on), the optional details,
  * and who is asking. Beside it "Your inquiry" gathers what will be sent as it

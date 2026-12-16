@@ -48,7 +48,7 @@ const DoorsPage: React.FC = () => {
         {DOORS.map((d) => (
           <Link key={d.to} to={d.to} className="v2c-door group" data-door>
             <span className="v2c-door-name v2-heading">{d.title}</span>
-            <span className="v2c-door-picture">
+            <span className="v2c-door-picture" data-whole={IDEAS[d.to] ? '' : undefined}>
               <img src={IDEAS[d.to]?.src ?? img(d.image, { w: 1400 })} alt={IDEAS[d.to]?.alt ?? d.alt} />
               {IDEAS[d.to] && <span className="v2c-door-label v2-data" data-honest-label="render">Render · an idea of scale</span>}
             </span>
