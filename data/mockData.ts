@@ -1622,7 +1622,8 @@ export const FULL_ARCHIVE: Artwork[] = [
         images: [],
         description: 'As the mind quiets and the pencil flows the unseen emerges. Space, flow, angles and shapes interconnect to become one. From the eye of the beholder mind creates the story and heart, the experience. The art is neither, you are both. Laser cut, painted, stacked, glued, inlaid with carnelian and tigers eye, Communion is ready for you to enjoy.',
         year: '2024',
-        dimensions: 'Everything is created immaculately with longevity and precision in mind, however laser cut artwork is delicate and must be handled with care . Though we have customers in many climates it is best to avoid displaying in prolonged direct sunlight or excessively humid environments. Cleaning is best done gently with an air compressor or canned air',
+        // From his old shop listing (COM1): "This measures around 23 Inches (58 cm)". The piece is round, so square.
+        dimensions: '23 in (58 cm) square',
         material: 'Laser Cut Wood, Acrylic',
         availability: 'READY_TO_SHIP',
         price: 1111,

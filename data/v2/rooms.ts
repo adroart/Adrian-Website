@@ -42,7 +42,8 @@ export interface RoomPhoto {
 }
 
 export interface Room {
-  type: RoomType;
+  /** A room type, or 'own' for a visitor's own wall photo (ruling R17), which never leaves their device. */
+  type: RoomType | 'own';
   /** The room's name, as the switch shows it. */
   name: string;
   wallWidthCm: number;

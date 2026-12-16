@@ -10,9 +10,32 @@ import { frameHeightPx, pxPerCm } from '../../../utils/v2/roomScale';
  * light), so the drawn room is at the same true scale as a photographed one.
  * The look is all here; swapping the style never touches the placement.
  */
-const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'; children?: React.ReactNode; thumb?: boolean }> = ({ room, widthPx, mood, children, thumb }) => {
+export interface OwnPhoto {
+  /** An object URL for the visitor's photo; it never leaves the device (ruling R17). */
+  src: string;
+  place: { widthPct: number; heightPct: number; leftPct: number; topPct: number };
+}
+
+const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'; children?: React.ReactNode; thumb?: boolean; own?: OwnPhoto }> = ({ room, widthPx, mood, children, thumb, own }) => {
   const h = frameHeightPx(room, widthPx);
   const setting = isOutside(room) ? ' v2-room-outside' : '';
+  if (own) {
+    const { place } = own;
+    return (
+      <div className={`relative w-full overflow-hidden v2-room-${mood}`} style={{ height: h }} data-room-wall="" data-room={room.type} data-mood={mood}>
+        <img
+          src={own.src}
+          alt=""
+          draggable={false}
+          className="absolute max-w-none pointer-events-none select-none"
+          style={{ width: `${place.widthPct}%`, height: `${place.heightPct}%`, left: `${place.leftPct}%`, top: `${place.topPct}%` }}
+          data-own-photo
+        />
+        <div className="v2-mood-layer absolute inset-0 bg-v2-ground/50 pointer-events-none" style={{ opacity: mood === 'evening' ? 1 : 0 }} aria-hidden="true" />
+        {children}
+      </div>
+    );
+  }
   if (room.photo) {
     const w = Math.min(2000, Math.ceil(widthPx * 2));
     const evening = room.photo.evening;

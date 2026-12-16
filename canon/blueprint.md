@@ -82,11 +82,11 @@ Looks to pick from (renders, preview only, never shipped):
 
 ### Room view
 
-- **Where:** `/room/:piece` · **Connects to:** Piece page
-- **Intention:** See the piece at true scale on a wall: six rooms, by day and by evening lamplight.
-- **Adrian:** "Swap the room should be connected to the day and night." "Super minimal writing so the image looks really good. But obvious that it's a button."
-- **Rulings:** P2 (renders preview only), R12, R15, R16, S8
-- **Status:** Built with stand-ins · **Next:** Built (PR 258): Room and Art text tabs beside the picture, day and evening go with the room, up to three pieces on one wall at true size, real sizes then one Custom, "Size not on record" instead of drawing small. Next: clean cutouts from the Mac into public/v2/cutouts (Path of the Ordinary and Mystics Journey first), round 7 renders for Terrace, Garden and Tea house wired in. Waiting on Adrian: sizes for Metamorphosis, Communion and We Rise; Beyond the Matrix's recorded size does not match its photo. · **Owner:** Remaining sections
+- **Where:** `/room/:piece` · **Connects to:** Piece page, Spaces
+- **Intention:** See the piece at true scale on a wall: nine rooms inside and out, or a photo of your own wall, by day and by evening.
+- **Adrian:** "Swap the room should be connected to the day and night." "Super minimal writing so the image looks really good. But obvious that it's a button." "Maybe you can upload a picture of your own space and put it in there."
+- **Rulings:** P2 (renders preview only), R12, R15, R16, R17, S8
+- **Status:** Built, look to pick · **Next:** Built (PRs 258 and this one): Room and Art text tabs beside the picture, day and evening go with the room, up to three pieces on one wall at true size, real sizes then one Custom, clean cutouts. R17: no outline on a placed piece, a title hangs a piece and takes it down again (no Take down button), your own wall from a photo that stays on the device, moved and cropped, with its width setting the scale, earlier walls as small previews. Waiting on Adrian: sizes for Metamorphosis, Communion and We Rise; Beyond the Matrix's recorded size does not match its photo. · **Owner:** Remaining sections
 
 ![Room view desktop](blueprint/screens/room-desktop.jpg) ![Room view phone](blueprint/screens/room-phone.jpg) ![Room view desktop](blueprint/screens/room-true-size-desktop.jpg)
 
@@ -207,10 +207,11 @@ Looks to pick from (renders, preview only, never shipped):
 
 ### Spaces
 
-- **Where:** `/gallery, /gallery/built` · **Connects to:** Piece page, Room view, Atlas
-- **Intention:** Halls to walk through, and the built spaces where his work lives.
-- **Rulings:** R4
-- **Status:** Not started · **Next:** Adrian decided (R14): his art rendered into beautiful rooms and outdoor places, swappable at true size, folded into the room view. No walk-through 3D gallery. Pictures for it are in ChatGPT round 7. · **Owner:** Remaining sections
+- **Where:** `/gallery` · **Connects to:** Piece page, Room view, Atlas
+- **Intention:** His art rendered into beautiful rooms and outdoor places at true size, one place across the whole width.
+- **Adrian:** "The spaces in where they live is such a cool thing. It should go right into the spaces not open the room. And we want to design this space significantly nicer."
+- **Rulings:** R4, R12, R14, R15, R18
+- **Status:** Built, look to pick · **Next:** Rebuilt for R18: the place fills the width, its name and wall below in large capitals, previous and next place by text, arrow keys or a swipe, works chosen by title, places in two rows of pictures (Inside, Outside) chosen by a brass line, day and evening carried into the room view, and a Your own wall card. Open: which element is "Spaces where they live" (asked of the Mac) so it opens here instead of the room view. · **Owner:** Remaining sections
 
 ![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 
