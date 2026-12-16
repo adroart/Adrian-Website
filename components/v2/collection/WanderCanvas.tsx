@@ -310,6 +310,21 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       flyRaf.current = requestAnimationFrame(step);
       return () => cancelAnimationFrame(flyRaf.current);
     }
+    // From the opening's field of works (?wo=<work id>): that work is the lit centre, once, and the address forgets it.
+    const wo = params.get('wo');
+    if (wo) {
+      const on = inCells.find((c) => c.id === wo);
+      setParams((prev) => {
+        const p = new URLSearchParams(prev);
+        p.delete('wo');
+        return p;
+      }, { replace: true });
+      if (on) {
+        setCam({ x: on.x, y: on.y, scale: rest.scale });
+        arrivedAt.current = performance.now();
+        return undefined;
+      }
+    }
     if (cam) return undefined;
     if (reduced) {
       setCam(rest);

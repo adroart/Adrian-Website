@@ -1642,6 +1642,22 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
 .v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }
+/* One place for Spaces and the room (H14): the picture, one bar under it, pull-outs below. */
+.v2-place { background: var(--color-v2-ground); }
+.v2-place-full { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
+.v2-place:fullscreen { overflow-y: auto; }
+.v2-place-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.25rem; min-height: 52px; padding: 0 1.25rem; border-bottom: 1px solid var(--color-v2-line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.v2-place-bar::-webkit-scrollbar { display: none; }
+.v2-place-bar .v2-room-tab { letter-spacing: 0.3em; font-size: var(--v2-text-label); }
+.v2-place-bar .v2-room-text { text-shadow: none; }
+.v2-place-pull { padding: 1rem 1.25rem 1.25rem; border-bottom: 1px solid var(--color-v2-line); animation: v2-pull 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes v2-pull { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-place-pull { animation: none; } }
+.v2-pull-row { scrollbar-width: thin; }
+.v2-resize { position: absolute; right: -7px; bottom: -7px; width: 22px; height: 22px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.2s; }
+.v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
+@media (hover: none) { .v2-resize { opacity: 0.85; } }
+@media (min-width: 768px) { .v2-place-bar, .v2-place-pull { padding-left: 2rem; padding-right: 2rem; } }
 .v2-let-go { font-size: var(--v2-text-label); }
 /* How it is made, as a door beside the piece (components/v2/piece/MakingDoor.tsx, H14). */
 .v2-making-door { display: flex; flex-direction: column; gap: 0.75rem; }
