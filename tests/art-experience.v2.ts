@@ -1371,7 +1371,7 @@ test('Commission starts from the live inquiry page: his words, past commissions,
   await expect(page.locator('[data-common-questions]')).toBeVisible();
 });
 
-test('Commission: the doors say Select this path, the conversation is a pale panel of boxes, and his estimate moves and travels with it', async ({ page }) => {
+test('Commission: the doors say Select this path, the conversation is a paper panel of boxes, and his estimate moves and travels with it', async ({ page }) => {
   const sent: unknown[] = [];
   await stub(page, FIXTURE_B, sent);
   await page.goto('/commission');

@@ -33,8 +33,9 @@ const DoorPage: React.FC<{
     <div data-v2={`commission-${flow.door}`}>
       {idea ? (
         <figure data-door-idea>
-          <div className="relative h-[56svh] lg:h-[78svh] overflow-hidden bg-v2-raised">
-            <img src={idea.src} alt={idea.alt} className="absolute inset-0 w-full h-full object-cover" />
+          {/* The whole picture at its own proportions, never cropped or stretched: the scale is the point (D13). */}
+          <div className="bg-v2-raised">
+            <img src={idea.src} alt={idea.alt} width={1536} height={1024} className="block mx-auto w-auto h-auto max-w-full max-h-[88svh]" data-whole />
           </div>
           <figcaption className="max-w-7xl mx-auto px-5 md:px-8 pt-3">
             <HonestLabel kind="render">{idea.label}</HonestLabel>
