@@ -194,16 +194,16 @@ How the work comes into form, and where it lives.
 
 ### The Making
 
-- **Where:** `/making` · **Connects to:** Take-apart, Opening, Atlas
-- **Intention:** Drawn, cut, painted, assembled, lit: how one piece comes into form, ending where the works are now.
-- **Rulings:** P1, P6
-- **Status:** Built with stand-ins · **Next:** Built (PR 224): the E10-A stages band plus "The drawing" (the piece inside self-drawing construction lines, slot C36); his voice slots C20 and C37. Waiting on his sketch time-lapses. · **Owner:** Remaining sections
+- **Where:** `/making, the left of every piece, /creations/<piece>/making` · **Connects to:** Piece page, Take-apart, Room view, Opening, Atlas
+- **Intention:** How a piece comes into form, in his order: the sketch, the cutting, the painting, the gluing with crystals, then on the wall. One making told in three places: the studio page, a short walk on the left of each piece, and a page that opens for each piece and shows its elements.
+- **Rulings:** P1, P6, P19, P24, P25, P26, P27, P28, H12
+- **Status:** Built with stand-ins · **Next:** Built: real chapters of his studio film stand at every step (no computer pictures); each piece shows only the steps its material supports; each piece has its own making page with its colours, a close detail, the take-apart (Creation Unfolding only) and the piece on a wall. Waiting on his sketch time lapse (C36), his voice (C20, C37) and one sentence per step if he wants other words (C30). · **Owner:** Making thread
 
-![The Making desktop](blueprint/screens/making-desktop.jpg) ![The Making phone](blueprint/screens/making-phone.jpg) ![The Making desktop](blueprint/screens/making-stages-desktop.jpg)
+![The Making desktop](blueprint/screens/making-desktop.jpg) ![The Making phone](blueprint/screens/making-phone.jpg) ![The Making desktop](blueprint/screens/making-stages-desktop.jpg) ![The Making desktop](blueprint/screens/making-piece-left-desktop.jpg) ![The Making desktop](blueprint/screens/making-piece-desktop.jpg) ![The Making phone](blueprint/screens/making-piece-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
-![Studio band: film, take-apart, bench](blueprint/looks/E10-A.jpg) ![Stand-in station frame](blueprint/looks/M-assembled.jpg)
+![Studio band: film, take-apart, bench](blueprint/looks/E10-A.jpg) ![The finished piece with its drawing around it](blueprint/looks/E10-B.jpg)
 
 ### Spaces
 
