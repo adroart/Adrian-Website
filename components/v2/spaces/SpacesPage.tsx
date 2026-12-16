@@ -121,7 +121,7 @@ const SpacesPage: React.FC = () => {
               </div>
             ))}
           </div>
-        ) : (
+        ) : held.ready && (
           <p className="font-body text-sm text-v2-ink-muted">
             Hold the works you like on <Link to="/creations" className="v2-link">Works</Link> or below, and they gather here to compare.
           </p>
