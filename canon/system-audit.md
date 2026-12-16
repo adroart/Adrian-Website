@@ -33,8 +33,8 @@ Four things were wrong enough to fix today. Five more should be done before anyo
 | 7 | Every Mandala Codes preview reads and writes the live database | Mandala Codes PR 467 open for Adrian's review |
 | 8 | There was no way for the studio to remove a shining garden answer | The action is built (PR 232); its studio button is still to come |
 | 9 | Nobody can be forgotten: door requests and inquiries can never be erased | Built (PRs 241, 246: migration 060, erase on the studio door and Inquiries screens); on the preview database since 16 December, not production |
-| 10 | What happens to a piece's glow when it passes to a new caretaker | Needs Adrian |
-| 11 | A shining dream goes dark at a passing, a shining garden answer does not | Needs Adrian |
+| 10 | What happens to a piece's glow when it passes to a new caretaker | Decided 16 December (G43): the light belongs to the piece. Built |
+| 11 | A shining dream goes dark at a passing, a shining garden answer does not | Decided 16 December (G44): it stays readable, with no name. Built |
 
 ## What was read
 
@@ -114,7 +114,9 @@ Built 16 December: `/api/admin/shine-removals` now accepts a garden answer id as
 
 Do: an audited "erase" action in the studio that blanks the personal fields of one door request or one inquiry and records that it happened. For the door this needs a small migration, because the trigger must allow that one change.
 
-## Needs Adrian
+## Decided 16 December (was: needs Adrian)
+
+Both were decided on Adrian's behalf when he asked for everything to be brought together (rulings G43, G44). Either can be changed later. The text below is the finding as first written.
 
 ### 10 · What happens to the glow at a passing (G2)
 
