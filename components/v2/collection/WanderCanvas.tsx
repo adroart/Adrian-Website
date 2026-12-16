@@ -106,7 +106,7 @@ const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit
 Work.displayName = 'Work';
 
 /**
- * Wander (A17, A18, A20, A22; Adrian, 16 December 2026): every work, once (A27), in a
+ * Wander (A17, A18, A20, A22; Adrian, 16 December 2026): every work, once (A28), in a
  * wide grid of rows and columns (gridField.ts, endlessField.ts), filling the screen edge to edge with nothing laid over it
  * but one small dock and a depth line.
  *
@@ -169,7 +169,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     return arrangeGrid(items, sort, filtered ? match : undefined);
   }, [items, sort, group, band, show, colour, place, placements, byId, originals, loaded, filtered]);
   const inCells = useMemo(() => layout.cells.filter((c) => c.in), [layout]);
-  // Every work once (A27): the grid is one field, never repeated.
+  // Every work once (A28): the grid is one field, never repeated.
   const field = layout.tile;
   const tile = ONCE;
 
@@ -257,7 +257,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       setCam(rest);
       return undefined;
     }
-    // It opens in the middle, sharp and lit; the works come up outward from there (A28).
+    // It opens in the middle, sharp and lit; the works come up outward from there (A29).
     setCam(rest);
     arrivedAt.current = performance.now();
     phase.current = sessionStorage.getItem(HINT_KEY) ? { kind: 'rest' } : { kind: 'teach', t0: performance.now() + 3000, pan: { x: 0, y: 0 }, zoom: 1 };

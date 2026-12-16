@@ -489,7 +489,7 @@ test('Wander shows how it moves: it opens in the middle, a shown hand drags and 
   await page.goto('/creations');
   const layer = page.locator('[data-wander-scale-now]');
   await expect(layer).toBeAttached();
-  // It opens in the middle of the grid at its resting depth, a work dead centre under the light (A28).
+  // It opens in the middle of the grid at its resting depth, a work dead centre under the light (A29).
   await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
   const view = page.viewportSize()!;
   const lit = (await page.locator('[data-wander-lit]').boundingBox())!;
@@ -519,7 +519,7 @@ test('Wander moves and zooms: a wheel moves it any way, a pinch and the depth li
   expect(await scale()).toBe(rest);
   // An arrow key steps onto the next work and centres it.
   await canvas.press('ArrowRight');
-  // Every work is there once, never repeated (A27).
+  // Every work is there once, never repeated (A28).
   const ids = await page.locator('[data-wander-work]').evaluateAll((els) => els.map((e) => e.getAttribute('data-wander-work')));
   expect(new Set(ids).size).toBe(ids.length);
   // A pinch arrives as a wheel with Control held.

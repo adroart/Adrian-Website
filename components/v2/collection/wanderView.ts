@@ -18,7 +18,7 @@ import { CELL } from './gridField';
 export const MIN_SCALE = 0.1;
 export const MAX_SCALE = 2.5;
 
-/** The size of the whole grid in canvas pixels: every work once (A27). */
+/** The size of the whole grid in canvas pixels: every work once (A28). */
 export interface Field {
   w: number;
   h: number;
@@ -55,7 +55,7 @@ export function restView(view: { w: number; h: number }, field: Field, scale?: n
 }
 
 /**
- * Arrival (A28): the canvas opens in the middle, the nearest works sharp and
+ * Arrival (A29): the canvas opens in the middle, the nearest works sharp and
  * lit as if under a spotlight, and the rest come up ring by ring outward.
  * This is how long a work waits before its picture is asked for: nothing at
  * the centre, a beat more for each cell further out, and nothing at all once
