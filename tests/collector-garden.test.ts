@@ -12,6 +12,7 @@ import {
 } from '../functions/api/_lib/collectorGarden.js';
 import { createCollectorDream, setCollectorDreamSharing } from '../functions/api/_lib/collectorDreams.js';
 import { buildDreamsWall, readPieceShine } from '../functions/api/_lib/dreamsWall.js';
+import { getCollectorLinks, setCollectorLinks } from '../functions/api/_lib/collectorLinks.js';
 import { onRequest as dreamsRequest } from '../functions/api/atlas/dreams.js';
 import { COPY } from '../components/collector/copy.ts';
 import {
@@ -290,8 +291,70 @@ describe('the dreams wall', () => {
       userId: 'auth-adult', keeperPieceId: 'kp-one', visibility: 'attributed', idempotencyKey: 'dream-key-sign-2', now: NOW,
     });
     const signed = await buildDreamsWall(env, { now: NOW });
-    assert.deepEqual(signed.entries[0].signedBy, { name: 'Private Name' });
+    assert.deepEqual(signed.entries[0].signedBy, { name: 'Private Name', links: [] });
     assert.ok(!JSON.stringify(signed).includes('adult@example.com'));
+  });
+
+  it('shows the writer\'s links only under a signed dream, and only once they tick sharing', async () => {
+    const db = database();
+    const env = { DB: d1(db) };
+    await createCollectorDream(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', body: 'Words with a person behind them.',
+      scope: 'self', tier: 'shine', idempotencyKey: 'dream-key-links', now: '2026-12-01T00:00:00.000Z',
+    });
+    await place(env, { tier: 'shine', body: 'An answer, never signed.' });
+    await setCollectorLinks(env, {
+      userId: 'auth-adult', links: [{ url: '@private.name', kind: 'instagram' }, { url: 'example.com/me' }], shareLinks: false, now: NOW,
+    });
+    // Anonymous dream: the links stay home even when sharing is on.
+    await setCollectorLinks(env, {
+      userId: 'auth-adult', links: [{ url: '@private.name', kind: 'instagram' }, { url: 'example.com/me' }], shareLinks: true, now: NOW,
+    });
+    const anonymous = await buildDreamsWall(env, { now: NOW });
+    assert.ok(!JSON.stringify(anonymous).includes('instagram.com'), 'an anonymous dream carried links');
+
+    db.exec(`INSERT INTO collector_person_privacy (user_id, share_name, policy_version, updated_at)
+      VALUES (1, 1, 'collector-privacy-v1', '${NOW}')`);
+    await setCollectorDreamSharing(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', visibility: 'attributed', idempotencyKey: 'dream-key-links-2', now: NOW,
+    });
+    const wall = await buildDreamsWall(env, { now: NOW });
+    const dream = wall.entries.find((e: { kind: string }) => e.kind === 'dream');
+    const answer = wall.entries.find((e: { kind: string }) => e.kind === 'answer');
+    assert.deepEqual(dream.signedBy, {
+      name: 'Private Name',
+      links: [
+        { kind: 'instagram', url: 'https://www.instagram.com/private.name' },
+        { kind: 'website', url: 'https://example.com/me' },
+      ],
+    });
+    assert.equal(answer.signedBy, null);
+    assert.ok(!JSON.stringify(wall).includes('auth-adult'), 'the wall leaked an account id');
+    const piece = await readPieceShine(env, { publicCode: 'AR-ONE23456', now: NOW });
+    assert.equal(piece.dream.signedBy.links.length, 2);
+
+    // Untick: the links leave the wall at once.
+    await setCollectorLinks(env, { userId: 'auth-adult', links: [{ url: 'example.com/me' }], shareLinks: false, now: NOW });
+    const quiet = await buildDreamsWall(env, { now: NOW });
+    assert.deepEqual(quiet.entries.find((e: { kind: string }) => e.kind === 'dream').signedBy.links, []);
+  });
+
+  it('reads the wall on a database without migration 062', async () => {
+    const db = database();
+    db.exec('DROP TABLE collector_person_links; DROP TABLE collector_person_link_sharing;');
+    const env = { DB: d1(db) };
+    await createCollectorDream(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', body: 'Old database.',
+      scope: 'self', tier: 'shine', idempotencyKey: 'dream-key-old', now: '2026-12-01T00:00:00.000Z',
+    });
+    db.exec(`INSERT INTO collector_person_privacy (user_id, share_name, policy_version, updated_at)
+      VALUES (1, 1, 'collector-privacy-v1', '${NOW}')`);
+    await setCollectorDreamSharing(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', visibility: 'attributed', idempotencyKey: 'dream-key-old-2', now: NOW,
+    });
+    const wall = await buildDreamsWall(env, { now: NOW });
+    assert.deepEqual(wall.entries[0].signedBy, { name: 'Private Name', links: [] });
+    await assert.rejects(getCollectorLinks(env, { userId: 'auth-adult' }), /links_unavailable/);
   });
 
   it('shows a city only where the caretaker placed the piece', async () => {

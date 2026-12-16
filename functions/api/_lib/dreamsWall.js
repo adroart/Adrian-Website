@@ -15,6 +15,9 @@
  *   - its city, only where its caretaker placed it on the grid, by the very
  *     same rule /api/atlas uses (adult, placement on, trusted city, held now)
  *
+ *   - links: under a signed dream only, the writer's own links when they
+ *     ticked "share my links" (collectorLinks.js, migration 062). Adrian,
+ *     16 December: a place people connect and share who they are.
  *   - a signature: the writer's name, ONLY on a dream they chose to sign
  *     (visibility 'attributed', name opened, verified email), by the same
  *     rule as the piece page (getPublicCollectorDream). This is the "Sign
@@ -29,6 +32,7 @@
  */
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
 import { FULL_ARCHIVE } from '../../../data/mockData.ts';
+import { readSharedLinks } from './collectorLinks.js';
 
 const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, place]));
 const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
@@ -88,6 +92,8 @@ function dreamSql({ tier, removals, filter }) {
                 THEN (SELECT substr(trim(signer.name), 1, 200) FROM user signer
                        WHERE signer.id = dream.author_user_id AND signer.emailVerified = 1)
            END AS signed_name,
+           CASE WHEN dream.visibility = 'attributed' AND privacy.share_name = 1
+                THEN dream.author_user_id END AS signer_key,
            ${PIECE_COLUMNS}
       FROM collector_dreams dream
       JOIN keeper_pieces piece ON piece.id = dream.keeper_piece_id
@@ -117,7 +123,8 @@ function dreamSql({ tier, removals, filter }) {
 function answerSql({ filter }) {
   return `
     SELECT 'answer' AS kind, answer.id, answer.body, answer.question_text AS question,
-           answer.shone_at AS shared_at, NULL AS signed_name, ${PIECE_COLUMNS}
+           answer.shone_at AS shared_at, NULL AS signed_name, NULL AS signer_key,
+           ${PIECE_COLUMNS}
       FROM collector_garden_answers answer
       JOIN keeper_pieces piece ON piece.id = answer.keeper_piece_id
       LEFT JOIN collector_garden_shine_removals removal ON removal.answer_id = answer.id
@@ -172,7 +179,7 @@ function cityFor(cityId) {
   return { id: cityId, city: place.city, country: place.country, lat: place.lat, lng: place.lng };
 }
 
-function entryFromRow(row, titles) {
+function entryFromRow(row, titles, links = new Map()) {
   const art = catalogueById.get(row.artwork_id);
   const registry = titles.get(row.artwork_id);
   const ordinal = Number(row.claim_ordinal);
@@ -190,9 +197,16 @@ function entryFromRow(row, titles) {
       ? ordinal : null,
     city: cityFor(row.city_id),
     signedBy: row.kind === 'dream' && typeof row.signed_name === 'string' && row.signed_name.trim()
-      ? { name: row.signed_name.trim() }
+      ? { name: row.signed_name.trim(), links: links.get(row.signer_key) ?? [] }
       : null,
   };
+}
+
+/* Links only for writers who signed (signer_key is null otherwise). */
+function signerLinks(db, dreamRows) {
+  return readSharedLinks(db, dreamRows
+    .filter((row) => typeof row.signed_name === 'string' && row.signed_name.trim())
+    .map((row) => row.signer_key));
 }
 
 function byNewest(a, b) {
@@ -217,7 +231,8 @@ export async function buildDreamsWall(env, {
     readAnswers(env.DB, now, cursor ? 'AND answer.shone_at < ?2' : '', cursor ? [cursor] : []),
     registryTitles(env.DB),
   ]);
-  const all = [...dreams, ...answers].map((row) => entryFromRow(row, titles)).sort(byNewest);
+  const links = await signerLinks(env.DB, dreams);
+  const all = [...dreams, ...answers].map((row) => entryFromRow(row, titles, links)).sort(byNewest);
   const entries = all.slice(0, take);
   return {
     entries,
@@ -238,7 +253,8 @@ export async function readPieceShine(env, { publicCode, now = new Date().toISOSt
     registryTitles(env.DB),
   ]);
   if (dreams.length === 0 && answers.length === 0) return null;
-  const dream = dreams.length ? entryFromRow(dreams[0], titles) : null;
+  const links = await signerLinks(env.DB, dreams.slice(0, 1));
+  const dream = dreams.length ? entryFromRow(dreams[0], titles, links) : null;
   const shining = answers.map((row) => entryFromRow(row, titles))
     .sort((a, b) => -byNewest(a, b));
   const piece = dream ?? shining[0];

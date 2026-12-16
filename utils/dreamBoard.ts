@@ -19,6 +19,7 @@
 import type { Artwork } from '../types';
 import type { CollectorFieldState } from './collectorField';
 import type { WallEntry } from './dreamsWall';
+import type { Signature } from './sharedLinks';
 import { ulCardNumber } from './universalLanguage';
 
 export type BoardStatus = 'anchored' | 'waiting-dream' | 'held-private' | 'at-studio';
@@ -49,7 +50,7 @@ export type BoardCard = {
   /** its Light number */
   light: number | null;
   dream: string | null;
-  signedBy: { name: string } | null;
+  signedBy: Signature | null;
   answers: BoardAnswer[];
   /** when its newest words began to shine, for the "newest words" order */
   shoneAt: string | null;
@@ -124,7 +125,7 @@ function statusOf(registered: boolean, city: string | null, dream: string | null
   return dream ? 'anchored' : 'waiting-dream';
 }
 
-type Words = { dream: string | null; signedBy: { name: string } | null; answers: BoardAnswer[]; shoneAt: string | null };
+type Words = { dream: string | null; signedBy: Signature | null; answers: BoardAnswer[]; shoneAt: string | null };
 
 function wordsFor(entries: readonly WallEntry[]): Words {
   const dream = entries.find((e) => e.kind === 'dream') ?? null;

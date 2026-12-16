@@ -96,3 +96,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   answers that it is not ready. Applied to adrian-website-preview on 16 December 2026 (with Adrian's yes); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/061_original_registry_link.sql`
+
+- `062_caretaker_links.sql` (the dreams wall as a place people connect, Adrian
+  16 December 2026). A person's own links ("Your links" in the collector
+  wording) and one tick for sharing them. Links show only under a dream the
+  person signed, never on an anonymous dream or a garden answer. Safe to run
+  twice. Until it is applied, `/api/collector/links` answers 503
+  `links_unavailable` and the wall shows signatures without links. Not yet
+  applied anywhere; preview first.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/062_caretaker_links.sql`

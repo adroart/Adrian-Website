@@ -132,9 +132,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** All the dreams beside the pieces they live in, as rich as the board Adrian built: many kinds of information, and an inviting way to put a dream in.
 - **Adrian:** "I already built a dream board... the level of information and data, as well as how people put in their dreams, is very important to me."
 - **Rulings:** G32, G34
-- **Status:** Built, look to pick · **Next:** Round 7 (G41): dreams now read whole, each beside its piece and its place on the planet (city, country, coordinates, a small light), in calm columns; pieces without words follow as art. Real UI on the v2 Atlas, sample words labelled. Adrian reads it again. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** G42 (08:42): a signed dream now shows who wrote it and the links they chose to share (Instagram as @name), off until they tick it, never on an anonymous dream. Connected pieces name the people who hold them. Any dream's place sends the globe to it, and the globe leads back to the words. Round 7 (G41): dreams read whole beside their piece and place. Next: a person's own page of who they are, and the links screen wired up. · **Owner:** Dreams wall and garden
 
-![Dream board desktop](blueprint/screens/atlas-dreams-full-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dreams-full-phone.jpg)
+![Dream board desktop](blueprint/screens/atlas-dreams-people-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dreams-people-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
