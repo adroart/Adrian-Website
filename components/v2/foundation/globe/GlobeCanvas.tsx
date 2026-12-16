@@ -5,6 +5,7 @@ import { useAtlasField } from '../useAtlasField';
 import { useReducedMotion } from '../useReducedMotion';
 import { FULL_ARCHIVE } from '../../../../data/mockData';
 import { studioEmbers } from '../../../../utils/studioEmbers';
+import { PUBLIC_VENUES } from '../../../../data/v2/globe/venues';
 import { composeLights, describeGlobe, focusIndex, type ComposedLights } from './lights';
 import type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
 
@@ -23,7 +24,7 @@ export function useGlobeLights(work?: { id: string; title: string }): ComposedLi
   const preview = isPreview();
   return useMemo(() => {
     // Every work not yet placed rests at the studio as its own dim ember (G6), spiralled there (G30).
-    const embers = studioEmbers(FULL_ARCHIVE, (placements ?? []).map((p) => p.artworkId));
+    const embers = studioEmbers(FULL_ARCHIVE, [...(placements ?? []).map((p) => p.artworkId), ...PUBLIC_VENUES.map((v) => v.workId)]);
     const composed = composeLights(placements, preview, undefined, embers);
     // Development only: ?stress=N adds N stand-in lights, to check the globe holds up at thousands (A34).
     if (import.meta.env.DEV && typeof window !== 'undefined') {

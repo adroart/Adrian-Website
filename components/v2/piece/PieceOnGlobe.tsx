@@ -18,6 +18,7 @@ export interface StoreFacts {
 export function placeWords(kind: string | undefined, label: string | undefined): string {
   if (!label) return 'At the studio, Bali';
   if (kind === 'studio') return 'At the studio, Bali';
+  if (kind === 'venue') return `At ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
   if (kind === 'placeholder') return `${label.replace(/^Sample · /, '')} (sample)`;
   return `Lives in ${label}`;
 }
