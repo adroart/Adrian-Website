@@ -58,7 +58,7 @@ Every work, at its true size, one of a kind.
 - **Intention:** Every work in rows and columns at true relative size. Drag, zoom without end, sort and filter; pick a series and the rest drop away while the matches gather. People are shown how.
 - **Adrian:** "I like the artworks as a grid... if you click on something and you want to see all mandalas, the other ones animate and drop away, and they come together."
 - **Rulings:** A17, A18, R5
-- **Status:** Built · **Next:** CHECKED OFF by Adrian, look E2-A (A18). Next: pieces lit from behind with soft shading so they feel 3D; controls fun, minimal and easy to switch (the bars were too heavy); more filters, better structured; make a piece bigger or smaller. · **Owner:** Core mechanics
+- **Status:** Built · **Next:** CHECKED OFF by Adrian, look E2-A (A18). Built (PR 227): one small rounded dock instead of the bars (Filter, Sort, Smaller and Larger, Closer and Further); filters by series, size and ready now or lit from within; a warm light behind the middle work and soft shadows. Next (filters thread): colour and place filters, a light behind every work by its glow. · **Owner:** Core mechanics
 
 ![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
 
@@ -72,7 +72,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** One piece, rich with one photograph: look closer, its story, its true size, its light in the grid. Visitors pick their size; ready pieces are the exact object, made-to-order ones are their own.
 - **Adrian:** "The goal is for people to pick their size... These can be made custom, painted custom."
 - **Rulings:** P1, P13, P14, P15, S2, S6
-- **Status:** Built, look to pick · **Next:** Adrian: close, not there. It reads like a Shopify product page (P20). Next: make it part of the grid: show how it relates to the globe behind it, how to move around, and how to zoom back out to the infinite canvas. Earlier mock-ups looked nicer; start from them. · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** Adrian: close, not there (P20). Built (PR 227, P21): the piece stands on its globe, its own light facing you with place, size, price and status beside it; Zoom out to all works (or pinch out) lands in Wander on this piece. Next (piece page thread): wayfinder, two ways to have it, earlier mock-ups. · **Owner:** Remaining sections
 
 ![Piece page desktop](blueprint/screens/piece-desktop.jpg) ![Piece page phone](blueprint/screens/piece-phone.jpg) ![Piece page desktop](blueprint/screens/piece-story-desktop.jpg)
 
@@ -117,7 +117,7 @@ Every piece is a light. Each caretaker feeds it.
 - **Intention:** The planet slowly being lit. Every work is a soft glow: the fade is the piece, the brightness is how its caretaker feeds it. Many lights in one place orbit that one point; zoom in and they part.
 - **Adrian:** "The dots should be more glows... brightest at the center and then fading off."
 - **Rulings:** G1, G2, G30, G31, G37, A15
-- **Status:** Built, look to pick · **Next:** Look E4-A (A19). Next: far less text; skin toward the earlier renders (Bali spiral, golden lines); STRAIGHT lines from piece to piece (it is a grid); many pieces in one place orbit like planets, zoom in and out. · **Owner:** Core mechanics
+- **Status:** Built, look to pick · **Next:** Look E4-A (A19). Built (PR 227): the Atlas is the globe with one small tag card; straight lines between works; planetary orbits (up to four rings, inner ones faster); darker metal skin with raised coasts. Next: the zoomed island look of E4-A (fine gold coastline, lights spread around the island). · **Owner:** Core mechanics
 
 ![Atlas globe already-built](blueprint/screens/already-built/mandala-atlas-desktop.jpg) ![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
 

@@ -6,9 +6,9 @@ import { useReducedMotion } from '../useReducedMotion';
 import { FULL_ARCHIVE } from '../../../../data/mockData';
 import { studioEmbers } from '../../../../utils/studioEmbers';
 import { composeLights, describeGlobe, focusIndex, type ComposedLights } from './lights';
-import type { GlobeHandle, GlobeMode } from './renderer';
+import type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
 
-export type { GlobeHandle, GlobeMode } from './renderer';
+export type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
 
 /** The lights and their description for a page, shared by the globe and the words beside it. */
 export function useGlobeLights(work?: { id: string; title: string }): ComposedLights & { focus: number; description: string } {
@@ -43,7 +43,11 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   className?: string;
   /** When the words are given beside the globe, it is hidden from screen readers. */
   decorative?: boolean;
-}>(({ mode, work, className = '', decorative = false }, ref) => {
+  /** Called every frame with the work's light on screen, for a line drawn to it. */
+  onFocusPoint?: (p: FocusPoint | null) => void;
+}>(({ mode, work, className = '', decorative = false, onFocusPoint }, ref) => {
+  const focusCb = useRef(onFocusPoint);
+  focusCb.current = onFocusPoint;
   const reduced = useReducedMotion();
   const data = useGlobeLights(work);
   const host = useRef<HTMLDivElement>(null);
@@ -65,6 +69,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     setIgnition: (i, f) => handle.current?.setIgnition(i, f),
     zoomBy: (f) => handle.current?.zoomBy(f),
     flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
+    onFocus: (l) => handle.current?.onFocus(l),
     destroy: () => undefined,
   }), []);
 
@@ -92,6 +97,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
       made = createGlobe(host.current, glCanvas.current, overlay.current, mode, reduced);
       handle.current = made;
       made.setProgress(progress.current);
+      made.onFocus((p) => focusCb.current?.(p));
       setLive(true);
     });
     return () => {

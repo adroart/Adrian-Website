@@ -4,10 +4,9 @@ import type { WorkExperience } from '../../../data/v2/experience';
 import { takeApartFor } from '../../../data/v2/takeApart';
 import { Link } from 'react-router-dom';
 import type { Artwork } from '../../../types';
-import ArtImage from '../../ArtImage';
 import { img } from '../../../utils/media';
-import { altFor, displayTitle } from '../workDisplay';
-import GlobeCanvas from '../foundation/globe/GlobeCanvas';
+import { displayTitle } from '../workDisplay';
+import PieceOnGlobe, { type StoreFacts } from './PieceOnGlobe';
 import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
 import TextSwitch from '../foundation/TextSwitch';
@@ -36,7 +35,9 @@ const WorkLayer: React.FC<{
   light: LightMode;
   onLight: (mode: LightMode) => void;
   preview: boolean;
-}> = ({ art, exp, heightCm, view, onView, light, onLight, preview }) => {
+  /** The store facts shown on the globe beneath the piece. */
+  facts: StoreFacts;
+}> = ({ art, exp, heightCm, view, onView, light, onLight, preview, facts }) => {
   const takenApart = !!takeApartFor(art.id);
   const words = viewWords(exp, false);
   const shownView = words.some((w) => w.value === view) ? view : 'front';
@@ -44,16 +45,9 @@ const WorkLayer: React.FC<{
   const photo = (
     <div className="flex items-stretch gap-3 md:gap-5">
       <MeasuredRule cm={heightCm} className="py-4" />
-      <div className="flex-1 min-w-0 v2-globe-behind-wrap">
-        {/* Number 8 (Adrian, 16 December 2026): the world turns slowly behind the piece, never over its face. */}
-        <GlobeCanvas mode="behind" work={{ id: art.id, title: displayTitle(art) }} className="v2-globe-behind" />
-        <ArtImage
-          publicId={art.coverImage}
-          alt={altFor(art)}
-          variant="gallery"
-          className="max-h-[70svh] w-full object-contain"
-          loading="eager"
-        />
+      <div className="flex-1 min-w-0">
+        {/* Number 8 (Adrian, 16 December 2026): the world beneath the piece, never over its face, and now the store: its place, size and price tied to its light. */}
+        <PieceOnGlobe art={art} facts={facts} />
       </div>
     </div>
   );

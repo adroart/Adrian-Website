@@ -4,10 +4,10 @@ import { Link } from 'react-router-dom';
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
 import { inquiryHref } from '../../../utils/inquiryLink';
-import { availabilityFor, ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
+import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
+import { pieceFacts } from './pieceFacts';
 import { pieceSlug } from '../../../utils/pieceSlug';
 import StatusLine from '../foundation/StatusLine';
-import { CUSTOM_SIZE, sizeChoicesFor } from '../../../data/v2/sizes';
 import { PIECE_WORDS } from '../../../data/v2/pieceWords';
 import { originLine } from '../../../data/v2/originLine';
 import { useHeld } from '../foundation/useHeld';
@@ -35,15 +35,8 @@ const DetailsLayer: React.FC<{
   originals: PublicOriginal[] | null;
   loaded: boolean;
 }> = ({ art, size, sizes, chooseSize, originals, loaded }) => {
-  const variants = art.sizeVariants ?? art.madeToOrderSizes;
-  const variant = variants?.find((v) => v.size === size);
-  const choices = sizeChoicesFor(art);
-  const choice = choices.find((c) => c.size === size);
-  const ownSize = !choice || choice.origin === 'own';
-  const custom = size === CUSTOM_SIZE;
-  const status = availabilityFor(art, size, loaded ? originals : null);
   // A published price only for the piece's own sizes (S1); other sizes are made to order, price on request.
-  const price = ownSize ? (variant?.price ?? (art.availability !== 'SOLD' ? art.price : undefined)) : undefined;
+  const { choices, choice, ownSize, custom, status, price } = pieceFacts(art, size, originals, loaded);
   const sizeParam = size === ONE_SIZE ? undefined : size;
 
   const askHref = inquiryHref({ pieceId: art.id, size: sizeParam, purchase: status.kind !== 'collected', availability: status.label });
