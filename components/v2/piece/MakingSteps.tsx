@@ -18,9 +18,9 @@ import { altFor } from '../workDisplay';
  * created. So it should go from the sketch to the cutting, to the painting, to
  * the gluing and suddenly into the wall with crystal gluing as well." His
  * order, his step names. The steps a piece shows come from its own material
- * line (makingFor in data/v2/making.ts, P27), each with his own sentence. The
+ * line (makingFor in data/v2/making.ts, P28), each with his own sentence. The
  * pictures are real: the sketch is this piece with its drawing around it, the
- * middle steps are chapters of his studio film (P26, never a computer
+ * middle steps are chapters of his studio film (P27, never a computer
  * picture), and the last step is this piece itself, on the wall. The whole
  * frame opens the piece's own making page (P25).
  */

@@ -23,7 +23,7 @@ import PieceSketch from './PieceSketch';
  * How one piece is made, as its own page (ruling P25: "should actually be a
  * page that opens up that depicts the different elements of the art"). It
  * opens from the left of the piece page and walks the same steps in the same
- * order (makingFor, P27). Every picture is real (P26): this piece's own
+ * order (makingFor, P28). Every picture is real (P27): this piece's own
  * photograph (with its drawing around it, its colours, a close detail, hung on
  * a wall) and chapters of the studio film, labelled as the studio at work and
  * not this piece. The take-apart appears only on the piece that has one

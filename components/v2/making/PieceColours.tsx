@@ -40,7 +40,7 @@ const PieceColours: React.FC<{ publicId: string }> = ({ publicId }) => {
   return (
     <div className="flex flex-col gap-2" data-piece-colours>
       <p className="v2-data text-v2-ink-muted">The colours in this piece, read from its photograph</p>
-      <ul className="flex h-10" aria-label="The colours in this piece">
+      <ul className="flex h-8" aria-label="The colours in this piece">
         {colours.map((c) => (
           <li key={c} className="flex-1" style={{ background: c }} aria-label={c} />
         ))}

@@ -29,7 +29,7 @@ describe('v2 Coming into form (backlog 2I)', () => {
     assert.equal(activeStation([0, 0, 0, 0, 0], 3), 3);
   });
 
-  it('shows real studio film at the stations, never a computer picture (P26)', () => {
+  it('shows real studio film at the stations, never a computer picture (P27)', () => {
     for (const st of STATIONS) assert.notEqual(st.media?.kind, 'render', st.stage);
     for (const film of Object.values(CHAPTERS)) {
       assert.ok(existsSync(`public${film.src}`), film.src);
@@ -39,7 +39,7 @@ describe('v2 Coming into form (backlog 2I)', () => {
   });
 });
 
-describe('how one piece is made (P24, P27)', () => {
+describe('how one piece is made (P24, P28)', () => {
   const keys = (material: string | undefined, category = 'Multidimensional Art') => makingFor({ material, category }).map((s) => s.key);
 
   it("walks Adrian's order, from the sketch to the wall", () => {

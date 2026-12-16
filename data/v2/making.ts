@@ -5,7 +5,7 @@ import type { Artwork } from '../../types';
  * picture and one sentence. The sentences are Adrian's own, quoted word for
  * word from his writings until he writes one per station (C30). The pictures
  * are chapters of his own studio film (CHAPTERS below): real footage of the
- * laser, the airbrush and the hands, never a computer picture (H12, P26). Lit
+ * laser, the airbrush and the hands, never a computer picture (H12, P27). Lit
  * always has the finished photograph. The drawing time lapse (C36) opens Drawn;
  * until it arrives Drawn is the finished piece with its drawing around it.
  */
@@ -152,7 +152,7 @@ export function activeStation(ratios: number[], previous = 0): number {
 }
 
 /**
- * How one piece is made (rulings P24 to P27). Adrian's order: the sketch, the
+ * How one piece is made (rulings P24 to P28). Adrian's order: the sketch, the
  * cutting, the painting, the gluing (crystals too), then it is on the wall.
  * The steps a piece shows come from its own material line in the catalogue, so
  * an engraving never claims paint and a piece without stones never claims

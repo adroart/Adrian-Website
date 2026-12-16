@@ -952,11 +952,11 @@ test('P23, P24: the piece in the middle, how it is made on one side and the page
   expect(side!.x).toBeGreaterThanOrEqual(centre!.x + centre!.width - 1);
   // P24: the left walks how it is made, in Adrian's order, ending with this piece on the wall.
   const steps = page.locator('[data-making-steps]');
-  // The steps are this piece's own (P27): wood and acrylic, no stones, so the gluing claims no crystals.
+  // The steps are this piece's own (P28): wood and acrylic, no stones, so the gluing claims no crystals.
   await expect(steps.locator('[data-step-name]')).toHaveText(['1The sketch', '2The cutting', '3The painting', '4The gluing', '5On the wall']);
   await expect(steps).toHaveAttribute('data-step', 'sketch');
   await expect(steps.locator('[data-piece-sketch]')).toHaveCount(1);
-  // P26: the middle steps are real studio film, never a computer picture.
+  // P27: the middle steps are real studio film, never a computer picture.
   await steps.locator('[data-step-name="painting"]').click();
   await expect(steps.locator('[data-chapter-film="/v2/film/making/painting.mp4"]')).toHaveCount(1);
   await expect(steps.locator('[data-honest-label="photograph"]')).toHaveText(/^Photograph · Film · Airbrushing a cut layer, in the studio$/);

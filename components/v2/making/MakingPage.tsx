@@ -23,7 +23,7 @@ import PieceSketch from './PieceSketch';
 
 /**
  * Studies of the finished photograph, one per stage, kept for a stage that has
- * neither film nor photograph (none today: the studio film covers them, P26). Pure CSS, so the look can
+ * neither film nor photograph (none today: the studio film covers them, P27). Pure CSS, so the look can
  * be retuned here without touching the stations or the scroll.
  */
 const STUDY: Record<Stage, string> = {
