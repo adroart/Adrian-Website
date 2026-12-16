@@ -9,11 +9,13 @@ People who bought a piece long ago are brought onto the grid. There they feed th
 
 ## Where the decisions come from
 
-`todo/plans/collector-screen-wording.md`, `the-collector-journey.md`, `living-legacy.md`, `HANDOFF-COLLECTOR.md`, and on Mandala Codes `todo/plans/atlas-dim-world.md` and `living-art-legacy.md`.
+`grid-system-source.md` in this folder is the full digest and its "Ruled" table wins over anything here. `totality.md` is the concept for the whole site; this file is only the walk you can play.
+
+Sources read: `todo/plans/collector-screen-wording.md`, `the-collector-journey.md`, `living-legacy.md`, `HANDOFF-COLLECTOR.md`, and on Mandala Codes `todo/plans/atlas-dim-world.md` and `living-art-legacy.md`.
 
 ## Decisions this keeps
 
-1. Every piece ever made is on the globe. Dim means waiting, lit means someone brought it home.
+1. Every piece ever made is on the globe. Waiting pieces rest dim together at the studio in Bali. A lit one is where its caretaker placed it. **The dot's size is the piece. Its glow is how much its caretaker feeds it.**
 2. The globe is itself one of the artworks, not a dashboard.
 3. One act, then quiet. The person places a dream, then the piece on the wall does the daily work. The software returns once a year, around their birthday. No streaks, counts, nudges or progress bars.
 4. The dream lives on the piece's card, large. Dreams never float as text around the globe; that was tried and rejected.
@@ -27,7 +29,7 @@ People who bought a piece long ago are brought onto the grid. There they feed th
 
 **Visitor.** Globe with lit and waiting pieces → tap a light → its card: artwork, dream, city, which light it was → next light. Tap a dim one → "Bring it home".
 
-**Past buyer Adrian knows.** Letter with their own piece in it → one link, no code to type → their light waiting in the ring → the four locked screens → city → dream → the light leaves the ring and lands in their city, and the other lights brighten as it arrives → "You are Light …" → Adrian's sealed message → their piece, which glows warmer with each thing placed in it.
+**Past buyer Adrian knows.** Letter with their own piece in it → one link, no code to type → their light waiting at the studio in Bali → the four locked screens → city → dream → the light leaves Bali, the globe turns with it, it lands in their city, and the other lights brighten as it arrives → "You are Light …" → Adrian's sealed message → their piece, which glows warmer with each thing placed in it, and so does its light on the globe. If they keep the place private, they keep their Light number and nothing shows on the globe.
 
 **Past buyer Adrian has no record of.** "Bring your piece home": a photograph, roughly when and where. Adrian recognizes his own work, then writes back so they can light it.
 
@@ -44,9 +46,8 @@ People who bought a piece long ago are brought onto the grid. There they feed th
 
 ## Replaces
 
-The brass thread in `framework/atlas-woven.md`: Adrian found the line into the globe strange (2026-12-16), so nothing here is joined by lines. That file also keeps caretakers' words off the site's Atlas; this proposal shows shared dreams there, with no name.
+The brass thread in `framework/atlas-woven.md`: Adrian found the line into the globe strange (2026-12-16), so nothing here is joined by lines. (`totality.md` still draws thin lines between lights; the two need one answer when the Atlas is built.) That file also keeps caretakers' words off the site's Atlas; this proposal shows shared dreams there, with no name.
 
 ## Open, for Adrian
 
-1. Brightness on the shared globe. An earlier decision says larger pieces burn brighter. A later one says nobody should feel less than others who glow brighter. The mockup uses equal lights on the globe, with the glow growing on the person's own piece page.
-2. The letter, the question that asks for the dream, and the sealed messages are his to write. The mockup carries drafts and placeholders.
+1. The letter, the question that asks for the dream, and the sealed messages are his to write. The mockup carries drafts and placeholders.
