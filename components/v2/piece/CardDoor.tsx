@@ -15,8 +15,7 @@ const CardDoor: React.FC<{ art: Artwork; className?: string }> = ({ art, classNa
   const location = useLocation();
   const cardUrl = companionCardUrl(art);
   if (!cardUrl) return null;
-  const origin = (location.state as { oracleOrigin?: unknown } | null)?.oracleOrigin;
-  const back = contextualCardReturn(art, location.search, origin);
+  const back = contextualCardReturn(art, location.search);
   return (
     <p className={`v2-data text-v2-ink-muted ${className}`} data-card-door>
       <a href={back ?? cardUrl} className="v2-link" data-card-link={back ? 'return' : 'card'}>
