@@ -12,7 +12,9 @@ Claude starts at **ticket 0.1** and works down. Each ticket says what to build, 
 
 Adrian: "I don't know if I want every single piece to be doing this. It makes it more gimmicky rather than a cool feature on the site where they understand how these things are made."
 
-- The 3D pull apart (S2) appears on **three pieces at most to start**, chosen by Adrian: one per family is the default (Doorways Of The Unknown, Blue Sun, Path of the Ordinary). Its home is **The Making** and the opening, where it explains how the works are made. On those few piece pages it is one quiet option, not the first thing you see.
+- The 3D pull apart (S2) is built on **one piece: Creation Unfolding (SIG-105)**, Adrian's choice on 16 December. More may come later, one at a time, and one may be enough. Its home is **The Making** and the opening, where it explains how the works are made. On its piece page it is one quiet option, not the first thing you see. This replaces the framework's first three (Doorways Of The Unknown, Blue Sun, Path of the Ordinary) and its "batches of eight".
+- **Source file, received 16 December:** Adrian's Illustrator PDF (2020, Adobe Illustrator 25), six layers named Layer 1 to Layer 6, artboard 36 by 20 inches, the art about 24.4 by 20 inches. It sits in the project's private uploads (`/mnt/project-files/uploads/hearth/bcdb1adf-…`), never in the repo or R2. `build-layer-model` reads it directly: each Illustrator layer becomes one physical layer.
+- **Still needed from Adrian for this piece:** the layer order back to front (assumed Layer 1 is the back), board thickness and any spacer per layer, and the finished size (the catalogue says 28 by 23 inches, 71 by 58 cm, which is larger than the drawing, so the model is scaled to the measured size). Plus its light set Gallery frame (C11) to texture the model.
 - Every other piece shows the photograph, the four lights and the close ups. No Drawing · Layers · Finished control appears where there is no model.
 - On a chosen piece, Adrian also picks how it is shown: live 3D, or a short pre-made film of the same pull apart (his earlier pick was film only for some). `shipMesh: false` gives film only.
 - Adding a piece is Adrian's choice, one at a time. No batches. Supersedes the framework's "batches of eight Universal Language pieces, aim for all 64" and ticket 3.2.
@@ -144,7 +146,7 @@ The headline feature. Built and approved on the placeholder first; Adrian's vect
   5. Export GLB with Meshopt and KTX2 in a phone size (about 1.5 MB) and a desktop size (about 3 MB), plus 48 frames and three stills from the same scene, with `-v1` names.
   6. Overlay check: the closed model at 50% over the Gallery frame. Fail the build if outlines differ by more than about 1 mm at full size.
   7. Write the `layers` block for `experience.ts` without `approvedOn`. Adrian looks on his phone and says yes or no (C08); only then is the date added.
-- **2C.5 The parting on the opening.** Once Doorways Of The Unknown has an approved model, the opening's First Line continues into the layers parting and closing once, skippable, then the page.
+- **2C.5 The parting on the opening.** Once Creation Unfolding has an approved model, the opening's First Line continues into the layers parting and closing once, skippable, then the page.
 - Waits on: 0, P3. Real content waits on C05, C06, C08 and the morning questions 1 and 4.
 - Done when: the placeholder parts and closes at 60 fps on desktop and a steady 30 on a four year old phone (or drops a tier); with WebGL blocked the page shows the Still tier and no error; `dist/` contains no SVG layer file, RAW or `.blend` (test); the first screen of the piece page loads no 3D code.
 
@@ -280,6 +282,6 @@ The full list, with timings and why each matters, is the framework's [creation l
 ## Morning list (only what truly needs Adrian)
 
 1. **Cloudflare token.** Add `CLOUDFLARE_API_TOKEN` (Pages and D1 edit) to the project's cloud environment and allow `api.cloudflare.com`, so the private v2 preview with its own database can be made (P1). Everything else builds without it.
-2. **The framework's four questions**, answered once ([creation list, end](framework/creation-list.md)): what program your layer files are in and whether each layer exports as its own SVG in millimetres; whether the 90 cm Doorways Of The Unknown is in the studio to photograph; whether any Light Codes have more than one layer. (The fourth question, 3D on every piece, is answered: no, see the decision above.)
+2. **For Creation Unfolding** (the one pull apart piece, vector already received): layer order back to front, board thickness and spacers per layer, and its real finished size. Then **the framework's remaining questions**, answered once ([creation list, end](framework/creation-list.md)): what program your layer files are in and whether each layer exports as its own SVG in millimetres; whether the 90 cm Doorways Of The Unknown is in the studio to photograph; whether any Light Codes have more than one layer. (The fourth question, 3D on every piece, is answered: no, see the decision above.)
 
 Everything else has a default and goes ahead.
