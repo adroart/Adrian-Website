@@ -133,9 +133,10 @@ all series. *Serves step 10.*
 **2.3 Design a way in that is not the hexagram ring.** The ring is the index of the 64 and
 does not generalize. Other work needs browsing by series, year, or place. *Serves step 10.*
 
-**2.4 Build equal resting brightness.** Unregistered pieces are dim. Every registered piece has
-equal resting brightness. Physical size may affect marker size, while visits, price, word count,
-and activity never affect brightness. *Serves step 10.*
+**2.4 Size from the piece, glow from the feeding.** Unregistered pieces are dim. A registered
+light's size is the piece's physical size and catalogue price. Its glow is how much its caretaker
+feeds it. Visits, clicks and word count never affect either. (Corrected 16 December 2026; this item
+previously said equal brightness, against JOURNEY step 10.) *Serves step 10.*
 
 **2.5 Rehome letters.** Kin claims, anniversaries, transfers. A letter may only mention what a
 ring has made visible. *Serves step 14.*

@@ -322,7 +322,7 @@ the ownership damage detector against a fresh read-only production copy, rehears
 encrypted restore on copies, and stop on any damaged ownership state. Real sale-to-artwork mapping
 also remains an Adrian input before the later sale door can be connected.
 
-**Next: Phase 2 makes the piece feel alive.** Build the dream, globe-light, equal-brightness, and
+**Next: Phase 2 makes the piece feel alive.** Build the dream, globe-light (size from the piece, glow from the feeding), and
 yearly-ritual experience behind the closed launch flag. Do not seed production or enable the
 journey before the production-copy preflight succeeds.
 

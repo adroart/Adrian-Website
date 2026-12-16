@@ -32,7 +32,7 @@ No feature may collapse those concerns back into one lifecycle.
 - One canonical keeper retains transfer, recovery, claim, and invitation authority.
 - Contributors may add attributed material but cannot change ownership.
 - Contributors do not survive a transfer unless the new keeper explicitly invites them again.
-- Registered pieces have equal resting brightness. Size may change marker size, never brightness.
+- A registered light's size is the piece (physical size and catalogue price). Its glow is how much its caretaker feeds it.
 - Video begins as one optional keeper upload with export and deletion. It makes no permanence
   promise and has no paid expansion in the first release.
 - Warning delivery uses email plus an in-account record. Automatic freeing remains disabled and
