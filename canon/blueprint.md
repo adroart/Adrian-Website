@@ -119,7 +119,7 @@ Every piece is a light. Each caretaker feeds it.
 - **Rulings:** G1, G2, G30, G31, G37, A15
 - **Status:** Built, look to pick · **Next:** Metal skin now (glass rejected), turning like his Mandala Codes globe. Pending Adrian's look. · **Owner:** Core mechanics
 
-![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
+![Atlas globe already-built](blueprint/screens/already-built/mandala-atlas-desktop.jpg) ![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -157,7 +157,7 @@ _Screenshot of the preview: not yet taken._
 - **Rulings:** G34, G36, G2
 - **Status:** Built, look to pick · **Next:** Answers are kept and shown on the board (PR 205). The connected look inside the garden is still to come. Adrian picks a look and writes the garden's questions. · **Owner:** Dreams wall and garden
 
-_Screenshot of the preview: not yet taken._
+![The garden already-built](blueprint/screens/already-built/strip-3-garden.jpg) ![The garden already-built](blueprint/screens/already-built/strip-4-dreams-and-the-year.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -171,7 +171,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** G-rules, A-rules
 - **Status:** Built · **Next:** The core mechanics thread folds the studio embers into its orbit spiral (utils/studioEmbers.ts is ready); then Adrian sees ignition in the preview. · **Owner:** Past caretakers
 
-_Screenshot of the preview: not yet taken._
+![Ignition and embers already-built](blueprint/screens/already-built/strip-1-ignition.jpg) ![Ignition and embers already-built](blueprint/screens/already-built/strip-2-registering.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -185,7 +185,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** G28, W1
 - **Status:** Built with stand-ins · **Next:** Machinery built (letter with personal link, /door, studio list at /admin/door); only the words are stand-ins. Adrian writes the letter, the door's lines and the sealed message, and picks the address for 'someone wrote' notes. · **Owner:** Past caretakers
 
-![Past caretakers: the letter and the door desktop](blueprint/screens/door-desktop.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-phone.jpg)
+![Past caretakers: the letter and the door already-built](blueprint/screens/already-built/strip-5-letters-and-passing.jpg) ![Past caretakers: the letter and the door desktop](blueprint/screens/door-desktop.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-phone.jpg)
 
 ## The studio
 
@@ -221,7 +221,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** W15
 - **Status:** Built · **Next:** Fold in his own account of Metamorphosis. · **Owner:** Design thread
 
-![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
+![Adrian already-built](blueprint/screens/already-built/live-about-whole-desktop.jpg) ![Adrian already-built](blueprint/screens/already-built/live-about-whole-phone.jpg) ![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
 
 ## Commission
 
@@ -235,7 +235,7 @@ Where a new piece begins.
 - **Rulings:** R9, P14, P15
 - **Status:** Built · **Next:** Adrian reads the two doors; a real installed piece replaces the invented room. · **Owner:** Remaining sections
 
-![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
+![Commission already-built](blueprint/screens/already-built/live-inquire-whole-desktop.jpg) ![Commission already-built](blueprint/screens/already-built/live-inquire-whole-phone.jpg) ![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
