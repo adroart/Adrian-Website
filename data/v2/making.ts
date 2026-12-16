@@ -87,21 +87,10 @@ export const HANDS_FILM: StationMedia = {
 };
 
 /**
- * The opening band (Adrian's look E10-A, 16 December 2026): the studio on the
- * left, the finished piece in the middle, the bench on the right, all dark and
- * warm. Existing photographs only; each slot takes a new picture as data.
- */
-export const MAKING_BAND = {
-  left: { image: 'adriancreation_onklg1', alt: 'Adrian Rasmussen in the studio, making a piece' },
-  centreWork: 'SIG-105',
-  right: { image: 'comission_qhcdmn', alt: 'Detail of a layered piece on the bench' },
-} as const;
-
-/**
  * The finished piece with its drawing around it (Adrian, 16 December: "I love
- * the idea of a finished piece having a sketch around it"). Until his drawing
- * time lapse arrives (C36) the construction lines are drawn by the page; when
- * it does, its film goes here and plays inside the same frame.
+ * the idea of a finished piece having a sketch around it"; look B, R15). Until
+ * his drawing time lapse arrives (C36) the lines are drawn by the page; when it
+ * does, its film goes here and plays where the piece stands.
  */
 export const SKETCH_WORK = 'SIG-105';
 export const SKETCH_FILM: StationMedia | null = null;
