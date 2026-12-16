@@ -23,7 +23,9 @@ import StoryLayer from './StoryLayer';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
 import WorkLayer from './WorkLayer';
-import ZoomOut, { usePinchOut, useZoomOut } from './ZoomOut';
+import PieceWayfinder from './PieceWayfinder';
+import TwoPaths from './TwoPaths';
+import { usePinchOut, useZoomOut } from './ZoomOut';
 
 /**
  * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
@@ -37,7 +39,7 @@ const PiecePage: React.FC = () => {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const { originals, loaded } = useOriginals();
-  const { size, sizes, chooseSize } = useSelectedSize(art, loaded ? originals : null);
+  const { size, sizes, choices, chooseSize } = useSelectedSize(art, loaded ? originals : null);
   const preview = isPreview();
   const workCol = useRef<HTMLDivElement>(null);
   const zoomOutTo = useZoomOut(art?.id ?? '');
@@ -85,7 +87,7 @@ const PiecePage: React.FC = () => {
     <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x">
       <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 md:grid md:grid-cols-12 md:gap-12">
         <div ref={workCol} className="md:col-span-7 md:sticky md:top-20 md:self-start">
-          <ZoomOut onOut={zoomOut} className="mb-3" />
+          <PieceWayfinder art={art} onOut={zoomOut} />
           <WorkLayer
             art={art}
             heightCm={physical?.heightCm ?? null}
@@ -97,6 +99,10 @@ const PiecePage: React.FC = () => {
             preview={preview}
             facts={{ sizeLabel: facts.sizeLabel, statusLabel: facts.status.label, price: facts.price ?? null }}
           />
+          {/* What the world under the piece is (P20: "I don't know what relation this has to the globe"). One line, no more. */}
+          <p className="v2-data text-[0.7rem] text-v2-ink-muted mt-3 text-center" data-piece-globe-line>
+            Its light on the Atlas · touch the world to travel
+          </p>
         </div>
 
         <div className="md:col-span-5 mt-8 md:mt-0 flex flex-col gap-12">
@@ -105,7 +111,11 @@ const PiecePage: React.FC = () => {
             <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
           </header>
 
-          <DetailsLayer art={art} size={size} sizes={sizes} chooseSize={chooseSize} originals={originals} loaded={loaded} />
+          {sizes.length > 1 && (
+            <TwoPaths art={art} choices={choices} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />
+          )}
+
+          <DetailsLayer art={art} size={size} sizes={sizes} chooseSize={chooseSize} originals={originals} loaded={loaded} sizePicker={sizes.length <= 1} />
 
           {physical && (
             <section aria-labelledby="size-heading" className="flex flex-col gap-4">

@@ -34,7 +34,9 @@ const DetailsLayer: React.FC<{
   chooseSize: (size: string) => void;
   originals: PublicOriginal[] | null;
   loaded: boolean;
-}> = ({ art, size, sizes, chooseSize, originals, loaded }) => {
+  /** False when the page's size picker is elsewhere (TwoPaths): the plate then names the chosen size. */
+  sizePicker?: boolean;
+}> = ({ art, size, sizes, chooseSize, originals, loaded, sizePicker = true }) => {
   // A published price only for the piece's own sizes (S1); other sizes are made to order, price on request.
   const { choices, choice, ownSize, custom, status, price } = pieceFacts(art, size, originals, loaded);
   const sizeParam = size === ONE_SIZE ? undefined : size;
@@ -54,7 +56,7 @@ const DetailsLayer: React.FC<{
       <h2 id="details-heading" className="v2-heading mb-2">The details</h2>
       <dl>
         <Row label="Size">
-          {sizes.length > 1 ? (
+          {sizePicker && sizes.length > 1 ? (
             <TextSwitch
               options={choices.filter((c) => sizes.includes(c.size)).map((c) => ({ value: c.size, label: c.label }))}
               value={size}
@@ -63,7 +65,7 @@ const DetailsLayer: React.FC<{
               size="text-xs"
             />
           ) : (
-            art.dimensions ?? 'Size on request'
+            (sizes.length > 1 ? choice?.label : null) ?? art.dimensions ?? 'Size on request'
           )}
         </Row>
         {art.material && <Row label="Materials">{art.material}</Row>}

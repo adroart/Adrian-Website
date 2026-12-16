@@ -438,6 +438,33 @@ test('a piece page zooms back out to the infinite canvas, around that piece', as
   }).toBe('UL-102');
 });
 
+test('a piece page shows its place in the grid and steps to its neighbours', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const way = page.locator('[data-piece-way]');
+  await expect(way.locator('[data-way-place]')).toContainText('Universal Language');
+  await expect(way.locator('[data-way-place]')).toContainText(/\d+ of \d+/);
+  const next = way.locator('[data-way="next"]');
+  const href = await next.getAttribute('href');
+  await next.click();
+  await expect(page).toHaveURL(new RegExp(href!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
+  await expect(way.locator('[data-way="prev"]')).toHaveAttribute('href', /doorways-of-the-unknown-48/);
+  await page.locator('h1').click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page).toHaveURL(/doorways-of-the-unknown-48/);
+});
+
+test('two ways to have it: ready now holds the counted size, made for you holds the rest', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const paths = page.locator('[data-paths]');
+  await expect(paths).toHaveAttribute('data-paths', 'ready');
+  await expect(paths.locator('[data-path="ready"] [data-path-size="90 cm"]')).toBeVisible();
+  await paths.locator('[data-path="made"]').getByRole('button', { name: '29 cm' }).click();
+  await expect(paths).toHaveAttribute('data-paths', 'made');
+  await expect(page.locator('[data-layer="details"] [data-status]')).toHaveText(/29 cm · Made to order/);
+});
+
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations');
