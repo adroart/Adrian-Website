@@ -180,7 +180,7 @@ const PhotosScreen: React.FC<{
             <button
               type="button"
               onClick={() => onPhotos(photos.filter((_, j) => j !== i))}
-              style={{ ...quietButton, position: 'absolute', right: 8, bottom: 8, fontSize: 'var(--text-label-lg)', color: C.ink, background: 'rgba(13,11,9,.62)', padding: '4px 9px', borderRadius: 999 }}
+              style={{ ...quietButton, position: 'absolute', right: 8, bottom: 8, fontSize: 'var(--text-label-lg)', color: C.ink, background: `${C.void}9e`, padding: '4px 9px', borderRadius: 999 }}
             >
               {T.photosRemove}
             </button>
