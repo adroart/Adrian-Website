@@ -42,6 +42,8 @@ export interface DoorFlow {
   door: 'spaces' | 'personal';
   commissionType: 'spatial' | 'personal';
   title: string;
+  /** Under the form's title, beside Change: which door this request is for. */
+  forText: string;
   lead: string;
   /** More of his words, each its own paragraph. */
   more: string[];
@@ -64,6 +66,23 @@ export const INQUIRE_WORDS = {
   pastLabel: 'Past commissions include',
   past: 'Oracle deck illustrations, hand-carved furniture, festival stage designs, and illuminated altar pieces.',
   formTitle: 'Tell me what you are imagining.',
+  visionLabel: 'What wants to exist?',
+  visionPlaceholder: 'A piece for my meditation space, something that holds stillness...',
+  nameLabel: 'Name',
+  emailLabel: 'Email',
+  start: 'Start the conversation',
+  optional: 'Optional details',
+  optionalHelp: 'Helps me prepare for our conversation.',
+  budgetLabel: 'Budget Range',
+  locationLabel: 'Location',
+  locationHint: 'City, country, or region where the piece will live.',
+  direct: 'Or write directly:',
+  change: 'Change',
+  nextTitle: 'What Happens Next',
+  questionsTitle: 'Common Questions',
+  selectPath: 'Select this path',
+  whileYouWait: 'While you wait',
+  another: 'Send another message',
   hello: 'Just want to say hello?',
   email: 'hello@adrianrasmussen.com',
 } as const;
@@ -93,8 +112,16 @@ const CALL_BUDGETS = new Set<string>(['$1,000 to $5,000', '$5,000 to $15,000', '
 
 export const BUDGET_QUESTION: Question = {
   key: 'budget',
-  prompt: 'Is there a budget range?',
+  prompt: INQUIRE_WORDS.budgetLabel,
   choices: [...BUDGET_PRESETS],
+  optional: true,
+};
+
+/** Where the piece will live, asked in the live page's words. */
+export const LOCATION_QUESTION: Question = {
+  key: 'place',
+  prompt: INQUIRE_WORDS.locationLabel,
+  hint: INQUIRE_WORDS.locationHint,
   optional: true,
 };
 
@@ -122,6 +149,7 @@ export const SPACES_FLOW: DoorFlow = {
   door: 'spaces',
   commissionType: 'spatial',
   title: 'Installations',
+  forText: 'For an installation',
   lead: 'When you walk into a space, there is something you can feel. I love creating spaces that bring this through. Installations. Tea houses. Stages. The art, the ceremony, the intention. All in service of what happens between people when presence is held.',
   more: [
     'In Santa Cruz, I co-founded the Hide Gallery, which won Best Art Gallery. I helped launch First Friday, which grew from a handful of galleries into something the whole city came out for. I worked with the city and ArtSpace to bring the Tannery Lofts into being, housing for artists. Ten Burning Man festivals. The 150-foot stage for Arise. Ceremonies, parties, shows.',
@@ -134,9 +162,9 @@ export const SPACES_FLOW: DoorFlow = {
     { image: '2023-04-11_IMG_2242_tcujw8', alt: 'Gathering and connection' },
   ],
   questions: [
-    { key: 'space', prompt: 'Tell me about the place and the work it needs.', multiline: true },
+    { key: 'space', prompt: INQUIRE_WORDS.visionLabel, hint: 'The place, and the work it needs.', multiline: true },
     { key: 'wall', prompt: 'How large is the wall or the room?', hint: 'Rough sizes are fine.', optional: true },
-    { key: 'place', prompt: 'Where is it?', hint: 'A city or a region.', optional: true },
+    LOCATION_QUESTION,
     { key: 'timing', prompt: 'Is there a timing in mind?', optional: true },
     BUDGET_QUESTION,
   ],
@@ -146,6 +174,7 @@ export const PERSONAL_FLOW: DoorFlow = {
   door: 'personal',
   commissionType: 'personal',
   title: 'Artworks',
+  forText: 'For an artwork',
   lead: 'Something for your home, your altar, your life. A centerpiece. An alternative to passive consumption. A place to sit with. To feel held. To feel connected. Created from conversation about what wants to exist.',
   more: [
     "Some pieces are intimate enough to hold. Others transform entire environments. They've found their way into homes and spaces across dozens of countries. I work globally, with each piece shaped through conversation, place, and presence.",
@@ -157,9 +186,9 @@ export const PERSONAL_FLOW: DoorFlow = {
     { image: 'adriancreation_onklg1', alt: 'Adrian Rasmussen in the creation process' },
   ],
   questions: [
-    { key: 'hold', prompt: 'What would you love this piece to hold?', multiline: true },
+    { key: 'hold', prompt: INQUIRE_WORDS.visionLabel, placeholder: INQUIRE_WORDS.visionPlaceholder, multiline: true },
     { key: 'size', prompt: 'What size are you imagining?', hint: 'Any size: pieces are made and painted to order.', optional: true },
-    { key: 'place', prompt: 'Where will it live?', hint: 'A city, and the room if you like.', optional: true },
+    LOCATION_QUESTION,
     BUDGET_QUESTION,
   ],
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { physicalFor } from '../../../data/v2/experience';
@@ -6,7 +6,7 @@ import { useMetaTags } from '../../../hooks/useMetaTags';
 import { useOriginals } from '../../../hooks/useOriginals';
 import { inquiryHref } from '../../../utils/inquiryLink';
 import { availabilityFor, ONE_SIZE } from '../../../utils/originals';
-import { clampX, hangGroup, hangWork, pxPerCm, validSizes, workBoxPx, type Hang, type WorkSize } from '../../../utils/v2/roomScale';
+import { clampX, frameHeightPx, hangGroup, hangWork, pxPerCm, validSizes, workBoxPx, type Hang, type WorkSize } from '../../../utils/v2/roomScale';
 import { roomByType, ROOMS, roomsFor, type Room } from '../../../data/v2/rooms';
 import { clampCrop, clampWidth, droppedWallPhoto, droppedWork, WORK_DRAG, forgetWall, listWalls, MAX_ZOOM, OWN_ROOM, ownRoom, photoPlacement, putWall, wallFromFile, type OwnWall } from '../../../utils/v2/ownWalls';
 import { roomWorks } from '../../../data/v2/roomWorks';
@@ -21,6 +21,9 @@ import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
 import Placeholder from '../foundation/Placeholder';
 import { usePieceFromParams, useSelectedSize } from '../piece/usePiece';
+import { useHeld } from '../foundation/useHeld';
+import { cutoutFor } from '../../../data/v2/cutouts';
+import { img, imageSrc } from '../../../utils/media';
 import { altFor, displayTitle } from '../workDisplay';
 import RoomScene from './RoomScene';
 import TrueSize from './TrueSize';
@@ -60,20 +63,38 @@ const RoomPage: React.FC = () => {
   const room = own ? ownRoom(own) : roomByType(params.get('room'), preview);
   const [xCm, setXCm] = useState<number | null>(null);
   const wallRef = useRef<HTMLDivElement>(null);
-  const [wallPx, setWallPx] = useState(360);
+  // The stage's width on screen; the scene inside may be wider on a phone (it fills the height).
+  const [boxW, setBoxW] = useState(360);
+  const [vh, setVh] = useState(800);
+  const shellRef = useRef<HTMLElement>(null);
+  const [full, setFull] = useState(false);
+  const held = useHeld();
+  const sizing = useRef<{ x: number; widthPx: number } | null>(null);
   const drag = useRef<{ x: number; y: number; xCm: number; id: string } | null>(null);
   // A piece pulled up or down off the wall comes down (R17), so it follows the finger vertically.
   const [lift, setLift] = useState<{ id: string; dy: number } | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const [tab, setTab] = useState<'room' | 'art'>('room');
+  // Room and Art open as pull-outs under the bar (ruling H14), never over the picture.
+  const [pull, setPull] = useState<'room' | 'art' | null>(null);
+  // The open pull-out's height, so the picture steps back to make room and all of it stays on screen.
+  const [pullH, setPullH] = useState(0);
+  const pullObs = useRef<ResizeObserver | null>(null);
+  const pullRef = useCallback((el: HTMLDivElement | null) => {
+    pullObs.current?.disconnect();
+    if (!el) { setPullH(0); return; }
+    const measure = () => setPullH(Math.round(el.getBoundingClientRect().height));
+    measure();
+    pullObs.current = new ResizeObserver(measure);
+    pullObs.current.observe(el);
+  }, []);
   const [note, setNote] = useState<{ text: string; at: number } | null>(null);
   const seen = useRef<{ room: string; art: string; mood: string } | null>(null);
 
   useEffect(() => {
     const el = wallRef.current;
     if (!el) return undefined;
-    const measure = () => setWallPx(el.clientWidth);
+    const measure = () => setBoxW(el.clientWidth);
     measure();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(measure);
@@ -131,6 +152,25 @@ const RoomPage: React.FC = () => {
     description: art ? `${displayTitle(art)} by Adrian Rasmussen at its true size on a wall, placed to scale.` : undefined,
   });
 
+  useEffect(() => {
+    const onResize = () => setVh(window.innerHeight);
+    onResize();
+    const onFs = () => setFull(document.fullscreenElement === shellRef.current && !!shellRef.current);
+    window.addEventListener('resize', onResize);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('fullscreenchange', onFs);
+    };
+  }, []);
+  const toggleFull = () => {
+    const el = shellRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen().catch(() => setFull((f) => !f));
+    else setFull((f) => !f);
+  };
+
   if (!art) return <NotFound />;
 
   const sizeOf = (s: string) => physicalFor(art, s) ?? physicalFor(art, ONE_SIZE);
@@ -151,7 +191,15 @@ const RoomPage: React.FC = () => {
   const centreX = xCm ?? room.wallWidthCm / 2;
   const group: Hang[] = work ? (extras.length ? hangGroup(room, [work, ...extras.map((e) => e.size)], centreX) : [hangWork(room, work, centreX)]) : [];
   const hang = group[0] ?? null;
+  // The whole picture on a desktop, never cropped oddly; on a phone it fills the screen around the piece (H14).
+  const BAR_PX = 52;
+  const phone = boxW < 768;
+  const availH = Math.max(240, (full ? vh : vh - 56) - BAR_PX - (pull ? pullH : 0));
+  const aspect = frameHeightPx(room, 1000) / 1000;
+  const wallPx = Math.round(phone ? Math.max(boxW, availH / aspect) : Math.min(boxW, availH / aspect));
+  const stageH = Math.round(wallPx * aspect);
   const box = work && hang ? workBoxPx(room, wallPx, work, hang) : null;
+  const sceneLeft = phone && box ? Math.min(0, Math.max(boxW - wallPx, boxW / 2 - (box.left + box.width / 2))) : Math.max(0, (boxW - wallPx) / 2);
   const s = pxPerCm(room, wallPx);
   // The middle of everything hung, which the drag and the arrow keys move.
   const groupCentre = () => {
@@ -254,6 +302,11 @@ const RoomPage: React.FC = () => {
     const step = e.shiftKey ? 50 : 10;
     if (e.key === 'ArrowLeft') moveTo(groupCentre() - step);
     else if (e.key === 'ArrowRight') moveTo(groupCentre() + step);
+    else if ((e.key === '+' || e.key === '=' || e.key === '-') && fitting.length > 1) {
+      const i = fitting.indexOf(size);
+      const next = fitting[Math.min(fitting.length - 1, Math.max(0, (i < 0 ? 0 : i) + (e.key === '-' ? -1 : 1)))];
+      if (next && next !== size) chooseSize(next);
+    }
     else return;
     e.preventDefault();
   };
@@ -267,6 +320,35 @@ const RoomPage: React.FC = () => {
     const qs = q.toString();
     navigate(`/room/${pieceSlug(w)}${qs ? `?${qs}` : ''}`, { state: { swapped: w.id } });
   };
+  // A corner handle on the chosen piece changes its size, stepping through the sizes that fit (H14).
+  const onSizeDown = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    if (!box) return;
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    sizing.current = { x: e.clientX, widthPx: box.width };
+  };
+  const onSizeMove = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    if (!sizing.current) return;
+    const wantCm = Math.max(5, (sizing.current.widthPx + (e.clientX - sizing.current.x)) / s);
+    let best = size;
+    let bestD = Infinity;
+    for (const f of fitting) {
+      const p = sizeOf(f);
+      if (!p) continue;
+      const d = Math.abs(p.widthCm - wantCm);
+      if (d < bestD) {
+        bestD = d;
+        best = f;
+      }
+    }
+    if (best !== size) chooseSize(best);
+  };
+  const onSizeUp = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    sizing.current = null;
+  };
+
   // A title hangs its piece or takes it down again (ruling R17: no Take down button).
   const toggle = (w: (typeof works)[number]) => {
     if (w.id === art.id) {
@@ -279,22 +361,15 @@ const RoomPage: React.FC = () => {
     else setWith([...(withIds.length >= MAX_EXTRA ? withIds.slice(1) : withIds), w.id], `Added ${displayTitle(w)}`);
   };
 
-  // Swapping is text only, so the picture stays clean (ruling R16): thin underline, clear hover and tap.
+  // Pull-outs show pictures, not word lists (H14: "it looks better to actually see what you're looking at").
   const roomPanel = (
     <div className="flex flex-col gap-5">
-      <div role="group" aria-label="Light in the room" className="flex gap-5">
-        {(['day', 'evening'] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)} className="v2-room-text" data-mood-pick={m}>
-            {m === 'day' ? 'Day' : 'Evening'}
-          </button>
-        ))}
-      </div>
       {/* Each room is chosen by a picture of itself (ruling R19), its name under it. */}
-      <div role="group" aria-label="Room" className="grid grid-cols-3 md:grid-cols-2 gap-x-3 gap-y-4">
+      <div role="group" aria-label="Room" className="flex gap-3 overflow-x-auto pb-1 v2-pull-row">
         {rooms.map((r) => (
-          <button key={r.type} type="button" aria-pressed={r.type === room.type} aria-label={r.name} onClick={() => setRoom(r.type)} className="v2-room-pick flex flex-col gap-1 text-left" data-room-pick={r.type}>
+          <button key={r.type} type="button" aria-pressed={r.type === room.type} aria-label={r.name} onClick={() => setRoom(r.type)} className="v2-room-pick shrink-0 w-32 md:w-40 flex flex-col gap-1 text-left" data-room-pick={r.type}>
             <span className="block w-full overflow-hidden pointer-events-none">
-              <RoomScene room={r} widthPx={128} mood={mood} thumb />
+              <RoomScene room={r} widthPx={160} mood={mood} thumb />
             </span>
             <span aria-hidden className="v2-data text-v2-ink">{r.name}</span>
           </button>
@@ -337,74 +412,82 @@ const RoomPage: React.FC = () => {
       </div>
     </div>
   );
+  // Your selection (the Held list, R19) first, then every work; tap to hang or take down, or drag onto the wall.
+  const heldIds = held.items.map((i) => i.workId);
+  const artList = [...works.filter((w) => heldIds.includes(w.id)), ...works.filter((w) => !heldIds.includes(w.id))];
+  const thumb = (w: (typeof works)[number]) => {
+    const cut = cutoutFor(w);
+    return cut ? imageSrc(cut, { w: 240 }) : img(w.coverImage, { w: 200, h: 200, crop: 'fill' });
+  };
   const artPanel = (
-    <div className="flex flex-col gap-3">
-      <ul aria-label="Art" className="flex flex-col">
-        {works.map((w) => {
+    <div className="flex flex-col gap-2">
+      <ul aria-label="Art" className="flex gap-3 overflow-x-auto pb-1 v2-pull-row">
+        {artList.map((w) => {
           const on = w.id === art.id || withIds.includes(w.id);
           return (
-            <li key={w.id}>
+            <li key={w.id} className="shrink-0 w-24 md:w-28">
               <button
                 type="button"
                 aria-pressed={on}
+                aria-label={displayTitle(w)}
                 onClick={() => toggle(w)}
                 draggable={!on}
                 onDragStart={(e) => {
                   e.dataTransfer.setData(WORK_DRAG, w.id);
                   e.dataTransfer.effectAllowed = 'copy';
                 }}
-                className="v2-room-text text-left"
+                className="v2-room-pick w-full flex flex-col gap-1 text-left"
                 data-work-pick={w.id}
                 {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+                {...(heldIds.includes(w.id) ? { 'data-work-held': '' } : {})}
               >
-                {displayTitle(w)}
+                <span className="block w-full aspect-square bg-v2-raised overflow-hidden pointer-events-none">
+                  <img src={thumb(w)} alt="" loading="lazy" draggable={false} className="block w-full h-full object-contain p-1" />
+                </span>
+                <span aria-hidden className="v2-data text-v2-ink truncate">{displayTitle(w)}</span>
               </button>
             </li>
           );
         })}
       </ul>
-      {work && <p className="font-body text-xs text-v2-ink-muted max-w-[32ch]">Tap a title, or drag it onto the wall, to hang it beside the others, up to three. Tap it again, or pull it off the wall, to take it down.</p>}
+      {work && <p className="font-body text-xs text-v2-ink-muted">Tap a piece, or drag it onto the wall, to hang it beside the others, up to three. Tap it again, or pull it off the wall, to take it down. Drag a corner to change its size.</p>}
     </div>
   );
-  const panel = (
-    <aside className="flex flex-col gap-5 px-5 md:px-0 md:pr-8 py-2" data-room-panel>
-      <div role="tablist" aria-label="Room and art" className="flex gap-6">
+  // One bar under the picture (H14): the piece, Room and Art pull-outs, day and evening, full screen.
+  const bar = (
+    <div className="v2-place-bar" role="toolbar" aria-label="The room" data-place-bar>
+      <Link to={piecePath(art)} className="v2-room-text hidden sm:inline-flex items-center truncate max-w-[16rem]" data-place-piece>{displayTitle(art)}</Link>
+      <div className="flex items-center gap-5">
         {(['room', 'art'] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            id={`room-tab-${t}`}
-            aria-selected={tab === t}
-            aria-controls="room-tabpanel"
-            onClick={() => setTab(t)}
-            className="v2-room-tab"
-            data-room-tab={t}
-          >
+          <button key={t} type="button" aria-expanded={pull === t} aria-controls="place-pull" onClick={() => setPull(pull === t ? null : t)} className="v2-room-tab" data-room-tab={t}>
             {t === 'room' ? 'Room' : 'Art'}
           </button>
         ))}
       </div>
-      <div role="tabpanel" id="room-tabpanel" aria-labelledby={`room-tab-${tab}`} data-room-tray={tab}>
-        {tab === 'room' ? roomPanel : artPanel}
+      <div role="group" aria-label="Light in the room" className="flex items-center gap-4">
+        {(['day', 'evening'] as const).map((m) => (
+          <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)} className="v2-room-text" data-mood-pick={m}>
+            {m === 'day' ? 'Day' : 'Evening'}
+          </button>
+        ))}
       </div>
-    </aside>
+      <button type="button" aria-pressed={full} onClick={toggleFull} className="v2-room-text" data-full>
+        {full ? 'Smaller' : <>Full<span className="hidden sm:inline"> screen</span></>}
+      </button>
+    </div>
   );
 
   return (
     <div data-v2="room">
-      <header className="max-w-6xl mx-auto px-5 md:px-8 pt-6 pb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h1 className="v2-caps text-base text-v2-ink">In your room</h1>
-        <Link to={piecePath(art)} className="v2-word text-xs">{displayTitle(art)}</Link>
-      </header>
-
+      <h1 className="sr-only">{displayTitle(art)} in your room</h1>
       {work && hang && box ? (
         <figure className="flex flex-col gap-3">
-          {/* The picture first; Room and Art sit beside it as two plain tabs (ruling R16). */}
-          <div className="flex flex-col md:flex-row md:items-start gap-4 md:gap-8">
+          {/* Spaces and the room are one place (H14): the picture, one bar under it, pull-outs below the bar. */}
+          <section ref={shellRef} className={`v2-place${full ? ' v2-place-full' : ''}`} aria-label="The room" data-place>
           <div
             ref={wallRef}
-            className="relative w-full md:flex-1 min-w-0 overflow-hidden"
+            className="relative w-full overflow-hidden"
+            style={{ height: stageH }}
             data-room-stage
             onDragOver={(e) => {
               const types = Array.from(e.dataTransfer.types);
@@ -426,7 +509,7 @@ const RoomPage: React.FC = () => {
               void addWall(file);
             }}
           >
-            <div key={`${room.type}:${own?.id ?? ''}:${art.id}`} className="v2-swap-in">
+            <div key={`${room.type}:${own?.id ?? ''}:${art.id}`} className="v2-swap-in absolute top-0" style={{ left: sceneLeft, width: wallPx }}>
               <RoomScene room={room} widthPx={wallPx} mood={mood} own={own && urls[own.id] && place ? { src: urls[own.id], place } : undefined}>
                 <div
                   className="v2-room-work absolute cursor-grab active:cursor-grabbing touch-none focus-visible:outline-2 focus-visible:outline-v2-brass"
@@ -438,7 +521,7 @@ const RoomPage: React.FC = () => {
                   onKeyDown={onKeyDown}
                   tabIndex={0}
                   role="slider"
-                  aria-label="Position on the wall"
+                  aria-label="Position on the wall. Plus and minus change its size."
                   aria-valuemin={0}
                   aria-valuemax={room.wallWidthCm}
                   aria-valuenow={Math.round(hang.xCm)}
@@ -447,6 +530,17 @@ const RoomPage: React.FC = () => {
                   data-width-cm={work.widthCm}
                 >
                   <HungImage art={art} alt={altFor(art)} />
+                  {fitting.length > 1 && (
+                    <span
+                      className="v2-resize"
+                      role="presentation"
+                      onPointerDown={onSizeDown}
+                      onPointerMove={onSizeMove}
+                      onPointerUp={onSizeUp}
+                      onPointerCancel={onSizeUp}
+                      data-resize
+                    />
+                  )}
                 </div>
                 {extras.map((e, i) => (
                   <div
@@ -472,8 +566,13 @@ const RoomPage: React.FC = () => {
               {note && <span key={note.at} className="v2-swap-note v2-caps text-xs px-4 py-2 block whitespace-nowrap">{note.text}</span>}
             </p>
           </div>
-          <div className="md:w-72 md:shrink-0">{panel}</div>
-          </div>
+          {bar}
+          {pull && (
+            <div ref={pullRef} id="place-pull" className="v2-place-pull" data-room-tray={pull}>
+              {pull === 'room' ? roomPanel : artPanel}
+            </div>
+          )}
+          </section>
           <figcaption className="max-w-6xl w-full mx-auto px-5 md:px-8 flex flex-col gap-1">
             <HonestLabel kind={own || room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
               {own ? 'Your photo' : room.photo ? 'Room study' : 'Drawn room'} · placed to scale · {sizeText} on a {room.wallWidthCm / 100} m wall

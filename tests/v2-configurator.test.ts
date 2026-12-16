@@ -1,0 +1,54 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { configFor, customMinCm, MADE_IN } from '../components/v2/buy/Configurator';
+import { smoothToward } from '../components/v2/foundation/globe/renderer';
+import { FULL_ARCHIVE } from '../data/mockData';
+import { sizeChoicesFor } from '../data/v2/sizes';
+
+const doorways = FULL_ARCHIVE.find((a) => a.id === 'UL-102')!;
+const counted = [{ id: 'o1', artworkId: 'UL-102', size: '90 cm', status: 'available', dispatchRegion: 'Bali' }] as never;
+
+describe('H14: one configurator, buy this one or begin yours', () => {
+  it('buys the actual counted piece, saying where it is', () => {
+    const c = configFor(doorways, '90 cm', 150, counted, true);
+    assert.equal(c.path, 'now');
+    assert.equal(c.action, 'Buy this one');
+    assert.equal(c.price, 3000);
+    assert.equal(c.note, 'At a shop in Canggu, Bali');
+  });
+  it('begins a made size with its published price and the time it takes', () => {
+    const c = configFor(doorways, '29 cm', 150, counted, true);
+    assert.equal(c.path, 'make');
+    assert.equal(c.action, 'Begin yours');
+    assert.equal(c.price, 295);
+    assert.equal(c.note, MADE_IN);
+  });
+  it('never calls a piece available without a counted original (S2)', () => {
+    const c = configFor(doorways, '90 cm', 150, [], true);
+    assert.notEqual(c.action, 'Buy this one');
+  });
+  it('custom begins the commission at the chosen size, with no guessed price', () => {
+    const c = configFor(doorways, 'custom', 150, counted, true);
+    assert.equal(c.path, 'custom');
+    assert.equal(c.price, null);
+    assert.equal(c.href, '/commission/personal?piece=UL-102&size=150+cm');
+  });
+  it('custom starts past the largest real size', () => {
+    assert.ok(customMinCm(sizeChoicesFor(doorways)) > 90);
+  });
+});
+
+describe('the globe glides (trial Atlas zoom)', () => {
+  it('a spring reaches its goal without overshoot', () => {
+    let x = 0;
+    let v = 0;
+    let peak = 0;
+    for (let i = 0; i < 120; i += 1) {
+      [x, v] = smoothToward(x, 1, v, 1 / 60, 0.2);
+      peak = Math.max(peak, x);
+    }
+    assert.ok(Math.abs(x - 1) < 1e-3);
+    assert.ok(peak <= 1 + 1e-6);
+  });
+});

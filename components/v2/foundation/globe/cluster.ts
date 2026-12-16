@@ -35,14 +35,55 @@ export interface Cluster {
 /** Two lights closer than this sit in the same city (about 6 km; the curated city list gives one point per city). */
 export const SAME_PLACE_RAD = 0.001;
 
+/**
+ * A grid over the unit sphere's 3D points, cell size `cell` (a chord, so two
+ * points closer than `cell` along the sphere sit in neighbouring cells). Lets
+ * the greedy groupings below find "the first group within reach" without
+ * looking at every group, so thousands of lights stay quick (A34). Same
+ * answers as a full scan: it returns the earliest-made group in reach.
+ */
+class SphereGrid {
+  private cells = new Map<string, number[]>();
+  constructor(private cell: number) {}
+  private key(x: number, y: number, z: number) {
+    return `${x},${y},${z}`;
+  }
+  private at(v: Vec3): [number, number, number] {
+    return [Math.floor(v[0] / this.cell), Math.floor(v[1] / this.cell), Math.floor(v[2] / this.cell)];
+  }
+  add(v: Vec3, id: number) {
+    const k = this.key(...this.at(v));
+    const list = this.cells.get(k);
+    if (list) list.push(id);
+    else this.cells.set(k, [id]);
+  }
+  /** The smallest id within reach of `v` for which `near(id)` holds, or -1. */
+  first(v: Vec3, near: (id: number) => boolean): number {
+    const [x, y, z] = this.at(v);
+    let best = -1;
+    for (let dx = -1; dx <= 1; dx += 1)
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dz = -1; dz <= 1; dz += 1) {
+          const list = this.cells.get(this.key(x + dx, y + dy, z + dz));
+          if (!list) continue;
+          for (const id of list) if ((best === -1 || id < best) && near(id)) best = id;
+        }
+    return best;
+  }
+}
+
 /** One place per distinct city, each with its lights. Deterministic. */
 export function places(points: ClusterPoint[]): Array<{ members: number[]; lat: number; lng: number; vec: Vec3 }> {
   const out: Array<{ members: number[]; lat: number; lng: number; vec: Vec3 }> = [];
+  const grid = new SphereGrid(SAME_PLACE_RAD * 1.01);
   points.forEach((p, i) => {
     const v = toVec(p.lat, p.lng);
-    const at = out.find((o) => angle(o.vec, v) < SAME_PLACE_RAD);
-    if (at) at.members.push(i);
-    else out.push({ members: [i], lat: p.lat, lng: p.lng, vec: v });
+    const at = grid.first(v, (id) => angle(out[id].vec, v) < SAME_PLACE_RAD);
+    if (at >= 0) out[at].members.push(i);
+    else {
+      grid.add(v, out.length);
+      out.push({ members: [i], lat: p.lat, lng: p.lng, vec: v });
+    }
   });
   return out;
 }
@@ -57,10 +98,17 @@ export function clusterLights(points: ClusterPoint[], thresholdRad: number): { c
     .map((p, order) => ({ ...p, order }))
     .sort((a, b) => b.members.length - a.members.length || a.order - b.order);
   const clusters: Array<Cluster & { order: number }> = [];
+  // A full scan for wide thresholds (few clusters); the grid when they are small and many.
+  const grid = thresholdRad < 0.5 ? new SphereGrid(Math.max(thresholdRad, 1e-6) * 1.01) : null;
   for (const p of ps) {
-    const near = clusters.find((c) => angle(c.vec, p.vec) < thresholdRad);
-    if (near) near.members.push(...p.members);
-    else clusters.push({ members: [...p.members], lat: p.lat, lng: p.lng, vec: p.vec, order: p.order });
+    const at = grid
+      ? grid.first(p.vec, (id) => angle(clusters[id].vec, p.vec) < thresholdRad)
+      : clusters.findIndex((c) => angle(c.vec, p.vec) < thresholdRad);
+    if (at >= 0) clusters[at].members.push(...p.members);
+    else {
+      grid?.add(p.vec, clusters.length);
+      clusters.push({ members: [...p.members], lat: p.lat, lng: p.lng, vec: p.vec, order: p.order });
+    }
   }
   clusters.sort((a, b) => a.order - b.order);
   const clusterOf = new Array<number>(points.length).fill(-1);

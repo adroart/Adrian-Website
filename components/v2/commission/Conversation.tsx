@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
@@ -10,19 +10,23 @@ export interface Question {
   key: string;
   prompt: string;
   hint?: string;
+  placeholder?: string;
   optional?: boolean;
   multiline?: boolean;
-  type?: 'text' | 'email';
   /** Picked with one tap instead of typed, for example the budget ranges. */
   choices?: string[];
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /**
- * One question at a time (features.md S12): a text field, Next and Back, never
- * a wall of form fields. The last screen shows "This is what will be sent",
- * then Send posts to the existing /api/inquire, the same endpoint and fields
- * as the inquiry page, so the studio email is unchanged. If sending fails, a
- * prepared email is offered instead.
+ * The conversation (features.md S12), in the live inquiry page's words. One
+ * question at a time, never a wall of fields: what has been said stays above
+ * as a short record, each line one touch from being changed, and a thin line
+ * shows how far along it is. The last step asks for a name and an email under
+ * "This is what will be sent", then "Start the conversation" posts to the
+ * existing /api/inquire, the same endpoint and fields as the inquiry page, so
+ * the studio email is unchanged. If sending fails, a prepared email is offered.
  */
 const Conversation: React.FC<{
   questions: Question[];
@@ -36,23 +40,43 @@ const Conversation: React.FC<{
   /** Answers already known, for example the size picked on the piece page. */
   initial?: Record<string, string>;
 }> = ({ questions, commissionType, door, reference, compose, location, timeline, initial }) => {
-  const all: Question[] = useMemo(
-    () => [
-      ...questions,
-      { key: 'name', prompt: 'And your name?', type: 'text' },
-      { key: 'email', prompt: 'Where can Adrian write back to you?', hint: 'An email address.', type: 'email' },
-    ],
-    [questions],
-  );
+  // The questions, then one last step for who is asking.
+  const last = questions.length;
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>(() => ({ ...initial }));
-  const [state, setState] = useState<'asking' | 'review' | 'sending' | 'sent' | 'error'>('asking');
+  const [state, setState] = useState<'asking' | 'sending' | 'sent' | 'error'>('asking');
   const [error, setError] = useState('');
+  const [tried, setTried] = useState(false);
+  const moved = useRef(false);
+  const field = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
+  const form = useRef<HTMLFormElement | null>(null);
 
-  const q = all[step];
-  const value = answers[q?.key] ?? '';
-  const valid = (question: Question, v: string) =>
-    question.optional || (question.type === 'email' ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) : v.trim().length > 0);
+  const q = questions[step] as Question | undefined;
+  const value = q ? answers[q.key] ?? '' : '';
+  const set = (key: string, v: string) => setAnswers((a) => ({ ...a, [key]: v }));
+  const firstOptional = useMemo(() => questions.findIndex((x) => x.optional), [questions]);
+
+  // Moving between steps puts the cursor in the new field; arriving on the page does not.
+  useEffect(() => {
+    if (!moved.current) return;
+    field.current?.focus({ preventScroll: true });
+    // Keep the question in view as the record above it grows.
+    form.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [step]);
+  const go = (to: number) => {
+    moved.current = true;
+    setTried(false);
+    setStep(to);
+  };
+
+  // The answer grows with what is written, like the live page's field.
+  useEffect(() => {
+    const el = field.current;
+    if (el instanceof HTMLTextAreaElement) {
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    }
+  }, [value, step]);
 
   const { items: heldItems } = useHeld();
   const held = heldForInquiry(heldItems);
@@ -62,9 +86,11 @@ const Conversation: React.FC<{
   });
   const message = compose(answers);
   const vision = message + (heldTitles.length ? `\n\nHeld: ${heldTitles.join(', ')}` : '');
+  const name = (answers.name ?? '').trim();
+  const email = (answers.email ?? '').trim();
   const body = {
-    name: (answers.name ?? '').trim(),
-    email: (answers.email ?? '').trim(),
+    name,
+    email,
     vision,
     commissionType,
     door,
@@ -75,7 +101,7 @@ const Conversation: React.FC<{
     ...(held.length ? { held } : {}),
   };
 
-  const mailto = `mailto:hello@adrianrasmussen.com?subject=${encodeURIComponent(`Commission Inquiry: ${commissionType === 'spatial' ? 'Spatial' : 'Personal'}`)}&body=${encodeURIComponent(
+  const mailto = `mailto:${INQUIRE_WORDS.email}?subject=${encodeURIComponent(`Commission Inquiry: ${commissionType === 'spatial' ? 'Spatial' : 'Personal'}`)}&body=${encodeURIComponent(
     [`Name: ${body.name}`, `Email: ${body.email}`, '', vision, body.location ? `Location: ${body.location}` : '', body.timeline ? `Timing: ${body.timeline}` : ''].filter(Boolean).join('\n'),
   )}`;
 
@@ -101,119 +127,183 @@ const Conversation: React.FC<{
   if (state === 'sent') {
     const words = sentWords(door, body.budget);
     return (
-      <div className="flex flex-col gap-4" role="status" data-sent>
-        <p className="v2-caps text-lg text-v2-ink">{words.title}</p>
-        <p className="font-body text-lg text-v2-ink">{words.line}</p>
-        <p className="font-body text-base text-v2-ink-muted" data-sent-next>{words.next}</p>
-        <p className="v2-data text-v2-ink-muted mt-4">While you wait</p>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 font-body">
-          <Link to={words.suggest.to} className="v2-link">{words.suggest.label}</Link>
-          <Link to="/writings" className="v2-link">Read the Writings</Link>
+      <div className="flex flex-col gap-4 v2c-step" role="status" data-sent>
+        <p className="v2c-voice">{words.title}</p>
+        <p className="font-body text-lg text-v2-ink leading-relaxed">{words.line}</p>
+        <p className="font-body text-lg text-v2-ink-muted leading-relaxed" data-sent-next>{words.next}</p>
+        <div className="border-t border-v2-line mt-4 pt-6 flex flex-col gap-3">
+          <p className="v2-data text-v2-ink-muted">{INQUIRE_WORDS.whileYouWait}</p>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 font-body text-lg">
+            <Link to={words.suggest.to} className="v2-link">{words.suggest.label}</Link>
+            <Link to="/writings" className="v2-link">Read the Writings</Link>
+          </div>
         </div>
         <button
           type="button"
-          className="v2-word text-sm self-start mt-4"
-          onClick={() => { setAnswers({ ...initial }); setStep(0); setState('asking'); }}
+          className="v2-word text-xs self-start mt-2"
+          onClick={() => { setAnswers({ ...initial }); setStep(0); setTried(false); setState('asking'); }}
         >
-          Send another message
+          {INQUIRE_WORDS.another}
         </button>
       </div>
     );
   }
 
-  if (state === 'review' || state === 'sending' || state === 'error') {
-    return (
-      <div className="flex flex-col gap-6">
-        <p className="v2-caps text-base text-v2-ink">This is what will be sent</p>
-        <dl className="font-body text-base text-v2-ink flex flex-col gap-3">
-          <div><dt className="v2-data text-v2-ink-muted">From</dt><dd>{body.name} · {body.email}</dd></div>
-          {reference && <div><dt className="v2-data text-v2-ink-muted">About</dt><dd>{reference.title}</dd></div>}
-          {body.budget && <div><dt className="v2-data text-v2-ink-muted">Budget</dt><dd>{body.budget}</dd></div>}
-          {heldTitles.length > 0 && <div data-held-sent><dt className="v2-data text-v2-ink-muted">Held</dt><dd>{heldTitles.join(' · ')}</dd></div>}
-          <div><dt className="v2-data text-v2-ink-muted">Message</dt><dd className="whitespace-pre-wrap">{message}</dd></div>
-        </dl>
-        <p className="font-body text-sm text-v2-ink-muted">A request is not a reservation. It starts a conversation.</p>
-        {state === 'error' && (
-          <p className="font-body text-sm text-v2-ink" role="alert">
-            {error} <a href={mailto} className="v2-link">Send it as an email instead</a>.
-          </p>
-        )}
-        <p className="font-body text-sm text-v2-ink-muted">
-          Or write directly: <a href={`mailto:${INQUIRE_WORDS.email}`} className="v2-link">{INQUIRE_WORDS.email}</a>
-          {' · '}<a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="v2-link">WhatsApp</a>
-        </p>
-        <div className="flex items-center gap-6">
-          <button type="button" className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3 disabled:opacity-60" onClick={send} disabled={state === 'sending'}>
-            {state === 'sending' ? 'Sending' : 'Send'}
-          </button>
-          <button type="button" className="v2-word text-sm" onClick={() => { setState('asking'); setStep(all.length - 1); }}>Back</button>
-        </div>
-      </div>
-    );
-  }
+  const sending = state === 'sending';
+  const answered = questions.slice(0, step).filter((x) => (answers[x.key] ?? '').trim());
+  const nameMissing = tried && !name;
+  const emailMissing = tried && !EMAIL.test(email);
 
-  const next = () => {
-    if (!valid(q, value)) return;
-    if (step === all.length - 1) setState('review');
-    else setStep(step + 1);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (q) {
+      if (!q.optional && !value.trim()) { setTried(true); return; }
+      go(step + 1);
+      return;
+    }
+    if (!name || !EMAIL.test(email)) { setTried(true); return; }
+    void send();
   };
 
-  const inputId = `q-${q.key}`;
+  const inputId = q ? `q-${q.key}` : 'q-name';
+  const total = last + 1;
   return (
-    <form
-      className="flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        next();
-      }}
-      data-conversation-step={step + 1}
-    >
-      <p className="v2-data text-v2-ink-muted">{step + 1} of {all.length}</p>
-      <label id={`${inputId}-label`} htmlFor={q.choices ? undefined : inputId} className="font-body text-xl md:text-2xl text-v2-ink leading-snug">{q.prompt}</label>
-      {q.hint && <p className="font-body text-sm text-v2-ink-muted -mt-3">{q.hint}{q.optional ? ' Optional.' : ''}</p>}
-      {!q.hint && q.optional && <p className="font-body text-sm text-v2-ink-muted -mt-3">Optional.</p>}
-      {q.choices ? (
-        <div role="radiogroup" aria-labelledby={`${inputId}-label`} className="flex flex-wrap gap-3" data-choices>
-          {q.choices.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={value === c}
-              className="v2-word text-sm border border-v2-line px-4 aria-checked:border-v2-brass aria-checked:text-v2-ink"
-              onClick={() => setAnswers({ ...answers, [q.key]: value === c ? '' : c })}
-            >
-              {c}
-            </button>
+    <form ref={form} className="flex flex-col gap-7 scroll-my-20" onSubmit={submit} noValidate data-conversation-step={step + 1}>
+      <div className="flex items-center gap-4" aria-hidden="true" data-progress>
+        <span className="flex-1 flex gap-1">
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className="v2c-progress" data-done={i < step ? '' : undefined} data-now={i === step ? '' : undefined} />
           ))}
-        </div>
-      ) : q.multiline ? (
-        <textarea
-          id={inputId}
-          key={inputId}
-          className="v2-input min-h-32 resize-y"
-          value={value}
-          autoFocus={step > 0}
-          onChange={(e) => setAnswers({ ...answers, [q.key]: e.target.value })}
-        />
-      ) : (
-        <input
-          id={inputId}
-          key={inputId}
-          type={q.type ?? 'text'}
-          className="v2-input"
-          value={value}
-          autoFocus={step > 0}
-          autoComplete={q.key === 'name' ? 'name' : q.key === 'email' ? 'email' : 'off'}
-          onChange={(e) => setAnswers({ ...answers, [q.key]: e.target.value })}
-        />
-      )}
-      <div className="flex items-center gap-6">
-        <button type="submit" className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3 disabled:opacity-60" disabled={!valid(q, value)}>
-          Next
-        </button>
-        {step > 0 && <button type="button" className="v2-word text-sm" onClick={() => setStep(step - 1)}>Back</button>}
+        </span>
+        <span className="v2-data text-v2-ink-muted">{step + 1} of {total}</span>
       </div>
+      <p className="sr-only" role="status">Step {step + 1} of {total}</p>
+
+      {(answered.length > 0 || !q) && (
+        <div className="flex flex-col gap-4" data-said>
+          {!q && <p className="v2-data text-v2-ink">This is what will be sent</p>}
+          <dl className="flex flex-col">
+            {!q && reference && (
+              <div className="v2c-said"><dt className="v2-data text-v2-ink-muted">About</dt><dd>{reference.title}</dd></div>
+            )}
+            {answered.map((x) => (
+              <div key={x.key} className="v2c-said">
+                <dt className="v2-data text-v2-ink-muted">{x.prompt}</dt>
+                <dd className="whitespace-pre-wrap">{(answers[x.key] ?? '').trim()}</dd>
+                <button type="button" className="v2-word text-xs" onClick={() => go(questions.indexOf(x))} disabled={sending} aria-label={`${INQUIRE_WORDS.change}: ${x.prompt}`}>
+                  {INQUIRE_WORDS.change}
+                </button>
+              </div>
+            ))}
+            {!q && heldTitles.length > 0 && (
+              <div className="v2c-said" data-held-sent><dt className="v2-data text-v2-ink-muted">Held</dt><dd>{heldTitles.join(' · ')}</dd></div>
+            )}
+          </dl>
+          {!q && heldTitles.length > 0 && <p className="font-body text-sm text-v2-ink-muted">A request is not a reservation. It starts a conversation.</p>}
+        </div>
+      )}
+
+      {q ? (
+        <div className="flex flex-col gap-3 v2c-step" key={q.key}>
+          {q.optional && (
+            <p className="v2-data text-v2-ink">
+              {INQUIRE_WORDS.optional}
+              {step === firstOptional && <span className="text-v2-ink-muted"> · {INQUIRE_WORDS.optionalHelp}</span>}
+            </p>
+          )}
+          <label id={`${inputId}-label`} htmlFor={q.choices ? undefined : inputId} className="font-body text-lg text-v2-ink">{q.prompt}</label>
+          {q.choices ? (
+            <div role="radiogroup" aria-labelledby={`${inputId}-label`} className="grid grid-cols-2 gap-px bg-v2-line border border-v2-line" data-choices>
+              {q.choices.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={value === c}
+                  className="v2c-choice"
+                  onClick={() => set(q.key, value === c ? '' : c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          ) : q.multiline ? (
+            <textarea
+              ref={(el) => { field.current = el; }}
+              id={inputId}
+              rows={2}
+              className="v2-input resize-none overflow-hidden"
+              value={value}
+              placeholder={q.placeholder}
+              aria-describedby={q.hint ? `${inputId}-hint` : undefined}
+              aria-invalid={tried && !value.trim() ? true : undefined}
+              onChange={(e) => set(q.key, e.target.value)}
+            />
+          ) : (
+            <input
+              ref={(el) => { field.current = el; }}
+              id={inputId}
+              type="text"
+              className="v2-input"
+              value={value}
+              placeholder={q.placeholder}
+              autoComplete="off"
+              aria-describedby={q.hint ? `${inputId}-hint` : undefined}
+              onChange={(e) => set(q.key, e.target.value)}
+            />
+          )}
+          {q.hint && <p id={`${inputId}-hint`} className="font-body text-sm text-v2-ink-muted">{q.hint}</p>}
+          {tried && !q.optional && !value.trim() && <p className="font-body text-sm text-v2-ink" role="alert">Please share your vision</p>}
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 gap-x-8 gap-y-6 v2c-step" key="who">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="q-name" className="font-body text-lg text-v2-ink">{INQUIRE_WORDS.nameLabel}</label>
+            <input
+              ref={(el) => { field.current = el; }}
+              id="q-name"
+              type="text"
+              className="v2-input"
+              value={answers.name ?? ''}
+              autoComplete="name"
+              aria-invalid={nameMissing || undefined}
+              onChange={(e) => set('name', e.target.value)}
+            />
+            {nameMissing && <p className="font-body text-sm text-v2-ink" role="alert">Please enter your name</p>}
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="q-email" className="font-body text-lg text-v2-ink">{INQUIRE_WORDS.emailLabel}</label>
+            <input
+              id="q-email"
+              type="email"
+              className="v2-input"
+              value={answers.email ?? ''}
+              autoComplete="email"
+              aria-invalid={emailMissing || undefined}
+              onChange={(e) => set('email', e.target.value)}
+            />
+            {emailMissing && <p className="font-body text-sm text-v2-ink" role="alert">{email ? 'Please enter a valid email' : 'Please enter your email'}</p>}
+          </div>
+        </div>
+      )}
+
+      {state === 'error' && (
+        <p className="font-body text-sm text-v2-ink" role="alert">
+          {error} <a href={mailto} className="v2-link">Send via email instead</a>.
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <button type="submit" className="v2c-send" disabled={sending}>
+          {q ? 'Next' : sending ? 'Sending...' : INQUIRE_WORDS.start}
+        </button>
+        {step > 0 && <button type="button" className="v2-word text-xs" onClick={() => go(step - 1)} disabled={sending}>Back</button>}
+      </div>
+
+      <p className="font-body text-sm text-v2-ink-muted">
+        {INQUIRE_WORDS.direct} <a href={`mailto:${INQUIRE_WORDS.email}`} className="v2-link">{INQUIRE_WORDS.email}</a>
+        {' · '}<a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="v2-link">WhatsApp</a>
+      </p>
     </form>
   );
 };

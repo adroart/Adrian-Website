@@ -36,11 +36,11 @@ The artist first, then the art.
 
 ### Opening
 
-- **Where:** `/` · **Connects to:** Works, Atlas globe, Take-apart
+- **Where:** `/` · **Connects to:** Works, Atlas globe, Take-apart, Commission
 - **Intention:** The studio film first, with nothing laid over it. Then straight into the actual art, and one pull back until the piece is a light on the globe.
 - **Adrian:** "The opening should be the video, then it should move into what the actual art is."
-- **Rulings:** R1, R10, R11, D4
-- **Status:** Built, look to pick · **Next:** Adrian (05:27): none of these looks. Built: a small tag card in the film's lower corner, like an artwork's label, slightly overlapping the film, with his title and line (R11). The film caption is gone. Adrian checks the tag in the preview. · **Owner:** Design thread
+- **Rulings:** R1, R10, R11, D4, H14
+- **Status:** Built, look to pick · **Next:** Adrian (10:48, H14): a film where he is visible; the tag card on the other side, more interesting, reaching further up; no text links under it; the piece shows what it features on the left (small studio films: how it is made, airbrushing, layers, crystals; LEDs and projection mapping when footage exists) and buy or begin on the right, with the price rising as you choose. Built in PR 281: tag card on the right, links gone, features left, buy or begin right (the rising-price configurator from the piece page swaps in). The studio film with Adrian in it is being cut from his clips. Adrian checks the preview. · **Owner:** Design thread
 
 ![Opening desktop](blueprint/screens/opening-desktop.jpg) ![Opening phone](blueprint/screens/opening-phone.jpg)
 
@@ -57,7 +57,7 @@ Every work, at its true size, one of a kind.
 - **Where:** `/creations` · **Connects to:** Piece page, Atlas (switch to the globe)
 - **Intention:** Every work in rows and columns, filling the screen edge to edge and running off every side. Nothing is explained in words: the canvas dives in, a shown hand drags and spreads it, and left alone it drifts. Filters are small pictures; pick a series and the rest drop away while the matches gather.
 - **Adrian:** "Right now still, you're using words as your navigation and it's taking up so much room. It's not giving me infinite grid feel or look. I don't even know I can scroll and zoom in and zoom out and move all around this."
-- **Rulings:** A17, A18, A20, A22, A23, A24, A28, A29, A30, A31, A32, A33, R5
+- **Rulings:** A17, A18, A20, A22, A23, A24, A28, A29, A30, A31, A32, A33, H14, R5
 - **Status:** Built · **Next:** Rebuilt after Adrian's note of 06:24 (A22): the page header, the word dock, the hint sentence and the foot bar are gone. The art runs from the bar to the foot of the screen. One dock of six small picture seeds (series as its own work, colour, size, light, place, arrange) opens a single row of choices, also on a phone. It opens far out and dives in, a shown hand drags and pinches it once, then it drifts; two fingers or a wheel move it every way, a pinch zooms, a depth line at the right edge shows how deep you are, and spreading past the closest view walks into the work. Adrian (06:58): a lot closer; drop the white behind pieces and show the series. Now the white backdrops are dropped out so those pieces stand by their own outline, and the series stand at the left edge as their own works, one touch to change. Adrian (08:39): every piece once, no repeats, and a smoother zoom. Now each work is on the canvas one time and every zoom glides. Adrian (08:44): open in the centre like a spotlight and load outward. Now it opens in the middle, sharp and lit, and the works come up ring by ring, darker toward the edges. Adrian looks again on the preview. · **Owner:** Infinite grid thread
 
 ![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
@@ -72,7 +72,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** One piece, rich with one photograph: look closer, its story, its true size, its light in the grid. Visitors pick their size; ready pieces are the exact object, made-to-order ones are their own.
 - **Adrian:** "The goal is for people to pick their size... These can be made custom, painted custom."
 - **Rulings:** P1, P13, P14, P15, S2, S6
-- **Status:** Built, look to pick · **Next:** A34 built: no art on the globe; related pieces are one plain row under it (at most six, same family first, ready ones first), each with where its light is, and pointing at one turns the planet to its place. Pictures use the clean cut-outs (A33). P25 built (core mechanics): the story is words under the art; scrolling on, the piece follows the page down behind the words, then brightens over the map and says where it is before sinking into its light; the grid introduced in his pillar words; Claim this one or Make it yours at the foot. How it is made as its own page: the making thread. Related pieces wait for his pick of four. Adrian said it read like a Shopify product page (P20). Now part of the grid: the piece stands on its globe as its store (PR 227, P21), now a half sphere planet rising under the work (P22, PR 237; touch it to open the Atlas on this piece). P23 and P24 built: the piece bigger in the middle with its story under it (no globe under the art, P24); on the left how it is made in his order (sketch, cutting, painting, gluing with crystals, then this piece on the wall), stand-in renders on the preview until his footage; the page on the right; scrolling on pulls the world back into the Atlas with one line saying what the light is; a quiet line above the work zooms out to the canvas around this piece, names its family and place (Universal Language 15 of 64) and steps to its neighbours by picture or arrow keys; Open on the canvas flies the picture into the page; Ready now and Made for you sit side by side with every size drawn to scale. Adrian looks again. Next: the earlier mock-up's calm layout for the details plate. · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** H14 built (core mechanics): one configurator on the right, shared with the opening (components/v2/buy/Configurator.tsx): Buy this one is the actual piece with its size and where it is; Begin yours lists every size with its price, then Custom with a How big? slider that begins the commission at that size; one action whose price counts to the new figure as you choose; the piece to come fills in from a faint drawing; a to-scale drawing beside a person opens your own wall. No text links under it (no Commission a piece like this, See it in a space, View in your room). No bar above the piece: its family and place sit above the title and zoom out to the canvas; arrow keys still step. How it is made is one door on the left to its own page (the making thread's page). On a phone: the work, then buying, then the story; the piece no longer drifts behind the words there and only rises again over the map. Type evened to one body size and one lead size. Still here from before: the story under the art, the piece brightening over the map, related pieces under the globe (A34), the grid in his words, claim or buy at the foot. Adrian looks again. · **Owner:** Remaining sections
 
 ![Piece page desktop](blueprint/screens/piece-desktop.jpg) ![Piece page phone](blueprint/screens/piece-phone.jpg) ![Piece page desktop](blueprint/screens/piece-story-desktop.jpg)
 
@@ -86,7 +86,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** See the piece at true scale on a wall: nine rooms inside and out, or a photo of your own wall, by day and by evening.
 - **Adrian:** "Swap the room should be connected to the day and night." "Super minimal writing so the image looks really good. But obvious that it's a button." "Maybe you can upload a picture of your own space and put it in there."
 - **Rulings:** P2 (renders preview only), R12, R15, R16, R17, S8
-- **Status:** Built, look to pick · **Next:** Built (PRs 258 and this one): Room and Art text tabs beside the picture, day and evening go with the room, up to three pieces on one wall at true size, real sizes then one Custom, clean cutouts. R17: no outline on a placed piece, a title hangs a piece and takes it down again (no Take down button), your own wall from a photo that stays on the device, moved and cropped, with its width setting the scale, earlier walls as small previews. Waiting on Adrian: sizes for Metamorphosis, Communion and We Rise; Beyond the Matrix's recorded size does not match its photo. · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** H14: Spaces and the room view are now ONE place. The whole picture fills the screen (on a phone it fills around the piece), with one bar under it: the piece, Room, Art, Day and Evening, Full screen. Room and Art open pull-outs of pictures (rooms and your own walls; held works first, then all works), and the picture steps back so all of it stays in view. Drag the piece to move it, drag its corner or press plus and minus to change its size, tap or drag more works to hang up to three. Own wall photos (iPhone HEIC too) stay on the device. Waiting on Adrian: sizes for Metamorphosis, Communion and We Rise. · **Owner:** Remaining sections
 
 ![Room view desktop](blueprint/screens/room-desktop.jpg) ![Room view phone](blueprint/screens/room-phone.jpg) ![Room view desktop](blueprint/screens/room-true-size-desktop.jpg)
 
@@ -194,12 +194,12 @@ How the work comes into form, and where it lives.
 
 ### The Making
 
-- **Where:** `/making, the left of every piece, /creations/<piece>/making` · **Connects to:** Piece page, Take-apart, Room view, Opening, Atlas
-- **Intention:** How a piece comes into form, in his order: the sketch, the cutting, the painting, the gluing with crystals, then on the wall. One making told in three places: the studio page, a short walk on the left of each piece, and a page that opens for each piece and shows its elements.
-- **Rulings:** P1, P6, P19, P24, P25, P26, P27, P28, H12
-- **Status:** Built with stand-ins · **Next:** Built: real chapters of his studio film stand at every step (no computer pictures); each piece shows only the steps its material supports; each piece has its own making page with its colours, a close detail, the take-apart (Creation Unfolding only) and the piece on a wall. Waiting on his sketch time lapse (C36), his voice (C20, C37) and one sentence per step if he wants other words (C30). · **Owner:** Making thread
+- **Where:** `/making and /creations/<piece>/making` · **Connects to:** Piece page, Take-apart, Room view, Opening, Atlas
+- **Intention:** One scroll through every step it takes: the sketch, the cutting, the painting, the gluing with crystals, then on the wall. A piece stays beside the reader and comes into form from its own outline, with one roll of footage at each step. The studio page and every piece's own page are the same scroll; only the piece changes. The way back to the piece is always in view.
+- **Rulings:** P19, P24, P25, P27, P28, P29, H12, H14
+- **Status:** Built with stand-ins · **Next:** Built: the scroll, the outline traced from each piece's own photograph and drawn in, bare wood, colour, finished, on the wall; short clips from his studio film stand at each step until he films the rolls. Waiting on him: the rolls C43 to C48, the drawing time lapse C36, a yes on the traced outlines or his own line drawings C49, his voice C20 and C37. · **Owner:** Making thread
 
-![The Making desktop](blueprint/screens/making-desktop.jpg) ![The Making phone](blueprint/screens/making-phone.jpg) ![The Making desktop](blueprint/screens/making-stages-desktop.jpg) ![The Making desktop](blueprint/screens/making-piece-left-desktop.jpg) ![The Making desktop](blueprint/screens/making-piece-desktop.jpg) ![The Making phone](blueprint/screens/making-piece-phone.jpg)
+![The Making desktop](blueprint/screens/making-scroll-desktop.jpg) ![The Making phone](blueprint/screens/making-scroll-phone.jpg) ![The Making desktop](blueprint/screens/making-scroll-steps-desktop.jpg) ![The Making phone](blueprint/screens/making-scroll-steps-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -211,7 +211,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** His art rendered into beautiful rooms and outdoor places at true size, one place across the whole width.
 - **Adrian:** "The spaces in where they live is such a cool thing. It should go right into the spaces not open the room. And we want to design this space significantly nicer."
 - **Rulings:** R4, R12, R14, R15, R18, R19
-- **Status:** Built, look to pick · **Next:** Rebuilt for R19 (Adrian liked the earlier look better): the place across the width with the whole picture in view, previous and next place by text, arrow keys or a swipe, up and down cycle the works. Your selection sits at the top: the works held on Works or a piece page, each a picture with Let go, compared in the place, and a brass Choose button that opens the piece to buy. Works below add to the selection; rooms are picture cards; a Your own wall card leads to the room view (photos incl. iPhone HEIC stay on the device). A piece page link to /gallery?work=<id> opens that piece here. · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** H14: Spaces opens the room view (see Room view): /gallery goes straight into a room with the first held work, or the work a piece page sent, carrying the place and the light. Old hall links land there too. · **Owner:** Remaining sections
 
 ![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 
@@ -234,8 +234,8 @@ Where a new piece begins.
 - **Where:** `/commission` · **Connects to:** Piece page (made for you), Studio ember
 - **Intention:** Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).
 - **Adrian:** "It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary."
-- **Rulings:** R9, P14, P15
-- **Status:** Built, look to pick · **Next:** Built from his live Inquire page (PR 224): his words, budget, common questions, call or email, WhatsApp; two doors by scale (R9). Adrian checks it in the preview. · **Owner:** Remaining sections
+- **Rulings:** R9, R20, D10, P14, P15
+- **Status:** Built, look to pick · **Next:** Redesigned from a close study of his live Inquire page (R20, D10), after his note that it was lackluster. His words sit beside the title; the two doors stand edge to edge and the one looked at opens wider and comes into colour, each with his own description and Select this path. A door opens on one photograph that stays beside the conversation, so asking comes first; the conversation uses his live words, keeps what was said above the question and ends with Start the conversation. Five sizes of type only. The pictures here predate this; Adrian checks it in the preview. · **Owner:** Remaining sections
 
 ![Commission already-built](blueprint/screens/already-built/live-inquire-whole-desktop.jpg) ![Commission already-built](blueprint/screens/already-built/live-inquire-whole-phone.jpg) ![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
 

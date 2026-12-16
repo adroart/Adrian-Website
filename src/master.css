@@ -880,7 +880,7 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
   line-height: 1.05;
-  font-size: clamp(2.6rem, 8vw, 6.5rem);
+  font-size: var(--v2-text-title); /* H14: one scale, the About name no larger than any title */
   color: var(--color-v2-title);
 }
 .v2-about-glyph { font-family: var(--font-display); font-size: 6rem; line-height: 1; color: var(--color-v2-line-strong); padding: 2rem 0; }
@@ -944,7 +944,7 @@
   font-weight: 300;
   text-transform: uppercase;
   letter-spacing: 0.24em;
-  font-size: 0.72rem;
+  font-size: var(--v2-text-label);
   color: color-mix(in srgb, #f3e7cf 78%, transparent);
   min-height: var(--control-h-touch);
   padding: 0 0.15rem;
@@ -963,7 +963,7 @@
   font-weight: 300;
   text-transform: uppercase;
   letter-spacing: 0.5em;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: #f3e7cf;
   min-height: var(--control-h-touch);
   padding: 0 0.5rem;
@@ -1001,6 +1001,23 @@
   --font-display: "Jost", "Helvetica Neue", Arial, sans-serif;
   background: var(--color-v2-ground);
   color: var(--color-v2-ink);
+  /* Version 2's one type scale (Adrian, 16 December 2026, H14: "making fonts
+     similar sizes is very important"). Five close steps, so a page never jumps
+     from tiny labels to a shouting title: label 12, small 14, body 16, lead 18,
+     heading 24, title 28 to 36. Every size class inside version 2 lands on one
+     of them; nothing above the title. */
+  --v2-text-label: var(--text-label-lg);
+  --v2-text-heading: var(--text-title);
+  --v2-text-title: clamp(var(--text-heading), 3.2vw, var(--text-title-lg));
+  --text-xl: var(--text-title-sm);
+  --text-2xl: var(--text-title);
+  --text-3xl: var(--text-heading);
+  --text-4xl: var(--text-heading);
+  --text-5xl: var(--text-title-lg);
+  --text-6xl: var(--text-title-lg);
+  --text-7xl: var(--text-title-lg);
+  --text-micro: var(--text-label-lg);
+  --text-label: var(--text-label-lg);
 }
 .v2-caps {
   font-family: var(--font-display);
@@ -1018,7 +1035,7 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
   line-height: 1.15;
-  font-size: clamp(1.875rem, 5vw, 3.125rem);
+  font-size: var(--v2-text-title);
   color: var(--color-v2-title);
   text-wrap: balance;
 }
@@ -1029,7 +1046,7 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
   line-height: 1.15;
-  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-size: var(--v2-text-heading);
   color: var(--color-v2-title);
 }
 /* A link that must stay a comfortable tap target on a phone. */
@@ -1038,7 +1055,7 @@
 .v2-figure {
   font-family: var(--font-display);
   font-weight: 300;
-  font-size: 2.75rem;
+  font-size: var(--v2-text-title);
   line-height: 1;
   color: var(--color-v2-brass);
 }
@@ -1088,6 +1105,37 @@
 @media (min-width: 64rem) {
   .v2-bar-item.lg\:hidden { display: none; }
 }
+/* H14: on phones the name stacks on two short lines so the five marks fit beside it. */
+@media (max-width: 63.99rem) {
+  .v2-name { flex-direction: column; align-items: flex-start; justify-content: center; font-size: var(--text-xs); line-height: 1.25; letter-spacing: 0.18em; }
+  .v2-name > span { display: block; }
+}
+@media (min-width: 64rem) { .v2-name { column-gap: 0.45em; } }
+/* H14: the phone bar. Each area is a line mark (words on wide screens). */
+.v2-menu-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-v2-ink-muted);
+  transition: color 160ms ease;
+}
+.v2-menu-mark:hover, .v2-menu-mark:focus-visible { color: var(--color-v2-ink); }
+.v2-menu-mark[aria-current='page'] { color: var(--color-v2-brass); }
+.v2-menu-mark[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.2rem;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--color-v2-brass);
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: reduce) { .v2-menu-mark { transition: none; } }
 .v2-word[aria-pressed='true'],
 .v2-word[aria-current='page'] {
   color: var(--color-v2-ink);
@@ -1232,6 +1280,59 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   will-change: transform, opacity;
 }
 .v2-pullback-globe { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+/* H14: the opening's piece frame. What it features on the left, buy or begin on the right. */
+.v2-pullback-side { display: none; }
+@media (min-width: 64rem) {
+  .v2-pullback-side {
+    display: block;
+    position: absolute;
+    top: 44%;
+    transform: translateY(-50%);
+    max-height: calc(100% - 6rem);
+    overflow-y: auto;
+    will-change: opacity;
+  }
+  .v2-pullback-left { left: clamp(1.5rem, 4vw, 4rem); width: clamp(9rem, 13vw, 12rem); }
+  .v2-pullback-right { right: clamp(1.5rem, 4vw, 4rem); width: clamp(17rem, 22vw, 21rem); }
+}
+[data-pullback-sides-narrow] { display: flex; flex-direction: column; gap: 2.5rem; }
+@media (min-width: 64rem) { [data-pullback-sides-narrow] { display: none; } }
+.v2-features { display: flex; flex-direction: column; gap: 0.9rem; }
+[data-pullback-sides-narrow] .v2-features { flex-direction: row; overflow-x: auto; gap: 0.75rem; }
+[data-pullback-sides-narrow] .v2-features > li { flex: 0 0 8.5rem; }
+.v2-feature { display: flex; flex-direction: column; gap: 0.4rem; min-height: 44px; }
+.v2-feature-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--color-v2-raised);
+  border: 1px solid var(--color-v2-line);
+  transition: border-color 160ms ease;
+}
+.v2-feature:hover .v2-feature-frame, .v2-feature:focus-visible .v2-feature-frame { border-color: var(--color-v2-brass); }
+.v2-feature-name {
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-v2-ink-muted);
+}
+.v2-feature:hover .v2-feature-name { color: var(--color-v2-ink); }
+
+/* R11, H14: the opening tag card, an artwork label on the right reaching up into the film. */
+.v2-tag {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-v2-raised) 92%, transparent), var(--color-v2-ground));
+  border: 1px solid var(--color-v2-line-strong);
+  border-top: 2px solid var(--color-v2-brass);
+  box-shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(6px);
+}
+@media (min-width: 48rem) { .v2-tag { padding: 1.5rem 1.75rem 1.75rem; } }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
 
 /* v2 Look closer: a detail cropped from the piece's one photograph. */
@@ -1372,10 +1473,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 /* The piece page wayfinder (PieceWayfinder.tsx): one quiet line above the work.
    Zoom out on the left, the piece's family and place in it on the right, with
    the works either side as small pictures. */
-.v2-way { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; min-height: 2.25rem; }
-.v2-way-step { display: block; width: 2.25rem; height: 2.25rem; opacity: 0.55; transition: opacity 0.3s ease, transform 0.3s ease; }
-.v2-way-step:hover, .v2-way-step:focus-visible { opacity: 1; transform: scale(1.08); }
-.v2-way-thumb { width: 100%; height: 100%; }
+.v2-way { margin-bottom: 0.75rem; }
 /* One picture flies between the canvas and the piece, and from piece to piece
    (zoomNavigate.ts). Only one element per page carries the name. */
 .v2-store-art, .v2-piece-art, .v2-zoom-art { view-transition-name: v2-piece; }
@@ -1385,37 +1483,62 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
-/* Two ways to have it (TwoPaths.tsx): Ready now and Made for you side by
-   side, each size a square drawn to scale. The path holding the chosen size
-   is lit; the other rests. */
-.v2-paths { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.v2-path { padding: 0.9rem 1rem 1rem; border: 1px solid var(--color-v2-line); opacity: 0.72; transition: opacity 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease; }
-.v2-path[data-on] { opacity: 1; border-color: var(--color-v2-brass); box-shadow: 0 0 32px -12px var(--color-v2-brass); }
-.v2-path:hover { opacity: 1; }
-.v2-path-sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.8rem; margin-top: 0.75rem; }
-.v2-path-size { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; color: var(--color-v2-ink-muted); cursor: pointer; }
-.v2-path-size:hover, .v2-path-size[aria-pressed='true'] { color: var(--color-v2-ink); }
-.v2-path-square { display: block; border: 1px solid currentColor; transition: background-color 0.25s ease, box-shadow 0.25s ease; }
-.v2-path-square-open { border-style: dashed; }
-.v2-path-size[aria-pressed='true'] .v2-path-square { background: color-mix(in srgb, var(--color-v2-brass) 35%, transparent); box-shadow: 0 0 18px -4px var(--color-v2-brass); border-color: var(--color-v2-brass); }
-@media (max-width: 30rem) { .v2-paths { grid-template-columns: 1fr; } }
+/* The way to have a piece (components/v2/buy/Configurator.tsx, H14), shared by
+   the piece page and the opening. Buy this one is a lit card with the piece
+   itself; the sizes to begin are plain rows with their price; one action
+   carries the running total. Type: one body size, one label size. */
+.v2-cfg { display: flex; flex-direction: column; gap: 1rem; }
+.v2-cfg-name { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.2; color: var(--color-v2-ink); }
+.v2-cfg-sub { font-family: var(--font-body); font-size: 0.875rem; line-height: 1.4; color: var(--color-v2-ink-muted); }
+.v2-cfg-price { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; color: var(--color-v2-ink); }
+.v2-cfg-now { display: grid; grid-template-columns: 4rem 1fr auto; align-items: center; gap: 0.9rem; padding: 0.75rem 1rem 0.75rem 0.75rem; text-align: left; border: 1px solid var(--color-v2-line-strong); transition: background-color 0.3s ease, border-color 0.3s ease; cursor: pointer; }
+.v2-cfg-now img { width: 4rem; height: 4rem; object-fit: contain; }
+.v2-cfg-now:hover { border-color: var(--color-v2-brass); }
+.v2-cfg-now[aria-pressed='true'] { background: var(--color-v2-brass); border-color: var(--color-v2-brass); }
+.v2-cfg-now[aria-pressed='true'] .v2-cfg-name, .v2-cfg-now[aria-pressed='true'] .v2-cfg-price { color: var(--color-v2-ground); }
+.v2-cfg-now[aria-pressed='true'] .v2-cfg-sub { color: color-mix(in srgb, var(--color-v2-ground) 78%, transparent); }
+.v2-cfg-sizes { display: flex; flex-direction: column; }
+.v2-cfg-size { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.8rem 0.1rem; border-top: 1px solid var(--color-v2-line); font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink-muted); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease; }
+.v2-cfg-size:last-child { border-bottom: 1px solid var(--color-v2-line); }
+.v2-cfg-size:hover { color: var(--color-v2-ink); }
+.v2-cfg-size[aria-pressed='true'] { color: var(--color-v2-ink); border-top-color: var(--color-v2-brass); box-shadow: inset 0 -1px 0 var(--color-v2-brass); }
+.v2-cfg-custom { display: flex; flex-direction: column; gap: 0.6rem; font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink); }
+.v2-cfg-custom b { font-weight: 400; }
+.v2-cfg-custom input { accent-color: var(--color-v2-brass); width: 100%; }
+.v2-cfg-total { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.25rem; }
+.v2-cfg-chosen { display: flex; align-items: flex-end; gap: 1rem; }
+.v2-cfg-thumb { display: block; width: 5.5rem; height: 5.5rem; }
+.v2-cfg-thumb img { width: 100%; height: 100%; object-fit: contain; }
+/* The piece still to come: it fills in from a faint drawing, a gift being made. */
+.v2-cfg-coming img { animation: v2-cfg-born 1.6s ease-out both; }
+@keyframes v2-cfg-born { from { filter: grayscale(1) brightness(1.6) contrast(0.6); opacity: 0.35; } 55% { filter: grayscale(0.6) brightness(1.2); opacity: 0.8; } to { filter: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .v2-cfg-coming img { animation: none; } }
+.v2-cfg-scale { display: block; width: 5.5rem; height: 5.5rem; opacity: 0.8; transition: opacity 0.2s ease; }
+.v2-cfg-scale:hover, .v2-cfg-scale:focus-visible { opacity: 1; }
+.v2-cfg-scale svg { width: 100%; height: 100%; }
+.v2-cfg-floor { stroke: var(--color-v2-line-strong); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.v2-cfg-person { stroke: var(--color-v2-ink-muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.v2-cfg-piece { fill: color-mix(in srgb, var(--color-v2-brass) 22%, transparent); stroke: var(--color-v2-brass); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: all 0.4s ease; }
+.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; background: var(--color-v2-brass); color: var(--color-v2-ground); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.875rem; transition: background-color 0.2s ease; }
+.v2-cfg-go:hover { background: var(--color-v2-ink); }
+.v2-cfg-go [data-config-price] { letter-spacing: 0.05em; font-size: 1.125rem; }
 /* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
-.v2-data-small { font-size: 0.7rem; }
-.v2-micro { font-size: 0.65rem; }
+.v2-data-small { font-size: var(--v2-text-label); }
+.v2-micro { font-size: var(--v2-text-label); }
 
 /* Ruling P23: scrolling past the piece pulls its planet back into the Atlas (components/v2/piece/AtlasReveal.tsx). */
 .v2-reveal { position: relative; height: 200svh; }
 /* P23 side columns: the title and the story line sized for a third of the screen. */
 @media (min-width: 1024px) {
-  [data-piece-side] .v2-title { font-size: clamp(1.5rem, 2.1vw, 2.25rem); overflow-wrap: anywhere; }
-  [data-piece-side="talk"] [data-story-line] { font-size: 1.375rem; }
+  [data-piece-side] .v2-title { overflow-wrap: anywhere; }
+  [data-piece-side="talk"] [data-story-line] { font-size: var(--text-body-lg); }
 }
-.v2-atlas-here .v2-heading { font-size: 1.125rem; }
+.v2-atlas-here .v2-heading { font-size: var(--text-body-lg); }
 /* Version 2 reading text: dreams and garden words read at full length
    (canon/rulings.md G41), set to be read, not skimmed. */
 .v2-reading {
   font-family: var(--font-body);
-  font-size: 1.0625rem;
+  font-size: var(--text-body-lg);
   line-height: 1.75;
   max-width: 62ch;
 }
@@ -1457,7 +1580,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-space-card .v2-space-card-pic { opacity: 0.66; transform: scale(1); transition: opacity 0.35s, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .v2-space-card:hover .v2-space-card-pic, .v2-space-card:focus-visible .v2-space-card-pic { opacity: 1; transform: scale(1.015); }
 .v2-space-card[aria-pressed='true'] .v2-space-card-pic { opacity: 1; }
-.v2-space-card-name { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: 0.72rem; color: color-mix(in srgb, #f3e7cf 78%, transparent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.5em; text-decoration-color: transparent; transition: color 0.2s, text-decoration-color 0.2s; }
+.v2-space-card-name { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: var(--v2-text-label); color: color-mix(in srgb, #f3e7cf 78%, transparent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.5em; text-decoration-color: transparent; transition: color 0.2s, text-decoration-color 0.2s; }
 .v2-space-card:hover .v2-space-card-name { color: #f3e7cf; text-decoration-color: color-mix(in srgb, #f3e7cf 35%, transparent); }
 .v2-space-card[aria-pressed='true'] .v2-space-card-name { color: #f3e7cf; text-decoration-color: var(--color-v2-brass); text-decoration-thickness: 2px; }
 .v2-space-card:focus-visible { outline: 1px solid var(--color-v2-brass); outline-offset: 4px; }
@@ -1466,10 +1589,10 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .v2-space-card .v2-space-card-pic { transition: none; } }
 /* Built now versus made on payment (rulings S10, S11): the actual piece stands apart, framed in brass, with where it is. */
 .v2-size-now { padding-right: 2rem; border-right: 1px solid color-mix(in srgb, #f3e7cf 18%, transparent); }
-.v2-size-built { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: 0.8rem; color: #f3e7cf; min-height: var(--control-h-touch); padding: 0.4rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-brass) 55%, transparent); transition: border-color 0.2s, background 0.2s; }
+.v2-size-built { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: var(--v2-text-label); color: #f3e7cf; min-height: var(--control-h-touch); padding: 0.4rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-brass) 55%, transparent); transition: border-color 0.2s, background 0.2s; }
 .v2-size-built:hover, .v2-size-built:focus-visible { border-color: var(--color-v2-brass); }
 .v2-size-built[aria-pressed='true'] { border-color: var(--color-v2-brass); background: color-mix(in srgb, var(--color-v2-brass) 14%, transparent); }
-.v2-size-where { font-family: var(--font-label); letter-spacing: 0.08em; text-transform: none; font-size: 0.72rem; color: color-mix(in srgb, #f3e7cf 70%, transparent); margin-top: 0.15rem; }
+.v2-size-where { font-family: var(--font-label); letter-spacing: 0.08em; text-transform: none; font-size: var(--v2-text-label); color: color-mix(in srgb, #f3e7cf 70%, transparent); margin-top: 0.15rem; }
 /* The sketch: this piece with the lines of its drawing laid out around it (P19, P24). */
 .v2-piece-sketch { display: grid; place-items: center; overflow: hidden; background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--color-v2-brass) 10%, #0d0a08), #0a0807); }
 .v2-piece-sketch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -1477,6 +1600,37 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-piece-sketch-art { max-width: 46%; max-height: 58%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 0 18px color-mix(in srgb, #f2a650 40%, transparent)); }
 .v2-piece-sketch path[data-kind='arc'] { opacity: 0.7; }
 a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outline-offset: 3px; }
+/* P29: the making as one scroll. The piece stays beside the reader (above, on a phone) and comes into form. */
+.v2-making-scroll { display: flex; flex-direction: column; }
+.v2-making-stage { position: sticky; top: 3.25rem; z-index: 5; display: flex; flex-direction: column; height: 44svh; padding: 0.75rem 0; background: var(--color-v2-ground); border-bottom: 1px solid var(--color-v2-line); }
+.v2-making-steps { display: flex; flex-direction: column; }
+.v2-making-step { display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-height: 56svh; padding: 2.5rem 0; border-top: 1px solid var(--color-v2-line); scroll-margin-top: 50svh; }
+.v2-making-step:first-child { border-top: 0; }
+@media (min-width: 768px) {
+  .v2-making-scroll { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3.5rem; align-items: start; }
+  .v2-making-stage { top: 5rem; height: calc(100svh - 6.5rem); border-bottom: 0; padding: 0; }
+  .v2-making-step { min-height: 88svh; scroll-margin-top: 6rem; }
+}
+/* One piece coming into form: outline, bare wood, colour, finished, on the wall. */
+.v2-forming { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--color-v2-brass) 9%, #0d0a08), #0a0807); }
+.v2-forming-wall { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 35%, #d9ccb8, #b8a48a 70%, #9c876d); transition: opacity 0.9s ease; }
+.v2-forming-piece { position: relative; display: grid; place-items: center; width: 82%; height: 86%; transition: transform 0.9s cubic-bezier(.2,.9,.3,1.1); }
+.v2-forming-photo, .v2-forming-outline { grid-area: 1 / 1; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.v2-forming-photo { opacity: 0; transition: opacity 1s ease, filter 1.4s ease; }
+.v2-forming-outline { opacity: 0; clip-path: circle(0% at 50% 50%); transition: opacity 1s ease, clip-path 2.6s cubic-bezier(.4,0,.2,1); }
+.v2-forming[data-traced] .v2-forming-outline { clip-path: circle(75% at 50% 50%); }
+.v2-forming[data-phase='sketch'] .v2-forming-outline { opacity: 1; }
+.v2-forming[data-phase='sketch']:not([data-traced]) .v2-forming-photo { opacity: 0.12; filter: grayscale(1); }
+.v2-forming[data-phase='cutting'] .v2-forming-photo { opacity: 1; filter: grayscale(1) sepia(0.9) saturate(1.15) brightness(0.9); }
+.v2-forming[data-phase='cutting'] .v2-forming-outline { opacity: 0.4; }
+.v2-forming[data-phase='engraving'] .v2-forming-photo { opacity: 1; filter: none; }
+.v2-forming[data-phase='engraving'] .v2-forming-outline { opacity: 0.25; }
+.v2-forming[data-phase='painting'] .v2-forming-photo { opacity: 1; filter: none; }
+.v2-forming[data-phase='gluing'] .v2-forming-photo, .v2-forming[data-phase='finished'] .v2-forming-photo { opacity: 1; filter: drop-shadow(0 0 26px color-mix(in srgb, #f2a650 45%, transparent)); }
+.v2-forming[data-phase='wall'] .v2-forming-wall { opacity: 1; }
+.v2-forming[data-phase='wall'] .v2-forming-piece { transform: scale(0.6); }
+.v2-forming[data-phase='wall'] .v2-forming-photo { opacity: 1; filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.45)); }
+@media (prefers-reduced-motion: reduce) { .v2-forming-wall, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline { transition: none; } }
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
 .v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }
@@ -1506,3 +1660,150 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-dream-card-more { position: absolute; left: 1.25rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--color-v2-paper-muted); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 639px) { .v2-dream-card { aspect-ratio: auto; max-height: 22rem; min-height: 14rem; } }
 .v2-board-globe [data-globe-zoom] { display: none; }
+/* One place for Spaces and the room (H14): the picture, one bar under it, pull-outs below. */
+.v2-place { background: var(--color-v2-ground); }
+.v2-place-full { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
+.v2-place:fullscreen { overflow-y: auto; }
+.v2-place-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.25rem; min-height: 52px; padding: 0 1.25rem; border-bottom: 1px solid var(--color-v2-line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.v2-place-bar::-webkit-scrollbar { display: none; }
+.v2-place-bar .v2-room-tab { letter-spacing: 0.3em; font-size: var(--v2-text-label); }
+.v2-place-bar .v2-room-text { text-shadow: none; }
+.v2-place-pull { padding: 1rem 1.25rem 1.25rem; border-bottom: 1px solid var(--color-v2-line); animation: v2-pull 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes v2-pull { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-place-pull { animation: none; } }
+.v2-pull-row { scrollbar-width: thin; }
+.v2-resize { position: absolute; right: -7px; bottom: -7px; width: 22px; height: 22px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.2s; }
+.v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
+@media (hover: none) { .v2-resize { opacity: 0.85; } }
+@media (min-width: 768px) { .v2-place-bar, .v2-place-pull { padding-left: 2rem; padding-right: 2rem; } }
+.v2-let-go { font-size: var(--v2-text-label); }
+/* How it is made, as a door beside the piece (components/v2/piece/MakingDoor.tsx, H14). */
+.v2-making-door { display: flex; flex-direction: column; gap: 0.75rem; }
+.v2-making-door img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; opacity: 0.85; transition: opacity 0.3s ease; }
+.v2-making-door:hover img, .v2-making-door:focus-visible img { opacity: 1; }
+
+/* ─── Version 2 Commission ───────────────────────────────────────────────── */
+/* Five sizes of type and no others on these pages (Adrian, 16 December 2026:
+   "making fonts similar sizes is very important"): the title, the heading and
+   his spoken lines at the heading's size, reading text, a small note, a label. */
+.v2c-voice {
+  font-family: var(--font-body);
+  font-size: var(--v2-text-heading);
+  line-height: 1.25;
+  color: var(--color-v2-title);
+  text-wrap: balance;
+}
+/* A band of the page: its heading on the left, its matter on the right. */
+.v2c-band {
+  display: grid;
+  gap: 1.5rem 2rem;
+  padding: 3.5rem 0;
+  border-top: 1px solid var(--color-v2-line);
+}
+@media (min-width: 64rem) {
+  .v2c-band { grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 5rem 0; }
+}
+/* The two doors, edge to edge. The one looked at opens wider and comes into
+   full colour; the other draws back, as the live page's two cards do. */
+.v2c-doors { display: grid; gap: 1px; background: var(--color-v2-line); border-block: 1px solid var(--color-v2-line); }
+.v2c-door { display: flex; flex-direction: column; background: var(--color-v2-ground); min-width: 0; }
+.v2c-door-picture { position: relative; display: block; height: 46svh; overflow: hidden; background: var(--color-v2-raised); }
+.v2c-door-picture img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: grayscale(0.3) brightness(0.82);
+  transition: filter 700ms var(--ease-standard, ease-out), transform 1200ms var(--ease-standard, ease-out);
+}
+.v2c-door-name { display: block; padding: 1.25rem 1.25rem 1.1rem; transition: color 500ms; }
+.v2c-door-words { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem 1.25rem 2.5rem; max-width: 34rem; transition: opacity 500ms; }
+.v2c-door-enter {
+  align-self: flex-start; margin-top: 0.5rem; padding-bottom: 0.4rem;
+  color: var(--color-v2-brass);
+  border-bottom: 1px solid var(--color-v2-brass-deep);
+  transition: border-color 300ms, color 300ms;
+}
+.v2c-door:hover .v2c-door-picture img, .v2c-door:focus-visible .v2c-door-picture img { filter: none; transform: scale(1.03); }
+.v2c-door:hover .v2c-door-enter, .v2c-door:focus-visible .v2c-door-enter { color: var(--color-v2-ink); border-bottom-color: var(--color-v2-brass); }
+.v2c-door:focus-visible { outline-offset: -2px; }
+@media (min-width: 48rem) {
+  .v2c-doors { display: flex; }
+  .v2c-door { flex: 1 1 0; }
+  .v2c-door-picture { height: 56svh; }
+  .v2c-door-name { padding: 1.5rem 2rem 1.25rem; }
+  .v2c-door-words { padding: 1.75rem 2rem 3.5rem; }
+}
+@media (min-width: 64rem) and (hover: hover) {
+  .v2c-door { transition: flex-grow 800ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .v2c-doors:hover .v2c-door:not(:hover), .v2c-doors:focus-within .v2c-door:not(:focus-visible):not(:hover) { flex-grow: 0.9; }
+  .v2c-doors:hover .v2c-door:not(:hover) .v2c-door-words, .v2c-doors:focus-within .v2c-door:not(:focus-visible):not(:hover) .v2c-door-words { opacity: 0.55; }
+  .v2c-doors:hover .v2c-door:not(:hover) .v2c-door-name, .v2c-doors:focus-within .v2c-door:not(:focus-visible):not(:hover) .v2c-door-name { color: var(--color-v2-ink-muted); }
+  .v2c-doors:hover .v2c-door:not(:hover) .v2c-door-picture img { filter: grayscale(0.5) brightness(0.6); }
+  .v2c-door:hover, .v2c-door:focus-visible { flex-grow: 1.2; }
+  .v2c-door-words { max-width: 26rem; }
+}
+@media (min-width: 80rem) {
+  .v2c-door-words { max-width: 32rem; box-sizing: content-box; }
+  .v2c-door:first-child .v2c-door-words, .v2c-door:first-child .v2c-door-name { padding-left: max(2rem, calc((100vw - 80rem) / 2 + 2rem)); }
+  .v2c-door + .v2c-door .v2c-door-words, .v2c-door + .v2c-door .v2c-door-name { padding-left: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2c-door, .v2c-door-picture img { transition: none; }
+  .v2c-door:hover .v2c-door-picture img { transform: none; }
+}
+/* What happens next: three stations on one line, the first one lit. */
+.v2c-stations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; }
+.v2c-stations::before { content: ''; position: absolute; top: 0.4rem; left: 0; right: 0; height: 1px; background: var(--color-v2-line-strong); }
+.v2c-stations > li { position: relative; display: flex; flex-direction: column; gap: 0.35rem; padding: 1.75rem 0.75rem 0 0; }
+.v2c-stations > li::before {
+  content: ''; position: absolute; top: 0; left: 0; width: 0.85rem; height: 0.85rem; border-radius: 50%;
+  background: var(--color-v2-ground); border: 1px solid var(--color-v2-line-strong);
+}
+.v2c-stations > li[data-now]::before { background: var(--color-v2-brass); border-color: var(--color-v2-brass); box-shadow: 0 0 12px color-mix(in srgb, var(--color-v2-brass) 60%, transparent); }
+/* The path in five words, counted along one line. */
+.v2c-path { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; }
+.v2c-path > li { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.9rem; border-top: 1px solid var(--color-v2-line-strong); }
+@media (min-width: 48rem) { .v2c-path { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem; } }
+/* The conversation. */
+.v2c-ask { border-top: 1px solid var(--color-v2-brass-deep); padding-top: 2rem; }
+.v2c-progress { flex: 1; height: 2px; background: var(--color-v2-line); transition: background 400ms; }
+.v2c-progress[data-done] { background: var(--color-v2-line-strong); }
+.v2c-progress[data-now] { background: var(--color-v2-title); }
+.v2c-said {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; row-gap: 0.25rem; align-items: baseline;
+  padding: 0.7rem 0; border-bottom: 1px solid var(--color-v2-line);
+  font-family: var(--font-body); font-size: var(--text-lg); color: var(--color-v2-ink);
+}
+.v2c-said > dt { grid-column: 1 / -1; }
+.v2c-said > dd { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.v2c-said > button { grid-column: 2; min-height: 0; }
+@media (min-width: 40rem) {
+  .v2c-said { grid-template-columns: 11rem minmax(0, 1fr) auto; }
+  .v2c-said > dt { grid-column: 1; }
+  .v2c-said > dd { grid-column: 2; }
+  .v2c-said > button { grid-column: 3; }
+}
+.v2-input::placeholder { color: color-mix(in srgb, var(--color-v2-ink-muted) 70%, transparent); }
+.v2c-choice {
+  background: var(--color-v2-ground); color: var(--color-v2-ink-muted);
+  font-family: var(--font-body); font-size: var(--text-lg); text-align: left;
+  padding: 1rem 1.1rem; min-height: var(--control-h-touch, 2.75rem);
+  transition: background 200ms, color 200ms;
+}
+.v2c-choice:hover { color: var(--color-v2-ink); background: var(--color-v2-raised); }
+.v2c-choice[aria-checked='true'] { color: var(--color-v2-ground); background: var(--color-v2-brass); }
+.v2c-send {
+  font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.2em;
+  font-size: var(--text-xs); line-height: 1;
+  color: var(--color-v2-ground); background: var(--color-v2-brass);
+  padding: 1.05rem 1.6rem; min-height: var(--control-h-touch, 2.75rem);
+  transition: background 200ms;
+}
+.v2c-send:hover { background: var(--color-v2-ink); }
+.v2c-send:disabled { opacity: 0.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .v2c-step { animation: v2c-step 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+@keyframes v2c-step { from { opacity: 0; transform: translateY(0.6rem); } to { opacity: 1; transform: none; } }
+/* The hello line: the rule between the words grows when pointed at. */
+.v2c-hello { display: inline-flex; align-items: center; gap: 0.9rem; min-height: var(--control-h-touch, 2.75rem); }
+.v2c-hello-line { width: 1.5rem; height: 1px; background: var(--color-v2-line-strong); transition: width 300ms, background 300ms; }
+.v2c-hello:hover .v2c-hello-line { width: 2.25rem; background: var(--color-v2-brass); }
