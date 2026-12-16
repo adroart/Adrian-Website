@@ -423,6 +423,22 @@ test('Wander filters by series: the others drop away and the matches gather', as
   await expect(field).toHaveAttribute('data-wander-count', String(all));
 });
 
+test('Wander filters by colour, and one word shows every work again', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations');
+  const field = page.locator('[data-v2="wander"]');
+  const all = Number(await field.getAttribute('data-wander-count'));
+  await page.locator('[data-wander-filter-toggle]').click();
+  const colours = page.getByRole('group', { name: 'Colour' });
+  await colours.getByRole('button', { name: 'Blue' }).click();
+  await expect(page).toHaveURL(/wc=blue/);
+  await expect.poll(async () => Number(await field.getAttribute('data-wander-count'))).toBeLessThan(all);
+  await expect(page.locator('[data-wander-filter-toggle]')).toContainText('Blue');
+  await page.locator('[data-wander-clear]').click();
+  await expect(field).toHaveAttribute('data-wander-count', String(all));
+  await expect(page).not.toHaveURL(/wc=/);
+});
+
 test('a piece page zooms back out to the infinite canvas, around that piece', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);

@@ -1113,3 +1113,19 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .v2-wander-pool { transition: none !important; } }
 .v2-dock-panel { max-height: 48svh; overflow-y: auto; }
 @media (max-width: 640px) { .v2-dock [data-wander-zoom] { display: none; } }
+/* A work its caretakers feed glows from behind, as bright as its light on the
+   globe (A18, G-rules on glow). Unplaced works carry no light. */
+.v2-wander-fed { position: absolute; inset: -38%; z-index: -1; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgb(255 214 150 / 0.55), rgb(255 170 90 / 0.18) 50%, transparent 100%); }
+[data-wander-work], [data-wander-leaving] { isolation: isolate; }
+/* The filter panel reads as a quiet index, not a form: each row's name sits to
+   its left, rows close together (A18: minimal, easy to switch). */
+.v2-dock-panel { gap: 0.35rem; padding: 0.8rem 1.1rem; }
+.v2-dock-panel > div { display: grid; grid-template-columns: 4.5rem 1fr; align-items: baseline; column-gap: 0.75rem; }
+@media (max-width: 640px) { .v2-dock-panel > div { grid-template-columns: 1fr; } }
+/* On a phone each filter row is one line that slides sideways, so the panel
+   stays short and the canvas stays in view. */
+@media (max-width: 640px) {
+  .v2-dock-panel > div { row-gap: 0.1rem; }
+  .v2-dock-panel [role='group'] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .v2-dock-panel [role='group']::-webkit-scrollbar { display: none; }
+}
