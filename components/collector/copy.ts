@@ -83,10 +83,10 @@ export const COPY = {
     siteLink: locked('Into the artist’s website'),
     recordLink: ph('Open the permanent record'),
 
-    /* PROPOSED 2026-12-15: a past caretaker's read-only words, under the
-       public face. Not locked. */
-    pastHead: ph('What you placed in it'),
-    pastLine: (title: string): string => ph(
+    /* LOCKED 2026-12-16: a past caretaker's read-only words, under the
+       public face. */
+    pastHead: locked('What you placed in it'),
+    pastLine: (title: string): string => locked(
       `Your words from the time you carried ${title}. Only you can read them here. The piece has moved on.`,
     ),
 
@@ -628,8 +628,10 @@ export const COPY = {
     ),
 
     sellHead: locked('What travels with it'),
+    /* Changed 2026-12-16 by Adrian to match his 19 November 2026 rule: private
+       words stay closed to the next caretaker until their author opens them. */
     sellBody: locked(
-      'Everything you let shine stays shining, always. What you kept private travels with the piece, and only whoever holds it can open it.',
+      'Everything you let shine stays shining, always. What you kept private stays with the piece, closed, until you choose to open it for whoever holds it.',
     ),
     sellNote: locked(
       'Anything you sealed stays sealed, from them and from everyone after them. If there is something you meant to let shine first, the garden is still open.',
@@ -674,16 +676,17 @@ export const COPY = {
       'Accepting makes you its caretaker and adds your name to the history. What you place in it from today is yours.',
     ),
     acceptPill: ph('Accept it'),
-    acceptNot: ph('This is not for me'),
-    /* PROPOSED 2026-12-15, the declined passing. Not locked: Adrian reads these
-       on the real screens first. functions/api/_lib/caretakerPassing.js carries
+    /* LOCKED 2026-12-16 (Adrian: "Yes to all") */
+    acceptNot: locked('This is not for me'),
+    /* LOCKED 2026-12-16, the declined passing (Adrian read them on the real
+       screens: "Yes to all"). functions/api/_lib/caretakerPassing.js carries
        the sender's two lines for the email and a test keeps them in step. */
-    declinedHead: ph('It stays where it is'),
-    declinedBody: ph(
+    declinedHead: locked('It stays where it is'),
+    declinedBody: locked(
       'Nothing moved. Its caretaker still holds it, and can begin again if you change your mind.',
     ),
-    declinedSenderHead: ph('It was not accepted'),
-    declinedSenderBody: ph(
+    declinedSenderHead: locked('It was not accepted'),
+    declinedSenderBody: locked(
       'Nothing moved. It is still yours to carry, and you can begin again whenever you choose.',
     ),
   },
