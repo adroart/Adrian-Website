@@ -30,14 +30,14 @@ const StoryLayer: React.FC<{ art: Pick<Artwork, 'id' | 'series' | 'relatedStoryS
       {/* P25: the story is words. A film plays only when there is a bigger story to tell. */}
       {film && <StoryFilm media={film} />}
 
-      <blockquote className="font-display text-2xl md:text-3xl leading-snug text-v2-title" data-story-line>
+      <blockquote className="font-display text-xl leading-snug text-v2-title" data-story-line>
         {line}
       </blockquote>
 
       {voice && <StoryVoice media={voice} />}
 
       <Link to={`/writings/${story.slug}`} className="group flex flex-col gap-1 border-t border-v2-line pt-4">
-        <span className="font-body text-lg text-v2-ink group-hover:underline underline-offset-4">{story.title}</span>
+        <span className="font-body text-base text-v2-ink group-hover:underline underline-offset-4">{story.title}</span>
         {story.subtitle && <span className="font-body text-sm text-v2-ink-muted">{story.subtitle}</span>}
         <span className="font-body text-base text-v2-ink-muted mt-2 max-w-[62ch]">{story.excerpt}</span>
         <span className="v2-link font-body text-sm mt-2">Read the story</span>
