@@ -802,6 +802,18 @@ export async function getPublicCollectorDream(env, { keeperPieceId, now = new Da
     row = await db.prepare(publicDreamSql('')).bind(pieceId).first();
   }
   if (!row) return null;
+  // Adrian tends after publication (canon/rulings.md G18): a dream he removed
+  // stops showing on the next request, here on the piece page exactly as on
+  // the dreams wall and in the Piece Record. The removals table arrives with
+  // migration 041; before it there is nothing to leave out.
+  try {
+    const removed = await db.prepare(
+      'SELECT 1 AS removed FROM collector_shine_removals WHERE content_id = ?1',
+    ).bind(row.id).first();
+    if (removed) return null;
+  } catch (error) {
+    if (!(error instanceof Error) || !/no such table/i.test(error.message)) throw error;
+  }
   try {
     await requireAdult(db, row.author_user_id, now);
   } catch {
