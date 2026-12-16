@@ -28,7 +28,7 @@ The Still tier is also what the server renders, so a shared link and a search en
 
 - **Does.** The colours, spacing, motion timings and the four type roles as CSS variables.
 - **Needs.** The palette from the design book (void, char, bone, ink, ash, brass, ember, kerf). The heading role re-pointed to thin capitals.
-- **Technology.** CSS custom properties in a v2 stylesheet scoped under a `.v2` class, so the live site is untouched while the flag is off. Heading face: Jost, variable, self hosted, weights 200 and 300. Uppercase, tracking 0.24em, weight 200 from 28 px up and 300 below, never below 13 px.
+- **Technology.** CSS custom properties in a v2 stylesheet scoped under a `.v2` class, so the live site is untouched while the flag is off. Heading face: Jost, variable, self hosted, weights 200 and 300. Uppercase, tracking 0.2em, weight 300 at every size, never below 13 px (Adrian's choice, 16 December 2026).
 - **Accessibility.** Thin type is only used large or on labels. All text pairs measured above 4.5:1, and the contrast test is extended to the v2 tokens.
 - **Note.** This changes the font rule in `CLAUDE.md`. That file is updated in the same change that ships the tokens, not before.
 

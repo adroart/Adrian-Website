@@ -46,7 +46,7 @@ const DetailsLayer: React.FC<{
 
   return (
     <section aria-labelledby="details-heading" data-layer="details">
-      <h2 id="details-heading" className="v2-caps text-base text-v2-ink mb-2">The details</h2>
+      <h2 id="details-heading" className="v2-heading mb-2">The details</h2>
       <dl>
         <Row label="Size">
           {sizes.length > 1 ? (

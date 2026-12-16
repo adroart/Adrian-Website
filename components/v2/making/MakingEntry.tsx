@@ -14,7 +14,7 @@ const MakingEntry: React.FC = () => {
     <article data-v2="making-entry">
       <div className="max-w-3xl mx-auto px-5 md:px-8 pt-10 pb-16 flex flex-col gap-6">
         <p className="v2-caps text-sm text-v2-ink-muted">{found.date}</p>
-        <h1 className="v2-caps text-2xl text-v2-ink">{found.title}</h1>
+        <h1 className="v2-title">{found.title}</h1>
         <div className="font-body text-lg leading-prose text-v2-ink whitespace-pre-wrap">{found.body}</div>
         <Link to="/making" className="v2-link font-body">Back to Coming into form</Link>
       </div>

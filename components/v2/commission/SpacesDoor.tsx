@@ -22,7 +22,7 @@ const SpacesDoor: React.FC = () => {
       </div>
       <div className="max-w-3xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-10">
         <header className="flex flex-col gap-4">
-          <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">For your space</h1>
+          <h1 className="v2-title">For your space</h1>
           <p className="font-body text-lg text-v2-ink-muted max-w-[62ch]">
             When you walk into a space, there is something you can feel. I love creating spaces that bring this through. Installations. Tea houses. Stages. The art, the ceremony, the intention. All in service of what happens between people when presence is held.
           </p>

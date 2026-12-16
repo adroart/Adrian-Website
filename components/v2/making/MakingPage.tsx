@@ -35,12 +35,12 @@ const MakingPage: React.FC = () => {
     <div data-v2="making">
       <div className="max-w-5xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-14">
         <header className="flex flex-col gap-6">
-          <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">Coming into form</h1>
+          <h1 className="v2-title">Coming into form</h1>
           <Placeholder items={['C23']} what="Hands: one close clip at the bench, 10 to 20 seconds, silent until tapped, with its real duration." size="min-h-[40svh]" />
         </header>
 
         <section aria-labelledby="stages-heading" className="flex flex-col gap-5">
-          <h2 id="stages-heading" className="v2-caps text-base text-v2-ink">Five stages</h2>
+          <h2 id="stages-heading" className="v2-heading">Five stages</h2>
           <TextSwitch<Stage> options={STAGES.map((s) => ({ value: s, label: s }))} value={stage} onChange={setStage} label="Stage" />
           <div className="min-h-[50svh] flex flex-col items-center justify-center">
             {stage === 'Lit' ? (
@@ -61,13 +61,13 @@ const MakingPage: React.FC = () => {
         </section>
 
         <section aria-labelledby="apart-heading" className="flex flex-col gap-4">
-          <h2 id="apart-heading" className="v2-caps text-base text-v2-ink">Take it apart</h2>
+          <h2 id="apart-heading" className="v2-heading">Take it apart</h2>
           <p className="font-body text-v2-ink-muted max-w-prose">Six sheets of wood, 5 mm each, cut from Adrian's own drawing and stacked from the back board to the front frame. Pull them apart to see how the depth is built.</p>
           <Dissection set={MANDALA_SIX} title="A six-layer mandala" />
         </section>
 
         <section aria-labelledby="journal-heading" className="flex flex-col gap-4">
-          <h2 id="journal-heading" className="v2-caps text-base text-v2-ink">From the Journal</h2>
+          <h2 id="journal-heading" className="v2-heading">From the Journal</h2>
           {BENCH_ENTRIES.length > 0 ? (
             <ul className="flex flex-col gap-3">
               {BENCH_ENTRIES.map((e) => (

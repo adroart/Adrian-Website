@@ -25,7 +25,7 @@ Adrian only needs two of these: **creation-list.md** to work from, and **spaces.
 
 ## What changed since the design book
 
-1. **Headings are thin, widely spaced capitals**, not a carved serif. Proposed face: Jost, weight 200, uppercase, tracking 0.24em. Reading text, small interface text and data labels stay as the book set them.
+1. **Headings are thin, widely spaced capitals**, not a carved serif. Face: Jost 300, uppercase, tracking 0.2em, line height 1.15, warm ivory #f3e7cf, page titles sized clamp(30px, 5vw, 50px). Adrian chose this exact treatment from the "Version 2 · this morning" board on 16 December 2026 (`.v2-title`, `.v2-heading`, `.v2-figure` in `src/master.css`). Reading text, small interface text and data labels stay as the book set them.
 2. **All works is one page with one switch**: Wander (a floating canvas, hung with museum spacing) and See all (a grid for finding).
 3. **The piece page has three layers**: the work (the take-apart, the views, the light), one story slot, and the details.
 4. **Two new signature features**: the Take-apart (the piece pulled apart into its layers and put back together) and Light (the piece photographed by Day, in the Evening, and Lit where it carries its own light).

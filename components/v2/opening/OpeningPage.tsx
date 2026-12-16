@@ -38,7 +38,7 @@ const OpeningPage: React.FC = () => {
   return (
     <div data-v2="opening">
       <section aria-labelledby="opening-heading" className="relative max-w-7xl mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-10">
-        <h1 id="opening-heading" className="v2-caps text-xl md:text-4xl text-v2-ink text-center">
+        <h1 id="opening-heading" className="v2-title text-center">
           Bringing the formless into form
         </h1>
         <nav aria-label="Ways in" className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2">
@@ -80,7 +80,7 @@ const OpeningPage: React.FC = () => {
 
       <section aria-labelledby="originals-heading" className="max-w-7xl mx-auto px-5 md:px-8 py-12">
         <div className="flex items-baseline justify-between gap-4 mb-8">
-          <h2 id="originals-heading" className="v2-caps text-base text-v2-ink">Five originals</h2>
+          <h2 id="originals-heading" className="v2-heading">Five originals</h2>
           <Link to="/creations?view=all" className="v2-link font-body text-sm">See all</Link>
         </div>
         <ul className="flex gap-10 md:gap-16 overflow-x-auto pb-4 snap-x">

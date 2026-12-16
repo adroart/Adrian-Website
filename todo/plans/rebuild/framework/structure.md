@@ -31,7 +31,7 @@ One flag, unchanged: `LAUNCH_FLAGS.artExperience` in `launchFlags.ts`. It is on 
 
 ## Type decision (Phase 1, 15 December 2026)
 
-Headings in the v2 rooms are thin, widely spaced capitals (Adrian's pick 7). The face is **Jost, weight 300**, self-hosted from `@fontsource/jost` and imported in `index.tsx` beside the other three faces, so nothing is fetched from Google. Weight 300 rather than the 200 first proposed, because 200 thins out on dark ground at phone sizes. It does not add a fourth role: inside `.v2` the display role `--font-display` resolves to Jost (see `src/master.css`, Version 2), and body (Lora) and label (Karla) are unchanged. The class `.v2-caps` sets weight 300, uppercase and 0.24em tracking. Outside `.v2` the display role is still Cormorant Garamond, so the live site is unchanged.
+Headings in the v2 rooms are thin, widely spaced capitals (Adrian's pick 7). The face is **Jost, weight 300**, self-hosted from `@fontsource/jost` and imported in `index.tsx` beside the other three faces, so nothing is fetched from Google. Weight 300 rather than the 200 first proposed, because 200 thins out on dark ground at phone sizes. It does not add a fourth role: inside `.v2` the display role `--font-display` resolves to Jost (see `src/master.css`, Version 2), and body (Lora) and label (Karla) are unchanged. The class `.v2-caps` sets weight 300, uppercase, 0.2em tracking and 1.15 line height; `.v2-title` (page titles, clamp 30 to 50 px, warm ivory) and `.v2-heading` (section titles, clamp 22 to 30 px) follow the board Adrian chose on 16 December 2026. Outside `.v2` the display role is still Cormorant Garamond, so the live site is unchanged.
 
 ## Routes
 

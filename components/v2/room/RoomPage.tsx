@@ -81,7 +81,7 @@ const RoomPage: React.FC = () => {
     <div data-v2="room">
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-6">
         <header className="flex flex-col gap-2">
-          <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">In your room</h1>
+          <h1 className="v2-title">In your room</h1>
           <p className="font-body text-base text-v2-ink-muted">
             <Link to={piecePath(art)} className="v2-link">{displayTitle(art)}</Link>
           </p>
