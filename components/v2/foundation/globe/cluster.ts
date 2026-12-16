@@ -162,3 +162,51 @@ export function orbitOffset(index: number, count: number, timeMs: number, spacin
   const a = (slot / slots) * Math.PI * 2 + ring * 0.7 + turn;
   return [Math.cos(a) * r, Math.sin(a) * r];
 }
+
+/*
+ * The swarm (ruling A25, Adrian, 16 December 2026: "How can these orbits feel
+ * more like clusters than circles? Right now they feel like rings. How can
+ * they be almost amorphous clustering?"). It replaces the drawn orbits. A
+ * crowd at one place is a loose cloud: the lights sit on a sunflower spread,
+ * densest at the middle and thinning outward, each nudged off the pattern by
+ * its own seeded jitter, and each drifts on its own small tilted loop with its
+ * own speed and phase, so the group moves like a swarm and never turns as one
+ * wheel. Lights still gather round one point (G30), loosely. Rank 0 sits
+ * nearest the middle, so the caller ranks the bigger pieces first.
+ */
+
+/** A steady number in [0, 1) for a light and a purpose, the same every frame. */
+export function seeded(index: number, salt: number): number {
+  const x = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** How far the cloud reaches for `count` lights at a spacing, in pixels (before the loops). */
+export function swarmRadius(count: number, spacingPx = 6): number {
+  return count <= 1 ? 0 : spacingPx * 1.15 * Math.sqrt(count);
+}
+
+/** Where the k-th of `count` lights sits in its cloud at a time, in screen pixels. Still at `timeMs` 0. */
+export function swarmOffset(index: number, count: number, timeMs: number, spacingPx = 6): [number, number] {
+  if (count <= 1) return [0, 0];
+  // The sunflower spread, loosened: radius and angle each pushed off the pattern.
+  const r0 = spacingPx * 1.15 * Math.sqrt(index + 0.5) * (0.78 + 0.44 * seeded(index, 1));
+  const a0 = index * GOLDEN + (seeded(index, 2) - 0.5) * 0.9;
+  const bx = Math.cos(a0) * r0;
+  const by = Math.sin(a0) * r0;
+  // Its own small tilted loop: size, flatness, tilt, speed and phase all its own.
+  const t = timeMs / 1000;
+  const ax = spacingPx * (0.45 + 0.75 * seeded(index, 3));
+  const ay = ax * (0.3 + 0.5 * seeded(index, 4));
+  const tilt = seeded(index, 5) * Math.PI;
+  const speed = (0.18 + 0.42 * seeded(index, 6)) * (seeded(index, 7) < 0.5 ? -1 : 1);
+  const ph = seeded(index, 8) * Math.PI * 2 + t * speed;
+  const ex = Math.cos(ph) * ax;
+  const ey = Math.sin(ph) * ay;
+  // The whole cloud breathes a little, slower at the edge.
+  const breathe = 1 + 0.06 * Math.sin(t * 0.35 + r0 * 0.05);
+  return [
+    bx * breathe + ex * Math.cos(tilt) - ey * Math.sin(tilt),
+    by * breathe + ex * Math.sin(tilt) + ey * Math.cos(tilt),
+  ];
+}

@@ -12,7 +12,7 @@
  */
 import { LAND } from '../../../../data/v2/globe/land';
 import type { IgnitionFrame } from './ignition';
-import { clusterLights, orbitCount, orbitOffset, orbitRadii, places, type Cluster } from './cluster';
+import { clusterLights, places, swarmOffset, swarmRadius, type Cluster } from './cluster';
 import { buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
@@ -87,10 +87,9 @@ export const HERE_ZOOM = 1.8;
 /** The widest a crowd's orbits may grow on screen, so it always reads as one place (G30). Wide on purpose: Adrian picked the wider orbit (E3-B). */
 export const CROWD_MAX_PX = 46;
 
-/** Orbit spacing for a crowd of `count`: the usual spacing, packed tighter past CROWD_MAX_PX. */
+/** Spacing in a crowd of `count`: the usual spacing, packed tighter so the cloud stays within CROWD_MAX_PX (G30, A25). */
 export function crowdSpacing(count: number, spacingPx: number): number {
-  const rings = Math.max(1, orbitCount(count));
-  return Math.min(spacingPx, CROWD_MAX_PX / (rings * 1.8));
+  return count <= 1 ? spacingPx : Math.min(spacingPx, CROWD_MAX_PX / (1.15 * Math.sqrt(count)));
 }
 
 /** How close, in screen pixels, two lights may sit before they gather into one place (G30). */
@@ -496,16 +495,19 @@ export function createGlobe(
     anyCrowd = clusters.some((c) => c.members.length > 1);
     const anchors = clusters.map((c) => pr(c.vec));
     const rank = new Array<number>(points.length).fill(0);
-    clusters.forEach((c) => c.members.forEach((m, k) => {
-      rank[m] = k;
-    }));
+    // The bigger pieces sit nearer the middle of their cloud (A25).
+    clusters.forEach((c) => [...c.members]
+      .sort((x, y) => (sceneLights[y]?.size ?? 1) - (sceneLights[x]?.size ?? 1) || x - y)
+      .forEach((m, k) => {
+        rank[m] = k;
+      }));
     // Time based, so a slow device still settles in about half a second.
     const ease01 = still ? 1 : 1 - Math.exp(-dt / 110);
     points.forEach((p, i) => {
       const c = clusters[clusterOf[i]];
       const a = anchors[clusterOf[i]];
       const at = pr(p);
-      const [sx, sy] = c ? orbitOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
+      const [sx, sy] = c ? swarmOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
       const goal: [number, number] = a ? [a[0] + sx - at[0], a[1] + sy - at[1]] : [0, 0];
       const o = offsets[i] ?? goal;
       offsets[i] = [o[0] + (goal[0] - o[0]) * ease01, o[1] + (goal[1] - o[1]) * ease01];
@@ -549,24 +551,23 @@ export function createGlobe(
       }
     }
 
-    // A gathered place draws its orbits: faint rings its lights travel on,
-    // like a planetary system, so a crowd reads as one place (G30, E3-B).
+    // A gathered place is a loose cloud (A25): no rings, only a faint warm
+    // haze where the lights gather and the one point they drift round (G30).
     clusters.forEach((c, ci) => {
       if (c.members.length < 2) return;
       const a = anchors[ci];
       if (a[2] < 0.02) return;
-      const radii = orbitRadii(c.members.length, crowdSpacing(c.members.length, spacing));
-      radii.forEach((r, k) => {
-        ctx.beginPath();
-        ctx.arc(a[0], a[1], r, 0, Math.PI * 2);
-        ctx.lineWidth = 0.6;
-        ctx.strokeStyle = rgba(arcColour, (0.34 - 0.05 * k) * V.others);
-        ctx.stroke();
-      });
-      // The one point everything circles.
+      const reach = swarmRadius(c.members.length, crowdSpacing(c.members.length, spacing)) * 1.35 + 6;
+      const haze = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], reach);
+      haze.addColorStop(0, rgba(arcColour, 0.16 * V.others));
+      haze.addColorStop(1, rgba(arcColour, 0));
+      ctx.fillStyle = haze;
       ctx.beginPath();
-      ctx.arc(a[0], a[1], 1.2, 0, Math.PI * 2);
-      ctx.fillStyle = rgba(light, 0.7 * V.others);
+      ctx.arc(a[0], a[1], reach, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(a[0], a[1], 1.1, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(light, 0.55 * V.others);
       ctx.fill();
     });
 
