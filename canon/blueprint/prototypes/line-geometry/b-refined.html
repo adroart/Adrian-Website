@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Resonant Grid, B refined</title>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400&family=Lora:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#100c08;--raised:#1a140e;--line:#3b2e22;--ink:#efe6d8;--muted:#c2b19c;--title:#f3e7cf;--brass:#d4ac68}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:Lora,Georgia,serif}
+.wrap{max-width:1400px;margin:0 auto;padding:24px}
+h1{font-family:Jost,sans-serif;font-weight:300;text-transform:uppercase;letter-spacing:.2em;color:var(--title);font-size:clamp(20px,3vw,30px);margin:0 0 8px;line-height:1.15}
+.lead{color:var(--muted);max-width:72ch;margin:0 0 18px;line-height:1.6;font-size:15px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+@media(max-width:900px){.stage{grid-template-columns:1fr}}
+canvas{width:100%;aspect-ratio:1/1;display:block;cursor:grab;background:radial-gradient(circle at 50% 50%,#1a130c 0,#0b0806 70%)}
+.panel{display:flex;flex-direction:column;gap:2px}
+.panel h2,.list h2{font-family:Jost,sans-serif;font-weight:300;text-transform:uppercase;letter-spacing:.2em;color:var(--title);font-size:14px;margin:4px 0 10px}
+.panel label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px;line-height:1.4;color:var(--ink)}
+.panel label span small{display:block;color:var(--muted);font-size:12.5px}
+.panel input{accent-color:#d4ac68;margin-top:3px}
+.panel .btns{display:flex;gap:16px;margin:10px 0}
+.panel button{background:none;border:0;border-bottom:1px solid var(--brass);color:var(--brass);font-family:Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;font-size:11px;padding:6px 0;cursor:pointer}
+.list{margin-top:30px;columns:2;column-gap:40px}
+@media(max-width:900px){.list{columns:1}}
+.list ol{margin:0;padding-left:22px;color:var(--muted);font-size:14px;line-height:1.55}
+.list li{break-inside:avoid;margin-bottom:8px}
+.list li b{color:var(--ink);font-weight:400}
+.live{font-family:Jost,sans-serif;font-size:10px;letter-spacing:.16em;color:var(--brass);text-transform:uppercase;margin-left:6px}
+.note{color:var(--muted);font-size:13px;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>The Resonant Grid, B refined</h1>
+<p class="lead">Starting from B. The arcs now trace the planet low, and nothing is laid on top: every light comes from a piece. Switch the ideas on and off on the right and drag the globe. Below are all thirty ideas. The ones marked live are on this page now.</p>
+<div class="stage">
+ <canvas id="g"></canvas>
+ <div class="panel" id="panel">
+  <h2>Try them</h2>
+  <div class="btns"><button id="all">All on</button><button id="none">All off</button><button id="ripple">Place a dream</button></div>
+ </div>
+</div>
+<div class="list"><h2>Thirty ways</h2><ol id="ideas"></ol></div>
+<p class="note">Places and pieces here are samples. The real globe uses the registered pieces: size of each light is the piece, its glow is how much its caretaker feeds it.</p>
+</div>
+<script>
+const IDEAS=[
+['low','Low arcs that trace the earth','Height grows gently with distance; a short hop nearly hugs the surface.',1],
+['pulse','Light travels from piece to piece','A soft pulse leaves one piece and lands at the other, slower on long arcs.',1],
+['fed','Links brighten with feeding','A link is as bright as the two pieces it joins are fed.',1],
+['taper','Lines taper','Strongest at each piece, finest in the middle of the journey.',1],
+['ground','Shadow track on the surface','A faint line on the earth beneath each arc, so it reads as a path over land.',1],
+['land','Land as fine points','Coast and land drawn as a field of tiny points instead of outlines.',1],
+['night','Day and night','The planet is lit from one side; on the night side the pieces glow like cities.',1],
+['rim','Thin atmosphere','A hair of warm light around the edge of the planet.',1],
+['mesh','A grid that grows from the pieces','Each place links to its nearest neighbours, so the grid is made by where the art lives, not drawn on.',1],
+['breath','Shared breath','All the lights swell very slowly together, a resonance across the planet.',1],
+['hover','Touch a place, its links wake','The rest of the grid dims while one place and its connections light.',1],
+['stars','Far stars','A barely-there field of stars that drifts slower than the planet.',1],
+['Ignition order','Lines draw themselves from Bali outward on arrival, in the order the pieces were placed.'],
+['Landing glow','A soft bloom where a travelling light touches down.'],
+['Ripple when a dream is placed','A thin ring spreads across the surface from that piece. Try "Place a dream".',0,'ripple'],
+['Level of detail','Zoomed out: only the strongest links. Zoom in and the finer links appear.'],
+['Meaningful links only','Lines join pieces that truly relate: same family, same caretaker, dreams sharing words, each with its reason.'],
+['Line character by relationship','Same family a solid line, shared words a fine dotted line, same caretaker a double line.'],
+['Light size is the piece','The halo is as large as the piece is in life; a 90 cm piece outshines a 29 cm one.'],
+['Clouds, not rings','Many pieces in one place gather as a loose cloud, densest at the heart.'],
+['Inertia','The globe keeps turning a little after you let go, and settles.'],
+['Slow tilt','The camera leans a degree or two over time, so the planet never sits flat.'],
+['Fading trail','A travelling light leaves a short warm trail that fades behind it.'],
+['Warm palette, one accent','Espresso planet, brass lines, warm white lights. Nothing else.'],
+['Gentle bloom','A soft optical glow around the brightest lights, never a haze.'],
+['Fine grain','A whisper of film grain so the planet feels made, not digital.'],
+['Horizon fade','Lines fade as they pass over the edge instead of cutting off.'],
+['Studio embers','Pieces waiting at the studio sit as dim embers in Bali until they find a home.'],
+['Zoom to a city','Tapping a place flies down to it and the cloud opens into its pieces.'],
+['Quiet labels','Place names appear only when you are close, in thin capitals, and leave when you pull back.'],
+];
+const LAND=[[[-168,66],[-156,71],[-128,70],[-95,74],[-80,73],[-61,68],[-56,51],[-66,45],[-76,35],[-81,26],[-97,26],[-110,23],[-117,32],[-124,40],[-125,49],[-140,60],[-152,58],[-168,66]],[[-81,12],[-75,11],[-62,10],[-50,0],[-35,-6],[-40,-22],[-48,-28],[-58,-38],[-65,-55],[-73,-50],[-72,-30],[-71,-18],[-81,-5],[-80,2],[-81,12]],[[-10,36],[-9,43],[-2,48],[-5,58],[5,62],[15,69],[28,71],[40,67],[60,69],[80,73],[105,77],[130,71],[160,69],[180,66],[170,60],[160,55],[140,48],[135,35],[121,30],[122,22],[108,21],[100,13],[104,1],[98,8],[92,21],[80,15],[77,8],[72,20],[66,25],[57,26],[48,30],[40,40],[28,41],[23,37],[12,44],[5,43],[-5,36],[-10,36]],[[-17,21],[-15,11],[-8,4],[6,4],[9,-1],[13,-12],[12,-18],[18,-34],[27,-34],[33,-26],[40,-15],[40,-3],[51,12],[43,12],[33,28],[30,31],[10,37],[-6,36],[-17,21]],[[114,-22],[123,-17],[131,-12],[137,-12],[142,-11],[146,-19],[153,-26],[150,-37],[140,-38],[131,-31],[116,-35],[114,-22]],[[95,5],[105,-6],[115,-8],[120,-9],[125,-8],[118,-3],[110,-1],[103,2],[95,5]]];
+const HUBS=[['Bali',-8.4,115.2,40,1],['Byron Bay',-28.6,153.6,6],['Sydney',-33.9,151.2,7],['Melbourne',-37.8,145,4],['Singapore',1.35,103.8,4],['Tokyo',35.7,139.7,4],['Hong Kong',22.3,114.2,3],['Mumbai',19,72.8,3],['Dubai',25.2,55.3,3],['Tel Aviv',32.1,34.8,2],['Berlin',52.5,13.4,6],['London',51.5,-0.1,5],['Lisbon',38.7,-9.1,5],['Ibiza',38.9,1.4,4],['Cape Town',-33.9,18.4,3],['New York',40.7,-74,7],['Austin',30.3,-97.7,4],['Los Angeles',34,-118.2,9],['San Francisco',37.8,-122.4,5],['Mexico City',19.4,-99.1,4],['Tulum',20.2,-87.5,4],['Sao Paulo',-23.5,-46.6,3],['Vancouver',49.3,-123.1,3],['Auckland',-36.8,174.8,2]].map(h=>({name:h[0],lat:h[1],lon:h[2],n:h[3],home:!!h[4]}));
+const D=Math.PI/180;
+const v=(lat,lon)=>{const a=lat*D,b=lon*D;return[Math.cos(a)*Math.sin(b),Math.sin(a),Math.cos(a)*Math.cos(b)]};
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sc=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(...a)||1;return sc(a,1/l)};
+function slerp(a,b,t){const o=Math.acos(Math.min(1,Math.max(-1,dot(a,b))));if(o<1e-6)return a;const s=Math.sin(o);return add(sc(a,Math.sin((1-t)*o)/s),sc(b,Math.sin(t*o)/s))}
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const GOLD=Math.PI*(3-Math.sqrt(5));
+HUBS.forEach(h=>{h.c=v(h.lat,h.lon);h.e=norm(cross([0,1,0],h.c));h.f=cross(h.c,h.e);h.feed=h.home?0.55:0.25+rnd()*0.75;
+ const spread=h.home?0.06:0.022+h.n*0.002;h.p=[];for(let i=0;i<h.n;i++){h.p.push({r:spread*Math.sqrt((i+.5)/h.n)*(0.7+rnd()*0.6),a:i*GOLD+rnd(),s:(0.1+rnd()*0.3)*(rnd()<.5?-1:1),ph:rnd()*6.28,tl:0.5+rnd()*0.5,size:0.8+rnd()*2.2,feed:rnd()})}});
+// links: hub chain (B) or k-nearest mesh
+const HUBLINKS=[[0,1],[0,2],[0,4],[0,5],[0,7],[0,17],[17,18],[17,15],[15,11],[11,10],[10,12],[12,13],[13,14],[15,20],[20,19],[19,16],[2,23],[5,6],[8,9],[7,8],[21,14],[22,18]];
+const MESH=(()=>{const s=new Set(),o=[];HUBS.forEach((h,i)=>{HUBS.map((g,j)=>[j,Math.acos(dot(h.c,g.c))]).filter(x=>x[0]!==i).sort((a,b)=>a[1]-b[1]).slice(0,3).forEach(([j])=>{const k=i<j?i+'-'+j:j+'-'+i;if(!s.has(k)){s.add(k);o.push([i,j])}})});
+ HUBS.forEach((h,i)=>{if(i)return});return o.concat([[0,17],[0,10],[0,15]])})();
+// land points
+const LANDPTS=[];(function(){function inside(lon,lat,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>lat)!=(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))c=!c}return c}
+ for(let lat=-60;lat<=78;lat+=1.6)for(let lon=-180;lon<180;lon+=1.6/Math.max(.25,Math.cos(lat*D)))if(LAND.some(p=>inside(lon,lat,p)))LANDPTS.push(v(lat,lon))})();
+const STARS=Array.from({length:260},()=>[rnd()*2-1,rnd()*2-1,rnd()*0.8+0.2]);
+const ON={};
+const panel=document.getElementById('panel'),ol=document.getElementById('ideas');
+IDEAS.forEach((d,i)=>{const live=d.length===4&&d[3]===1;const li=document.createElement('li');li.innerHTML=`<b>${live?d[1]:d[0]}</b>${live?'<span class="live">live</span>':''}<br>${live?d[2]:d[1]}`;ol.appendChild(li);
+ if(live){ON[d[0]]=true;const l=document.createElement('label');l.innerHTML=`<input type="checkbox" checked data-k="${d[0]}"><span>${d[1]}<small>${d[2]}</small></span>`;panel.appendChild(l)}});
+panel.addEventListener('change',e=>{if(e.target.dataset.k)ON[e.target.dataset.k]=e.target.checked});
+document.getElementById('all').onclick=()=>panel.querySelectorAll('input').forEach(i=>{i.checked=true;ON[i.dataset.k]=true});
+document.getElementById('none').onclick=()=>panel.querySelectorAll('input').forEach(i=>{i.checked=false;ON[i.dataset.k]=false});
+const ripples=[];document.getElementById('ripple').onclick=()=>ripples.push({h:HUBS[Math.floor(rnd()*HUBS.length)],t0:performance.now()/1000});
+const cv=document.getElementById('g'),ctx=cv.getContext('2d');let rot=120*D,tilt=14*D,drag=null,vel=0.0013,hover=-1;
+function resize(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.width*dpr}resize();addEventListener('resize',resize);
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,r:rot,t:tilt,lx:e.clientX,lt:performance.now()};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),dpr=cv.width/r.width;const mx=(e.clientX-r.left)*dpr,my=(e.clientY-r.top)*dpr;
+ if(drag){rot=drag.r+(e.clientX-drag.x)*0.008;tilt=Math.max(-1.2,Math.min(1.2,drag.t+(e.clientY-drag.y)*0.006));const now=performance.now();vel=(e.clientX-drag.lx)*0.008/Math.max(16,now-drag.lt)*16;drag.lx=e.clientX;drag.lt=now;return}
+ hover=-1;let best=1e9;HUBS.forEach((h,i)=>{const s=P(h.c);if(s[2]<0)return;const p=S(s);const d=Math.hypot(p[0]-mx,p[1]-my);if(d<best&&d<cv.width*0.04){best=d;hover=i}})});
+cv.addEventListener('pointerup',()=>{drag=null});cv.addEventListener('pointerleave',()=>hover=-1);
+function P(p){const cr=Math.cos(rot),sr=Math.sin(rot);const x=p[0]*cr-p[2]*sr,z=p[0]*sr+p[2]*cr,y=p[1];const ct=Math.cos(tilt),st=Math.sin(tilt);return[x,y*ct-z*st,y*st+z*ct]}
+function S(q){const W=cv.width,R=W*0.36;return[W/2+q[0]*R,W/2-q[1]*R]}
+const SUN=norm([-0.6,0.35,0.7]);
+function arcPts(a,b,lift,n=56){const o=[];for(let i=0;i<=n;i++){const t=i/n;o.push(sc(slerp(a,b,t),1+lift*Math.sin(Math.PI*t)))}return o}
+function frame(ms){const t=ms/1000,W=cv.width,R=W*0.36;
+ if(!drag){rot+=vel;vel+=(0.0013-vel)*0.02}
+ ctx.clearRect(0,0,W,W);
+ if(ON.stars){STARS.forEach(s=>{const x=((s[0]*W*0.6+W/2+rot*s[2]*40)%W+W)%W,y=(s[1]*0.5+0.5)*W;ctx.fillStyle=`rgba(255,240,215,${0.18*s[2]})`;ctx.fillRect(x,y,W/900,W/900)})}
+ // body
+ const g=ctx.createRadialGradient(W/2-R*.3,W/2-R*.35,R*.05,W/2,W/2,R);g.addColorStop(0,'#2b2016');g.addColorStop(1,'#0a0705');ctx.fillStyle=g;ctx.beginPath();ctx.arc(W/2,W/2,R,0,7);ctx.fill();
+ if(ON.night){// darken night side via sun dir in view space
+  const sv=P(SUN);const gx=W/2+sv[0]*R,gy=W/2-sv[1]*R;const ng=ctx.createRadialGradient(gx,gy,R*0.2,W/2-sv[0]*R*0.6,W/2+sv[1]*R*0.6,R*1.6);ng.addColorStop(0,'rgba(0,0,0,0)');ng.addColorStop(0.55,'rgba(0,0,0,0.15)');ng.addColorStop(1,'rgba(0,0,0,0.6)');ctx.save();ctx.beginPath();ctx.arc(W/2,W/2,R,0,7);ctx.clip();ctx.fillStyle=ng;ctx.fillRect(0,0,W,W);ctx.restore()}
+ if(ON.rim){const rg=ctx.createRadialGradient(W/2,W/2,R*0.97,W/2,W/2,R*1.06);rg.addColorStop(0,'rgba(226,189,120,0)');rg.addColorStop(0.35,'rgba(226,189,120,.22)');rg.addColorStop(1,'rgba(226,189,120,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(W/2,W/2,R*1.06,0,7);ctx.fill()}
+ // land
+ if(ON.land){ctx.fillStyle='rgba(215,170,100,.8)';const s=W/700;LANDPTS.forEach(p=>{const q=P(p);if(q[2]<0.02)return;const a=S(q);ctx.globalAlpha=0.25+0.75*q[2];ctx.fillRect(a[0],a[1],s,s)});ctx.globalAlpha=1}
+ else{ctx.strokeStyle='rgba(184,137,76,.7)';ctx.lineWidth=W/900;LAND.forEach(sh=>{ctx.beginPath();let pen=false;for(let i=0;i<sh.length-1;i++){const a=v(sh[i][1],sh[i][0]),b=v(sh[i+1][1],sh[i+1][0]);for(let k=0;k<=6;k++){const q=P(slerp(a,b,k/6));const p=S(q);if(q[2]>0){pen?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);pen=true}else pen=false}}ctx.stroke()})}
+ const links=ON.mesh?MESH:HUBLINKS;const breath=ON.breath?1+0.12*Math.sin(t*0.7):1;
+ links.forEach(([i,j],k)=>{const a=HUBS[i],b=HUBS[j];const ang=Math.acos(dot(a.c,b.c));const lift=ON.low?Math.min(0.11,0.012+ang*0.07):0.18;
+  const pts=arcPts(a.c,b.c,lift);const lit=hover<0||!ON.hover?1:(hover===i||hover===j?1.6:0.18);const fed=ON.fed?0.35+0.65*Math.sqrt(a.feed*b.feed):0.75;
+  if(ON.ground){ctx.strokeStyle='rgba(210,165,100,.16)';ctx.lineWidth=W/1600;ctx.beginPath();let pen=false;for(let s=0;s<=40;s++){const q=P(slerp(a.c,b.c,s/40));const p=S(q);if(q[2]>0){pen?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);pen=true}else pen=false}ctx.globalAlpha=lit;ctx.stroke();ctx.globalAlpha=1}
+  for(let s=1;s<pts.length;s++){const A=P(pts[s-1]),B=P(pts[s]);const zt=(A[2]+B[2])/2;const off=Math.hypot(A[0],A[1])>1;const vis=zt>0||off?1:0.08;const u=s/pts.length;const taper=ON.taper?0.45+0.55*Math.abs(Math.cos(Math.PI*u)):1;
+   ctx.strokeStyle=`rgba(232,196,128,${Math.min(1,0.62*fed*vis*lit*breath)})`;ctx.lineWidth=W/700*taper;const p1=S(A),p2=S(B);ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke()}
+  if(ON.pulse){const speed=0.12/Math.max(0.35,ang);const u=((t*speed+k*0.37)%1);const q=P(pts[Math.floor(u*(pts.length-1))]);if(q[2]>-0.02){const p=S(q);const rr=W/240;const gr=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],rr*3);gr.addColorStop(0,`rgba(255,242,214,${0.95*lit})`);gr.addColorStop(1,'rgba(255,220,160,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(p[0],p[1],rr*3,0,7);ctx.fill()}}});
+ // ripples
+ for(let r=ripples.length-1;r>=0;r--){const rp=ripples[r],age=t-rp.t0;if(age>4){ripples.splice(r,1);continue}const rad=0.02+age*0.12;ctx.strokeStyle=`rgba(255,226,170,${0.6*(1-age/4)})`;ctx.lineWidth=W/800;ctx.beginPath();let pen=false;for(let s=0;s<=64;s++){const a=s/64*Math.PI*2;const q=P(norm(add(rp.h.c,add(sc(rp.h.e,Math.cos(a)*rad),sc(rp.h.f,Math.sin(a)*rad)))));const p=S(q);if(q[2]>0){pen?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);pen=true}else pen=false}ctx.stroke()}
+ // pieces
+ const sunv=SUN;HUBS.forEach((h,i)=>{const lit=hover<0||!ON.hover?1:(hover===i?1.3:0.5);h.p.forEach(q=>{const a=q.a+t*q.s*0.25,rr0=q.r*(1+0.1*Math.sin(t*0.6+q.ph));const pw=norm(add(h.c,add(sc(h.e,Math.cos(a)*rr0),sc(h.f,Math.sin(a)*rr0*q.tl))));const s=P(pw);if(s[2]<0)return;const p=S(s);
+  const dark=ON.night?Math.max(0,-dot(pw,sunv)):0.5;const rr=W/420*q.size*breath*(ON.night?0.8+0.6*dark:1);const al=(0.55+0.45*q.feed)*lit;
+  const gr=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],rr*3.4);gr.addColorStop(0,`rgba(255,240,210,${al})`);gr.addColorStop(.22,`rgba(242,200,130,${al*0.6})`);gr.addColorStop(1,'rgba(242,200,130,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(p[0],p[1],rr*3.4,0,7);ctx.fill()})});
+ if(hover>=0&&ON.hover){const h=HUBS[hover],s=P(h.c);if(s[2]>0){const p=S(s);ctx.fillStyle='#f3e7cf';ctx.font=`300 ${W/60}px Jost, sans-serif`;ctx.letterSpacing='0.2em';ctx.fillText(h.name.toUpperCase(),p[0]+W/40,p[1]-W/60)}}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
