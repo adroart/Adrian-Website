@@ -19,8 +19,6 @@ import { arrangeGrid, CELL, GRID_SORTS, groupsOf, type GridCell, type GridItem, 
 const CAMERA_KEY = 'v2-wander-camera';
 const HINT_KEY = 'v2-wander-hint-seen';
 const MAX_SCALE = 2.5;
-/** Below this zoom the works are drawn as small lit shapes, not photographs. */
-const SHAPES_BELOW = 0.2;
 const ALL = 'all';
 
 function readCamera(): Camera | null {
@@ -257,7 +255,6 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     if (art) setForward(art);
   };
 
-  const shapes = cam ? cam.scale < SHAPES_BELOW : false;
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
   const pictureFor = (id: string, publicId: string, boxPx: number) => {
     const step = Math.max(sharpest.current.get(id) ?? 0, imageStep(boxPx, dpr));
@@ -312,20 +309,17 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         aria-hidden={inGrid ? undefined : true}
         data-wander-work={inGrid ? cell.id : undefined}
         data-wander-leaving={inGrid ? undefined : cell.id}
-        tabIndex={shapes || !inGrid ? -1 : 0}
+        tabIndex={inGrid ? 0 : -1}
       >
-        {shapes ? (
-          <span className="block w-full h-full bg-v2-brass-deep opacity-80" aria-hidden="true" />
-        ) : (
-          <img
-            src={pictureFor(cell.id, art.coverImage, cell.w * (cam?.scale ?? 1))}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            className="max-w-full max-h-full object-contain pointer-events-none"
-          />
-        )}
+        {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
+        <img
+          src={pictureFor(cell.id, art.coverImage, cell.w * (cam?.scale ?? 1))}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="max-w-full max-h-full object-contain pointer-events-none"
+        />
       </button>
     );
   };

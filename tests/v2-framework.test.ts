@@ -349,6 +349,7 @@ describe('Wander is endless (components/v2/collection/endlessField.ts)', async (
     assert.equal(imageStep(150, 2), 400);
     assert.equal(imageStep(700, 2), 1600);
     assert.equal(imageStep(5000, 2), 1600);
+    assert.equal(imageStep(40, 1), 100, 'far out, a small real thumbnail, never a shape');
   });
 
   it('coasts after a drag and comes to rest', () => {

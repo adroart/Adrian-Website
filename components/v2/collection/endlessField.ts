@@ -101,7 +101,7 @@ export function nextInDirection<S extends FieldSpot>(copies: Array<Copy<S>>, cam
 }
 
 /** Image widths Wander asks for: sharper pictures as you come closer. */
-export const IMAGE_STEPS = [200, 400, 800, 1600] as const;
+export const IMAGE_STEPS = [100, 200, 400, 800, 1600] as const;
 
 /** The smallest step that covers a box of `cssPx` at this pixel ratio. */
 export function imageStep(cssPx: number, dpr = 1): number {
