@@ -1863,3 +1863,38 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-world[data-face='planet'] .v2-world-wall { transform: translateX(60%); opacity: 0; visibility: hidden; transition: transform 0.95s cubic-bezier(.45,.05,.2,1), opacity 0.4s ease, visibility 0s 0.95s; }
 }
 @media (prefers-reduced-motion: reduce) { .v2-world .v2-atlas-stage, .v2-world-wall { transition: none; } }
+/* Craft paper for the dream board (Adrian, 12:47 16 December: "the white does not
+   work quite right... maybe like a craft paper"). A tan sheet with a faint grain;
+   inside it the v2 inks turn to brown so every text class reads on the paper. */
+.v2-kraft {
+  --color-v2-paper: #b39072;
+  --color-v2-paper-ink: #1f150c;
+  --color-v2-paper-muted: #3a2a1b;
+  --color-v2-title: #1f150c;
+  --color-v2-ink: #26190e;
+  --color-v2-ink-muted: #3a2a1b;
+  --color-v2-line: rgb(31 21 12 / 0.22);
+  --color-v2-line-strong: rgb(31 21 12 / 0.4);
+  --color-v2-brass: #4a2f17;
+  --color-v2-raised: #a48264;
+  background-color: var(--color-v2-paper);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9 0.35' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.16 0 0 0 0 0.09 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(94deg, rgb(70 45 25 / 0.05) 0 1px, transparent 1px 4px);
+  color: var(--color-v2-paper-ink);
+}
+/* A small rubber stamp on sample words (Adrian, 12:48 16 December). */
+.v2-sample-stamp {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(122 38 24 / 0.78);
+  border: 1.5px solid rgb(122 38 24 / 0.6);
+  border-radius: 3px;
+  padding: 0.15rem 0.45rem 0.1rem;
+  transform: rotate(-6deg);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}

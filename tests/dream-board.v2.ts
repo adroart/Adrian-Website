@@ -68,7 +68,7 @@ test('opening a piece grows its record in place: the dream, its signature, its a
   await expect(record.locator('[data-gather-words]').first()).toHaveText('That the children never doubt they were wanted.');
   await expect(record.locator('[data-record-signature]')).toHaveText('Miriam');
   await expect(record.locator('[data-record-answers]')).toContainText('Above the table where we eat.');
-  await expect(record).toContainText('Light 47 · alive in Denpasar');
+  await expect(record).toContainText('Light 47 · Denpasar, Indonesia');
   await expect(record.getByRole('link', { name: 'its page' })).toHaveAttribute('href', '/works/AR-ONE23456');
   await record.getByRole('button', { name: 'show art' }).click();
   await expect(record.locator('[data-record-face="art"]')).toBeVisible();
@@ -86,7 +86,7 @@ test('with nothing shining yet the preview lays labelled sample words on real wo
   await stub(page, 'down');
   await page.goto('/atlas');
   const board = page.locator('[data-v2="dream-board"]');
-  await expect(board.locator('[data-honest-label="placeholder"]')).toBeVisible();
+  await expect(board.locator('[data-sample-stamp]').first()).toBeVisible();
   await board.locator('[data-holds-words] button').first().click();
   await expect(board.locator('[data-board-record]')).toBeVisible();
   await expect(board.locator('[data-board-record]').getByRole('link', { name: 'its page' })).toHaveCount(0);
@@ -146,7 +146,8 @@ test('dreams are read whole, tied to their piece and their place on the planet',
   // The whole of the words, and who wrote them, are one tap away, in the record.
   await entry.getByRole('button', { name: /Read the words/ }).click();
   const record = page.locator('[data-board-record]');
-  await expect(record.locator('[data-record-place]')).toContainText('8.65° S · 115.22° E');
+  await expect(record.locator('[data-record-place]')).toHaveText('Light 47 · Denpasar, Indonesia');
+  await expect(record).not.toContainText('°');
   await expect(record.locator('[data-signer-tag]')).toHaveText('@miriam');
   await expect(record.locator('[data-signer-links] a')).toHaveCount(1);
 });
