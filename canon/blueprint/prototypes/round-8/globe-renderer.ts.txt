@@ -1,0 +1,875 @@
+/**
+ * The globe, drawn on two stacked canvases (no 3D library). The lower canvas
+ * is one WebGL fragment shader that traces a sphere: dark ocean, bronze-gold
+ * land from /v2/globe/earth.jpg (Natural Earth land, public domain, made by
+ * todo/plans/rebuild/mockups/round-5/page/land.mjs) and a warm glow on the
+ * limb. The upper canvas is 2D: the brass grid lines between the works and
+ * the lights. Where WebGL is missing the 2D canvas draws a plain sphere with
+ * the coarse land outlines instead.
+ *
+ * Ported from the working prototypes in todo/plans/rebuild/mockups/globe-link/
+ * page/ (7, pull back; 8, in front of the world) and the horizon render G2.
+ */
+import { LAND } from './land';
+import type { IgnitionFrame } from './ignition';
+import { arcLift, arcPath, arcTaper } from './arcs';
+import { clusterLights, cloudOffset, orbitCount, places, type Cluster } from './cluster';
+import { angle, buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
+
+/** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
+export type GlobeMode = 'horizon' | 'behind' | 'piece' | 'pullback' | 'atlas' | 'ignition' | 'custom';
+
+/** Where the focus light sits on screen this frame, in CSS pixels of the globe box. */
+export interface FocusPoint {
+  x: number;
+  y: number;
+  /** False while it is on the far side or near the limb. */
+  front: boolean;
+}
+
+export interface SceneLight {
+  lat: number;
+  lng: number;
+  /**
+   * The dot's size, about 0.8 to 1.6: the piece's physical size and catalogue
+   * price (utils/resonantGrid.ts). Absent, the neutral 1.
+   */
+  size?: number;
+  /**
+   * The dot's glow, 0.24 (an ember) to 1: how much the piece has been fed.
+   * It sets how far and how warmly the halo reaches. Absent, the base glow.
+   */
+  glow?: number;
+  /**
+   * The light of the work the page is about. It keeps its true size; its
+   * grid lines are what is brighter.
+   */
+  focus?: boolean;
+}
+
+export interface GlobeScene {
+  lights: SceneLight[];
+  /** Where the view is turned to: the focus light, or the studio. */
+  centre: { lat: number; lng: number };
+}
+
+export interface GlobeHandle {
+  setScene(scene: GlobeScene): void;
+  /** Pull back progress, 0 (the piece) to 1 (the whole globe). */
+  setProgress(p: number): void;
+  setVisible(visible: boolean): void;
+  turn(degrees: number): void;
+  /**
+   * Plays one frame of ignition (ignition.ts) for the light at `index` in the
+   * current scene: its glow and presence, and its own lines drawn part way in
+   * warm ink. null ends it and the light is drawn like any other.
+   */
+  setIgnition(index: number, frame: IgnitionFrame | null): void;
+  /** Zoom in (factor above 1) or out, on the Atlas. */
+  zoomBy(factor: number): void;
+  /** Turn to a place and zoom to it, easing there. */
+  flyTo(lat: number, lng: number, zoom: number): void;
+  /** Called after every frame with the focus light's place on screen (null without one). */
+  onFocus(listener: ((p: FocusPoint | null) => void) | null): void;
+  destroy(): void;
+}
+
+/** The widest a crowd's orbits may grow on screen, so it always reads as one place (G30). Wide on purpose: Adrian picked the wider orbit (E3-B). */
+export const CROWD_MAX_PX = 46;
+
+/** Orbit spacing for a crowd of `count`: the usual spacing, packed tighter past CROWD_MAX_PX. */
+export function crowdSpacing(count: number, spacingPx: number): number {
+  const rings = Math.max(1, orbitCount(count));
+  return Math.min(spacingPx, CROWD_MAX_PX / (rings * 1.8));
+}
+
+/** How close, in screen pixels, two lights may sit before they gather into one place (G30). */
+export const CLUSTER_PX = 16;
+
+/**
+ * Traces a straight line from a to b on screen, `drawn` (0 to 1) of the way,
+ * and returns how strongly to stroke it: 0 when either end has turned to the
+ * far side, rising to 1 as both ends face the viewer. Straight, never a
+ * curve: the lines are a grid between the works.
+ */
+export function straightLine(
+  ctx: Pick<CanvasRenderingContext2D, 'beginPath' | 'moveTo' | 'lineTo'>,
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  drawn: number,
+): number {
+  const facing = Math.min(a[2], b[2]);
+  if (facing <= 0.02 || drawn <= 0) return 0;
+  const d = Math.min(1, drawn);
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.lineTo(a[0] + (b[0] - a[0]) * d, a[1] + (b[1] - a[1]) * d);
+  return Math.min(1, (facing - 0.02) / 0.18);
+}
+/** The Atlas zoom range: 1 is the whole globe; 60 shows the cities of one island apart (G31). */
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 60;
+
+/** Where the pull back's light sits, as a share of the stage height; the piece is centred there too (master.css .v2-pullback-piece). */
+export const PULLBACK_CENTRE = 0.44;
+
+export const EARTH_TEXTURE = 'earth.jpg';
+
+const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+// The prototype's shader with a fixed key light (G2 is always lit the same way)
+// and a transparent ground, so the page colour shows around the planet.
+const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;uniform float K;uniform vec3 SEA,LND,CST,GRD,RIM;
+const float PI=3.14159265;vec2 uv(vec3 n){return vec2(atan(n.x,n.z)/(2.*PI)+.5,acos(clamp(n.y,-1.,1.))/PI);}
+vec3 tx(vec3 n){return texture2D(T,uv(n)).rgb;}
+float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
+mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]);}
+
+vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
+float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
+vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.35,.65,t.r);
+float px=1.1/C.z;float lx=smoothstep(.35,.65,tx(normalize(n+e*px)).r)-smoothstep(.35,.65,tx(normalize(n-e*px)).r);
+float ly=smoothstep(.35,.65,tx(normalize(n+k*px)).r)-smoothstep(.35,.65,tx(normalize(n-k*px)).r);
+float coast=clamp(length(vec2(lx,ly))*.9,0.,1.);
+vec3 key=normalize(vec3(-.55,.62,.56)),eye=vec3(0,0,1),hv=normalize(key+eye);
+vec3 vb=normalize(transpose3(M)*b);
+float dk=max(dot(vb,key),0.),sp=pow(max(dot(vb,hv),0.),40.);
+float term=smoothstep(-.35,.6,dot(v,key));
+vec3 L=LND*(.2+.85*pow(dk,1.5))*(.35+.65*term)+CST*sp*.4*term;
+float so=pow(max(dot(v,hv),0.),24.),broad=pow(max(dot(v,hv),0.),5.);
+vec3 O=SEA*(.55+.45*term)+RIM*(so*.2+broad*.04);
+vec3 col=mix(O,L,land)+CST*coast*(.16+.34*term);
+float rim=pow(1.-v.z,6.);col+=RIM*rim*(.15+1.3*smoothstep(-.2,.7,dot(v,key)));
+return col;}
+vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
+float l0=smoothstep(.35,.65,tx(n).r);
+float lx=smoothstep(.35,.65,tx(normalize(n+e*d)).r)-smoothstep(.35,.65,tx(normalize(n-e*d)).r);
+float ly=smoothstep(.35,.65,tx(normalize(n+k*d)).r)-smoothstep(.35,.65,tx(normalize(n-k*d)).r);
+float coast=clamp(length(vec2(lx,ly))*1.2,0.,1.);
+float lat=asin(clamp(n.y,-1.,1.)),lon=atan(n.x,n.z);float st=PI/12.;
+float dl=abs(fract(lat/st+.5)-.5)*st,dn=abs(fract(lon/st+.5)-.5)*st*cos(lat);
+float grid=(1.-smoothstep(0.,1.1*px,dl))+(1.-smoothstep(0.,1.1*px,dn))*step(abs(lat),1.45);
+grid=clamp(grid,0.,1.)*(.35+.65*v.z);
+float lit=.7+.5*max(dot(n,S),0.);float sheen=pow(max(dot(v,normalize(vec3(-.45,.55,.7))),0.),6.)*.18;
+vec3 col=mix(SEA,LND*lit,l0)+GRD*grid*.6+CST*coast*(.38+.4*v.z)+RIM*sheen;
+float rim=pow(1.-v.z,5.);col+=RIM*rim*.55;return col;}
+void main(){vec2 q=(gl_FragCoord.xy-C.xy)/C.z;float r2=dot(q,q);float d1=sqrt(r2);
+if(K>.5){if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 col=K>1.5?metal(v,n):glass(v,n);float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.,0.)*C.z/W)*.12;
+gl_FragColor=vec4(col,1.)*a+vec4(RIM*g,g)*(1.-a);}else{float g=exp(-(d1-1.)*C.z/W)*.16;gl_FragColor=vec4(RIM*g,g);}return;}
+if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
+float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
+vec3 b=normalize(n-(e*hx+k*hy)*2.6);float land=smoothstep(.35,.65,t.r);
+float lit=smoothstep(-.18,.35,dot(n,S));vec3 key=normalize(M*vec3(-.55,.6,.62)),eye=M*vec3(0,0,1);
+float dk=max(dot(b,key),0.),sp=pow(max(dot(b,normalize(key+eye)),0.),14.);
+vec3 br=mix(vec3(.26,.14,.07),vec3(.72,.44,.23),t.g);
+vec3 L=br*(.1+.95*pow(dk,1.4)*mix(.6,1.,lit)+.7*lit*max(dot(b,S),0.))+vec3(1.,.72,.42)*sp*.5*mix(.55,1.,lit);
+vec3 O=vec3(.014,.011,.01)+vec3(.05,.034,.022)*(dk*.35+lit*.4)+vec3(.9,.62,.36)*pow(max(dot(n,normalize(key+eye)),0.),60.)*.06;
+O*=1.-.35*smoothstep(.02,.4,t.b)*(1.-land);vec3 col=mix(O,L,land);float rim=pow(1.-v.z,3.2);col+=vec3(.85,.5,.24)*rim*(.16+.5*lit);
+col=pow(col,vec3(.8));float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.,0.)*C.z/W)*.34;
+gl_FragColor=vec4(col,1.)*a+vec4(vec3(.85,.5,.24)*g,g)*(1.-a);}
+else{float g=exp(-(d1-1.)*C.z/W)*.34;gl_FragColor=vec4(vec3(.85,.5,.24)*g,g);}}`;
+
+let texturePromise: Promise<HTMLImageElement> | null = null;
+function loadEarth(): Promise<HTMLImageElement> {
+  if (!texturePromise) {
+    texturePromise = new Promise((resolve, reject) => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = () => resolve(im);
+      im.onerror = () => {
+        texturePromise = null;
+        reject(new Error('earth texture'));
+      };
+      im.src = EARTH_TEXTURE;
+    });
+  }
+  return texturePromise;
+}
+
+type RGB = [number, number, number];
+
+/** A colour from master.css, read at runtime so no colour is written here. */
+function cssColour(el: Element, name: string, fallback: RGB): RGB {
+  const raw = getComputedStyle(el).getPropertyValue(name).trim();
+  const hex = raw.startsWith('#') ? raw.slice(1) : '';
+  if (hex.length === 6) return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB;
+  return fallback;
+}
+const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const ease = (v: number) => v * v * (3 - 2 * v);
+/** A light's true size, soft limited to the feed's range so a stray value never overdraws. */
+const lightSize = (l: SceneLight | undefined) => Math.max(0.8, Math.min(1.6, Number.isFinite(l?.size) ? (l?.size as number) : 1));
+/** A light's glow as 0 to 1 warmth; the base glow when the scene gives none. */
+const lightGlow = (l: SceneLight | undefined) => clamp01(Number.isFinite(l?.glow) ? (l?.glow as number) : 0.6);
+
+interface View {
+  r: number;
+  cx: number;
+  cy: number;
+  lat: number;
+  lng: number;
+  /** 0 to 1: how much of the web of lines shows. */
+  web: number;
+  /** 0 to 1: how much the lights other than the focus show. */
+  others: number;
+}
+
+/** The point `east` and `north` (radians) away from `at`, on the ground. */
+function onGround(at: Vec3, east: number, north: number): Vec3 {
+  const h = Math.hypot(at[0], at[2]) || 1e-6;
+  const E: Vec3 = [at[2] / h, 0, -at[0] / h];
+  const N: Vec3 = [at[1] * E[2] - at[2] * E[1], at[2] * E[0] - at[0] * E[2], at[0] * E[1] - at[1] * E[0]];
+  const d = Math.hypot(east, north);
+  if (d < 1e-9) return at;
+  const k = Math.sin(d) / d;
+  const c = Math.cos(d);
+  return [0, 1, 2].map((i) => at[i] * c + (E[i] * east + N[i] * north) * k) as Vec3;
+}
+/** Eases toward a goal with no jump in speed, so wheel steps run together. */
+function smooth(x: number, goal: number, v: number, dt: number, time: number): [number, number] {
+  const w = 2 / time;
+  const e = w * dt;
+  const k = 1 / (1 + e + 0.48 * e * e + 0.235 * e * e * e);
+  const c = x - goal;
+  const m = (v + w * c) * dt;
+  return [goal + (c + m) * k, (v - w * m) * k];
+}
+
+export function createGlobe(
+  host: HTMLElement,
+  glCanvas: HTMLCanvasElement,
+  overlay: HTMLCanvasElement,
+  mode: GlobeMode,
+  still: boolean,
+): GlobeHandle {
+  const gl = glCanvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true });
+  const ctx = overlay.getContext('2d');
+  const light = cssColour(host, '--color-v2-globe-light', [255, 233, 196]);
+  const glow = cssColour(host, '--color-v2-globe-glow', [240, 160, 80]);
+  const arcColour = cssColour(host, '--color-v2-globe-arc', [226, 172, 104]);
+  const ground = cssColour(host, '--color-v2-ground', [20, 16, 11]);
+  const raised = cssColour(host, '--color-v2-raised', [34, 26, 19]);
+  const brassDeep = cssColour(host, '--color-v2-brass-deep', [138, 107, 58]);
+
+  let program: WebGLProgram | null = null;
+  let uC: WebGLUniformLocation | null = null;
+  let uM: WebGLUniformLocation | null = null;
+  let uS: WebGLUniformLocation | null = null;
+  let uW: WebGLUniformLocation | null = null;
+  const skinName = getComputedStyle(host).getPropertyValue('--v2-globe-skin').trim();
+  const skin = skinName === 'relief' ? 0 : skinName === 'glass' ? 1 : 2;
+  const skinColours = {
+    SEA: cssColour(host, '--color-v2-globe-sea', [11, 9, 8]),
+    LND: cssColour(host, '--color-v2-globe-land', [37, 29, 22]),
+    CST: cssColour(host, '--color-v2-globe-coast', [201, 154, 98]),
+    GRD: cssColour(host, '--color-v2-globe-grid', [58, 46, 34]),
+    RIM: cssColour(host, '--color-v2-globe-rim', [185, 138, 85]),
+  };
+  let textureReady = false;
+  let destroyed = false;
+
+  if (gl) {
+    try {
+      const p = gl.createProgram()!;
+      for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
+        const s = gl.createShader(type)!;
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
+        gl.attachShader(p, s);
+      }
+      gl.bindAttribLocation(p, 0, 'p');
+      gl.linkProgram(p);
+      gl.useProgram(p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      uC = gl.getUniformLocation(p, 'C');
+      uM = gl.getUniformLocation(p, 'M');
+      uS = gl.getUniformLocation(p, 'S');
+      uW = gl.getUniformLocation(p, 'W');
+      gl.uniform1f(gl.getUniformLocation(p, 'K'), skin);
+      for (const [name, c] of Object.entries(skinColours)) {
+        gl.uniform3f(gl.getUniformLocation(p, name), c[0] / 255, c[1] / 255, c[2] / 255);
+      }
+      program = p;
+      loadEarth()
+        .then((im) => {
+          if (destroyed) return;
+          gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          textureReady = true;
+          kick();
+        })
+        .catch(() => undefined);
+    } catch {
+      program = null;
+    }
+  }
+
+  let scene: GlobeScene = { lights: [], centre: { lat: -8.51, lng: 115.26 } };
+  let points: Vec3[] = [];
+  let sceneLights: SceneLight[] = [];
+  let edges: Edge[] = [];
+  let focusIndex = -1;
+  let progress = 0;
+  let visible = true;
+  let spin = 0; // degrees turned since the scene was set
+  let velocity = 0;
+  let drag: { x: number; y: number } | null = null;
+  // Zoom and tilt on the Atlas (G31), with an eased target so a fly-to glides.
+  let zoom = 1;
+  let zoomGoal = 1;
+  let tilt = 12;
+  let tiltGoal = 12;
+  let spinGoal: number | null = null;
+  let lastTouch = 0;
+  let vz = 0;
+  let vt = 0;
+  let vs = 0;
+  let flight: { t0?: number; ms: number; z0: number; z1: number; s0: number; s1: number; a0: number; a1: number; dip: number } | null = null;
+  let focusListener: ((p: FocusPoint | null) => void) | null = null;
+  // Many lights at one place (G30): the places, the web between places, the
+  // clusters at the current zoom, and each light's eased offset in pixels.
+  let placeEdges: Edge[] = [];
+  let clusters: Cluster[] = [];
+  let clusterOf: number[] = [];
+  let clusterKey = '';
+  let spots: Vec3[] = []; // where each light sits now, on the sphere itself
+  let anyCrowd = false;
+  let placeFirst: number[] = [];
+  let lastAnchors: Array<[number, number, number]> = [];
+  let lastView: { V: View; X: Vec3; Y: Vec3; Z: Vec3 } | null = null;
+
+  /** The place on the globe under a screen point, or null off the globe. */
+  function unproject(x: number, y: number): { lat: number; lng: number } | null {
+    if (!lastView) return null;
+    const { V, X, Y, Z } = lastView;
+    const qx = (x - V.cx) / V.r;
+    const qy = -(y - V.cy) / V.r;
+    const q2 = qx * qx + qy * qy;
+    if (q2 >= 1) return null;
+    const qz = Math.sqrt(1 - q2);
+    const p = [0, 1, 2].map((i) => X[i] * qx + Y[i] * qy + Z[i] * qz);
+    return { lat: (Math.asin(Math.max(-1, Math.min(1, p[1]))) * 180) / Math.PI, lng: (Math.atan2(p[0], p[2]) * 180) / Math.PI };
+  }
+  const pointers = new Map<number, { x: number; y: number }>();
+  let raf = 0;
+  let last = 0;
+  let ignition: { index: number; frame: IgnitionFrame } | null = null;
+
+  const idle = () => performance.now() - lastTouch > 4000;
+  const turning = () => !still && (mode === 'custom' || mode === 'behind' || mode === 'piece' || (mode === 'atlas' && zoom < 1.4 && idle()));
+  const easing = () => !!flight || Math.abs(Math.log(zoom / zoomGoal)) > 1e-3 || Math.abs(tilt - tiltGoal) > 1e-2 || spinGoal !== null;
+
+  function view(w: number, h: number): View {
+    const c = scene.centre;
+    switch (mode) {
+      case 'horizon': {
+        // G2: the curve of a huge world along the bottom, the light near the limb.
+        const r = Math.max(w * 0.78, h * 1.6);
+        return { r, cx: w / 2, cy: h * 0.2 + r, lat: c.lat - 62, lng: c.lng, web: 1, others: 1 };
+      }
+      case 'pullback': {
+        const e = ease(clamp01((progress - 0.08) / 0.84));
+        const R = Math.min(h * 0.34, w * 0.42);
+        return {
+          r: R * Math.pow(9, 1 - e),
+          cx: w / 2,
+          cy: h * PULLBACK_CENTRE,
+          lat: c.lat,
+          lng: c.lng,
+          web: still ? 1 : clamp01((e - 0.55) / 0.4),
+          others: still ? 1 : clamp01((e - 0.35) / 0.4),
+        };
+      }
+      case 'custom':
+        return (handle as any).view(w, h, performance.now());
+      case 'ignition': {
+        const at = ignition?.frame.centre ?? c;
+        return { r: Math.min(w, h) * 0.42, cx: w / 2, cy: h / 2, lat: at.lat, lng: at.lng, web: 1, others: 1 };
+      }
+      case 'piece': {
+        // The piece's own light faces the viewer just below the middle of the
+        // globe, and the world sways gently around it, so the line from the
+        // store tag always finds it (Adrian, 16 December 2026: "you can see the
+        // globe and you can see it connected into there").
+        const sway = still ? 0 : 16 * Math.sin(performance.now() / 6500);
+        return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: c.lat + 24, lng: c.lng + sway, web: 1, others: 1 };
+      }
+      case 'behind':
+        return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
+      default:
+        return { r: Math.min(w, h) * 0.46 * zoom, cx: w / 2, cy: h / 2, lat: tilt, lng: c.lng - spin, web: 1, others: 1 };
+    }
+  }
+
+  function frame(t: number) {
+    raf = 0;
+    if (destroyed) return;
+    const dt = Math.min(50, t - last || 16);
+    last = t;
+    if (!drag) {
+      spin += velocity;
+      velocity *= 0.92;
+      if (Math.abs(velocity) < 0.005) velocity = 0;
+      // The idle drift carries the surface west (right to left), as the
+      // Mandala Codes globe does.
+      if (turning()) spin -= dt * 0.0016 * (mode === 'atlas' ? 1.6 : 1);
+    }
+    // Ease toward a zoom, tilt or turn goal (wheel, pinch, fly-to).
+    if (flight) {
+      flight.t0 ??= t;
+      const u = still ? 1 : clamp01((t - flight.t0) / flight.ms);
+      const e = u * u * u * (u * (u * 6 - 15) + 10);
+      const { z0, z1 } = flight;
+      zoom = Math.exp(Math.log(z0) + (Math.log(z1) - Math.log(z0)) * e - flight.dip * Math.sin(Math.PI * e));
+      zoom = Math.max(MIN_ZOOM, zoom);
+      // Turn so the goal stays under the eye as the planet grows or shrinks.
+      const far = Math.abs(Math.log(z1 / z0)) > 0.2;
+      const s = u >= 1 ? 1 : far && flight.dip === 0 ? clamp01((1 - z0 / zoom) / (1 - z0 / z1)) : e;
+      spin = flight.s0 + (flight.s1 - flight.s0) * s;
+      tilt = flight.a0 + (flight.a1 - flight.a0) * s;
+      if (u >= 1) {
+        flight = null;
+        zoom = zoomGoal;
+        tilt = tiltGoal;
+        spinGoal = null;
+      }
+      vz = vt = vs = 0;
+    } else if (still) {
+      zoom = zoomGoal;
+      tilt = tiltGoal;
+      if (spinGoal !== null) spin = spinGoal;
+      spinGoal = null;
+    } else {
+      const ds = dt / 1000;
+      let lz: number;
+      [lz, vz] = smooth(Math.log(zoom), Math.log(zoomGoal), vz, ds, 0.2);
+      zoom = Math.exp(lz);
+      [tilt, vt] = smooth(tilt, tiltGoal, vt, ds, 0.2);
+      if (spinGoal !== null) {
+        [spin, vs] = smooth(spin, spinGoal, vs, ds, 0.2);
+        if (Math.abs(spinGoal - spin) < 0.002) spinGoal = null;
+      }
+    }
+    draw(t, dt);
+    (handle as any).after?.();
+    if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || (anyCrowd && !still))) kick();
+  }
+
+  function kick() {
+    if (!raf && !destroyed && visible) raf = requestAnimationFrame(frame);
+  }
+
+  function draw(t: number, dt = 16) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = overlay.clientWidth;
+    const h = overlay.clientHeight;
+    if (!w || !h || !ctx) return;
+    for (const c of [glCanvas, overlay]) {
+      const cw = Math.round(w * dpr);
+      const ch = Math.round(h * dpr);
+      if (c.width !== cw || c.height !== ch) {
+        c.width = cw;
+        c.height = ch;
+      }
+    }
+    const V = view(w, h);
+    const a = V.lng * (Math.PI / 180);
+    const b = V.lat * (Math.PI / 180);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const cb = Math.cos(b);
+    const sb = Math.sin(b);
+    const X: Vec3 = [ca, 0, -sa];
+    const Y: Vec3 = [-sb * sa, cb, -sb * ca];
+    const Z: Vec3 = [cb * sa, sb, cb * ca];
+    const pr = (p: Vec3): [number, number, number] => [V.cx + dot(p, X) * V.r, V.cy - dot(p, Y) * V.r, dot(p, Z)];
+    lastView = { V, X, Y, Z };
+
+    const sphere = !!(gl && program && textureReady);
+    if (gl && program) {
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (sphere) {
+        // A fixed key light from the upper front, in view space, turned into the world.
+        const s: Vec3 = [-0.25, 0.62, 0.74];
+        const S: Vec3 = [0, 1, 2].map((i) => X[i] * s[0] + Y[i] * s[1] + Z[i] * s[2]) as Vec3;
+        gl.uniform3f(uC, V.cx * dpr, (h - V.cy) * dpr, V.r * dpr);
+        gl.uniformMatrix3fv(uM, false, [...X, ...Y, ...Z]);
+        gl.uniform3fv(uS, S);
+        // The warm glow on the limb, in device pixels; it must fade out before the canvas edge.
+        const margin = Math.max(4, mode === 'horizon' ? V.cy - V.r : Math.min(V.cx, w - V.cx, V.cy, h - V.cy) - V.r);
+        gl.uniform1f(uW, Math.max(2, Math.min(28, V.r * 0.08, margin / 4)) * dpr);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!sphere) drawFallback(V, pr);
+
+    // Many lights at one place (G30, G31): gather lights closer than CLUSTER_PX on screen.
+    const key = `${points.length}|${Math.round(Math.log(V.r) * 12)}`;
+    if (key !== clusterKey) {
+      clusterKey = key;
+      ({ clusters, clusterOf } = clusterLights(sceneLights, CLUSTER_PX / V.r));
+    }
+    const clock = still ? 0 : t;
+    const spacing = (V.r > 4000 ? 7 : 6) * (mode === 'horizon' ? 1.1 : 1);
+    anyCrowd = clusters.some((c) => c.members.length > 1);
+    const anchors = clusters.map((c) => pr(c.vec));
+    const rank = new Array<number>(points.length).fill(0);
+    clusters.forEach((c) => [...c.members].sort((x, y) => lightSize(sceneLights[y]) - lightSize(sceneLights[x]) || x - y).forEach((m, k) => {
+      rank[m] = k;
+    }));
+    // Time based, so a slow device still settles in about half a second.
+    const ease01 = still ? 1 : 1 - Math.exp(-dt / 110);
+    points.forEach((p, i) => {
+      // A crowd is laid out on the ground, not on the screen: it turns with
+      // the planet, narrows toward the edge and goes round the back with it.
+      const c = clusters[clusterOf[i]];
+      let goal: Vec3 = p;
+      if (c && c.members.length > 1) {
+        const [sx, sy] = cloudOffset(rank[i], c.members.length, clock, Math.round(c.lat * 10) + Math.round(c.lng), spacing);
+        goal = onGround(c.vec, sx / V.r, -sy / V.r);
+      }
+      const o = spots[i] ?? goal;
+      const m: Vec3 = [0, 1, 2].map((k) => o[k] + (goal[k] - o[k]) * ease01) as Vec3;
+      const l = Math.hypot(m[0], m[1], m[2]) || 1;
+      spots[i] = [m[0] / l, m[1] / l, m[2] / l];
+      if (angle(spots[i], goal) * V.r > 0.3) anyCrowd = true;
+    });
+
+    // The grid lines: straight lines between places, never curved ("It's a
+    // grid", Adrian, 16 December 2026). A line is drawn while both its ends
+    // face the viewer and fades as either end nears the limb.
+    // A web edge joins the clusters its two places sit in, once.
+    if (V.web > 0.01) {
+      const seen = new Set<string>();
+      const focusCluster = focusIndex >= 0 ? clusterOf[focusIndex] : -1;
+      for (const [pi, pj] of placeEdges) {
+        const ci = clusterOf[placeFirst[pi]];
+        const cj = clusterOf[placeFirst[pj]];
+        if (ci === undefined || cj === undefined || ci === cj) continue;
+        // During ignition the new light's own lines are drawn by the timeline below, once.
+        if (ignition && (ci === clusterOf[ignition.index] || cj === clusterOf[ignition.index])) continue;
+        const ek = ci < cj ? `${ci}-${cj}` : `${cj}-${ci}`;
+        if (seen.has(ek)) continue;
+        seen.add(ek);
+        const lit = ci === focusCluster || cj === focusCluster;
+        lowArc(clusters[ci].vec, clusters[cj].vec, pr, V, arcColour, (lit ? 0.8 : 0.36) * V.web, lit ? 1.4 : 0.9);
+      }
+    }
+
+    // Ignition's lines: from the new light, each drawn part way, kin warmer. Warm ink, never brass.
+    if (ignition && points[ignition.index]) {
+      for (const line of ignition.frame.lines) {
+        if (line.drawn <= 0 || !points[line.to]) continue;
+        const fade = straightLine(ctx, pr(points[ignition.index]), pr(points[line.to]), line.drawn);
+        if (fade <= 0) continue;
+        ctx.lineWidth = line.kin ? 1.5 : 1.1;
+        ctx.strokeStyle = line.kin ? rgba(glow, 0.85) : rgba(light, 0.6);
+        ctx.stroke();
+      }
+    }
+
+    // A gathered place is a loose cloud of its own lights: no rings, no drawn centre.
+
+    // The lights: each work its own dot, at its place plus its orbit offset.
+    // Added as light, so a glow still shines on the bright land.
+    ctx.globalCompositeOperation = 'lighter';
+    points.forEach((p, i) => {
+      const c = pr(spots[i] ?? p);
+      if (c[2] < 0.01) return;
+      const rim = clamp01((c[2] - 0.01) / 0.16);
+      const isFocus = i === focusIndex;
+      const igniting = ignition && i === ignition.index ? ignition.frame : null;
+      const alpha = (igniting ? igniting.lightPresence : isFocus ? 1 : V.others) * rim;
+      if (alpha < 0.01) return;
+      const crowd = clusters[clusterOf[i]]?.members.length ?? 1;
+      const crowded = crowd > 1;
+      // A large crowd packs tighter so it stays at its one place; its dots shrink with it.
+      const packed = crowdSpacing(crowd, spacing) / spacing;
+      const pulse = still ? 1 : 1 + 0.14 * Math.sin(t / 900 + i * 1.7);
+      // Each dot is a glow (G37): brightest at the centre, fading out. How far
+      // it fades is the piece (size, G1); how bright it is is the feeding (G2).
+      const s = lightSize(sceneLights[i]);
+      const warmth = igniting ? clamp01(igniting.lightGlow) : lightGlow(sceneLights[i]);
+      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback') ? pulse : 1) * Math.max(0.45, packed);
+      // In a crowd the glows are shorter, so each light stays its own.
+      const reach = z * 3.4 * (crowded ? 0.6 : 1);
+      const bright = (0.3 + 0.7 * warmth) * alpha;
+      ctx.save();
+      ctx.translate(c[0], c[1]);
+      // Lying on the ground, a glow narrows as it nears the edge.
+      const turnTo = Math.atan2(c[1] - V.cy, c[0] - V.cx);
+      ctx.rotate(turnTo);
+      ctx.scale(Math.max(0.4, c[2]), 1);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
+      g.addColorStop(0, rgba(light, bright));
+      g.addColorStop(0.12, rgba(light, bright * 0.85));
+      g.addColorStop(0.3, rgba(glow, bright * 0.42));
+      g.addColorStop(0.6, rgba(glow, bright * 0.12));
+      g.addColorStop(1, rgba(glow, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, reach, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    lastAnchors = anchors;
+    if (focusListener) {
+      if (focusIndex < 0 || !points[focusIndex]) focusListener(null);
+      else {
+        const f = pr(spots[focusIndex] ?? points[focusIndex]);
+        focusListener({ x: f[0], y: f[1], front: f[2] > 0.15 });
+      }
+    }
+  }
+
+  /** A low arc from place to place, tracing the planet; the part behind it is hidden. */
+  function lowArc(a: Vec3, b: Vec3, pr: (p: Vec3) => [number, number, number], V: View, c: RGB, alpha: number, width: number) {
+    if (!ctx) return;
+    const pts = arcPath(a, b, arcLift(a, b)).map(pr);
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    for (let k = 1; k < pts.length; k += 1) {
+      const p = pts[k - 1];
+      const q = pts[k];
+      const out = Math.hypot(q[0] - V.cx, q[1] - V.cy) > V.r;
+      const seen = out ? clamp01((q[2] + 0.35) / 0.35) : clamp01((q[2] + 0.02) / 0.14);
+      const on = alpha * seen * arcTaper(k / (pts.length - 1));
+      if (on < 0.01) continue;
+      ctx.strokeStyle = rgba(c, on);
+      ctx.beginPath();
+      ctx.moveTo(p[0], p[1]);
+      ctx.lineTo(q[0], q[1]);
+      ctx.stroke();
+    }
+  }
+
+  function drawFallback(V: View, pr: (p: Vec3) => [number, number, number]) {
+    if (!ctx) return;
+    const g = ctx.createRadialGradient(V.cx - V.r * 0.3, V.cy - V.r * 0.4, V.r * 0.1, V.cx, V.cy, V.r);
+    g.addColorStop(0, rgba(raised, 1));
+    g.addColorStop(1, rgba(ground, 1));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(V.cx, V.cy, V.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = rgba(glow, 0.45);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = rgba(brassDeep, 0.85);
+    for (const shape of LAND) {
+      ctx.beginPath();
+      let pen = false;
+      for (const [lng, lat] of shape) {
+        const c = pr(toVec(lat, lng));
+        if (c[2] < 0) continue;
+        if (pen) ctx.lineTo(c[0], c[1]);
+        else ctx.moveTo(c[0], c[1]);
+        pen = true;
+      }
+      ctx.fill();
+    }
+  }
+
+  // On the Atlas: drag to turn and tilt, wheel or pinch to zoom, tap a place to go to it.
+  const clampZoom = (z: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+  const touch = () => {
+    lastTouch = performance.now();
+    if (flight) {
+      flight = null;
+      zoomGoal = zoom;
+      tiltGoal = tilt;
+      spinGoal = null;
+    }
+  };
+  let downAt: { x: number; y: number } | null = null;
+  const onDown = (e: PointerEvent) => {
+    touch();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      drag = { x: e.clientX, y: e.clientY };
+      downAt = { x: e.clientX, y: e.clientY };
+    } else {
+      drag = null;
+      downAt = null;
+    }
+    overlay.setPointerCapture?.(e.pointerId);
+    velocity = 0;
+    spinGoal = null;
+    kick();
+  };
+  const onMove = (e: PointerEvent) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    touch();
+    if (pointers.size === 2) {
+      const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)![1];
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      if (before > 0) zoomGoal = zoom = clampZoom(zoom * (after / before));
+    } else if (drag) {
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      drag = { x: e.clientX, y: e.clientY };
+      // Degrees per pixel shrink as the globe grows, so a drag moves the ground under the finger.
+      const per = 0.28 / zoom;
+      // The ground follows the finger: drag right and the surface moves right.
+      spin += dx * per;
+      velocity = still ? 0 : dx * per;
+      tiltGoal = tilt = Math.max(-75, Math.min(75, tilt + dy * per));
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    kick();
+  };
+  const onUp = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) pick(e);
+    downAt = null;
+    drag = null;
+    kick();
+  };
+  // A tap on a gathered place flies to it, deep enough for its lights to part.
+  const pick = (e: PointerEvent) => {
+    const rect = overlay.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let best = -1;
+    let bestD = 28;
+    lastAnchors.forEach((a, ci) => {
+      if (a[2] < 0.02) return;
+      const d = Math.hypot(a[0] - x, a[1] - y);
+      if (d < bestD) {
+        bestD = d;
+        best = ci;
+      }
+    });
+    if (best < 0) return;
+    const c = clusters[best];
+    if (c.members.length < 2) return;
+    handle.flyTo(c.lat, c.lng, clampZoom(zoom * 4));
+  };
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    touch();
+    const before = zoomGoal;
+    zoomGoal = clampZoom(zoomGoal * Math.exp(-Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? 0.012 : 0.0022)));
+    // Zooming in leans toward the place under the pointer, so you come closer to what you point at.
+    const rect = overlay.getBoundingClientRect();
+    const at = zoomGoal > before ? unproject(e.clientX - rect.left, e.clientY - rect.top) : null;
+    if (at) {
+      const share = 1 - before / zoomGoal;
+      const lngNow = scene.centre.lng - (spinGoal ?? spin);
+      const dl = ((at.lng - lngNow) % 360 + 540) % 360 - 180;
+      spinGoal = (spinGoal ?? spin) - dl * share;
+      tiltGoal = Math.max(-75, Math.min(75, tiltGoal + (at.lat - tiltGoal) * share));
+    }
+    kick();
+  };
+  if (mode === 'atlas') {
+    overlay.addEventListener('pointerdown', onDown);
+    overlay.addEventListener('pointermove', onMove);
+    overlay.addEventListener('pointerup', onUp);
+    overlay.addEventListener('pointercancel', onUp);
+    overlay.addEventListener('wheel', onWheel, { passive: false });
+  }
+
+  const resize = new ResizeObserver(() => kick());
+  resize.observe(overlay);
+  const onVisibility = () => kick();
+  document.addEventListener('visibilitychange', onVisibility);
+
+  const handle: GlobeHandle = {
+    setScene(next) {
+      scene = next;
+      points = next.lights.map((l) => toVec(l.lat, l.lng));
+      sceneLights = next.lights;
+      focusIndex = next.lights.findIndex((l) => l.focus);
+      // The web joins places, not every light: a city with forty lights has one set of lines.
+      const ps = places(next.lights);
+      placeFirst = ps.map((pl) => pl.members[0]);
+      placeEdges = buildNetwork(ps, 2);
+      edges = placeEdges;
+      clusterKey = '';
+      spots = [];
+      kick();
+    },
+    setProgress(p) {
+      if (p === progress) return;
+      progress = p;
+      kick();
+    },
+    setVisible(v) {
+      visible = v;
+      if (v) kick();
+    },
+    turn(degrees) {
+      touch();
+      spin += degrees / zoom;
+      kick();
+    },
+    setIgnition(index, frame) {
+      ignition = frame ? { index, frame } : null;
+      kick();
+    },
+    zoomBy(factor) {
+      touch();
+      zoomGoal = clampZoom(zoomGoal * factor);
+      kick();
+    },
+    flyTo(lat, lng, z) {
+      touch();
+      // Turn the shortest way round to the place, tilt to it, and zoom.
+      const want = scene.centre.lng - lng;
+      const d = ((want - spin) % 360 + 540) % 360 - 180;
+      spinGoal = spin + d;
+      tiltGoal = Math.max(-75, Math.min(75, lat));
+      zoomGoal = clampZoom(z);
+      const turnBy = Math.hypot(d, tiltGoal - tilt);
+      // Between two close views far apart, rise a little on the way.
+      const same = Math.abs(Math.log(zoomGoal / zoom)) <= 0.2;
+      const dip = same && zoom > 1.6 ? Math.min(Math.log(zoom), (turnBy / 60) * 1.2) : 0;
+      flight = { ms: 900 + Math.min(900, turnBy * 6 + Math.abs(Math.log(zoomGoal / zoom)) * 220), z0: zoom, z1: zoomGoal, s0: spin, s1: spin + d, a0: tilt, a1: tiltGoal, dip };
+      velocity = 0;
+      kick();
+    },
+    onFocus(listener) {
+      focusListener = listener;
+      kick();
+    },
+    destroy() {
+      destroyed = true;
+      focusListener = null;
+      if (raf) cancelAnimationFrame(raf);
+      resize.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      overlay.removeEventListener('pointerdown', onDown);
+      overlay.removeEventListener('pointermove', onMove);
+      overlay.removeEventListener('pointerup', onUp);
+      overlay.removeEventListener('pointercancel', onUp);
+      overlay.removeEventListener('wheel', onWheel);
+    },
+  };
+  (handle as any).project = (lat: number, lng: number) => { if (!lastView) return null; const { V, X, Y, Z } = lastView; const p = toVec(lat, lng); return [V.cx + dot(p, X) * V.r, V.cy - dot(p, Y) * V.r, dot(p, Z), V.r]; };
+  (handle as any).near = (lat: number, lng: number, ex: number, ny: number) => { if (!lastView) return null; const { V, X, Y, Z } = lastView; const p = onGround(toVec(lat, lng), ex, ny); return [V.cx + dot(p, X) * V.r, V.cy - dot(p, Y) * V.r, dot(p, Z), V.r]; };
+  (handle as any).arc = (a: number[], b: number[]) => { if (!lastView) return ''; const { V, X, Y, Z } = lastView; const u = toVec(a[0], a[1]); const v = toVec(b[0], b[1]); let d = ''; let pen = false; for (const p of arcPath(u, v, arcLift(u, v))) { const x = V.cx + dot(p, X) * V.r; const y = V.cy - dot(p, Y) * V.r; const ok = dot(p, Z) > 0 || Math.hypot(x - V.cx, y - V.cy) > V.r; if (ok) d += `${pen ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; pen = ok; } return d; };
+  (handle as any).kick = kick;
+  (handle as any).zoom = () => zoom;
+  (handle as any).edges = () => edges;
+  return handle;
+}
