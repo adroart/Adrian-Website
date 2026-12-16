@@ -1268,9 +1268,9 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-round[data-band='large'] { width: 1.6rem; height: 1.6rem; }
 .v2-rings { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid currentColor; background: radial-gradient(circle, transparent 0 0.2rem, currentColor 0.2rem 0.26rem, transparent 0.26rem 0.45rem, currentColor 0.45rem 0.51rem, transparent 0.51rem); }
 /* What to show, as light: every work an open ring, ready now a solid point, lit from within a glow. */
-.v2-light { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1px solid currentColor; }
-.v2-light[data-show='available'] { background: currentColor; }
-.v2-light[data-show='lit'] { border-color: transparent; background: radial-gradient(circle, rgb(255 236 200) 0 18%, rgb(255 196 128 / 0.75) 40%, transparent 72%); width: 1.7rem; height: 1.7rem; }
+.v2-show-light { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1px solid currentColor; }
+.v2-show-light[data-show='available'] { background: currentColor; }
+.v2-show-light[data-show='lit'] { border-color: transparent; background: radial-gradient(circle, rgb(255 236 200) 0 18%, rgb(255 196 128 / 0.75) 40%, transparent 72%); width: 1.7rem; height: 1.7rem; }
 /* How big the pieces sit: six points, small to large. */
 .v2-step { border-radius: 50%; background: currentColor; width: calc(0.2rem + var(--n) * 0.13rem); height: calc(0.2rem + var(--n) * 0.13rem); }
 .v2-step[data-step='0'] { --n: 0; } .v2-step[data-step='1'] { --n: 1; } .v2-step[data-step='2'] { --n: 2; } .v2-step[data-step='3'] { --n: 3; } .v2-step[data-step='4'] { --n: 4; } .v2-step[data-step='5'] { --n: 5; }
