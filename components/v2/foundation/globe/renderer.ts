@@ -91,7 +91,21 @@ vec3 tx(vec3 n){return texture2D(T,uv(n)).rgb;}
 float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
+mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]);}
 
+vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
+float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
+vec3 b=normalize(n-(e*hx+k*hy)*3.2);float land=smoothstep(.35,.65,t.r);
+vec3 key=normalize(vec3(-.55,.62,.56)),eye=vec3(0,0,1),hv=normalize(key+eye);
+vec3 vb=normalize(transpose3(M)*b);
+float dk=max(dot(vb,key),0.),sp=pow(max(dot(vb,hv),0.),48.);
+float term=smoothstep(-.25,.6,dot(v,key));
+vec3 L=LND*(.1+.75*pow(dk,1.6))*(.25+.75*term)+CST*sp*.45*term;
+float so=pow(max(dot(v,hv),0.),40.);
+vec3 O=SEA*(.6+.8*term)+RIM*so*.22;
+vec3 col=mix(O,L,land);
+float rim=pow(1.-v.z,6.);col+=RIM*rim*(.15+1.3*smoothstep(-.2,.7,dot(v,key)));
+return col;}
 vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
 float l0=smoothstep(.35,.65,tx(n).r);
 float lx=smoothstep(.35,.65,tx(normalize(n+e*d)).r)-smoothstep(.35,.65,tx(normalize(n-e*d)).r);
@@ -105,7 +119,7 @@ float lit=.7+.5*max(dot(n,S),0.);float sheen=pow(max(dot(v,normalize(vec3(-.45,.
 vec3 col=mix(SEA,LND*lit,l0)+GRD*grid*.6+CST*coast*(.38+.4*v.z)+RIM*sheen;
 float rim=pow(1.-v.z,5.);col+=RIM*rim*.55;return col;}
 void main(){vec2 q=(gl_FragCoord.xy-C.xy)/C.z;float r2=dot(q,q);float d1=sqrt(r2);
-if(K>.5){if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 col=glass(v,n);float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.,0.)*C.z/W)*.16;
+if(K>.5){if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 col=K>1.5?metal(v,n):glass(v,n);float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.,0.)*C.z/W)*.12;
 gl_FragColor=vec4(col,1.)*a+vec4(RIM*g,g)*(1.-a);}else{float g=exp(-(d1-1.)*C.z/W)*.16;gl_FragColor=vec4(RIM*g,g);}return;}
 if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
@@ -188,7 +202,8 @@ export function createGlobe(
   let uM: WebGLUniformLocation | null = null;
   let uS: WebGLUniformLocation | null = null;
   let uW: WebGLUniformLocation | null = null;
-  const skin = getComputedStyle(host).getPropertyValue('--v2-globe-skin').trim() === 'relief' ? 0 : 1;
+  const skinName = getComputedStyle(host).getPropertyValue('--v2-globe-skin').trim();
+  const skin = skinName === 'relief' ? 0 : skinName === 'glass' ? 1 : 2;
   const skinColours = {
     SEA: cssColour(host, '--color-v2-globe-sea', [11, 9, 8]),
     LND: cssColour(host, '--color-v2-globe-land', [37, 29, 22]),

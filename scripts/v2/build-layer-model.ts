@@ -148,7 +148,8 @@ const layers: LayerInput[] = raw.map((l, i) => {
 const mesh = buildLayerMesh(workId, layers);
 const bytes = packModel(mesh, key);
 const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
-const outDir = join(repo, 'public', 'v2', 'model');
+// --out-dir writes somewhere else (the layer studio keeps its work in a private folder).
+const outDir = resolve(opt('out-dir', join(repo, 'public', 'v2', 'model'))!);
 mkdirSync(outDir, { recursive: true });
 const outFile = join(outDir, `${hash}.bin`);
 writeFileSync(outFile, bytes);
@@ -156,5 +157,6 @@ writeFileSync(outFile, bytes);
 const tris = mesh.indices.length / 3;
 console.log(`Source ${basename(src)}: ${layers.length} layers, ${mesh.positions.length / 3} vertices, ${tris} triangles.`);
 layers.forEach((l, i) => console.log(`  ${i + 1}. ${l.name} · ${l.thicknessMm} mm · ${l.regions.length} regions · ${mesh.meta.layers[i].indexCount / 3} triangles`));
-console.log(`Size ${mesh.meta.size.map((v) => v.toFixed(0)).join(' x ')} mm. Wrote public/v2/model/${hash}.bin (${(bytes.length / 1024).toFixed(0)} KB).`);
+console.log(`Size ${mesh.meta.size.map((v) => v.toFixed(0)).join(' x ')} mm. Wrote ${outFile} (${(bytes.length / 1024).toFixed(0)} KB).`);
+console.log(`MODEL=${outFile}`);
 console.log(`\nIn data/v2/takeApart.ts:\n  model: { url: '/v2/model/${hash}.bin', key: '${key}' },`);
