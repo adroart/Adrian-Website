@@ -33,3 +33,11 @@ export function wearsV2Bar(pathname: string, opts: { enabled: boolean; atlas: bo
   if (!opts.atlas && (path === '/atlas' || path.startsWith('/atlas/'))) return false;
   return !OWN_ROOMS.some((p) => path === p || path.startsWith(`${p}/`));
 }
+
+/**
+ * A piece's own light on the Atlas. A link from a piece to the Atlas carries
+ * the piece, so nobody has to find the same work twice (canon/journeys.md, J6).
+ */
+export function atlasLightPath(workId: string): string {
+  return `/atlas?light=${encodeURIComponent(workId)}`;
+}

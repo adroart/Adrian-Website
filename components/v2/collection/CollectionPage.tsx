@@ -1,18 +1,14 @@
 import React from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { useOriginals } from '../../../hooks/useOriginals';
 import GlobeFoot from '../foundation/GlobeFoot';
 import TextSwitch from '../foundation/TextSwitch';
-import { readFilters, readView, type CollectionView } from './filters';
+import { readFilters, readView, WORKS_VIEWS, type CollectionView } from './filters';
 import SeeAllGrid from './SeeAllGrid';
 import WanderCanvas from './WanderCanvas';
 
-const VIEWS: ReadonlyArray<{ value: CollectionView; label: string }> = [
-  { value: 'wander', label: 'Wander' },
-  { value: 'all', label: 'See all' },
-];
 
 /**
  * All works (spaces.md section 2): one page, one switch. Wander is for
@@ -30,12 +26,18 @@ const CollectionPage: React.FC = () => {
     description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen. Wander all works, or see every work with filters for series, size and what is available now.',
   });
 
-  const setView = (next: CollectionView) =>
+  const navigate = useNavigate();
+  const setView = (next: CollectionView | 'globe') => {
+    if (next === 'globe') {
+      navigate('/atlas');
+      return;
+    }
     setParams((prev) => {
       const p = new URLSearchParams(prev);
       p.set('view', next);
       return p;
     });
+  };
 
   const toggleAvailable = () =>
     setParams((prev) => {
@@ -57,8 +59,9 @@ const CollectionPage: React.FC = () => {
       ) : (
         <div className="max-w-7xl w-full mx-auto px-5 md:px-8 pt-6 pb-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
           <div className="flex items-center gap-6">
-            <h1 className="v2-caps text-sm text-v2-ink whitespace-nowrap">All works</h1>
-            <TextSwitch options={VIEWS} value={view} onChange={setView} label="View" />
+            {/* On a phone the three words are the heading; the title stays for readers. */}
+            <h1 className="v2-caps text-sm text-v2-ink whitespace-nowrap max-sm:sr-only">All works</h1>
+            <TextSwitch options={WORKS_VIEWS} value={view} onChange={setView} label="View" />
           </div>
           <button type="button" className="v2-word text-sm" aria-pressed={filters.available} onClick={toggleAvailable}>
             Available
