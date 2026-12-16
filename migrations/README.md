@@ -44,3 +44,10 @@ Some migrations are applied to production by hand, on purpose, after review:
   confirm for that year; nothing breaks.
 
   `npx wrangler d1 execute adrian-website --remote --file migrations/055_per_keeper_passing_rules.sql`
+- `056_inquiries.sql` (version 2, backlog P4: every commission and purchase
+  request kept as a private row before the studio email is sent, with
+  availability rechecked from `physical_originals` at the moment of sending).
+  Safe to run twice. Until it is applied `/api/inquire` sends the email exactly
+  as before and simply stores nothing. Apply to the preview database first:
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/056_inquiries.sql`

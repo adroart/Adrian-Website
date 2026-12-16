@@ -1,9 +1,11 @@
 /**
  * POST /api/inquire
  *
- * Body: { name, email, vision, commissionType, budget?, timeline?, referral? }
+ * Body: { name, email, vision, commissionType, budget?, timeline?, referral?, door?, held? }
  *
- * Sends a commission inquiry email via Resend and returns { ok: true }.
+ * Stores the request in the inquiries table when the database is bound
+ * (migration 056, never public), then sends the studio email via Resend and
+ * returns { ok: true }. The response never echoes what was stored.
  *
  * Environment variables (set in .dev.vars locally, Cloudflare Pages dashboard in prod):
  *   RESEND_API_KEY     — re_... API key from resend.com
@@ -13,6 +15,7 @@
 
 import { rateLimit, clientIp } from './_lib/ratelimit.js';
 import { findStaticArtwork } from './_lib/artworkCatalog.js';
+import { buildInquiryRow, CONFIRM, markEmailed, recheckAvailability, storeInquiry } from './_lib/inquiryStore.js';
 import { companionCardUrl, ulCardNumber } from '../../utils/universalLanguage.ts';
 
 const ALLOWED_ORIGINS = [
@@ -184,6 +187,19 @@ export async function onRequestPost(context) {
     && body.cardNumber === ulCardNumber(artwork.coverImage) ? body.cardNumber : undefined;
   const delivery = { ...body, pieceId: artwork?.id, pieceTitle, mandalaCard };
 
+  // Recheck the studio's own count at the moment of sending: a piece sold
+  // since the page loaded is stored and emailed as "Confirm availability".
+  const recheck = isPurchase ? await recheckAvailability(env, artwork?.id, body.purchaseSize) : null;
+  if (recheck) {
+    delivery.purchaseAvailability = recheck.availability === CONFIRM
+      ? 'Confirm availability'
+      : (typeof body.purchaseAvailability === 'string' && body.purchaseAvailability) || 'Available';
+  }
+
+  // Keep the request as a row first (migration 056), so it survives a failed email.
+  const row = buildInquiryRow(body, { workId: artwork?.id, availability: recheck?.availability ?? null, originalId: recheck?.originalId ?? null });
+  const stored = await storeInquiry(env, row);
+
   const toEmail = env.INQUIRY_TO_EMAIL || DEFAULT_TO;
   const fromEmail = env.RESEND_FROM_EMAIL || DEFAULT_FROM;
 
@@ -212,6 +228,8 @@ export async function onRequestPost(context) {
       { status: 502, headers: corsHeaders }
     );
   }
+
+  if (stored) await markEmailed(env, row.id);
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

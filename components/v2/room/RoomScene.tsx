@@ -1,0 +1,126 @@
+import React from 'react';
+
+import type { Furniture, Room } from '../../../data/v2/rooms';
+import { img } from '../../../utils/media';
+import { frameHeightPx, pxPerCm } from '../../../utils/v2/roomScale';
+
+/**
+ * The wall itself: a photograph when the room has one, else a drawing made
+ * from the room's own numbers (wall, skirting, furniture outlines, window
+ * light), so the drawn room is at the same true scale as a photographed one.
+ * The look is all here; swapping the style never touches the placement.
+ */
+const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'; children?: React.ReactNode }> = ({ room, widthPx, mood, children }) => {
+  const h = frameHeightPx(room, widthPx);
+  if (room.photo) {
+    const src = mood === 'evening' && room.photo.evening ? room.photo.evening : room.photo.day;
+    return (
+      <div className={`relative w-full overflow-hidden v2-room-${mood}`} style={{ height: h }} data-room-wall data-room={room.type}>
+        <img src={img(src, { w: 2000 })} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        {mood === 'evening' && !room.photo.evening && <div className="absolute inset-0 bg-v2-ground/50 pointer-events-none" aria-hidden="true" />}
+        {children}
+      </div>
+    );
+  }
+
+  const s = pxPerCm(room, widthPx);
+  const W = room.wallWidthCm;
+  const H = room.wallHeightCm;
+  const gid = `room-${room.type}-${mood}`;
+
+  return (
+    <div className={`relative w-full overflow-hidden v2-room-${mood}`} style={{ height: h }} data-room-wall data-room={room.type} data-room-drawn>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={h} preserveAspectRatio="none" className="absolute inset-0" aria-hidden="true">
+        <defs>
+          <linearGradient id={`${gid}-wall`} x1="0" y1="0" x2="1" y2="0.4">
+            <stop offset="0" style={{ stopColor: 'var(--room-wall-a)' }} />
+            <stop offset="0.55" style={{ stopColor: 'var(--room-wall-b)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--room-wall-c)' }} />
+          </linearGradient>
+          <radialGradient id={`${gid}-pool`} cx="0.5" cy="0.15" r="0.6">
+            <stop offset="0" style={{ stopColor: 'var(--room-pool)', stopOpacity: 'var(--room-pool-opacity)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--room-pool)', stopOpacity: 0 }} />
+          </radialGradient>
+        </defs>
+        <rect width={W} height={H} fill={`url(#${gid}-wall)`} />
+        <rect width={W} height={H} fill={`url(#${gid}-pool)`} />
+        <rect y={H - 10} width={W} height={10} style={{ fill: 'var(--room-floor)' }} />
+        {room.furniture.map((f, i) => (
+          <FurnitureShape key={i} f={f} H={H} />
+        ))}
+      </svg>
+      {children}
+      <div className="absolute left-3 top-3 flex flex-col gap-1" aria-label="Scale">
+        <span className="block h-px" style={{ width: 100 * s, background: 'var(--room-scale)' }} />
+        <span className="v2-data" style={{ color: 'var(--room-scale)' }}>1 m</span>
+      </div>
+    </div>
+  );
+};
+
+/** Quiet outlines, never illustrations: furniture only gives the eye a scale. */
+const FurnitureShape: React.FC<{ f: Furniture; H: number }> = ({ f, H }) => {
+  const x = f.xCm - f.widthCm / 2;
+  const y = H - 10 - f.heightCm;
+  const fill = 'var(--room-furniture)';
+  const line = 'var(--room-furniture-line)';
+  const w = f.widthCm;
+  const h = f.heightCm;
+  switch (f.kind) {
+    case 'sofa':
+      return (
+        <g>
+          <rect x={x} y={y + h * 0.35} width={w} height={h * 0.65} rx={6} style={{ fill }} />
+          <rect x={x + 6} y={y} width={w - 12} height={h * 0.5} rx={8} style={{ fill, stroke: line, strokeWidth: 0.6 }} />
+        </g>
+      );
+    case 'bed':
+      return (
+        <g>
+          <rect x={x} y={y} width={w} height={h} rx={4} style={{ fill }} />
+          <rect x={x - 10} y={y + h * 0.55} width={w + 20} height={h * 0.45} rx={3} style={{ fill, stroke: line, strokeWidth: 0.6 }} />
+        </g>
+      );
+    case 'table':
+    case 'desk':
+      return (
+        <g style={{ fill }}>
+          <rect x={x} y={y} width={w} height={4} />
+          <rect x={x + 6} y={y + 4} width={4} height={h - 4} />
+          <rect x={x + w - 10} y={y + 4} width={4} height={h - 4} />
+        </g>
+      );
+    case 'console':
+      return <rect x={x} y={y} width={w} height={h} style={{ fill, stroke: line, strokeWidth: 0.6 }} />;
+    case 'bench':
+      return <rect x={x} y={y} width={w} height={h} rx={2} style={{ fill }} />;
+    case 'chair':
+      return (
+        <g style={{ fill }}>
+          <rect x={x} y={y} width={4} height={h} />
+          <rect x={x} y={y + h * 0.5} width={w} height={4} />
+          <rect x={x + w - 4} y={y + h * 0.5} width={4} height={h * 0.5} />
+        </g>
+      );
+    case 'plant':
+      return (
+        <g style={{ fill }}>
+          <rect x={f.xCm - w * 0.2} y={H - 10 - h * 0.3} width={w * 0.4} height={h * 0.3} />
+          <ellipse cx={f.xCm} cy={y + h * 0.35} rx={w / 2} ry={h * 0.38} opacity={0.85} />
+        </g>
+      );
+    case 'lamp':
+      return (
+        <g style={{ fill }}>
+          <rect x={f.xCm - 1} y={y + 30} width={2} height={h - 30} />
+          <path d={`M${f.xCm - w / 2} ${y + 30} L${f.xCm - w / 4} ${y} L${f.xCm + w / 4} ${y} L${f.xCm + w / 2} ${y + 30} Z`} />
+        </g>
+      );
+    case 'door':
+      return <rect x={x} y={y} width={w} height={h} style={{ fill: "none", stroke: line, strokeWidth: 2 }} />;
+    default:
+      return null;
+  }
+};
+
+export default RoomScene;

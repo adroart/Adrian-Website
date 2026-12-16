@@ -1,63 +1,152 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { BENCH_ENTRIES, STAGES, STAGES_WORK } from '../../../data/v2/making';
+import { activeStation, BENCH_ENTRIES, HANDS_FILM, MAKING_LEAD, STAGES, STAGES_WORK, STATIONS, type Stage, type Station } from '../../../data/v2/making';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
+import { img, mediaUrl } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
+import type { Artwork } from '../../../types';
 import GlobeFoot from '../foundation/GlobeFoot';
+import HonestLabel from '../foundation/HonestLabel';
+import { isPreview } from '../foundation/isPreview';
 import Placeholder from '../foundation/Placeholder';
 import TextSwitch from '../foundation/TextSwitch';
+import { useReducedMotion } from '../foundation/useReducedMotion';
 import Dissection from '../piece/dissection/Dissection';
 import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { altFor, displayTitle } from '../workDisplay';
 
-type Stage = (typeof STAGES)[number];
+/**
+ * Stand-in studies of the finished photograph, one per stage, for the preview
+ * only until the real station pictures (C18) arrive. Pure CSS, so the look can
+ * be retuned here without touching the stations or the scroll.
+ */
+const STUDY: Record<Stage, string> = {
+  Drawn: 'grayscale(1) contrast(2.6) brightness(1.5)',
+  Cut: 'grayscale(1) sepia(0.7) contrast(1.15) brightness(0.95)',
+  Painted: 'saturate(0.55) contrast(1.05)',
+  Assembled: 'saturate(0.9)',
+  Lit: 'none',
+};
 
 /**
- * Coming into form (spaces.md section 8), phase 1. Hands, the five stages
- * (Drawn, Cut, Painted, Assembled, Lit), the same work taken apart, and the
- * latest bench entries from the Journal. Only the Lit stage has a real
- * photograph today (the finished piece hung under light); the others wait for
- * C18, their sentences for C30, and Drawn opens with the time lapse (C36).
+ * Coming into form (spaces.md section 8, backlog 2I). The studio film, then
+ * five stations: on desktop one picture stays put and cross fades while the
+ * sentences scroll past; on a phone each station carries its own picture, one
+ * per screen. Then the take-apart, then the Journal. Stations, sentences and
+ * pictures are data (data/v2/making.ts).
  */
 const MakingPage: React.FC = () => {
   const work = FULL_ARCHIVE.find((a) => a.id === STAGES_WORK)!;
-  const [stage, setStage] = useState<Stage>('Lit');
+  const preview = isPreview();
+  const reduced = useReducedMotion();
+  const [active, setActive] = useState(STAGES.length - 1);
+  const refs = useRef<Array<HTMLElement | null>>([]);
+  const ratios = useRef<number[]>(STATIONS.map(() => 0));
 
   useMetaTags({
     title: 'Coming into form',
     description: 'How Adrian Rasmussen makes a piece by hand: drawn, cut, painted, assembled and lit, in the studio in Bali.',
   });
 
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const i = Number((e.target as HTMLElement).dataset.stationIndex);
+          ratios.current[i] = e.isIntersecting ? e.intersectionRatio : 0;
+        }
+        setActive((prev) => activeStation(ratios.current, prev));
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1], rootMargin: '-20% 0px -20% 0px' },
+    );
+    refs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  const goTo = (stage: Stage) => {
+    const i = STAGES.indexOf(stage);
+    setActive(i);
+    refs.current[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+  };
+
   return (
     <div data-v2="making">
-      <div className="max-w-5xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-14">
+      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-14">
         <header className="flex flex-col gap-6">
           <h1 className="v2-title">Coming into form</h1>
-          <Placeholder items={['C23']} what="Hands: one close clip at the bench, 10 to 20 seconds, silent until tapped, with its real duration." size="min-h-[40svh]" />
+          <blockquote className="font-display text-2xl md:text-4xl leading-snug text-v2-title max-w-[30ch]" data-making-lead>
+            {MAKING_LEAD.line}
+          </blockquote>
+          <figure className="flex flex-col gap-2">
+            <div className="relative bg-v2-raised h-[40svh] md:h-[60svh] overflow-hidden">
+              <video
+                className="absolute inset-0 w-full h-full object-cover"
+                autoPlay={!reduced}
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                poster={HANDS_FILM.poster}
+                aria-hidden="true"
+              >
+                <source src={mediaUrl(HANDS_FILM.src)} type="video/mp4" />
+              </video>
+            </div>
+            <figcaption><HonestLabel kind="photograph">Film · {HANDS_FILM.label}</HonestLabel></figcaption>
+          </figure>
+          <Placeholder items={['C23']} what="Hands: one close clip at the bench, 10 to 20 seconds, silent until tapped. It takes the place of the studio film above." size="min-h-20" />
         </header>
 
         <section aria-labelledby="stages-heading" className="flex flex-col gap-5">
           <h2 id="stages-heading" className="v2-heading">Five stages</h2>
-          <TextSwitch<Stage> options={STAGES.map((s) => ({ value: s, label: s }))} value={stage} onChange={setStage} label="Stage" />
-          <div className="min-h-[50svh] flex flex-col items-center justify-center">
-            {stage === 'Lit' ? (
-              <Link to={piecePath(work)} className="block w-full max-w-lg">
-                <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[50svh] object-contain" />
-              </Link>
-            ) : (
-              <Placeholder
-                items={stage === 'Drawn' ? ['C36', 'C18', 'C30'] : ['C18', 'C30']}
-                what={stage === 'Drawn'
-                  ? 'Drawn: the drawing time lapse, the piece being drawn and sped up, then one photograph from the same locked position and one sentence from Adrian.'
-                  : `${stage}: one photograph or clip from the same locked position, and one sentence from Adrian.`}
-                size="min-h-[50svh] w-full"
-              />
-            )}
+          <TextSwitch<Stage>
+            options={STAGES.map((s) => ({ value: s, label: s }))}
+            value={STAGES[active]}
+            onChange={goTo}
+            label="Stage"
+            className="md:sticky md:top-16 z-10 bg-v2-ground py-2"
+          />
+          <div className="md:grid md:grid-cols-12 md:gap-12">
+            <div className="hidden md:block md:col-span-7 md:sticky md:top-28 md:self-start h-[70svh]" aria-hidden="true" data-station-figure>
+              {STATIONS.map((st, i) => (
+                <div
+                  key={st.stage}
+                  className="absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none"
+                  style={{ opacity: i === active ? 1 : 0 }}
+                >
+                  <StationPicture station={st} work={work} preview={preview} />
+                </div>
+              ))}
+            </div>
+            <ol className="md:col-span-5 flex flex-col">
+              {STATIONS.map((st, i) => (
+                <li
+                  key={st.stage}
+                  ref={(el) => { refs.current[i] = el; }}
+                  data-station-index={i}
+                  data-station={st.stage}
+                  data-active={i === active ? 'true' : undefined}
+                  className="min-h-[60svh] md:min-h-[70svh] flex flex-col justify-center gap-4 border-t border-v2-line py-10"
+                >
+                  <p className="v2-caps text-sm text-v2-brass">{i + 1} · {st.stage}</p>
+                  <div className="md:hidden h-[45svh] relative">
+                    <StationPicture station={st} work={work} preview={preview} />
+                  </div>
+                  <p className="font-display text-2xl md:text-3xl leading-snug text-v2-title" data-station-line>{st.line}</p>
+                  {st.stage === 'Lit' && (
+                    <Link to={piecePath(work)} className="v2-link font-body text-sm">{displayTitle(work)}</Link>
+                  )}
+                  {st.stage === 'Assembled' && (
+                    <a href="#take-apart" className="v2-link font-body text-sm">See the layers taken apart</a>
+                  )}
+                </li>
+              ))}
+            </ol>
           </div>
-          {stage === 'Lit' && <p className="v2-data text-v2-ink-muted text-center">{displayTitle(work)} · hung under light</p>}
         </section>
 
         <section id="take-apart" aria-labelledby="apart-heading" className="flex flex-col gap-4 scroll-mt-24">
@@ -78,12 +167,59 @@ const MakingPage: React.FC = () => {
               ))}
             </ul>
           ) : (
-            <Placeholder items={['C21']} what="The latest bench entries, by date, each a link into the Journal under Read · Watch · Listen." size="min-h-32" />
+            <>
+              <Link to="/writings/the-practice-creation" className="group flex flex-col gap-1 border-t border-v2-line pt-4">
+                <span className="v2-data text-v2-brass">Read · How I Create</span>
+                <span className="font-body text-base text-v2-ink-muted group-hover:underline underline-offset-4">Creating is how I grow. My inner journey. A celebration of creation itself.</span>
+              </Link>
+              <Placeholder items={['C21']} what="The latest bench entries, by date, each a link into the Journal under Read · Watch · Listen." size="min-h-24" />
+            </>
           )}
         </section>
       </div>
       <GlobeFoot />
     </div>
+  );
+};
+
+/** One station's picture: its own media, else the finished photograph at Lit, else a labelled study on the preview. */
+const StationPicture: React.FC<{ station: Station; work: Artwork; preview: boolean }> = ({ station, work, preview }) => {
+  const m = station.media;
+  if (m?.kind === 'photograph') {
+    return (
+      <figure className="absolute inset-0 flex flex-col gap-2">
+        <img src={img(m.src, { w: 1400 })} alt={m.label} className="flex-1 min-h-0 w-full object-contain" loading="lazy" />
+        <figcaption><HonestLabel kind="photograph">{m.label}</HonestLabel></figcaption>
+      </figure>
+    );
+  }
+  if (m?.kind === 'film') {
+    return (
+      <figure className="absolute inset-0 flex flex-col gap-2">
+        <video controls preload="none" playsInline poster={m.poster ? img(m.poster, { w: 1400 }) : undefined} className="flex-1 min-h-0 w-full object-contain">
+          <source src={mediaUrl(m.src)} type="video/mp4" />
+          {m.captions && <track kind="captions" src={mediaUrl(m.captions)} srcLang="en" label="English" default />}
+        </video>
+        <figcaption><HonestLabel kind="photograph">Film · {m.label}</HonestLabel></figcaption>
+      </figure>
+    );
+  }
+  if (station.stage === 'Lit') {
+    return (
+      <figure className="absolute inset-0 flex flex-col gap-2">
+        <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="flex-1 min-h-0 w-full object-contain" />
+        <figcaption><HonestLabel kind="photograph">{displayTitle(work)} · finished</HonestLabel></figcaption>
+      </figure>
+    );
+  }
+  if (!preview) return null;
+  return (
+    <figure className="absolute inset-0 flex flex-col gap-2" data-placeholder="C18">
+      <div className="flex-1 min-h-0 w-full" style={{ filter: STUDY[station.stage] }}>
+        <ArtImage publicId={work.coverImage} alt="" variant="gallery" className="w-full h-full object-contain" />
+      </div>
+      <figcaption><HonestLabel kind="placeholder">{station.stage} · a study of the finished photograph, until the real one (C18)</HonestLabel></figcaption>
+    </figure>
   );
 };
 

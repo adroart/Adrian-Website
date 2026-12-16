@@ -31,3 +31,12 @@ export function srcset(
 ): string {
   return widths.map((w) => `${img(publicId, { w })} ${w}w`).join(', ');
 }
+
+/**
+ * A film, sound or captions key as a URL. Keys are stored either as full
+ * paths ("/media/video/...") or relative to /media/ ("video/...").
+ */
+export function mediaUrl(key: string): string {
+  if (/^(https?:)?\//.test(key)) return key;
+  return `/media/${key.split('/').map(encodeURIComponent).join('/')}`;
+}
