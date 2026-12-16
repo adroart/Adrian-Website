@@ -135,9 +135,9 @@ vec3 key=normalize(vec3(-.55,.62,.56)),eye=vec3(0,0,1),hv=normalize(key+eye);
 vec3 vb=normalize(transpose3(M)*b);
 float dk=max(dot(vb,key),0.),sp=pow(max(dot(vb,hv),0.),40.);
 float term=smoothstep(-.35,.6,dot(v,key));
-vec3 L=LND*(.34+.72*pow(dk,1.3))*(.5+.5*term)+CST*sp*.35*term;
+vec3 L=LND*(.2+.85*pow(dk,1.5))*(.35+.65*term)+CST*sp*.4*term;
 float so=pow(max(dot(v,hv),0.),24.),broad=pow(max(dot(v,hv),0.),5.);
-vec3 O=SEA*(.6+.5*term)+RIM*(so*.22+broad*.06);
+vec3 O=SEA*(.55+.45*term)+RIM*(so*.2+broad*.04);
 vec3 col=mix(O,L,land)+CST*coast*(.16+.34*term);
 float rim=pow(1.-v.z,6.);col+=RIM*rim*(.15+1.3*smoothstep(-.2,.7,dot(v,key)));
 return col;}
@@ -549,7 +549,7 @@ export function createGlobe(
     });
 
     // The lights: each work its own dot, at its place plus its orbit offset.
-    // Added as light, so a glow still shines on the bright bronze land.
+    // Added as light, so a glow still shines on the bright land.
     ctx.globalCompositeOperation = 'lighter';
     points.forEach((p, i) => {
       const a = anchors[clusterOf[i]];

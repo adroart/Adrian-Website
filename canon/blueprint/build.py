@@ -19,6 +19,9 @@ STATUS = {"built": "Built", "look-open": "Built, look to pick", "placeholder": "
 def screens_of(c):
     out = []
     for s in c["screens"]:
+        if s.endswith(".jpg"):  # an exact file, such as screens/already-built/strip-3-garden.jpg
+            if os.path.exists(os.path.join(HERE, "screens", s)): out.append(("screens/" + s, "already-built"))
+            continue
         for kind in ("desktop", "phone"):
             p = f"screens/{s}-{kind}.jpg"
             if os.path.exists(os.path.join(HERE, p)): out.append((p, kind))

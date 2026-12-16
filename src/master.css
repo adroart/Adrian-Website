@@ -938,6 +938,13 @@
   border-bottom: 1px solid transparent;
 }
 .v2-word:hover { color: var(--color-v2-ink); }
+/* Top bar: the name and Menu share one 44 px line box so they sit level on phones. */
+.v2-bar-item {
+  display: inline-flex;
+  align-items: center;
+  height: 2.75rem;
+  line-height: 1;
+}
 .v2-word[aria-pressed='true'],
 .v2-word[aria-current='page'] {
   color: var(--color-v2-ink);
@@ -1014,9 +1021,9 @@
      earth. Placeholder values until he picks. With 'metal', land is the lit
      metal colour, coast its highlight, sea the dark body, rim the edge light. */
   --v2-globe-skin: metal;
-  --color-v2-globe-sea: #1b110a;
-  --color-v2-globe-land: #7a5029;
-  --color-v2-globe-coast: #ffd9a0;
+  --color-v2-globe-sea: #140d08;
+  --color-v2-globe-land: #7c4a27;
+  --color-v2-globe-coast: #f2b47a;
   --color-v2-globe-grid: #3a2e22;
   --color-v2-globe-rim: #e0a060;
   /* The take-apart's sheets, back board to front, and the burned cut edge
