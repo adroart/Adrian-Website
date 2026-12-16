@@ -778,19 +778,17 @@ test('a personal commission asks one question at a time and sends through the in
   const sent: unknown[] = [];
   await stub(page, FIXTURE_B, sent);
   await page.goto('/commission/personal?piece=UL-102&size=90+cm');
-  await page.getByLabel('What would you love this piece to hold?').fill('A quiet place for mornings.');
+  await page.getByLabel('What wants to exist?').fill('A quiet place for mornings.');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByLabel('What size are you imagining?')).toHaveValue('90 cm');
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('radio', { name: '$5,000 to $15,000' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('And your name?').fill('Test Visitor');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Where can Adrian write back to you?').fill('visitor@example.com');
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Name').fill('Test Visitor');
+  await page.getByLabel('Email').fill('visitor@example.com');
   await expect(page.getByText('This is what will be sent')).toBeVisible();
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your vision for a personal piece is on its way to the studio.')).toBeVisible();
   await expect(page.locator('[data-sent-next]')).toContainText("we'll schedule a call");
   expect(sent).toHaveLength(1);
@@ -945,6 +943,27 @@ test('In your room (R16): Room and Art tabs beside the picture, light travels wi
   await expect(page).not.toHaveURL(/doorways-of-the-unknown-48/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'terrace');
   await expect(page.locator('[data-swap-note]')).toHaveText(/^Now hanging /);
+});
+
+// Adrian, 16 December 09:41: dragging art "is not creating a room. This is moving the art onto the wall" (R19).
+test('a title dragged onto the wall hangs its piece and makes no room', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'Dragging from the list is for a mouse; on a phone a tap hangs it.');
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48');
+  await page.getByRole('tab', { name: 'Art' }).click();
+  const pick = page.locator('[data-work-pick]:not([data-work-main])').first();
+  const id = await pick.getAttribute('data-work-pick');
+  // Dropped right on the piece already hanging, the likeliest place to let go.
+  const from = (await pick.boundingBox())!;
+  const to = (await page.locator('.v2-room-work').first().boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2 + 60, to.y + to.height / 2, { steps: 10 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  expect(new URL(page.url()).searchParams.get('with')).toBe(id);
+  await expect(page.locator('[data-own-wall]')).toHaveCount(0);
 });
 
 test('In your room (R16, R17): titles hang more pieces at true size and take them down again, with no button and no border', async ({ page }) => {
@@ -1153,13 +1172,11 @@ test('the commission doors stand on existing photographs, say what to expect, an
   await page.goto('/commission/spaces');
   await expect(page.locator('[data-door-pictures] img')).toHaveCount(2);
   await expect(page.locator('[data-expect] li')).toHaveCount(3);
-  await page.getByLabel('Tell me about the place and the work it needs.').fill('A tea house.');
+  await page.getByLabel('What wants to exist?').fill('A tea house.');
   for (let i = 0; i < 5; i += 1) await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('And your name?').fill('Test Visitor');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Where can Adrian write back to you?').fill('visitor@example.com');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByLabel('Name').fill('Test Visitor');
+  await page.getByLabel('Email').fill('visitor@example.com');
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your spatial vision is on its way to the studio.')).toBeVisible();
   await expect(page.locator('[data-sent-next]')).toHaveText("I'll be in touch within a few days by email.");
   expect(sent[0]).toMatchObject({ door: 'spaces', commissionType: 'spatial', vision: 'A tea house.', budget: '' });
@@ -1177,6 +1194,28 @@ test('Commission starts from the live inquiry page: his words, past commissions,
   await expect(page.locator('[data-common-questions]')).toBeVisible();
 });
 
+test('Commission: the doors say Select this path, and the conversation keeps what was said, each line one touch from being changed', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/commission');
+  await expect(page.locator('[data-door]')).toHaveCount(2);
+  await expect(page.locator('[data-door]').first()).toContainText('Select this path');
+  await page.locator('[data-door]').nth(1).click();
+  await expect(page).toHaveURL(/\/commission\/personal/);
+  await expect(page.locator('[data-ask]')).toContainText('Tell me what you are imagining.');
+  await expect(page.locator('[data-ask]')).toContainText('For an artwork.');
+  await expect(page.getByLabel('What wants to exist?')).toHaveAttribute('placeholder', 'A piece for my meditation space, something that holds stillness...');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Please share your vision')).toBeVisible();
+  await page.getByLabel('What wants to exist?').fill('Stillness.');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('[data-said]')).toContainText('Stillness.');
+  await expect(page.locator('[data-ask]')).toContainText('Helps me prepare for our conversation.');
+  await page.getByRole('button', { name: 'Change: What wants to exist?' }).click();
+  await expect(page.getByLabel('What wants to exist?')).toHaveValue('Stillness.');
+  await page.locator('[data-ask]').getByRole('link', { name: 'Change' }).click();
+  await expect(page).toHaveURL(/\/commission$/);
+});
+
 test('Held: a piece is held on the device, shows in the tray, and travels with the inquiry', async ({ page }) => {
   const sent: unknown[] = [];
   await stub(page, FIXTURE_B, sent);
@@ -1190,14 +1229,12 @@ test('Held: a piece is held on the device, shows in the tray, and travels with t
   await page.getByRole('link', { name: 'Ask about these' }).click();
   await expect(page).toHaveURL(/\/commission\/personal/);
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
-  await page.getByLabel('What would you love this piece to hold?').fill('Calm.');
+  await page.getByLabel('What wants to exist?').fill('Calm.');
   for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('And your name?').fill('Test Visitor');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Where can Adrian write back to you?').fill('visitor@example.com');
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Name').fill('Test Visitor');
+  await page.getByLabel('Email').fill('visitor@example.com');
   await expect(page.locator('[data-held-sent]')).toContainText('58 cm');
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your vision for a personal piece is on its way to the studio.')).toBeVisible();
   expect(sent[0]).toMatchObject({ held: ['UL-102 · 58 cm'] });
 });
