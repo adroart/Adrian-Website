@@ -107,3 +107,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   applied anywhere; preview first.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/062_caretaker_links.sql`
+
+- `063_piece_walls.sql` (a wall of words for each piece, Adrian 16 December
+  2026: a QR beside a public piece opens it; people leave words and answer each
+  other under their name and tag). Posts are never deleted, only taken down
+  with when, by whom and why; the words cannot change once posted. Safe to run
+  twice. Until it is applied, `/api/wall/<id>` answers 503 `wall_unavailable`
+  and the wall page says it is not open yet (the preview shows labelled
+  sample words). Not yet applied anywhere; preview first, after 062.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/063_piece_walls.sql`

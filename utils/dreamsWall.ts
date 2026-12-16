@@ -78,6 +78,7 @@ function signature(value: unknown): Signature | null {
   const openTo = readLine(v.openTo);
   if (about) out.about = about;
   if (openTo) out.openTo = openTo;
+  if (typeof v.tag === 'string' && /^[a-z0-9._]{2,30}$/.test(v.tag)) out.tag = v.tag;
   return out;
 }
 
@@ -213,6 +214,7 @@ const SAMPLE_CITIES: Record<string, WallCity> = {
 // one shows as "@miriam" the way a real one would.
 const SAMPLE_PEOPLE: Record<string, Omit<Signature, 'name'>> = {
   Miriam: {
+    tag: 'miriam',
     links: [
       { kind: 'instagram', url: 'https://example.com/@miriam' },
       { kind: 'website', url: 'https://example.net/' },
@@ -226,6 +228,7 @@ const SAMPLE_PEOPLE: Record<string, Omit<Signature, 'name'>> = {
     openTo: 'Long letters, and anyone learning a craft late.',
   },
   Ingrid: {
+    tag: 'ingrid.workshop',
     links: [{ kind: 'instagram', url: 'https://example.org/@ingrid.workshop' }],
     about: 'Runs a glass workshop by the harbour.',
     openTo: 'Coffee at seven, before the furnace is hot.',

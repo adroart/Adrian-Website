@@ -50,5 +50,10 @@ CREATE TABLE IF NOT EXISTS collector_person_link_sharing (
   -- "Dreams and people", which he chose for the desktop on 16 December).
   about TEXT CHECK (about IS NULL OR length(about) BETWEEN 1 AND 160),
   open_to TEXT CHECK (open_to IS NULL OR length(open_to) BETWEEN 1 AND 160),
+  -- Their own tag, "@name", shown wherever they write (a piece's wall, a
+  -- signed dream). Lower case letters, digits, dot and underscore.
+  tag TEXT UNIQUE CHECK (
+    tag IS NULL OR (length(tag) BETWEEN 2 AND 30 AND tag NOT GLOB '*[^a-z0-9._]*')
+  ),
   updated_at TEXT NOT NULL CHECK (julianday(updated_at) IS NOT NULL)
 );

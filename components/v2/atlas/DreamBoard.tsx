@@ -220,6 +220,7 @@ const DreamCard: React.FC<{
   onHot: () => void;
 }> = ({ card, question, leaving, kin, onOpen, onGlobe, onHot }) => {
   const lead = leadWords(card, question);
+  const art = archiveById.get(card.artworkId);
   const count = wordsWithQuestions(card).length;
   const who = card.signedBy?.name;
   const where = card.place ? card.place.city : null;
@@ -249,22 +250,42 @@ const DreamCard: React.FC<{
         <span aria-hidden className="v2-dream-card-fade" />
         <span className="v2-dream-card-more">{count > 1 ? `Read all ${count} answers` : 'Read it'}</span>
       </button>
-      <div className="mt-2.5 flex items-baseline justify-between gap-3 font-body text-sm">
-        <span className="text-v2-ink truncate">{card.title}</span>
-        {(who || where) && (
-          where ? (
-            <button
-              type="button"
-              onClick={onGlobe}
-              data-place
-              aria-label={`${who ? `${who}, ` : ''}${card.place!.city}, ${card.place!.country}: see it on the planet`}
-              title={`${card.place!.city}, ${card.place!.country} · ${coordinates(card.place!)}`}
-              className="shrink-0 text-right text-v2-ink-muted hover:text-v2-ink underline decoration-v2-line underline-offset-4"
-            >
-              {who ? `${who}, ` : ''}{where}
-            </button>
-          ) : <span className="shrink-0 text-right text-v2-ink-muted">{who}</span>
-        )}
+      {/* Who said it, the love in it, and the piece it lives in (Adrian, 11:43: the board is where the people go). */}
+      <div className="mt-3 flex items-start gap-3" data-dream-who>
+        <span className="relative block size-14 shrink-0 overflow-hidden bg-v2-raised v2-lift">
+          {art?.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />}
+        </span>
+        <div className="min-w-0 flex flex-col gap-0.5 font-body text-sm">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-lg text-v2-title">{who ?? 'Someone'}</span>
+            {card.signedBy?.tag && <span className="text-v2-brass" data-dream-tag>@{card.signedBy.tag}</span>}
+          </p>
+          <p className="text-v2-ink-muted">
+            {where ? (
+              <button
+                type="button"
+                onClick={onGlobe}
+                data-place
+                aria-label={`${card.place!.city}, ${card.place!.country}: see it on the planet`}
+                title={`${card.place!.city}, ${card.place!.country} · ${coordinates(card.place!)}`}
+                className="hover:text-v2-ink underline decoration-v2-line underline-offset-4"
+              >
+                {where}
+              </button>
+            ) : null}
+            {where ? ', with ' : 'With '}{card.title}
+          </p>
+          {card.signedBy?.about && <p className="text-v2-ink" data-signer-about>{card.signedBy.about}</p>}
+          {card.signedBy && card.signedBy.links.length > 0 && (
+            <ul className="flex flex-wrap gap-x-4" aria-label={`Where to find ${card.signedBy.name}`} data-signer-links>
+              {card.signedBy.links.map((link) => (
+                <li key={link.url}>
+                  <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc" title={LINK_PLACE[link.kind]} className="v2-link" data-signer-link={link.kind}>{linkLabel(link)}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
       {kin && <span className="mt-1 v2-data text-v2-brass">{kin.bonds[0]}</span>}
     </li>
@@ -302,7 +323,10 @@ const PersonRow: React.FC<{
       </button>
       <div className="flex flex-col gap-1 min-w-0">
         {bond && <p className="font-body text-v2-brass" data-person-bond>{bond.charAt(0).toUpperCase() + bond.slice(1)}</p>}
-        <h3 className="font-display text-xl lg:text-2xl text-v2-title">{person ? person.name : 'Someone'}</h3>
+        <h3 className="font-display text-xl lg:text-2xl text-v2-title">
+          {person ? person.name : 'Someone'}
+          {person?.tag && <span className="ml-2 font-body text-base text-v2-brass">@{person.tag}</span>}
+        </h3>
         <p className="font-body text-sm text-v2-ink-muted">{where}</p>
         {person ? (
           <>
@@ -515,6 +539,7 @@ const Record: React.FC<{
           <span className="mx-auto flex items-center gap-6">
             {card.city && <button type="button" className="v2-link font-body text-sm" onClick={onGlobe}>on the globe</button>}
             {href && <Link to={href} className="v2-link font-body text-sm">its page</Link>}
+            <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall>its wall</Link>
             <button type="button" className="v2-word" onClick={onClose}>close</button>
           </span>
           <button type="button" className="v2-word" disabled={!hasNext} onClick={() => onStep(1)} aria-label="The piece after">after</button>
@@ -678,7 +703,7 @@ const DreamBoard: React.FC<{
         <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <h2 id="board-heading" className="v2-heading">The dream board</h2>
           {onFeed && (
-            <button type="button" onClick={onFeed} className="hidden md:inline-block v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3" data-board-feed>
+            <button type="button" onClick={onFeed} className="hidden md:inline-block v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-board-feed>
               Put words into your piece
             </button>
           )}

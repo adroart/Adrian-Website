@@ -33,7 +33,7 @@
  */
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
 import { FULL_ARCHIVE } from '../../../data/mockData.ts';
-import { readSharedPeople } from './collectorLinks.js';
+import { readSharedPeople, readTags } from './collectorLinks.js';
 
 const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, place]));
 const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
@@ -255,16 +255,20 @@ function entryFromRow(row, titles, links = new Map()) {
 /* A signature: the name, and only what the writer ticked to share. */
 function signature(name, person) {
   const out = { name, links: person?.links ?? [] };
+  if (person?.tag) out.tag = person.tag;
   if (person?.about) out.about = person.about;
   if (person?.openTo) out.openTo = person.openTo;
   return out;
 }
 
 /* Who they are, only for writers who signed (signer_key is null otherwise). */
-function signerLinks(db, dreamRows) {
-  return readSharedPeople(db, dreamRows
+async function signerLinks(db, dreamRows) {
+  const ids = dreamRows
     .filter((row) => typeof row.signed_name === 'string' && row.signed_name.trim())
-    .map((row) => row.signer_key));
+    .map((row) => row.signer_key);
+  const [people, tags] = await Promise.all([readSharedPeople(db, ids), readTags(db, ids)]);
+  for (const [id, tag] of tags) people.set(id, { links: [], ...(people.get(id) ?? {}), tag });
+  return people;
 }
 
 function byNewest(a, b) {

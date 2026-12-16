@@ -139,7 +139,8 @@ test('dreams are read whole, tied to their piece and their place on the planet',
   await page.goto('/atlas');
   const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
   await expect(entry.locator('[data-entry-words]')).toHaveText('That the children never doubt they were wanted.');
-  await expect(entry.locator('[data-place]')).toHaveText('Miriam, Denpasar');
+  await expect(entry.locator('[data-place]')).toHaveText('Denpasar');
+  await expect(entry.locator('[data-dream-who]')).toContainText('Miriam');
   await expect(entry.locator('[data-place]')).toHaveAttribute('title', 'Denpasar, Indonesia · 8.65° S · 115.22° E');
   await expect(entry).not.toContainText('never@example.com');
   // The whole of the words is one tap away, in the record.

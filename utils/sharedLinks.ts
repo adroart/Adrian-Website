@@ -15,7 +15,7 @@ export type SharedLink = { kind: SharedLinkKind; url: string };
  * A signature: the name, the links, and two short lines of their own (what
  * they do, what they are open to), each only when the writer chose to share.
  */
-export type Signature = { name: string; links: SharedLink[]; about?: string; openTo?: string };
+export type Signature = { name: string; links: SharedLink[]; about?: string; openTo?: string; tag?: string };
 
 /** One short line of their own, or undefined. */
 export function readLine(value: unknown): string | undefined {

@@ -33,6 +33,16 @@ export function normalizeLine(value) {
   return line;
 }
 
+/** A tag as typed ("@Name.Here") to its stored form ("name.here"), or null for none. */
+export function normalizeTag(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') throw coded('invalid_tag');
+  const tag = value.trim().replace(/^@/, '').toLowerCase();
+  if (!tag) return null;
+  if (!/^[a-z0-9._]{2,30}$/.test(tag)) throw coded('invalid_tag');
+  return tag;
+}
+
 function safeLine(value) {
   return typeof value === 'string' && value.trim() && value.length <= MAX_LINE ? value.trim() : null;
 }
@@ -135,7 +145,7 @@ export async function getCollectorLinks(env, { userId }) {
         'SELECT kind, url FROM collector_person_links WHERE auth_user_id = ?1 ORDER BY position',
       ).bind(userId).all(),
       env.DB.prepare(
-        'SELECT share_links, about, open_to FROM collector_person_link_sharing WHERE auth_user_id = ?1',
+        'SELECT share_links, about, open_to, tag FROM collector_person_link_sharing WHERE auth_user_id = ?1',
       ).bind(userId).first(),
     ]);
     return {
@@ -143,6 +153,7 @@ export async function getCollectorLinks(env, { userId }) {
       shareLinks: sharing?.share_links === 1,
       about: safeLine(sharing?.about),
       openTo: safeLine(sharing?.open_to),
+      tag: typeof sharing?.tag === 'string' ? sharing.tag : null,
     };
   } catch (error) {
     if (missingTable(error)) throw coded('links_unavailable');
@@ -152,7 +163,7 @@ export async function getCollectorLinks(env, { userId }) {
 
 /** Replace the person's links and tick in one batch. */
 export async function setCollectorLinks(env, {
-  userId, links, shareLinks, about = null, openTo = null, now = new Date().toISOString(),
+  userId, links, shareLinks, about = null, openTo = null, tag = null, now = new Date().toISOString(),
 }) {
   if (!env?.DB) throw coded('db_not_configured');
   if (typeof userId !== 'string' || !userId) throw coded('invalid_request');
@@ -161,6 +172,7 @@ export async function setCollectorLinks(env, {
   const clean = normalizeLinkList(links);
   const aboutLine = normalizeLine(about);
   const openLine = normalizeLine(openTo);
+  const tagName = normalizeTag(tag);
   const statements = [
     env.DB.prepare('DELETE FROM collector_person_links WHERE auth_user_id = ?1').bind(userId),
     ...clean.map((link, position) => env.DB.prepare(
@@ -168,19 +180,20 @@ export async function setCollectorLinks(env, {
        VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
     ).bind(`cpl-${crypto.randomUUID()}`, userId, position, link.kind, link.url, now)),
     env.DB.prepare(
-      `INSERT INTO collector_person_link_sharing (auth_user_id, share_links, about, open_to, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5)
+      `INSERT INTO collector_person_link_sharing (auth_user_id, share_links, about, open_to, tag, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
        ON CONFLICT(auth_user_id) DO UPDATE SET share_links = excluded.share_links,
-         about = excluded.about, open_to = excluded.open_to, updated_at = excluded.updated_at`,
-    ).bind(userId, shareLinks ? 1 : 0, aboutLine, openLine, now),
+         about = excluded.about, open_to = excluded.open_to, tag = excluded.tag, updated_at = excluded.updated_at`,
+    ).bind(userId, shareLinks ? 1 : 0, aboutLine, openLine, tagName, now),
   ];
   try {
     await env.DB.batch(statements);
   } catch (error) {
     if (missingTable(error)) throw coded('links_unavailable');
+    if (/UNIQUE constraint failed: collector_person_link_sharing\.tag/i.test(String(error?.message))) throw coded('tag_taken');
     throw error;
   }
-  return { links: clean, shareLinks, about: aboutLine, openTo: openLine };
+  return { links: clean, shareLinks, about: aboutLine, openTo: openLine, tag: tagName };
 }
 
 /**
@@ -215,6 +228,25 @@ export async function readSharedPeople(db, authorIds) {
       const link = normalizeLink(row.url);
       if (!person || !link || person.links.length >= MAX_LINKS) continue;
       person.links.push({ kind: LINK_KINDS.includes(row.kind) ? row.kind : link.kind, url: link.url });
+    }
+  } catch {
+    return new Map();
+  }
+  return found;
+}
+
+/** Each writer's chosen tag, keyed by account id. A tag is public by choice, so no tick. */
+export async function readTags(db, authorIds) {
+  const ids = [...new Set(authorIds.filter((id) => typeof id === 'string' && id))];
+  const found = new Map();
+  if (!ids.length) return found;
+  try {
+    const marks = ids.map((_, index) => `?${index + 1}`).join(', ');
+    const result = await db.prepare(
+      `SELECT auth_user_id, tag FROM collector_person_link_sharing WHERE tag IS NOT NULL AND auth_user_id IN (${marks})`,
+    ).bind(...ids).all();
+    for (const row of result?.results ?? []) {
+      if (typeof row.tag === 'string' && /^[a-z0-9._]{2,30}$/.test(row.tag)) found.set(row.auth_user_id, row.tag);
     }
   } catch {
     return new Map();

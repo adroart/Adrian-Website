@@ -78,6 +78,7 @@ const MakingV2 = lazy(() => import('./components/v2/making/MakingPage'));
 const MakingEntryV2 = lazy(() => import('./components/v2/making/MakingEntry'));
 const PieceMakingV2 = lazy(() => import('./components/v2/making/PieceMakingPage'));
 const AtlasV2 = lazy(() => import('./components/v2/atlas/AtlasPage'));
+const WallV2 = lazy(() => import('./components/v2/wall/WallPage'));
 const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
 const SpacesDoorV2 = lazy(() => import('./components/v2/commission/SpacesDoor'));
 const PersonalDoorV2 = lazy(() => import('./components/v2/commission/PersonalDoor'));
@@ -206,6 +207,8 @@ const SiteShell: React.FC = () => {
                 <Route path="/commission/personal" element={<PersonalDoorV2 />} />
                 <Route path="/about" element={<AboutV2 />} />
                 {V2_ATLAS && <Route path="/atlas" element={<AtlasV2 />} />}
+                {/* A piece's own wall: what a QR beside a public piece opens (Adrian, 16 December). */}
+                <Route path="/wall/:id" element={<WallV2 />} />
               </Route>
             ) : (
               <Route path="/" element={<><Hero /><Home /></>} />
