@@ -1,21 +1,33 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 
 import HonestLabel from '../../foundation/HonestLabel';
 import TextSwitch from '../../foundation/TextSwitch';
+import { useCapability } from '../../foundation/useCapability';
 import { useReducedMotion } from '../../foundation/useReducedMotion';
+import { frameFor, scrollSpread } from '../../three/explode';
 import LayerList from './LayerList';
 import LayerShape from './LayerShape';
 import { layerCaption, MOMENTS, step, stillFor, type Moment, type TakeApartState } from './moments';
 import { layerOffsets } from './offsets';
 import type { DissectionLayer, DissectionSet } from './types';
 
+/** The 3D sheets: their own lazy chunk, with three.js behind it. */
+const TakeApart3D = lazy(() => import('../../three/TakeApart3D'));
+
 /**
- * The take-apart, phase 1 placeholder (dissection-and-light.md). Plain DOM and
- * SVG with CSS 3D transforms: each layer is a flat plane pushed along the
- * depth with translateZ, and the stack turns with rotateX and rotateY as it
- * parts. No three.js and no mesh. The shapes are random until Adrian sends his
- * own vector files; the browser only ever gets softened layer pictures made
- * from them, never the vectors.
+ * The take-apart (dissection-and-light.md; backlog 2C). One set of controls,
+ * three ways of drawing, picked by the device tier (capability.ts):
+ *   full  · the real sheets in 3D, extruded from Adrian's layer file
+ *           (components/v2/three), when the set has a model;
+ *   light · pictures baked from that same 3D scene, scrubbed by the slider;
+ *   still · reduced motion: five stills, switched without movement.
+ * A set with no model and no baked pictures (the random placeholder) draws
+ * flat SVG planes with CSS 3D transforms, as phase 1 did. Any 3D failure
+ * drops to the baked pictures silently. The browser never gets the vectors:
+ * only a simplified, packed display mesh, or pictures.
+ *
+ * On desktop the stack also parts as the section scrolls into view; the
+ * slider and the arrow keys always work and the last one used wins.
  *
  * Five moments: together, separating, open with a "3 of 8" caption on each
  * layer, one layer forward, back together. A horizontal slider pulls the layers
@@ -29,7 +41,16 @@ const Dissection: React.FC<{
   initialSpread?: number;
 }> = ({ set, title, initialSpread = 0 }) => {
   const reduced = useReducedMotion();
-  const [state, setState] = useState<TakeApartState>({ spread: initialSpread, active: null });
+  const tier = useCapability();
+  const [failed3d, setFailed3d] = useState(false);
+  const onFail = useCallback(() => setFailed3d(true), []);
+  const [state, setStateRaw] = useState<TakeApartState>({ spread: initialSpread, active: null });
+  // A hand on the slider, the keys or the layer list wins over scrolling for a moment.
+  const manualAt = useRef(0);
+  const setState: typeof setStateRaw = useCallback((v) => {
+    manualAt.current = Date.now();
+    setStateRaw(v);
+  }, []);
   const [moment, setMoment] = useState<Moment>('together');
   const [stillLayer, setStillLayer] = useState(2);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -42,6 +63,33 @@ const Dissection: React.FC<{
     const ro = new ResizeObserver(() => setStagePx(Math.min(el.clientWidth * 0.55, 380)));
     ro.observe(el);
     return () => ro.disconnect();
+  }, [reduced]);
+
+  const draw: 'model' | 'baked' | 'planes' = set.model && tier === 'full' && !failed3d ? 'model' : set.baked ? 'baked' : 'planes';
+
+  // Scroll linked parting, desktop pointers only, never with reduced motion.
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (reduced || typeof window === 'undefined' || !window.matchMedia?.('(pointer: fine)').matches) return undefined;
+    let ticking = false;
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        const el = sectionRef.current;
+        if (!el || Math.abs(window.scrollY - lastY) < 2) return;
+        lastY = window.scrollY;
+        if (Date.now() - manualAt.current < 1500) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) return;
+        const next = Math.round(scrollSpread(r.top + r.height / 2, window.innerHeight) * 100);
+        setStateRaw((s) => (s.active === null && s.spread !== next ? { spread: next, active: null } : s));
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, [reduced]);
 
   const label = set.placeholder
@@ -60,7 +108,9 @@ const Dissection: React.FC<{
       <section aria-label={`${title}, take it apart`} data-dissection="still" data-moment={moment}>
         {label}
         <div ref={stageRef} className="mt-3">
-          <Stack layers={layers} viewBox={viewBox} state={still} stagePx={stagePx} still />
+          {set.baked
+            ? <BakedStage set={set} state={still} />
+            : <Stack layers={layers} viewBox={viewBox} state={still} stagePx={stagePx} still />}
         </div>
         <TextSwitch<Moment>
           options={MOMENTS.map((m) => ({ value: m.value, label: m.label }))}
@@ -88,7 +138,14 @@ const Dissection: React.FC<{
 
   const { spread } = state;
   return (
-    <section aria-label={`${title}, take it apart`} data-dissection="3d">
+    <section
+      ref={sectionRef}
+      aria-label={`${title}, take it apart`}
+      data-dissection="3d"
+      data-draw={draw}
+      data-spread={spread}
+      data-active={state.active ?? undefined}
+    >
       {label}
       <div
         ref={stageRef}
@@ -98,7 +155,17 @@ const Dissection: React.FC<{
         aria-label="The layers. Left and right arrow keys step through them."
         onKeyDown={onKeyDown}
       >
-        <Stack layers={layers} viewBox={viewBox} state={state} stagePx={stagePx} />
+        {draw === 'model' && set.model ? (
+          <div className={STAGE}>
+            <Suspense fallback={set.baked ? <BakedStage set={set} state={state} /> : null}>
+              <TakeApart3D model={set.model} spread={spread} active={state.active} onFail={onFail} />
+            </Suspense>
+          </div>
+        ) : draw === 'baked' ? (
+          <BakedStage set={set} state={state} />
+        ) : (
+          <Stack layers={layers} viewBox={viewBox} state={state} stagePx={stagePx} />
+        )}
       </div>
       <Caption layers={layers} state={state} />
       <div className="mt-4 flex items-center gap-4">
@@ -125,6 +192,38 @@ const Dissection: React.FC<{
         onSelect={(i) => setState((s) => ({ spread: i === null ? s.spread : 100, active: i }))}
       />
     </section>
+  );
+};
+
+const STAGE = 'relative h-[60svh] max-h-[520px] min-h-72 overflow-hidden';
+
+/**
+ * The baked pictures for a state: the frame nearest the spread, or the sheet
+ * brought forward. Every frame is the same 3D scene, so tiers match.
+ */
+const BakedStage: React.FC<{ set: DissectionSet; state: TakeApartState }> = ({ set, state }) => {
+  const baked = set.baked!;
+  const src = state.active !== null
+    ? `${baked.base}/forward-${state.active + 1}.webp`
+    : `${baked.base}/frame-${String(frameFor(state.spread / 100, baked.frames)).padStart(2, '0')}.webp`;
+  // Warm the cache with the whole sequence once, so scrubbing never flickers.
+  useEffect(() => {
+    for (let f = 0; f < baked.frames; f += 1) {
+      const im = new Image();
+      im.src = `${baked.base}/frame-${String(f).padStart(2, '0')}.webp`;
+    }
+  }, [baked.base, baked.frames]);
+  return (
+    <div className={`${STAGE} flex items-center justify-center`}>
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        onContextMenu={(e) => e.preventDefault()}
+        className="max-h-full max-w-full object-contain select-none"
+        data-baked-frame={src.split('/').pop()}
+      />
+    </div>
   );
 };
 

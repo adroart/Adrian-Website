@@ -150,11 +150,11 @@ describe('v2 routes and isolation', () => {
     assert.equal(hash, '55d6bc07ede02d5850795ad51ebc1bd854fd635b3a15f5775632e470e6b2fc93', 'components/collector/copy.ts changed');
   });
 
-  it('imports nothing from the collector house, and no 3D runtime in phase 1', () => {
+  it('imports nothing from the collector house, and three.js only inside the 3D runtime folder', () => {
     for (const file of V2_FILES) {
       const text = readFileSync(file, 'utf8');
       assert.doesNotMatch(text, /from ['"][./]*components\/collector|from ['"]\.\.\/(\.\.\/)*collector\//, file);
-      assert.doesNotMatch(text, /from ['"]three['"]|@react-three/, file);
+      if (!file.includes('/components/v2/three/')) assert.doesNotMatch(text, /from ['"]three['"]|@react-three/, file);
     }
   });
 });
@@ -300,5 +300,106 @@ describe('Spaces: the halls', () => {
 
   it('keeps Built spaces hidden until one is documented', () => {
     assert.deepEqual(BUILT_SPACES, []);
+  });
+});
+
+describe('Wander is endless (components/v2/collection/endlessField.ts)', async () => {
+  const { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout } = await import('../components/v2/collection/endlessField.ts');
+  const spots = [{ id: 'a', x: 100, y: 100, w: 100 }, { id: 'b', x: 600, y: 100, w: 100 }];
+  const tile = { w: 1000, h: 500 };
+  const view = { w: 800, h: 400 };
+
+  it('never meets an edge: far from the hang, the works are still there', () => {
+    for (const cam of [{ x: 0, y: 0, scale: 1 }, { x: -12345, y: 6789, scale: 1 }, { x: 1e6, y: -1e6, scale: 0.5 }]) {
+      assert.ok(visibleCopies(spots, cam, view, tile).length > 0, JSON.stringify(cam));
+    }
+  });
+
+  it('mounts only the copies in view, each with its own key', () => {
+    const copies = visibleCopies(spots, { x: 100, y: 100, scale: 1 }, view, tile);
+    assert.ok(copies.length <= 6);
+    assert.equal(new Set(copies.map((c) => c.key)).size, copies.length);
+    for (const c of copies) assert.ok(Math.abs(c.x - 100) <= 400 + 50 && Math.abs(c.y - 100) <= 200 + 50);
+  });
+
+  it('folds the camera into the first tile without changing the view', () => {
+    const cam = { x: -2350, y: 1720, scale: 0.8 };
+    const n = normalise(cam, tile);
+    assert.deepEqual([n.x, n.y], [650, 220]);
+    const keyless = (cs: Array<{ x: number; y: number; spot: { id: string } }>, c: { x: number; y: number }) => cs.map((k) => `${k.spot.id}:${k.x - c.x},${k.y - c.y}`).sort();
+    assert.deepEqual(keyless(visibleCopies(spots, n, view, tile), n), keyless(visibleCopies(spots, cam, view, tile), cam));
+  });
+
+  it('zooms about the pointer and keeps that point still', () => {
+    const cam = { x: 0, y: 0, scale: 1 };
+    const z = zoomAbout(cam, view, 600, 100, 2, 0.1, 4);
+    assert.equal(z.scale, 2);
+    assert.ok(Math.abs((600 - 400) / 1 + 0 - ((600 - 400) / 2 + z.x)) < 1e-9);
+  });
+
+  it('steps by arrow to the nearest work ahead, across the seam', () => {
+    const near = visibleCopies(spots, { x: 900, y: 100, scale: 1 }, { w: 4000, h: 2000 }, tile);
+    const next = nextInDirection(near, { x: 900, y: 100, scale: 1 }, [1, 0]);
+    assert.equal(next?.spot.id, 'a');
+    assert.equal(next?.x, 1100);
+  });
+
+  it('asks for sharper pictures as you come closer', () => {
+    assert.equal(imageStep(150, 1), 200);
+    assert.equal(imageStep(150, 2), 400);
+    assert.equal(imageStep(700, 2), 1600);
+    assert.equal(imageStep(5000, 2), 1600);
+    assert.equal(imageStep(40, 1), 100, 'far out, a small real thumbnail, never a shape');
+  });
+
+  it('coasts after a drag and comes to rest', () => {
+    let state = { cam: { x: 0, y: 0, scale: 1 }, v: { x: 1, y: 0 } };
+    for (let i = 0; i < 400 && state.v.x !== 0; i += 1) state = coast(state.cam, state.v, 16);
+    assert.equal(state.v.x, 0);
+    assert.ok(state.cam.x > 50 && state.cam.x < 400, `${state.cam.x}`);
+  });
+});
+
+describe('Wander is a sortable infinite grid (components/v2/collection/gridField.ts)', async () => {
+  const { arrangeGrid, CELL, columnsFor, groupsOf, sortItems } = await import('../components/v2/collection/gridField.ts');
+  const items = [
+    { id: 'a', group: 'Mandalas', title: 'Zen', cm: 60 },
+    { id: 'b', group: 'Light Codes', title: 'Alpha', cm: 120 },
+    { id: 'c', group: 'Mandalas', title: 'Bloom', cm: null },
+    { id: 'd', group: 'Light Codes', title: 'Mid', cm: 90 },
+    { id: 'e', group: 'Mandalas', title: 'Arc', cm: 30 },
+  ];
+
+  it('sorts by series in catalogue order, by size largest first, and by title', () => {
+    assert.deepEqual(sortItems(items, 'series').map((i) => i.id), ['e', 'c', 'a', 'b', 'd']);
+    assert.deepEqual(sortItems(items, 'size').map((i) => i.id), ['b', 'd', 'a', 'e', 'c']);
+    assert.deepEqual(sortItems(items, 'title').map((i) => i.id), ['b', 'e', 'c', 'd', 'a']);
+  });
+
+  it('lays every work in rows and columns, never fewer than three columns', () => {
+    assert.equal(columnsFor(1), 3);
+    const c = columnsFor(42);
+    assert.ok((c - (42 % c)) % c <= 2, 'at most two holes in the last row of 42');
+    assert.equal(64 % columnsFor(64), 0, 'the 64 fill their rows');
+    const g = arrangeGrid(items, 'title');
+    assert.equal(g.count, 5);
+    assert.ok(g.cells.every((c) => c.in));
+    const spots = new Set(g.cells.map((c) => `${c.x},${c.y}`));
+    assert.equal(spots.size, 5);
+    assert.equal(g.tile.w, g.columns * CELL);
+    assert.equal(g.tile.h, g.rows * CELL);
+  });
+
+  it('a filter closes the matches up into the first cells and marks the rest to drop away', () => {
+    const g = arrangeGrid(items, 'series', (i) => i.group === 'Mandalas');
+    assert.equal(g.count, 3);
+    const inCells = g.cells.filter((c) => c.in);
+    assert.deepEqual(inCells.map((c) => c.id).sort(), ['a', 'c', 'e']);
+    assert.ok(inCells.every((c) => c.y === CELL / 2), 'three matches sit in the first row');
+    assert.deepEqual(g.cells.filter((c) => !c.in).map((c) => c.id).sort(), ['b', 'd']);
+  });
+
+  it('offers each series with its count', () => {
+    assert.deepEqual(groupsOf(items), [{ name: 'Mandalas', count: 3 }, { name: 'Light Codes', count: 2 }]);
   });
 });

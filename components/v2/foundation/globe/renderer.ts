@@ -12,6 +12,7 @@
  */
 import { LAND } from '../../../../data/v2/globe/land';
 import type { IgnitionFrame } from './ignition';
+import { clusterLights, places, spiralOffset, spiralRadius, type Cluster } from './cluster';
 import { buildNetwork, dot, greatCircle, toVec, type Edge, type Vec3 } from './network';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
@@ -55,8 +56,26 @@ export interface GlobeHandle {
    * warm ink. null ends it and the light is drawn like any other.
    */
   setIgnition(index: number, frame: IgnitionFrame | null): void;
+  /** Zoom in (factor above 1) or out, on the Atlas. */
+  zoomBy(factor: number): void;
+  /** Turn to a place and zoom to it, easing there. */
+  flyTo(lat: number, lng: number, zoom: number): void;
   destroy(): void;
 }
+
+/** The widest a crowd's spiral may grow on screen, so it always reads as one place (G30). */
+export const CROWD_MAX_PX = 30;
+
+/** Spiral spacing for a crowd of `count`: the usual spacing, packed tighter past CROWD_MAX_PX. */
+export function crowdSpacing(count: number, spacingPx: number): number {
+  return Math.min(spacingPx, CROWD_MAX_PX / Math.sqrt(Math.max(1, count - 1 + 0.6)));
+}
+
+/** How close, in screen pixels, two lights may sit before they gather into one place (G30). */
+export const CLUSTER_PX = 16;
+/** The Atlas zoom range: 1 is the whole globe; 60 shows the cities of one island apart (G31). */
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 60;
 
 /** Where the pull back's light sits, as a share of the stage height; the piece is centred there too (master.css .v2-pullback-piece). */
 export const PULLBACK_CENTRE = 0.44;
@@ -66,13 +85,28 @@ export const EARTH_TEXTURE = '/v2/globe/earth.jpg';
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // The prototype's shader with a fixed key light (G2 is always lit the same way)
 // and a transparent ground, so the page colour shows around the planet.
-const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;
+const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;uniform float K;uniform vec3 SEA,LND,CST,GRD,RIM;
 const float PI=3.14159265;vec2 uv(vec3 n){return vec2(atan(n.x,n.z)/(2.*PI)+.5,acos(clamp(n.y,-1.,1.))/PI);}
 vec3 tx(vec3 n){return texture2D(T,uv(n)).rgb;}
 float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
+
+vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
+float l0=smoothstep(.35,.65,tx(n).r);
+float lx=smoothstep(.35,.65,tx(normalize(n+e*d)).r)-smoothstep(.35,.65,tx(normalize(n-e*d)).r);
+float ly=smoothstep(.35,.65,tx(normalize(n+k*d)).r)-smoothstep(.35,.65,tx(normalize(n-k*d)).r);
+float coast=clamp(length(vec2(lx,ly))*1.2,0.,1.);
+float lat=asin(clamp(n.y,-1.,1.)),lon=atan(n.x,n.z);float st=PI/12.;
+float dl=abs(fract(lat/st+.5)-.5)*st,dn=abs(fract(lon/st+.5)-.5)*st*cos(lat);
+float grid=(1.-smoothstep(0.,1.1*px,dl))+(1.-smoothstep(0.,1.1*px,dn))*step(abs(lat),1.45);
+grid=clamp(grid,0.,1.)*(.35+.65*v.z);
+float lit=.7+.5*max(dot(n,S),0.);float sheen=pow(max(dot(v,normalize(vec3(-.45,.55,.7))),0.),6.)*.18;
+vec3 col=mix(SEA,LND*lit,l0)+GRD*grid*.6+CST*coast*(.38+.4*v.z)+RIM*sheen;
+float rim=pow(1.-v.z,5.);col+=RIM*rim*.55;return col;}
 void main(){vec2 q=(gl_FragCoord.xy-C.xy)/C.z;float r2=dot(q,q);float d1=sqrt(r2);
+if(K>.5){if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 col=glass(v,n);float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.,0.)*C.z/W)*.16;
+gl_FragColor=vec4(col,1.)*a+vec4(RIM*g,g)*(1.-a);}else{float g=exp(-(d1-1.)*C.z/W)*.16;gl_FragColor=vec4(RIM*g,g);}return;}
 if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
 vec3 b=normalize(n-(e*hx+k*hy)*2.6);float land=smoothstep(.35,.65,t.r);
@@ -154,6 +188,14 @@ export function createGlobe(
   let uM: WebGLUniformLocation | null = null;
   let uS: WebGLUniformLocation | null = null;
   let uW: WebGLUniformLocation | null = null;
+  const skin = getComputedStyle(host).getPropertyValue('--v2-globe-skin').trim() === 'relief' ? 0 : 1;
+  const skinColours = {
+    SEA: cssColour(host, '--color-v2-globe-sea', [11, 9, 8]),
+    LND: cssColour(host, '--color-v2-globe-land', [37, 29, 22]),
+    CST: cssColour(host, '--color-v2-globe-coast', [201, 154, 98]),
+    GRD: cssColour(host, '--color-v2-globe-grid', [58, 46, 34]),
+    RIM: cssColour(host, '--color-v2-globe-rim', [185, 138, 85]),
+  };
   let textureReady = false;
   let destroyed = false;
 
@@ -178,6 +220,10 @@ export function createGlobe(
       uM = gl.getUniformLocation(p, 'M');
       uS = gl.getUniformLocation(p, 'S');
       uW = gl.getUniformLocation(p, 'W');
+      gl.uniform1f(gl.getUniformLocation(p, 'K'), skin);
+      for (const [name, c] of Object.entries(skinColours)) {
+        gl.uniform3f(gl.getUniformLocation(p, name), c[0] / 255, c[1] / 255, c[2] / 255);
+      }
       program = p;
       loadEarth()
         .then((im) => {
@@ -206,12 +252,46 @@ export function createGlobe(
   let visible = true;
   let spin = 0; // degrees turned since the scene was set
   let velocity = 0;
-  let drag: { x: number } | null = null;
+  let drag: { x: number; y: number } | null = null;
+  // Zoom and tilt on the Atlas (G31), with an eased target so a fly-to glides.
+  let zoom = 1;
+  let zoomGoal = 1;
+  let tilt = 12;
+  let tiltGoal = 12;
+  let spinGoal: number | null = null;
+  let lastTouch = 0;
+  // Many lights at one place (G30): the places, the web between places, the
+  // clusters at the current zoom, and each light's eased offset in pixels.
+  let placeEdges: Edge[] = [];
+  let clusters: Cluster[] = [];
+  let clusterOf: number[] = [];
+  let clusterKey = '';
+  let offsets: Array<[number, number]> = [];
+  let anyCrowd = false;
+  let placeFirst: number[] = [];
+  let lastAnchors: Array<[number, number, number]> = [];
+  let lastView: { V: View; X: Vec3; Y: Vec3; Z: Vec3 } | null = null;
+
+  /** The place on the globe under a screen point, or null off the globe. */
+  function unproject(x: number, y: number): { lat: number; lng: number } | null {
+    if (!lastView) return null;
+    const { V, X, Y, Z } = lastView;
+    const qx = (x - V.cx) / V.r;
+    const qy = -(y - V.cy) / V.r;
+    const q2 = qx * qx + qy * qy;
+    if (q2 >= 1) return null;
+    const qz = Math.sqrt(1 - q2);
+    const p = [0, 1, 2].map((i) => X[i] * qx + Y[i] * qy + Z[i] * qz);
+    return { lat: (Math.asin(Math.max(-1, Math.min(1, p[1]))) * 180) / Math.PI, lng: (Math.atan2(p[0], p[2]) * 180) / Math.PI };
+  }
+  const pointers = new Map<number, { x: number; y: number }>();
   let raf = 0;
   let last = 0;
   let ignition: { index: number; frame: IgnitionFrame } | null = null;
 
-  const turning = () => !still && (mode === 'behind' || mode === 'atlas');
+  const idle = () => performance.now() - lastTouch > 4000;
+  const turning = () => !still && (mode === 'behind' || (mode === 'atlas' && zoom < 1.4 && idle()));
+  const easing = () => Math.abs(zoom - zoomGoal) > 1e-3 || Math.abs(tilt - tiltGoal) > 1e-2 || spinGoal !== null;
 
   function view(w: number, h: number): View {
     const c = scene.centre;
@@ -241,7 +321,7 @@ export function createGlobe(
       case 'behind':
         return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
       default:
-        return { r: Math.min(w, h) * 0.46, cx: w / 2, cy: h / 2, lat: 12, lng: c.lng - spin, web: 1, others: 1 };
+        return { r: Math.min(w, h) * 0.46 * zoom, cx: w / 2, cy: h / 2, lat: tilt, lng: c.lng - spin, web: 1, others: 1 };
     }
   }
 
@@ -251,20 +331,31 @@ export function createGlobe(
     const dt = Math.min(50, t - last || 16);
     last = t;
     if (!drag) {
-      spin -= velocity;
+      spin += velocity;
       velocity *= 0.92;
       if (Math.abs(velocity) < 0.005) velocity = 0;
-      if (turning()) spin += dt * 0.0016 * (mode === 'atlas' ? 1.6 : 1);
+      // The idle drift carries the surface west (right to left), as the
+      // Mandala Codes globe does.
+      if (turning()) spin -= dt * 0.0016 * (mode === 'atlas' ? 1.6 : 1);
     }
-    draw(t);
-    if (visible && !document.hidden && (turning() || drag || velocity !== 0)) kick();
+    // Ease toward a zoom, tilt or turn goal (wheel, pinch, fly-to).
+    const k = still ? 1 : 0.14;
+    zoom += (zoomGoal - zoom) * k;
+    tilt += (tiltGoal - tilt) * k;
+    if (spinGoal !== null) {
+      const d = spinGoal - spin;
+      spin += d * k;
+      if (Math.abs(d) < 0.01) spinGoal = null;
+    }
+    draw(t, dt);
+    if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || (anyCrowd && !still))) kick();
   }
 
   function kick() {
     if (!raf && !destroyed && visible) raf = requestAnimationFrame(frame);
   }
 
-  function draw(t: number) {
+  function draw(t: number, dt = 16) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = overlay.clientWidth;
     const h = overlay.clientHeight;
@@ -288,6 +379,7 @@ export function createGlobe(
     const Y: Vec3 = [-sb * sa, cb, -sb * ca];
     const Z: Vec3 = [cb * sa, sb, cb * ca];
     const pr = (p: Vec3): [number, number, number] => [V.cx + dot(p, X) * V.r, V.cy - dot(p, Y) * V.r, dot(p, Z)];
+    lastView = { V, X, Y, Z };
 
     const sphere = !!(gl && program && textureReady);
     if (gl && program) {
@@ -312,17 +404,53 @@ export function createGlobe(
     ctx.clearRect(0, 0, w, h);
     if (!sphere) drawFallback(V, pr);
 
-    // The grid lines: thin brass great circles, hidden on the far side.
+    // Many lights at one place (G30, G31): gather lights closer than CLUSTER_PX on screen.
+    const key = `${points.length}|${Math.round(Math.log(V.r) * 12)}`;
+    if (key !== clusterKey) {
+      clusterKey = key;
+      ({ clusters, clusterOf } = clusterLights(sceneLights, CLUSTER_PX / V.r));
+    }
+    const clock = still ? 0 : t;
+    const spacing = (V.r > 4000 ? 7 : 6) * (mode === 'horizon' ? 1.1 : 1);
+    anyCrowd = clusters.some((c) => c.members.length > 1);
+    const anchors = clusters.map((c) => pr(c.vec));
+    const rank = new Array<number>(points.length).fill(0);
+    clusters.forEach((c) => c.members.forEach((m, k) => {
+      rank[m] = k;
+    }));
+    // Time based, so a slow device still settles in about half a second.
+    const ease01 = still ? 1 : 1 - Math.exp(-dt / 110);
+    points.forEach((p, i) => {
+      const c = clusters[clusterOf[i]];
+      const a = anchors[clusterOf[i]];
+      const at = pr(p);
+      const [sx, sy] = c ? spiralOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
+      const goal: [number, number] = a ? [a[0] + sx - at[0], a[1] + sy - at[1]] : [0, 0];
+      const o = offsets[i] ?? goal;
+      offsets[i] = [o[0] + (goal[0] - o[0]) * ease01, o[1] + (goal[1] - o[1]) * ease01];
+      if (Math.abs(goal[0] - offsets[i][0]) + Math.abs(goal[1] - offsets[i][1]) > 0.3) anyCrowd = true;
+    });
+
+    // The grid lines: thin brass great circles between places, hidden on the far side.
+    // A web edge joins the clusters its two places sit in, once.
     if (V.web > 0.01) {
-      for (const [i, j] of edges) {
+      const seen = new Set<string>();
+      const focusCluster = focusIndex >= 0 ? clusterOf[focusIndex] : -1;
+      for (const [pi, pj] of placeEdges) {
+        const ci = clusterOf[placeFirst[pi]];
+        const cj = clusterOf[placeFirst[pj]];
+        if (ci === undefined || cj === undefined || ci === cj) continue;
         // During ignition the new light's own lines are drawn by the timeline below, once.
-        if (ignition && (i === ignition.index || j === ignition.index)) continue;
-        const lit = i === focusIndex || j === focusIndex;
-        const path = greatCircle(points[i], points[j], 40);
+        if (ignition && (ci === clusterOf[ignition.index] || cj === clusterOf[ignition.index])) continue;
+        const ek = ci < cj ? `${ci}-${cj}` : `${cj}-${ci}`;
+        if (seen.has(ek)) continue;
+        seen.add(ek);
+        const lit = ci === focusCluster || cj === focusCluster;
+        const path = greatCircle(clusters[ci].vec, clusters[cj].vec, 40);
         ctx.beginPath();
         let pen = false;
-        for (const p of path) {
-          const c = pr(p);
+        for (const q of path) {
+          const c = pr(q);
           if (c[2] < 0) {
             pen = false;
             continue;
@@ -361,33 +489,53 @@ export function createGlobe(
       }
     }
 
-    // The lights.
+    // A faint ring around each gathered place, so a crowd reads as one place.
+    clusters.forEach((c, ci) => {
+      if (c.members.length < 2) return;
+      const a = anchors[ci];
+      if (a[2] < 0.02) return;
+      ctx.beginPath();
+      ctx.arc(a[0], a[1], spiralRadius(c.members.length, crowdSpacing(c.members.length, spacing)) + 5, 0, Math.PI * 2);
+      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = rgba(arcColour, 0.28 * V.others);
+      ctx.stroke();
+    });
+
+    // The lights: each work its own dot, at its place plus its orbit offset.
     points.forEach((p, i) => {
-      const c = pr(p);
-      if (c[2] < 0.02) return;
+      const a = anchors[clusterOf[i]];
+      const c0 = pr(p);
+      if ((a ? a[2] : c0[2]) < 0.02) return;
+      const c: [number, number, number] = [c0[0] + offsets[i][0], c0[1] + offsets[i][1], c0[2]];
       const isFocus = i === focusIndex;
       const igniting = ignition && i === ignition.index ? ignition.frame : null;
       const alpha = igniting ? igniting.lightPresence : isFocus ? 1 : V.others;
       if (alpha < 0.01) return;
+      const crowd = clusters[clusterOf[i]]?.members.length ?? 1;
+      const crowded = crowd > 1;
+      // A large crowd packs tighter so it stays at its one place; its dots shrink with it.
+      const packed = crowdSpacing(crowd, spacing) / spacing;
       const pulse = still ? 1 : 1 + 0.14 * Math.sin(t / 900 + i * 1.7);
-      // The dot's size is the piece (size); the reach and warmth of its halo is how much it is fed (warmth).
+      // Each dot is a glow (G37): brightest at the centre, fading out. How far
+      // it fades is the piece (size, G1); how bright it is is the feeding (G2).
       const s = lightSize(sceneLights[i]);
       const warmth = igniting ? clamp01(igniting.lightGlow) : lightGlow(sceneLights[i]);
-      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback') ? pulse : 1);
-      const reach = z * (3.6 + 3.2 * warmth);
+      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback') ? pulse : 1) * Math.max(0.45, packed);
+      // In a crowd the glows are shorter, so each light stays its own.
+      const reach = z * 3.4 * (crowded ? 0.6 : 1);
+      const bright = (0.3 + 0.7 * warmth) * alpha;
       const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], reach);
-      g.addColorStop(0, rgba(light, (0.46 + 0.4 * warmth) * alpha));
-      g.addColorStop(0.3, rgba(glow, (0.08 + 0.26 * warmth) * alpha));
+      g.addColorStop(0, rgba(light, bright));
+      g.addColorStop(0.12, rgba(light, bright * 0.85));
+      g.addColorStop(0.3, rgba(glow, bright * 0.42));
+      g.addColorStop(0.6, rgba(glow, bright * 0.12));
       g.addColorStop(1, rgba(glow, 0));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(c[0], c[1], reach, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = rgba(light, (0.55 + 0.45 * warmth) * alpha);
-      ctx.beginPath();
-      ctx.arc(c[0], c[1], z * 0.75, 0, Math.PI * 2);
-      ctx.fill();
     });
+    lastAnchors = anchors;
   }
 
   function drawFallback(V: View, pr: (p: Vec3) => [number, number, number]) {
@@ -417,23 +565,92 @@ export function createGlobe(
     }
   }
 
-  // Turning by hand on the Atlas: drag sideways, or the arrow keys.
+  // On the Atlas: drag to turn and tilt, wheel or pinch to zoom, tap a place to go to it.
+  const clampZoom = (z: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+  const touch = () => {
+    lastTouch = performance.now();
+  };
+  let downAt: { x: number; y: number } | null = null;
   const onDown = (e: PointerEvent) => {
-    drag = { x: e.clientX };
+    touch();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      drag = { x: e.clientX, y: e.clientY };
+      downAt = { x: e.clientX, y: e.clientY };
+    } else {
+      drag = null;
+      downAt = null;
+    }
     overlay.setPointerCapture?.(e.pointerId);
     velocity = 0;
+    spinGoal = null;
     kick();
   };
   const onMove = (e: PointerEvent) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x;
-    drag = { x: e.clientX };
-    spin -= dx * 0.28;
-    velocity = still ? 0 : dx * 0.28;
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    touch();
+    if (pointers.size === 2) {
+      const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)![1];
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      if (before > 0) zoomGoal = zoom = clampZoom(zoom * (after / before));
+    } else if (drag) {
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      drag = { x: e.clientX, y: e.clientY };
+      // Degrees per pixel shrink as the globe grows, so a drag moves the ground under the finger.
+      const per = 0.28 / zoom;
+      // The ground follows the finger: drag right and the surface moves right.
+      spin += dx * per;
+      velocity = still ? 0 : dx * per;
+      tiltGoal = tilt = Math.max(-75, Math.min(75, tilt + dy * per));
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     kick();
   };
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) pick(e);
+    downAt = null;
     drag = null;
+    kick();
+  };
+  // A tap on a gathered place flies to it, deep enough for its lights to part.
+  const pick = (e: PointerEvent) => {
+    const rect = overlay.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let best = -1;
+    let bestD = 28;
+    lastAnchors.forEach((a, ci) => {
+      if (a[2] < 0.02) return;
+      const d = Math.hypot(a[0] - x, a[1] - y);
+      if (d < bestD) {
+        bestD = d;
+        best = ci;
+      }
+    });
+    if (best < 0) return;
+    const c = clusters[best];
+    if (c.members.length < 2) return;
+    handle.flyTo(c.lat, c.lng, clampZoom(zoom * 4));
+  };
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    touch();
+    const before = zoomGoal;
+    zoomGoal = clampZoom(zoomGoal * Math.exp(-e.deltaY * 0.0018));
+    // Zooming in leans toward the place under the pointer, so you come closer to what you point at.
+    const rect = overlay.getBoundingClientRect();
+    const at = zoomGoal > before ? unproject(e.clientX - rect.left, e.clientY - rect.top) : null;
+    if (at) {
+      const share = 1 - before / zoomGoal;
+      const lngNow = scene.centre.lng - (spinGoal ?? spin);
+      const dl = ((at.lng - lngNow) % 360 + 540) % 360 - 180;
+      spinGoal = (spinGoal ?? spin) - dl * share;
+      tiltGoal = Math.max(-75, Math.min(75, tiltGoal + (at.lat - tiltGoal) * share));
+    }
     kick();
   };
   if (mode === 'atlas') {
@@ -441,6 +658,7 @@ export function createGlobe(
     overlay.addEventListener('pointermove', onMove);
     overlay.addEventListener('pointerup', onUp);
     overlay.addEventListener('pointercancel', onUp);
+    overlay.addEventListener('wheel', onWheel, { passive: false });
   }
 
   const resize = new ResizeObserver(() => kick());
@@ -448,13 +666,19 @@ export function createGlobe(
   const onVisibility = () => kick();
   document.addEventListener('visibilitychange', onVisibility);
 
-  return {
+  const handle: GlobeHandle = {
     setScene(next) {
       scene = next;
       points = next.lights.map((l) => toVec(l.lat, l.lng));
       sceneLights = next.lights;
       focusIndex = next.lights.findIndex((l) => l.focus);
-      edges = buildNetwork(next.lights, 2);
+      // The web joins places, not every light: a city with forty lights has one set of lines.
+      const ps = places(next.lights);
+      placeFirst = ps.map((pl) => pl.members[0]);
+      placeEdges = buildNetwork(ps, 2);
+      edges = placeEdges;
+      clusterKey = '';
+      offsets = [];
       kick();
     },
     setProgress(p) {
@@ -467,11 +691,28 @@ export function createGlobe(
       if (v) kick();
     },
     turn(degrees) {
-      spin -= degrees;
+      touch();
+      spin += degrees / zoom;
       kick();
     },
     setIgnition(index, frame) {
       ignition = frame ? { index, frame } : null;
+      kick();
+    },
+    zoomBy(factor) {
+      touch();
+      zoomGoal = clampZoom(zoomGoal * factor);
+      kick();
+    },
+    flyTo(lat, lng, z) {
+      touch();
+      // Turn the shortest way round to the place, tilt to it, and zoom.
+      const want = scene.centre.lng - lng;
+      const d = ((want - spin) % 360 + 540) % 360 - 180;
+      spinGoal = spin + d;
+      tiltGoal = Math.max(-75, Math.min(75, lat));
+      zoomGoal = clampZoom(z);
+      velocity = 0;
       kick();
     },
     destroy() {
@@ -483,6 +724,8 @@ export function createGlobe(
       overlay.removeEventListener('pointermove', onMove);
       overlay.removeEventListener('pointerup', onUp);
       overlay.removeEventListener('pointercancel', onUp);
+      overlay.removeEventListener('wheel', onWheel);
     },
   };
+  return handle;
 }

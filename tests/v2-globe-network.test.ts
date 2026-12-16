@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 
 import { buildNetwork, dot, greatCircle, isConnected, toVec } from '../components/v2/foundation/globe/network.ts';
 import { composeLights, describeGlobe, focusIndex } from '../components/v2/foundation/globe/lights.ts';
+import { clusterLights, places, spiralOffset, spiralRadius } from '../components/v2/foundation/globe/cluster.ts';
 
 const root = new URL('..', import.meta.url).pathname;
 
@@ -78,14 +79,15 @@ describe('v2 globe: which lights show', () => {
     assert.match(describeGlobe(preview), /sample lights stand in for placements\. They are not real\./);
   });
 
-  it('groups placements by city, at city level only, and finds a work by its light', () => {
+  it('gives every work its own light at city level, never merged (G30), and finds a work by its light', () => {
     const composed = composeLights([
       placement('UL-102', 'Lisbon', 38.72, -9.14),
       placement('UL-100', 'Lisbon', 38.72, -9.14),
       placement('LC-100', 'Oslo', 59.91, 10.75),
     ], false, []);
-    assert.equal(composed.lights.length, 3);
+    assert.equal(composed.lights.length, 4);
     assert.equal(composed.works, 3);
+    assert.equal(composed.lights.filter((l) => l.label === 'Lisbon, Somewhere').length, 2);
     const i = focusIndex(composed.lights, 'UL-100');
     assert.equal(composed.lights[i].label, 'Lisbon, Somewhere');
     assert.equal(composed.lights[focusIndex(composed.lights, 'NOT-PLACED')].kind, 'studio');
@@ -98,16 +100,19 @@ describe('v2 globe: which lights show', () => {
     for (const l of composed.lights) assert.deepEqual(Object.keys(l).sort(), ['artworkIds', 'glow', 'kind', 'label', 'lat', 'lng', 'size']);
   });
 
-  it('carries each light\'s size and glow from the feed; a shared city takes the largest and warmest', () => {
+  it('carries each light\'s own size and glow from the feed, even in a shared city', () => {
     const composed = composeLights([
       placement('UL-102', 'Lisbon', 38.72, -9.14, 0.8, 0.6),
       placement('UL-100', 'Lisbon', 38.72, -9.14, 1.41, 0.83),
       placement('LC-100', 'Oslo', 59.91, 10.75, 1.27, 1),
     ], false, []);
     const lisbon = composed.lights[focusIndex(composed.lights, 'UL-100')];
+    const other = composed.lights[focusIndex(composed.lights, 'UL-102')];
     const oslo = composed.lights[focusIndex(composed.lights, 'LC-100')];
     assert.equal(lisbon.size, 1.41);
     assert.equal(lisbon.glow, 0.83);
+    assert.equal(other.size, 0.8);
+    assert.equal(other.glow, 0.6);
     assert.equal(oslo.size, 1.27);
     assert.equal(oslo.glow, 1);
     const studio = composed.lights.find((l) => l.kind === 'studio');
@@ -140,5 +145,77 @@ describe('v2 globe: no thread line', () => {
       const text = readFileSync(f, 'utf8');
       assert.doesNotMatch(text, /data-thread|data-globe-thread|Thread\.tsx|<Thread\b/, f);
     }
+  });
+});
+
+describe('v2 globe: many lights at one place (G30, G31)', () => {
+  const BALI = [
+    { lat: -8.51, lng: 115.26 }, { lat: -8.51, lng: 115.26 }, { lat: -8.51, lng: 115.26 }, // Ubud
+    { lat: -8.65, lng: 115.13 }, { lat: -8.65, lng: 115.13 }, // Canggu
+    { lat: -8.69, lng: 115.26 }, // Sanur
+    { lat: -33.87, lng: 151.21 }, // Sydney
+  ];
+  const rad = (px: number, r: number) => px / r;
+
+  it('one city is one place, however many lights it holds', () => {
+    const ps = places(BALI);
+    assert.equal(ps.length, 4);
+    assert.deepEqual(ps[0].members, [0, 1, 2]);
+  });
+
+  it('far out, the island gathers at ONE real place, never an average in the sea', () => {
+    const { clusters, clusterOf } = clusterLights(BALI, rad(16, 220));
+    const island = clusters[clusterOf[0]];
+    assert.deepEqual(island.members, [0, 1, 2, 3, 4, 5]);
+    assert.deepEqual([island.lat, island.lng], [-8.51, 115.26], 'held at Ubud, the busiest place');
+    assert.notEqual(clusterOf[6], clusterOf[0], 'Sydney stays its own place');
+  });
+
+  it('closer in, the island parts to its cities, and a city never parts further', () => {
+    const { clusters, clusterOf } = clusterLights(BALI, rad(16, 200000));
+    assert.equal(clusters.length, 4);
+    assert.equal(clusterOf[0], clusterOf[2], 'lights in one city stay together at every zoom');
+    assert.notEqual(clusterOf[0], clusterOf[3]);
+  });
+
+  it('every light keeps its own dot on a spiral around the place, never stacked', () => {
+    const n = 40;
+    const pts = Array.from({ length: n }, (_, k) => spiralOffset(k, n, 0));
+    for (let a = 0; a < n; a += 1) {
+      for (let b = a + 1; b < n; b += 1) {
+        assert.ok(Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]) > 3, `${a} and ${b} overlap`);
+      }
+    }
+    assert.ok(Math.max(...pts.map(([x, y]) => Math.hypot(x, y))) <= spiralRadius(n) + 1e-9);
+    assert.deepEqual(spiralOffset(0, 1, 5000), [0, 0], 'a single light sits on its place');
+  });
+
+  it('the spiral turns slowly, and stands still when time stands still', () => {
+    const a = spiralOffset(3, 10, 0);
+    const b = spiralOffset(3, 10, 1000);
+    assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.1);
+    assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 3, 'slow');
+    assert.deepEqual(spiralOffset(3, 10, 0), a);
+  });
+
+  it('the renderer draws the web between places and every light at its orbit', () => {
+    const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
+    assert.match(source, /clusterLights\(sceneLights, CLUSTER_PX \/ V\.r\)/);
+    assert.match(source, /buildNetwork\(ps, 2\)/);
+    assert.match(source, /spiralOffset\(/);
+  });
+});
+
+describe('v2 globe: the studio embers spiral like any crowd', () => {
+  it('each unplaced work is its own dim light at the studio, gathered at one place', () => {
+    const embers = [1, 2, 3, 4].map((n) => ({ kind: 'ember' as const, artworkId: `SIG-${n}`, lat: -8.51, lng: 115.26, size: 1, glow: 0.24 }));
+    const composed = composeLights([], false, [], embers);
+    const studio = composed.lights.filter((l) => l.kind === 'studio');
+    assert.equal(studio.length, 4);
+    assert.ok(studio.every((l) => l.glow === 0.24 && l.artworkIds.length === 1));
+    assert.equal(composed.lights[focusIndex(composed.lights, 'SIG-3')].artworkIds[0], 'SIG-3');
+    const { clusters } = clusterLights(composed.lights, 16 / 220);
+    assert.equal(clusters.length, 1);
+    assert.equal(clusters[0].members.length, 4);
   });
 });
