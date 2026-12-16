@@ -20,3 +20,14 @@ describe('sketch lines around a finished piece', () => {
     }
   });
 });
+
+describe('the wide drawing for the Making opening', () => {
+  it('reaches both edges of the band and keeps its order', async () => {
+    const { sketchLinesWide } = await import('../utils/v2/sketchLines');
+    const lines = sketchLinesWide();
+    assert.ok(lines.length > 20);
+    const xs = lines.flatMap((l) => l.d.match(/-?\d+(\.\d+)?/g)!.map(Number).filter((_, i) => i % 2 === 0));
+    assert.ok(Math.min(...xs) <= 100 && Math.max(...xs) >= 1900);
+    for (let i = 1; i < lines.length; i += 1) assert.ok(lines[i].order > lines[i - 1].order);
+  });
+});
