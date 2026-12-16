@@ -24,3 +24,23 @@ Two rules follow:
 
 Files whose work belongs to the Mandala Codes site say so in their name
 (`NNN_mandalacodes_*.sql`), so where a table came from stays readable.
+
+## Applied by hand
+
+Some migrations are applied to production by hand, on purpose, after review:
+
+- `053_piece_lights.sql` (piece lights).
+- `054_staff_members.sql` (the staff list shared with the lighting site, managed
+  at /admin/people). It is `CREATE TABLE IF NOT EXISTS`, so running it twice is
+  harmless. Until it is applied the table grants nothing and only `ADMIN_EMAILS`
+  admins can open the admin; nothing breaks.
+
+  `npx wrangler d1 execute adrian-website --remote --file migrations/054_staff_members.sql`
+- `055_per_keeper_passing_rules.sql` (each keeper's own first reveal of the artist's
+  message, and the yearly intention locked per keeper instead of per piece). It
+  creates one table and replaces one unique index; every statement is safe to run
+  twice. Until it is applied the message keeps its once-per-piece first reveal
+  and a locked yearly intention by a previous keeper still blocks the new keeper's
+  confirm for that year; nothing breaks.
+
+  `npx wrangler d1 execute adrian-website --remote --file migrations/055_per_keeper_passing_rules.sql`

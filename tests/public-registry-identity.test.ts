@@ -16,6 +16,7 @@ type DbOptions = {
   artwork?: Record<string, unknown> | null;
   creatorHistory?: Record<string, unknown>[];
   snapshot?: Record<string, unknown> | null;
+  light?: Record<string, unknown> | null;
   error?: Error;
 };
 
@@ -35,6 +36,7 @@ function registryDb(options: DbOptions = {}) {
           if (/FROM keeper_pieces/i.test(sql)) return options.plate ?? null;
           if (/FROM registry_artworks/i.test(sql)) return options.artwork ?? null;
           if (/FROM artwork_catalog_snapshots/i.test(sql)) return options.snapshot ?? null;
+          if (/FROM piece_lights/i.test(sql)) return options.light ?? null;
           throw new Error(`Unexpected query: ${sql}`);
         },
         async all() {
@@ -78,6 +80,40 @@ describe('public registry identity projection', () => {
     const { identity } = await response.json();
     assert.equal(identity.title, 'Registered sculpture title');
     assert.deepEqual(identity.edition, { kind: 'numbered', number: 2, size: 9, label: 'Edition 2 of 9' });
+  });
+  it('says whether someone holds the identity, and nothing about who', async () => {
+    const base = { id: 'kp-held', piece_id: 'UL-100', edition_number: 2, public_code: PUBLIC_CODE };
+    const artwork = { id: 'UL-100', title: 'Held piece', edition_size: 7 };
+    const keeperFields = { keeper_user_id: 'user-secret-1', claimed_at: '2026-12-01T00:00:00Z', released_at: null };
+    for (const plateStatus of ['legacy', 'generated', 'active']) {
+      const { response } = await lookup({
+        plate: { ...base, ...keeperFields, plate_status: plateStatus, registration_status: 'registered' },
+        artwork,
+      });
+      assert.equal(response.status, 200, plateStatus);
+      const text = await response.text();
+      const { identity } = JSON.parse(text);
+      assert.equal(identity.held, true, plateStatus);
+      assert.equal(validatePublicPlateIdentity(identity), true, plateStatus);
+      for (const leaked of ['user-secret-1', 'keeper_user_id', 'claimed_at', 'released_at', '2026-12-01']) {
+        assert.equal(text.includes(leaked), false, `${plateStatus} leaks ${leaked}`);
+      }
+    }
+    const released = await lookup({
+      plate: { ...base, ...keeperFields, released_at: '2026-12-10T00:00:00Z', plate_status: 'active' },
+      artwork,
+    });
+    assert.equal((await released.response.json()).identity.held, false);
+    const unclaimed = await lookup({
+      plate: { ...base, keeper_user_id: null, claimed_at: null, released_at: null, plate_status: 'generated' },
+      artwork,
+    });
+    const unclaimedIdentity = (await unclaimed.response.json()).identity;
+    assert.equal(unclaimedIdentity.held, false);
+    assert.equal(validatePublicPlateIdentity(unclaimedIdentity), true);
+    assert.equal(validatePublicPlateIdentity({ ...unclaimedIdentity, held: 'yes' }), false);
+    const { held: _held, ...withoutHeld } = unclaimedIdentity;
+    assert.equal(validatePublicPlateIdentity(withoutHeld), true);
   });
   it('accepts only canonical ambiguity-safe AR codes', () => {
     assert.equal(isPublicRegistryCode(PUBLIC_CODE), true);
@@ -285,6 +321,7 @@ describe('GET /api/registry/:publicCode', () => {
         publicCode: PUBLIC_CODE,
         artistName: 'Adrian Rasmussen',
         plateStatus: 'registered',
+        held: false,
         publicProvenance: [],
         creatorHistory: [],
       },
@@ -292,7 +329,7 @@ describe('GET /api/registry/:publicCode', () => {
     const sql = calls.map((call) => call.sql).join('\n');
     assert.doesNotMatch(
       sql,
-      /keeper_user|ownership_code|ciphertext|nonce|key_version|backup|maintenance|svg|plate_generated/i,
+      /ownership_code|ciphertext|nonce|key_version|backup|maintenance|svg|plate_generated/i,
     );
   });
 
@@ -376,6 +413,24 @@ describe('GET /api/registry/:publicCode', () => {
     assert.doesNotMatch(JSON.stringify(disclosedIdentity), /ownership|recovery|steward|amount|cipher|nonce/i);
   });
 
+  it('adds the light beside the identity, validated, and only when it is not hidden', async () => {
+    const plate = { id: 'kp-snapshot', piece_id: 'UL-100', edition_number: 2, public_code: PUBLIC_CODE, plate_status: 'active' };
+    const artwork = { id: 'UL-100', title: 'Mutable draft', edition_size: 7 };
+    const shown = await (await lookup({
+      plate, artwork,
+      light: { public_code: PUBLIC_CODE, look_name: 'Slow tide', colors: '["#FF8800","bad"]', updated_at: 1_700_000_000_000, hidden_at: null },
+    })).response.json();
+    assert.deepEqual(shown.light, { name: 'Slow tide', colors: ['#ff8800'], updatedAt: 1_700_000_000_000 });
+    assert.equal(shown.ok, true);
+    const hidden = await (await lookup({
+      plate, artwork,
+      light: { public_code: PUBLIC_CODE, look_name: 'Slow tide', colors: '[]', updated_at: 1_700_000_000_000, hidden_at: 5 },
+    })).response.json();
+    assert.equal('light' in hidden, false);
+    const none = await (await lookup({ plate, artwork })).response.json();
+    assert.equal('light' in none, false);
+  });
+
   it('resolves a generated numbered plate with canonical static metadata and overlay size', async () => {
     const { response, calls } = await lookup({
       plate: {
@@ -399,13 +454,14 @@ describe('GET /api/registry/:publicCode', () => {
         publicCode: PUBLIC_CODE,
         artistName: 'Adrian Rasmussen',
         plateStatus: 'generated',
+        held: false,
         publicProvenance: [],
         creatorHistory: [],
       },
     });
-    assert.equal(calls.length, 4);
+    assert.equal(calls.length, 5);
     assert.deepEqual(calls.map((call) => call.values), [
-      [PUBLIC_CODE], ['UL-100'], ['kp-generated'], ['UL-100'],
+      [PUBLIC_CODE], ['UL-100'], ['kp-generated'], ['UL-100'], [PUBLIC_CODE],
     ]);
   });
 
@@ -507,15 +563,17 @@ describe('GET /api/registry/:publicCode', () => {
 
     assert.deepEqual(Object.keys(payload).sort(), ['identity', 'ok']);
     assert.deepEqual(Object.keys(payload.identity).sort(), [
-      'artistName', 'artworkId', 'creatorHistory', 'edition', 'plateStatus',
+      'artistName', 'artworkId', 'creatorHistory', 'edition', 'held', 'plateStatus',
       'publicCode', 'publicProvenance', 'series', 'title',
     ]);
     assert.deepEqual(Object.keys(payload.identity.edition as object).sort(), ['kind', 'label', 'number', 'size']);
     const sql = calls.map((call) => call.sql).join('\n');
     assert.doesNotMatch(
       sql,
-      /amount|currency|buyer|steward|keeper_user|ownership|envelope|verifier|recovery|audit|evidence/i,
+      /amount|currency|buyer|steward|ownership|envelope|verifier|recovery|audit|evidence/i,
     );
+    // The keeper columns are read only to derive the one `held` boolean; none is
+    // ever put in the response (checked above by the exact key list).
   });
 
   it('returns 404 for malformed, unknown, and non-issued codes', async () => {

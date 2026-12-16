@@ -684,6 +684,20 @@ export const WALK = {
     caption: 'The passing · nothing has moved yet',
   },
 
+  /* PROPOSED 2026-12-15: what the sender reads when the receiver turned the
+     passing down. Reuses existing words for the two doors. */
+  passdeclined: {
+    head: COPY.passing.declinedSenderHead,
+    body: COPY.passing.declinedSenderBody,
+    art: 'letter',
+    pill: COPY.page.rowPassing,
+    to: '__beginPassing',
+    link: COPY.threshold.writtenReturn,
+    linkTo: '__home',
+    light: 'g',
+    caption: 'The passing · it was not accepted',
+  },
+
   passaccept: {
     head: COPY.passing.acceptHead,
     body: COPY.passing.acceptBody,

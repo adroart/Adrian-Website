@@ -4,6 +4,7 @@ import {
   acceptCaretakerPassing,
   cancelCaretakerPassing,
   createCaretakerPassing,
+  declineCaretakerPassing,
   getCaretakerPassingForSender,
   inspectCaretakerPassing,
   resendCaretakerPassing,
@@ -64,6 +65,9 @@ export async function onRequest({ request, env }) {
     });
     else if (body.action === 'accept') result = await acceptCaretakerPassing(env, {
       token: body.token, userId: auth.userId, accountEmail, emailVerified: verified,
+    });
+    else if (body.action === 'decline') result = await declineCaretakerPassing(env, {
+      token: body.token, accountEmail, emailVerified: verified,
     });
     else return json({ ok: false, error: 'invalid_action' }, 400);
     return json({ ok: true, ...result });
