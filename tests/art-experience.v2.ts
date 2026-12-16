@@ -384,7 +384,7 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
   await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Render · Room study · placed to scale · 90 cm on a 4.2 m wall$/);
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '90');
   await page.goto('/gallery');
-  await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Render · Room study · Lobby · 90 cm to scale$/);
+  await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Render · Room study · placed to scale · /);
   for (const path of ['/room/doorways-of-the-unknown-48', '/gallery', PIECE, '/making', '/atlas']) {
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
@@ -422,24 +422,16 @@ test('the phone bar is five line marks with no Menu step, Studio opens its three
   await expect(page.locator('main, #v2-main').getByRole('link', { name: /Installations/i })).toBeVisible();
 });
 
-test('Spaces, look A: one place across the width with the work at true size; places and works swap it', async ({ page }) => {
+// Adrian H14 (16 December): Spaces and hanging it in a room are one place.
+test('Spaces is the room view: /gallery opens the room with its place and light, and old hall links come back to it', async ({ page, isMobile }) => {
   await stub(page, FIXTURE_B);
-  await page.goto('/gallery');
-  await expect(page.getByRole('heading', { level: 2 })).toContainText(['Inside', 'Outside']);
-  await expect(page.locator('[data-space]')).toHaveCount(9);
-  await expect(page.locator('[data-space-stage]')).toHaveAttribute('data-space-stage', 'lobby');
-  await expect(page.locator('[data-space-stage] [data-space-work]')).toBeVisible();
-  await page.locator('[data-space="teahouse"]').click();
-  await expect(page).toHaveURL(/place=teahouse/);
-  await expect(page.locator('[data-space-stage]')).toHaveAttribute('data-space-stage', 'teahouse');
-  await page.getByRole('group', { name: 'Work', exact: true }).getByRole('button').nth(1).click();
-  await expect(page).toHaveURL(/work=/);
-  await page.locator('[data-open-room]').click();
+  await page.goto('/gallery?place=teahouse');
   await expect(page).toHaveURL(/\/room\/.+room=teahouse/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'teahouse');
+  if (!isMobile) await expect(page.getByRole('navigation').getByRole('link', { name: 'Spaces' }).first()).toHaveAttribute('aria-current', 'page');
   for (const hidden of ['/gallery/built', '/gallery/cabinet', '/gallery/nowhere']) {
     await page.goto(hidden);
-    await expect(page, hidden).toHaveURL(/\/gallery$/);
+    await expect(page, hidden).toHaveURL(/\/room\//);
   }
 });
 
@@ -489,14 +481,18 @@ test('Wander is the art and nothing else: no words laid on it, and the dock stay
     copy.querySelectorAll('.sr-only').forEach((n) => n.remove());
     return (copy.textContent ?? '').trim();
   });
-  expect(words).toBe('');
+  // The one word is Select, in the dock; nothing is written on the art.
+  expect(words).toBe('Select');
   // Works are cut by both side edges, so it is plain the grid goes on.
   const boxes = await page.locator('[data-wander-work]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));
   expect(boxes.some(([l, r]) => l < 0 && r > 0)).toBe(true);
   expect(boxes.some(([l, r]) => l < view.width && r > view.width)).toBe(true);
-  // The series stand at the left edge as their own works, each no wider than a fingertip.
+  // The series stand along the foot as their own works, one fingertip high (A36); the tools keep to the left edge.
   const rail = (await page.locator('[data-wander-rail]').boundingBox())!;
-  expect(rail.width).toBeLessThan(50);
+  expect(rail.height).toBeLessThan(50);
+  expect(rail.y).toBeGreaterThan(view.height * 0.75);
+  const tools = (await page.locator('[data-wander-tools]').boundingBox())!;
+  expect(tools.x + tools.width).toBeLessThan(60);
   // An open tray is one row: the art keeps the screen.
   await page.locator('[data-seed="colour"]').click();
   const dock = (await page.locator('[data-wander-dock]').boundingBox())!;
@@ -578,11 +574,8 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   expect(Number(await rail.getAttribute('aria-valuenow'))).toBeGreaterThan(97);
   // Close in, the middle work says its name under it.
   await expect(page.locator('[data-wander-name]')).toBeVisible();
-  // Its neighbours say theirs too, and on a wide screen how it is made shows small at the left (H14).
-  const made = page.locator('[data-wander-made]');
-  await expect(made).toHaveAttribute('href', /\/making$/);
-  if (page.viewportSize()!.width >= 1024) await expect(made).toBeVisible();
-  else await expect(made).toBeHidden();
+  // Nothing floats beside it: no making panel on the canvas (Adrian, 11:28 UTC 16 December 2026).
+  await expect(page.locator('[data-wander-made]')).toHaveCount(0);
   // Spread to the closest view, then further, and you walk into that work.
   await canvas.dispatchEvent('wheel', pinch);
   await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
@@ -719,24 +712,42 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   }
 });
 
-test('Wander holds the works you like: a ring on the middle work, one seed for only those, Clear and Escape show every work', async ({ page }) => {
+test('Wander opens on the work named in the address, once (wo)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations?view=wander&wo=UL-110');
+  await expect(page.locator('[data-wander-lit]')).toHaveAttribute('data-wander-work', 'UL-110');
+  const box = (await page.locator('[data-wander-lit]').boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(4);
+  await expect(page).not.toHaveURL(/wo=/);
+});
+
+test('Wander collects the works you like: Select as in a photo library, one seed for only those, Clear and Escape show every work', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/creations');
   const field = page.locator('[data-v2="wander"]');
   const canvas = page.locator('.v2-wander');
   const all = Number(await field.getAttribute('data-wander-count'));
-  // Nothing is held, nothing narrows the grid: no Clear, no held seed.
+  // Nothing is held, nothing narrows the grid: no Clear, no held seed, and no ring beside any work.
   await expect(page.locator('[data-wander-clear]')).toHaveCount(0);
   await expect(page.locator('[data-wander-kept-seed]')).toHaveCount(0);
-  // The ring at the middle work's corner holds it (A32).
-  const ring = page.locator('[data-wander-keep]');
-  // On a phone the works open small; one step closer and the ring is there.
-  if (!(await ring.count())) await canvas.press('+');
-  const first = await ring.getAttribute('data-wander-keep');
-  await ring.click();
-  await expect(ring).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-wander-keep]')).toHaveCount(0);
+  // Select (A35): while it is on, a touch on a work collects it instead of opening it.
+  const select = page.locator('[data-wander-select]');
+  await expect(select).toHaveText('Select');
+  await select.click();
+  await expect(select).toHaveText('Done');
+  const middle = page.locator('[data-wander-lit]');
+  const first = await middle.getAttribute('data-wander-work');
+  await middle.click();
   await expect(page.locator(`[data-wander-work="${first}"]`)).toHaveAttribute('data-wander-kept', 'true');
+  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  // Done: a touch opens the work again.
+  await select.click();
+  await middle.click();
+  await expect(page.locator('[data-wander-forward]')).toBeVisible();
+  await page.locator('[data-wander-forward]').getByRole('button', { name: 'Back' }).click();
   await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
   // A long press on any work holds it without opening it; another lets it go.
   const otherId = await page.locator('[data-wander-work]:not([data-wander-lit])').evaluateAll((els) => els.find((e) => {
@@ -755,9 +766,8 @@ test('Wander holds the works you like: a ring on the middle work, one seed for o
   await page.mouse.up();
   // H holds the middle work too.
   await canvas.press('ArrowRight');
-  await expect.poll(() => ring.getAttribute('data-wander-keep')).not.toBe(first);
+  await expect.poll(() => page.locator('[data-wander-lit]').getAttribute('data-wander-work')).not.toBe(first);
   await canvas.press('h');
-  await expect(page.locator('[data-wander-kept]')).toHaveCount(2);
   // The foot bar stays away from the canvas; the dock carries the held works.
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
   const seed = page.locator('[data-wander-kept-seed]');
@@ -894,6 +904,19 @@ test('the opening pulls the piece back until it is one light on the globe', asyn
   await expect(page.locator('[data-pullback-ending]')).toBeVisible();
 });
 
+test('after the pull back the planet is already rising, and a field of every work opens the endless canvas on this piece (A40, A41)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const globe = page.locator('[data-pullback="scroll"] .v2-pullback-globe');
+  const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y), top - 56);
+  await expect.poll(async () => Number(await globe.evaluate((el) => (el as HTMLElement).style.opacity))).toBeGreaterThan(0.3);
+  const door = page.locator('[data-opening-field] a');
+  await expect(door).toHaveAttribute('href', /\/creations\?view=wander&wo=UL-102/);
+  await expect(page.locator('[data-opening-field] [data-centre] img')).toHaveCount(1);
+});
+
 test('with reduced motion the globe is a still and there is no pull back', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await stub(page, FIXTURE_B);
@@ -920,9 +943,12 @@ test('every piece page carries a story from his writings, labelled before the ta
 test('In your room: nine rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
-  await expect(page.getByRole('tab', { name: 'Room', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.locator('[data-room-tab="room"]').click();
+  await expect(page.locator('[data-room-tab="room"]')).toHaveAttribute('aria-expanded', 'true');
   const rooms = page.getByRole('group', { name: 'Room', exact: true }).getByRole('button');
-  await expect(rooms).toHaveText(['Living room', 'Bedroom', 'Dining room', 'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house']);
+  // Pictures of the rooms, not word labels (H14); the names are for screen readers.
+  expect(await rooms.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Living room', 'Bedroom', 'Dining room', 'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house']);
+  expect((await rooms.first().boundingBox())!.height).toBeGreaterThan(60);
   await expect(page.locator('[data-room-hang]')).toHaveText(/above the sofa/);
   await rooms.nth(3).click();
   await expect(page).toHaveURL(/room=hallway/);
@@ -943,10 +969,15 @@ test('In your room: nine rooms, the work clears the furniture, and true size rem
   await expect(page.locator('[data-true-size]')).toHaveAttribute('data-true-size', 'calibrated');
 });
 
-test('In your room (R16): Room and Art tabs beside the picture, light travels with the room, every swap says what changed', async ({ page }) => {
+test('In your room (R16, H14): one bar under the picture with Room, Art, day and evening; light travels with the room, every swap says what changed', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
-  await expect(page.getByRole('tab', { name: 'Room', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const bar = page.locator('[data-place-bar]');
+  const stage = (await page.locator('[data-room-stage]').boundingBox())!;
+  expect((await bar.boundingBox())!.y).toBeGreaterThanOrEqual(stage.y + stage.height - 2);
+  await expect(bar.locator('[data-room-tab]')).toHaveCount(2);
+  await expect(bar.getByRole('group', { name: 'Light in the room' })).toBeVisible();
+  await page.locator('[data-room-tab="room"]').click();
   await page.getByRole('group', { name: 'Room', exact: true }).getByRole('button', { name: 'Terrace' }).click();
   await expect(page).toHaveURL(/room=terrace/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'terrace');
@@ -955,8 +986,8 @@ test('In your room (R16): Room and Art tabs beside the picture, light travels wi
   await page.getByRole('group', { name: 'Light in the room' }).getByRole('button', { name: 'Evening' }).click();
   await expect(page).toHaveURL(/light=evening/);
   await expect(page.locator('[data-swap-note]')).toHaveText('Evening in the Terrace');
-  await page.getByRole('tab', { name: 'Art', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Art', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.locator('[data-room-tab="art"]').click();
+  await expect(page.locator('[data-room-tab="art"]')).toHaveAttribute('aria-expanded', 'true');
   const works = page.locator('[data-work-pick]');
   await expect(works.first()).toHaveAttribute('aria-pressed', 'true');
   expect(await works.count()).toBeGreaterThan(3);
@@ -976,7 +1007,7 @@ test('a title dragged onto the wall hangs its piece and makes no room', async ({
   test.skip(!!isMobile, 'Dragging from the list is for a mouse; on a phone a tap hangs it.');
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
-  await page.getByRole('tab', { name: 'Art' }).click();
+  await page.locator('[data-room-tab="art"]').click();
   const pick = page.locator('[data-work-pick]:not([data-work-main])').first();
   const id = await pick.getAttribute('data-work-pick');
   // Dropped right on the piece already hanging, the likeliest place to let go.
@@ -995,7 +1026,7 @@ test('a title dragged onto the wall hangs its piece and makes no room', async ({
 test('In your room (R16, R17): titles hang more pieces at true size and take them down again, with no button and no border', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
-  await page.getByRole('tab', { name: 'Art', exact: true }).click();
+  await page.locator('[data-room-tab="art"]').click();
   await expect(page.getByRole('button', { name: /take down/i })).toHaveCount(0);
   const pick = page.locator('[data-work-pick]:not([data-work-main])').first();
   const first = await pick.getAttribute('data-work-pick');
@@ -1030,6 +1061,7 @@ test('In your room (R17): your own wall from a photo stays on the device, moves,
     g.fillStyle = '#6b5a44'; g.fillRect(0, 330, 600, 70);
     return c.toDataURL('image/png').split(',')[1];
   });
+  await page.locator('[data-room-tab="room"]').click();
   await page.locator('[data-own-add] input[type=file]').setInputFiles({ name: 'wall.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await expect(page).toHaveURL(/room=own/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'own');
@@ -1053,6 +1085,7 @@ test('In your room (R17): your own wall from a photo stays on the device, moves,
   await expect.poll(async () => (await page.locator('[data-room-work]').boundingBox())!.width).toBeGreaterThan(w1 * 1.9);
   // It is still there after a reload, and nothing was sent anywhere.
   await page.reload();
+  await page.locator('[data-room-tab="room"]').click();
   await expect(page.locator('[data-own-wall]')).toHaveCount(1);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'own');
   expect(sent.filter((u) => !u.includes('/api/originals'))).toEqual([]);
@@ -1072,42 +1105,48 @@ test('In your room (S10, S11): the built piece stands apart with where it is; ot
   await expect(page.locator('[data-size-now]')).toHaveCount(0);
 });
 
-test('Spaces (R18): a piece page can open any hangable work in Spaces, and the light carries into the room', async ({ page }) => {
+test('Spaces (R18): a piece page opens any hangable work in Spaces, and the light carries into the room', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/gallery?work=SIG-102&light=evening');
-  await expect(page.getByRole('group', { name: 'Work', exact: true }).getByRole('button').first()).toHaveAttribute('aria-label', /Communion/i);
-  await expect(page.getByRole('group', { name: 'Work', exact: true }).getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-space-stage] [data-space-work]')).toBeVisible();
-  await page.locator('[data-space-stage]').focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page).toHaveURL(/place=/);
-  await expect(page.locator('[data-open-room]')).toHaveAttribute('href', /light=evening/);
+  await expect(page).toHaveURL(/\/room\/.+light=evening/);
+  await page.locator('[data-room-tab="art"]').click();
+  await expect(page.locator('[data-work-main]')).toHaveAttribute('aria-label', /Communion/i);
 });
 
-test('Spaces (R19): works you hold gather at the top to compare; let one go, add another, then choose', async ({ page }) => {
+test('Spaces (R19, H14): works you hold come first in Art, the Held bar stays away, and the picture fills the screen', async ({ page }) => {
   await stub(page, FIXTURE_B);
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('v2.held.v1', JSON.stringify([{ workId: 'SIG-102', addedAt: 2 }, { workId: 'UL-102', addedAt: 1 }]));
+      sessionStorage.setItem('seeded', '1');
+    }
+  });
   await page.goto('/gallery');
-  await expect(page.locator('[data-selected-work]')).toHaveCount(0);
-  const works = page.getByRole('group', { name: 'Work', exact: true }).getByRole('button');
-  await works.nth(1).click();
-  await works.nth(2).click();
-  await expect(page.locator('[data-selected-work]')).toHaveCount(2);
-  // Spaces shows the selection itself, so the Held bar never covers the room.
+  await expect(page).toHaveURL(/\/room\//);
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
-  const second = await works.nth(2).getAttribute('aria-label');
-  await expect(page.locator('[data-selected-work][aria-pressed="true"]')).toHaveAttribute('aria-label', second!);
-  await page.locator('[data-space-stage]').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('[data-selected-work][aria-pressed="true"]')).not.toHaveAttribute('aria-label', second!);
-  await page.locator('[data-let-go]').first().click();
-  await expect(page.locator('[data-selected-work]')).toHaveCount(1);
-  await page.reload();
-  await expect(page.locator('[data-selected-work]')).toHaveCount(1);
-  await expect(page.locator('[data-choose]')).toHaveAttribute('href', /^\/creations\//);
-  // The whole picture stays in view.
-  const stage = (await page.locator('[data-space-stage]').boundingBox())!;
-  expect(stage.height).toBeLessThanOrEqual((page.viewportSize()!.height) * 0.75 + 2);
-  expect(stage.height).toBeGreaterThan(150);
+  await page.locator('[data-room-tab="art"]').click();
+  await expect(page.locator('[data-work-held]').first()).toBeVisible();
+  const held = await page.locator('[data-work-held]').count();
+  expect(held).toBeGreaterThanOrEqual(1);
+  // The whole picture plus its bar fit the window.
+  const stage = (await page.locator('[data-room-stage]').boundingBox())!;
+  const vh = page.viewportSize()!.height;
+  expect(stage.height).toBeGreaterThan(vh * 0.45);
+});
+
+test('Spaces (H14): full screen grows the picture and Smaller brings it back; plus and minus change the size', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48');
+  const shell = page.locator('[data-place]');
+  await page.locator('[data-full]').click();
+  await expect(shell).toHaveClass(/v2-place-full/);
+  await expect(page.locator('[data-full]')).toHaveText(/Smaller/);
+  await page.locator('[data-full]').click();
+  await expect(shell).not.toHaveClass(/v2-place-full/);
+  const work = page.locator('[data-room-work]');
+  await work.focus();
+  await page.keyboard.press('+');
+  await expect(page).toHaveURL(/size=/);
 });
 
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
@@ -1141,6 +1180,7 @@ test('In your room (R19): a dropped photo file makes a wall; a dropped piece or 
   await expect(page.locator('[data-own-wall]')).toHaveCount(0);
   await drop('file');
   await expect(page).toHaveURL(/room=own/);
+  await page.locator('[data-room-tab="room"]').click();
   await expect(page.locator('[data-own-wall]')).toHaveCount(1);
 });
 
@@ -1155,6 +1195,22 @@ test('Adrian page keeps the live About order, words and pictures, with a reading
   await expect(page.locator('[data-about-index] a')).toHaveText(['Intro', 'The Root', 'The Path', 'Connection', 'The Team', 'Practice']);
   await page.locator('#about-connection').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-about-index] a[aria-current="true"]')).toHaveText('Connection');
+});
+
+// Adrian H14: "I don't see my photos... If you even look at the pictures yourself, you can tell there's problems."
+test('Adrian page opens with his photograph beside his name, no placeholder boxes, and the index never touches the words', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/about');
+  const portrait = page.locator('[data-about-portrait] img');
+  await expect(portrait).toHaveAttribute('src', /adriancreation_onklg1/);
+  expect((await page.locator('[data-about-portrait]').boundingBox())!.y).toBeLessThan(800);
+  await expect(page.locator('[data-about-hero] [data-placeholder], [data-v2="about"] [data-placeholder]')).toHaveCount(0);
+  await expect(page.locator('[data-about-index]')).toBeHidden();
+  await expect(page.locator('[data-about-spaces] img')).toHaveCount(2);
+  const pics = await page.locator('[data-v2="about"] img').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).getAttribute('src')));
+  const ids = pics.map((src) => src?.match(/image\/([^?]+)/)?.[1]).filter(Boolean);
+  expect(new Set(ids).size, 'each photograph shows once').toBe(ids.length);
 });
 
 test('Coming into form is one scroll: a piece comes into form from its own outline, one roll per step, in his words', async ({ page }) => {

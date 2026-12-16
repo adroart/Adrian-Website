@@ -57,7 +57,7 @@ Every work, at its true size, one of a kind.
 - **Where:** `/creations` · **Connects to:** Piece page, Atlas (switch to the globe)
 - **Intention:** Every work in rows and columns, filling the screen edge to edge and running off every side. Nothing is explained in words: the canvas dives in, a shown hand drags and spreads it, and left alone it drifts. Filters are small pictures; pick a series and the rest drop away while the matches gather.
 - **Adrian:** "Right now still, you're using words as your navigation and it's taking up so much room. It's not giving me infinite grid feel or look. I don't even know I can scroll and zoom in and zoom out and move all around this."
-- **Rulings:** A17, A18, A20, A22, A23, A24, A28, A29, A30, A31, A32, A33, H14, R5
+- **Rulings:** A17, A18, A20, A22, A23, A24, A28, A29, A30, A31, A32, A33, H14, A35, A36, A37, A38, A39, R5
 - **Status:** Built · **Next:** Rebuilt after Adrian's note of 06:24 (A22): the page header, the word dock, the hint sentence and the foot bar are gone. The art runs from the bar to the foot of the screen. One dock of six small picture seeds (series as its own work, colour, size, light, place, arrange) opens a single row of choices, also on a phone. It opens far out and dives in, a shown hand drags and pinches it once, then it drifts; two fingers or a wheel move it every way, a pinch zooms, a depth line at the right edge shows how deep you are, and spreading past the closest view walks into the work. Adrian (06:58): a lot closer; drop the white behind pieces and show the series. Now the white backdrops are dropped out so those pieces stand by their own outline, and the series stand at the left edge as their own works, one touch to change. Adrian (08:39): every piece once, no repeats, and a smoother zoom. Now each work is on the canvas one time and every zoom glides. Adrian (08:44): open in the centre like a spotlight and load outward. Now it opens in the middle, sharp and lit, and the works come up ring by ring, darker toward the edges. Adrian looks again on the preview. · **Owner:** Infinite grid thread
 
 ![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
@@ -86,7 +86,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** See the piece at true scale on a wall: nine rooms inside and out, or a photo of your own wall, by day and by evening.
 - **Adrian:** "Swap the room should be connected to the day and night." "Super minimal writing so the image looks really good. But obvious that it's a button." "Maybe you can upload a picture of your own space and put it in there."
 - **Rulings:** P2 (renders preview only), R12, R15, R16, R17, S8
-- **Status:** Built, look to pick · **Next:** Built (PRs 258 and this one): Room and Art text tabs beside the picture, day and evening go with the room, up to three pieces on one wall at true size, real sizes then one Custom, clean cutouts. R17: no outline on a placed piece, a title hangs a piece and takes it down again (no Take down button), your own wall from a photo that stays on the device, moved and cropped, with its width setting the scale, earlier walls as small previews. Waiting on Adrian: sizes for Metamorphosis, Communion and We Rise; Beyond the Matrix's recorded size does not match its photo. · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** H14: Spaces and the room view are now ONE place. The whole picture fills the screen (on a phone it fills around the piece), with one bar under it: the piece, Room, Art, Day and Evening, Full screen. Room and Art open pull-outs of pictures (rooms and your own walls; held works first, then all works), and the picture steps back so all of it stays in view. Drag the piece to move it, drag its corner or press plus and minus to change its size, tap or drag more works to hang up to three. Own wall photos (iPhone HEIC too) stay on the device. Waiting on Adrian: sizes for Metamorphosis, Communion and We Rise. · **Owner:** Remaining sections
 
 ![Room view desktop](blueprint/screens/room-desktop.jpg) ![Room view phone](blueprint/screens/room-phone.jpg) ![Room view desktop](blueprint/screens/room-true-size-desktop.jpg)
 
@@ -211,7 +211,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** His art rendered into beautiful rooms and outdoor places at true size, one place across the whole width.
 - **Adrian:** "The spaces in where they live is such a cool thing. It should go right into the spaces not open the room. And we want to design this space significantly nicer."
 - **Rulings:** R4, R12, R14, R15, R18, R19
-- **Status:** Built, look to pick · **Next:** Rebuilt for R19 (Adrian liked the earlier look better): the place across the width with the whole picture in view, previous and next place by text, arrow keys or a swipe, up and down cycle the works. Your selection sits at the top: the works held on Works or a piece page, each a picture with Let go, compared in the place, and a brass Choose button that opens the piece to buy. Works below add to the selection; rooms are picture cards; a Your own wall card leads to the room view (photos incl. iPhone HEIC stay on the device). A piece page link to /gallery?work=<id> opens that piece here. · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** H14: Spaces opens the room view (see Room view): /gallery goes straight into a room with the first held work, or the work a piece page sent, carrying the place and the light. Old hall links land there too. · **Owner:** Remaining sections
 
 ![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 
@@ -221,7 +221,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** His story in his words. History stays general.
 - **Adrian:** "The more specific you get, the more inaccurate."
 - **Rulings:** W15
-- **Status:** Built, look to pick · **Next:** Built from his live About (PR 224): same order, words and pictures, plus a reading index, timeline, pull quote, glyphs and scroll motion. Adrian checks the sparkle. · **Owner:** Design thread
+- **Status:** Built, look to pick · **Next:** Built from his live About (PR 224). H14 fixes: his photo at the bench now opens the page beside his name (the placeholder box is gone), the reading index shows only where the margin is wide enough to never touch the words, two installation photos follow The Team, Creation as Practice shows a commissioned piece so no photo repeats, and photos arrive cut to 9 by 11 by the media worker. Adrian checks the photos on the preview; any photo can be swapped in data/v2/about.ts. · **Owner:** Design thread
 
 ![Adrian already-built](blueprint/screens/already-built/live-about-whole-desktop.jpg) ![Adrian already-built](blueprint/screens/already-built/live-about-whole-phone.jpg) ![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
 
