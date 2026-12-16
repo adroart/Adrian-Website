@@ -163,8 +163,8 @@ export const SPACES_FLOW: DoorFlow = {
   ],
   path: ['Conversation', 'Estimate', 'Direction', 'Making', 'Installation'],
   idea: {
-    src: '/v2/renders/commission/lobby-timber-creation-unfolding-evening.jpg',
-    alt: 'Creation Unfolding imagined about four metres wide on the pale wall of a timber hotel lobby, above a long wooden desk, with a doorway to the garden',
+    src: '/v2/renders/commission/lobby-teak-creation-unfolding-evening.jpg',
+    alt: 'Creation Unfolding imagined about four metres wide on the pale wall of a teak hotel lobby, centred above a long wooden desk between two palms',
     label: 'An idea of scale: Creation Unfolding about 4.3 metres wide in a hotel lobby. The piece is a photograph, the room is rendered. Not a built work',
   },
   pictures: [
