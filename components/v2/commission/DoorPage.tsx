@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 
 import { img } from '../../../utils/media';
 import GlobeFoot from '../foundation/GlobeFoot';
+import HonestLabel from '../foundation/HonestLabel';
+import { isPreview } from '../foundation/isPreview';
 import Placeholder from '../foundation/Placeholder';
-import CommissionFoot, { HappensNext } from './CommissionFoot';
+import CommissionFoot from './CommissionFoot';
 import Conversation from './Conversation';
 import { composeVision, INQUIRE_WORDS, type DoorFlow } from './doors';
 import Path from './Path';
@@ -23,48 +25,69 @@ const DoorPage: React.FC<{
   initial?: Record<string, string>;
   placeholder: { items: Parameters<typeof Placeholder>[0]['items']; what: string };
 }> = ({ flow, reference, initial, placeholder }) => {
-  const [hero, ...rest] = flow.pictures;
+  // Renders are for the preview only (canon P2); the live site keeps the photograph.
+  const idea = isPreview() ? flow.idea : undefined;
+  const [hero, ...restPictures] = flow.pictures;
+  const rest = idea ? flow.pictures.slice(0, 2) : restPictures;
   return (
     <div data-v2={`commission-${flow.door}`}>
-      <div className="lg:grid lg:grid-cols-2 lg:items-start border-b border-v2-line">
-        <div className="relative h-[38svh] lg:h-[calc(100svh-3.5rem)] lg:sticky lg:top-14 overflow-hidden bg-v2-raised">
-          <img src={img(hero.image, { w: 1600 })} alt={hero.alt} className="absolute inset-0 w-full h-full object-cover" />
+      {idea ? (
+        <figure data-door-idea>
+          <div className="relative h-[56svh] lg:h-[78svh] overflow-hidden bg-v2-raised">
+            <img src={idea.src} alt={idea.alt} className="absolute inset-0 w-full h-full object-cover" />
+          </div>
+          <figcaption className="max-w-7xl mx-auto px-5 md:px-8 pt-3">
+            <HonestLabel kind="render">{idea.label}</HonestLabel>
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="relative h-[40svh] lg:h-[52svh] overflow-hidden bg-v2-raised">
+          <img src={img(hero.image, { w: 2000 })} alt={hero.alt} className="absolute inset-0 w-full h-full object-cover" />
         </div>
-        <div className="px-5 md:px-10 xl:px-16 py-10 lg:py-16 flex flex-col gap-10 lg:min-h-[calc(100svh-3.5rem)] lg:justify-center">
-          <header className="flex flex-col gap-5">
-            <p className="v2-data text-v2-ink-muted">
-              <Link to="/commission" className="hover:text-v2-ink">{INQUIRE_WORDS.title}</Link>
-            </p>
-            <h1 className="v2-title">{flow.title}</h1>
-            <p className="font-body text-lg text-v2-ink leading-relaxed max-w-[56ch]">{flow.lead}</p>
-          </header>
+      )}
+      <header className="max-w-7xl mx-auto px-5 md:px-8 py-10 md:py-14 grid lg:grid-cols-12 gap-x-8 gap-y-5">
+        <div className="lg:col-span-5 flex flex-col gap-4">
+          <p className="v2-data text-v2-ink-muted">
+            <Link to="/commission" className="hover:text-v2-ink">{INQUIRE_WORDS.title}</Link>
+          </p>
+          <h1 className="v2-title">{flow.title}</h1>
+        </div>
+        <p className="lg:col-span-7 font-body text-lg text-v2-ink leading-relaxed max-w-[60ch] lg:pt-9">{flow.lead}</p>
+      </header>
 
-          <section aria-label="The conversation" className="v2c-ask" data-ask>
-            {reference && <p className="v2-data text-v2-ink-muted mb-3">Commission inquiry</p>}
-            <h2 className="v2c-voice">{reference ? reference.title : INQUIRE_WORDS.formTitle}</h2>
-            <p className="font-body text-sm text-v2-ink-muted mt-2 mb-8">
-              {flow.forText}. <Link to="/commission" className="v2-link">{INQUIRE_WORDS.change}</Link>
-            </p>
-            <Conversation
-              commissionType={flow.commissionType}
-              door={flow.door}
-              reference={reference}
-              questions={flow.questions}
-              compose={(a) => composeVision(flow, a, reference)}
-              initial={initial}
-              location={(a) => a.place?.trim() ?? ''}
-              timeline={flow.door === 'spaces' ? (a) => a.timing?.trim() ?? '' : undefined}
-            />
-          </section>
+      <section id="conversation" aria-labelledby="ask-heading" className="v2c-ask v2-paper" data-ask>
+        <div className="max-w-7xl mx-auto px-5 md:px-8 py-10 md:py-16 flex flex-col gap-10">
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+              <h2 id="ask-heading" className="v2c-ask-title">Commission inquiry</h2>
+              <p className="v2c-read text-v2-paper-muted">
+                {flow.forText}. <Link to="/commission" className="v2-link">{INQUIRE_WORDS.change}</Link>
+              </p>
+            </div>
+            <Path steps={flow.path} />
+          </div>
+          <Conversation
+            commissionType={flow.commissionType}
+            door={flow.door}
+            forText={flow.forText}
+            reference={reference}
+            questions={flow.questions}
+            compose={(a) => composeVision(flow, a, reference)}
+            initial={initial}
+            location={(a) => a.place?.trim() ?? ''}
+            timeline={flow.door === 'spaces' ? (a) => a.timing?.trim() ?? '' : undefined}
+            estimate={flow.door === 'personal'}
+          />
         </div>
-      </div>
+      </section>
 
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-16 flex flex-col">
-        <div className="py-10 md:py-14">
-          <Path steps={flow.path} />
-        </div>
-
-        <section aria-label="In Adrian's words" className="grid lg:grid-cols-12 gap-x-8 gap-y-10 pb-16 md:pb-24">
+        <section aria-label="In Adrian's words" className="grid lg:grid-cols-12 gap-x-8 gap-y-10 py-14 md:py-24">
+          {flow.more.length > 0 && (
+            <div className="lg:col-span-5 lg:self-center flex flex-col gap-5 font-body text-lg text-v2-ink leading-relaxed max-w-[56ch]">
+              {flow.more.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}
+            </div>
+          )}
           {rest.length > 0 && (
             <ul className="lg:col-span-7 grid grid-cols-2 gap-4 md:gap-8 items-start" data-door-pictures>
               {rest.map((p, i) => (
@@ -74,16 +97,10 @@ const DoorPage: React.FC<{
               ))}
             </ul>
           )}
-          {flow.more.length > 0 && (
-            <div className="lg:col-span-5 lg:self-center flex flex-col gap-5 font-body text-lg text-v2-ink-muted leading-relaxed max-w-[56ch]">
-              {flow.more.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}
-            </div>
-          )}
         </section>
 
         <Placeholder items={placeholder.items} what={placeholder.what} size="min-h-32" />
 
-        <HappensNext />
         <CommissionFoot />
       </div>
       <GlobeFoot />

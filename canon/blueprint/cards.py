@@ -107,8 +107,8 @@ CARDS = [
  dict(id="commission", group="commission", title="Commission", where="/commission",
   intent="Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).",
   words="\"It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary.\"",
-  rulings="R9, R20, D10, P14, P15", connects="Piece page (made for you), Studio ember",
-  status="look-open", next="Redesigned from a close study of his live Inquire page (R20, D10), after his note that it was lackluster. His words sit beside the title; the two doors stand edge to edge and the one looked at opens wider and comes into colour, each with his own description and Select this path. A door opens on one photograph that stays beside the conversation, so asking comes first; the conversation uses his live words, keeps what was said above the question and ends with Start the conversation. Five sizes of type only. The pictures here predate this; Adrian checks it in the preview.",
+  rulings="R9, R20, R22, D10, D11, P14, P15", connects="Piece page (made for you), Studio ember",
+  status="look-open", next="Second pass after Adrian's note of 12:53 (R22, D11): the conversation is now a pale panel straight under each door's opening, impossible to miss, every field a box, all in view in numbered parts with This is what will be sent and what happens next beside it. The Artworks door includes his own Find your range estimate; the range moves as you choose and travels with the inquiry (preview only until he tunes the ranges and switches it on). Installations opens on its room photograph; a real installation photograph is still needed from him (C27). The pictures here predate this; Adrian checks it in the preview.",
   owner="Remaining sections", screens=["already-built/live-inquire-whole-desktop.jpg", "already-built/live-inquire-whole-phone.jpg", "commission","commission-spaces","commission-personal"],
   looks=[("E11-A","Two lit doors (labels are the old ones; R9 renames them)"),("E11-B","Two doors, daylight (old labels)")]),
 ]
