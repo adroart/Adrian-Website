@@ -39,7 +39,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | G10 | One page, ever: the piece page is home, dressed by who is looking | "We don't need two different home places." | 2026-08-09 | WORDING:509 | Collector piece page |
 | G11 | The code is for claiming and passing only, and otherwise sleeps | "We want people to keep that key really safe." | 2026-08-09 | WORDING:397 | Bind and passing endpoints |
 | G12 | Data first, story later. Registration is all or nothing; the garden never gates it | "If you don't complete registration, it's not registered. It doesn't mean you have to answer questions." | 2026-08-09, 2026-08-10 | WORDING:402, WORDING:966 | Gathering flow |
-| G13 | The writing is a garden of chosen questions, never a blank page | Structural rule, LOCKED | 2026-08-09 | WORDING:405 | Not built (questions are his to write) |
+| G13 | The writing is a garden of chosen questions, never a blank page | Structural rule, LOCKED | 2026-08-09 | WORDING:405 | Many answers per piece, each under its question, in `collector_garden_answers` (migration 056), `utils/gardenQuestions.ts`, tests/collector-garden.test.ts. The questions are still his to write; eight placeholders stand in |
 | G14 | No setup screen ever scrolls | "If a screen would scroll, it splits." | 2026-08-09 | WORDING:411 | collector walk |
 | G15 | The invitation is the page itself. No line asks, no counts, bars, streaks, badges or "x of y" | "You feel something with your love, not because it wants something from you." | 2026-08-10 | WORDING:769 to 779 | Not enforced |
 | G16 | The dream leads the page; placing it is the choice to show it; it changes once a year | "a line anyone can edit at any time carries no weight" | 2026-08-10 | WORDING:816 to 829 | collectorDreams.js, yearly ritual |
@@ -58,7 +58,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | G29 | Kin, "your codes" and kin letters are for the 64 only. A painting has no trigram | "ratified permanently" | 2026-06-10 | MC-LEGACY:183 | `functions/api/_lib/collectorLetters.js` |
 | G30 | Many lights in one place orbit that one point: a slow spiral of dots around the single place, so you see many together and they are clearly at one place, never spread onto other map points and never merged into one dot | "When there are many dots in one place, You don't spread it out there... have like a spiraling orbiting dot so you could see many of them together in one place, but no, it's in one point, not in the other map points. This needs to be clear." | 2026-12-16 | Adrian in thread, 03:26 | Not built: v2 merges a city into one light (`components/v2/foundation/globe/lights.ts`); MC grows one cluster marker |
 | G31 | Zooming in deeper reveals where the lights actually sit, for example around the island | "when you zoom in, deeper you can start to see where they move around the island" (message ended mid-sentence) | 2026-12-16 | Adrian in thread, 03:26 | Not built |
-| G32 | The grid is more than the floating earth: a wall of the dreams beside the art pieces is part of the experience | "Getting to see all the dreams from a wall and the art pieces is not just the experience of the earth floating around." | 2026-12-16 | Adrian in thread, 03:26 | Not built on v2 |
+| G32 | The grid is more than the floating earth: a wall of the dreams beside the art pieces is part of the experience | "Getting to see all the dreams from a wall and the art pieces is not just the experience of the earth floating around." | 2026-12-16 | Adrian in thread, 03:26 | v2 Atlas: the dreams wall under the globe and the opened piece (`components/v2/atlas/`), fed by `/api/atlas/dreams` (`functions/api/_lib/dreamsWall.js`), tests/collector-garden.test.ts. Look is a placeholder for his taste |
 | G33 | Build on the Resonant Grid work already made (Mandala Codes Atlas, collector registry, ceremony); never delete it to start over | "The resonant grid I already developed a bunch as well, so don't delete everything." | 2026-12-16 | Adrian in thread, 03:26 | Process rule |
 
 ## Atlas and globe
@@ -96,6 +96,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | P8 | Explain the physical work honestly; label renders and models | D05 | 2026-12-15 | DECISIONS:15 | `HonestLabel` |
 | P9 | A piece page is a treasure, in fine legacy print; pride through craft, never gamification | Ruling | 2026-07-17 | MC-ATLAS:363 | MC |
 | P10 | No plate is engraved until one marked test piece proves the whole path | Rule | 2026-07 | JOURNEY:377 | Manual |
+| P11 | Thunderbird is its own piece. "We Rise" (SIG-113) is not the Thunderbird, and Adrian does not recognise it: show no words for it and do not guess what it is until he says | "We rise. I'm not sure what we rise is. Thunderbird is Thunderbird." | 2026-12-16 | Thread answer, 16 December 2026 | `data/mockData.ts` SIG-113 has no description |
 
 ## Prices and stock
 
@@ -125,6 +126,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | W12 | Oracle cards: name the energy, do not tell a story, no identity claims, no explaining the systems on every card | "You shouldn't be telling a story" | 2026-09 | MC-THINK:35 to 50 | MC writing guideline |
 | W13 | The card name is his Universal Language title | "The name of the card is what I call the universal language. The title of the artwork. This is my system." | 2026-09-24 | MC-THINK:106 | MC |
 | W14 | The work is never bronze. No piece is described as bronze or cast in bronze, in visitor copy or in a plan that describes the work. The palette token `bronze` in the CSS and the rendered metal of the globe are colour names, not claims about the art, and stay | "Never bronze. The body-of-work file's 'wood, bronze, light' is wrong; the work is not bronze." Confirmed for all visitor copy, 16 December 2026 | 2026-11-03, confirmed 2026-12-16 | ar-create `editorial/brands/art.md`:39 (https://github.com/technicianofthesacred/ar-create/blob/main/editorial/brands/art.md) | `DESIGN.md` opening corrected 16 December; tests/rulings-guard.test.ts (no "bronze" in `data/` or `content/`, none in the DESIGN.md description) |
+| W15 | History stays general: no counts or exact years for festivals and similar past events ("Burning Man festivals", not "Ten Burning Man festivals" or "2008 to 2022") | "What does it matter to attend festivals? They were salt and pepper. The more specific you get, the more inaccurate, and people don't need the specificity." | 2026-12-16 | Thread answer, 16 December 2026 | About copy (`data/v2/about.ts`, `components/About.tsx`) |
 
 ## Design and type
 
@@ -200,8 +202,6 @@ Numbered as in the audit report. A = an override to fix. B = a later ruling, old
 15. C · The network section of the positioning document (MC `oracle/MARKETING_POSITIONING.md` section VIII: carriers, verified badges, founding nodes, "N of 50 placed") against G3, G9, G15, G20 and A13. Which parts still stand beside the Resonant Grid? Open, waiting on Adrian.
 16. C · How an edition is named on a piece page, given P7 ("every physical artwork is an original, including editions") and the positioning document's "Edition of N". Open, waiting on Adrian.
 
-17. A · The garden holds one answer: `GardenLive.place` creates or updates the single standing dream, so "the more questions answered, the brighter the light" cannot happen yet.
-18. A · The v2 Atlas shows no dreams, against G32 and "the dream is read inside an opened piece, large".
 
 ## Fixed 16 December
 
@@ -213,5 +213,8 @@ Numbered as in the audit report. A = an override to fix. B = a later ruling, old
 8. CLAUDE.md fonts entry names the v2 Jost 300 capitals.
 10. Thread and old opening text marked superseded in spaces.md, features.md S17 and framework README.md; PICKS:8 marked.
 11. "Never bronze" (W14): `DESIGN.md` no longer calls the work bronze, and the framework's bronze globe descriptions are marked as the globe's colour, not the material of the work.
+
+12. The garden keeps many answers (was open conflict 17). Each answer is its own row in `collector_garden_answers` (migration 056, applied by hand), under the question it answered, in one of the three homes, and never edited or deleted. Every question answered, in any home, feeds the light once (`feedingActs` `gardenQuestions`): answering the same question again adds nothing (G5). The caretaker's garden screen places answers for every question but the first, which still carries the dream until Adrian writes the dream's own prompt.
+13. The v2 Atlas shows the dreams (was open conflict 18): a wall of every shining dream and garden answer under the globe, each beside its piece, with no name; opening one shows its piece with the dream as the largest text, its shining answers, its Light number and "alive in" its city where placed, and turns the globe to that work. `/api/atlas/dreams`.
 
 Guarded by tests/rulings-guard.test.ts.

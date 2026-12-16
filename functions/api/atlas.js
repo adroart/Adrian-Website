@@ -192,13 +192,17 @@ async function optionalRows(env, sql) {
 }
 
 async function readFeedingByIdentity(env) {
-  const [dreamRows, ritualRows] = await Promise.all([
+  const [dreamRows, ritualRows, gardenRows] = await Promise.all([
     optionalRows(env, `SELECT keeper_piece_id,
         CASE WHEN visibility IN ('anonymous', 'attributed') AND public_revoked_at IS NULL
              THEN 1 ELSE 0 END AS shared
       FROM collector_dreams WHERE archived_at IS NULL ORDER BY keeper_piece_id ASC`),
     optionalRows(env, `SELECT keeper_piece_id, COUNT(*) AS n
       FROM collector_dream_rituals GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
+    // The garden (migration 056): distinct questions answered, never how many
+    // answers or how many words (utils/gardenQuestions.ts).
+    optionalRows(env, `SELECT keeper_piece_id, COUNT(DISTINCT question_key) AS n
+      FROM collector_garden_answers GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
   ]);
   const feeding = new Map();
   const entry = (id) => {
@@ -212,6 +216,9 @@ async function readFeedingByIdentity(env) {
     piece.dreamShared = Number(row.shared) === 1;
   }
   for (const row of ritualRows) if (row?.keeper_piece_id) entry(row.keeper_piece_id).rituals = Number(row.n);
+  for (const row of gardenRows) {
+    if (row?.keeper_piece_id) entry(row.keeper_piece_id).gardenQuestions = Number(row.n);
+  }
   return feeding;
 }
 

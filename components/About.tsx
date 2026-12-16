@@ -287,7 +287,7 @@ const About: React.FC = () => {
                     In Santa Cruz, I co-founded the Hide Gallery, which won Best Art Gallery. I helped
                     launch First Friday, which grew from a handful of galleries into something the whole
                     city came out for. I worked with the city and ArtSpace to bring the Tannery Lofts into
-                    being, housing for artists. Ten Burning Man festivals. The 150-foot stage for Arise.
+                    being, housing for artists. Burning Man festivals. The 150-foot stage for Arise.
                     Ceremonies, parties, shows.
                   </p>
                   <p className="pg-3">

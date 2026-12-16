@@ -14,6 +14,7 @@ import type { PublicPlateIdentity } from '../../utils/publicRegistry';
 import type {
   CertificateContent,
   CollectorDreamState,
+  CollectorGardenState,
   CollectorLetter,
   CollectorRitualEligibility,
   CurrentKeeperPriceEntry,
@@ -72,6 +73,24 @@ export type GardenLive = {
   ) => Promise<GardenPlaceOutcome>;
   /** Original writer's one-way publication of an exact archived seal. */
   publishHistorical: (dreamId: string) => Promise<boolean>;
+  /**
+   * The garden's many answers (migration 056). Absent, loading, failed or
+   * null: the registry has no answers table yet, and every question routes
+   * through the dream exactly as before.
+   */
+  answers?: Quiet<CollectorGardenState | null>;
+  /**
+   * Place one more answer under the question at this index of
+   * askedGardenQuestions() (utils/gardenQuestions.ts). Each answer is its own
+   * placing; nothing it answered before is replaced. The first question still
+   * carries the dream until Adrian writes the dream's own prompt.
+   */
+  placeAnswer?: (
+    questionIndex: number,
+    body: string,
+    tier: DreamTier,
+    heirsMayShare?: boolean,
+  ) => Promise<GardenPlaceOutcome>;
 };
 
 /**
@@ -96,11 +115,19 @@ export type FamilyLive = {
   open: (person: FamilyPerson) => void;
 };
 
+/** One shining garden answer, as the public read carries it. */
+export type ShiningAnswer = { id: string; question: string | null; body: string; sharedAt: string };
+
 /** Everything the live piece page and its rooms read. */
 export type PieceLive = {
   identity: PublicPlateIdentity;
   /** the shared public dream, when the piece lets one shine */
   dream: Quiet<{ body: string; attribution: string | null } | null>;
+  /**
+   * Every garden answer that shines from the piece, oldest first, words with
+   * no name (migration 056). Optional: absent before the wire exists.
+   */
+  shining?: Quiet<ShiningAnswer[]>;
   certificate: Quiet<CertificateContent | null>;
   lineage: Quiet<LineageOutcome>;
   /** the real claim ordinal (Light N), when the atlas has projected it */

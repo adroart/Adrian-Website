@@ -44,6 +44,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   confirm for that year; nothing breaks.
 
   `npx wrangler d1 execute adrian-website --remote --file migrations/055_per_keeper_passing_rules.sql`
+- `056_collector_garden_answers.sql` (the garden keeps many answers, each under its
+  question in one of the three homes, plus Adrian's after-the-fact removals). Every
+  statement is safe to run twice. Until it is applied the garden API answers 503,
+  the caretaker's garden keeps routing through the dream alone, the dreams wall
+  shows dreams only, and the glow counts no answers; nothing breaks.
+
+  `npx wrangler d1 execute adrian-website --remote --file migrations/056_collector_garden_answers.sql`
 - `057_caretaker_letters_and_door.sql` (the studio letter's delivery record and the
   public door's private requests, canon/why/totality.md 8.3). Two new tables, every
   statement `IF NOT EXISTS`. Until it is applied the invitation list still loads
