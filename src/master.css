@@ -938,6 +938,13 @@
   border-bottom: 1px solid transparent;
 }
 .v2-word:hover { color: var(--color-v2-ink); }
+/* Top bar: the name and Menu share one 44 px line box so they sit level on phones. */
+.v2-bar-item {
+  display: inline-flex;
+  align-items: center;
+  height: 2.75rem;
+  line-height: 1;
+}
 .v2-word[aria-pressed='true'],
 .v2-word[aria-current='page'] {
   color: var(--color-v2-ink);
