@@ -16,6 +16,7 @@ One link should let a visitor meet Adrian, understand how an original came into 
 | [Production details](rebuild/production.md) | Studio workflow, commerce, light, Blender, legacy and route preservation |
 | [Baseline](rebuild/baseline.md) | B0 audit: routes, shared ids, test baseline, fixtures, findings |
 | [Version 2 · next step](rebuild/v2-next.md) | Milestone V2-1: work page, Grid, opening. Layouts, build order, Astra budget |
+| [Version 2 · full backlog](rebuild/backlog.md) | Everything left to build for version 2, in phases, with formats, done-when tests and the assets only Adrian can make |
 | [Version 2](rebuild/v2.md) | How v2 is built and previewed while the live site stays up, and the cutover |
 | [Claude and Astra](rebuild/agents.md) | Which agent does which work, and how Claude calls Astra |
 
