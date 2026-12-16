@@ -210,8 +210,8 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `/gallery` · **Connects to:** Piece page, Room view, Atlas
 - **Intention:** His art rendered into beautiful rooms and outdoor places at true size, one place across the whole width.
 - **Adrian:** "The spaces in where they live is such a cool thing. It should go right into the spaces not open the room. And we want to design this space significantly nicer."
-- **Rulings:** R4, R12, R14, R15, R18
-- **Status:** Built, look to pick · **Next:** Rebuilt for R18: the place fills the width, its name and wall below in large capitals, previous and next place by text, arrow keys or a swipe, works chosen by title, places in two rows of pictures (Inside, Outside) chosen by a brass line, day and evening carried into the room view, and a Your own wall card. A piece page link to /gallery?work=<id> opens that piece here (the trial page calls this page "Where they live"). · **Owner:** Remaining sections
+- **Rulings:** R4, R12, R14, R15, R18, R19
+- **Status:** Built, look to pick · **Next:** Rebuilt for R19 (Adrian liked the earlier look better): the place across the width with the whole picture in view, previous and next place by text, arrow keys or a swipe, up and down cycle the works. Your selection sits at the top: the works held on Works or a piece page, each a picture with Let go, compared in the place, and a brass Choose button that opens the piece to buy. Works below add to the selection; rooms are picture cards; a Your own wall card leads to the room view (photos incl. iPhone HEIC stay on the device). A piece page link to /gallery?work=<id> opens that piece here. · **Owner:** Remaining sections
 
 ![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 

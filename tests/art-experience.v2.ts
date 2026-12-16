@@ -933,13 +933,71 @@ test('In your room (S10, S11): the built piece stands apart with where it is; ot
 test('Spaces (R18): a piece page can open any hangable work in Spaces, and the light carries into the room', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/gallery?work=SIG-102&light=evening');
-  await expect(page.getByRole('group', { name: 'Work', exact: true }).getByRole('button').first()).toHaveText(/Communion/i);
+  await expect(page.getByRole('group', { name: 'Work', exact: true }).getByRole('button').first()).toHaveAttribute('aria-label', /Communion/i);
   await expect(page.getByRole('group', { name: 'Work', exact: true }).getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-space-stage] [data-space-work]')).toBeVisible();
   await page.locator('[data-space-stage]').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/place=/);
   await expect(page.locator('[data-open-room]')).toHaveAttribute('href', /light=evening/);
+});
+
+test('Spaces (R19): works you hold gather at the top to compare; let one go, add another, then choose', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/gallery');
+  await expect(page.locator('[data-selected-work]')).toHaveCount(0);
+  const works = page.getByRole('group', { name: 'Work', exact: true }).getByRole('button');
+  await works.nth(1).click();
+  await works.nth(2).click();
+  await expect(page.locator('[data-selected-work]')).toHaveCount(2);
+  const second = await works.nth(2).getAttribute('aria-label');
+  await expect(page.locator('[data-selected-work][aria-pressed="true"]')).toHaveAttribute('aria-label', second!);
+  await page.locator('[data-space-stage]').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('[data-selected-work][aria-pressed="true"]')).not.toHaveAttribute('aria-label', second!);
+  await page.locator('[data-let-go]').first().click();
+  await expect(page.locator('[data-selected-work]')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('[data-selected-work]')).toHaveCount(1);
+  await expect(page.locator('[data-choose]')).toHaveAttribute('href', /^\/creations\//);
+  // The whole picture stays in view.
+  const stage = (await page.locator('[data-space-stage]').boundingBox())!;
+  expect(stage.height).toBeLessThanOrEqual((page.viewportSize()!.height) * 0.75 + 2);
+  expect(stage.height).toBeGreaterThan(150);
+});
+
+test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48');
+  const drop = (kind: 'text' | 'file') =>
+    page.locator('[data-room-stage]').evaluate(async (el, kind) => {
+      const dt = new DataTransfer();
+      if (kind === 'text') dt.setData('text/plain', 'Doorways Of The Unknown');
+      else {
+        const c = document.createElement('canvas');
+        c.width = 300; c.height = 200;
+        c.getContext('2d')!.fillRect(0, 0, 300, 200);
+        const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/jpeg'));
+        dt.items.add(new File([blob], 'IMG_0001.jpg', { type: 'image/jpeg' }));
+      }
+      el.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+      el.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, kind);
+  await drop('text');
+  await page.waitForTimeout(300);
+  await expect(page).not.toHaveURL(/room=own/);
+  await expect(page.locator('[data-own-wall]')).toHaveCount(0);
+  // Dragging the piece along the wall only moves it.
+  const work = page.locator('[data-room-work]');
+  const box = (await work.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator('[data-own-wall]')).toHaveCount(0);
+  await drop('file');
+  await expect(page).toHaveURL(/room=own/);
+  await expect(page.locator('[data-own-wall]')).toHaveCount(1);
 });
 
 test('Adrian page keeps the live About order, words and pictures, with a reading index', async ({ page }) => {

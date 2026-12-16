@@ -120,17 +120,62 @@ export async function forgetWall(id: string): Promise<void> {
   await run('readwrite', (s) => s.delete(id));
 }
 
-/** Read a chosen photo, scale it down on the device, and keep it as a new wall. */
-export async function wallFromFile(file: File): Promise<OwnWall | null> {
-  if (!file.type.startsWith('image/')) return null;
+/** Photos a wall can come from: JPEG, PNG, WebP, and an iPhone's HEIC or HEIF (ruling R19). */
+export function isWallPhoto(file: Pick<File, 'type' | 'name'>): boolean {
+  return /^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+}
+
+export function isHeic(file: Pick<File, 'type' | 'name'>): boolean {
+  return /^image\/hei[cf]$/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+}
+
+/**
+ * Only a real photo file dropped from the computer makes a wall. A piece
+ * dragged along the wall, a link or text never does (Adrian, 09:41: "this is
+ * not creating a room. This is moving the art onto the wall").
+ */
+export function droppedWallPhoto(dt: Pick<DataTransfer, 'types' | 'files'> | null): File | null {
+  if (!dt || !Array.from(dt.types ?? []).includes('Files')) return null;
+  const file = dt.files?.[0];
+  return file && isWallPhoto(file) ? file : null;
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = src;
+  });
+}
+
+/**
+ * Decode a photo on the device. Safari reads HEIC itself; elsewhere the HEIC
+ * is converted to JPEG in the browser (heic2any, loaded only when needed).
+ */
+async function decode(file: File): Promise<{ img: HTMLImageElement; url: string }> {
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = reject;
-      i.src = url;
-    });
+    return { img: await loadImage(url), url };
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    if (!isHeic(file)) throw e;
+    const { default: heic2any } = await import('heic2any');
+    const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 });
+    const jpeg = Array.isArray(out) ? out[0] : out;
+    const jurl = URL.createObjectURL(jpeg);
+    return { img: await loadImage(jurl), url: jurl };
+  }
+}
+
+/** Read a chosen photo, scale it down on the device, and keep it as a new wall. */
+export async function wallFromFile(file: File): Promise<OwnWall | null> {
+  if (!isWallPhoto(file)) return null;
+  let url = '';
+  try {
+    const decoded = await decode(file);
+    url = decoded.url;
+    const img = decoded.img;
     const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * k));
     const h = Math.max(1, Math.round(img.naturalHeight * k));
@@ -147,6 +192,6 @@ export async function wallFromFile(file: File): Promise<OwnWall | null> {
   } catch {
     return null;
   } finally {
-    URL.revokeObjectURL(url);
+    if (url) URL.revokeObjectURL(url);
   }
 }

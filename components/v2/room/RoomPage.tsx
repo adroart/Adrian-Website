@@ -8,7 +8,7 @@ import { inquiryHref } from '../../../utils/inquiryLink';
 import { availabilityFor, ONE_SIZE } from '../../../utils/originals';
 import { clampX, hangGroup, hangWork, pxPerCm, validSizes, workBoxPx, type Hang, type WorkSize } from '../../../utils/v2/roomScale';
 import { roomByType, ROOMS, roomsFor, type Room } from '../../../data/v2/rooms';
-import { clampCrop, clampWidth, forgetWall, listWalls, MAX_ZOOM, OWN_ROOM, ownRoom, photoPlacement, putWall, wallFromFile, type OwnWall } from '../../../utils/v2/ownWalls';
+import { clampCrop, clampWidth, droppedWallPhoto, forgetWall, listWalls, MAX_ZOOM, OWN_ROOM, ownRoom, photoPlacement, putWall, wallFromFile, type OwnWall } from '../../../utils/v2/ownWalls';
 import { roomWorks } from '../../../data/v2/roomWorks';
 import { spaceSize } from '../../../data/v2/spaces';
 import { splitSizes } from '../../../data/v2/builtSizes';
@@ -289,17 +289,21 @@ const RoomPage: React.FC = () => {
           </button>
         ))}
       </div>
-      <div role="group" aria-label="Room" className="flex flex-wrap md:flex-col md:items-start gap-x-5">
+      {/* Each room is chosen by a picture of itself (ruling R19), its name under it. */}
+      <div role="group" aria-label="Room" className="grid grid-cols-3 md:grid-cols-2 gap-x-3 gap-y-4">
         {rooms.map((r) => (
-          <button key={r.type} type="button" aria-pressed={r.type === room.type} onClick={() => setRoom(r.type)} className="v2-room-text text-left" data-room-pick={r.type}>
-            {r.name}
+          <button key={r.type} type="button" aria-pressed={r.type === room.type} aria-label={r.name} onClick={() => setRoom(r.type)} className="v2-room-pick flex flex-col gap-1 text-left" data-room-pick={r.type}>
+            <span className="block w-full overflow-hidden pointer-events-none">
+              <RoomScene room={r} widthPx={128} mood={mood} thumb />
+            </span>
+            <span aria-hidden className="v2-data text-v2-ink">{r.name}</span>
           </button>
         ))}
       </div>
       <div className="flex flex-col gap-3" data-own-walls>
         <label className="v2-room-text self-start cursor-pointer flex items-center" data-own-add>
           {walls.length ? 'Add another photo of your wall' : 'Your own wall: add a photo'}
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => void addWall(e.target.files?.[0])} />
+          <input type="file" accept="image/*,.heic,.heif" className="sr-only" onChange={(e) => void addWall(e.target.files?.[0])} />
         </label>
         {walls.length > 0 && (
           <div role="group" aria-label="Your walls" className="flex flex-wrap gap-2">
@@ -386,7 +390,21 @@ const RoomPage: React.FC = () => {
         <figure className="flex flex-col gap-3">
           {/* The picture first; Room and Art sit beside it as two plain tabs (ruling R16). */}
           <div className="flex flex-col md:flex-row md:items-start gap-4 md:gap-8">
-          <div ref={wallRef} className="relative w-full md:flex-1 min-w-0 overflow-hidden" data-room-stage>
+          <div
+            ref={wallRef}
+            className="relative w-full md:flex-1 min-w-0 overflow-hidden"
+            data-room-stage
+            onDragOver={(e) => {
+              if (Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              // Only a photo file from the computer becomes a wall; a dragged piece only moves (R19).
+              const file = droppedWallPhoto(e.dataTransfer);
+              if (!file) return;
+              e.preventDefault();
+              void addWall(file);
+            }}
+          >
             <div key={`${room.type}:${own?.id ?? ''}:${art.id}`} className="v2-swap-in">
               <RoomScene room={room} widthPx={wallPx} mood={mood} own={own && urls[own.id] && place ? { src: urls[own.id], place } : undefined}>
                 <div
