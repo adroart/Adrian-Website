@@ -137,6 +137,12 @@ The headline feature. Built and approved on the placeholder first; Adrian's vect
   6. Overlay check: the closed model at 50% over the Gallery frame. Fail the build if outlines differ by more than about 1 mm at full size.
   7. Write the `layers` block for `experience.ts` without `approvedOn`. Adrian looks on his phone and says yes or no (C08); only then is the date added.
 - **2C.5 The parting on the opening.** Once Doorways Of The Unknown has an approved model, the opening's First Line continues into the layers parting and closing once, skippable, then the page.
+- **2C.6 Lock it down once the 3D file exists (Adrian, 16 Dec: "The layers can be public this time. But ideally, once we create the 3D file, we remove the vector layers and lock it down so people don't just download it.").**
+  1. Remove the vector-derived layer pictures (`public/v2/take-apart/mandala-six/*.webp` and any like them) from `public/` in the same change that ships the model, and stop adding new ones to the repo. Note: they stay in git history; that was accepted for this set.
+  2. The model never sits at a plain public URL. GLBs live in R2 under an unlisted, versioned key and are served only by the media Worker (`workers/media.js`), which checks the `Referer`/`Origin` is the site and requires a short lived signed token (HMAC over key and expiry, minted by a Pages Function on page load), sends `Cache-Control: private`, `Content-Disposition: inline` and no CORS for other origins.
+  3. Only a **display mesh** ships: outlines simplified past cutting accuracy (step 3 above), alignment holes and joinery removed, layers merged into one buffer with a vertex attribute for the layer index, Meshopt compressed, so an extracted file is not cuttable.
+  4. Phones and the Light tier get baked frames (WebP sequence), never the mesh.
+  5. Tests: `dist/` and `public/` contain no `.svg`, `.ai`, `.dxf`, `.glb` or layer picture once a model exists for that work; the Worker refuses a GLB request without a valid token or from another origin.
 - Waits on: 0, P3. Real content waits on C05, C06, C08 and the morning questions 1 and 4.
 - Done when: the placeholder parts and closes at 60 fps on desktop and a steady 30 on a four year old phone (or drops a tier); with WebGL blocked the page shows the Still tier and no error; `dist/` contains no SVG layer file, RAW or `.blend` (test); the first screen of the piece page loads no 3D code.
 
