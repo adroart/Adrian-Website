@@ -70,6 +70,8 @@ export interface GlobeHandle {
   flyTo(lat: number, lng: number, zoom: number): void;
   /** Called after every frame with the focus light's place on screen (null without one). */
   onFocus(listener: ((p: FocusPoint | null) => void) | null): void;
+  /** On the Atlas: called with the scene index of a light the visitor tapped. */
+  onPick(listener: ((index: number) => void) | null): void;
   destroy(): void;
 }
 
@@ -311,6 +313,8 @@ export function createGlobe(
   let spinGoal: number | null = null;
   let lastTouch = 0;
   let focusListener: ((p: FocusPoint | null) => void) | null = null;
+  let pickListener: ((index: number) => void) | null = null;
+  let lastLightPos: Array<[number, number] | undefined> = [];
   // Many lights at one place (G30): the places, the web between places, the
   // clusters at the current zoom, and each light's eased offset in pixels.
   let placeEdges: Edge[] = [];
@@ -548,6 +552,7 @@ export function createGlobe(
       ctx.fill();
     });
 
+    lastLightPos = [];
     // The lights: each work its own dot, at its place plus its orbit offset.
     // Added as light, so a glow still shines on the bright land.
     ctx.globalCompositeOperation = 'lighter';
@@ -556,6 +561,7 @@ export function createGlobe(
       const c0 = pr(p);
       if ((a ? a[2] : c0[2]) < 0.02) return;
       const c: [number, number, number] = [c0[0] + offsets[i][0], c0[1] + offsets[i][1], c0[2]];
+      lastLightPos[i] = [c[0], c[1]];
       const isFocus = i === focusIndex;
       const igniting = ignition && i === ignition.index ? ignition.frame : null;
       const alpha = igniting ? igniting.lightPresence : isFocus ? 1 : V.others;
@@ -674,11 +680,28 @@ export function createGlobe(
     drag = null;
     kick();
   };
-  // A tap on a gathered place flies to it, deep enough for its lights to part.
+  // A tap on a light opens its work; a tap near a gathered place flies to it,
+  // deep enough for its lights to part.
   const pick = (e: PointerEvent) => {
     const rect = overlay.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
+    if (pickListener) {
+      let hit = -1;
+      let hitD = 11;
+      lastLightPos.forEach((q, i) => {
+        if (!q) return;
+        const d = Math.hypot(q[0] - x, q[1] - y);
+        if (d < hitD) {
+          hitD = d;
+          hit = i;
+        }
+      });
+      if (hit >= 0) {
+        pickListener(hit);
+        return;
+      }
+    }
     let best = -1;
     let bestD = 28;
     lastAnchors.forEach((a, ci) => {
@@ -777,9 +800,13 @@ export function createGlobe(
       focusListener = listener;
       kick();
     },
+    onPick(listener) {
+      pickListener = listener;
+    },
     destroy() {
       destroyed = true;
       focusListener = null;
+      pickListener = null;
       if (raf) cancelAnimationFrame(raf);
       resize.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
