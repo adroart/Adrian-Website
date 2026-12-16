@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { cutoutAt } from '../../../data/v2/cutouts';
+import { cutoutAt, FIT_TO_MEASURE } from '../../../data/v2/cutouts';
 import { COLOUR_LABELS, WORK_COLOURS, type ColourFamily } from '../../../data/v2/workColours';
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
@@ -16,14 +16,15 @@ import { useAtlasField } from '../foundation/useAtlasField';
 import { useHeld } from '../foundation/useHeld';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
-import { altFor, displayTitle, largestCm, sizeBand, sizeSummary, type SizeBand } from '../workDisplay';
+import { altFor, displayTitle, sizeSummary, type SizeBand } from '../workDisplay';
+import { bandOf, canvasBox, PX_PER_CM, SIGNATURE_BOOST } from './canvasSize';
 import { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout, type Camera } from './endlessField';
 import { groupOf } from './filters';
-import { arrangeGrid, CELL, GRID_SORTS, groupsOf, type GridItem, type GridSort } from './gridField';
+import { arrangeGrid, CELL, UNIT, GRID_SORTS, groupsOf, type GridItem, type GridSort } from './gridField';
 import CutImage from './CutImage';
 import WanderDock, { type Show } from './WanderDock';
 import { colourOptions, hasColour, isPlaced, lightOf, ON_GLOBE, placeOptions, readColour } from './wanderFacets';
-import { arrivalWait, depthOf, DRIFT, DRIFT_IDLE_MS, easeScale, ENTER_FACTOR, furthestScale, holdIn, MAX_SCALE, restView, scaleAt, teachFrame, type TeachDot } from './wanderView';
+import { arrivalWait, depthOf, DRIFT, DRIFT_IDLE_MS, easeScale, ENTER_FACTOR, fitScale, furthestScale, holdIn, MAX_SCALE, restView, scaleAt, teachFrame, type TeachDot } from './wanderView';
 
 const CAMERA_KEY = 'v2-wander-camera';
 /** Set by a piece page when the visitor zooms out of it: Wander opens close on that work and pulls back. */
@@ -33,7 +34,7 @@ const ALL = 'all';
 /** The engine can repeat a grid like a tiled floor. Wander shows every work once, so its one tile is larger than any view. */
 const ONCE = { w: 1e9, h: 1e9 };
 
-/** How big each work sits in its cell. Step 2 is the true relative size; the canvas opens fuller than that. */
+/** How big each work sits in its room. The last step is its true relative size (A42); the others draw every work smaller by the same share. */
 export const PIECE_SCALES = [0.6, 0.8, 1, 1.3, 1.7, 2.2] as const;
 const DEFAULT_SCALE_STEP = 5;
 /** A work's name appears under it once its cell is this wide on screen. */
@@ -47,8 +48,6 @@ export function fromPrice(art: Pick<Artwork, 'availability' | 'price' | 'sizeVar
   const all = [art.price, ...(art.sizeVariants ?? []).map((v) => v.price)].filter((n): n is number => typeof n === 'number' && n > 0);
   return all.length ? Math.min(...all) : null;
 }
-/** Signature pieces stand two cells wide and high (A37). */
-const SIGNATURE_SPAN = 2;
 
 function readBand(v: string | null): SizeBand | null {
   return v === 'small' || v === 'medium' || v === 'large' ? v : null;
@@ -61,10 +60,11 @@ function readScaleStep(v: string | null): number {
   return v !== null && Number.isInteger(n) && n >= 0 && n < PIECE_SCALES.length ? n : DEFAULT_SCALE_STEP;
 }
 
-function readCamera(): Camera | null {
+/** The place last looked at, kept only for the same gathering of works: another series or order starts from its own resting view. */
+function readCamera(of: string): Camera | null {
   try {
     const c = JSON.parse(sessionStorage.getItem(CAMERA_KEY) ?? 'null');
-    return c && Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.scale) ? c : null;
+    return c && c.of === of && Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.scale) ? { x: c.x, y: c.y, scale: c.scale } : null;
   } catch {
     return null;
   }
@@ -83,6 +83,9 @@ interface WorkProps {
   x: number;
   y: number;
   w: number;
+  h: number;
+  /** The picture is fitted to the measured box, not kept to the photograph's shape (S9). */
+  fill: boolean;
   inGrid: boolean;
   lit: boolean;
   fed: number;
@@ -93,15 +96,15 @@ interface WorkProps {
 }
 
 /** One work on the canvas. Memoised: the canvas moves every frame, a work only when the grid regathers. */
-const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, inGrid, lit, fed, kept, named, glide, onOpen }) => (
+const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, h, fill, inGrid, lit, fed, kept, named, glide, onOpen }) => (
   <button
     type="button"
     className="absolute left-0 top-0 flex items-center justify-center"
     style={{
       width: w,
-      height: w,
+      height: h,
       // A work the filter leaves out zooms away out of the picture, growing small into the distance (A20). It never blurs.
-      transform: `translate(${x - w / 2}px, ${y - w / 2}px) scale(${inGrid ? 1 : 0.04})`,
+      transform: `translate(${x - w / 2}px, ${y - h / 2}px) scale(${inGrid ? 1 : 0.04})`,
       opacity: inGrid ? 1 : 0,
       transition: glide,
       pointerEvents: inGrid ? undefined : 'none',
@@ -118,7 +121,7 @@ const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, inGr
   >
     {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
     {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
-    <CutImage src={src} wait={wait} className="v2-wander-art max-w-full max-h-full object-contain pointer-events-none" />
+    <CutImage src={src} wait={wait} className={`v2-wander-art pointer-events-none ${fill ? 'w-full h-full object-fill' : 'max-w-full max-h-full object-contain'}`} />
     {/* A work the visitor has collected carries a small tick on its corner, as in a photo library (A35). */}
     {kept && inGrid && <span aria-hidden="true" className="v2-kept" />}
     {/* Close in, every work says its name under it, never over it (D4, H14); the middle one brightest. */}
@@ -161,7 +164,13 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const works = useMemo(() => FULL_ARCHIVE.filter((a) => a.coverImage), []);
   const byId = useMemo(() => new Map(works.map((a) => [a.id, a])), [works]);
   const items: GridItem[] = useMemo(
-    () => works.map((a) => ({ id: a.id, group: groupOf(a), title: displayTitle(a), cm: largestCm(a), price: fromPrice(a), span: a.isSignaturePiece ? SIGNATURE_SPAN : 1 })),
+    () =>
+      works.map((a) => {
+        // Real width and height on one shared scale (A42); signature pieces larger again (A38).
+        const box = canvasBox(a);
+        const cm = Math.max(box.w, box.h) / (PX_PER_CM * (a.isSignaturePiece ? SIGNATURE_BOOST : 1));
+        return { id: a.id, group: groupOf(a), title: displayTitle(a), cm, price: fromPrice(a), box };
+      }),
     [works],
   );
   const groups = useMemo(() => groupsOf(items), [items]);
@@ -177,7 +186,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const band = readBand(params.get('wb'));
   const show = readShow(params.get('wf'));
   const scaleStep = readScaleStep(params.get('wz'));
-  const pieceScale = PIECE_SCALES[scaleStep];
+  const pieceScale = PIECE_SCALES[scaleStep] / PIECE_SCALES[PIECE_SCALES.length - 1];
   // Colour from the photographs, place from the globe.
   const colour = readColour(params.get('wc'));
   const { placements } = useAtlasField();
@@ -188,6 +197,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   /** The work the address asked to open on (?wo=), kept in the middle until the grid is sorted or narrowed. */
   const [pinned, setPinned] = useState<string | null>(() => params.get('wo'));
   const filtered = group !== ALL || !!band || show !== 'all' || !!colour || !!place;
+  const gathering = [sort, group, band, show, colour, place, scaleStep].join('|');
   const keeping = useHeld();
   const keptIds = useMemo(() => new Set(keeping.items.map((i) => i.workId)), [keeping.items]);
   const keptKey = show === 'held' ? [...keptIds].sort().join(',') : '';
@@ -195,7 +205,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     const match = (it: GridItem) => {
       if (group !== ALL && it.group !== group) return false;
       const art = byId.get(it.id)!;
-      if (band && sizeBand(art) !== band) return false;
+      if (band && bandOf(it.cm) !== band) return false;
       if (show === 'available' && !hasAvailableOriginal(it.id, loaded ? originals : null)) return false;
       if (show === 'priced' && it.price == null) return false;
       if (show === 'lit' && !art.illuminated) return false;
@@ -212,7 +222,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     let mid: (typeof made.cells)[number] | null = null;
     let midD = Infinity;
     for (const c of made.cells) {
-      if (!c.in || c.span !== own.span) continue;
+      if (!c.in || c.spanW !== own.spanW || c.spanH !== own.spanH) continue;
       const d = Math.hypot(c.x - made.tile.w / 2, c.y - made.tile.h / 2);
       if (d < midD) {
         midD = d;
@@ -230,12 +240,17 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   // The field is only as wide as the works in it, so a handful of works (a filter, the held ones) sit in the middle of the view.
   const field = useMemo(() => {
     if (!inCells.length) return layout.tile;
-    return { w: Math.max(...inCells.map((c) => c.x)) + CELL / 2, h: Math.max(...inCells.map((c) => c.y)) + CELL / 2 };
+    return { w: Math.max(...inCells.map((c) => c.x + (c.spanW * UNIT) / 2)), h: Math.max(...inCells.map((c) => c.y + (c.spanH * UNIT) / 2)) };
   }, [inCells, layout.tile]);
   const tile = ONCE;
 
   /** The resting view stands on a work: the one nearest the middle of the grid, whatever room each takes. */
   const restOn = (view: Camera): Camera => {
+    // A few works (a series, the collected ones) that fit the view nearly at the resting size are shown whole, together.
+    if (vp && filtered) {
+      const whole = fitScale(vp, field);
+      if (whole >= view.scale * 0.5) return { scale: Math.min(view.scale, whole), x: field.w / 2, y: field.h / 2 };
+    }
     let best: (typeof inCells)[number] | null = null;
     let bestD = Infinity;
     for (const c of inCells) {
@@ -252,7 +267,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
   // The furthest view shows every work at once; there is nothing beyond it.
   const minScale = vp ? furthestScale(vp, field) : 0.1;
-  const [cam, setCamRaw] = useState<Camera | null>(() => (typeof window === 'undefined' ? null : readCamera()));
+  const [cam, setCamRaw] = useState<Camera | null>(() => (typeof window === 'undefined' ? null : readCamera(gathering)));
   const fieldRef = useRef(field);
   fieldRef.current = field;
   /** Every move of the camera is held inside the grid, so the view is never empty ground. */
@@ -313,7 +328,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     sessionStorage.removeItem(WANDER_FROM_KEY);
     lastTouch.current = performance.now();
     if (cell) {
-      const startScale = Math.min(MAX_SCALE, (Math.min(vp.w, vp.h) * 0.8) / cell.w);
+      const startScale = Math.min(MAX_SCALE, (vp.w * 0.8) / cell.w, (vp.h * 0.8) / cell.h);
       const target = { x: cell.x, y: cell.y };
       if (reduced) {
         setCam({ ...target, scale: rest.scale });
@@ -375,9 +390,9 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   // Remember where the visitor stood, a moment after they stop.
   useEffect(() => {
     if (!cam) return undefined;
-    const t = window.setTimeout(() => sessionStorage.setItem(CAMERA_KEY, JSON.stringify(normalise(cam, tile))), 250);
+    const t = window.setTimeout(() => sessionStorage.setItem(CAMERA_KEY, JSON.stringify({ ...normalise(cam, tile), of: gathering })), 250);
     return () => window.clearTimeout(t);
-  }, [cam, tile]);
+  }, [cam, tile, gathering]);
 
   /** Any touch of the canvas: the shown hand stops, the drift rests. */
   const touched = useCallback(() => {
@@ -474,6 +489,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     if (reduced) {
       goal.current = null;
       zoomAt(px, py, to / c.scale);
+      // The new depth is known at once, before the next drawing, so a second spread straight after this one counts from it.
+      camRef.current = { ...c, scale: to };
       return;
     }
     goal.current = { scale: to, px, py };
@@ -778,18 +795,21 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     const cell = copy.spot;
     const art = byId.get(cell.id)!;
     // Every work grows or shrinks in its own cell (A18); the grid keeps its rhythm.
-    const w = Math.min(CELL * 0.92, cell.w * pieceScale) * (cell.span === 1 ? 1 : cell.span * 0.94);
+    const w = cell.w * pieceScale;
+    const h = cell.h * pieceScale;
     return (
       <Work
         key={copy.key}
         id={cell.id}
         title={displayTitle(art)}
         price={priceLine(art)}
-        src={pictureFor(cell.id, art.coverImage, w * (cam?.scale ?? 1))}
+        src={pictureFor(cell.id, art.coverImage, Math.max(w, h * 0.75) * (cam?.scale ?? 1))}
         wait={waitFor(copy.key, copy.x, copy.y)}
         x={copy.x}
         y={copy.y}
         w={w}
+        h={h}
+        fill={FIT_TO_MEASURE.has(cell.id)}
         inGrid={inGrid}
         lit={inGrid && copy.key === litKey}
         // Fed works glow from behind, as bright as their light on the globe.
@@ -823,7 +843,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     easeZoom(vp.w / 2, vp.h / 2, up ? 1.4 : 1 / 1.4);
   };
 
-  const litW = lit ? Math.min(CELL * 0.92, lit.spot.w * pieceScale) : 0;
+  const poolW = lit ? Math.max(CELL, lit.spot.spanW * UNIT) * 1.6 : 0;
+  const poolH = lit ? Math.max(CELL, lit.spot.spanH * UNIT) * 1.6 : 0;
   return (
     <div className="flex flex-col flex-1 min-h-0" data-v2="wander" data-wander-sort={sort} data-wander-group={group} data-wander-count={layout.count}>
       <div
@@ -852,7 +873,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
                 <div
                   aria-hidden="true"
                   className="v2-wander-pool absolute left-0 top-0 pointer-events-none"
-                  style={{ width: CELL * 1.6 * lit.spot.span, height: CELL * 1.6 * lit.spot.span, transform: `translate(${lit.x - CELL * 0.8 * lit.spot.span}px, ${lit.y - CELL * 0.8 * lit.spot.span}px)`, transition: glide }}
+                  style={{ width: poolW, height: poolH, transform: `translate(${lit.x - poolW / 2}px, ${lit.y - poolH / 2}px)`, transition: glide }}
                   data-wander-pool
                 />
               )}
