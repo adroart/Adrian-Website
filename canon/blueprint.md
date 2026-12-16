@@ -85,7 +85,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `/room/:piece` · **Connects to:** Piece page
 - **Intention:** See the piece at true scale on a wall: six rooms, by day and by evening lamplight.
 - **Rulings:** P2 (renders preview only)
-- **Status:** Built with stand-ins · **Next:** Adrian likes the rooms (R12). Next: pick and swap rooms and pieces, many scenes including outdoors, picture-centric, the vertical controls more minimal. · **Owner:** Remaining sections
+- **Status:** Built with stand-ins · **Next:** Built (PR 224): rooms and works are picked as pictures; Terrace, Garden wall and Tea house added, drawn until their renders arrive (ChatGPT round 7). Adrian picks the look. · **Owner:** Remaining sections
 
 ![Room view desktop](blueprint/screens/room-desktop.jpg) ![Room view phone](blueprint/screens/room-phone.jpg) ![Room view desktop](blueprint/screens/room-true-size-desktop.jpg)
 
@@ -196,7 +196,7 @@ How the work comes into form, and where it lives.
 - **Where:** `/making` · **Connects to:** Take-apart, Opening, Atlas
 - **Intention:** Drawn, cut, painted, assembled, lit: how one piece comes into form, ending where the works are now.
 - **Rulings:** P1, P6
-- **Status:** Built with stand-ins · **Next:** Look E10-A (P19). Next: the stages; a finished piece with its sketch drawn around it; his sketch time-lapses; his voice here, so people feel him. · **Owner:** Remaining sections
+- **Status:** Built with stand-ins · **Next:** Built (PR 224): the E10-A stages band plus "The drawing" (the piece inside self-drawing construction lines, slot C36); his voice slots C20 and C37. Waiting on his sketch time-lapses. · **Owner:** Remaining sections
 
 ![The Making desktop](blueprint/screens/making-desktop.jpg) ![The Making phone](blueprint/screens/making-phone.jpg) ![The Making desktop](blueprint/screens/making-stages-desktop.jpg)
 
@@ -209,7 +209,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `/gallery, /gallery/built` · **Connects to:** Piece page, Room view, Atlas
 - **Intention:** Halls to walk through, and the built spaces where his work lives.
 - **Rulings:** R4
-- **Status:** Not started · **Next:** Adrian: completely off, no pictures of spaces (R14). Recommendation: drop the walk-through 3D gallery and render his art into beautiful rooms and outdoor places, swappable at true size (folds into the room view, R12). Waiting on his word. · **Owner:** Remaining sections
+- **Status:** Not started · **Next:** Adrian decided (R14): his art rendered into beautiful rooms and outdoor places, swappable at true size, folded into the room view. No walk-through 3D gallery. Pictures for it are in ChatGPT round 7. · **Owner:** Remaining sections
 
 ![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 
@@ -219,7 +219,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** His story in his words. History stays general.
 - **Adrian:** "The more specific you get, the more inaccurate."
 - **Rulings:** W15
-- **Status:** Built, look to pick · **Next:** His current About page is on this card. Adrian: his previous About page looked and felt good and had most of the information (R13). Next: start from it, fix the layout, add some sparkle. · **Owner:** Design thread
+- **Status:** Built, look to pick · **Next:** Built from his live About (PR 224): same order, words and pictures, plus a reading index, timeline, pull quote, glyphs and scroll motion. Adrian checks the sparkle. · **Owner:** Design thread
 
 ![Adrian already-built](blueprint/screens/already-built/live-about-whole-desktop.jpg) ![Adrian already-built](blueprint/screens/already-built/live-about-whole-phone.jpg) ![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
 
@@ -233,7 +233,7 @@ Where a new piece begins.
 - **Intention:** Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).
 - **Adrian:** "It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary."
 - **Rulings:** R9, P14, P15
-- **Status:** Built, look to pick · **Next:** Adrian: don't start from zero (R13). His current page is /inquire on the live site (on this card). Next: start from it and build from there, with the two doors by scale (R9). · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** Built from his live Inquire page (PR 224): his words, budget, common questions, call or email, WhatsApp; two doors by scale (R9). Adrian checks it in the preview. · **Owner:** Remaining sections
 
 ![Commission already-built](blueprint/screens/already-built/live-inquire-whole-desktop.jpg) ![Commission already-built](blueprint/screens/already-built/live-inquire-whole-phone.jpg) ![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
 
