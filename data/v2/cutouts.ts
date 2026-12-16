@@ -167,3 +167,17 @@ export const CUTOUTS: Record<string, string> = {
 export function cutoutFor(art: Pick<Artwork, 'id'>): string | null {
   return experienceFor(art.id)?.cutout ?? CUTOUTS[art.id] ?? null;
 }
+
+/**
+ * The cut-out for a picture this many pixels wide. The Wander canvas shows
+ * every work at once, so small views get a small file (public/v2/cutouts-small,
+ * 300 px, made from the full cut-outs) and only close views load the full one.
+ * The white is gone in the file itself, so nothing is worked out in the browser
+ * (Adrian, 16 December 2026: "remove these whites permanently", A33).
+ */
+export const SMALL_CUTOUT_PX = 300;
+export function cutoutAt(art: Pick<Artwork, 'id'>, px: number): string | null {
+  const full = cutoutFor(art);
+  if (!full) return null;
+  return px <= SMALL_CUTOUT_PX && CUTOUTS[art.id] === full ? full.replace('/v2/cutouts/', '/v2/cutouts-small/') : full;
+}

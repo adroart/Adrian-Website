@@ -73,6 +73,10 @@ async function handle(request, env) {
 
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  // The pictures are public. This lets a page on another address (a Pages
+  // preview) read their pixels, which the canvas needs to drop a white
+  // backdrop out from behind a piece (utils/dropWhite.ts).
+  headers.set('Access-Control-Allow-Origin', '*');
   return new Response(request.method === 'HEAD' ? null : response.body, {
     status: response.status,
     headers,

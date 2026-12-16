@@ -105,9 +105,24 @@ export function dropWhite(d: Uint8ClampedArray, w: number, h: number): boolean {
 const cache = new Map<string, Promise<string>>();
 
 /**
+ * The address the pixels are read from. It is asked for with permission to
+ * read (CORS), under its own address, so a copy the browser kept from before
+ * the pictures allowed reading is never reused.
+ */
+export function readableUrl(src: string): string {
+  return `${src}${src.includes('?') ? '&' : '?'}cut=1`;
+}
+
+/** True for an address made by `readableUrl`: show it with crossOrigin set, so the browser reuses the copy it has. */
+export function isReadableUrl(url: string): boolean {
+  return /[?&]cut=1$/.test(url);
+}
+
+/**
  * The picture at `src` with any white backdrop dropped out, as a URL. It
- * resolves to `src` itself when there is nothing to drop or the picture
- * cannot be read. Each address is worked out once.
+ * resolves to the readable address when there is nothing to drop, and to
+ * `src` itself when the pixels cannot be read (a preview whose pictures come
+ * from another address that does not allow it). Each address is worked out once.
  */
 export function dropWhiteUrl(src: string): Promise<string> {
   const known = cache.get(src);
@@ -117,7 +132,9 @@ export function dropWhiteUrl(src: string): Promise<string> {
       resolve(src);
       return;
     }
+    const readable = readableUrl(src);
     const image = new Image();
+    image.crossOrigin = 'anonymous';
     image.decoding = 'async';
     image.onerror = () => resolve(src);
     image.onload = () => {
@@ -129,22 +146,22 @@ export function dropWhiteUrl(src: string): Promise<string> {
         canvas.height = h;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx || !w || !h) {
-          resolve(src);
+          resolve(readable);
           return;
         }
         ctx.drawImage(image, 0, 0);
         const pixels = ctx.getImageData(0, 0, w, h);
         if (!dropWhite(pixels.data, w, h)) {
-          resolve(src);
+          resolve(readable);
           return;
         }
         ctx.putImageData(pixels, 0, 0);
-        canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : src), 'image/webp', 0.9);
+        canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : readable), 'image/webp', 0.9);
       } catch {
         resolve(src);
       }
     };
-    image.src = src;
+    image.src = readable;
   });
   cache.set(src, made);
   return made;

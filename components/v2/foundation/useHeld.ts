@@ -13,10 +13,13 @@ function storage(): Storage | null {
 /** The visitor's held works, kept in step across components and tabs. */
 export function useHeld() {
   const [items, setItems] = useState<HeldItem[]>([]);
+  /** False until the list has been read from the device. */
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const sync = () => setItems(readHeld(storage()));
     sync();
+    setReady(true);
     const onStorage = (e: StorageEvent) => {
       if (e.key === HELD_KEY) sync();
     };
@@ -35,6 +38,7 @@ export function useHeld() {
 
   return {
     items,
+    ready,
     hold: (workId: string, size?: string) => apply(hold(storage(), workId, size)),
     release: (workId: string, size?: string) => apply(release(storage(), workId, size)),
     clear: () => apply(clearHeld(storage())),

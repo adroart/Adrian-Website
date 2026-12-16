@@ -6,7 +6,8 @@
  */
 
 export const HELD_KEY = 'v2.held.v1';
-export const HELD_MAX = 12;
+/** Raised from 12 when holding became a touch on the canvas (A32): marking the ones you like across 170 works needs room. */
+export const HELD_MAX = 48;
 export const HELD_EVENT = 'v2-held-change';
 
 export interface HeldItem {
