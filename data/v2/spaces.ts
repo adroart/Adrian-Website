@@ -1,6 +1,6 @@
 import type { Artwork } from '../../types';
 import { ONE_SIZE } from '../../utils/originals';
-import { experienceFor, OPENING_WORK } from './experience';
+import { experienceFor } from './experience';
 import { catalogueSize } from './sizes';
 
 /**
@@ -9,7 +9,7 @@ import { catalogueSize } from './sizes';
  * walk-through gallery. Every room in data/v2/rooms.ts is a space; this file
  * only says which work hangs first and at which size.
  */
-export const SPACES_WORK = OPENING_WORK;
+export const SPACES_WORK = 'UL-102';
 
 /** The size a work hangs at when a space first shows it: its chosen room size, else the size the catalogue states for it. */
 export function spaceSize(art: Artwork): string {

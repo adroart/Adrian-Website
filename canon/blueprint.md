@@ -39,8 +39,8 @@ The artist first, then the art.
 - **Where:** `/` · **Connects to:** Works, Atlas globe, Take-apart, Commission
 - **Intention:** The studio film first, with nothing laid over it. Then straight into the actual art, and one pull back until the piece is a light on the globe.
 - **Adrian:** "The opening should be the video, then it should move into what the actual art is."
-- **Rulings:** R1, R10, R11, D4, H14
-- **Status:** Built, look to pick · **Next:** Adrian (10:48, H14): a film where he is visible; the tag card on the other side, more interesting, reaching further up; no text links under it; the piece shows what it features on the left (small studio films: how it is made, airbrushing, layers, crystals; LEDs and projection mapping when footage exists) and buy or begin on the right, with the price rising as you choose. Built in PR 281: tag card on the right, links gone, features left, buy or begin right (the rising-price configurator from the piece page swaps in). The studio film with Adrian in it is being cut from his clips. Adrian checks the preview. · **Owner:** Design thread
+- **Rulings:** R1, R10, R11, D4, H14, A40, A41, R21
+- **Status:** Built, look to pick · **Next:** R21 (12:26): the film at its own 16:9 shape, the tag shorter and wider with the words "Formless into form"; Metamorphosis forms out of particles as it scrolls in, sits over the rising planet with its name beside it and no buying (its page sells it); then the field of every work, each opening its own page, the dark between them opening the endless canvas. Next: one touch from the canvas straight to a piece and a visible way back out (grid and piece threads). · **Owner:** Design thread
 
 ![Opening desktop](blueprint/screens/opening-desktop.jpg) ![Opening phone](blueprint/screens/opening-phone.jpg)
 

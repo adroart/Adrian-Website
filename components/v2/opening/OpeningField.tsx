@@ -4,7 +4,10 @@ import { Link } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { CUTOUTS, cutoutAt } from '../../../data/v2/cutouts';
 import type { Artwork } from '../../../types';
+import { piecePath } from '../../../utils/pieceSlug';
 import { displayTitle } from '../workDisplay';
+import { usePinchOut } from '../piece/ZoomOut';
+import { useNavigate } from 'react-router-dom';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 
 /** Columns and rows: wide screens see a broad field, phones a tall one. */
@@ -22,13 +25,21 @@ export const wanderOn = (workId: string) => `/creations?view=wander&wo=${encodeU
  * effortless"). The one piece sits in the middle and every other work opens
  * around it, lit at the centre and darker toward the edges, the way the
  * endless canvas opens (A29). As it scrolls in, the field draws back from
- * close, so the scroll keeps moving (A40). One touch anywhere walks into the
- * canvas, starting on this piece. No words lead it (A22).
+ * close, so the scroll keeps moving (A40). R21 (12:26: "go in to any piece
+ * and it takes me to the place where I buy it, but then we can also zoom out
+ * of that piece to go into another one"): every work in the field opens its
+ * own page, and that page zooms out into the endless canvas on it. Touching
+ * the dark between the works, or pinching out, walks into the canvas here.
+ * No words lead it (A22).
  */
 const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
   const reduced = useReducedMotion();
   const section = useRef<HTMLElement>(null);
   const field = useRef<HTMLDivElement>(null);
+  const door = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const toCanvas = () => navigate(wanderOn(work.id), { state: { from: '/' } });
+  usePinchOut(door, toCanvas);
   const [narrow, setNarrow] = useState(narrowNow);
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 47.99rem)');
@@ -88,23 +99,27 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
 
   return (
     <section ref={section} aria-label="Every work" className="v2-opening-field" data-opening-field>
-      <Link to={wanderOn(work.id)} state={{ from: '/' }} aria-label={`Every work, opening on ${displayTitle(work)}`} className="v2-opening-field-door">
-        <div ref={field} className="v2-opening-field-grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
+      <div ref={door} className="v2-opening-field-door" onClick={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.fieldGap) toCanvas(); }}>
+        <div ref={field} className="v2-opening-field-grid" data-field-gap style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
           {cells.map((c, i) => (
-            <span key={c?.art.id ?? `empty-${i}`} className="v2-opening-field-cell" data-centre={c?.dist === 0 || undefined}>
-              {c && cutoutAt(c.art, 300) && (
-                <img
-                  src={cutoutAt(c.art, 300)!}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  style={{ opacity: (1 - 0.8 * c.dist).toFixed(2) }}
-                />
-              )}
-            </span>
+            c && cutoutAt(c.art, 300) ? (
+              <Link
+                key={c.art.id}
+                to={piecePath(c.art)}
+                className="v2-opening-field-cell"
+                data-centre={c.dist === 0 || undefined}
+                data-field-work={c.art.id}
+                aria-label={displayTitle(c.art)}
+              >
+                <img src={cutoutAt(c.art, 300)!} alt="" loading="lazy" decoding="async" style={{ opacity: (1 - 0.8 * c.dist).toFixed(2) }} />
+              </Link>
+            ) : (
+              <span key={`empty-${i}`} className="v2-opening-field-cell" data-field-gap="1" />
+            )
           ))}
         </div>
-      </Link>
+        <Link to={wanderOn(work.id)} state={{ from: '/' }} className="sr-only" data-field-canvas>Every work, opening on {displayTitle(work)}</Link>
+      </div>
     </section>
   );
 };

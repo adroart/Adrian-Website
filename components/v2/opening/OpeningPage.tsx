@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { HERO_WORK_IDS, OPENING_WORK, physicalFor } from '../../../data/v2/experience';
@@ -18,14 +18,50 @@ import PullBack from './PullBack';
 import TakeApartJourney from '../piece/journey/TakeApartJourney';
 import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { useReducedMotion } from '../foundation/useReducedMotion';
-import Configurator from '../buy/Configurator';
-import { useSelectedSize } from '../piece/usePiece';
+import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures from './PieceFeatures';
 import OpeningField from './OpeningField';
 
 /** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
 const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
 const HERO_POSTER = '/v2/film/opening/studio-adrian.jpg';
+
+/**
+ * Coming back (R21: in and out of pieces "flowing and effortless"): pressing
+ * Back from a piece opened on the opening returns to the same place on the
+ * page, not to the top. Each history entry keeps its own place.
+ */
+function useReturnToPlace() {
+  const navType = useNavigationType();
+  const { key } = useLocation();
+  useEffect(() => {
+    const store = `v2-opening-y:${key}`;
+    let raf = 0;
+    if (navType === 'POP') {
+      let y = 0;
+      try {
+        y = Number(sessionStorage.getItem(store)) || 0;
+      } catch {
+        y = 0;
+      }
+      let tries = 0;
+      // The site scrolls to the top on every new page after this runs, so wait a frame, then hold the place until the page is tall enough.
+      const go = () => {
+        window.scrollTo(0, y);
+        if (Math.abs(window.scrollY - y) > 2 && tries++ < 30) raf = requestAnimationFrame(go);
+      };
+      if (y > 0) raf = requestAnimationFrame(go);
+    }
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      try {
+        sessionStorage.setItem(store, String(window.scrollY));
+      } catch {
+        // Private mode: Back lands at the top.
+      }
+    };
+  }, [key, navType]);
+}
 
 /**
  * The Opening (spaces.md section 1). Adrian, 16 December 2026: the opening is
@@ -37,18 +73,23 @@ const HERO_POSTER = '/v2/film/opening/studio-adrian.jpg';
  */
 const OpeningPage: React.FC = () => {
   const { originals, loaded } = useOriginals();
+  useReturnToPlace();
   const reduced = useReducedMotion();
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
   const physical = physicalFor(work, workSize);
-  const { size, chooseSize } = useSelectedSize(work, loaded ? originals : null);
   const features = <PieceFeatures work={work} />;
-  // The buy or begin choice beside the piece (H14): the shared configurator, one size for both places it shows.
-  const paths = <Configurator art={work} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />;
+  // R21: the opening shows the piece, it does not sell it ("not to buy here on main"). One touch opens its page, where it is bought.
+  const enter = (
+    <div className="v2-opening-enter" data-opening-enter>
+      <p className="v2-heading">{displayTitle(work)}</p>
+      <Link to={piecePath(work)} className="v2-link font-body">Step into this piece</Link>
+    </div>
+  );
   const heroes = HERO_WORK_IDS.map((id) => FULL_ARCHIVE.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a);
 
   useMetaTags({
-    title: 'Adrian Rasmussen | Bringing the Formless into Form',
+    title: 'Adrian Rasmussen | Formless into Form',
     description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen, layered by hand in Bali. See all works, commission a piece, or explore where the works live.',
   });
 
@@ -56,7 +97,8 @@ const OpeningPage: React.FC = () => {
     <div data-v2="opening">
       <section aria-labelledby="opening-heading" className="flex flex-col">
         {/* The studio film from today's site, with nothing laid over it (Adrian, 16 Dec: words on top of the art are hard to read). */}
-        <div className="relative bg-v2-raised h-[34svh] md:h-[60svh] overflow-hidden">
+        {/* R21: the film at its own shape (16:9), never cropped. */}
+        <div className="relative bg-v2-raised mx-auto w-full aspect-video max-w-[calc(92svh*16/9)] overflow-hidden" data-opening-film>
           <video
             className="absolute inset-0 w-full h-full object-cover"
             autoPlay={!reduced}
@@ -70,11 +112,14 @@ const OpeningPage: React.FC = () => {
             <source src={HERO_VIDEO} type="video/mp4" />
           </video>
         </div>
-        <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 flex justify-end">
+        <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 mx-auto w-full max-w-[calc(92svh*16/9)] flex justify-end">
           {/* The tag card (R11, H14): an artwork label on the right, reaching well up into the film. No links below it (H14). */}
-          <div data-v2-tag className="v2-tag relative z-10 -mt-16 md:-mt-28 w-fit max-w-[19rem] md:max-w-[24rem]">
-            <p className="v2-data text-v2-ink-muted">Adrian Rasmussen · Bali</p>
-            <h1 id="opening-heading" className="v2-heading !text-lg md:!text-2xl">Bringing the formless into form</h1>
+          {/* R21: shorter and wider than before; on wide screens the title and its line sit side by side. */}
+          <div data-v2-tag className="v2-tag v2-tag-wide relative z-10 -mt-6 md:-mt-16 w-full max-w-[26rem] md:max-w-[46rem]">
+            <div className="v2-tag-title">
+              <p className="v2-data text-v2-ink-muted">Adrian Rasmussen · Bali</p>
+              <h1 id="opening-heading" className="v2-heading !text-lg md:!text-2xl">Formless into form</h1>
+            </div>
             <p className="font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">
               From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
             </p>
@@ -82,11 +127,10 @@ const OpeningPage: React.FC = () => {
         </div>
       </section>
 
-      <PullBack work={work} heightCm={physical?.heightCm ?? null} left={features} right={paths} />
+      <PullBack work={work} heightCm={physical?.heightCm ?? null} left={features} right={enter} forming={cutoutAt(work, 780)} />
       {!reduced && (
         <section aria-label="This piece" className="px-5 py-10" data-pullback-sides-narrow>
           {features}
-          {paths}
         </section>
       )}
 

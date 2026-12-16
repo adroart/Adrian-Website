@@ -125,19 +125,28 @@ test('Available shows only counted originals and survives Back', async ({ page }
   await expect(page.getByRole('button', { name: 'Available', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('opening: the tag card sits on the right with no text links under it, and the piece carries its features and buy or begin (H14)', async ({ page }) => {
+test('opening: the tag card sits on the right with no text links under it, and the piece carries its features and its way in, not buying (H14, R21)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await stub(page, FIXTURE_B);
   await page.goto('/');
   await expect(page.locator('[data-v2-tag]')).toBeInViewport();
   await expect(page.getByRole('navigation', { name: 'Ways in' })).toHaveCount(0);
   await expect(page.locator('[data-pullback-sides-narrow] [data-piece-features]')).toBeVisible();
-  await expect(page.locator('[data-pullback-sides-narrow] [data-configurator]')).toBeVisible();
+  await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
+  await expect(page.locator('[data-pullback-side="right"] [data-opening-enter]')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('#opening-heading')).toHaveText('Formless into form');
+  // R21: the film keeps its own shape, and the tag is wide and short.
+  const film = (await page.locator('[data-opening-film]').boundingBox())!;
+  expect(Math.abs(film.width / film.height - 16 / 9)).toBeLessThan(0.02);
   const tag = await page.locator('[data-v2-tag]').boundingBox();
-  expect(tag!.x).toBeGreaterThan(720);
+  expect(tag!.x + tag!.width).toBeGreaterThan(1200);
+  expect(tag!.width).toBeGreaterThan(tag!.height * 3.5);
+  await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
   await expect(page.locator('[data-pullback-side="left"] [data-feature="made"]')).toBeVisible();
-  await expect(page.locator('[data-pullback-side="right"] [data-configurator]')).toBeVisible();
+  await expect(page.locator('[data-pullback-side="right"] [data-opening-enter] a')).toHaveAttribute('href', /metamorphosis/i);
   await expect(page.locator('[data-pullback-sides-narrow]')).toBeHidden();
 });
 
@@ -940,16 +949,38 @@ test('after the pull back the planet is already rising, and a field of every wor
   const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   await page.evaluate((y) => window.scrollTo(0, y), top - 56);
   await expect.poll(async () => Number(await globe.evaluate((el) => (el as HTMLElement).style.opacity))).toBeGreaterThan(0.3);
-  const door = page.locator('[data-opening-field] a');
-  await expect(door).toHaveAttribute('href', /\/creations\?view=wander&wo=UL-102/);
+  await expect(page.locator('[data-field-canvas]')).toHaveAttribute('href', /\/creations\?view=wander&wo=SIG-112/);
   await expect(page.locator('[data-opening-field] [data-centre] img')).toHaveCount(1);
+  // R21: every work in the field opens its own page, where it is bought.
+  await expect(page.locator('[data-opening-field] [data-centre]')).toHaveAttribute('href', /metamorphosis/i);
+  await expect(page.locator('[data-field-work="UL-102"]')).toHaveAttribute('href', /doorways/i);
+  // Back from a piece returns to the field, not to the top of the page.
+  await page.locator('[data-opening-field]').scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await page.locator('[data-opening-field] [data-centre]').click();
+  await expect(page).toHaveURL(/metamorphosis/i);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 40);
   // The one piece sits in the true middle of the field, on a phone too.
   for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(size);
-    const door = await page.locator('[data-opening-field] a').boundingBox();
+    const door = await page.locator('[data-opening-field] .v2-opening-field-door').boundingBox();
     const centre = await page.locator('[data-opening-field] [data-centre]').boundingBox();
     expect(Math.abs(centre!.x + centre!.width / 2 - (door!.x + door!.width / 2))).toBeLessThan(door!.width * 0.05);
   }
+});
+
+test('the opening piece forms out of particles as it scrolls in, then its photograph takes over (R21)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  await expect(page.locator('[data-pullback="scroll"] canvas[data-forming]')).toHaveCount(1);
+  const photo = page.locator('[data-pullback-piece] > div');
+  await expect.poll(async () => Number(await photo.evaluate((el) => (el as HTMLElement).style.opacity))).toBeLessThan(0.1);
+  const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const travel = await page.locator('[data-pullback="scroll"]').evaluate((el) => (el as HTMLElement).offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight);
+  await page.evaluate((y) => window.scrollTo(0, y), top - 56 + travel * 0.16);
+  await expect.poll(async () => Number(await photo.evaluate((el) => (el as HTMLElement).style.opacity))).toBe(1);
 });
 
 test('with reduced motion the globe is a still and there is no pull back', async ({ page }) => {
