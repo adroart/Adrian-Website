@@ -80,7 +80,7 @@ const UL_SQUARE = {
 /**
  * The five hero pieces, in the order of the creation list. Only facts the
  * catalogue states are entered. Light Codes LC-100 (12 in, 30 cm) and SIG-107
- * (47 in by 30 in, orientation not recorded) wait for C02 before a physical
+ * (47 in by 30 in, hung upright) wait for C02 before a physical
  * record is entered; the room view falls back to the catalogue line for them.
  */
 export const EXPERIENCES: WorkExperience[] = [
@@ -109,11 +109,29 @@ export function hasApprovedLayers(exp: WorkExperience | undefined): boolean {
 const IN_TO_CM = 2.54;
 
 /**
+ * Works whose catalogue line gives the sides in the other order from how the
+ * piece hangs, read off their photographs: Path of the Ordinary is upright
+ * ("47 in by 30 in"), Mystic's Journey and Fluma are wide ("38 in by 81 in",
+ * "12x23.5 Inches"). Left as written, the room fits the piece into a sideways
+ * box and draws it far too small (Adrian, 16 December 2026).
+ */
+const SIDES_SWAPPED: ReadonlySet<string> = new Set(['SIG-107', 'SIG-106', 'LC-110']);
+
+/**
  * Width and height in centimetres for one size of a work: the measured record
  * first, then the size label ("90 cm", square for the series that are square or
  * round), then the catalogue dimensions line. null when nothing says.
  */
 export function physicalFor(
+  art: Pick<Artwork, 'id' | 'series' | 'dimensions'>,
+  size: string,
+): { widthCm: number; heightCm: number; measured: boolean } | null {
+  const p = statedSize(art, size);
+  if (!p || p.measured || !SIDES_SWAPPED.has(art.id)) return p;
+  return { widthCm: p.heightCm, heightCm: p.widthCm, measured: false };
+}
+
+function statedSize(
   art: Pick<Artwork, 'id' | 'series' | 'dimensions'>,
   size: string,
 ): { widthCm: number; heightCm: number; measured: boolean } | null {
