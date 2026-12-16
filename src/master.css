@@ -1256,8 +1256,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 /* Held, the whole canvas gives a little under the hand, and springs back when let go. */
 .v2-wander-hold { transform-origin: 50% 50%; transition: transform 420ms cubic-bezier(.2,.7,.2,1); }
 .v2-wander[data-held] .v2-wander-hold { transform: scale(0.975); }
-/* The edges fall off into the dark: the art is cut by them and goes on past them. */
-.v2-wander-edge { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, color-mix(in srgb, var(--color-v2-ground) 72%, transparent) 100%); }
+/* A spotlight: the middle is lit and the works grow darker toward the edges, which cut them and go on past them. */
+.v2-wander-edge { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 75% at center, transparent 30%, color-mix(in srgb, var(--color-v2-ground) 45%, transparent) 68%, color-mix(in srgb, var(--color-v2-ground) 86%, transparent) 100%); }
 .v2-wander-pool { background: radial-gradient(closest-side, rgb(255 196 128 / 0.22), rgb(240 160 80 / 0.08) 55%, transparent 100%); }
 .v2-wander-art { filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.6)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }
 .v2-wander-name { transform-origin: 0 0; }
@@ -1273,7 +1273,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-depth-bead { position: absolute; left: 50%; width: 0.6875rem; height: 0.6875rem; margin: -0.34375rem 0 0 -0.34375rem; border-radius: 50%; background: var(--color-v2-brass); box-shadow: 0 0 10px color-mix(in srgb, var(--color-v2-brass) 70%, transparent); }
 .v2-depth:hover .v2-depth-bead, .v2-depth:focus-visible .v2-depth-bead { transform: scale(1.3); }
 /* A photograph fades in once its white backdrop, if it has one, is dropped out. */
-.v2-cut { opacity: 0; transition: opacity 400ms ease-out; }
+.v2-cut { opacity: 0; transition: opacity 700ms ease-out; }
 .v2-cut[data-cut] { opacity: 1; }
 /* The series, on the canvas itself: one work of each, cut to its outline, in a quiet column at the left edge. */
 .v2-rail { position: absolute; left: 0.4rem; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; padding: 0.3rem 0; border: 1px solid var(--color-v2-line); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 62%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); cursor: default; }

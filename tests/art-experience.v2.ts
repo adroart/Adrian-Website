@@ -484,17 +484,18 @@ test('Wander is the art and nothing else: no words laid on it, and the dock stay
   expect(dock.width).toBeLessThanOrEqual(view.width);
 });
 
-test('Wander shows how it moves: it dives in, a shown hand drags and spreads it, then it drifts', async ({ page }) => {
+test('Wander shows how it moves: it opens in the middle, a shown hand drags and spreads it, then a touch ends the lesson', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations');
   const layer = page.locator('[data-wander-scale-now]');
-  const scale = async () => Number(await layer.getAttribute('data-wander-scale-now'));
   await expect(layer).toBeAttached();
-  const far = await scale();
-  // The dive: it opens far out and comes in.
-  await expect.poll(scale, { timeout: 6000 }).toBeGreaterThan(far * 2);
+  // It opens in the middle of the grid at its resting depth, a work dead centre under the light (A29).
+  await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
+  const view = page.viewportSize()!;
+  const lit = (await page.locator('[data-wander-lit]').boundingBox())!;
+  expect(Math.abs(lit.x + lit.width / 2 - view.width / 2)).toBeLessThan(40);
   // The shown hand, one point then two.
-  await expect(page.locator('[data-wander-ghost]')).toHaveCount(1, { timeout: 6000 });
+  await expect(page.locator('[data-wander-ghost]')).toHaveCount(1, { timeout: 8000 });
   await expect(page.locator('[data-wander-ghost]')).toHaveCount(2, { timeout: 6000 });
   // A touch ends the lesson at once.
   await page.locator('.v2-wander').dispatchEvent('wheel', { deltaX: 40, deltaY: 0 });
@@ -512,12 +513,15 @@ test('Wander moves and zooms: a wheel moves it any way, a pinch and the depth li
   await expect(layer).toBeAttached();
   const first = await lit();
   const rest = await scale();
-  // Two fingers down the trackpad, or a wheel, move the canvas; it never ends.
+  // Two fingers down the trackpad move the canvas.
   for (let i = 0; i < 12; i += 1) await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: 400 });
   await expect.poll(lit).not.toBe(first);
   expect(await scale()).toBe(rest);
   // An arrow key steps onto the next work and centres it.
   await canvas.press('ArrowRight');
+  // Every work is there once, never repeated (A28).
+  const ids = await page.locator('[data-wander-work]').evaluateAll((els) => els.map((e) => e.getAttribute('data-wander-work')));
+  expect(new Set(ids).size).toBe(ids.length);
   // A pinch arrives as a wheel with Control held.
   const mid = (await canvas.boundingBox())!;
   const pinch = { deltaX: 0, deltaY: -60, ctrlKey: true, clientX: mid.x + mid.width / 2, clientY: mid.y + mid.height / 2 };

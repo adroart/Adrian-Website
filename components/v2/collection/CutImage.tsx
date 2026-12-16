@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { dropWhiteUrl } from '../../../utils/dropWhite';
 
@@ -9,16 +9,24 @@ import { dropWhiteUrl } from '../../../utils/dropWhite';
  * white square never flashes first; a sharper picture swaps in under the one
  * already showing.
  */
-const CutImage: React.FC<{ src: string; className?: string }> = ({ src, className = '' }) => {
+const CutImage: React.FC<{ src: string; className?: string; wait?: number }> = ({ src, className = '', wait = 0 }) => {
   const [shown, setShown] = useState<string | null>(null);
+  // `wait` holds back only the first picture, so a canvas can load from its centre outward.
+  const first = useRef(true);
   useEffect(() => {
     let current = true;
-    dropWhiteUrl(src).then((url) => {
-      if (current) setShown(url);
-    });
+    const load = () => {
+      dropWhiteUrl(src).then((url) => {
+        if (current) setShown(url);
+      });
+    };
+    const timer = first.current && wait > 0 ? window.setTimeout(load, wait) : (load(), 0);
+    first.current = false;
     return () => {
       current = false;
+      if (timer) window.clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
   return (
     <img
