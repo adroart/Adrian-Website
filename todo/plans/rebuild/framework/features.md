@@ -231,6 +231,8 @@ The Still tier is also what the server renders, so a shared link and a search en
 
 ### S17 · Thread
 
+*Superseded 16 December 2026, see todo/plans/rulings.md (A15): there is no thread. Brass grid lines join the artworks on the globe instead. The text below is kept for history.*
+
 - **Does.** One 1 px brass hairline from the work a page is about to that work's light on the Globe foot. It ends at a city, at the studio ember, or in the ring.
 - **Technology.** Inline SVG and CSS. On a computer a line down the left gutter that curves into the foot. On a phone a line inside the foot only, plus one data line in words under the work that jumps to the foot.
 - **Reduced motion.** The line is simply present. It never draws itself.
@@ -263,7 +265,7 @@ Built in this order so that every step leaves a site that works.
 | 11 | S10 Halls: the Hall first, then Cabinet and Nave, then the Dark Room | The largest 3D build, last, when the runtime is proven |
 | 12 | S14 stages, S15 drawers, Coming into form | When the stage frames exist |
 
-The woven Atlas (16 December) adds three parts to this order. **S16 In the Atlas and S17 Thread go in straight after step 3**, with the menu change and the third switch word, because they need no 3D and no new content. The ring of every work is part of step 8. **S18 follows step 8**, once both the canvas and the globe exist. The full list is steps A1 to A10 in [atlas-woven.md](atlas-woven.md).
+The woven Atlas (16 December) adds three parts to this order. **S16 In the Atlas and S17 Thread go in straight after step 3** (S17 superseded 16 December 2026, see todo/plans/rulings.md), with the menu change and the third switch word, because they need no 3D and no new content. The ring of every work is part of step 8. **S18 follows step 8**, once both the canvas and the globe exist. The full list is steps A1 to A10 in [atlas-woven.md](atlas-woven.md).
 
 ## Budgets
 

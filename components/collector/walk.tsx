@@ -164,7 +164,7 @@ const ph = (s: string): string => {
  * line ("Your name and face") stays in copy.ts untouched for Adrian to
  * resettle. There is NO links lamp — no privacy field exists for links. */
 const LAMP_NAME = ph('Your name');
-const LAMP_NAME_NOTE = ph('Show your name as the keeper who placed this artwork. Off until you tick it. Your face is a separate choice.');
+const LAMP_NAME_NOTE = ph('Show your name as the caretaker who placed this artwork. Off until you tick it. Your face is a separate choice.');
 const LAMP_FACE = ph('Your face');
 const LAMP_FACE_NOTE = ph('Off until you tick it, and separate from your name.');
 const LAMP_CHART = ph('Your chart');

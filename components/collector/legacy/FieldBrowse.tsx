@@ -48,7 +48,7 @@ export default function FieldBrowse({ items }: { items: readonly FilteredFieldIt
                 <span className="collector-field__item-title">{item.title}</span>
                 <span className="collector-field__item-meta">
                   {artworkDetails(item)}
-                  {item.identity.ordinal !== null && ` · Founding Light ${item.identity.ordinal}`}
+                  {item.identity.ordinal !== null && ` · Light ${item.identity.ordinal}`}
                 </span>
               </span>
               <span className="collector-field__item-state">

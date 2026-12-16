@@ -1,0 +1,194 @@
+# Adrian's standing rulings
+
+One register of the decisions Adrian has made himself, across this repo and the companion `adroart/mandalacodes` (marked MC). It points at where each was made. It does not replace the sources: the locked collector words stay in [collector-screen-wording.md](collector-screen-wording.md) and are never paraphrased here.
+
+**Rules for this file.**
+
+1. A ruling is Adrian's own decision: his words, his pick on a board, or his yes to a named option. An agent's recommendation is not a ruling until he says yes.
+2. A new ruling goes in this file in the same change that records it anywhere else. A change that contradicts a row here is wrong unless it also moves that row to Superseded with his words and the date.
+3. A later default, placeholder, "tunable", "recommendation" or review proposal never overrides a row. If one disagrees, fix it or ask him.
+4. Where his words are long, the row quotes the shortest true part and points at the source.
+
+Audited 16 December 2026 against `v2` (Adrian-Website) and `main` (mandalacodes). Conflicts found are listed at the end under Open conflicts.
+
+Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `todo/plans/the-collector-journey.md` · GRID = `todo/plans/rebuild/framework/grid-system-source.md` · PICKS = `todo/plans/rebuild/design/picks.md` · DECISIONS = `todo/plans/rebuild/decisions.md` · MC-ATLAS = mandalacodes `todo/plans/atlas-interface-redesign.md` · MC-LEGACY = mandalacodes `todo/plans/living-art-legacy.md` · MC-THINK = mandalacodes `THINKING.md`.
+
+## Grid and caretakers
+
+| # | Rule | His words | Date | Source | Enforced |
+|---|---|---|---|---|---|
+| G1 | The dot's size is the piece: its physical size and its catalogue cost. Never what a caretaker paid | "the size of the piece and the cost of the piece determines the size of the dot" | 2026-12-16 | GRID:15, JOURNEY:258 | `utils/resonantGrid.ts`, `functions/api/_lib/collectorField.js`, tests/collector-field.test.ts. Not on MC |
+| G2 | The dot's glow is how much the caretaker interacts with and feeds the piece | "The brightness of the glow is determined by how much someone interacts with the piece. And feeds it." | 2026-12-16 (first 2026-08-09) | GRID:16, WORDING:407, WORDING:504 | `utils/resonantGrid.ts` `feedingActs`: the dream placed, the dream shared, the yearly rituals; never letters (fixed 16 December). tests/collector-field.test.ts, tests/rulings-guard.test.ts. Not on MC |
+| G3 | Nobody is behind: continuous, soft capped, no tiers, counts or ranking | "the person should never feel less than others that glow brighter" | 2026-08-10 | WORDING:779, GRID:17 | `GRID_GLOW_STEPS` |
+| G4 | Growth has two axes that never combine: years held deepen the ground, what is placed brightens the light | Adrian's test: "could two caretakers compare pieces and one feel behind? If yes, it is a level, and it is wrong." | 2026-08-10 | WORDING:782 to 799 | Letters and years held no longer feed the glow; tests/rulings-guard.test.ts |
+| G5 | Glow cannot be farmed: never visits, clicks or word count | "a definition that cannot be farmed" | 2026-08 | JOURNEY:264 | `feedingActs` |
+| G6 | Unregistered works rest as a dim ember at the studio in Bali from the day they are made, with nothing attached | "The moment that piece is created, regardless of if it's owned or not, it should be on the map somewhere" | 2026-12-02 | MC-THINK:262 to 266 | MC globe. v2 studio at `GRID_EMBER_GLOW` (fixed 16 December), tests/v2-globe-network.test.ts, tests/rulings-guard.test.ts |
+| G7 | The word is caretaker. Not holder, not keeper, not steward | LOCKED, "confirmed" | 2026-08-09 | WORDING:363 | tests/rulings-guard.test.ts (visible text in `components/v2`, `components/collector`). MC screens still open, conflict 4 |
+| G8 | The living artwork is named the Resonant Grid | LOCKED | 2026-08-09 | WORDING:366 | Collector copy |
+| G9 | First registration gives a permanent number in claim order across all series, shown as "You are Light 47" | Locked headline. Scope "all pieces, all series" | 2026-06-10, 2026-08-09 | MC-LEGACY:568, WORDING section 3 | Claim ordinals table. MC wording differs, conflict 5 |
+| G10 | One page, ever: the piece page is home, dressed by who is looking | "We don't need two different home places." | 2026-08-09 | WORDING:509 | Collector piece page |
+| G11 | The code is for claiming and passing only, and otherwise sleeps | "We want people to keep that key really safe." | 2026-08-09 | WORDING:397 | Bind and passing endpoints |
+| G12 | Data first, story later. Registration is all or nothing; the garden never gates it | "If you don't complete registration, it's not registered. It doesn't mean you have to answer questions." | 2026-08-09, 2026-08-10 | WORDING:402, WORDING:966 | Gathering flow |
+| G13 | The writing is a garden of chosen questions, never a blank page | Structural rule, LOCKED | 2026-08-09 | WORDING:405 | Not built (questions are his to write) |
+| G14 | No setup screen ever scrolls | "If a screen would scroll, it splits." | 2026-08-09 | WORDING:411 | collector walk |
+| G15 | The invitation is the page itself. No line asks, no counts, bars, streaks, badges or "x of y" | "You feel something with your love, not because it wants something from you." | 2026-08-10 | WORDING:769 to 779 | Not enforced |
+| G16 | The dream leads the page; placing it is the choice to show it; it changes once a year | "a line anyone can edit at any time carries no weight" | 2026-08-10 | WORDING:816 to 829 | collectorDreams.js, yearly ritual |
+| G17 | Three homes for anything placed: Let it shine, Keep it with the piece, Seal it. Once it shines it stays shining | Locked names | 2026-08-10 | WORDING:982 to 996 | `functions/api/_lib/collectorDreams.js:547`. See conflict 13 |
+| G18 | No approval step before a dream shows. Adrian tends after, never edits | "an approval step demotes the project" | 2026-07-04 | MC-LEGACY:662, JOURNEY:274, WORDING:561 | DECISIONS R09 rewritten 16 December; tests/rulings-guard.test.ts |
+| G19 | The caretaker is the one approver of what shines from their piece; family words pass through once | Adrian, same day | 2026-08-09 | WORDING:558 | Contributors flow |
+| G20 | No visible support counts, ever | "the fastest path to becoming social media for prayers" | 2026-06 | JOURNEY:275, JOURNEY:363 | Not enforced |
+| G21 | The code alone never moves a piece. A held claim writes to the caretaker; thirty silent days pass it; only a refusal reaches Adrian | Second walk ruling | 2026-08-20 | WORDING:1133 | tests/claim-silence.test.ts |
+| G22 | A passing by email waits for the receiver to accept, expires at 30 days, and can be stopped | Second walk ruling | 2026-08-20 | WORDING:1127 | tests/caretaker-passing.test.ts, tests/passing-rules.test.ts |
+| G23 | At a handoff the previous caretaker decides whether private entries travel, and may decide later | "the previous owner who sells it gets to decide if it comes with it" | 2026-11-19 | WORDING:1173 | Private record permissions |
+| G24 | Plates are never replaced. One number, forever | Second walk ruling | 2026-08-20 | WORDING:1122 | Plate registry |
+| G25 | The piece page centre is a glowing dot made of the caretaker's interactions | "the dot is your interactions with the art" | 2026-08-20 | WORDING:1115 | `components/collector/PiecePage.tsx` |
+| G26 | Season, hour and birthday month tint the ground only. Brass never shifts | "Brass means you can act on this" | 2026-08-10 | WORDING:811 | Not enforced |
+| G27 | One account across both sites | "it makes people have an easy time ordering as well" | 2026-08-10 | WORDING:972 | Better Auth, shared D1 |
+| G28 | The registry on this site is the one ownership record; Mandala Codes reads, never writes | Ratified, reversing Decision A | 2026-08-09 | JOURNEY:38, MC-LEGACY:18 | MC writes frozen |
+| G29 | Kin, "your codes" and kin letters are for the 64 only. A painting has no trigram | "ratified permanently" | 2026-06-10 | MC-LEGACY:183 | `functions/api/_lib/collectorLetters.js` |
+
+## Atlas and globe
+
+| # | Rule | His words | Date | Source | Enforced |
+|---|---|---|---|---|---|
+| A1 | Placement is its own choice, starts off, can be removed | "keepers intentionally place their own artwork on the grid" | 2026-11-19 | WORDING:13 to 27 | `functions/api/atlas.js`, walk.tsx:239 |
+| A2 | City only, never an address or area. No region option | "The maximum detail you can get is the city. Never the address. It makes it safe." | 2026-08-09, region removed 2026-08-20 | WORDING:545, WORDING:1107 | `TRUSTED_ATLAS_PLACES`, tests/collector-field.test.ts |
+| A3 | Who you are is separate, starts hidden; a name and a city never join unless both were opened | "Part of this is about being seen. If you don't want to be seen, you can uncheck it." | 2026-08-09 | WORDING:537 to 551 | atlas.js `placed_by` rule |
+| A4 | Birth date, time and place are shown to nobody. No switch exists | Settled | 2026-08-09 | WORDING:552 | Not enforced by a test |
+| A5 | The dream text lives only in the opened piece; rotating dreams, dream hopping and timed hints are retired | "Only in the opened piece card" | 2026-11-16 | MC `todo/plans/atlas-simplification-2026-11-16.md`:7 to 9 | MC tests |
+| A6 | If you can't read the dream it does not exist; the dream is the largest text where it appears | "if you can't read the dream it does not exist" | 2026-07-17 | MC-ATLAS:166 to 171 | MC |
+| A7 | The resting story is the field of light, not words. The crowd shown as light, the person as text | Ruling | 2026-07-17 | MC-ATLAS:188 | MC |
+| A8 | The earth is an engraved atlas warmed by its lights, not a techno dot sphere | Ruling | 2026-07-17 | MC-ATLAS:284 | MC |
+| A9 | The orbit ring of 64 glyphs is not the way in; the 64 keep their index as a list | "The orbit ring of code glyphs is a mess" | 2026-07 | MC-ATLAS:571, JOURNEY:85 | MC |
+| A10 | The opening of the Atlas is the people, not the artist | "This is not you getting a piece of the planet. This is bringing your dream and your light into the fire" | 2026-07 | MC-ATLAS:563 to 568 | MC |
+| A11 | Place words: "alive in {city}" | Ratified words | 2026-07-18 | MC-ATLAS:631 | MC |
+| A12 | The ledger is a wall of dreams, with the registry as a second view | Ruled from four options | 2026-07-19 | MC-ATLAS:675 | MC |
+| A13 | Honest scale: never claim a crowd; a filter dims, never empties, the map | "Never claim a crowd. Claim the pieces." | 2026-08-09 | WORDING:47, JOURNEY:366 | Not enforced |
+| A14 | Every page ends at the globe, gold with lines | Pick 5 | 2026-12-15 | PICKS:10 | Every v2 page has `GlobeFoot` |
+| A15 | v2 globe: the horizon at the foot, number 8 behind the piece, the pull back on the opening, brass grid lines joining the artworks, no thread | "there should be grid lines where all of the artworks connect to each other" | 2026-12-16 | DECISIONS:72 | tests/v2-globe-network.test.ts. See conflict 11 |
+| A16 | A light never means for sale | Revision log | 2026-12-15 | DECISIONS:64 | v2 AtlasPage |
+
+## Pieces and photos
+
+| # | Rule | His words | Date | Source | Enforced |
+|---|---|---|---|---|---|
+| P1 | Existing photographs only. No front, side, close, back or scale sets | "I'm not going to take thousands of pictures." | 2026-12-16 | `todo/plans/rebuild/framework/creation-list.md`:19 | `components/v2/piece/WorkLayer.tsx` |
+| P2 | Rendered pictures are preview only; launch uses a real photograph or none | "Preview only, real photo for launch." | 2026-12-16 | PICKS:43 | HonestLabel on v2 |
+| P3 | The take-apart is not for every piece | "Film only for some." | 2026-12-16 | PICKS:45 | v2 shows it on Creation Unfolding only. See conflict 9 |
+| P4 | Do not build the 3D take-apart; keep a placeholder until he sends vector files | "don't build that anymore. Just have a placeholder" | 2026-12-15 | `todo/plans/rebuild/framework/dissection-and-light.md`:7 | `randomLayers.ts` |
+| P5 | Light Codes are engravings at launch, never the light study, never taken apart before launch | "Engravings for launch." | 2026-12-15, 2026-12-16 | PICKS:25, PICKS:47 | Not built (the DRAWING · ENGRAVED control) |
+| P6 | Hands and the making up close are a core visual | Pick 1 | 2026-12-15 | PICKS:7 | Opening placeholder C23 |
+| P7 | Every physical artwork is an original, including editions. Never "reproduction" | D07 | 2026-12-15 | DECISIONS:17 | Not enforced |
+| P8 | Explain the physical work honestly; label renders and models | D05 | 2026-12-15 | DECISIONS:15 | `HonestLabel` |
+| P9 | A piece page is a treasure, in fine legacy print; pride through craft, never gamification | Ruling | 2026-07-17 | MC-ATLAS:363 | MC |
+| P10 | No plate is engraved until one marked test piece proves the whole path | Rule | 2026-07 | JOURNEY:367 | Manual |
+
+## Prices and stock
+
+| # | Rule | His words | Date | Source | Enforced |
+|---|---|---|---|---|---|
+| S1 | Public prices stay, including "From", "Originally" and product JSON-LD | "yes" (Q06) | 2026-12-15 | DECISIONS:36 | Live pages |
+| S2 | Nothing reads "available" without a counted original; otherwise "Confirm availability" | Q07 | 2026-12-15 | DECISIONS:37, `todo/plans/rebuild/framework/README.md`:175 | `StatusLine`, `availabilityFor`, tests/physical-originals.test.ts |
+| S3 | Adrian owns stock, media rights, prices, publishing, rollback and consent | "Adrian owns all of it" | 2026-12-15 | DECISIONS:38 | Process |
+| S4 | What was paid is recorded privately and seen only by the current caretaker | "Sale price: record it", D1 only, never public | 2026-06-10 | MC-LEGACY:565, GRID section 5 | Certificate ledger. See conflict 2 (MC `price`) |
+| S5 | The 90 cm Doorways is in the studio and counted | "Yes, it is here." | 2026-12-16 | PICKS:51 | Needs its stock row |
+
+## Words and voice
+
+| # | Rule | His words | Date | Source | Enforced |
+|---|---|---|---|---|---|
+| W1 | Locked collector screens are used verbatim | Every LOCKED line | 2026-08-09 onward | WORDING (whole file) | `components/collector/copy.ts` |
+| W2 | Rewrites are settled in batches, in the workbook | Second walk ruling | 2026-08-20 | WORDING:1142 | `todo/plans/collector-wording-workbook.md` |
+| W3 | Unlock is the code button | LOCKED | 2026-08-09 | WORDING:370 | Collector copy |
+| W4 | Begin is a standard button with nothing beneath it | Second walk ruling | 2026-08-20 | WORDING:1119 | Collector copy |
+| W5 | "Forever" is allowed in his voice; never promise permanent hosting of heavy media | Vocabulary rule | 2026-08-09 | WORDING:375 | Not enforced |
+| W6 | A dream, not an intention | Settled | 2026-06 | GRID section 3 | tests/rulings-guard.test.ts |
+| W7 | "Ring" never appears in visitor copy | Law 5 | 2026-07-17 | MC-ATLAS:180 | Not enforced |
+| W8 | Never "wall art" anywhere | Standing rule | standing | CLAUDE.md:84 | tests/v2-route-meta.test.ts (v2 meta only) |
+| W9 | Never "oracle" in SEO for art series pages; UL meta names mandalacodes.com | Standing rule | standing | CLAUDE.md:85 to 86 | tests/v2-route-meta.test.ts |
+| W10 | UL alt text and filename patterns; UL pieces are multi-dimensional wooden sculptures | Standing rule | standing | CLAUDE.md:87 to 89 | `utils/universalLanguage.ts` |
+| W11 | No em or en dashes; middle dot for inline details | Standing rule | standing | CLAUDE.md:80 to 81 | v2 meta test only |
+| W12 | Oracle cards: name the energy, do not tell a story, no identity claims, no explaining the systems on every card | "You shouldn't be telling a story" | 2026-09 | MC-THINK:35 to 50 | MC writing guideline |
+| W13 | The card name is his Universal Language title | "The name of the card is what I call the universal language. The title of the artwork. This is my system." | 2026-09-24 | MC-THINK:106 | MC |
+
+## Design and type
+
+| # | Rule | His words | Date | Source | Enforced |
+|---|---|---|---|---|---|
+| D1 | v2 headings: thin, widely spaced capitals, Jost 300, 0.2em tracking | Picks 7 and "Heading type, chosen the same day" | 2026-12-15, 2026-12-16 | PICKS:11, PICKS:58 | `.v2-title`, `.v2-heading` in `src/master.css`. CLAUDE.md updated 16 December |
+| D2 | Brass and warm gold, not neon. Dark, metallic, meditative first | "elegant metallic or brass and dark espresso and blacks" | 2026-12-15, 2026-08 | PICKS:26, GRID section 1 | Not enforced |
+| D3 | Brass only on what can be acted on | Shared design rule | 2026-08-09 | WORDING:1154 | Not enforced |
+| D4 | No words laid over art; the opening film is full bleed with nothing on it | "words over art make his name hard to read" | 2026-12-16 | `todo/plans/rebuild/framework/opening-candidates.md`:3 | OpeningPage.tsx:48 |
+| D5 | Text colour starts at the 600 step on light grounds | Standing rule | standing | CLAUDE.md:74 | tests/a11y-contrast.spec.ts |
+| D6 | No icons, badges or stickers for state | Standing rule | standing | CLAUDE.md:79 | Not enforced |
+| D7 | Motion: one large motion (the vault); small payoffs elsewhere never block | "Approved but never blocking" | 2026-08-09 | WORDING:158 to 184 | Collector |
+| D8 | Refined and dramatic, about 70% material warmth, 30% interaction; preserve real pigments | D02 | 2026-12-15 | DECISIONS:12 | Not enforced |
+
+## Pages and structure
+
+| # | Rule | His words | Date | Source | Enforced |
+|---|---|---|---|---|---|
+| R1 | The opening is about the artist: studio film first, his two lines beside it, Doorways next | "Keep all five, Doorways opens" then settled as film first | 2026-12-16 | `todo/plans/rebuild/framework/opening-candidates.md`:3, PICKS:49 | OpeningPage.tsx |
+| R2 | The five hero pieces: UL-102, LC-100, MAN-004, SIG-107, UL-100 | "Keep all five" | 2026-12-16 | PICKS:50 | v2 opening |
+| R3 | Two commission doors: Work with me (spaces), A personal commission (art) | Pick 8 | 2026-12-15 | PICKS:19 | `components/v2/commission/` |
+| R4 | The Atlas is where all his work is found, not a separate section | "the atlas is where they can find all of my work and discover" | 2026-12-16 | PICKS:62 | v2 globe foot. Menu still open, conflict 12 |
+| R5 | Everything he makes: a floating canvas for wonder plus a grid for finding | Pick 3, "a mix" | 2026-12-15 | PICKS:15 | `WanderCanvas`, `SeeAllGrid` |
+| R6 | The art series is the only Universal Language presence here; the oracle lives at mandalacodes.com | Standing rule | standing | CLAUDE.md "Universal Language" | Redirects in App.tsx |
+| R7 | The collector pages are a separate house: no menu, no sales prompt | Locked link "Into the artist's website" | 2026-08-09 | `todo/plans/rebuild/framework/README.md`:174 | V2Layout never used on collector routes |
+
+## Process and handoffs
+
+| # | Rule | His words | Date | Source | Enforced |
+|---|---|---|---|---|---|
+| H1 | Never give Adrian a zip for a handoff: plain files on GitHub, as links | "Never give Adrian a zip file for a handoff." | 2026-11-16 | CLAUDE.md:14, MC CLAUDE.md:17 | Process |
+| H2 | Merge to `v2` once tests pass, for work that follows a pick | "Merge as tests pass." | 2026-12-16 | PICKS:39 | Process |
+| H3 | The private preview is published from his Mac, as him | "Your Mac does it with your login." | 2026-12-16 | PICKS:41 | Process |
+| H4 | Build version 2 on the `v2` branch with its own preview database; live site stays up | Adrian asked for it | 2026-12-15 | DECISIONS:66 | Branch |
+| H5 | Claude builds version 2; Astra (Codex) only where needed | "Astra only where we need it" | 2026-12-15 | `todo/plans/rebuild/v2-next.md`:3 | Process |
+| H6 | The note box in a walkthrough is always open | Second walk ruling | 2026-08-20 | WORDING:1138 | Walkthrough |
+| H7 | Ask Adrian design questions with a picture and a reason | "Show me visual and tell me why." | 2026-12-16 | PICKS:49 | Process |
+
+## Superseded
+
+| Old rule | Replaced by | When | Old source still reads it |
+|---|---|---|---|
+| Registered pieces are equally lit; engagement does not change brightness | G2 | 2026-12-16 | JOURNEY:376 (marked) |
+| MC globe: size band and price set brightness ("potency") | G1, G2 | 2026-12-16 | MC `components/atlas/three/Markers.tsx`:178 to 202 (unmarked, conflict 2) |
+| MC cluster grows in size AND brightness with its count (Adrian's answer 2) | Brightness is feeding only (G2); count may still grow size | 2026-12-16 | MC Markers.tsx:205 to 215, MC `todo/plans/repair/phase-2-field-features.md`:104 |
+| The light on the map is on by default | A1 placement starts off | 2026-11-19 | WORDING:544, WORDING:1086 (marked 16 December) |
+| Widen to region; small town floor at the region | A2 city only | 2026-08-20 | WORDING:419, 465, 475, 548 (marked 16 December) |
+| Four privacy rings, everything off | Piece shines by default, person opts in | 2026-08-09 | WORDING:536 (marked) |
+| Steward, keeper, holder for the person | G7 caretaker | 2026-08-09 | MC-ATLAS:618 ratified words, MC screens (conflict 4). This site's visible screens fixed 16 December |
+| "You are the {ordinal} light", Founding Lights | G9 "You are Light 47" | 2026-08-09 | MC-ATLAS:628, MC screens, conflict 5 |
+| The thread from a work to its light | A15 grid lines | 2026-12-16 | atlas-woven.md:73 (marked); spaces.md:17, 41, 152, 271, features.md S17, framework README.md:119, 142, 162, 240 (marked 16 December) |
+| Drawing / Layers / Finished control on every piece page | P1, P3 | 2026-12-16 | PICKS:8, framework README.md:32, 63, 150, 197 (marked 16 December) |
+| Doorways as the opening's first screen, a gold line drawing it | R1 film first | 2026-12-16 | spaces.md:41 to 45 body under its own settled box (marked 16 December) |
+| Serif headings in Fable's book; CLAUDE.md "three fonts and nothing else" | D1 Jost 300 capitals in v2 | 2026-12-15 | CLAUDE.md fonts entry (v2 exception added 16 December) |
+| Never headline the smallest size price | S1 keep "From" | 2026-12-15 | DECISIONS:33 Q03, `todo/plans/rebuild/baseline.md`:86 |
+| Codex renders shown for a yes before any building | H2 merge as tests pass | 2026-12-16 | PICKS:31 |
+| Rotating dreams on the globe, dream hopping | A5 | 2026-11-16 | MC `components/atlas/Globe.tsx`:68 comment |
+
+## Open conflicts found 16 December 2026
+
+Numbered as in the audit report. A = an override to fix. B = a later ruling, old text to mark. C = needs Adrian. Items fixed on this site are listed under Fixed 16 December below.
+
+2. A · MC globe ignores the feed's `markerSize` and `brightness` and puts size band, price and city count into brightness. (MC repo, not yet fixed.)
+4. A · Retired words on Mandala Codes screens: keeper, steward, intention, collector, Founding Light. Fixed on this site; MC still open. One server text here also remains: the kin letter body in `functions/api/_lib/collectorLetters.js` says "Founding Light" (tests/collector-letters.test.ts asserts it).
+5. A · MC ordinal wording against "You are Light 47".
+9. B or C · Take-apart: "Creation Unfolding only" (creation-list.md:19) against "built where Adrian sends layer files" (PICKS:46).
+11. C · v2 joins every light; MC joins kin only. One rule for both globes?
+12. C · Menu: four words proposed, five built.
+13. C · Planting a new dream revokes the old one's public shine (`collectorDreams.js`:993) against "Once it shines it stays shining".
+14. C · One light per placed work (PICKS:10) against v2 merging a city into one light.
+
+## Fixed 16 December
+
+1. Glow inputs (G2, G4). `feedingActs` counts only the caretaker's own acts: the dream placed, the dream shared, each yearly ritual. Letters (kin, anniversary, passing) no longer feed the light; `functions/api/atlas.js` no longer reads `collector_letters` for the glow; the PiecePage fallback drops letters. No table stores garden answers yet, so they are not counted. Thresholds lowered from [0, 3, 6, 10] to [0, 2, 4, 7], so planting and sharing a dream reaches the second step; the rendered steps stay 0.6, 0.83, 0.94, 1. GRID "Ruled" row corrected.
+3. DECISIONS R09 now reads: no approval step, Adrian tends after publication, removal takes effect on the next request (G18).
+4. This site only: visible text under `components/v2`, `components/collector`, `components/AtlasPage.tsx` and `components/legacy` now says caretaker and dream. Left as is: Adrian's own lines using "intention" in its plain sense (the opening and the spaces door), and the walkthrough caption "two intentions, separated", which quotes WORDING:221.
+6. The v2 studio light rests at `GRID_EMBER_GLOW` (0.24).
+7. WORDING region and map default lines marked superseded at each line.
+8. CLAUDE.md fonts entry names the v2 Jost 300 capitals.
+10. Thread and old opening text marked superseded in spaces.md, features.md S17 and framework README.md; PICKS:8 marked.
+
+Guarded by tests/rulings-guard.test.ts.

@@ -14,7 +14,7 @@ Rules that hold on every page:
 - **A control appears only when its content exists.** A view, a light, a hall, a room type, a menu line: with no real photograph or record behind it, the word is not on the page. Nothing is greyed out, nothing says "coming soon".
 - **Every picture says what it is**, with one of three words: PHOTOGRAPH, RENDER, MODELLED ROOM. A real wall is a Photograph. Anything made by a computer or an image model is a Render. The halls are a Modelled room.
 - A part with no content is absent, never an empty box. On the v2 preview only, a missing part shows a thin outlined placeholder with the creation list number, so Adrian can see what each shoot unlocks.
-- Every public page ends at the **Globe foot**, and the **Thread** runs to it: one brass hairline from the work a page is about to that work's own light on the globe. How the Atlas runs through every page is in [atlas-woven.md](atlas-woven.md) (16 December).
+- Every public page ends at the **Globe foot**, and the **Thread** runs to it: one brass hairline from the work a page is about to that work's own light on the globe. How the Atlas runs through every page is in [atlas-woven.md](atlas-woven.md) (16 December). *Superseded 16 December 2026, see todo/plans/rulings.md (A15): no Thread; brass grid lines join the artworks on the globe.*
 
 The menu, and where each page sits:
 
@@ -37,6 +37,8 @@ The certificate, viewing, invoice, collector, account and oracle pages stay exac
 **URL** `/` · **Grows from** `components/Hero.tsx`, `components/Home.tsx`. The PR 180 `components/v2/Opening.tsx` is dropped.
 
 **Purpose.** Say in five seconds what Adrian makes and that it is physical, layered and made by a person. Give the three routes at once.
+
+*Superseded 16 December 2026, see todo/plans/rulings.md (R1, A15, D4): the settled box above governs. The opening is the studio film first, full bleed with nothing over it, and there is no Thread. The First sight and Parts text below describe the older Doorways-first opening.*
 
 **First sight.** Darkness. A fine gold line draws the geometry of one work. The photograph develops through the line. The heading sits behind it in thin capitals: BRINGING THE FORMLESS INTO FORM. Three text routes are visible without scrolling at 360 px: Available originals · Commission a piece · Explore the Atlas. Once the work has formed, the **Thread** draws from it to a small globe at the lower right (in the foot row on a phone), with one count line in data type: [N] WORKS, and PLACED IN [M] CITIES once a placement is public.
 
@@ -149,7 +151,7 @@ Set in thin capitals and data type, like an engraved plate.
 
 The piece page keeps its three layers. Its Globe foot grows into a short band headed IN THE ATLAS, at `#atlas`. Each part is absent when it has nothing true to say. Full spec in [atlas-woven.md](atlas-woven.md).
 
-1. **Its light.** The small globe turned to this work, the **Thread** landing on it.
+1. **Its light.** The small globe turned to this work, the **Thread** landing on it. *Superseded 16 December 2026, see todo/plans/rulings.md (A15): no Thread.*
 2. **Where it lives.** One sentence read from records: at the studio (stock record), placed in these cities (the public feed, only where a caretaker chose it), or hanging in a named public venue (Adrian's list). Never a name, never an address.
 3. **What it belongs to.** The line set aside for this in the master wording record, quoted exactly and only with Adrian's yes (C38). Then, when the piece has a permanent record, the quiet link "This original carries a living record" to `/works/:id`. Nothing a caretaker wrote is copied onto this page.
 4. **Its kin.** "More from this family", three works, the series page, and for a Universal Language piece its two neighbours by number.
@@ -268,7 +270,7 @@ The size bounds are a proposal and Adrian can move them (C04). A hall appears in
    - Lit is the finished piece hung and under light. For a light work it is the piece switched on.
    A stage word appears only when its picture exists, so the row can begin with two or three stages.
 3. **Take it apart.** The same work's **Take-apart**, full size, with the link "Open this piece". Present only when that work has one.
-   After Lit, the **Thread** leaves the bench and ends at the studio ember on the globe, with one link: "Where the works are now". Every light starts here.
+   After Lit, the **Thread** leaves the bench and ends at the studio ember on the globe, with one link: "Where the works are now". Every light starts here. *Superseded 16 December 2026, see todo/plans/rulings.md (A15): no Thread.*
 4. **From the Journal.** The latest bench entries, by date, each a link into the Journal (section 13).
 5. **Globe foot.**
 

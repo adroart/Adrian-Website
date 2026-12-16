@@ -30,6 +30,7 @@ Personal art website for Adrian Rasmussen, a multidisciplinary artist. It showca
 - `types.ts` (repo root) — TypeScript type definitions
 
 ## Where to look for…
+- **Adrian's rulings (READ BEFORE ANY DESIGN, WORDING, GLOBE OR DATA CHANGE)** → `todo/plans/rulings.md`. A row there beats any default, placeholder or recommendation. When you record a new decision of Adrian's anywhere, add or edit its row in the same change, and mark the old text it replaces as superseded at its line.
 - **Website rebuild** → [Living build plan](todo/plans/art-experience.md). Start at Current work, check the decision log and update the relevant test evidence in the same change. The collector master below still governs its flow.
 - **Claude and Astra (Codex) working together** → `todo/plans/rebuild/agents.md`. Claude builds version 2; Astra is optional and used rarely.
 - **Collector journey — the settled flow (READ BEFORE BUILDING ANY OF IT)** → `todo/plans/collector-screen-wording.md` is the master record: every screen's locked wording in Adrian's voice, the privacy model, the passing mechanic, the rules. Its two companions render the flow visually: `todo/plans/collector-flow-preview.html` (every screen as a phone card) and `todo/plans/collector-flow-chart.html` (the whole journey with branches). Open all three before touching registration, the piece page, unlock, transfer, or onboarding. The wording is locked; do not paraphrase it.
@@ -71,6 +72,9 @@ remains discoverable; oracle framing belongs on mandalacodes, not here.
   misleading — `--font-sans` resolves to Lora, a serif, and `--font-mono` to Karla, a
   sans. (This entry used to say "Lato"; Lato has not been loaded for some time, and six
   components referenced it and were silently falling back to Helvetica.)
+- Version 2 headings are the exception: Jost 300 capitals, 0.2em tracking (`.v2-title`,
+  `.v2-heading` in `src/master.css`), Adrian's pick of 16 December 2026 (rulings.md D1).
+  The three roles above still hold for reading text, labels and data on version 2.
 - Text colour starts at the 600 step. The 300/400/500 steps of the wood and bronze
   scales fail WCAG AA on the light grounds (measured 1.52:1 to 3.91:1) and are border
   and background colours only. Inside a `.dark-preserve` band the scale is NOT
@@ -103,4 +107,5 @@ For Codex or any reviewing agent on this repo:
 - Flag any change to wording from `todo/plans/collector-screen-wording.md`, to `functions/qr/[number].js`, or to old URL redirects in `public/_redirects` and `App.tsx`.
 - Flag anything that writes to the production database from a preview or test, and any private data (tokens, prices paid, keeper identities, addresses) reaching a public page or log.
 - Flag availability shown as "available" without a confirmed physical original once B1a exists, and flag `LAUNCH_FLAGS` changes.
+- Flag any change that contradicts a row in `todo/plans/rulings.md`.
 - Do not flag style preferences that the design system above does not state.

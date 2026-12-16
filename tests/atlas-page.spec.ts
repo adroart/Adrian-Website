@@ -120,7 +120,7 @@ test('/atlas loads locally, stays on this origin, and shows the atlas link', asy
   await expect(link).toHaveAttribute('href', 'https://mandalacodes.com/atlas');
   // The page is no longer only a way back to Mandala Codes: it says where
   // things stand and offers the artwork on this site too.
-  await expect(page.getByText(/Keeper registration is not open yet/)).toBeVisible();
+  await expect(page.getByText(/Caretaker registration is not open yet/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'See the artwork' })).toHaveAttribute('href', '/creations');
 
   // No globe, no filters, no table: the collector-field controls must not
@@ -138,7 +138,7 @@ test('the resting count reads the real ledger', async ({ page }) => {
   await routeAtlasApi(page, fixtureWithTwoAtRest);
   await page.goto('/atlas', { waitUntil: 'networkidle' });
   // Two identities in the fixture above carry a non-'unregistered' status.
-  await expect(page.getByText('2 pieces have come to rest with their keepers. One piece rests at the studio in Bali.')).toBeVisible();
+  await expect(page.getByText('2 pieces have come to rest with their caretakers. One piece rests at the studio in Bali.')).toBeVisible();
 });
 
 test('says where the pieces are when no keeper has one yet', async ({ page }) => {
