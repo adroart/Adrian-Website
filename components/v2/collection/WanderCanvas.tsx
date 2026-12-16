@@ -361,7 +361,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
           </div>
         )}
         {hint && (
-          <p className="absolute left-1/2 bottom-5 -translate-x-1/2 v2-data text-xs text-v2-ink bg-v2-ground/85 px-4 py-2 pointer-events-none whitespace-nowrap" data-wander-hint>
+          // Top centre, clear of Closer and Further, on a solid ground so it reads over any art; it wraps on a phone.
+          <p className="absolute left-4 right-4 top-4 mx-auto w-fit max-w-[min(36rem,calc(100%-2rem))] text-center v2-data text-xs leading-relaxed text-v2-ink bg-v2-ground px-4 py-2 border border-v2-line pointer-events-none" data-wander-hint>
             Drag to move · Scroll or pinch to zoom · It never ends · Choose a series above
           </p>
         )}
