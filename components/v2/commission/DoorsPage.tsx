@@ -4,10 +4,22 @@ import { Link } from 'react-router-dom';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { img } from '../../../utils/media';
 import GlobeFoot from '../foundation/GlobeFoot';
-import CommissionFoot from './CommissionFoot';
-import { DOORS, INQUIRE_WORDS } from './doors';
+import CommissionFoot, { HappensNext } from './CommissionFoot';
+import { DOORS, INQUIRE_WORDS, PERSONAL_FLOW, SPACES_FLOW } from './doors';
 
-/** Commission, two doors (spaces.md section 10). Hovering one brightens it and dims the other. */
+/** His own description of each door, from the live page's two path cards. */
+const WORDS: Record<string, string> = {
+  '/commission/spaces': SPACES_FLOW.lead,
+  '/commission/personal': PERSONAL_FLOW.lead,
+};
+
+/**
+ * Commission (spaces.md section 10), the live inquiry page carried over: his
+ * words beside the title, then the two doors edge to edge. Like the live
+ * page's two cards, the door being looked at opens wider and comes into full
+ * colour while the other draws back. Then past commissions, what happens
+ * next, the common questions and the hello line.
+ */
 const DoorsPage: React.FC = () => {
   useMetaTags({
     title: 'Commission a piece',
@@ -15,40 +27,43 @@ const DoorsPage: React.FC = () => {
   });
   return (
     <div data-v2="commission">
-      <section className="max-w-7xl mx-auto px-5 md:px-8 pt-10 pb-16" aria-labelledby="doors-heading">
-        <header className="flex flex-col items-center text-center gap-5 max-w-2xl mx-auto" data-inquire-words>
+      <header className="max-w-7xl mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-10 md:pb-14 grid lg:grid-cols-12 gap-x-8 gap-y-8" data-inquire-words>
+        <div className="lg:col-span-5 flex flex-col gap-4">
           <h1 id="doors-heading" className="v2-title">{INQUIRE_WORDS.title}</h1>
           <p className="font-body text-lg text-v2-ink-muted">{INQUIRE_WORDS.subtitle}</p>
-          <p className="font-display text-xl md:text-2xl text-v2-ink leading-relaxed">{INQUIRE_WORDS.intro}</p>
-          <span aria-hidden className="block w-10 h-px bg-v2-brass/50" />
-          <p className="font-body text-lg text-v2-ink-muted leading-relaxed">{INQUIRE_WORDS.selective}</p>
-          <p className="font-body text-lg text-v2-ink leading-relaxed">{INQUIRE_WORDS.pull}</p>
-        </header>
-        <div className="mt-10 grid md:grid-cols-2 gap-6 group/doors">
-          {DOORS.map((d) => (
-            <Link
-              key={d.to}
-              to={d.to}
-              className="group block transition-opacity md:group-hover/doors:opacity-60 md:hover:!opacity-100"
-            >
-              <span className="relative block aspect-[4/5] md:aspect-[3/4] max-h-[65svh] overflow-hidden">
-                <img src={img(d.image, { w: 1000 })} alt={d.alt} className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity" />
-              </span>
-              <span className="block pt-5">
-                <span className="block v2-caps text-xl text-v2-ink">{d.title}</span>
-                <span className="block font-body text-base text-v2-ink-muted mt-2">{d.line}</span>
-              </span>
-            </Link>
-          ))}
         </div>
-        <div className="max-w-2xl mx-auto text-center py-12 flex flex-col gap-3" data-past-commissions>
-          <p className="v2-data text-v2-ink-muted">{INQUIRE_WORDS.pastLabel}</p>
-          <p className="font-body text-lg text-v2-ink">{INQUIRE_WORDS.past}</p>
+        <div className="lg:col-span-7 flex flex-col gap-5 max-w-[60ch] font-body text-lg leading-relaxed">
+          <p className="text-v2-ink">{INQUIRE_WORDS.intro}</p>
+          <span aria-hidden="true" className="block w-10 h-px bg-v2-brass/60" />
+          <p className="text-v2-ink-muted">{INQUIRE_WORDS.selective}</p>
+          <p className="text-v2-ink">{INQUIRE_WORDS.pull}</p>
         </div>
-        <div className="flex flex-col items-center gap-16 [&>section]:w-full">
-          <CommissionFoot />
-        </div>
-      </section>
+      </header>
+
+      <nav aria-labelledby="doors-heading" className="v2c-doors" data-doors>
+        {DOORS.map((d) => (
+          <Link key={d.to} to={d.to} className="v2c-door group" data-door>
+            <span className="v2c-door-name v2-heading">{d.title}</span>
+            <span className="v2c-door-picture">
+              <img src={img(d.image, { w: 1400 })} alt={d.alt} />
+            </span>
+            <span className="v2c-door-words">
+              <span className="v2-data text-v2-ink-muted block">{d.line}</span>
+              <span className="font-body text-lg text-v2-ink-muted leading-relaxed block">{WORDS[d.to]}</span>
+              <span className="v2c-door-enter v2-data">{INQUIRE_WORDS.selectPath}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="max-w-7xl mx-auto px-5 md:px-8 pb-16 flex flex-col">
+        <section className="v2c-band" data-past-commissions>
+          <h2 className="v2-heading lg:col-span-4">{INQUIRE_WORDS.pastLabel}</h2>
+          <p className="lg:col-span-8 font-body text-lg text-v2-ink leading-relaxed max-w-[62ch]">{INQUIRE_WORDS.past}</p>
+        </section>
+        <HappensNext />
+        <CommissionFoot />
+      </div>
       <GlobeFoot />
     </div>
   );
