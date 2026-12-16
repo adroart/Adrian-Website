@@ -234,8 +234,8 @@ Where a new piece begins.
 - **Where:** `/commission` · **Connects to:** Piece page (made for you), Studio ember
 - **Intention:** Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).
 - **Adrian:** "It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary."
-- **Rulings:** R9, P14, P15
-- **Status:** Built, look to pick · **Next:** Built from his live Inquire page (PR 224): his words, budget, common questions, call or email, WhatsApp; two doors by scale (R9). Adrian checks it in the preview. · **Owner:** Remaining sections
+- **Rulings:** R9, R20, D10, P14, P15
+- **Status:** Built, look to pick · **Next:** Redesigned from a close study of his live Inquire page (R20, D10), after his note that it was lackluster. His words sit beside the title; the two doors stand edge to edge and the one looked at opens wider and comes into colour, each with his own description and Select this path. A door opens on one photograph that stays beside the conversation, so asking comes first; the conversation uses his live words, keeps what was said above the question and ends with Start the conversation. Five sizes of type only. The pictures here predate this; Adrian checks it in the preview. · **Owner:** Remaining sections
 
 ![Commission already-built](blueprint/screens/already-built/live-inquire-whole-desktop.jpg) ![Commission already-built](blueprint/screens/already-built/live-inquire-whole-phone.jpg) ![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
 

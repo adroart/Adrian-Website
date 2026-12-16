@@ -31,6 +31,8 @@ export interface DockProps {
   onShow: (s: Show) => void;
   /** How many works the visitor holds. */
   kept: number;
+  /** Where held works are compared and seen in a room. */
+  roomHref: string;
   places: readonly string[];
   place: string | null;
   onPlace: (p: string | null) => void;
@@ -72,7 +74,7 @@ const Pick: React.FC<{
 );
 
 /** Drawn marks, a few strokes each. They are shapes of the thing itself, never a badge. */
-const Mark: React.FC<{ kind: 'series' | 'size' | 'title' | 'rows' | 'arrange' | 'globe' | 'pin' }> = ({ kind }) => (
+const Mark: React.FC<{ kind: 'series' | 'size' | 'title' | 'rows' | 'arrange' | 'globe' | 'pin' | 'room' }> = ({ kind }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true" className="v2-mark">
     {kind === 'series' && (<><circle cx="6" cy="7" r="2.2" /><circle cx="12" cy="7" r="2.2" /><circle cx="6" cy="16" r="2.2" fill="currentColor" /><circle cx="12" cy="16" r="2.2" fill="currentColor" /><circle cx="18" cy="16" r="2.2" fill="currentColor" /></>)}
     {kind === 'size' && (<><circle cx="6.5" cy="13" r="5" /><circle cx="15.5" cy="15" r="3" /><circle cx="21" cy="16.5" r="1.5" /></>)}
@@ -80,6 +82,7 @@ const Mark: React.FC<{ kind: 'series' | 'size' | 'title' | 'rows' | 'arrange' | 
     {kind === 'rows' && (<><path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10" /></>)}
     {kind === 'arrange' && (<>{[6, 12, 18].flatMap((y) => [6, 12, 18].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.1" fill="currentColor" />))}</>)}
     {kind === 'globe' && (<><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c3.2 2.6 3.2 13.4 0 16M12 4c-3.200 2.600-3.200 13.4 0 16" /></>)}
+    {kind === 'room' && (<><path d="M3 4h18v13H3zM3 20h18" /><rect x="9" y="7.5" width="6" height="6" /></>)}
     {kind === 'pin' && (<><circle cx="12" cy="12" r="8" /><circle cx="14.5" cy="9.5" r="1.8" fill="currentColor" /></>)}
   </svg>
 );
@@ -290,6 +293,12 @@ const WanderDock: React.FC<DockProps> = (p) => {
             <span aria-hidden="true" className="v2-show-light" data-show="held" />
             <span className="v2-kept-count">{p.kept}</span>
           </button>
+        )}
+        {p.kept > 0 && (
+          // The held works, side by side in a room (H14: "to compare them and to see them in your house").
+          <Link to={p.roomHref} className="v2-seed" aria-label="Compare the works you hold and see them in a room" title="See them in a room" data-wander-room>
+            <Mark kind="room" />
+          </Link>
         )}
       </div>
       <p className="sr-only" aria-live="polite">{`${p.count} ${p.count === 1 ? 'work' : 'works'}`}</p>

@@ -485,20 +485,26 @@ test('Wander is the art and nothing else: no words laid on it, and the dock stay
   expect(dock.width).toBeLessThanOrEqual(view.width);
 });
 
-test('Wander shows how it moves: it opens in the middle, a shown hand drags and spreads it, then a touch ends the lesson', async ({ page }) => {
+test('Wander shows how it moves: a shown hand drags and spreads it, then a touch ends the lesson', async ({ page }) => {
   await stub(page, FIXTURE_B);
+  // The hand is on screen for set stretches of time (one point for 2 s, two for 2.6 s). The page
+  // itself notes every count it draws, frame by frame, so a slow test runner cannot look away and miss one.
+  await page.addInitScript(() => {
+    const seen = new Set<number>();
+    (window as unknown as { ghostsSeen: Set<number> }).ghostsSeen = seen;
+    const look = () => {
+      seen.add(document.querySelectorAll('[data-wander-ghost]').length);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
   await page.goto('/creations');
-  const layer = page.locator('[data-wander-scale-now]');
-  await expect(layer).toBeAttached();
-  // It opens in the middle of the grid at its resting depth, a work dead centre under the light (A29).
-  await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
-  const view = page.viewportSize()!;
-  const lit = (await page.locator('[data-wander-lit]').boundingBox())!;
-  expect(Math.abs(lit.x + lit.width / 2 - view.width / 2)).toBeLessThan(40);
+  await expect(page.locator('[data-wander-scale-now]')).toBeAttached();
+  const seen = () => page.evaluate(() => [...(window as unknown as { ghostsSeen: Set<number> }).ghostsSeen]);
   // The shown hand, one point then two.
-  await expect(page.locator('[data-wander-ghost]')).toHaveCount(1, { timeout: 8000 });
-  await expect(page.locator('[data-wander-ghost]')).toHaveCount(2, { timeout: 6000 });
-  // A touch ends the lesson at once.
+  await expect.poll(seen, { timeout: 15000 }).toContain(2);
+  expect(await seen()).toContain(1);
+  // A touch ends the lesson at once, whether the hand is still showing or has just finished.
   await page.locator('.v2-wander').dispatchEvent('wheel', { deltaX: 40, deltaY: 0 });
   await expect(page.locator('[data-wander-ghost]')).toHaveCount(0);
 });
@@ -512,6 +518,11 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   const scale = async () => Number(await layer.getAttribute('data-wander-scale-now'));
   const lit = async () => page.locator('[data-wander-lit]').first().getAttribute('data-wander-work');
   await expect(layer).toBeAttached();
+  // It opens in the middle of the grid at its resting depth, a work dead centre under the light (A29).
+  // Checked here, with motion reduced, so neither the shown hand nor the drift has moved it.
+  await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
+  const litBox = (await page.locator('[data-wander-lit]').boundingBox())!;
+  expect(Math.abs(litBox.x + litBox.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(40);
   const first = await lit();
   const rest = await scale();
   // Scrolling is depth (A30), on a wheel and on a trackpad alike: it zooms and never moves the canvas.
@@ -548,6 +559,11 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   expect(Number(await rail.getAttribute('aria-valuenow'))).toBeGreaterThan(97);
   // Close in, the middle work says its name under it.
   await expect(page.locator('[data-wander-name]')).toBeVisible();
+  // Its neighbours say theirs too, and on a wide screen how it is made shows small at the left (H14).
+  const made = page.locator('[data-wander-made]');
+  await expect(made).toHaveAttribute('href', /\/making$/);
+  if (page.viewportSize()!.width >= 1024) await expect(made).toBeVisible();
+  else await expect(made).toBeHidden();
   // Spread to the closest view, then further, and you walk into that work.
   await canvas.dispatchEvent('wheel', pinch);
   await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
@@ -715,6 +731,8 @@ test('Wander holds the works you like: a ring on the middle work, one seed for o
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
   const seed = page.locator('[data-wander-kept-seed]');
   await expect(seed).toContainText('2');
+  // Beside it, the way to compare them and see them in a room (H14).
+  await expect(page.locator('[data-wander-room]')).toHaveAttribute('href', '/gallery');
   await seed.click();
   await expect(page).toHaveURL(/wf=held/);
   await expect(field).toHaveAttribute('data-wander-count', '2');
@@ -752,19 +770,17 @@ test('a personal commission asks one question at a time and sends through the in
   const sent: unknown[] = [];
   await stub(page, FIXTURE_B, sent);
   await page.goto('/commission/personal?piece=UL-102&size=90+cm');
-  await page.getByLabel('What would you love this piece to hold?').fill('A quiet place for mornings.');
+  await page.getByLabel('What wants to exist?').fill('A quiet place for mornings.');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByLabel('What size are you imagining?')).toHaveValue('90 cm');
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('radio', { name: '$5,000 to $15,000' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('And your name?').fill('Test Visitor');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Where can Adrian write back to you?').fill('visitor@example.com');
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Name').fill('Test Visitor');
+  await page.getByLabel('Email').fill('visitor@example.com');
   await expect(page.getByText('This is what will be sent')).toBeVisible();
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your vision for a personal piece is on its way to the studio.')).toBeVisible();
   await expect(page.locator('[data-sent-next]')).toContainText("we'll schedule a call");
   expect(sent).toHaveLength(1);
@@ -1151,13 +1167,11 @@ test('the commission doors stand on existing photographs, say what to expect, an
   await page.goto('/commission/spaces');
   await expect(page.locator('[data-door-pictures] img')).toHaveCount(2);
   await expect(page.locator('[data-expect] li')).toHaveCount(3);
-  await page.getByLabel('Tell me about the place and the work it needs.').fill('A tea house.');
+  await page.getByLabel('What wants to exist?').fill('A tea house.');
   for (let i = 0; i < 5; i += 1) await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('And your name?').fill('Test Visitor');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Where can Adrian write back to you?').fill('visitor@example.com');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByLabel('Name').fill('Test Visitor');
+  await page.getByLabel('Email').fill('visitor@example.com');
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your spatial vision is on its way to the studio.')).toBeVisible();
   await expect(page.locator('[data-sent-next]')).toHaveText("I'll be in touch within a few days by email.");
   expect(sent[0]).toMatchObject({ door: 'spaces', commissionType: 'spatial', vision: 'A tea house.', budget: '' });
@@ -1175,6 +1189,28 @@ test('Commission starts from the live inquiry page: his words, past commissions,
   await expect(page.locator('[data-common-questions]')).toBeVisible();
 });
 
+test('Commission: the doors say Select this path, and the conversation keeps what was said, each line one touch from being changed', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/commission');
+  await expect(page.locator('[data-door]')).toHaveCount(2);
+  await expect(page.locator('[data-door]').first()).toContainText('Select this path');
+  await page.locator('[data-door]').nth(1).click();
+  await expect(page).toHaveURL(/\/commission\/personal/);
+  await expect(page.locator('[data-ask]')).toContainText('Tell me what you are imagining.');
+  await expect(page.locator('[data-ask]')).toContainText('For an artwork.');
+  await expect(page.getByLabel('What wants to exist?')).toHaveAttribute('placeholder', 'A piece for my meditation space, something that holds stillness...');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Please share your vision')).toBeVisible();
+  await page.getByLabel('What wants to exist?').fill('Stillness.');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('[data-said]')).toContainText('Stillness.');
+  await expect(page.locator('[data-ask]')).toContainText('Helps me prepare for our conversation.');
+  await page.getByRole('button', { name: 'Change: What wants to exist?' }).click();
+  await expect(page.getByLabel('What wants to exist?')).toHaveValue('Stillness.');
+  await page.locator('[data-ask]').getByRole('link', { name: 'Change' }).click();
+  await expect(page).toHaveURL(/\/commission$/);
+});
+
 test('Held: a piece is held on the device, shows in the tray, and travels with the inquiry', async ({ page }) => {
   const sent: unknown[] = [];
   await stub(page, FIXTURE_B, sent);
@@ -1188,14 +1224,12 @@ test('Held: a piece is held on the device, shows in the tray, and travels with t
   await page.getByRole('link', { name: 'Ask about these' }).click();
   await expect(page).toHaveURL(/\/commission\/personal/);
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
-  await page.getByLabel('What would you love this piece to hold?').fill('Calm.');
+  await page.getByLabel('What wants to exist?').fill('Calm.');
   for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('And your name?').fill('Test Visitor');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Where can Adrian write back to you?').fill('visitor@example.com');
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Name').fill('Test Visitor');
+  await page.getByLabel('Email').fill('visitor@example.com');
   await expect(page.locator('[data-held-sent]')).toContainText('58 cm');
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your vision for a personal piece is on its way to the studio.')).toBeVisible();
   expect(sent[0]).toMatchObject({ held: ['UL-102 · 58 cm'] });
 });
