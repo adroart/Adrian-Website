@@ -1,0 +1,124 @@
+/**
+ * A piece's wall, client side: the shape of /api/wall/<artworkId>, a strict
+ * reader (an unexpected field never reaches the page), and labelled sample
+ * words for the preview while the wall's table is not yet in the database.
+ * Rules: functions/api/_lib/pieceWall.js.
+ */
+import { readLine, readSharedLinks, type SharedLink } from './sharedLinks';
+
+export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string };
+export type WallPost = { id: string; body: string; createdAt: string; writer: WallWriter; mine?: boolean };
+export type WallThread = WallPost & { answers: WallPost[] };
+export type PieceWall = { artworkId: string; posts: WallThread[]; next: string | null };
+
+const TAG = /^[a-z0-9._]{2,30}$/;
+
+function text(v: unknown, max: number): string | null {
+  return typeof v === 'string' && v.trim() && v.length <= max ? v : null;
+}
+
+function writer(v: unknown): WallWriter {
+  const w = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const out: WallWriter = {
+    name: text(w.name, 80)?.trim() ?? 'Someone',
+    tag: typeof w.tag === 'string' && TAG.test(w.tag) ? w.tag : null,
+    links: readSharedLinks(w.links),
+  };
+  const about = readLine(w.about);
+  const openTo = readLine(w.openTo);
+  if (about) out.about = about;
+  if (openTo) out.openTo = openTo;
+  return out;
+}
+
+function post(v: unknown): WallPost | null {
+  if (!v || typeof v !== 'object') return null;
+  const p = v as Record<string, unknown>;
+  const id = text(p.id, 128);
+  const body = text(p.body, 2000);
+  const createdAt = typeof p.createdAt === 'string' && Number.isFinite(Date.parse(p.createdAt)) ? p.createdAt : null;
+  if (!id || !body || !createdAt) return null;
+  return { id, body, createdAt, writer: writer(p.writer), ...(p.mine === true ? { mine: true } : {}) };
+}
+
+export function readPieceWall(value: unknown): PieceWall | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  const artworkId = text(v.artworkId, 64);
+  if (!artworkId) return null;
+  const posts = Array.isArray(v.posts)
+    ? v.posts.flatMap((raw) => {
+      const top = post(raw);
+      if (!top) return [];
+      const answers = Array.isArray((raw as Record<string, unknown>).answers)
+        ? ((raw as Record<string, unknown>).answers as unknown[]).map(post).filter((a): a is WallPost => a !== null)
+        : [];
+      return [{ ...top, answers }];
+    })
+    : [];
+  const next = typeof v.next === 'string' && Number.isFinite(Date.parse(v.next)) ? v.next : null;
+  return { artworkId, posts, next };
+}
+
+/** "@tag" when they chose one, else nothing. */
+export function tagLabel(w: Pick<WallWriter, 'tag'>): string | null {
+  return w.tag ? `@${w.tag}` : null;
+}
+
+/** "just now", "12 minutes ago", "3 days ago", then the date. */
+export function whenSaid(iso: string, now = Date.now()): string {
+  const s = Math.max(0, (now - Date.parse(iso)) / 1000);
+  if (s < 90) return 'just now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} minutes ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return h === 1 ? 'an hour ago' : `${h} hours ago`;
+  const d = Math.round(h / 24);
+  if (d < 14) return d === 1 ? 'yesterday' : `${d} days ago`;
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** What a failed post says, in plain words. */
+export const WALL_ERRORS: Record<string, string> = {
+  email_not_verified: 'Confirm your email first, then your words can go up.',
+  wall_slow_down: 'That is a lot of words at once. Give it a minute.',
+  invalid_post: 'Words between one letter and two thousand, please.',
+  post_not_found: 'That post is no longer on the wall.',
+  wall_unavailable: 'The wall is not open yet.',
+  unauthorized: 'Sign in to leave your words.',
+};
+
+/*
+ * Placeholder words for the v2 preview only, shown under a PLACEHOLDER label
+ * and never on the live site. Nobody wrote these; the links point at example
+ * domains that belong to nobody.
+ */
+export function sampleWall(artworkId: string, now = Date.now()): PieceWall {
+  const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  return {
+    artworkId,
+    next: null,
+    posts: [
+      {
+        id: 'sample-1', createdAt: at(14), body: 'Came for coffee, stayed for this. I keep finding a new shape in the middle every time I step back.',
+        writer: { name: 'Lena', tag: 'lena.walks', links: [{ kind: 'instagram', url: 'https://example.com/@lena.walks' }], about: 'Walks the city with a sketchbook.' },
+        answers: [
+          { id: 'sample-2', createdAt: at(9), body: 'The star in the centre? I saw it too. It shifts when the sun moves.', writer: { name: 'Ketut', tag: 'ketut', links: [] } },
+        ],
+      },
+      {
+        id: 'sample-3', createdAt: at(60 * 26), body: 'That my mother gets well. I come past here on the way to the hospital and it has become the place I stop and breathe.\n\nIf you read this, send her a little light.',
+        writer: { name: 'Someone', tag: null, links: [] },
+        answers: [
+          { id: 'sample-4', createdAt: at(60 * 20), body: 'Sending it. From a stranger in the queue for the bus.', writer: { name: 'Jo', tag: 'jo_reads', links: [{ kind: 'website', url: 'https://example.org/' }] } },
+          { id: 'sample-5', createdAt: at(60 * 3), body: 'Light from here too.', writer: { name: 'Made', tag: null, links: [] } },
+        ],
+      },
+      {
+        id: 'sample-6', createdAt: at(60 * 24 * 4), body: 'We got engaged in front of it. Nobody else noticed. That felt right.',
+        writer: { name: 'Sam and Ilya', tag: 'samandilya', links: [], openTo: 'A dinner, if you are passing through.' },
+        answers: [],
+      },
+    ],
+  };
+}

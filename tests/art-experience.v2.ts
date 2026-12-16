@@ -900,8 +900,8 @@ test('the globe: no thread line, the world behind the piece, and the horizon at 
   // Lazy: the canvas is sized and drawn once it nears the screen.
   await expect.poll(() => foot.locator('canvas').last().evaluate((c) => (c as HTMLCanvasElement).width)).toBeGreaterThan(0);
   await page.goto('/atlas');
-  await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveAttribute('tabindex', '0');
-  await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveAttribute('aria-label', /arrow keys/);
+  await expect(page.locator('#atlas-globe [data-globe-canvas="atlas"]')).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('#atlas-globe [data-globe-canvas="atlas"]')).toHaveAttribute('aria-label', /arrow keys/);
 });
 
 test('the opening pulls the piece back until it is one light on the globe', async ({ page }) => {
@@ -965,7 +965,7 @@ test('with reduced motion the globe is a still and there is no pull back', async
   await page.goto(PIECE);
   await expect(page.locator('[data-atlas-reveal="still"] [data-globe-canvas="pullback"]')).toHaveAttribute('data-globe-state', 'still');
   await page.goto('/atlas');
-  await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveAttribute('data-globe-state', 'still');
+  await expect(page.locator('#atlas-globe [data-globe-canvas="atlas"]')).toHaveAttribute('data-globe-state', 'still');
 });
 
 test('every piece page carries a story from his writings, labelled before the tap', async ({ page }) => {
