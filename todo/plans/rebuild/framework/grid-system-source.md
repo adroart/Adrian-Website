@@ -13,7 +13,7 @@ These are Adrian's decisions. Any code, plan or default that disagrees with them
 | Rule | His words and where | What the code must do |
 |---|---|---|
 | **The dot's SIZE is the piece: its physical size and its cost** | Adrian, 16 December 2026: "the size of the piece and the cost of the piece determines the size of the dot." First written in JOURNEY step 10: "Size reflects the piece." | Marker size grows with the piece's size and its catalogue price, folded into one continuous scale. Never a number, never a legend, never what a caretaker paid |
-| **The dot's GLOW is the love: how much the caretaker interacts with and feeds the piece** | Adrian, 16 December 2026: "The brightness of the glow is determined by how much someone interacts with the piece. And feeds it." JOURNEY step 10: "Brightness reflects how much the holder puts in and chooses to share." WORDING: the glowing meter "deepens with every question answered". glowDot.tsx: "the dot is your interactions with the art." | Brightness rises with what is placed in the piece (answers in the garden, the dream, letters, years tended). It is the same glow on the piece page and on the shared globe. Unregistered works stay a dim ember |
+| **The dot's GLOW is the love: how much the caretaker interacts with and feeds the piece** | Adrian, 16 December 2026: "The brightness of the glow is determined by how much someone interacts with the piece. And feeds it." JOURNEY step 10: "Brightness reflects how much the holder puts in and chooses to share." WORDING: the glowing meter "deepens with every question answered". glowDot.tsx: "the dot is your interactions with the art." | Brightness rises only with what the caretaker places in the piece: the dream placed, the dream shared, each yearly ritual (and answers in the garden once they are stored). Letters do not feed it: the registry writes them, kin letters exist only for the 64, and years held deepen the GROUND, not the light (WORDING "Growth has no ceiling, and runs on two axes"). It is the same glow on the piece page and on the shared globe. Unregistered works stay a dim ember, on both globes. Corrected 16 December 2026, see `todo/plans/rulings.md` G2 and G4 |
 | **Nobody is behind** | WORDING section 6: "the person should never feel less than others that glow brighter." | The glow is a warm continuous scale with a soft cap, no tiers, no counts, no ranking, nothing that reads as a score. A new light is already beautiful |
 | **Cannot be farmed** | JOURNEY step 10 | Glow follows real placing and sharing, never visits, clicks or word count |
 
@@ -256,6 +256,8 @@ Adrian asked whether every file had been found. These had not. They live outside
 ### Where the new site still misses his rulings
 
 Measured on `v2` at `354f23b` by running `utils/resonantGrid.ts`.
+
+**Status, later on 16 December:** items 1, 2 and 4 are fixed (feeding counts only the dream placed, the dream shared and rituals, thresholds 0, 2, 4, 7, so a dream placed and shared reaches the second step; letters no longer count; caretaker on both Atlas pages). Items 3, 5 and 6 remain open and are tracked in `todo/plans/rulings.md`.
 
 1. **Feeding does not move the glow.** A dream placed and shared is two acts, and the first step needs three, so the glow stays at 0.6, the same as a new light.
 2. **Letters move it, and nobody placed them.** The registry writes letters itself. Three letters with no caretaker action give 0.83, ten give 1. By the ruling, only what people place should count.

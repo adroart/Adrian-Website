@@ -418,6 +418,7 @@ are" into three: born, where it lives, your links.
 2. **Who you are** — born: date, time, place; the never-shown line; Why we ask.
 3. **Where it lives** — the art's city, required; widen to region. The shortest screen in
    the flow, deliberately.
+   *Superseded 16 December 2026, see todo/plans/rulings.md (A2): city only, no widening to region.*
 4. **Your links** — the grid with the dotted plus; fully skippable, its own temperature.
 5. **What shows** — the shines-by-default page.
 
@@ -473,6 +474,8 @@ block is unchanged, only the screen boundaries moved.**
 **The art-location rule (Adrian, 2026-08-09, requirement):** the city is always entered and
 the record always knows it. What the caretaker controls is the display grain, city or
 region, chosen here or in What shows. Display may widen; the data never coarsens.
+
+*Superseded 16 December 2026, see todo/plans/rulings.md (A2): the region option above and in this rule was removed on 20 August 2026. City only.*
 
 **"Why we ask" (Adrian, same day).** A quiet two-word text link under the born fields, italic
 body face, no icon, no badge: *Why we ask.* It opens the same sheet the skip shows. One
@@ -544,8 +547,10 @@ in.**
 - **The light on the map is on by default, and city is the ceiling.** Never an address,
   never a neighborhood. Adrian: "The maximum detail you can get is the city. Never the
   address. It makes it safe."
+  *Superseded 16 December 2026, see todo/plans/rulings.md (A1): placement on the map is its own choice and starts off.*
 - **Small-town floor stays.** Where a city is too small to be anonymous, the light shows at
   the wider region instead. This is what keeps the city ceiling true to its promise.
+  *Superseded 16 December 2026, see todo/plans/rulings.md (A2): no region floor. City only.*
 - **Who you are stays opt-in.** Name, face, links, business: each its own tick, off until
   ticked. And identity and city never appear together on one surface unless both were
   explicitly opened; the join is the danger, not either half.
@@ -1086,6 +1091,8 @@ accurate), then one final page holding who you are and your links together, each
 own light on the map, on by default. The birthday stays private always, is never shown and
 never sold, and quietly feeds the Oracle and the Dream. What shows leaves the required path
 and remains as a kept surface for later changing.
+
+*Superseded 16 December 2026, see todo/plans/rulings.md (A1, A2): the light on the map starts off, and there is no area or region option.*
 
 **The lock line moves; the placing gets a review.** The line about a placed answer settling
 until the birthday leaves the writing screen entirely. Placing now passes through one grave

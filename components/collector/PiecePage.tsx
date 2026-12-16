@@ -184,9 +184,10 @@ export const PiecePage: React.FC<Props> = ({
   const centreWarmth = useMemo(() => {
     if (!live) return 0.7;
     if (typeof live.glow === 'number') return live.glow;
-    const letters = live.letters && live.letters.status === 'ready' ? live.letters.data.length : 0;
+    /* only the caretaker's own acts feed the light; letters are written by
+       the registry and never count (todo/plans/rulings.md, G4) */
     const dreamShared = live.dream.status === 'ready' && live.dream.data !== null;
-    return feedingGlow(feedingActs({ letters, dreamPlaced: dreamShared, dreamShared }));
+    return feedingGlow(feedingActs({ dreamPlaced: dreamShared, dreamShared }));
   }, [live]);
 
   /* the GROUND reading, once per render-inputs: years held warm it, season

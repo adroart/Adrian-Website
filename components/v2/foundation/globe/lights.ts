@@ -9,7 +9,7 @@
  * be judged; it is always labelled Placeholder and never reaches the live host.
  */
 import { PUBLIC_VENUES, STUDIO_EMBER, type PublicVenue } from '../../../../data/v2/globe/venues';
-import { GRID_BASE_GLOW, GRID_GLOW_STEPS, GRID_NEUTRAL_SIZE } from '../../../../utils/resonantGrid';
+import { GRID_BASE_GLOW, GRID_EMBER_GLOW, GRID_GLOW_STEPS, GRID_NEUTRAL_SIZE } from '../../../../utils/resonantGrid';
 import type { Placement } from '../useAtlasField';
 
 export interface GlobeLightPoint {
@@ -81,8 +81,10 @@ export function composeLights(placements: Placement[] | null, preview: boolean, 
   }
   const real = [...byCity.values()];
   const works = real.reduce((n, l) => n + l.artworkIds.length, 0);
+  // Unregistered works rest at the studio as a dim ember (rulings.md G6). The
+  // renderer still draws it: a 0.24 glow keeps a visible core and a short halo.
   const lights: GlobeLightPoint[] = [
-    { lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [], size: GRID_NEUTRAL_SIZE, glow: GRID_BASE_GLOW },
+    { lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [], size: GRID_NEUTRAL_SIZE, glow: GRID_EMBER_GLOW },
     ...real,
   ];
   const sample = preview && real.length < 3;

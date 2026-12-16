@@ -47,7 +47,7 @@ const AtlasPage: React.FC = () => {
             <h1 className="v2-title">The Atlas</h1>
             {sentence && <p className="font-body text-lg text-v2-ink">{sentence}</p>}
             <p className="font-body text-base text-v2-ink-muted max-w-[52ch]">
-              Every piece is on a shared map from the day it is made. It begins at the studio in Bali, and comes to rest in the place its keeper calls home.
+              Every piece is on a shared map from the day it is made. It begins at the studio in Bali, and comes to rest in the place its caretaker calls home.
             </p>
           </header>
 

@@ -145,7 +145,8 @@ describe('collector field browsing', () => {
     }
     assert.match(html, /data-field-match="false"/);
     assert.match(html, /Outside the current lens/);
-    assert.match(html, /Founding Light 1/);
+    assert.match(html, /Light 1\b/);
+    assert.doesNotMatch(html, /Founding Light/);
     assert.match(html, /<select[^>]*id="[^"]*collector-field-series"/);
     assert.match(html, /href="\/works\/PAINT-003"/);
     assert.doesNotMatch(html, /\/works\/PAINT-003\?instance=/);
