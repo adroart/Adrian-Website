@@ -29,10 +29,10 @@ Four things were wrong enough to fix today. Five more should be done before anyo
 | 3 | A commission or purchase request was thrown away when the email service was not set up | Fixed, PR 230 |
 | 4 | The door could be flooded with photographs from many addresses | Fixed, PR 230 |
 | 5 | A welcome pressed on the preview can email a real person a link that does not work | Fixed, PR 238 |
-| 6 | Stock and the registry do not know about each other, so a sold piece can keep saying "available" | Built (migration 061, studio Stock screen at /admin/stock); migration waits for the preview database |
+| 6 | Stock and the registry do not know about each other, so a sold piece can keep saying "available" | Built (PR 244: migration 061, studio Stock screen at /admin/stock); on the preview database since 16 December, not production |
 | 7 | Every Mandala Codes preview reads and writes the live database | Mandala Codes PR 467 open for Adrian's review |
 | 8 | There was no way for the studio to remove a shining garden answer | The action is built (PR 232); its studio button is still to come |
-| 9 | Nobody can be forgotten: door requests and inquiries can never be erased | Built (migration 060, studio door screen); migration waits for the preview database |
+| 9 | Nobody can be forgotten: door requests and inquiries can never be erased | Built (PRs 241, 246: migration 060, erase on the studio door and Inquiries screens); on the preview database since 16 December, not production |
 | 10 | What happens to a piece's glow when it passes to a new caretaker | Needs Adrian |
 | 11 | A shining dream goes dark at a passing, a shining garden answer does not | Needs Adrian |
 
