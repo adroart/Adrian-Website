@@ -58,7 +58,7 @@ Every work, at its true size, one of a kind.
 - **Intention:** Every work in rows and columns at true relative size. Drag, zoom without end, sort and filter; pick a series and the rest drop away while the matches gather. People are shown how.
 - **Adrian:** "I like the artworks as a grid... if you click on something and you want to see all mandalas, the other ones animate and drop away, and they come together."
 - **Rulings:** A17, R5
-- **Status:** Built · **Next:** Adrian checks the feel in the preview. The drag and zoom hint overlaps the buttons on a phone (fix sent). · **Owner:** Core mechanics
+- **Status:** Built · **Next:** Real thumbnails at every zoom; a filter folds the others away. Hint fixed for phones (PR 216). Adrian checks the feel. · **Owner:** Core mechanics
 
 ![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
 
@@ -98,8 +98,8 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `/ (opening) and /making#take-apart` · **Connects to:** Opening, The Making, Piece page
 - **Intention:** Creation Unfolding comes apart layer by layer, turns once and comes back together. One piece only, never gimmicky, leading to the art.
 - **Adrian:** "The layers and the stacks, them folding and unfolding. I do like them. We just have to pick one way of doing it."
-- **Rulings:** P3, P12, P16, P17
-- **Status:** Built, look to pick · **Next:** Adrian picks one way of folding and unfolding. · **Owner:** Core mechanics
+- **Rulings:** P3, P12, P16, P17, P18
+- **Status:** Built, look to pick · **Next:** A 3D journey on the opening, skinned from Adrian's own photograph; the front always stays in front (P18, no full turn). Adrian picks one way of folding and unfolding. · **Owner:** Core mechanics
 
 ![Take-apart desktop](blueprint/screens/opening-take-apart-1-desktop.jpg) ![Take-apart desktop](blueprint/screens/opening-take-apart-3-desktop.jpg) ![Take-apart desktop](blueprint/screens/making-take-apart-desktop.jpg)
 
@@ -117,7 +117,7 @@ Every piece is a light. Each caretaker feeds it.
 - **Intention:** The planet slowly being lit. Every work is a soft glow: the fade is the piece, the brightness is how its caretaker feeds it. Many lights in one place orbit that one point; zoom in and they part.
 - **Adrian:** "The dots should be more glows... brightest at the center and then fading off."
 - **Rulings:** G1, G2, G30, G31, G37, A15
-- **Status:** Built, look to pick · **Next:** Adrian picks the globe look; the build follows his Mandala Codes globe. · **Owner:** Core mechanics
+- **Status:** Built, look to pick · **Next:** Metal skin now (glass rejected), turning like his Mandala Codes globe. Pending Adrian's look. · **Owner:** Core mechanics
 
 ![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
 
@@ -131,7 +131,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** All the dreams beside the pieces they live in, as rich as the board Adrian built: many kinds of information, and an inviting way to put a dream in.
 - **Adrian:** "I already built a dream board... the level of information and data, as well as how people put in their dreams, is very important to me."
 - **Rulings:** G32, G34
-- **Status:** Built, look to pick · **Next:** Art is hidden by a layout bug today (fix sent; the repaired shot shows the target). Adrian looks at it in the preview: his Mandala Codes board grown further, with connected pieces (each with its reason) and word threads (touch a word, every piece that carries it gathers). He says what to change. Merged in PRs 213 and 215. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Art was hidden by a layout bug in these shots (fixed in PR 218; the repaired shot shows the target). Adrian looks at it in the preview: his Mandala Codes board grown further, with connected pieces (each with its reason) and word threads (touch a word, every piece that carries it gathers). He says what to change. Merged in PRs 213 and 215. · **Owner:** Dreams wall and garden
 
 ![Dream board desktop](blueprint/screens/atlas-dreams-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dreams-if-repaired-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-desktop.jpg)
 
@@ -209,7 +209,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `/gallery, /gallery/built` · **Connects to:** Piece page, Room view, Atlas
 - **Intention:** Halls to walk through, and the built spaces where his work lives.
 - **Rulings:** R4
-- **Status:** Built · **Next:** A shared link to /gallery opens All works today (fix sent). Adrian names which venues to show. · **Owner:** Remaining sections
+- **Status:** Built · **Next:** A shared link to /gallery opens All works today (fix with the sections builder). Adrian names which venues to show. · **Owner:** Remaining sections
 
 ![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 
