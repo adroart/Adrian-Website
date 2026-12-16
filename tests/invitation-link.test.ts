@@ -164,7 +164,14 @@ describe('the door to the lights', () => {
 
   it('is only offered to the piece\'s caretaker in the wiring', () => {
     const source = readFileSync(new URL('../components/collector/wired.tsx', import.meta.url), 'utf8');
-    assert.match(source, /lightsHref: isYours && keeperStatus\?\.light && !keeperStatus\.light\.hidden/);
+    assert.match(source, /const lightsHref = isYours && keeperStatus\?\.light && !keeperStatus\.light\.hidden/);
+  });
+
+  it('is the brass act on the last claim screen, with the locked way to the page kept as the quiet link', () => {
+    const source = readFileSync(new URL('../components/collector/wired.tsx', import.meta.url), 'utf8');
+    assert.match(source, /if \(lightsHref\) \{\s+screen\.link = screen\.pill;\s+screen\.linkTo = screen\.to;\s+screen\.pill = LIGHT_DOOR;\s+screen\.pillHref = lightsHref;/);
+    const walk = readFileSync(new URL('../components/collector/walk.tsx', import.meta.url), 'utf8');
+    assert.match(walk, /window\.open\(screen\.pillHref, '_blank', 'noopener,noreferrer'\)/);
   });
 });
 
