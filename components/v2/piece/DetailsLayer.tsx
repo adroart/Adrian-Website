@@ -7,6 +7,8 @@ import { inquiryHref } from '../../../utils/inquiryLink';
 import { availabilityFor, ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { pieceSlug } from '../../../utils/pieceSlug';
 import StatusLine from '../foundation/StatusLine';
+import { useHeld } from '../foundation/useHeld';
+import { isHeld } from '../../../utils/v2/held';
 import TextSwitch from '../foundation/TextSwitch';
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -43,6 +45,8 @@ const DetailsLayer: React.FC<{
         : 'Ask about this original';
   const roomHref = `/room/${pieceSlug(art)}${sizeParam ? `?size=${encodeURIComponent(sizeParam)}` : ''}`;
   const commissionHref = `/commission/personal?piece=${encodeURIComponent(art.id)}`;
+  const held = useHeld();
+  const holding = isHeld(held.items, art.id, sizeParam);
 
   return (
     <section aria-labelledby="details-heading" data-layer="details">
@@ -72,6 +76,15 @@ const DetailsLayer: React.FC<{
       </dl>
       <div className="mt-6 flex flex-col items-start gap-4">
         {primary && <Link to={askHref} className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">{primary}</Link>}
+        <button
+          type="button"
+          className="v2-word text-sm"
+          aria-pressed={holding}
+          onClick={() => (holding ? held.release(art.id, sizeParam) : held.hold(art.id, sizeParam))}
+          data-hold
+        >
+          {holding ? 'Held' : 'Hold this piece'}
+        </button>
         <Link to={roomHref} className="v2-link font-body">View in your room</Link>
         <Link to={commissionHref} className="v2-link font-body">Commission a piece like this</Link>
       </div>

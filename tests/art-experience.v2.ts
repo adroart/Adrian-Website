@@ -488,3 +488,28 @@ test('the commission doors stand on existing photographs, say what to expect, an
   await expect(page.getByText('Thank you. Your message is on its way to the studio.')).toBeVisible();
   expect(sent[0]).toMatchObject({ door: 'spaces', commissionType: 'spatial', vision: 'A tea house.' });
 });
+
+test('Held: a piece is held on the device, shows in the tray, and travels with the inquiry', async ({ page }) => {
+  const sent: unknown[] = [];
+  await stub(page, FIXTURE_B, sent);
+  await page.goto(`${PIECE}?size=58+cm`);
+  await expect(page.locator('[data-held-tray]')).toHaveCount(0);
+  await page.locator('[data-hold]').click();
+  await expect(page.locator('[data-hold]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-held-tray]')).toContainText('Held · one work');
+  await page.reload();
+  await expect(page.locator('[data-held-tray]')).toContainText('Held · one work');
+  await page.getByRole('link', { name: 'Ask about these' }).click();
+  await expect(page).toHaveURL(/\/commission\/personal/);
+  await expect(page.locator('[data-held-tray]')).toHaveCount(0);
+  await page.getByLabel('What would you love this piece to hold for you?').fill('Calm.');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('And your name?').fill('Test Visitor');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Where can Adrian write back to you?').fill('visitor@example.com');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('[data-held-sent]')).toContainText('58 cm');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Thank you. Your message is on its way to the studio.')).toBeVisible();
+  expect(sent[0]).toMatchObject({ held: ['UL-102 · 58 cm'] });
+});
