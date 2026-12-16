@@ -1435,6 +1435,33 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @keyframes v2-hang { from { transform: translateY(-14px) scale(1.06); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes v2-step-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .v2-making-hung, .v2-making-in { animation: none; } }
+/* Your own wall (ruling R17): the visitor's photos as small previews, quiet controls. */
+.v2-own-thumb { display: block; padding: 2px; border: 1px solid color-mix(in srgb, #f3e7cf 20%, transparent); transition: border-color 0.2s; }
+.v2-own-thumb:hover, .v2-own-thumb:focus-visible { border-color: color-mix(in srgb, #f3e7cf 70%, transparent); }
+.v2-own-thumb[aria-pressed='true'] { border-color: var(--color-v2-brass); }
+.v2-own-range { accent-color: var(--color-v2-brass); min-height: var(--control-h-touch); }
+.v2-own-input { background: transparent; color: #f3e7cf; border: 0; border-bottom: 1px solid color-mix(in srgb, #f3e7cf 35%, transparent); padding: 0.25rem 0; min-height: var(--control-h-touch); text-align: right; }
+.v2-own-input:focus-visible { outline: none; border-bottom-color: var(--color-v2-brass); }
+.v2-own-editing { outline: 1px dashed color-mix(in srgb, #f3e7cf 45%, transparent); outline-offset: -10px; }
+/* Spaces (ruling R18): places as a row of pictures, chosen by a brass line under the name, no boxes. */
+.v2-space-row { scrollbar-width: none; }
+.v2-space-row::-webkit-scrollbar { display: none; }
+.v2-space-card .v2-space-card-pic { opacity: 0.66; transform: scale(1); transition: opacity 0.35s, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.v2-space-card:hover .v2-space-card-pic, .v2-space-card:focus-visible .v2-space-card-pic { opacity: 1; transform: scale(1.015); }
+.v2-space-card[aria-pressed='true'] .v2-space-card-pic { opacity: 1; }
+.v2-space-card-name { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: 0.72rem; color: color-mix(in srgb, #f3e7cf 78%, transparent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.5em; text-decoration-color: transparent; transition: color 0.2s, text-decoration-color 0.2s; }
+.v2-space-card:hover .v2-space-card-name { color: #f3e7cf; text-decoration-color: color-mix(in srgb, #f3e7cf 35%, transparent); }
+.v2-space-card[aria-pressed='true'] .v2-space-card-name { color: #f3e7cf; text-decoration-color: var(--color-v2-brass); text-decoration-thickness: 2px; }
+.v2-space-card:focus-visible { outline: 1px solid var(--color-v2-brass); outline-offset: 4px; }
+.v2-space-own { border: 1px solid color-mix(in srgb, #f3e7cf 18%, transparent); background: color-mix(in srgb, black 25%, var(--color-v2-ground)); transition: border-color 0.2s; }
+.v2-space-own:hover, .v2-space-own:focus-visible { border-color: var(--color-v2-brass); }
+@media (prefers-reduced-motion: reduce) { .v2-space-card .v2-space-card-pic { transition: none; } }
+/* Built now versus made on payment (rulings S10, S11): the actual piece stands apart, framed in brass, with where it is. */
+.v2-size-now { padding-right: 2rem; border-right: 1px solid color-mix(in srgb, #f3e7cf 18%, transparent); }
+.v2-size-built { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: 0.8rem; color: #f3e7cf; min-height: var(--control-h-touch); padding: 0.4rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-brass) 55%, transparent); transition: border-color 0.2s, background 0.2s; }
+.v2-size-built:hover, .v2-size-built:focus-visible { border-color: var(--color-v2-brass); }
+.v2-size-built[aria-pressed='true'] { border-color: var(--color-v2-brass); background: color-mix(in srgb, var(--color-v2-brass) 14%, transparent); }
+.v2-size-where { font-family: var(--font-label); letter-spacing: 0.08em; text-transform: none; font-size: 0.72rem; color: color-mix(in srgb, #f3e7cf 70%, transparent); margin-top: 0.15rem; }
 /* The sketch: this piece with the lines of its drawing laid out around it (P19, P24). */
 .v2-piece-sketch { display: grid; place-items: center; overflow: hidden; background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--color-v2-brass) 10%, #0d0a08), #0a0807); }
 .v2-piece-sketch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -1449,3 +1476,4 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-path-this { display: block; width: 4.5rem; height: 4.5rem; object-fit: contain; margin-top: 0.75rem; background: var(--color-v2-raised); }
 .v2-path-ghost { filter: grayscale(1) contrast(0.7) brightness(1.2); opacity: 0.3; transition: opacity 0.6s ease, filter 0.6s ease; }
 .v2-path[data-on] .v2-path-ghost { opacity: 0.55; filter: grayscale(0.85) contrast(0.8) brightness(1.15); }
+.v2-let-go { font-size: 0.62rem; }
