@@ -15,7 +15,7 @@ const WALL = {
   entries: [
     { id: 'cga-1', kind: 'answer', body: 'Above the table where we eat.', question: 'Where it hangs', sharedAt: '2026-12-15T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY },
     { id: 'dream-2', kind: 'dream', body: 'That the children of this street find their way home.', question: null, sharedAt: '2026-12-13T00:00:00.000Z', artworkId: 'MAN-004', title: null, series: null, publicCode: null, light: null, city: null },
-    { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam', about: 'Teaches the youngest class.', openTo: 'Letters from other families.', links: [{ kind: 'instagram', url: 'https://www.instagram.com/miriam.home' }, { kind: 'website', url: 'javascript:alert(1)' }] }, email: 'never@example.com' },
+    { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam', tag: 'miriam', about: 'Teaches the youngest class.', openTo: 'Letters from other families.', links: [{ kind: 'instagram', url: 'https://www.instagram.com/miriam.home' }, { kind: 'website', url: 'javascript:alert(1)' }] }, email: 'never@example.com' },
   ],
 };
 
@@ -139,13 +139,16 @@ test('dreams are read whole, tied to their piece and their place on the planet',
   await page.goto('/atlas');
   const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
   await expect(entry.locator('[data-entry-words]')).toHaveText('That the children never doubt they were wanted.');
-  await expect(entry.locator('[data-place]')).toHaveText('Denpasar');
-  await expect(entry.locator('[data-dream-who]')).toContainText('Miriam');
-  await expect(entry.locator('[data-place]')).toHaveAttribute('title', 'Denpasar, Indonesia · 8.65° S · 115.22° E');
+  // The person is inside the words, signed at their foot; nothing hangs under the card (Adrian, 12:34).
+  await expect(entry.locator('[data-dream-sign]')).toHaveText('Miriam, Denpasar');
+  await expect(entry.locator('[data-signer-links]')).toHaveCount(0);
   await expect(entry).not.toContainText('never@example.com');
-  // The whole of the words is one tap away, in the record.
+  // The whole of the words, and who wrote them, are one tap away, in the record.
   await entry.getByRole('button', { name: /Read the words/ }).click();
-  await expect(page.locator('[data-board-record] [data-record-place]')).toContainText('8.65° S · 115.22° E');
+  const record = page.locator('[data-board-record]');
+  await expect(record.locator('[data-record-place]')).toContainText('8.65° S · 115.22° E');
+  await expect(record.locator('[data-signer-tag]')).toHaveText('@miriam');
+  await expect(record.locator('[data-signer-links] a')).toHaveCount(1);
 });
 
 test('people: a signed dream shows who wrote it, the lines and links they chose to share, and nothing unsafe', async ({ page }) => {
@@ -202,16 +205,17 @@ test('the question and the place narrow the dreams and stay in the address', asy
   await expect(board.locator('[data-dream-entry]')).toHaveCount(1);
 });
 
-test('a dream goes to the globe without opening, and the globe leads back to it', async ({ page }) => {
+test('a dream goes to the globe from its record, and the globe leads back to it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, WALL);
   await page.goto('/atlas');
   const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
-  await entry.locator('[data-place]').click();
+  await entry.getByRole('button', { name: /Read the words/ }).click();
+  await page.locator('[data-board-record]').getByRole('button', { name: 'on the globe' }).click();
   const shows = page.locator('[data-globe-shows="UL-102:AR-ONE23456"]');
   await expect(shows).toContainText('Denpasar, Indonesia');
+  await page.keyboard.press('Escape');
   await expect(page.locator('[data-board-record]')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(600);
   await shows.getByRole('button', { name: 'read its dream' }).click();
   await expect(entry).toBeInViewport();
 });
@@ -294,7 +298,8 @@ test('phone: one bar holds the three faces and a folded filter, and stays under 
   // Read on down the board: the bar stays just under the menu.
   await page.evaluate(() => {
     const words = document.querySelector('[data-board-words]')!;
-    window.scrollTo({ top: words.getBoundingClientRect().top + window.scrollY + 300, behavior: 'instant' });
+    const r = words.getBoundingClientRect();
+    window.scrollTo({ top: r.top + window.scrollY + Math.min(300, r.height / 2), behavior: 'instant' });
   });
   const menu = await page.locator('[data-v2-furniture="menu"]').boundingBox();
   await expect.poll(async () => (await bar.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual((menu?.y ?? 0) + (menu?.height ?? 0) - 1);

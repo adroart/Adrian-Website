@@ -175,7 +175,10 @@ const Card: React.FC<{ card: BoardCard; far: boolean; near: boolean; leaving: bo
  */
 const Signer: React.FC<{ signer: Signature; large?: boolean }> = ({ signer, large = false }) => (
   <div className="flex flex-col gap-1" data-signer>
-    <p className={`font-body italic text-v2-ink-muted ${large ? 'text-lg' : ''}`} data-record-signature={large || undefined}>{signer.name}</p>
+    <p className="flex flex-wrap items-baseline gap-x-2">
+      <span className={`font-body italic text-v2-ink-muted ${large ? 'text-lg' : ''}`} data-record-signature={large || undefined}>{signer.name}</span>
+      {signer.tag && <span className="font-body text-sm text-v2-ink-muted" data-signer-tag>@{signer.tag}</span>}
+    </p>
     {signer.about && <p className="font-body text-v2-ink" data-signer-about>{signer.about}</p>}
     {signer.openTo && <p className="font-body italic text-v2-ink-muted" data-signer-open>{signer.openTo}</p>}
     {signer.links.length > 0 && (
@@ -206,7 +209,8 @@ const Signer: React.FC<{ signer: Signature; large?: boolean }> = ({ signer, larg
  * The trial's dream card (Adrian chose the trial's desktop on 16 December,
  * canon/blueprint/one-site-picks.md): a sheet of paper with the question it
  * answers and the words at reading size, cut softly at its foot, opening to
- * the whole record; under it the piece and who holds it, where. Dreams are
+ * the whole record, signed at its foot by who wrote it and where; who they
+ * are, their links and the piece open inside the record. Dreams are
  * never one line (G41): the card shows as much as it holds, the record all.
  */
 const DreamCard: React.FC<{
@@ -215,11 +219,9 @@ const DreamCard: React.FC<{
   leaving: boolean;
   kin: Kin | null;
   onOpen: () => void;
-  onGlobe: () => void;
   onHot: () => void;
-}> = ({ card, question, leaving, kin, onOpen, onGlobe, onHot }) => {
+}> = ({ card, question, leaving, kin, onOpen, onHot }) => {
   const lead = leadWords(card, question);
-  const art = archiveById.get(card.artworkId);
   const count = wordsWithQuestions(card).length;
   const who = card.signedBy?.name;
   const where = card.place ? card.place.city : null;
@@ -247,45 +249,15 @@ const DreamCard: React.FC<{
           </>
         )}
         <span aria-hidden className="v2-dream-card-fade" />
-        <span className="v2-dream-card-more">{count > 1 ? `Read all ${count} answers` : 'Read it'}</span>
-      </button>
-      {/* Who said it, the love in it, and the piece it lives in (Adrian, 11:43: the board is where the people go). */}
-      <div className="mt-3 flex items-start gap-3" data-dream-who>
-        <span className="relative block size-14 shrink-0 overflow-hidden bg-v2-raised v2-lift">
-          {art?.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />}
+        {/* The person is inside the words, signed at their foot like a letter
+            (Adrian, 12:34 16 December: "The person is connected to the words...
+            The words should touch and move you. So you want to find out more.").
+            Who they are, their links and the piece open with the record. */}
+        <span className="v2-dream-card-sign" data-dream-sign>
+          {who ?? 'Someone'}{where ? `, ${where}` : ''}
         </span>
-        <div className="min-w-0 flex flex-col gap-0.5 font-body text-sm">
-          <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-lg text-v2-title">{who ?? 'Someone'}</span>
-            {card.signedBy?.tag && <span className="text-v2-brass" data-dream-tag>@{card.signedBy.tag}</span>}
-          </p>
-          <p className="text-v2-ink-muted">
-            {where ? (
-              <button
-                type="button"
-                onClick={onGlobe}
-                data-place
-                aria-label={`${card.place!.city}, ${card.place!.country}: see it on the planet`}
-                title={`${card.place!.city}, ${card.place!.country} · ${coordinates(card.place!)}`}
-                className="hover:text-v2-ink underline decoration-v2-line underline-offset-4"
-              >
-                {where}
-              </button>
-            ) : null}
-            {where ? ', with ' : 'With '}{card.title}
-          </p>
-          {card.signedBy?.about && <p className="text-v2-ink" data-signer-about>{card.signedBy.about}</p>}
-          {card.signedBy && card.signedBy.links.length > 0 && (
-            <ul className="flex flex-wrap gap-x-4" aria-label={`Where to find ${card.signedBy.name}`} data-signer-links>
-              {card.signedBy.links.map((link) => (
-                <li key={link.url}>
-                  <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc" title={LINK_PLACE[link.kind]} className="v2-link" data-signer-link={link.kind}>{linkLabel(link)}</a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+        <span className="v2-dream-card-more">{count > 1 ? `All ${count} answers` : 'Read on'}</span>
+      </button>
       {kin && <span className="mt-1 v2-data text-v2-brass">{kin.bonds[0]}</span>}
     </li>
   );
@@ -795,7 +767,6 @@ const DreamBoard: React.FC<{
                     leaving={leaving.has(card.key)}
                     kin={kinByKey.get(card.key) ?? null}
                     onOpen={() => board.open(card.key)}
-                    onGlobe={() => onGlobe(card)}
                     onHot={() => setHot(card)}
                   />
                 )))}
