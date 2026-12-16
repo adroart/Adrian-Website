@@ -920,6 +920,27 @@ test('In your room (R16): Room and Art tabs beside the picture, light travels wi
   await expect(page.locator('[data-swap-note]')).toHaveText(/^Now hanging /);
 });
 
+// Adrian, 16 December 09:41: dragging art "is not creating a room. This is moving the art onto the wall" (R19).
+test('a title dragged onto the wall hangs its piece and makes no room', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'Dragging from the list is for a mouse; on a phone a tap hangs it.');
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48');
+  await page.getByRole('tab', { name: 'Art' }).click();
+  const pick = page.locator('[data-work-pick]:not([data-work-main])').first();
+  const id = await pick.getAttribute('data-work-pick');
+  // Dropped right on the piece already hanging, the likeliest place to let go.
+  const from = (await pick.boundingBox())!;
+  const to = (await page.locator('.v2-room-work').first().boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2 + 60, to.y + to.height / 2, { steps: 10 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  expect(new URL(page.url()).searchParams.get('with')).toBe(id);
+  await expect(page.locator('[data-own-wall]')).toHaveCount(0);
+});
+
 test('In your room (R16, R17): titles hang more pieces at true size and take them down again, with no button and no border', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
