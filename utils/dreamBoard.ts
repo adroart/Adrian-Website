@@ -225,7 +225,14 @@ export function buildBoard(
 
 /* ─── Narrowing and ordering ────────────────────────────────────────────── */
 
-export type BoardQuery = { group: string | 'all'; status: BoardStatus | 'all'; search: string; sort: BoardSort };
+export type BoardQuery = {
+  group: string | 'all';
+  status: BoardStatus | 'all';
+  search: string;
+  sort: BoardSort;
+  /** a word thread: only pieces whose words carry this word (see wordsOf) */
+  word?: string;
+};
 
 export function matchesSearch(card: BoardCard, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -270,9 +277,90 @@ export function sortBoard(cards: readonly BoardCard[], sort: BoardSort): BoardCa
 }
 
 export function narrowBoard(cards: readonly BoardCard[], query: BoardQuery): BoardCard[] {
+  const thread = query.word ? threadWord(query.word) : null;
   return sortBoard(cards.filter((card) => (query.group === 'all' || card.group === query.group)
     && (query.status === 'all' || card.status === query.status)
-    && matchesSearch(card, query.search)), query.sort);
+    && matchesSearch(card, query.search)
+    && (!thread || wordsOf(card).has(thread))), query.sort);
+}
+
+/* ─── How pieces connect: word threads and kin ──────────────────────────── */
+/*
+ * Adrian, 16 December 2026: "the pieces are interconnected to each other. It
+ * doesn't look like random tendrils." Every connection here has a reason a
+ * visitor can read: the same words in two dreams, the same place, the same
+ * family of work. Nothing is invented, nothing is a count of people.
+ */
+
+/** Small words that carry no thread between two dreams. */
+const QUIET_WORDS = new Set((
+  'about after again also always among another around because been before being between both came come could does down each even ever every from have here into just keep know like made make many more most much must never only other over same should since some still such than that their them then there these they this those through under until upon very want were what when where which while will with within without would your yours ours mine'
+).split(' '));
+
+/** One word as a thread: lower case, letters only, quiet words and short words dropped. */
+export function threadWord(raw: string): string | null {
+  const w = raw.toLowerCase().normalize('NFKD').replace(/[^\p{L}]/gu, '');
+  if (w.length < 4 || QUIET_WORDS.has(w)) return null;
+  return w;
+}
+
+/** Every thread word a piece's shining words carry: its dream and its answers. */
+export function wordsOf(card: Pick<BoardCard, 'dream' | 'answers'>): Set<string> {
+  const out = new Set<string>();
+  const texts = [card.dream ?? '', ...card.answers.map((a) => a.body)];
+  for (const text of texts) {
+    for (const raw of text.split(/\s+/)) {
+      const w = threadWord(raw);
+      if (w) out.add(w);
+    }
+  }
+  return out;
+}
+
+export type Kin = {
+  card: BoardCard;
+  /** plain reasons, strongest first: 'shares "light"', 'also in Ubud', 'also Universal Language' */
+  bonds: string[];
+};
+
+/**
+ * The pieces most connected to one piece, each with why. Shared words weigh
+ * most (two caretakers reaching for the same word), then the same place, then
+ * the same family of work. A piece with no bond is not kin.
+ */
+export function kinOf(card: BoardCard, cards: readonly BoardCard[], limit = 6): Kin[] {
+  const mine = wordsOf(card);
+  const scored: Array<Kin & { score: number }> = [];
+  for (const other of cards) {
+    if (other.key === card.key) continue;
+    const bonds: string[] = [];
+    let score = 0;
+    const shared = [...wordsOf(other)].filter((w) => mine.has(w)).sort();
+    if (shared.length) {
+      score += 3 * shared.length;
+      bonds.push(`shares ${shared.slice(0, 2).map((w) => `"${w}"`).join(' and ')}`);
+    }
+    if (card.city && other.city === card.city) {
+      score += 2;
+      bonds.push(`also in ${card.city}`);
+    }
+    if (other.group === card.group && other.artworkId !== card.artworkId) {
+      score += 1;
+      bonds.push(`also ${card.group}`);
+    }
+    if (other.artworkId === card.artworkId) {
+      score += 2;
+      bonds.push('the same work, another original');
+    }
+    if (!bonds.length) continue;
+    // A piece that holds words of its own is a living bond; weigh it a little higher.
+    if (other.dream || other.answers.length) score += 0.5;
+    scored.push({ card: other, bonds, score });
+  }
+  return scored
+    .sort((a, b) => b.score - a.score || a.card.order - b.card.order)
+    .slice(0, limit)
+    .map(({ card: c, bonds }) => ({ card: c, bonds }));
 }
 
 /** The families present, in a stable order, each with how many pieces it holds. */

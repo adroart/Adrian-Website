@@ -8,12 +8,15 @@ import {
   groupOptions,
   isBoardSort,
   isBoardStatus,
+  kinOf,
   narrowBoard,
+  threadWord,
   type BoardCard,
   type BoardDensity,
   type BoardQuery,
   type BoardSort,
   type BoardStatus,
+  type Kin,
 } from '../../../utils/dreamBoard';
 import { SAMPLE_WALL, fetchDreamsWall, type WallEntry } from '../../../utils/dreamsWall';
 import { isPreview } from '../foundation/isPreview';
@@ -22,7 +25,7 @@ import { loadCollectorField } from '../foundation/useAtlasField';
 /** The address of the opened piece: `/atlas?light=<card key>`. */
 export const OPEN_PARAM = 'light';
 /** The board's narrowing lives in the address too, as on Adrian's Mandala Codes wall. */
-const PARAM = { group: 'lk', status: 'ls', search: 'lq', sort: 'lo' } as const;
+const PARAM = { group: 'lk', status: 'ls', search: 'lq', sort: 'lo', word: 'lw' } as const;
 /** Enough pages to hold every shining word for years; a wall beyond this pages on. */
 const MAX_PAGES = 20;
 
@@ -55,7 +58,10 @@ export type DreamBoardState = {
   density: BoardDensity;
   setDensity: (d: BoardDensity) => void;
   openKey: string | null;
+  /** the opened piece's kin, each with why it is connected */
+  kin: Kin[];
   open: (key: string) => void;
+  followWord: (word: string) => void;
   close: () => void;
   step: (dir: 1 | -1) => void;
 };
@@ -110,11 +116,12 @@ export function useDreamBoard(): DreamBoardState {
     status: isBoardStatus(rawStatus) ? (rawStatus as BoardStatus | 'all') : 'all',
     search: params.get(PARAM.search) ?? '',
     sort: isBoardSort(rawSort) ? (rawSort as BoardSort) : 'dreams',
+    word: threadWord(params.get(PARAM.word) ?? '') ?? undefined,
   };
   const visible = useMemo(
     () => narrowBoard(cards, query),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cards, query.group, query.status, query.search, query.sort],
+    [cards, query.group, query.status, query.search, query.sort, query.word],
   );
 
   const edit = useCallback((change: (p: URLSearchParams) => void, replace = true) => {
@@ -135,6 +142,11 @@ export function useDreamBoard(): DreamBoardState {
     put(PARAM.status, next.status, 'all');
     put(PARAM.search, next.search, '');
     put(PARAM.sort, next.sort, 'dreams');
+    if ('word' in next) {
+      const w = next.word ? threadWord(next.word) : null;
+      if (w) p.set(PARAM.word, w);
+      else p.delete(PARAM.word);
+    }
   }), [edit]);
 
   const clear = useCallback(() => edit((p) => {
@@ -147,7 +159,21 @@ export function useDreamBoard(): DreamBoardState {
     ? cards.find((c) => c.key === openParam || c.publicCode === openParam)?.key ?? null
     : null;
 
+  const kin = useMemo(() => {
+    const card = openKey ? cards.find((c) => c.key === openKey) : undefined;
+    return card ? kinOf(card, cards) : [];
+  }, [openKey, cards]);
+
   const open = useCallback((key: string) => edit((p) => p.set(OPEN_PARAM, key), false), [edit]);
+  /** Follow a word thread: close the opened piece and gather every piece whose words carry it, in one step. */
+  const followWord = useCallback((word: string) => {
+    const w = threadWord(word);
+    if (!w) return;
+    edit((p) => {
+      p.set(PARAM.word, w);
+      p.delete(OPEN_PARAM);
+    }, false);
+  }, [edit]);
   const close = useCallback(() => edit((p) => p.delete(OPEN_PARAM), false), [edit]);
   const step = useCallback((dir: 1 | -1) => {
     const index = visible.findIndex((c) => c.key === openKey);
@@ -157,6 +183,6 @@ export function useDreamBoard(): DreamBoardState {
 
   return {
     status, cards, visible, sample, wordsUnavailable, query, setQuery, clear, groups,
-    density, setDensity, openKey, open, close, step,
+    density, setDensity, openKey, kin, open, followWord, close, step,
   };
 }

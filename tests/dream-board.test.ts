@@ -11,8 +11,11 @@ import {
 import {
   buildBoard,
   groupOptions,
+  kinOf,
   narrowBoard,
   statusLine,
+  threadWord,
+  wordsOf,
 } from '../utils/dreamBoard.ts';
 
 const UL = FULL_ARCHIVE.find((a) => a.id === 'UL-102')!;
@@ -88,4 +91,37 @@ describe('the dream board', () => {
     assert.equal(ul.answers.length, 2);
     assert.equal(ul.city, 'Denpasar');
   });
+
+  it('reads thread words: lower case, letters only, small and quiet words dropped', () => {
+    assert.equal(threadWord('Children,'), 'children');
+    assert.equal(threadWord('that'), null);
+    assert.equal(threadWord('sea'), null);
+    assert.deepEqual([...wordsOf({ dream: 'That the house stays warm.', answers: [{ id: 'a', question: null, body: 'The long wall.', sharedAt: '' }] })].sort(), ['house', 'long', 'stays', 'wall', 'warm']);
+  });
+
+  it('gathers pieces by a word thread', () => {
+    const other = readWallEntry({
+      id: 'dream-2', kind: 'dream', body: 'A warm room for strangers.', question: null, sharedAt: '2026-12-14T00:00:00.000Z',
+      artworkId: 'MAN-004', title: null, series: null, publicCode: null, light: null, city: null,
+    }) as WallEntry;
+    const cards = buildBoard(FULL_ARCHIVE, field([held]), [dream, answer, other]);
+    const thread = narrowBoard(cards, { group: 'all', status: 'all', search: '', sort: 'dreams', word: 'Warm' });
+    assert.deepEqual(thread.map((c) => c.artworkId).sort(), ['MAN-004', 'UL-102']);
+  });
+
+  it('names kin with readable reasons, shared words first, and never itself', () => {
+    const other = readWallEntry({
+      id: 'dream-2', kind: 'dream', body: 'A warm room for strangers.', question: null, sharedAt: '2026-12-14T00:00:00.000Z',
+      artworkId: 'MAN-004', title: null, series: null, publicCode: null, light: null, city: null,
+    }) as WallEntry;
+    const cards = buildBoard(FULL_ARCHIVE, field([held]), [dream, answer, other]);
+    const mine = cards.find((c) => c.publicCode === 'AR-ONE23456')!;
+    const kin = kinOf(mine, cards);
+    assert.equal(kin[0].card.artworkId, 'MAN-004');
+    assert.deepEqual(kin[0].bonds, ['shares "warm"']);
+    assert.ok(kin.every((k) => k.card.key !== mine.key));
+    assert.ok(kin.slice(1).every((k) => k.bonds.includes(`also ${mine.group}`)));
+    assert.ok(kin.length <= 6);
+  });
 });
+

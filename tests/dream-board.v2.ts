@@ -14,6 +14,7 @@ const WALL = {
   next: null,
   entries: [
     { id: 'cga-1', kind: 'answer', body: 'Above the table where we eat.', question: 'Where it hangs', sharedAt: '2026-12-15T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY },
+    { id: 'dream-2', kind: 'dream', body: 'That the children of this street find their way home.', question: null, sharedAt: '2026-12-13T00:00:00.000Z', artworkId: 'MAN-004', title: null, series: null, publicCode: null, light: null, city: null },
     { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam' }, email: 'never@example.com' },
   ],
 };
@@ -60,7 +61,7 @@ test('opening a piece grows its record in place: the dream, its signature, its a
   await board.locator('[data-holds-words] button').first().click();
   await expect(page).toHaveURL(/light=UL-102/);
   const record = board.locator('[data-board-record]');
-  await expect(record.locator('[data-gather-words]')).toHaveText('That the children never doubt they were wanted.');
+  await expect(record.locator('[data-gather-words]').first()).toHaveText('That the children never doubt they were wanted.');
   await expect(record.locator('[data-record-signature]')).toHaveText('Miriam');
   await expect(record.locator('[data-record-answers]')).toContainText('Above the table where we eat.');
   await expect(record).toContainText('Light 47 · alive in Denpasar');
@@ -74,7 +75,7 @@ test('opening a piece grows its record in place: the dream, its signature, its a
 test('a public code alone opens its piece', async ({ page }) => {
   await stub(page, WALL);
   await page.goto('/atlas?light=AR-ONE23456');
-  await expect(page.locator('[data-board-record] [data-gather-words]')).toBeVisible();
+  await expect(page.locator('[data-board-record] [data-gather-words]').first()).toBeVisible();
 });
 
 test('with nothing shining yet the preview lays labelled sample words on real works', async ({ page }) => {
@@ -85,4 +86,30 @@ test('with nothing shining yet the preview lays labelled sample words on real wo
   await board.locator('[data-holds-words] button').first().click();
   await expect(board.locator('[data-board-record]')).toBeVisible();
   await expect(board.locator('[data-board-record]').getByRole('link', { name: 'its page' })).toHaveCount(0);
+});
+
+test('an opened piece shows its connected pieces, each with why, and lights them on the board', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas?light=AR-ONE23456');
+  const record = page.locator('[data-board-record]');
+  const kin = record.locator('[data-record-kin]');
+  await expect(kin).toBeVisible();
+  await expect(kin.locator('[data-kin-link="MAN-004"]')).toContainText('shares "children"');
+  await expect(page.locator('[data-board-card][data-kin]').first()).toBeVisible();
+  await kin.locator('[data-kin-link="MAN-004"]').click();
+  await expect(page).toHaveURL(/light=MAN-004/);
+});
+
+test('touching a word in a dream gathers every piece whose words carry it', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas?light=AR-ONE23456');
+  const record = page.locator('[data-board-record]');
+  await record.locator('[data-word-thread="children"]').first().click();
+  await expect(page).toHaveURL(/lw=children/);
+  await expect(page).not.toHaveURL(/light=/);
+  const board = page.locator('[data-v2="dream-board"]');
+  await expect(board.locator('[data-board-thread="children"]')).toBeVisible();
+  await expect.poll(async () => board.locator('[data-board-card]').count()).toBe(2);
+  await board.getByRole('button', { name: 'let go of the word' }).click();
+  await expect(page).not.toHaveURL(/lw=/);
 });

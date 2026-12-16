@@ -6,10 +6,12 @@ import {
   SORT_OPTIONS,
   STATUS_OPTIONS,
   statusLine,
+  threadWord,
   type BoardCard,
   type BoardDensity,
   type BoardSort,
   type BoardStatus,
+  type Kin,
 } from '../../../utils/dreamBoard';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
@@ -110,7 +112,7 @@ function useDroppingList(visible: BoardCard[], reduced: boolean): { shown: Board
 
 /* ─── One card ──────────────────────────────────────────────────────────── */
 
-const Card: React.FC<{ card: BoardCard; far: boolean; leaving: boolean; onOpen: () => void }> = ({ card, far, leaving, onOpen }) => {
+const Card: React.FC<{ card: BoardCard; far: boolean; leaving: boolean; kin: Kin | null; onOpen: () => void }> = ({ card, far, leaving, kin, onOpen }) => {
   const art = archiveById.get(card.artworkId);
   const words = holdsWords(card);
   return (
@@ -118,13 +120,14 @@ const Card: React.FC<{ card: BoardCard; far: boolean; leaving: boolean; onOpen: 
       data-flipkey={card.key}
       data-board-card={card.status}
       data-holds-words={words || undefined}
+      data-kin={kin ? kin.bonds[0] : undefined}
       className={`transition-[opacity,transform] duration-300 ease-in ${leaving ? 'opacity-0 translate-y-6 scale-95' : ''}`}
     >
       <button
         type="button"
         onClick={onOpen}
         aria-label={`Open ${card.title}${words ? ', it holds a dream' : ''}`}
-        className="group relative w-full aspect-[3/4] flex flex-col overflow-hidden border border-v2-line hover:border-v2-line-strong bg-v2-raised text-left"
+        className={`group relative w-full aspect-[3/4] flex flex-col overflow-hidden border bg-v2-raised text-left transition-colors ${kin ? 'border-v2-brass' : 'border-v2-line hover:border-v2-line-strong'}`}
       >
         {words && (
           /* A piece that holds words glows softly from within (the dot is a
@@ -142,7 +145,7 @@ const Card: React.FC<{ card: BoardCard; far: boolean; leaving: boolean; onOpen: 
         </span>
         <span className="flex-1 min-h-0 px-3 flex flex-col justify-center text-center border-t border-v2-line">
           <span className={`block font-body text-v2-ink truncate ${far ? 'text-xs' : 'text-sm'}`}>{card.title}</span>
-          {!far && <span className="block v2-data text-v2-ink-muted truncate">{statusLine(card)}</span>}
+          {!far && <span className="block v2-data text-v2-ink-muted truncate">{kin ? kin.bonds[0] : statusLine(card)}</span>}
         </span>
       </button>
     </li>
@@ -155,12 +158,15 @@ const Record: React.FC<{
   card: BoardCard;
   span: string;
   sample: boolean;
+  kin: Kin[];
+  onOpenKin: (key: string) => void;
+  onWord: (word: string) => void;
   hasPrev: boolean;
   hasNext: boolean;
   onStep: (dir: 1 | -1) => void;
   onClose: () => void;
   onGlobe: () => void;
-}> = ({ card, span, sample, hasPrev, hasNext, onStep, onClose, onGlobe }) => {
+}> = ({ card, span, sample, kin, onOpenKin, onWord, hasPrev, hasNext, onStep, onClose, onGlobe }) => {
   const art = archiveById.get(card.artworkId);
   const [face, setFace] = useState<'words' | 'art'>(holdsWords(card) ? 'words' : 'art');
   const panel = useRef<HTMLDivElement>(null);
@@ -169,7 +175,10 @@ const Record: React.FC<{
   const facts = [card.light ? `Light ${card.light}` : null, statusLine(card)].filter(Boolean).join(' · ');
   const details = [card.code ? `Universal Language ${card.code}` : card.group, card.year, card.dimensions, card.material].filter(Boolean).join(' · ');
 
-  useEffect(() => setFace(holdsWords(card) ? 'words' : 'art'), [card.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Words can arrive after the record opens (an opened link loads before the
+  // wall does): turn to the words face when they do.
+  const hasWords = holdsWords(card);
+  useEffect(() => setFace(hasWords ? 'words' : 'art'), [card.key, hasWords]);
 
   useLayoutEffect(() => {
     panel.current?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
@@ -202,6 +211,7 @@ const Record: React.FC<{
           <div className="min-w-0">
             <h3 className="v2-heading truncate">{card.title}</h3>
             {facts && <p className="v2-data text-v2-ink-muted">{facts}</p>}
+            {details && <p className="v2-data text-v2-ink-muted" data-record-details>{details}</p>}
           </div>
           <button type="button" className="v2-word shrink-0" onClick={() => setFace(face === 'words' ? 'art' : 'words')}>
             {face === 'words' ? 'show art' : 'show words'}
@@ -213,7 +223,13 @@ const Record: React.FC<{
             <div className="flex flex-col gap-6" data-record-face="words">
               {card.dream ? (
                 <div className="flex flex-col gap-3">
-                  <GatherWords key={card.key} text={card.dream} className="font-body text-2xl md:text-4xl leading-snug text-v2-title whitespace-pre-line" />
+                  <GatherWords
+                    key={card.key}
+                    text={card.dream}
+                    onWord={onWord}
+                    threadOf={threadWord}
+                    className="font-body text-2xl md:text-4xl leading-snug text-v2-title whitespace-pre-line"
+                  />
                   {card.signedBy && <p className="font-body italic text-v2-ink-muted" data-record-signature>{card.signedBy.name}</p>}
                 </div>
               ) : (
@@ -224,7 +240,7 @@ const Record: React.FC<{
                   {card.answers.map((answer) => (
                     <li key={answer.id} className="flex flex-col gap-1">
                       {answer.question && <span className="v2-data text-v2-ink-muted">{answer.question}</span>}
-                      <span className="font-body text-lg leading-snug text-v2-ink whitespace-pre-line">{answer.body}</span>
+                      <GatherWords as="span" still text={answer.body} onWord={onWord} threadOf={threadWord} className="font-body text-lg leading-snug text-v2-ink whitespace-pre-line" />
                     </li>
                   ))}
                 </ul>
@@ -237,7 +253,36 @@ const Record: React.FC<{
                   <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="w-full h-full object-contain" />
                 </div>
               )}
-              {details && <p className="v2-data text-v2-ink-muted">{details}</p>}
+            </div>
+          )}
+          {kin.length > 0 && (
+            <div className="mt-6 border-t border-v2-line pt-4 flex flex-col gap-3" data-record-kin>
+              <p className="v2-data text-v2-ink-muted">Connected pieces</p>
+              <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {kin.map(({ card: other, bonds }) => {
+                  const otherArt = archiveById.get(other.artworkId);
+                  return (
+                    <li key={other.key}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenKin(other.key)}
+                        data-kin-link={other.key}
+                        className="w-full flex items-center gap-3 text-left border border-v2-line hover:border-v2-brass p-2"
+                      >
+                        <span className="relative size-12 shrink-0 overflow-hidden bg-v2-raised">
+                          {otherArt?.coverImage && (
+                            <ArtImage publicId={otherArt.coverImage} alt={altFor(otherArt)} variant="tile" className="absolute inset-0 w-full h-full object-cover" />
+                          )}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block font-body text-sm text-v2-ink truncate">{other.title}</span>
+                          <span className="block v2-data text-v2-ink-muted truncate">{bonds.join(' · ')}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
         </div>
@@ -270,16 +315,17 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
     return () => clearTimeout(t);
   }, [typed]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const kinByKey = new Map(board.kin.map((k) => [k.card.key, k]));
   const openIndex = board.openKey ? board.visible.findIndex((c) => c.key === board.openKey) : -1;
   const far = board.density === 'far';
-  const narrowed = board.query.group !== 'all' || board.query.status !== 'all' || board.query.search.trim() !== '';
+  const narrowed = board.query.group !== 'all' || board.query.status !== 'all' || board.query.search.trim() !== '' || Boolean(board.query.word);
 
   return (
     <section aria-labelledby="board-heading" className="flex flex-col gap-6" data-v2="dream-board">
       <header className="flex flex-col gap-2">
         <h2 id="board-heading" className="v2-heading">The dreams</h2>
         <p className="font-body text-base text-v2-ink-muted max-w-[62ch]">
-          Every piece in the Resonant Grid, and what its caretakers chose to let shine. Open a piece to read its dream.
+          Every piece in the Resonant Grid, and what its caretakers chose to let shine. Open a piece to read its dream; touch a word in it to gather every piece whose words carry it.
         </p>
         {board.sample && <HonestLabel kind="placeholder">Sample words on the preview, not anyone's dream</HonestLabel>}
         {board.wordsUnavailable && !board.sample && <p className="v2-data text-v2-ink-muted">The dreams could not be read right now.</p>}
@@ -339,6 +385,11 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
         </div>
         <p className="v2-data text-v2-ink-muted" data-board-tally>
           {board.visible.length === board.cards.length ? `${board.cards.length} pieces` : `${board.visible.length} of ${board.cards.length} pieces`}
+          {board.query.word && (
+            <> · <span data-board-thread={board.query.word}>carrying "{board.query.word}"</span>{' '}
+              <button type="button" className="v2-link" onClick={() => board.setQuery({ word: undefined })}>let go of the word</button>
+            </>
+          )}
           {narrowed && <> · <button type="button" className="v2-link" onClick={() => { setTyped(''); board.clear(); }}>show every piece</button></>}
         </p>
       </div>
@@ -351,6 +402,9 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
               card={card}
               span={RECORD_SPAN[board.density]}
               sample={board.sample}
+              kin={board.kin}
+              onOpenKin={board.open}
+              onWord={board.followWord}
               hasPrev={openIndex > 0}
               hasNext={openIndex < board.visible.length - 1}
               onStep={board.step}
@@ -358,7 +412,7 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
               onGlobe={onGlobe}
             />
           ) : (
-            <Card key={card.key} card={card} far={far} leaving={leaving.has(card.key)} onOpen={() => board.open(card.key)} />
+            <Card key={card.key} card={card} far={far} leaving={leaving.has(card.key)} kin={kinByKey.get(card.key) ?? null} onOpen={() => board.open(card.key)} />
           )))}
         </ul>
       )}
