@@ -13,7 +13,9 @@
  *          own words, every tier including seal, even after the piece transfers")
  *
  * Who may move what:
- *   the writer: keep -> shine, keep -> seal, seal -> shine
+ *   the writer, while they hold the piece: keep -> shine, keep -> seal, seal -> shine
+ *   the writer, after passing it on: keep -> seal only (G19: only the caretaker
+ *          who holds a piece lets words shine from it)
  *   the caretaker who holds it now, when the writer left "heirs may share" on:
  *          keep -> shine
  *   shine never moves.
@@ -208,6 +210,11 @@ export async function setGardenAnswerTier(env, input) {
   if (row.tier === tier) return state();
   if (row.tier === 'shine') throw new Error('shine_is_permanent');
   if (tier === 'keep') throw new Error('forbidden_tier_transition');
+  // The caretaker who holds the piece now is the one approver of what shines
+  // from it (canon/rulings.md G19). A writer who has passed the piece on still
+  // reads their own words and may seal them, but can no longer make them
+  // public on someone else's piece; the dream has the same rule.
+  if (tier === 'shine' && !holder) throw new Error('forbidden_tier_transition');
   if (!writer) {
     // The caretaker who holds it now may only let a kept answer shine, and
     // only where its writer left that open to them.
