@@ -1032,6 +1032,10 @@
 /* The page title, from the "Version 2 · this morning" board Adrian chose on
    16 December 2026: Jost 300, capitals, 0.2em tracking, warm ivory, sized
    with the screen. */
+/* R21: a piece's name never breaks inside a word (METAMORPHO / SIS); in the narrow
+   page column the title shrinks with the column until its longest word fits. */
+.v2-piece-head { container-type: inline-size; }
+.v2-title.v2-piece-title { font-size: min(var(--v2-text-title), 8cqi); hyphens: none; overflow-wrap: normal; word-break: keep-all; }
 .v2-title {
   font-family: var(--font-display);
   font-weight: 300;
@@ -1307,6 +1311,14 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-pullback-left { left: clamp(1.5rem, 4vw, 4rem); width: clamp(9rem, 13vw, 12rem); }
   .v2-pullback-right { right: clamp(1.5rem, 4vw, 4rem); width: clamp(17rem, 22vw, 21rem); }
 }
+/* R21: on narrower screens the piece's name and its way in stay with the piece, at the foot of the frame, in place of the caption. */
+@media (max-width: 63.99rem) {
+  .v2-pullback-right { display: block; position: absolute; inset-inline: 0; bottom: 1.25rem; padding: 0.75rem 1.25rem; text-align: center; will-change: opacity; }
+  .v2-pullback-right .v2-opening-enter { align-items: center; gap: 0.25rem; }
+  .v2-pullback-right .v2-heading, .v2-pullback-right a { text-shadow: 0 1px 12px #000, 0 0 3px #000; }
+  .v2-pullback-caption-wide { display: none; }
+}
+[data-pullback-caption] p { text-shadow: 0 1px 12px #000, 0 0 3px #000; }
 [data-pullback-sides-narrow] { display: flex; flex-direction: column; gap: 2.5rem; }
 @media (min-width: 64rem) { [data-pullback-sides-narrow] { display: none; } }
 .v2-features { display: flex; flex-direction: column; gap: 0.9rem; }
@@ -1345,7 +1357,16 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   backdrop-filter: blur(6px);
 }
 @media (min-width: 48rem) { .v2-tag { padding: 1.5rem 1.75rem 1.75rem; } }
-/* A41: after the pull back, every work around the one piece, a door into the endless canvas. */
+/* R21: the tag shorter and wider. Wide screens set the title and its line side by side. */
+.v2-tag-wide { gap: 0.4rem; padding: 0.9rem 1.2rem 1rem; }
+.v2-tag-wide .v2-tag-title { display: flex; flex-direction: column; gap: 0.3rem; }
+@media (min-width: 48rem) {
+  .v2-tag-wide { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 2rem; padding: 1.1rem 1.6rem 1.2rem; }
+  .v2-tag-wide .v2-tag-title { white-space: nowrap; }
+}
+/* R21: beside the forming piece, its name and the one way into its own page (no buying on the opening). */
+.v2-opening-enter { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+/* A41, R21: after the pull back, every work around the one piece; each opens its own page, the dark between them opens the endless canvas. */
 .v2-opening-field { position: relative; height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .v2-opening-field-door { display: block; width: min(96vw, 140svh); cursor: zoom-in; }
 @media (max-width: 47.99rem) { .v2-opening-field-door { width: min(100vw, 56svh); } }
@@ -1359,7 +1380,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 }
 .v2-opening-field-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
 .v2-opening-field-cell img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 300ms ease; }
-.v2-opening-field-door:hover .v2-opening-field-cell img { transform: scale(1.04); }
+a.v2-opening-field-cell { cursor: pointer; }
+a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { transform: scale(1.08); opacity: 1 !important; }
 .v2-opening-field-cell[data-centre] img { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--color-v2-title) 25%, transparent)); }
 @media (prefers-reduced-motion: reduce) { .v2-opening-field-cell img { transition: none; } }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
@@ -1904,3 +1926,19 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-caretaker-open { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--color-v2-line); }
 .v2-caretaker-action { display: inline-block; font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-title); border: 1px solid var(--color-v2-line-strong); padding: 0.55rem 0.85rem; transition: border-color 0.2s ease, background-color 0.2s ease; }
 .v2-caretaker-action:hover, .v2-caretaker-action:focus-visible { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
+
+/* The take-apart film on an upright phone: the room above and below takes the
+   film's own edge colours, and the film's top and bottom fade into it. On a
+   phone it is also drawn a little larger, cropping only empty room at the sides. */
+.v2-journey-stage {
+  background: linear-gradient(to bottom, var(--journey-top, var(--color-v2-ground)) 0 50%, var(--journey-bottom, var(--color-v2-ground)) 50% 100%);
+  transition: background-color 0.2s;
+}
+@media (max-aspect-ratio: 1/1) {
+  .v2-journey-film {
+    max-width: none;
+    width: 128%;
+    mask-image: linear-gradient(to bottom, transparent 0, black 14%, black 86%, transparent 100%);
+  }
+  .v2-journey-stage { overflow: hidden; }
+}

@@ -17,7 +17,7 @@ import { buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
 import { GRID_LOOK, arcFed, arcLift, arcPath, arcPoint, arcTaper, gridBreath, pulseAt } from './arcs';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
-export type GlobeMode = 'horizon' | 'behind' | 'piece' | 'pullback' | 'atlas' | 'ignition';
+export type GlobeMode = 'horizon' | 'behind' | 'piece' | 'pullback' | 'standing' | 'atlas' | 'ignition';
 
 /** Where the focus light sits on screen this frame, in CSS pixels of the globe box. */
 export interface FocusPoint {
@@ -114,6 +114,28 @@ export const MAX_ZOOM = 60;
 
 /** Where the pull back's light sits, as a share of the stage height; the piece is centred there too (master.css .v2-pullback-piece). */
 export const PULLBACK_CENTRE = 0.44;
+
+/** 'standing' (R21): where the planet's rim sits under the piece, as a share of the stage height. */
+const STAND_RIM = 0.78;
+/** 'standing': how far, in degrees, the piece's light sits up toward the rim, so it shows just under the piece. */
+const STAND_TILT = 66;
+
+/**
+ * The 'standing' frame (R21) at pull back `p`, 0 to 1: the planet's radius,
+ * its centre's height, how far the piece's light sits up toward the rim, in
+ * degrees, and the light's own height on screen, so the shrinking piece can
+ * land exactly on it.
+ */
+export function standingFrame(w: number, h: number, p: number): { e: number; r: number; cy: number; tilt: number; lightY: number } {
+  const e = ease(clamp01(p));
+  const R = Math.min(h * 0.34, w * 0.42);
+  const rA = Math.max(w * 0.6, h * 0.75);
+  const r = rA * Math.pow(R / rA, e);
+  const rim = h * STAND_RIM + r;
+  const cy = rim + (h * PULLBACK_CENTRE - rim) * e;
+  const tilt = STAND_TILT * (1 - e);
+  return { e, r, cy, tilt, lightY: cy - r * Math.sin((tilt * Math.PI) / 180) };
+}
 
 /** Where the planet's top edge sits while it is still rising, as a share of the stage height. */
 const RISE_EDGE = 0.07;
@@ -473,6 +495,25 @@ export function createGlobe(
           others: still ? 1 : clamp01((e - 0.35) / 0.4),
         };
       }
+      case 'standing': {
+        const f = standingFrame(w, h, progress);
+        // The opening (Adrian, 16 December 2026, R21, his Metamorphosis look
+        // A): the piece stands above the curve of the planet, its light just
+        // under the rim. As `progress` runs from 0 to 1 the planet rises and
+        // draws back, without ever zooming in first, until the whole globe
+        // sits with that light at PULLBACK_CENTRE, where the shrinking piece
+        // lands.
+        const e = f.e;
+        return {
+          r: f.r,
+          cx: w / 2,
+          cy: f.cy,
+          lat: c.lat + look.lat - f.tilt,
+          lng: c.lng + look.lng + RISE_TURN * (1 - clamp01(arrive)),
+          web: still ? 1 : clamp01((e - 0.55) / 0.4),
+          others: still ? 1 : clamp01((e - 0.35) / 0.4),
+        };
+      }
       case 'ignition': {
         const at = ignition?.frame.centre ?? c;
         return { r: Math.min(w, h) * 0.42, cx: w / 2, cy: h / 2, lat: at.lat, lng: at.lng, web: 1, others: 1 };
@@ -792,7 +833,7 @@ export function createGlobe(
       // it fades is the piece (size, G1); how bright it is is the feeding (G2).
       const s = lightSize(sceneLights[i]);
       const warmth = igniting ? clamp01(igniting.lightGlow) : lightGlow(sceneLights[i]);
-      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback') ? pulse : 1) * Math.max(0.45, packed);
+      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback' || mode === 'standing') ? pulse : 1) * Math.max(0.45, packed);
       // In a crowd the glows are shorter, so each light stays its own.
       const reach = z * 3.4 * (crowded ? 0.6 : 1);
       const bright = (0.3 + 0.7 * warmth) * alpha;

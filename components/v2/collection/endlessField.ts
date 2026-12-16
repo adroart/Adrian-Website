@@ -20,6 +20,8 @@ export interface FieldSpot {
   x: number;
   y: number;
   w: number;
+  /** Height when the spot is not square. */
+  h?: number;
 }
 
 export interface Tile {
@@ -49,7 +51,7 @@ export function visibleCopies<S extends FieldSpot>(
   const halfH = (view.h / 2 + marginPx) / cam.scale;
   const out: Array<Copy<S>> = [];
   for (const s of spots) {
-    const r = s.w / 2;
+    const r = Math.max(s.w, s.h ?? s.w) / 2;
     const i0 = Math.ceil((cam.x - halfW - r - s.x) / tile.w);
     const i1 = Math.floor((cam.x + halfW + r - s.x) / tile.w);
     const j0 = Math.ceil((cam.y - halfH - r - s.y) / tile.h);
