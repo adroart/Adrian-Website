@@ -58,6 +58,8 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     },
     setVisible: (v) => handle.current?.setVisible(v),
     turn: (d) => handle.current?.turn(d),
+    zoomBy: (f) => handle.current?.zoomBy(f),
+    flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
     destroy: () => undefined,
   }), []);
 
@@ -107,14 +109,21 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
 
   const atlas = mode === 'atlas';
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!handle.current) return;
     const step = { ArrowLeft: -10, ArrowRight: 10 }[e.key];
-    if (step && handle.current) {
+    const zoom = { '+': 1.6, '=': 1.6, '-': 1 / 1.6, _: 1 / 1.6 }[e.key];
+    if (step) {
       e.preventDefault();
       handle.current.turn(step);
+    } else if (zoom) {
+      e.preventDefault();
+      handle.current.zoomBy(zoom);
     }
   };
 
-  const label = atlas ? `${data.description} Drag sideways or use the left and right arrow keys to turn it.` : data.description;
+  const label = atlas
+    ? `${data.description} Drag to turn it, scroll or pinch to come closer, or use the arrow keys and the plus and minus keys. Many lights at one place circle that place; closer in, they part to the cities where they live.`
+    : data.description;
 
   return (
     <div
@@ -132,6 +141,12 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     >
       <canvas ref={glCanvas} className="v2-globe-layer" aria-hidden="true" />
       <canvas ref={overlay} className="v2-globe-layer" aria-hidden="true" />
+      {atlas && (
+        <div className="absolute right-3 bottom-3 flex gap-4" data-globe-zoom>
+          <button type="button" className="v2-word text-xs" onClick={() => handle.current?.zoomBy(1.8)}>Closer</button>
+          <button type="button" className="v2-word text-xs" onClick={() => handle.current?.zoomBy(1 / 1.8)}>Further</button>
+        </div>
+      )}
     </div>
   );
 });

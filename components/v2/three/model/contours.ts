@@ -163,7 +163,7 @@ function segDist(p: Pt, a: Pt, b: Pt): number {
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
 
-/** Douglas–Peucker on a closed ring. */
+/** Douglas and Peucker on a closed ring. */
 export function simplify(r: Ring, tol: number): Ring {
   if (r.length < 4) return r;
   // Drop a duplicated closing point.
