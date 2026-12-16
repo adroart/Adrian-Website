@@ -10,6 +10,7 @@
  */
 import { PUBLIC_VENUES, STUDIO_EMBER, type PublicVenue } from '../../../../data/v2/globe/venues';
 import { GRID_BASE_GLOW, GRID_EMBER_GLOW, GRID_GLOW_STEPS, GRID_NEUTRAL_SIZE } from '../../../../utils/resonantGrid';
+import type { StudioEmber } from '../../../../utils/studioEmbers';
 import type { Placement } from '../useAtlasField';
 
 export interface GlobeLightPoint {
@@ -75,7 +76,17 @@ export interface ComposedLights {
   works: number;
 }
 
-export function composeLights(placements: Placement[] | null, preview: boolean, venues: PublicVenue[] = PUBLIC_VENUES): ComposedLights {
+export function composeLights(
+  placements: Placement[] | null,
+  preview: boolean,
+  venues: PublicVenue[] = PUBLIC_VENUES,
+  /**
+   * The works resting at the studio (utils/studioEmbers.ts). Each is its own
+   * dim light at the studio, and the renderer spirals them round it (G30).
+   * None given, one studio light stands for them all.
+   */
+  embers: readonly StudioEmber[] = [],
+): ComposedLights {
   // One light per work (canon/rulings.md G30): many lights at one city are never
   // merged into one dot; the renderer spirals them around that one place
   // (globe/cluster.ts) and zooming in shows where they sit (G31).
@@ -90,10 +101,10 @@ export function composeLights(placements: Placement[] | null, preview: boolean, 
   const works = real.reduce((n, l) => n + l.artworkIds.length, 0);
   // Unregistered works rest at the studio as a dim ember (canon/rulings.md G6). The
   // renderer still draws it: a 0.24 glow keeps a visible core and a short halo.
-  const lights: GlobeLightPoint[] = [
-    { lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [], size: GRID_NEUTRAL_SIZE, glow: GRID_EMBER_GLOW },
-    ...real,
-  ];
+  const studio: GlobeLightPoint[] = embers.length
+    ? embers.map((e) => ({ lat: e.lat, lng: e.lng, kind: 'studio' as const, label: 'The studio, Bali', artworkIds: [e.artworkId], size: e.size, glow: e.glow }))
+    : [{ lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [], size: GRID_NEUTRAL_SIZE, glow: GRID_EMBER_GLOW }];
+  const lights: GlobeLightPoint[] = [...studio, ...real];
   const sample = preview && real.length < 3;
   if (sample) {
     // Samples spread across the range of size and glow, so both can be judged on the preview.

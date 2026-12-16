@@ -205,3 +205,17 @@ describe('v2 globe: many lights at one place (G30, G31)', () => {
     assert.match(source, /spiralOffset\(/);
   });
 });
+
+describe('v2 globe: the studio embers spiral like any crowd', () => {
+  it('each unplaced work is its own dim light at the studio, gathered at one place', () => {
+    const embers = [1, 2, 3, 4].map((n) => ({ kind: 'ember' as const, artworkId: `SIG-${n}`, lat: -8.51, lng: 115.26, size: 1, glow: 0.24 }));
+    const composed = composeLights([], false, [], embers);
+    const studio = composed.lights.filter((l) => l.kind === 'studio');
+    assert.equal(studio.length, 4);
+    assert.ok(studio.every((l) => l.glow === 0.24 && l.artworkIds.length === 1));
+    assert.equal(composed.lights[focusIndex(composed.lights, 'SIG-3')].artworkIds[0], 'SIG-3');
+    const { clusters } = clusterLights(composed.lights, 16 / 220);
+    assert.equal(clusters.length, 1);
+    assert.equal(clusters[0].members.length, 4);
+  });
+});

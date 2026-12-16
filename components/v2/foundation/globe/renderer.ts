@@ -11,10 +11,12 @@
  * page/ (7, pull back; 8, in front of the world) and the horizon render G2.
  */
 import { LAND } from '../../../../data/v2/globe/land';
+import type { IgnitionFrame } from './ignition';
 import { clusterLights, places, spiralOffset, spiralRadius, type Cluster } from './cluster';
 import { buildNetwork, dot, greatCircle, toVec, type Edge, type Vec3 } from './network';
 
-export type GlobeMode = 'horizon' | 'behind' | 'pullback' | 'atlas';
+/** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
+export type GlobeMode = 'horizon' | 'behind' | 'pullback' | 'atlas' | 'ignition';
 
 export interface SceneLight {
   lat: number;
@@ -48,11 +50,25 @@ export interface GlobeHandle {
   setProgress(p: number): void;
   setVisible(visible: boolean): void;
   turn(degrees: number): void;
+  /**
+   * Plays one frame of ignition (ignition.ts) for the light at `index` in the
+   * current scene: its glow and presence, and its own lines drawn part way in
+   * warm ink. null ends it and the light is drawn like any other.
+   */
+  setIgnition(index: number, frame: IgnitionFrame | null): void;
   /** Zoom in (factor above 1) or out, on the Atlas. */
   zoomBy(factor: number): void;
   /** Turn to a place and zoom to it, easing there. */
   flyTo(lat: number, lng: number, zoom: number): void;
   destroy(): void;
+}
+
+/** The widest a crowd's spiral may grow on screen, so it always reads as one place (G30). */
+export const CROWD_MAX_PX = 30;
+
+/** Spiral spacing for a crowd of `count`: the usual spacing, packed tighter past CROWD_MAX_PX. */
+export function crowdSpacing(count: number, spacingPx: number): number {
+  return Math.min(spacingPx, CROWD_MAX_PX / Math.sqrt(Math.max(1, count - 1 + 0.6)));
 }
 
 /** How close, in screen pixels, two lights may sit before they gather into one place (G30). */
@@ -244,6 +260,7 @@ export function createGlobe(
   const pointers = new Map<number, { x: number; y: number }>();
   let raf = 0;
   let last = 0;
+  let ignition: { index: number; frame: IgnitionFrame } | null = null;
 
   const idle = () => performance.now() - lastTouch > 4000;
   const turning = () => !still && (mode === 'behind' || (mode === 'atlas' && zoom < 1.4 && idle()));
@@ -269,6 +286,10 @@ export function createGlobe(
           web: still ? 1 : clamp01((e - 0.55) / 0.4),
           others: still ? 1 : clamp01((e - 0.35) / 0.4),
         };
+      }
+      case 'ignition': {
+        const at = ignition?.frame.centre ?? c;
+        return { r: Math.min(w, h) * 0.42, cx: w / 2, cy: h / 2, lat: at.lat, lng: at.lng, web: 1, others: 1 };
       }
       case 'behind':
         return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
@@ -297,7 +318,7 @@ export function createGlobe(
       spin += d * k;
       if (Math.abs(d) < 0.01) spinGoal = null;
     }
-    draw(t);
+    draw(t, dt);
     if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || (anyCrowd && !still))) kick();
   }
 
@@ -305,7 +326,7 @@ export function createGlobe(
     if (!raf && !destroyed && visible) raf = requestAnimationFrame(frame);
   }
 
-  function draw(t: number) {
+  function draw(t: number, dt = 16) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = overlay.clientWidth;
     const h = overlay.clientHeight;
@@ -368,12 +389,13 @@ export function createGlobe(
     clusters.forEach((c) => c.members.forEach((m, k) => {
       rank[m] = k;
     }));
-    const ease01 = still ? 1 : 0.12;
+    // Time based, so a slow device still settles in about half a second.
+    const ease01 = still ? 1 : 1 - Math.exp(-dt / 110);
     points.forEach((p, i) => {
       const c = clusters[clusterOf[i]];
       const a = anchors[clusterOf[i]];
       const at = pr(p);
-      const [sx, sy] = c ? spiralOffset(rank[i], c.members.length, clock, spacing * Math.max(1, lightSize(sceneLights[i]) * 0.9)) : [0, 0];
+      const [sx, sy] = c ? spiralOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
       const goal: [number, number] = a ? [a[0] + sx - at[0], a[1] + sy - at[1]] : [0, 0];
       const o = offsets[i] ?? goal;
       offsets[i] = [o[0] + (goal[0] - o[0]) * ease01, o[1] + (goal[1] - o[1]) * ease01];
@@ -389,6 +411,8 @@ export function createGlobe(
         const ci = clusterOf[placeFirst[pi]];
         const cj = clusterOf[placeFirst[pj]];
         if (ci === undefined || cj === undefined || ci === cj) continue;
+        // During ignition the new light's own lines are drawn by the timeline below, once.
+        if (ignition && (ci === clusterOf[ignition.index] || cj === clusterOf[ignition.index])) continue;
         const ek = ci < cj ? `${ci}-${cj}` : `${cj}-${ci}`;
         if (seen.has(ek)) continue;
         seen.add(ek);
@@ -412,13 +436,37 @@ export function createGlobe(
       }
     }
 
+    // Ignition's lines: from the new light, each drawn part way, kin warmer. Warm ink, never brass.
+    if (ignition && points[ignition.index]) {
+      for (const line of ignition.frame.lines) {
+        if (line.drawn <= 0 || !points[line.to]) continue;
+        const path = greatCircle(points[ignition.index], points[line.to], 40);
+        const upto = Math.max(1, Math.round(line.drawn * (path.length - 1)));
+        ctx.beginPath();
+        let pen = false;
+        for (let k = 0; k <= upto; k++) {
+          const c = pr(path[k]);
+          if (c[2] < 0) {
+            pen = false;
+            continue;
+          }
+          if (pen) ctx.lineTo(c[0], c[1]);
+          else ctx.moveTo(c[0], c[1]);
+          pen = true;
+        }
+        ctx.lineWidth = line.kin ? 1.5 : 1.1;
+        ctx.strokeStyle = line.kin ? rgba(glow, 0.85) : rgba(light, 0.6);
+        ctx.stroke();
+      }
+    }
+
     // A faint ring around each gathered place, so a crowd reads as one place.
     clusters.forEach((c, ci) => {
       if (c.members.length < 2) return;
       const a = anchors[ci];
       if (a[2] < 0.02) return;
       ctx.beginPath();
-      ctx.arc(a[0], a[1], spiralRadius(c.members.length, spacing) + 5, 0, Math.PI * 2);
+      ctx.arc(a[0], a[1], spiralRadius(c.members.length, crowdSpacing(c.members.length, spacing)) + 5, 0, Math.PI * 2);
       ctx.lineWidth = 0.7;
       ctx.strokeStyle = rgba(arcColour, 0.28 * V.others);
       ctx.stroke();
@@ -431,14 +479,18 @@ export function createGlobe(
       if ((a ? a[2] : c0[2]) < 0.02) return;
       const c: [number, number, number] = [c0[0] + offsets[i][0], c0[1] + offsets[i][1], c0[2]];
       const isFocus = i === focusIndex;
-      const alpha = isFocus ? 1 : V.others;
+      const igniting = ignition && i === ignition.index ? ignition.frame : null;
+      const alpha = igniting ? igniting.lightPresence : isFocus ? 1 : V.others;
       if (alpha < 0.01) return;
-      const crowded = (clusters[clusterOf[i]]?.members.length ?? 1) > 1;
+      const crowd = clusters[clusterOf[i]]?.members.length ?? 1;
+      const crowded = crowd > 1;
+      // A big crowd packs tighter so it stays at its one place; its dots shrink with it.
+      const packed = crowdSpacing(crowd, spacing) / spacing;
       const pulse = still ? 1 : 1 + 0.14 * Math.sin(t / 900 + i * 1.7);
       // The dot's size is the piece (size); the reach and warmth of its halo is how much it is fed (warmth).
       const s = lightSize(sceneLights[i]);
-      const warmth = lightGlow(sceneLights[i]);
-      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (turning() || mode === 'pullback' ? pulse : 1);
+      const warmth = igniting ? clamp01(igniting.lightGlow) : lightGlow(sceneLights[i]);
+      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback') ? pulse : 1) * Math.max(0.45, packed);
       // In a crowd the halos are shorter, so each dot stays its own.
       const reach = z * (3.6 + 3.2 * warmth) * (crowded ? 0.55 : 1);
       const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], reach);
@@ -611,6 +663,10 @@ export function createGlobe(
     turn(degrees) {
       touch();
       spin -= degrees / zoom;
+      kick();
+    },
+    setIgnition(index, frame) {
+      ignition = frame ? { index, frame } : null;
       kick();
     },
     zoomBy(factor) {

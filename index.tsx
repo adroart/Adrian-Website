@@ -25,6 +25,11 @@ import { BrowserRouter } from 'react-router-dom';
 const DevWalkthrough = React.lazy(() => import('./components/walkthrough/Walkthrough'));
 import './src/index.css';
 import App from './App';
+import { captureInvitationFragment } from './components/collector/invitationLink';
+
+// The studio letter's personal link carries its secret after the #. Take it
+// out of the address bar before anything else runs (components/collector/invitationLink.ts).
+captureInvitationFragment();
 
 const statusEl = document.getElementById('loader-status');
 if (statusEl) statusEl.innerText = "Loading Modules...";

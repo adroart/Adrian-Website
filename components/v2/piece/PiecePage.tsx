@@ -11,6 +11,7 @@ import { piecePath } from '../../../utils/pieceSlug';
 import { ulMetaDescription, ulMetaTitle } from '../../../utils/universalLanguage';
 import ArtImage from '../../ArtImage';
 import NotFound from '../../NotFound';
+import DoorInvite from '../door/DoorInvite';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
 import { altFor, displayTitle, metaLine } from '../workDisplay';
@@ -132,6 +133,7 @@ const PiecePage: React.FC = () => {
 
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>
+        <DoorInvite workId={art.id} className="mt-6" />
       </div>
       <GlobeFoot work={{ id: art.id, title: displayTitle(art) }} />
     </article>

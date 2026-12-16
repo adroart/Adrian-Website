@@ -3,6 +3,8 @@ import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, use
 import { isPreview } from '../isPreview';
 import { useAtlasField } from '../useAtlasField';
 import { useReducedMotion } from '../useReducedMotion';
+import { FULL_ARCHIVE } from '../../../../data/mockData';
+import { studioEmbers } from '../../../../utils/studioEmbers';
 import { composeLights, describeGlobe, focusIndex, type ComposedLights } from './lights';
 import type { GlobeHandle, GlobeMode } from './renderer';
 
@@ -13,7 +15,9 @@ export function useGlobeLights(work?: { id: string; title: string }): ComposedLi
   const { placements } = useAtlasField();
   const preview = isPreview();
   return useMemo(() => {
-    const composed = composeLights(placements, preview);
+    // Every work not yet placed rests at the studio as its own dim ember (G6), spiralled there (G30).
+    const embers = studioEmbers(FULL_ARCHIVE, (placements ?? []).map((p) => p.artworkId));
+    const composed = composeLights(placements, preview, undefined, embers);
     return { ...composed, focus: focusIndex(composed.lights, work?.id), description: describeGlobe(composed, work) };
   }, [placements, preview, work?.id, work?.title]);
 }
@@ -58,6 +62,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     },
     setVisible: (v) => handle.current?.setVisible(v),
     turn: (d) => handle.current?.turn(d),
+    setIgnition: (i, f) => handle.current?.setIgnition(i, f),
     zoomBy: (f) => handle.current?.zoomBy(f),
     flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
     destroy: () => undefined,
