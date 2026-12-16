@@ -550,7 +550,11 @@ export async function prepareOptionalPlate(env, rawInput) {
       input, row, plate, backup, fingerprint, eventId,
     });
     const results = await env.DB.batch([update, event]);
-    if (results?.[0]?.meta?.changes !== 1 || results?.[1]?.meta?.changes !== 1) {
+    // The guarded UPDATE changes the one keeper row. A database that counts the
+    // rows its triggers write (the local D1 does) reports more than 1 for it, so
+    // only "changed nothing" means the guard refused it. The event is a plain
+    // INSERT and stays exact.
+    if (!(Number(results?.[0]?.meta?.changes) >= 1) || results?.[1]?.meta?.changes !== 1) {
       const raced = await findPlatePreparationEvent(env, input.idempotencyKey);
       const replay = await replayOptionalPlate(env, raced, input, fingerprint);
       if (replay) return replay;

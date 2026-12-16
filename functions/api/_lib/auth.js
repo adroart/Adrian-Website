@@ -1,4 +1,5 @@
 import { createAuth } from '../../../lib/account/auth.server.js';
+import { isAdminEmail } from './staff.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const ALLOWED_ORIGINS = [
@@ -130,10 +131,7 @@ export async function requireAdmin(request, env) {
   }
 
   const email = normalizeEmail(auth.user.email);
-  const allowedEmails = typeof env?.ADMIN_EMAILS === 'string'
-    ? env.ADMIN_EMAILS.split(',').map(normalizeEmail).filter(Boolean)
-    : [];
-  if (auth.user.emailVerified !== true || !email || !allowedEmails.includes(email)) {
+  if (!email || !(await isAdminEmail(env, email, auth.user.emailVerified))) {
     return privateJsonResponse({ ok: false, error: 'forbidden' }, 403);
   }
 

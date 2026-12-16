@@ -83,6 +83,13 @@ export const COPY = {
     siteLink: locked('Into the artist’s website'),
     recordLink: ph('Open the permanent record'),
 
+    /* PROPOSED 2026-12-15: a past caretaker's read-only words, under the
+       public face. Not locked. */
+    pastHead: ph('What you placed in it'),
+    pastLine: (title: string): string => ph(
+      `Your words from the time you carried ${title}. Only you can read them here. The piece has moved on.`,
+    ),
+
     /* the way in, by state. §6, "Arrival, dressed by relationship" */
     begin: locked('Begin'),
     doorLook: locked('Look through it'),
@@ -668,6 +675,17 @@ export const COPY = {
     ),
     acceptPill: ph('Accept it'),
     acceptNot: ph('This is not for me'),
+    /* PROPOSED 2026-12-15, the declined passing. Not locked: Adrian reads these
+       on the real screens first. functions/api/_lib/caretakerPassing.js carries
+       the sender's two lines for the email and a test keeps them in step. */
+    declinedHead: ph('It stays where it is'),
+    declinedBody: ph(
+      'Nothing moved. Its caretaker still holds it, and can begin again if you change your mind.',
+    ),
+    declinedSenderHead: ph('It was not accepted'),
+    declinedSenderBody: ph(
+      'Nothing moved. It is still yours to carry, and you can begin again whenever you choose.',
+    ),
   },
 
   /* ---------------------------------------------------------------- *

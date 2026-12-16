@@ -45,6 +45,7 @@ const ScreenDevelopment = lazy(() => import('./components/admin/ScreenDevelopmen
 const ArtworkInvitations = lazy(() => import('./components/admin/ArtworkInvitations'));
 const CollectorSales = lazy(() => import('./components/admin/CollectorSales'));
 const PaidInvoiceReview = lazy(() => import('./components/admin/PaidInvoiceReview'));
+const PeopleAndPieces = lazy(() => import('./components/admin/PeopleAndPieces'));
 const AtlasPendingSales = lazy(() => import('./components/admin/AtlasPendingSales'));
 const CertificateEditor = lazy(() => import('./components/admin/CertificateEditor'));
 const PricingCalculator = lazy(() => import('./components/PricingCalculator'));
@@ -245,6 +246,7 @@ const SiteShell: React.FC = () => {
               <Route path="artworks/:artworkId/add" element={<AddToPiece />} />
               <Route path="register" element={<RegisterCeremony />} />
               <Route path="succession" element={<Succession />} />
+              <Route path="people" element={<PeopleAndPieces />} />
               <Route path="screens" element={<ScreenDevelopment />} />
               {/* The old registration form's address. Verified-sale deep links
                   carry ?artworkId=&artistArtworkRecordId=, so the query string

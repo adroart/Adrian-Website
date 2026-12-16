@@ -14,6 +14,12 @@ export type CollectorFieldCity = CollectorFieldPlaceFacet & {
   lng: number;
 };
 
+export type CollectorFieldLight = {
+  name: string;
+  colors: string[];
+  updatedAt: number;
+};
+
 export type CollectorFieldIdentity = {
   publicCode: string | null;
   editionLabel: string | null;
@@ -21,6 +27,7 @@ export type CollectorFieldIdentity = {
   ordinal: number | null;
   city: CollectorFieldCity | null;
   placedBy?: string;
+  light?: CollectorFieldLight;
   brightness: 1 | 0.24;
   markerSize: 1;
 };
@@ -129,11 +136,23 @@ function parseCity(value: unknown): CollectorFieldCity | null {
   };
 }
 
+function parseLight(value: unknown): CollectorFieldLight {
+  const light = record(value);
+  exact(light, ['name', 'colors', 'updatedAt']);
+  const name = text(light.name, 80);
+  if (!Array.isArray(light.colors) || light.colors.length > 6
+    || !light.colors.every((color) => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color))) invalid();
+  if (typeof light.updatedAt !== 'number' || !Number.isSafeInteger(light.updatedAt)
+    || light.updatedAt <= 0) invalid();
+  return { name, colors: light.colors as string[], updatedAt: light.updatedAt };
+}
+
 function parseIdentity(value: unknown): CollectorFieldIdentity {
   const identity = record(value);
   exact(identity, [
     'publicCode', 'editionLabel', 'status', 'ordinal', 'city', 'brightness',
     'markerSize', ...('placedBy' in identity ? ['placedBy'] : []),
+    ...('light' in identity ? ['light'] : []),
   ]);
   const publicCode = nullableText(identity.publicCode, 11);
   if (publicCode !== null && !/^AR-[A-Z0-9]{8}$/.test(publicCode)) invalid();
@@ -149,6 +168,7 @@ function parseIdentity(value: unknown): CollectorFieldIdentity {
   const city = parseCity(identity.city);
   const placedBy = 'placedBy' in identity ? text(identity.placedBy, 200) : undefined;
   if (placedBy && (status !== 'registered' || !city)) invalid();
+  const light = 'light' in identity ? parseLight(identity.light) : undefined;
   if (identity.markerSize !== COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE) invalid();
   if (status === 'registered') {
     if (!city || publicCode === null || ordinal === null
@@ -167,6 +187,7 @@ function parseIdentity(value: unknown): CollectorFieldIdentity {
     ordinal,
     city,
     ...(placedBy ? { placedBy } : {}),
+    ...(light ? { light } : {}),
     brightness: identity.brightness as 1 | 0.24,
     markerSize: 1,
   };

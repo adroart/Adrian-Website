@@ -26,8 +26,11 @@
  *   - No name, email, or birth date is stored on this row or sent to any chain.
  *     author_user_id is the opaque Better Auth userId, already the chain actorRef.
  *
- * Auth: Better Auth session cookie (requireUser). A caller may only read/write
- * intentions for a piece they actively keep (keeper_pieces binding).
+ * Auth: Better Auth session cookie (requireUser). A caller may only write
+ * intentions for a piece they actively keep (keeper_pieces binding). After a
+ * passing, the previous keeper can still READ their own entries on the piece
+ * (GET answers readOnly:true); the successor never reads them, and the
+ * author permitting the successor to read is not built.
  */
 
 import { requireUser } from '../_lib/auth.js';
@@ -60,6 +63,23 @@ async function findActiveBinding(env, userId, pieceId, editionNumber) {
     )
     .bind(pieceId, editionNumber, userId)
     .first();
+}
+
+/**
+ * True when this person authored at least one entry on the piece. Authoring
+ * needs the active binding, so this means they kept it once. Used only to let
+ * a past keeper read their own entries.
+ */
+async function hasWrittenOnPiece(env, userId, pieceId, editionNumber) {
+  const row = await env.DB
+    .prepare(
+      `SELECT 1 AS found FROM keeper_intentions
+        WHERE piece_id = ?1 AND edition_number = ?2 AND author_user_id = ?3
+        LIMIT 1`,
+    )
+    .bind(pieceId, editionNumber, userId)
+    .first();
+  return Boolean(row);
 }
 
 /** Read the steward's birthday as "MM-DD" from their saved profile, or null. */
@@ -106,7 +126,12 @@ async function handleGet(context, auth, user) {
   if (!pieceId) return json({ ok: false, error: 'pieceId is required' }, 400);
 
   const binding = await findActiveBinding(env, auth.userId, pieceId, editionNumber);
-  if (!binding) return json({ ok: false, error: 'not_your_piece' }, 403);
+  // A keeper whose piece has passed on can still read their OWN entries,
+  // read only. Having written here is the proof they once kept it; the query
+  // below only ever selects their own rows, so nothing of the current
+  // keeper's is reachable. Writes keep requiring the active binding.
+  const pastKeeper = !binding && await hasWrittenOnPiece(env, auth.userId, pieceId, editionNumber);
+  if (!binding && !pastKeeper) return json({ ok: false, error: 'not_your_piece' }, 403);
 
   const { results } = await env.DB
     .prepare(
@@ -122,6 +147,11 @@ async function handleGet(context, auth, user) {
     .all();
 
   const intentions = (results ?? []).map((row) => projectIntention(row, auth.userId));
+
+  if (pastKeeper) {
+    // Read only: no birthday window, because there is nothing left to write.
+    return json({ ok: true, intentions, birthdayWindow: null, readOnly: true });
+  }
 
   const birthdayMonthDay = await readKeeperBirthdayMonthDay(env, user.id);
   const birthday = birthdayWindowState(birthdayMonthDay, new Date().toISOString());
@@ -170,9 +200,10 @@ async function handlePost(context, auth, user) {
         .prepare(
           `SELECT sets_for_year FROM keeper_intentions
             WHERE piece_id = ?1 AND edition_number = ?2 AND kind = 'motivation'
+              AND author_user_id = ?3
               AND confirmed_at IS NOT NULL AND erased_at IS NULL`,
         )
-        .bind(pieceId, editionNumber)
+        .bind(pieceId, editionNumber, auth.userId)
         .all();
       const lockedYears = (locked ?? [])
         .map((r) => r.sets_for_year)
@@ -255,8 +286,10 @@ async function handlePost(context, auth, user) {
     );
   }
 
-  // Lock it. The partial UNIQUE index (uniq_keeper_motivation_year) guards
-  // against a racing confirm of a second motivation for the same year.
+  // Lock it. The partial UNIQUE index guards against a racing confirm of a
+  // second motivation by the same keeper for the same year. It is per author
+  // from migration 055 (uniq_keeper_motivation_year_author); before that file
+  // is applied the older per-piece index still stands and answers this 409.
   try {
     await env.DB
       .prepare(

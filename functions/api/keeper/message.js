@@ -12,7 +12,9 @@
  *   The first time the steward reaches this endpoint after the message was
  *   written, the message is revealed here (revealed_at is stamped, once,
  *   forever, by functions/api/_lib/artistMessage.js#revealForKeeper); every
- *   call after that answers the same body with firstReveal:false.
+ *   call after that answers the same body with firstReveal:false. Each
+ *   keeper has their own first reveal: a new keeper after a passing meets it
+ *   as new (revealForKeeperUser); the earlier reveal record stays.
  *
  *   { ok: true, message: { body, sealedAt, revealedAt, firstReveal } }
  *   { ok: true, message: null }   -- no active message exists for this piece
@@ -28,7 +30,7 @@
 import { requireUser } from '../_lib/auth.js';
 import { getUserByAuthId } from '../_lib/db.js';
 import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
-import { readForArtist, revealForKeeper } from '../_lib/artistMessage.js';
+import { revealForKeeperUser } from '../_lib/artistMessage.js';
 import {
   legacyEnabled,
   notFound,
@@ -71,7 +73,7 @@ async function handleGet(context, auth) {
 
   const row = await env.DB
     .prepare(
-      `SELECT id, piece_id, edition_number, public_code, keeper_user_id, released_at
+      `SELECT id, piece_id, edition_number, public_code, keeper_user_id, released_at, claimed_at
          FROM keeper_pieces
         WHERE public_code = ?1`,
     )
@@ -90,22 +92,20 @@ async function handleGet(context, auth) {
     return notFound();
   }
 
-  // Read the current state BEFORE stamping the reveal, so firstReveal
-  // reflects whether THIS call is the one that met the message.
-  const before = await readForArtist(env.DB, row.id);
-  if (!before) return json({ ok: true, message: null });
-
-  const firstReveal = before.revealedAt === null;
-  const revealed = await revealForKeeper(env.DB, row.id, new Date().toISOString());
-  if (!revealed) return json({ ok: true, message: null });
+  // Each keeper has their own first reveal: firstReveal is true the first
+  // time THIS keeper opens the message, whoever opened it before them.
+  const met = await revealForKeeperUser(env.DB, row.id, auth.userId, new Date().toISOString(), {
+    claimedAt: row.claimed_at,
+  });
+  if (!met) return json({ ok: true, message: null });
 
   return json({
     ok: true,
     message: {
-      body: revealed.body,
-      sealedAt: revealed.createdAt,
-      revealedAt: revealed.revealedAt,
-      firstReveal,
+      body: met.row.body,
+      sealedAt: met.row.createdAt,
+      revealedAt: met.revealedAt,
+      firstReveal: met.firstReveal,
     },
   });
 }

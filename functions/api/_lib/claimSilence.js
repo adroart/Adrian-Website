@@ -42,6 +42,7 @@ import {
 import { prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { legacyEnabled } from './keeper.js';
+import { showLightAfterPassing } from './pieceLight.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 
 export const SILENCE_WINDOW_DAYS = 30;
@@ -406,7 +407,7 @@ async function executeSilencePass(db, env, { piece, window }, now) {
     return { status: 'pending' };
   }
 
-  const finalize = async (transferIntentId) => {
+  const finalize = async (transferIntentId, { fresh = false } = {}) => {
     await db.prepare(
       `UPDATE artwork_claim_requests
           SET status = 'approved', resolved_at = ?2, resolved_by_user_id = ?3
@@ -420,6 +421,9 @@ async function executeSilencePass(db, env, { piece, window }, now) {
       `UPDATE claim_silence_windows SET status = 'superseded'
         WHERE keeper_piece_id = ?1 AND id <> ?2 AND status IN ('open', 'reminded')`,
     ).bind(keeperPieceId, window.window_id).run();
+    if (transferIntentId && fresh) {
+      await showLightAfterPassing({ ...env, DB: db }, { transferIntentId });
+    }
     if (transferIntentId) {
       await syncTransferCollectorLetters({ ...env, DB: db }, { transferIntentId });
     }
@@ -582,7 +586,7 @@ async function executeSilencePass(db, env, { piece, window }, now) {
   const committedIntentId = result.replayed
     ? await intentByEvent(result.eventId)
     : transferIntentId;
-  await finalize(committedIntentId);
+  await finalize(committedIntentId, { fresh: result.replayed !== true });
   return {
     status: 'passed',
     replayed: result.replayed === true,

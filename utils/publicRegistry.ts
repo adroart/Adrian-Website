@@ -52,6 +52,12 @@ interface PublicPlateIdentityBase {
   artistName: typeof PUBLIC_REGISTRY_ARTIST_NAME;
   publicProvenance: PublicProvenanceEvent[];
   creatorHistory: PublicCreatorHistoryEntry[];
+  /**
+   * True when someone currently holds this identity (a keeper is bound and has
+   * not released it). One boolean, never who, when or where. Optional so an
+   * older record that predates the field reads as unknown, not as unheld.
+   */
+  held?: boolean;
 }
 
 export type PublicPlateIdentity = PublicPlateIdentityBase & (
@@ -75,6 +81,7 @@ export interface PublicPlateIdentityProjection {
   plateStatus: unknown;
   publicProvenance: unknown;
   creatorHistory: unknown;
+  held?: unknown;
   successorDisclosure?: unknown;
   currentPublicCode?: unknown;
   [key: string]: unknown;
@@ -241,6 +248,7 @@ export function projectPublicPlateIdentity(
     plateStatus: input.plateStatus as PublicPlateStatus,
     publicProvenance: projectPublicProvenance(input.publicProvenance),
     creatorHistory: projectPublicCreatorHistory(input.creatorHistory),
+    ...(typeof input.held === 'boolean' ? { held: input.held } : {}),
   };
   if (input.plateStatus !== 'superseded') return identity as PublicPlateIdentity;
   if (input.successorDisclosure === 'withheld') {
@@ -258,9 +266,24 @@ export function projectPublicPlateIdentity(
   throw new Error('Invalid public identity successor disclosure');
 }
 
+/**
+ * The one rule for "someone holds this": a keeper is bound, the claim is
+ * recorded, and it has not been released. Same rule as the governed keeper
+ * record (functions/api/_lib/claimSilence.js) and the public Atlas feed.
+ */
+export function isPlateHeld(row: {
+  keeper_user_id?: unknown;
+  claimed_at?: unknown;
+  released_at?: unknown;
+} | null | undefined): boolean {
+  return Boolean(row?.keeper_user_id) && Boolean(row?.claimed_at) && !row?.released_at;
+}
+
 export function validatePublicPlateIdentity(value: unknown): value is PublicPlateIdentity {
   if (!isObject(value)) return false;
-  const expectedKeys = value.plateStatus === 'superseded'
+  if ('held' in value && typeof value.held !== 'boolean') return false;
+  const withHeld = (keys: string[]) => ('held' in value ? [...keys, 'held'] : keys);
+  const expectedKeys = withHeld(value.plateStatus === 'superseded'
     ? value.successorDisclosure === 'disclosed'
       ? [
           'artworkId', 'title', 'series', 'edition', 'publicCode', 'artistName',
@@ -274,7 +297,7 @@ export function validatePublicPlateIdentity(value: unknown): value is PublicPlat
     : [
     'artworkId', 'title', 'series', 'edition', 'publicCode', 'artistName',
     'plateStatus', 'publicProvenance', 'creatorHistory',
-      ];
+      ]);
   if (!hasExactKeys(value, expectedKeys)) return false;
   if (value.artistName !== PUBLIC_REGISTRY_ARTIST_NAME || !isObject(value.edition)) return false;
   if (!hasExactKeys(value.edition, ['kind', 'number', 'size', 'label'])) return false;
