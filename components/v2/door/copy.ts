@@ -63,5 +63,7 @@ export const DOOR_COPY = {
   sentHead: 'Thank you. Adrian will write to you.',
   sentBody: 'When he does, the link in his letter registers your piece in your name. Then it takes its place in the grid, and its light comes on.',
   sentReturn: 'Return to the site',
+  /** journeys gap J9: a second way on, to the grid they were just told about */
+  sentAtlas: 'See the grid',
   failed: 'It did not send. Please try again in a moment.',
 } as const;
