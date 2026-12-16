@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
     ).all();
     return jsonResponse({ ok: true, inquiries: results ?? [] });
   } catch (error) {
-    console.error('Inquiries not read:', error instanceof Error ? error.message : String(error));
+    console.error('Inquiries not read:', String((error && error.message) || error));
     return jsonResponse({ ok: true, inquiries: [], notStored: true });
   }
 }

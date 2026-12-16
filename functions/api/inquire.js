@@ -138,7 +138,7 @@ async function storeInquiry(env, row) {
     ).run();
     return true;
   } catch (error) {
-    console.error('Inquiry not stored:', error instanceof Error ? error.message : String(error));
+    console.error('Inquiry not stored:', String((error && error.message) || error));
     return false;
   }
 }
@@ -269,7 +269,7 @@ export async function onRequestPost(context) {
     });
   } catch (error) {
     resendRes = null;
-    console.error('Resend request failed:', error instanceof Error ? error.message : String(error));
+    console.error('Resend request failed:', String((error && error.message) || error));
   }
 
   if (!resendRes || !resendRes.ok) {
