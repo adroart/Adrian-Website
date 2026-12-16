@@ -25,6 +25,7 @@ import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
 import GridIntro from './GridIntro';
 import PieceFollower from './PieceFollower';
+import { placeWords } from './PieceOnGlobe';
 import { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import MakingDoor from './MakingDoor';
 import PieceWayfinder from './PieceWayfinder';
@@ -53,7 +54,7 @@ const PiecePage: React.FC = () => {
   usePinchOut(workCol, zoomOut);
   const globe = useGlobeLights(art ? { id: art.id, title: displayTitle(art) } : undefined);
   const here = globe.lights[globe.focus];
-  const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : `In ${here.label}`;
+  const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : here.kind === 'venue' ? placeWords(here.kind, here.label) : `In ${here.label}`;
 
   useEffect(() => {
     window.scrollTo(0, 0);
