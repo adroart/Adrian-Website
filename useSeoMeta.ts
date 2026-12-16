@@ -141,7 +141,15 @@ function resolveCanonical(pathname: string): string {
   return `${SITE_ORIGIN}${pathname === '/' ? '' : pathname}`;
 }
 
+/** Only the live domain may be indexed. Previews and branch hosts always say noindex (see public/_headers). */
+export function isLiveHost(hostname: string): boolean {
+  return hostname === 'adrianrasmussen.com' || hostname === 'www.adrianrasmussen.com';
+}
+
 function setRobots(content: string) {
+  if (typeof window !== 'undefined' && !isLiveHost(window.location.hostname) && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    content = 'noindex, nofollow';
+  }
   let meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
   if (!meta) {
     meta = document.createElement('meta');
