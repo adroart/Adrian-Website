@@ -35,6 +35,35 @@ const statusEl = document.getElementById('loader-status');
 if (statusEl) statusEl.innerText = "Loading Modules...";
 
 
+/**
+ * After a release, a tab that was already open still asks for the old build's
+ * files. They are gone, and the site answers every missing address with the
+ * app shell, so the page's next part fails to load. One reload brings the new
+ * build. Once only, so a real fault can never loop.
+ */
+const RELOADED_KEY = 'ar-reloaded-for-new-build';
+
+function isStaleBuildError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS|is not a valid JavaScript MIME type/i.test(message);
+}
+
+function reloadOnceForNewBuild(): boolean {
+  try {
+    if (sessionStorage.getItem(RELOADED_KEY)) return false;
+    sessionStorage.setItem(RELOADED_KEY, '1');
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
+// Vite raises this when a part of the page cannot be fetched.
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnceForNewBuild()) event.preventDefault();
+});
+
 interface ErrorBoundaryProps {
   children?: React.ReactNode;
 }
@@ -54,24 +83,29 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
     return { hasError: true, error };
   }
 
+  componentDidMount() {
+    // A page that has stayed up for a while has earned a fresh reload if it breaks later.
+    window.setTimeout(() => { try { sessionStorage.removeItem(RELOADED_KEY); } catch { /* private mode */ } }, 15000);
+  }
+
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("React Error Boundary Caught:", error, errorInfo);
+    if (isStaleBuildError(error)) reloadOnceForNewBuild();
   }
 
   render() {
     if (this.state.hasError) {
+      const inAdmin = window.location.pathname.startsWith('/admin');
       return (
-        <div style={{ padding: '40px', fontFamily: 'monospace', color: '#7f1d1d', background: '#fef2f2', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <h1 style={{ fontSize: 'var(--text-title)', marginBottom: '20px' }}>Something went wrong</h1>
-          <p style={{marginBottom: '20px'}}>This part of the studio could not open.</p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            style={{ marginTop: '20px', padding: '10px 20px', background: '#262321', color: '#f5f4f0', border: 'none', cursor: 'pointer', fontFamily: 'monospace', textTransform: 'uppercase', letterSpacing: '2px' }}
-          >
+        <div className="bg-surface-page text-wood-900 font-body min-h-screen p-10 flex flex-col items-center justify-center text-center">
+          <h1 className="font-display mb-5" style={{ fontSize: 'var(--text-title)' }}>Something went wrong</h1>
+          <p className="mb-5">This part of the studio could not open.</p>
+          <button type="button" onClick={() => window.location.reload()} className="btn btn-primary mt-5">
             Try again
           </button>
-          <a href="/admin" style={{ marginTop: '18px', color: '#7f1d1d' }}>Return to Admin</a>
+          <a href={inAdmin ? '/admin' : '/'} className="font-label text-xs uppercase tracking-[0.2em] underline underline-offset-4 mt-6">
+            {inAdmin ? 'Return to Admin' : 'Back to the opening'}
+          </a>
         </div>
       );
     }

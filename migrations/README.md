@@ -86,3 +86,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   and nothing changes. Not yet applied anywhere.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/060_personal_data_erasures.sql`
+
+- `061_original_registry_link.sql` (system audit finding 6: stock meets the
+  registry). One optional column on `physical_originals` naming the registered
+  piece a counted original became, set from the studio Stock screen
+  (`/admin/stock`). NOT safe to run twice (a plain `ADD COLUMN`); a second run
+  stops with "duplicate column name" and changes nothing. Until it is applied
+  the Stock screen still counts and changes states, and "say which one went"
+  answers that it is not ready. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/061_original_registry_link.sql`

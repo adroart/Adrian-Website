@@ -187,6 +187,12 @@ test('one menu everywhere: older public pages wear the v2 bar and end at the glo
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(1);
   }
+  // The account is the caretaker's house: no menu, one way back.
+  await page.goto('/account');
+  await expect(page.locator('[data-account-way-back] a')).toHaveAttribute('href', '/');
+  await expect(page.locator('[data-v2-furniture]')).toHaveCount(0);
+  await page.goto('/atlas');
+  await expect(page.locator('[data-mandala-door] a')).toHaveAttribute('href', 'https://mandalacodes.com/atlas');
   await page.goto('/about');
   await expect(page.locator('[data-foot-account]')).toHaveAttribute('href', '/account');
 });

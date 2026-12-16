@@ -44,6 +44,7 @@ const Succession = lazy(() => import('./components/admin/Succession'));
 const ScreenDevelopment = lazy(() => import('./components/admin/ScreenDevelopment'));
 const ArtworkInvitations = lazy(() => import('./components/admin/ArtworkInvitations'));
 const CaretakerDoorAdmin = lazy(() => import('./components/admin/CaretakerDoor'));
+const StockCountAdmin = lazy(() => import('./components/admin/StockCount'));
 const CollectorSales = lazy(() => import('./components/admin/CollectorSales'));
 const PaidInvoiceReview = lazy(() => import('./components/admin/PaidInvoiceReview'));
 const PeopleAndPieces = lazy(() => import('./components/admin/PeopleAndPieces'));
@@ -160,7 +161,10 @@ const SiteShell: React.FC = () => {
   // Older public pages on a version 2 host wear the version 2 bar and end at
   // the globe, so there is one menu everywhere (canon/journeys.md, gap J1).
   const wearsBar = wearsV2Bar(location.pathname, { enabled: V2, atlas: V2_ATLAS });
-  const isChromeless = isInvoice || isViewing || isCollector || isV2 || wearsBar;
+  // The account belongs to the caretaker's house: on version 2 it has no menu,
+  // only one way back (canon/journeys.md, provisional decision 3).
+  const isAccountHouse = V2 && (location.pathname === '/account' || location.pathname.startsWith('/account/'));
+  const isChromeless = isInvoice || isViewing || isCollector || isV2 || wearsBar || isAccountHouse;
   // Theme follows the user's dark-mode preference so the nav explicitly matches.
   // Home keeps DARK regardless because the hero is always dark (dark-preserve).
   // GenerativeBackground reads isDarkMode separately for canvas colors.
@@ -173,6 +177,12 @@ const SiteShell: React.FC = () => {
       {!isWelcome && !isAdmin && !isChromeless && <Navigation theme={theme} />}
 
       {wearsBar && <div className="v2 contents" data-v2-shell="worn"><V2Bar /></div>}
+
+      {isAccountHouse && (
+        <p className="v2 px-5 md:px-8 pt-6 v2-data text-v2-ink-muted" data-account-way-back>
+          <Link to="/" className="underline underline-offset-4 hover:text-v2-ink">Into the artist’s website</Link>
+        </p>
+      )}
 
       <main id="main-content">
         <div key={location.pathname} className="route-fade-in">
@@ -271,6 +281,7 @@ const SiteShell: React.FC = () => {
               <Route path="registrations" element={<RegistrationsRedirect />} />
               <Route path="invitations" element={<ArtworkInvitations />} />
               <Route path="door" element={<CaretakerDoorAdmin />} />
+              <Route path="stock" element={<StockCountAdmin />} />
               <Route path="collector-sales" element={<CollectorSales />} />
               <Route path="collector-sales/invoices/:invoiceId" element={<PaidInvoiceReview />} />
               <Route path="atlas-sales" element={<AtlasPendingSales />} />
