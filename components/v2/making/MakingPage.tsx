@@ -60,10 +60,11 @@ const MakingPage: React.FC = () => {
           {stage === 'Lit' && <p className="v2-data text-v2-ink-muted text-center">{displayTitle(work)} · hung under light</p>}
         </section>
 
-        <section aria-labelledby="apart-heading" className="flex flex-col gap-4">
+        <section id="take-apart" aria-labelledby="apart-heading" className="flex flex-col gap-4 scroll-mt-24">
           <h2 id="apart-heading" className="v2-heading">Take it apart</h2>
-          <p className="font-body text-v2-ink-muted max-w-prose">Six sheets of wood, 5 mm each, cut from Adrian's own drawing and stacked from the back board to the front frame. Pull them apart to see how the depth is built.</p>
-          <Dissection set={MANDALA_SIX} title="A six-layer mandala" />
+          <p className="font-body text-v2-ink-muted max-w-prose">Creation Unfolding is six sheets of wood, 5 mm each, cut from Adrian's own drawing and stacked with no spacers. The back is one solid sheet; every layer above it is cut away to let the one below show. Pull them apart to see how the depth is built.</p>
+          <Dissection set={MANDALA_SIX} title="Creation Unfolding" />
+          <Link to={piecePath({ id: 'SIG-105', title: 'Creation Unfolding' })} className="v2-link font-body text-sm">See Creation Unfolding</Link>
         </section>
 
         <section aria-labelledby="journal-heading" className="flex flex-col gap-4">

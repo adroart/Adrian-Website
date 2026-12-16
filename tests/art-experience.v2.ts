@@ -152,7 +152,7 @@ for (const width of [390, 1440]) {
 
 test('no em or en dash, no banned phrase, and no oracle in the visible copy', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  for (const [path] of [...ROUTES, [`${PIECE}?show=layers`, true] as [string, boolean]]) {
+  for (const [path] of [...ROUTES, ['/making', true] as [string, boolean]]) {
     await page.goto(path);
     await page.locator('[data-v2-shell]').waitFor();
     await page.waitForTimeout(300);
@@ -174,14 +174,13 @@ test('collector isolation: no v2 furniture inside the collector house', async ({
   }
 });
 
-test('the dissection slider pulls the placeholder layers apart and back', async ({ page }) => {
+test('the dissection slider pulls the six layers of Creation Unfolding apart and back', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  await page.goto(`${PIECE}?show=layers`);
-  await expect(page.getByText('Placeholder · Random shapes, not the real piece')).toBeVisible();
+  await page.goto('/making');
+  await expect(page.getByText("Render · Made from the artist's layer files")).toBeVisible();
   const layers = page.locator('[data-layer-index]');
-  expect(await layers.count()).toBeGreaterThanOrEqual(5);
-  expect(await layers.count()).toBeLessThanOrEqual(7);
-  await expect(page.getByRole('button', { name: /^1 of [5-7] · Back board · Placeholder · 6 mm$/ })).toBeVisible();
+  expect(await layers.count()).toBe(6);
+  await expect(page.getByRole('button', { name: /^1 of 6 · Back board/ })).toBeVisible();
   const top = layers.last();
   const z = async () => Number((await top.evaluate((el) => (el as HTMLElement).style.transform)).match(/translateZ\((-?[\d.]+)px\)/)![1]);
   const closed = await z();
@@ -195,23 +194,22 @@ test('the dissection slider pulls the placeholder layers apart and back', async 
 test('with reduced motion the take-apart is five stills, switched without movement', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await stub(page, FIXTURE_B);
-  await page.goto(`${PIECE}?show=layers`);
+  await page.goto('/making');
   const still = page.locator('[data-dissection="still"]');
   await expect(still).toBeVisible();
   await expect(page.locator('[data-dissection="3d"]')).toHaveCount(0);
-  await expect(page.getByText('Placeholder · Random shapes, not the real piece')).toBeVisible();
   const moments = page.getByRole('group', { name: 'Moment' }).getByRole('button');
   await expect(moments).toHaveText(['Together', 'Separating', 'Open', 'One layer forward', 'Back together']);
   await moments.nth(3).click();
   await expect(still).toHaveAttribute('data-moment', 'forward');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^3 of [5-7] · /);
+  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^3 of 6 · /);
 });
 
 test('the arrow keys step the take-apart through the moments, then layer by layer', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  await page.goto(PIECE);
-  await page.getByRole('link', { name: 'Take it apart' }).click();
-  await expect(page).toHaveURL(/show=layers/);
+  await page.goto('/creations/creation-unfolding');
+  await page.getByRole('link', { name: 'See this piece taken apart, layer by layer' }).click();
+  await expect(page).toHaveURL(/\/making#take-apart/);
   const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
   await slider.focus();
   await page.keyboard.press('ArrowRight');
@@ -219,9 +217,9 @@ test('the arrow keys step the take-apart through the moments, then layer by laye
   await page.keyboard.press('ArrowRight');
   await expect(slider).toHaveValue('100');
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^1 of [5-7] · Back board/);
+  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^1 of 6 · Back board/);
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^2 of [5-7] · /);
+  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^2 of 6 · /);
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('[data-take-apart-caption]')).toHaveText(/layers, back to front/);
@@ -244,18 +242,16 @@ test('the light row says Day and Evening, keeps its light in the URL, and reads 
   }
 });
 
-test('the view row is Front, Side, Close, Scale, Back and keeps its view in the URL', async ({ page }) => {
+test('a piece page stands on its one photograph: no photo-set row, no Drawing words, three details to look closer', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
-  const row = page.getByRole('group', { name: 'View', exact: true }).getByRole('button');
-  await expect(row).toHaveText(['Front', 'Side', 'Close', 'Scale', 'Back']);
-  await row.nth(2).click();
-  await expect(page).toHaveURL(/view=close/);
-  await expect(page.locator('[data-view="close"] [data-placeholder="C12"]')).toBeVisible();
-  await page.goto(`${PIECE}?view=side`);
-  await expect(page.locator('[data-view="side"] [data-placeholder="C17"]')).toBeVisible();
-  await page.goto(`${PIECE}?view=worn`);
-  await expect(page.locator('[data-light-study]')).toBeVisible();
+  await expect(page.locator('[data-layer="work"]')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'View', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Drawing' })).toHaveCount(0);
+  await expect(page.locator('[data-layer="work"] [data-placeholder]')).toHaveCount(0);
+  await expect(page.locator('[data-look-closer] [role="img"]')).toHaveCount(3);
+  // Only Creation Unfolding leads to the take-apart.
+  await expect(page.getByRole('link', { name: /taken apart/ })).toHaveCount(0);
 });
 
 test('honest labels: every label starts with Photograph, Render, Modelled room or Placeholder', async ({ page }) => {
@@ -266,7 +262,7 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '90');
   await page.goto('/gallery');
   await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Modelled room · /);
-  for (const path of ['/room/doorways-of-the-unknown-48', '/gallery', '/gallery/cabinet', PIECE, `${PIECE}?show=layers`, '/atlas']) {
+  for (const path of ['/room/doorways-of-the-unknown-48', '/gallery', '/gallery/cabinet', PIECE, '/making', '/atlas']) {
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
     for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
@@ -367,7 +363,7 @@ test('version 2 rooms have no serious accessibility issues', async ({ page }) =>
   const { default: AxeBuilder } = await import('@axe-core/playwright');
   await stub(page, FIXTURE_B);
   const problems: string[] = [];
-  for (const [path] of [...ROUTES, [`${PIECE}?show=layers`, true] as [string, boolean]]) {
+  for (const [path] of [...ROUTES, ['/making', true] as [string, boolean]]) {
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
     await page.waitForTimeout(2000); // let the fade-in finish, as tests/a11y-contrast.spec.ts does

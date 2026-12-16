@@ -222,7 +222,7 @@ const SiteShell: React.FC = () => {
             <Route path="/poetry/:slug" element={<PoetryTrack />} />
             {!V2 && <Route path="/about" element={<About />} />}
             <Route path="/inquire" element={<Inquire />} />
-            <Route path="/shop" element={LAUNCH_FLAGS.shopEnabled ? <Store /> : <Navigate to="/inquire" replace />} />
+            <Route path="/shop" element={LAUNCH_FLAGS.shopEnabled ? <Store /> : <Navigate to={LAUNCH_FLAGS.artExperience ? '/commission' : '/inquire'} replace />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<Terms />} />

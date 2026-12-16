@@ -20,15 +20,11 @@ import SizeCompare from './SizeCompare';
 import StoryLayer from './StoryLayer';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
-import WorkLayer, { type ShowStep } from './WorkLayer';
-
-function parseShow(value: string | null): ShowStep {
-  return value === 'drawing' || value === 'layers' ? value : 'finished';
-}
+import WorkLayer from './WorkLayer';
 
 /**
  * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
- * story slot, the details. The URL carries ?size, ?show, ?view and ?light so a
+ * story slot, the details. The URL carries ?size, ?view and ?light so a
  * view can be shared exactly. Old ?light values (morning, raking, gallery)
  * read as day. On desktop the work stays put on the left while the layers
  * scroll on the right; on a phone it is one column.
@@ -67,13 +63,10 @@ const PiecePage: React.FC = () => {
       { replace: true, state: location.state },
     );
 
-  const show = parseShow(params.get('show'));
   const light: LightMode = parseLight(params.get('light'));
   const physical = physicalFor(art, size === ONE_SIZE ? ONE_SIZE : size) ?? physicalFor(art, ONE_SIZE);
   const exp = experienceFor(art.id);
   const view = parseView(params.get('view'), viewWords(exp, preview));
-  const takeApart = new URLSearchParams(params);
-  takeApart.set('show', 'layers');
   const story = (art.longDescription || art.description || '').split(/\n{2,}/).filter(Boolean);
   const family = FULL_ARCHIVE
     .filter((a) => a.id !== art.id && a.coverImage && a.series && a.series === art.series)
@@ -87,14 +80,11 @@ const PiecePage: React.FC = () => {
           <WorkLayer
             art={art}
             heightCm={physical?.heightCm ?? null}
-            show={show}
-            onShow={(s) => setParam('show', s === 'finished' ? null : s)}
             exp={exp}
             view={view}
             onView={(v) => setParam('view', v === 'front' ? null : v)}
             light={light}
             onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
-            takeApartHref={`?${takeApart.toString()}`}
             preview={preview}
           />
         </div>

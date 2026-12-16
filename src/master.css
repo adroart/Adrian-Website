@@ -1010,3 +1010,16 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 }
 .v2-pullback-globe { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
+
+/* v2 Look closer: a detail cropped from the piece's one photograph. */
+.v2-detail {
+  background-color: var(--color-v2-raised);
+  background-repeat: no-repeat;
+  background-size: 320%;
+  transition: background-size 600ms ease;
+}
+.v2-detail:hover { background-size: 380%; }
+@media (prefers-reduced-motion: reduce) {
+  .v2-detail { transition: none; }
+  .v2-detail:hover { background-size: 320%; }
+}
