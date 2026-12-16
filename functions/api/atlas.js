@@ -174,7 +174,10 @@ async function loadAndVerifySourceChains(env, pieces) {
 }
 
 /*
- * What has fed each piece, for its glow (utils/resonantGrid.ts, feedingActs).
+ * What has fed each piece, for its glow (utils/resonantGrid.ts, feedingActs):
+ * only the caretaker's own acts, the dream placed and shared and the yearly
+ * rituals. Letters are not read: the registry writes them, and years held
+ * belong to the ground, not the light (canon/rulings.md, G4).
  * Read only, counted per piece, and never sent anywhere: the feed carries a
  * coarse glow step, not these numbers. Each table is read on its own and
  * allowed to be missing or to fail, because a glow is light, not the map:
@@ -189,22 +192,23 @@ async function optionalRows(env, sql) {
 }
 
 async function readFeedingByIdentity(env) {
-  const [letterRows, dreamRows, ritualRows] = await Promise.all([
-    optionalRows(env, `SELECT keeper_piece_id, COUNT(*) AS n
-      FROM collector_letters GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
+  const [dreamRows, ritualRows, gardenRows] = await Promise.all([
     optionalRows(env, `SELECT keeper_piece_id,
         CASE WHEN visibility IN ('anonymous', 'attributed') AND public_revoked_at IS NULL
              THEN 1 ELSE 0 END AS shared
       FROM collector_dreams WHERE archived_at IS NULL ORDER BY keeper_piece_id ASC`),
     optionalRows(env, `SELECT keeper_piece_id, COUNT(*) AS n
       FROM collector_dream_rituals GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
+    // The garden (migration 056): distinct questions answered, never how many
+    // answers or how many words (utils/gardenQuestions.ts).
+    optionalRows(env, `SELECT keeper_piece_id, COUNT(DISTINCT question_key) AS n
+      FROM collector_garden_answers GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
   ]);
   const feeding = new Map();
   const entry = (id) => {
     if (!feeding.has(id)) feeding.set(id, {});
     return feeding.get(id);
   };
-  for (const row of letterRows) if (row?.keeper_piece_id) entry(row.keeper_piece_id).letters = Number(row.n);
   for (const row of dreamRows) {
     if (!row?.keeper_piece_id) continue;
     const piece = entry(row.keeper_piece_id);
@@ -212,6 +216,9 @@ async function readFeedingByIdentity(env) {
     piece.dreamShared = Number(row.shared) === 1;
   }
   for (const row of ritualRows) if (row?.keeper_piece_id) entry(row.keeper_piece_id).rituals = Number(row.n);
+  for (const row of gardenRows) {
+    if (row?.keeper_piece_id) entry(row.keeper_piece_id).gardenQuestions = Number(row.n);
+  }
   return feeding;
 }
 

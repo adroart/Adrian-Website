@@ -1249,6 +1249,32 @@ const LiveHistoryRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ l
   );
 };
 
+/** One entry of the dreams room: its words, opening into the reading view. */
+const OpenEntry: React.FC<{ eyebrow?: string | null; body: string; onOpen: () => void }> = ({ eyebrow, body, onOpen }) => (
+  <div style={{ padding: '0 0 26px' }} data-open-entry={eyebrow ? 'answer' : 'dream'}>
+    {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+    <button
+      type="button"
+      onClick={onOpen}
+      className="collector-open-entry"
+      style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, padding: eyebrow ? '8px 0 0' : 0, cursor: 'pointer' }}
+    >
+      <p
+        className="collector-open-entry-text"
+        style={{
+          margin: 0, fontFamily: F.display, fontWeight: 300, fontSize: 23,
+          lineHeight: 1.36, color: C.inkWarm, textWrap: 'pretty',
+        }}
+      >
+        {body}
+      </p>
+      <div style={{ paddingTop: 4, fontFamily: F.label, fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: C.brass }}>
+        {READ_IT}
+      </div>
+    </button>
+  </div>
+);
+
 /**
  * The wired dreams room. The wire carries one shared dream at most, with no
  * paragraph structure of its own — so the "opener" and the reading behind it
@@ -1259,6 +1285,7 @@ const LiveHistoryRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ l
  */
 const LiveDreamsRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ live, onChrome }) => {
   const dream = live.dream.status === 'ready' ? live.dream.data : null;
+  const shining = live.shining?.status === 'ready' ? live.shining.data : [];
   const [reading, setReading] = useState<Reading | null>(null);
   useEffect(() => {
     onChrome?.(reading ? { backLabel: DREAMS_BACK, onBack: () => setReading(null) } : null);
@@ -1274,34 +1301,24 @@ const LiveDreamsRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ li
       ) : (
         <RoomBody top={24}>
           {dream && (
-            <div style={{ padding: '0 0 26px' }}>
-              <button
-                type="button"
-                onClick={() => setReading({ eyebrow: dream.attribution, paragraphs: [dream.body] })}
-                className="collector-open-entry"
-                style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
-              >
-                <p
-                  className="collector-open-entry-text"
-                  style={{
-                    margin: 0, fontFamily: F.display, fontWeight: 300, fontSize: 23,
-                    lineHeight: 1.36, color: C.inkWarm, textWrap: 'pretty',
-                  }}
-                >
-                  {dream.body}
-                </p>
-                <div style={{ paddingTop: 4, fontFamily: F.label, fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: C.brass }}>
-                  {READ_IT}
-                </div>
-              </button>
-            </div>
+            <OpenEntry body={dream.body} onOpen={() => setReading({ eyebrow: dream.attribution, paragraphs: [dream.body] })} />
           )}
+          {/* every garden answer that shines from the piece, each under the
+              question it answered, opening into the same reading view */}
+          {shining.map((answer) => (
+            <OpenEntry
+              key={answer.id}
+              eyebrow={answer.question}
+              body={answer.body}
+              onOpen={() => setReading({ eyebrow: answer.question, paragraphs: [answer.body] })}
+            />
+          ))}
           {live.dream.status === 'failed' && (
             <div style={{ paddingBottom: 16 }}>
               <TLink onClick={live.dream.retry}>{COPY.code.tryAgain}</TLink>
             </div>
           )}
-          {dream && <Note>{COPY.rooms.dreamsFoot}</Note>}
+          {(dream || shining.length > 0) && <Note>{COPY.rooms.dreamsFoot}</Note>}
         </RoomBody>
       )}
     </>

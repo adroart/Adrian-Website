@@ -176,7 +176,7 @@ export const PiecePage: React.FC<Props> = ({
 
   /* the glow dot's warmth: how much the piece has been fed, per Adrian's
      ruling that the glow is how much someone interacts with the piece and
-     feeds it (grid-system-source.md). Demo shell (no live data): the fixed
+     feeds it (canon/system/grid.md). Demo shell (no live data): the fixed
      ~0.7 the design was drawn against. Wired: the glow the public atlas
      carries for this light, so the page and the shared globe show the same
      light. Until the atlas answers, the same definition counted from what
@@ -184,9 +184,10 @@ export const PiecePage: React.FC<Props> = ({
   const centreWarmth = useMemo(() => {
     if (!live) return 0.7;
     if (typeof live.glow === 'number') return live.glow;
-    const letters = live.letters && live.letters.status === 'ready' ? live.letters.data.length : 0;
+    /* only the caretaker's own acts feed the light; letters are written by
+       the registry and never count (canon/rulings.md, G4) */
     const dreamShared = live.dream.status === 'ready' && live.dream.data !== null;
-    return feedingGlow(feedingActs({ letters, dreamPlaced: dreamShared, dreamShared }));
+    return feedingGlow(feedingActs({ dreamPlaced: dreamShared, dreamShared }));
   }, [live]);
 
   /* the GROUND reading, once per render-inputs: years held warm it, season

@@ -1,3 +1,13 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # Pages · every page of version 2
 
 [Framework](README.md) · [Features](features.md) · [Structure](structure.md) · [Creation list](creation-list.md)
@@ -14,7 +24,7 @@ Rules that hold on every page:
 - **A control appears only when its content exists.** A view, a light, a hall, a room type, a menu line: with no real photograph or record behind it, the word is not on the page. Nothing is greyed out, nothing says "coming soon".
 - **Every picture says what it is**, with one of three words: PHOTOGRAPH, RENDER, MODELLED ROOM. A real wall is a Photograph. Anything made by a computer or an image model is a Render. The halls are a Modelled room.
 - A part with no content is absent, never an empty box. On the v2 preview only, a missing part shows a thin outlined placeholder with the creation list number, so Adrian can see what each shoot unlocks.
-- Every public page ends at the **Globe foot**, and the **Thread** runs to it: one brass hairline from the work a page is about to that work's own light on the globe. How the Atlas runs through every page is in [atlas-woven.md](atlas-woven.md) (16 December).
+- Every public page ends at the **Globe foot**, and the **Thread** runs to it: one brass hairline from the work a page is about to that work's own light on the globe. How the Atlas runs through every page is in [atlas-woven.md](atlas-woven.md) (16 December). *Superseded 16 December 2026, see canon/rulings.md (A15): no Thread; brass grid lines join the artworks on the globe.*
 
 The menu, and where each page sits:
 
@@ -37,6 +47,8 @@ The certificate, viewing, invoice, collector, account and oracle pages stay exac
 **URL** `/` · **Grows from** `components/Hero.tsx`, `components/Home.tsx`. The PR 180 `components/v2/Opening.tsx` is dropped.
 
 **Purpose.** Say in five seconds what Adrian makes and that it is physical, layered and made by a person. Give the three routes at once.
+
+*Superseded 16 December 2026, see canon/rulings.md (R1, A15, D4): the settled box above governs. The opening is the studio film first, full bleed with nothing over it, and there is no Thread. The First sight and Parts text below describe the older Doorways-first opening.*
 
 **First sight.** Darkness. A fine gold line draws the geometry of one work. The photograph develops through the line. The heading sits behind it in thin capitals: BRINGING THE FORMLESS INTO FORM. Three text routes are visible without scrolling at 360 px: Available originals · Commission a piece · Explore the Atlas. Once the work has formed, the **Thread** draws from it to a small globe at the lower right (in the foot row on a phone), with one count line in data type: [N] WORKS, and PLACED IN [M] CITIES once a placement is public.
 
@@ -133,7 +145,7 @@ Every word in both rows appears only when its photograph is real. A piece with o
 
 ### Layer two · the story
 
-One **Story slot**. It holds one thing: a film, a voice recording over the photograph, or a text. It says in words what it is before the tap: "Watch Adrian · 2:10", "Listen · 1:40", "Read · 3 minutes". If the story belongs to a series, it says so: "Adrian on the Mandalas, shared by all 42". The same recording can sit on every piece of a series. A piece with its own story shows its own first and the series story second.
+One **Story slot**. It holds one thing: a film, a voice recording over the photograph, or a text. It says in words what it is before the tap: "Watch Adrian · 2:10", "Listen · 1:40", "Read · 3 minutes". If the story belongs to a series, it says so: "Adrian on the Mandalas, shared by all 42". The same recording can sit on every piece of a series. A piece with its own story shows its own first and the series story second. **Adrian's seven written stories fill these slots first** (added 16 December 2026, from `todo/plans/taxonomy/parallel-docs.md` item 8), before anything new is asked of him: [The Universal Language](../../../../content/stories/the-universal-language.md) on every Universal Language piece, [The Mandala Series](../../../../content/stories/the-mandala-series.md) on every mandala, [Light Codes](../../../../content/stories/light-codes.md) on the Light Codes, [How I Create](../../../../content/stories/the-practice-creation.md) on the Studio page and Coming into form, and [Ye Ming Zhu](../../../../content/stories/ye-ming-zhu.md), [The Way of Tea](../../../../content/stories/path-tea.md) and [When Poetry Becomes Sound](../../../../content/stories/when-poetry-becomes-sound.md) on the pieces and pages they speak of. A text story reads "Read · N minutes" from its `readMinutes`.
 
 ### Layer three · the details
 
@@ -149,7 +161,7 @@ Set in thin capitals and data type, like an engraved plate.
 
 The piece page keeps its three layers. Its Globe foot grows into a short band headed IN THE ATLAS, at `#atlas`. Each part is absent when it has nothing true to say. Full spec in [atlas-woven.md](atlas-woven.md).
 
-1. **Its light.** The small globe turned to this work, the **Thread** landing on it.
+1. **Its light.** The small globe turned to this work, the **Thread** landing on it. *Superseded 16 December 2026, see canon/rulings.md (A15): no Thread.*
 2. **Where it lives.** One sentence read from records: at the studio (stock record), placed in these cities (the public feed, only where a caretaker chose it), or hanging in a named public venue (Adrian's list). Never a name, never an address.
 3. **What it belongs to.** The line set aside for this in the master wording record, quoted exactly and only with Adrian's yes (C38). Then, when the piece has a permanent record, the quiet link "This original carries a living record" to `/works/:id`. Nothing a caretaker wrote is copied onto this page.
 4. **Its kin.** "More from this family", three works, the series page, and for a Universal Language piece its two neighbours by number.
@@ -268,7 +280,7 @@ The size bounds are a proposal and Adrian can move them (C04). A hall appears in
    - Lit is the finished piece hung and under light. For a light work it is the piece switched on.
    A stage word appears only when its picture exists, so the row can begin with two or three stages.
 3. **Take it apart.** The same work's **Take-apart**, full size, with the link "Open this piece". Present only when that work has one.
-   After Lit, the **Thread** leaves the bench and ends at the studio ember on the globe, with one link: "Where the works are now". Every light starts here.
+   After Lit, the **Thread** leaves the bench and ends at the studio ember on the globe, with one link: "Where the works are now". Every light starts here. *Superseded 16 December 2026, see canon/rulings.md (A15): no Thread.*
 4. **From the Journal.** The latest bench entries, by date, each a link into the Journal (section 13).
 5. **Globe foot.**
 

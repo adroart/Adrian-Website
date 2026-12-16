@@ -8,6 +8,9 @@ import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import HonestLabel from '../foundation/HonestLabel';
 import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
+import DreamsWall, { entryTitle } from './DreamsWall';
+import OpenedPiece from './OpenedPiece';
+import { useDreamsWall } from './useDreamsWall';
 
 /**
  * The Atlas (spaces.md section 9): the same globe as every page foot, turning,
@@ -15,6 +18,11 @@ import { placementSentence, useAtlasField, type Placement } from '../foundation/
  * list by city. A light
  * appears only where a caretaker placed a work, at city level, from /api/atlas.
  * The studio in Bali is one ember. A light never means for sale.
+ *
+ * Below the globe, the dreams wall (canon/rulings.md G32: "Getting to see all
+ * the dreams from a wall and the art pieces is not just the experience of the
+ * earth floating around."). Opening a dream opens its piece, and the globe
+ * turns to that work's light.
  */
 const AtlasPage: React.FC = () => {
   const { placements, loaded } = useAtlasField();
@@ -26,6 +34,8 @@ const AtlasPage: React.FC = () => {
   });
 
   const globe = useGlobeLights();
+  const wall = useDreamsWall();
+  const focus = wall.opened ? { id: wall.opened.artworkId, title: entryTitle(wall.opened) } : undefined;
 
   const byCity = new Map<string, Placement[]>();
   for (const p of placements ?? []) {
@@ -38,7 +48,7 @@ const AtlasPage: React.FC = () => {
     <div data-v2="atlas">
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 grid md:grid-cols-2 gap-10 md:gap-16 items-start">
         <div className="flex flex-col items-center gap-4">
-          <GlobeCanvas mode="atlas" className="v2-atlas-globe" />
+          <GlobeCanvas mode="atlas" className="v2-atlas-globe" work={focus} />
           <HonestLabel kind="render">Live globe · drag or use the arrow keys to turn it · the grid lines join every light</HonestLabel>
           {globe.sample && <HonestLabel kind="placeholder">Sample lights on the preview, not real placements</HonestLabel>}
         </div>
@@ -47,7 +57,7 @@ const AtlasPage: React.FC = () => {
             <h1 className="v2-title">The Atlas</h1>
             {sentence && <p className="font-body text-lg text-v2-ink">{sentence}</p>}
             <p className="font-body text-base text-v2-ink-muted max-w-[52ch]">
-              Every piece is on a shared map from the day it is made. It begins at the studio in Bali, and comes to rest in the place its keeper calls home.
+              Every piece is on a shared map from the day it is made. It begins at the studio in Bali, and comes to rest in the place its caretaker calls home.
             </p>
           </header>
 
@@ -87,6 +97,10 @@ const AtlasPage: React.FC = () => {
           </section>
         </div>
       </div>
+      <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16">
+        <DreamsWall wall={wall} />
+      </div>
+      {wall.opened && <OpenedPiece piece={wall.opened} onClose={wall.close} sample={wall.sample} />}
     </div>
   );
 };

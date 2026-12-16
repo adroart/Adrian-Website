@@ -508,7 +508,7 @@ export async function bindKeeper(request: StewardBindRequest): Promise<StewardBi
   if (status === 202 && record.status === 'claim_requested') {
     const claim = isRecord(record.claim) ? record.claim : {};
     const claimOutcome = claim.outcome === 'duplicate' ? 'duplicate' : 'opened';
-    return { kind: 'pending', outcome: claimOutcome, message: message || 'Your stewardship request is recorded for manual review.' };
+    return { kind: 'pending', outcome: claimOutcome, message: message || 'Your caretaker request is recorded for manual review.' };
   }
   if (ok && record.ok === true && isRecord(record.keeper)) {
     const keeper = record.keeper as Record<string, unknown>;
@@ -538,7 +538,7 @@ export async function bindKeeper(request: StewardBindRequest): Promise<StewardBi
     return { kind: 'rate_limited', message: message || 'Please wait before trying again.' };
   }
   if (status === 409 && (error === 'already_current_steward' || error === 'bind_conflict')) {
-    return { kind: 'conflict', code: error, message: message || 'This piece changed steward. Reload and try again.' };
+    return { kind: 'conflict', code: error, message: message || 'This piece changed caretaker. Reload and try again.' };
   }
   return { kind: 'error', status, error: error || `http_${status}`, message: message || undefined };
 }
@@ -1489,4 +1489,74 @@ export async function getPublicRecord(publicCode: string): Promise<PublicRecordO
   if (response.status === 404) return { kind: 'none' };
   if (!response.ok) return { kind: 'error', status: response.status };
   return { kind: 'html', html: await response.text() };
+}
+
+/* ------------------------------------------------------------------ *
+ * The garden's many answers (migration 056, functions/api/collector/garden.js).
+ * Each answer is its own placing, under the question it answered, in one of
+ * the three homes. The body never changes once placed.
+ * ------------------------------------------------------------------ */
+
+export interface CollectorGardenAnswer {
+  id: string;
+  questionKey: string;
+  /** the question exactly as it was asked when this was placed */
+  question: string;
+  body: string;
+  tier: DreamTier;
+  heirsMayShare: boolean;
+  placedAt: string;
+  shoneAt: string | null;
+  /** whether the signed in person wrote it */
+  yours: boolean;
+}
+
+export interface CollectorGardenState {
+  keeperPieceId: string;
+  holds: boolean;
+  answers: CollectorGardenAnswer[];
+  questionsAnswered: number;
+}
+
+export async function getCollectorGarden(keeperPieceId: string): Promise<ApiOutcome<CollectorGardenState>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  const query = new URLSearchParams({ piece: keeperPieceId });
+  return jsonRequest<CollectorGardenState>(`/api/collector/garden?${query.toString()}`);
+}
+
+export async function placeCollectorGardenAnswer(input: {
+  keeperPieceId: string;
+  questionKey: string;
+  /** only with questionKey 'own': the caretaker's own question */
+  ownQuestion?: string;
+  body: string;
+  tier: DreamTier;
+  heirsMayShare?: boolean;
+  idempotencyKey?: string;
+}): Promise<ApiOutcome<CollectorGardenState>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  return jsonRequest<CollectorGardenState>('/api/collector/garden', {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'place',
+      keeperPieceId: input.keeperPieceId,
+      questionKey: input.questionKey,
+      ...(input.ownQuestion !== undefined ? { ownQuestion: input.ownQuestion } : {}),
+      body: input.body,
+      tier: input.tier,
+      ...(input.heirsMayShare !== undefined ? { heirsMayShare: input.heirsMayShare } : {}),
+      idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+    }),
+  });
+}
+
+export async function setCollectorGardenAnswerTier(input: {
+  answerId: string;
+  tier: Exclude<DreamTier, 'keep'>;
+}): Promise<ApiOutcome<CollectorGardenState>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  return jsonRequest<CollectorGardenState>('/api/collector/garden', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'tier', answerId: input.answerId, tier: input.tier }),
+  });
 }

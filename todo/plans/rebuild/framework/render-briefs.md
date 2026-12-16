@@ -1,3 +1,13 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # Render briefs · pictures for the gaps
 
 [Framework](README.md) · [Pages](spaces.md) · [Earlier prompts](../design/fable-direction.md) · [Picks](../design/picks.md)

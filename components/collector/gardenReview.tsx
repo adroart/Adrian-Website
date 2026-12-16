@@ -71,6 +71,16 @@ PLACEHOLDERS.add(GARDEN_UNREADY_LINE);
 
 const T = COPY.garden;
 
+/**
+ * Whether the question at this index places a garden answer rather than
+ * touching the standing dream. True for every question but the first, once
+ * the registry keeps answers. Exported so the routing stays testable.
+ */
+export function answersQuestion(live: GardenLive | undefined, index: number): boolean {
+  return Boolean(index > 0 && live?.placeAnswer
+    && live.answers?.status === 'ready' && live.answers.data);
+}
+
 /** What the write screen hands over. Nothing is committed until this page says so. */
 export type GardenDraft = {
   body: string;
@@ -84,6 +94,9 @@ export type GardenDraft = {
 export const GardenReview: React.FC<{
   /** the question being answered, for the read-back's quiet context line */
   question: string;
+  /** its index in the garden; every question but the first places its own answer
+   *  once the registry keeps answers (garden.tsx answersQuestion) */
+  questionIndex?: number;
   draft: GardenDraft;
   /** wired: the real place call through api.ts; absent, the demo commits nothing */
   live?: GardenLive;
@@ -91,7 +104,7 @@ export const GardenReview: React.FC<{
   onBack: () => void;
   /** the placement landed (or the demo stood in for it) */
   onDone: () => void;
-}> = ({ question, draft, live, onBack, onDone }) => {
+}> = ({ question, questionIndex = 0, draft, live, onBack, onDone }) => {
   const [placing, setPlacing] = useState(false);
   const [held, setHeld] = useState<'held' | 'locked' | 'unready' | null>(null);
 
@@ -107,8 +120,10 @@ export const GardenReview: React.FC<{
     if (placing) return;
     setPlacing(true);
     setHeld(null);
-    void live
-      .place(draft.body, draft.tier, draft.heirsMayShare)
+    const placing$ = answersQuestion(live, questionIndex) && live.placeAnswer
+      ? live.placeAnswer(questionIndex, draft.body, draft.tier, draft.heirsMayShare)
+      : live.place(draft.body, draft.tier, draft.heirsMayShare);
+    void placing$
       .then(outcome => {
         if (outcome === 'landed') onDone();
         else setHeld(outcome);

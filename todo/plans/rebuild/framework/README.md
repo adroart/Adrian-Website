@@ -1,3 +1,13 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # The framework · version 2
 
 [Build plan](../../art-experience.md) · [Adrian's picks](../design/picks.md) · [Design book](../design/fable-direction.md) · Written 15 December 2026 for Adrian, by Fable as design lead. A proposal until Adrian says yes.
@@ -29,10 +39,10 @@ Adrian only needs two of these: **creation-list.md** to work from, and **spaces.
 
 1. **Headings are thin, widely spaced capitals**, not a carved serif. Face: Jost 300, uppercase, tracking 0.2em, line height 1.15, warm ivory #f3e7cf, page titles sized clamp(30px, 5vw, 50px). Adrian chose this exact treatment from the "Version 2 · this morning" board on 16 December 2026 (`.v2-title`, `.v2-heading`, `.v2-figure` in `src/master.css`). Reading text, small interface text and data labels stay as the book set them.
 2. **All works is one page with one switch**: Wander (a floating canvas, hung with museum spacing) and See all (a grid for finding).
-3. **The piece page has three layers**: the work (the take-apart, the views, the light), one story slot, and the details.
+3. **The piece page has three layers**: the work (the take-apart, the views, the light), one story slot, and the details. *Superseded 16 December 2026, see canon/rulings.md (P1, P3): existing photographs only, no view sets, and the take-apart only for some pieces.*
 4. **Two new signature features**: the Take-apart (the piece pulled apart into its layers and put back together) and Light (the piece photographed by Day, in the Evening, and Lit where it carries its own light).
 5. **Spaces**: three halls from one modelled set (Cabinet, Hall, Nave), a Dark Room for light works, and the piece at true size in your room.
-6. **The globe is smooth bronze with engraved gold lines**, one light per placed work, live on the Atlas, and every page ends at it.
+6. **The globe is smooth bronze with engraved gold lines**, one light per placed work, live on the Atlas, and every page ends at it. (Bronze is the globe's rendered colour, never the material of a work: the work is never bronze, canon/rulings.md W14.)
 7. **Commission has two doors**: "For your space" and "A piece for you".
 8. **Four menu words** (proposed 16 December, was five): Atlas, Spaces, Studio, and Commission set apart. "All works" and the globe are one place, the Atlas. See [atlas-woven.md](atlas-woven.md).
 9. **The Atlas runs through every page.** Every work is a light, the lights are joined by brass grid lines on the horizon globe at the foot (the thread was dropped on 16 December 2026), and every piece page ends with the band "In the Atlas".
@@ -66,6 +76,7 @@ ATLAS (All works and the globe are one place, three views: Wander · See all · 
         ?size=90+cm                             The selected original
         #atlas                                  In the Atlas: its light, where it lives, its kin, its companion
                                               Objects add "In use", worn pieces add "Worn", each only when photographed
+    (Superseded 16 December 2026, see canon/rulings.md: no Drawing / Layers / Finished control, P1 and P3)
 
 SPACES
 /gallery                            new     Spaces, opening on the Hall
@@ -116,7 +127,7 @@ The shop stays off. Every buying action is "Ask about this original", which open
 | The living artwork every released piece belongs to | The Resonant Grid (locked collector wording, used as a proper name) | The field, the network, the map of collectors |
 | The person who lives with a piece | Caretaker (locked) | Owner, holder, keeper, collector in visible copy |
 | The companion project at mandalacodes.com | Mandala Codes, the companion deck | Any divination word on version 2 pages |
-| The line from a work to its light | The thread (not a visible word) | |
+| The line from a work to its light | The thread (not a visible word). *Superseded 16 December 2026, see canon/rulings.md (A15): no thread; brass grid lines join the artworks* | |
 | The foot of a piece page | In the Atlas | |
 | The four series pages | Universal Language, Mandala, Signature Pieces, Light Codes | The Sixty-Four, The Round Room, The Nave (as a series page), The Engraving Cabinet |
 | The piece coming apart | The take-apart ("Take it apart" on a link) | Dissection |
@@ -139,7 +150,7 @@ Navigation, in words: **Atlas · Spaces · Studio · Commission**. Commission si
 ```
 Opening
   |  one work, drawn, formed, then parted and closed again
-  |  the thread runs from the work to its light on the small globe
+  |  the thread runs from the work to its light on the small globe  (Superseded 16 December 2026, see canon/rulings.md: no thread, A15)
   |-- "Available originals" ----> The Atlas, See all, Available on
   |-- "Commission a piece" -----> Commission, two doors
   |-- "Explore the Atlas" ------> The Atlas, Globe
@@ -147,7 +158,7 @@ Opening
 The Atlas (Wander <-> See all <-> Globe: the works become lights and back)
   v  a work comes forward
 The piece page
-  |  Layer 1  the work: the take-apart, then the views, then the light
+  |  Layer 1  the work: the take-apart, then the views, then the light  (Superseded 16 December 2026, see canon/rulings.md: P1, P3)
   |  Layer 2  the story slot: film, voice or text, shared across a series
   |  Layer 3  the details: size, materials, status, price, two actions
   |-- "View in your room" ------> In your room ----> back to the piece, or For your space
@@ -161,6 +172,8 @@ In the Atlas (the foot of the piece page): its light, where it lives, its kin,
   v
 The globe (the foot of every page, where every thread ends) -----> The Atlas, Globe -----> any light -----> The piece page
 ```
+
+*Superseded 16 December 2026, see canon/rulings.md (A15, P1, P3, R1): the thread lines in this diagram are replaced by grid lines joining the artworks, the Drawing / Layers / Finished take-apart is for some pieces only, and the opening is the studio film first.*
 
 Rules of the journey:
 
@@ -194,7 +207,7 @@ On the evening of 15 December a second page plan was written on Adrian's Mac bes
 3. **Spaces.** One hall became three sizes from one modelled set (Cabinet, Hall, Nave) plus a Dark Room for light works. Built spaces exists as a page but stays hidden until one space is documented.
 4. **In your room.** Three walls became six real walls of several room types, each with a measured mark.
 5. **The piece page.** A view row (Front, Side, Close, Scale, Back) and a light row (Day, Evening, Lit), each word shown only when its photograph is real. Objects and worn pieces use the same page.
-6. **The take-apart.** Five moments (together, separating, open with "3 of 8" captions, one layer forward, back together). Scroll on a computer, a slider on a phone, arrow keys, five stills for reduced motion. The browser only ever gets softened layer pictures, never vectors that could be cut from. No 3D mesh is built. The placeholder stays until Adrian sends his files.
+6. **The take-apart.** *Superseded 16 December 2026, see canon/rulings.md (P3, P4): only for some pieces, placeholder until Adrian sends files.* Five moments (together, separating, open with "3 of 8" captions, one layer forward, back together). Scroll on a computer, a slider on a phone, arrow keys, five stills for reduced motion. The browser only ever gets softened layer pictures, never vectors that could be cut from. No 3D mesh is built. The placeholder stays until Adrian sends his files.
 7. **Labels.** Photograph, Render, Modelled room replace the longer study labels.
 8. **Coming into form.** The fifth stage is Lit again, and the first stage gains a drawing time lapse.
 9. **Journal.** Essays, poems and bench entries are one Journal with Read · Watch · Listen. No address changes.
@@ -237,5 +250,5 @@ Not done yet. Steps A1 to A5 in [atlas-woven.md](atlas-woven.md) need nothing fr
 - [ ] `foundation/V2Layout.tsx`: menu becomes Atlas `/creations` (All works `/creations?view=all`, The globe `/atlas`, Mandala Codes, link out) · Spaces · Studio · Commission.
 - [ ] `collection/CollectionPage.tsx` and `atlas/AtlasPage.tsx`: heading THE ATLAS on both, the switch WANDER · SEE ALL · GLOBE on both, `?view=globe` read as `/atlas`.
 - [ ] `foundation/useAtlasField.ts`: return every light, and add `whereItLives(workId)`. Never read `placedBy`.
-- [ ] New `piece/InTheAtlas.tsx` and `foundation/Thread.tsx`.
+- [ ] New `piece/InTheAtlas.tsx` and `foundation/Thread.tsx`. *Superseded 16 December 2026, see canon/rulings.md (A15): no `Thread.tsx`; grid lines instead.*
 - [ ] `foundation/creationList.ts`: add C38 to C42.

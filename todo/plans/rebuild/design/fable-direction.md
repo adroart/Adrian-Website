@@ -1,4 +1,16 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # Into Form · design book for version 2
+
+> **Status, 16 December 2026:** where this book and Adrian's picks disagree, the picks win: `todo/plans/rebuild/design/picks.md` and `canon/rulings.md` (among them D1 headings in Jost 300 capitals, not serif; P1 existing photographs only; A15 grid lines, no thread).
 
 [Build plan](../../art-experience.md) · [Decisions](../decisions.md) · [Experience](../experience.md) · [Earlier draft](direction.md) · 15 December 2026 · Proposal for Adrian, by Fable as lead designer.
 

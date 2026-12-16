@@ -34,7 +34,7 @@ export default function OpeningScreen({
         An attached video is optional. This record never promises permanent hosting for video.
       </p>
       <p className="collector-copy">
-        Your private choices begin closed. The public map is optional, and an intention can be added later.
+        Your private choices begin closed. The public map is optional, and a dream can be added later.
       </p>
       <div className="collector-actions">
         <button type="button" className="collector-button-secondary" onClick={onCancel}>Not now</button>

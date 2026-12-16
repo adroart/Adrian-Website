@@ -34,7 +34,7 @@ const emptyInputs: BirthProfileInputs = {
 const ringFourChoices = [
   ['shareFace', 'Your face'],
   ['shareName', 'Your name'],
-  ['shareIntention', 'Your intention'],
+  ['shareIntention', 'Your dream'],
   ['shareBusiness', 'Your business'],
   ['shareMission', 'Your mission'],
 ] as const;

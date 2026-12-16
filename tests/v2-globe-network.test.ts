@@ -112,7 +112,8 @@ describe('v2 globe: which lights show', () => {
     assert.equal(oslo.glow, 1);
     const studio = composed.lights.find((l) => l.kind === 'studio');
     assert.equal(studio?.size, 1);
-    assert.equal(studio?.glow, 0.6);
+    // The studio is the dim ember of unregistered works, never the base glow of a registered light.
+    assert.equal(studio?.glow, 0.24);
   });
 
   it('draws a light by its true size and glow, and never enlarges the focus light', () => {

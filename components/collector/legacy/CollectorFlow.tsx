@@ -94,7 +94,7 @@ export default function CollectorFlow({
   const proofComplete = async () => {
     const status = await onProofComplete();
     if (!status?.byYou || !status.keeperPieceId) {
-      setPrivateError('The private keeper record could not be verified. Please reopen this piece and try again.');
+      setPrivateError('The private caretaker record could not be verified. Please reopen this piece and try again.');
       return;
     }
     setKeeperPieceId(status.keeperPieceId);

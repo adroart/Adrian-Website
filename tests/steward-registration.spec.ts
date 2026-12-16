@@ -324,7 +324,7 @@ test('an account switch cannot inherit another collector private state', async (
     module.authClient.$store.notify('$sessionSignal');
   });
 
-  await expect(page.getByText('You are the current steward')).toBeVisible();
+  await expect(page.getByText('You are the current caretaker')).toBeVisible();
   await expect(page.getByLabel('Invitation', { exact: true })).toHaveCount(0);
   await expect(page.getByText('private-token-for-first-collector')).toHaveCount(0);
   await expect(page.getByRole('form', { name: 'Register Registry Draft Study' })).toHaveCount(0);
@@ -438,7 +438,7 @@ test('successful binding clears the Ownership Code before a failed status refres
   await input.fill(OWNERSHIP_CODE);
   await form.getByRole('button', { name: 'Register' }).click();
 
-  await expect(page.getByText('Stewardship could not be checked right now.')).toBeVisible();
+  await expect(page.getByText('The caretaker could not be checked right now.')).toBeVisible();
   await expect(input).toHaveValue('');
 });
 
@@ -488,23 +488,23 @@ test('a contested request stays pending and keeps the current steward visible', 
   });
 
   await openWithLivingLegacy(page, CLAIM_PATH);
-  const form = page.getByRole('form', { name: 'Request stewardship' });
+  const form = page.getByRole('form', { name: 'Request to be caretaker' });
   await expect(form).toBeVisible();
-  await expect(page.getByText('This piece already has a steward.')).toBeVisible();
+  await expect(page.getByText('This piece already has a caretaker.')).toBeVisible();
 
   await form.getByLabel('Ownership Code').fill('AAAA-BBBB-CCCC-DDDD');
-  await form.getByRole('button', { name: 'Request stewardship' }).click();
+  await form.getByRole('button', { name: 'Request to be caretaker' }).click();
   await expect(form.getByRole('alert')).toContainText('did not match');
   expect(bindBodies).toHaveLength(1);
 
   await form.getByLabel('Ownership Code').fill(OWNERSHIP_CODE);
   await form.getByLabel('Evidence note (optional)').fill('Auction receipt available');
-  await form.getByRole('button', { name: 'Request stewardship' }).click();
+  await form.getByRole('button', { name: 'Request to be caretaker' }).click();
 
   await expect(form.getByRole('status')).toContainText('recorded for manual review');
   await expect(form.getByRole('status')).toContainText('remain unchanged');
   await expect(form.getByRole('status')).not.toContainText(/notified|silence|window/i);
-  await expect(page.getByText('This piece already has a steward.')).toBeVisible();
+  await expect(page.getByText('This piece already has a caretaker.')).toBeVisible();
   expect(bindBodies).toEqual([
     { publicCode: PUBLIC_CODE, ownershipCode: 'AAAA-BBBB-CCCC-DDDD' },
     { publicCode: PUBLIC_CODE, ownershipCode: OWNERSHIP_CODE, note: 'Auction receipt available' },
@@ -531,12 +531,12 @@ test('navigation clears the prior piece Ownership Code, note, and outcome', asyn
   }));
 
   await openWithLivingLegacy(page, CLAIM_PATH);
-  const firstForm = page.getByRole('form', { name: 'Request stewardship' });
+  const firstForm = page.getByRole('form', { name: 'Request to be caretaker' });
   await firstForm.getByLabel('Ownership Code').fill(OWNERSHIP_CODE);
   await firstForm.getByLabel('Evidence note (optional)').fill('Private receipt for the first piece');
 
   await navigateInApp(page, SECOND_CLAIM_PATH);
-  const secondForm = page.getByRole('form', { name: 'Request stewardship' });
+  const secondForm = page.getByRole('form', { name: 'Request to be caretaker' });
   await expect(page.getByTestId('public-registry-identity')).toContainText('Second Registry Study');
   await expect(secondForm.getByLabel('Ownership Code')).toHaveValue('');
   await expect(secondForm.getByLabel('Evidence note (optional)')).toHaveValue('');
@@ -578,10 +578,10 @@ test('a late status response from the prior publicCode cannot overwrite the curr
   await openWithLivingLegacy(page, CLAIM_PATH);
   await firstStatusStarted;
   await navigateInApp(page, SECOND_CLAIM_PATH);
-  await expect(page.getByRole('form', { name: 'Request stewardship' })).toBeVisible();
+  await expect(page.getByRole('form', { name: 'Request to be caretaker' })).toBeVisible();
   await page.waitForTimeout(500);
-  await expect(page.getByRole('form', { name: 'Request stewardship' })).toBeVisible();
-  await expect(page.getByText('You are the current steward')).toHaveCount(0);
+  await expect(page.getByRole('form', { name: 'Request to be caretaker' })).toBeVisible();
+  await expect(page.getByText('You are the current caretaker')).toHaveCount(0);
 });
 
 test('walks from a neutral registration door through proof, private choices, certificate, and dream', async ({ page }) => {
@@ -731,7 +731,7 @@ test('walks from a neutral registration door through proof, private choices, cer
   for (const label of [
     'Show the piece at city level, never at an address',
     'Share what is derived from your birth details, never the details themselves',
-    'Your face', 'Your name', 'Your intention', 'Your business', 'Your mission',
+    'Your face', 'Your name', 'Your dream', 'Your business', 'Your mission',
   ]) {
     await expect(page.getByLabel(label)).not.toBeChecked();
   }
@@ -873,7 +873,7 @@ test('reveals claimed creator notes publicly and keeps price history current-kee
   await openWithLivingLegacy(page, WORK_PATH);
   await expect(page.getByText('Price history')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Try price history again' })).toHaveCount(0);
-  await expect(page.getByText('Private to the current keeper')).toHaveCount(0);
+  await expect(page.getByText('Private to the current caretaker')).toHaveCount(0);
   await expect(page.getByText(/locked|unlock|upgrade|price unavailable/i)).toHaveCount(0);
 });
 
