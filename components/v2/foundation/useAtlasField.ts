@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { fetchCollectorField } from '../../../utils/collectorField';
+import { fetchCollectorField, type CollectorFieldState } from '../../../utils/collectorField';
 
 /** One public placement: a work whose caretaker chose to place it, at city level only. */
 export interface Placement {
@@ -17,12 +17,20 @@ export interface Placement {
   glow: number;
 }
 
+let fieldCache: Promise<CollectorFieldState | null> | null = null;
 let cache: Promise<Placement[] | null> | null = null;
+
+/** The whole public field from /api/atlas, read once per page load and shared. null when it cannot be read. */
+export function loadCollectorField(): Promise<CollectorFieldState | null> {
+  if (!fieldCache) fieldCache = fetchCollectorField().catch(() => null);
+  return fieldCache;
+}
 
 function load(): Promise<Placement[] | null> {
   if (!cache) {
-    cache = fetchCollectorField()
+    cache = loadCollectorField()
       .then((state) => {
+        if (!state) return null;
         const out: Placement[] = [];
         for (const art of state.lights) {
           for (const identity of art.identity) {

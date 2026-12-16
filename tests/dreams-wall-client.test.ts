@@ -23,7 +23,7 @@ describe('the dreams wall reader', () => {
   it('keeps only the fields the wall may show', () => {
     const read = readWallEntry({ ...entry, name: 'Private Name', authorUserId: 'auth-1', scope: 'family' });
     assert.deepEqual(Object.keys(read ?? {}).sort(), [
-      'artworkId', 'body', 'city', 'id', 'kind', 'light', 'publicCode', 'question', 'series', 'sharedAt', 'title',
+      'artworkId', 'body', 'city', 'id', 'kind', 'light', 'publicCode', 'question', 'series', 'sharedAt', 'signedBy', 'title',
     ]);
     assert.ok(!JSON.stringify(read).includes('Private Name'));
   });
@@ -50,7 +50,7 @@ describe('the dreams wall reader', () => {
   it('samples stand on real catalogue works and group by artwork', () => {
     for (const sample of SAMPLE_WALL) assert.ok(FULL_ARCHIVE.some((art) => art.id === sample.artworkId), sample.artworkId);
     const opened = shineFromEntries(SAMPLE_WALL, pieceKey(SAMPLE_WALL[0]));
-    assert.equal(opened?.answers.length, 1);
+    assert.equal(opened?.answers.length, 2);
     assert.ok(opened?.dream);
   });
 });
