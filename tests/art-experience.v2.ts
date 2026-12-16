@@ -378,3 +378,53 @@ test('version 2 rooms have no serious accessibility issues', async ({ page }) =>
   }
   expect(problems).toEqual([]);
 });
+
+test('the globe: no thread line, the world behind the piece, and the horizon at the foot', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  // Adrian, 16 December 2026: the hairline from a work to the small globe is gone everywhere.
+  await expect(page.locator('[data-thread], [data-globe-thread], svg[data-globe] line')).toHaveCount(0);
+  const behind = page.locator('[data-layer="work"] [data-globe-canvas="behind"]');
+  await expect(behind).toHaveCount(1);
+  await expect(behind.locator('canvas')).toHaveCount(2);
+  await expect(behind).toHaveAttribute('aria-label', /Doorways Of The Unknown.*studio in Bali.*grid lines/);
+  await expect(behind).toHaveAttribute('data-globe-state', 'turning');
+  const foot = page.locator('[data-v2-furniture="globe-foot"]');
+  await expect(foot.locator('[data-globe-canvas="horizon"] canvas')).toHaveCount(2);
+  await expect(foot.locator('[data-globe-foot-link]')).toHaveAttribute('href', '/atlas');
+  await foot.scrollIntoViewIfNeeded();
+  // Lazy: the canvas is sized and drawn once it nears the screen.
+  await expect.poll(() => foot.locator('canvas').last().evaluate((c) => (c as HTMLCanvasElement).width)).toBeGreaterThan(0);
+  await page.goto('/atlas');
+  await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveAttribute('aria-label', /arrow keys/);
+});
+
+test('the opening pulls the piece back until it is one light on the globe', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const section = page.locator('[data-pullback="scroll"]');
+  await expect(section).toHaveAttribute('data-progress', '0.00');
+  const piece = page.locator('[data-pullback-piece]');
+  const top = await section.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const travel = await section.evaluate((el) => (el as HTMLElement).offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight);
+  await page.evaluate((y) => window.scrollTo(0, y), top - 56 + travel);
+  await expect.poll(async () => Number(await section.getAttribute('data-progress'))).toBeGreaterThan(0.95);
+  const scale = await piece.evaluate((el) => Number(el.style.transform.match(/scale\(([\d.e-]+)\)/)![1]));
+  expect(scale).toBeLessThan(0.05);
+  await expect(page.locator('[data-pullback-ending]')).toBeVisible();
+});
+
+test('with reduced motion the globe is a still and there is no pull back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  await expect(page.locator('[data-pullback="scroll"]')).toHaveCount(0);
+  await expect(page.locator('[data-pullback="still"]')).toBeVisible();
+  for (const globe of await page.locator('[data-globe-canvas]').all()) await expect(globe).toHaveAttribute('data-globe-state', 'still');
+  await page.goto(PIECE);
+  await expect(page.locator('[data-globe-canvas="behind"]')).toHaveAttribute('data-globe-state', 'still');
+  await page.goto('/atlas');
+  await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveAttribute('data-globe-state', 'still');
+});

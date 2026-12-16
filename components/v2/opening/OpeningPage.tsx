@@ -11,11 +11,11 @@ import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
-import MeasuredRule from '../foundation/MeasuredRule';
 import Placeholder from '../foundation/Placeholder';
 import StatusLine from '../foundation/StatusLine';
-import { altFor, displayTitle, metaLine, openingWork, sizeSummary } from '../workDisplay';
+import { altFor, displayTitle, openingWork, sizeSummary } from '../workDisplay';
 import { DOORS } from '../commission/doors';
+import PullBack from './PullBack';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 
 /** The studio film from the current site's Hero (same files, same poster). */
@@ -74,18 +74,7 @@ const OpeningPage: React.FC = () => {
         </div>
       </section>
 
-      <section aria-labelledby="featured-heading" className="max-w-7xl mx-auto px-5 md:px-8 pt-16 pb-10">
-        <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
-        <div className="mt-8 flex items-stretch justify-center gap-4">
-          <MeasuredRule cm={physical?.heightCm ?? null} className="py-6" />
-          <Link to={piecePath(work)} className="block w-full max-w-[640px] v2-rise">
-            <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="max-h-[70svh] w-full object-contain" />
-          </Link>
-        </div>
-        <p className="v2-data text-v2-ink-muted text-center mt-4">
-          <Link to={piecePath(work)} className="hover:text-v2-ink">{displayTitle(work)}</Link> · {metaLine(work)}
-        </p>
-      </section>
+      <PullBack work={work} heightCm={physical?.heightCm ?? null} />
 
       {preview && (
         <section aria-label="How it is built" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-4">

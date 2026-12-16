@@ -5,7 +5,8 @@ import type { WorkExperience } from '../../../data/v2/experience';
 import type { Artwork } from '../../../types';
 import ArtImage from '../../ArtImage';
 import { img } from '../../../utils/media';
-import { altFor } from '../workDisplay';
+import { altFor, displayTitle } from '../workDisplay';
+import GlobeCanvas from '../foundation/globe/GlobeCanvas';
 import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
 import Placeholder from '../foundation/Placeholder';
@@ -74,7 +75,9 @@ const WorkLayer: React.FC<{
   const photo = (
     <div className="flex items-stretch gap-3 md:gap-5">
       <MeasuredRule cm={heightCm} className="py-4" />
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 v2-globe-behind-wrap">
+        {/* Number 8 (Adrian, 16 December 2026): the world turns slowly behind the piece, never over its face. */}
+        <GlobeCanvas mode="behind" work={{ id: art.id, title: displayTitle(art) }} className="v2-globe-behind" />
         <ArtImage
           publicId={art.coverImage}
           alt={altFor(art)}

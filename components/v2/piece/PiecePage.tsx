@@ -81,7 +81,7 @@ const PiecePage: React.FC = () => {
     .slice(0, 3);
 
   return (
-    <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'}>
+    <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x">
       <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 md:grid md:grid-cols-12 md:gap-12">
         <div className="md:col-span-7 md:sticky md:top-20 md:self-start">
           <WorkLayer
@@ -143,7 +143,7 @@ const PiecePage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>
       </div>
-      <GlobeFoot />
+      <GlobeFoot work={{ id: art.id, title: displayTitle(art) }} />
     </article>
   );
 };

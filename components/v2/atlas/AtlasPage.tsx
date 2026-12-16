@@ -2,17 +2,17 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { PUBLIC_VENUES } from '../../../data/v2/globe/venues';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { piecePath } from '../../../utils/pieceSlug';
-import Globe, { type GlobeLight } from '../foundation/Globe';
+import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import HonestLabel from '../foundation/HonestLabel';
 import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
 
 /**
- * The Atlas (spaces.md section 9), phase 1: the still globe, gold and bronze
- * with engraved lines, and the same data as a plain list by city. A light
+ * The Atlas (spaces.md section 9): the same globe as every page foot, turning,
+ * with the brass grid lines joining every light, and the same data as a plain
+ * list by city. A light
  * appears only where a caretaker placed a work, at city level, from /api/atlas.
  * The studio in Bali is one ember. A light never means for sale.
  */
@@ -25,10 +25,7 @@ const AtlasPage: React.FC = () => {
     description: 'Where the works of Adrian Rasmussen live: a globe with one light for each placed work, at city level, and the studio in Bali.',
   });
 
-  const lights: GlobeLight[] = [
-    ...(placements ?? []).map((p) => ({ lat: p.lat, lng: p.lng, kind: 'placed' as const, label: `${p.city}, ${p.country}` })),
-    ...PUBLIC_VENUES.map((v) => ({ lat: v.lat, lng: v.lng, kind: 'venue' as const, label: `${v.venue}, ${v.city}` })),
-  ];
+  const globe = useGlobeLights();
 
   const byCity = new Map<string, Placement[]>();
   for (const p of placements ?? []) {
@@ -41,8 +38,9 @@ const AtlasPage: React.FC = () => {
     <div data-v2="atlas">
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 grid md:grid-cols-2 gap-10 md:gap-16 items-start">
         <div className="flex flex-col items-center gap-4">
-          <Globe lights={lights} size={440} turnable title="The globe. Drag sideways to turn it." />
-          <HonestLabel kind="render">Still globe · drag to turn · studio ember in Bali</HonestLabel>
+          <GlobeCanvas mode="atlas" className="v2-atlas-globe" />
+          <HonestLabel kind="render">Live globe · drag or use the arrow keys to turn it · the grid lines join every light</HonestLabel>
+          {globe.sample && <HonestLabel kind="placeholder">Sample lights on the preview, not real placements</HonestLabel>}
         </div>
         <div className="flex flex-col gap-8">
           <header className="flex flex-col gap-4">

@@ -1,0 +1,111 @@
+/**
+ * Which lights the globe shows, and the words that describe them. Pure, so it
+ * is tested directly (tests/v2-globe-network.test.ts).
+ *
+ * Only public data (atlas-woven.md): a work's city only where its caretaker
+ * placed it, works Adrian himself placed in public venues (C33), and the one
+ * studio ember. Never a name, a price paid or an address. On the v2 preview,
+ * and only there, a short sample set fills an empty globe so the grid lines can
+ * be judged; it is always labelled Placeholder and never reaches the live host.
+ */
+import { PUBLIC_VENUES, STUDIO_EMBER, type PublicVenue } from '../../../../data/v2/globe/venues';
+import type { Placement } from '../useAtlasField';
+
+export interface GlobeLightPoint {
+  lat: number;
+  lng: number;
+  kind: 'placed' | 'venue' | 'studio' | 'placeholder';
+  /** City level only. */
+  label: string;
+  /** The public works at this light. */
+  artworkIds: string[];
+}
+
+/** Sample cities for the preview only. Not placements: nothing here says a work is there. */
+const PREVIEW_SAMPLE: Array<[string, number, number]> = [
+  ['Sample · Sydney', -33.87, 151.21],
+  ['Sample · Singapore', 1.35, 103.82],
+  ['Sample · Tokyo', 35.68, 139.69],
+  ['Sample · Los Angeles', 34.05, -118.24],
+  ['Sample · New York', 40.71, -74.0],
+  ['Sample · Mexico City', 19.43, -99.13],
+  ['Sample · Lisbon', 38.72, -9.14],
+  ['Sample · London', 51.51, -0.13],
+  ['Sample · Copenhagen', 55.68, 12.57],
+  ['Sample · Berlin', 52.52, 13.4],
+  ['Sample · Cape Town', -33.92, 18.42],
+  ['Sample · Dubai', 25.2, 55.27],
+  ['Sample · Mumbai', 19.08, 72.88],
+  ['Sample · Auckland', -36.85, 174.76],
+  ['Sample · Byron Bay', -28.64, 153.61],
+  ['Sample · São Paulo', -23.55, -46.63],
+  ['Sample · Vancouver', 49.28, -123.12],
+  ['Sample · Tulum', 20.21, -87.46],
+];
+
+export interface ComposedLights {
+  lights: GlobeLightPoint[];
+  /** True when the sample set is showing (preview only). */
+  sample: boolean;
+  /** Public works counted on the globe, excluding the sample. */
+  works: number;
+}
+
+export function composeLights(placements: Placement[] | null, preview: boolean, venues: PublicVenue[] = PUBLIC_VENUES): ComposedLights {
+  const byCity = new Map<string, GlobeLightPoint>();
+  for (const p of placements ?? []) {
+    const key = `placed|${p.city}|${p.country}`;
+    const light = byCity.get(key) ?? { lat: p.lat, lng: p.lng, kind: 'placed' as const, label: `${p.city}, ${p.country}`, artworkIds: [] };
+    light.artworkIds.push(p.artworkId);
+    byCity.set(key, light);
+  }
+  for (const v of venues) {
+    const key = `venue|${v.venue}|${v.city}`;
+    const light = byCity.get(key) ?? { lat: v.lat, lng: v.lng, kind: 'venue' as const, label: `${v.venue}, ${v.city}`, artworkIds: [] };
+    light.artworkIds.push(v.workId);
+    byCity.set(key, light);
+  }
+  const real = [...byCity.values()];
+  const works = real.reduce((n, l) => n + l.artworkIds.length, 0);
+  const lights: GlobeLightPoint[] = [
+    { lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [] },
+    ...real,
+  ];
+  const sample = preview && real.length < 3;
+  if (sample) {
+    for (const [label, lat, lng] of PREVIEW_SAMPLE) lights.push({ lat, lng, kind: 'placeholder', label, artworkIds: [] });
+  }
+  return { lights, sample, works };
+}
+
+/** The light a work belongs to: its public place, or the studio where it was made. */
+export function focusIndex(lights: GlobeLightPoint[], artworkId: string | undefined): number {
+  if (artworkId) {
+    const i = lights.findIndex((l) => l.kind !== 'placeholder' && l.artworkIds.includes(artworkId));
+    if (i >= 0) return i;
+  }
+  return Math.max(0, lights.findIndex((l) => l.kind === 'studio'));
+}
+
+/**
+ * The words a screen reader hears for the globe: where this work lives and how
+ * many works the grid lines join. Counts works and places, never people.
+ */
+export function describeGlobe(composed: ComposedLights, work?: { id: string; title: string }): string {
+  const { lights, sample, works } = composed;
+  const parts: string[] = ['A globe of dark bronze, with a light for each place a work lives and thin brass grid lines joining them.'];
+  if (work) {
+    const at = lights[focusIndex(lights, work.id)];
+    parts.push(
+      at && at.kind !== 'studio'
+        ? `${work.title} lives in ${at.label}.`
+        : `${work.title} is not placed on the globe by a caretaker yet, so its light is at the studio in Bali, where it was made.`,
+    );
+  }
+  const places = lights.filter((l) => l.kind === 'placed' || l.kind === 'venue').length;
+  if (works === 0) parts.push(sample ? 'No work has been placed on the globe by a caretaker yet.' : 'No work has been placed on the globe yet, so only the studio is lit.');
+  else parts.push(`${works === 1 ? 'One work' : `${works} works`} in ${places === 1 ? 'one place' : `${places} places`} ${works === 1 ? 'is' : 'are'} joined to the studio by the grid lines.`);
+  if (sample) parts.push(`On this preview, ${lights.filter((l) => l.kind === 'placeholder').length} sample lights stand in for placements. They are not real.`);
+  if (lights.length > 1) parts.push(`The grid lines join all ${lights.length} lights into one web.`);
+  return parts.join(' ');
+}
