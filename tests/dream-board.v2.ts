@@ -13,7 +13,7 @@ const WALL = {
   ok: true,
   next: null,
   entries: [
-    { id: 'cga-1', kind: 'answer', body: 'Above the table where we eat.', question: 'Where it hangs', sharedAt: '2026-12-15T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY },
+    { id: 'cga-1', kind: 'answer', body: 'Above the table where we eat.', question: 'A day in this house', sharedAt: '2026-12-15T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY },
     { id: 'dream-2', kind: 'dream', body: 'That the children of this street find their way home.', question: null, sharedAt: '2026-12-13T00:00:00.000Z', artworkId: 'MAN-004', title: null, series: null, publicCode: null, light: null, city: null },
     { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam', tag: 'miriam', about: 'Teaches the youngest class.', openTo: 'Letters from other families.', links: [{ kind: 'instagram', url: 'https://www.instagram.com/miriam.home' }, { kind: 'website', url: 'javascript:alert(1)' }] }, email: 'never@example.com' },
   ],
@@ -196,8 +196,8 @@ test('the question and the place narrow the dreams and stay in the address', asy
   const board = page.locator('[data-v2="dream-board"]');
   const phone = (page.viewportSize()?.width ?? 1000) < 768;
   if (phone) await board.locator('[data-board-filter]').click();
-  await board.locator('[data-board-question]').selectOption('Where it hangs');
-  await expect(page).toHaveURL(/la=Where/);
+  await board.locator('[data-board-question]').selectOption('A day in this house');
+  await expect(page).toHaveURL(/la=A(\+|%20)day/);
   await expect(board.locator('[data-dream-entry]')).toHaveCount(1);
   await expect(board.locator('[data-dream-entry] [data-entry-words]')).toHaveText('Above the table where we eat.');
   await board.locator('[data-board-question]').selectOption('');

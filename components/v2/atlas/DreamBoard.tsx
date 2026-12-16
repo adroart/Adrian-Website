@@ -17,8 +17,10 @@ import {
   type Kin,
 } from '../../../utils/dreamBoard';
 import { piecePath } from '../../../utils/pieceSlug';
+import { readPieceWall, sampleWall, tagLabel, whenSaid, type PieceWall } from '../../../utils/pieceWall';
 import { LINK_PLACE, linkLabel, type Signature } from '../../../utils/sharedLinks';
 import ArtImage from '../../ArtImage';
+import { isPreview } from '../foundation/isPreview';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor } from '../workDisplay';
 import GatherWords from './GatherWords';
@@ -368,6 +370,131 @@ const PickYours: React.FC<{ cards: BoardCard[]; onPick: (key: string) => void; o
   );
 };
 
+/* ─── Inside the record: the caretaker, and the piece's ongoing wall ────── */
+
+/**
+ * Who holds the piece, as an interface rather than a line of text (Adrian,
+ * 13:03 16 December: "let's make this more of a UI interface that goes inside
+ * of there. Why would people want to share this? Maybe they want to be
+ * contacted about stuff, followed"). A caretaker who signs opens a door: what
+ * they are open to, and the ways to follow or reach them, each a plain button.
+ * Only what they ticked shows (collector-screen-wording: "Who you are stays
+ * opt-in"); an unsigned writer is said to be so, never guessed at.
+ */
+const Caretaker: React.FC<{ card: BoardCard }> = ({ card }) => {
+  const s = card.signedBy;
+  if (!s) {
+    return (
+      <section className="v2-caretaker" aria-label="Who holds it" data-caretaker="unnamed">
+        <p className="v2-dream-card-label m-0">Who holds it</p>
+        <p className="font-display text-2xl text-v2-title">Someone{card.place ? ` in ${card.place.city}` : ''}</p>
+        <p className="font-body text-sm text-v2-ink-muted">They share their words here, not their name.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="v2-caretaker" aria-label={`${s.name}, who holds it`} data-caretaker="signed" data-signer>
+      <p className="v2-dream-card-label m-0">Who holds it</p>
+      <div className="flex flex-col gap-0.5">
+        <p className="font-display text-2xl text-v2-title" data-record-signature>{s.name}</p>
+        <p className="font-body text-sm text-v2-ink-muted">
+          {s.tag && <span data-signer-tag>@{s.tag}</span>}
+          {s.tag && card.place ? ' · ' : ''}
+          {card.place ? `${card.place.city}, ${card.place.country}` : ''}
+        </p>
+      </div>
+      {s.about && <p className="font-body text-v2-ink" data-signer-about>{s.about}</p>}
+      {s.openTo && (
+        <div className="v2-caretaker-open" data-signer-open-to>
+          <p className="v2-dream-card-label m-0">Open to</p>
+          <p className="font-body italic text-v2-ink" data-signer-open>{s.openTo}</p>
+        </div>
+      )}
+      {s.links.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label={`Where to find ${s.name}`} data-signer-links>
+          {s.links.map((link) => (
+            <li key={link.url}>
+              <a
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow ugc"
+                title={linkLabel(link)}
+                aria-label={`${s.name} on ${LINK_PLACE[link.kind]}: ${linkLabel(link)}`}
+                className="v2-caretaker-action"
+                data-signer-link={link.kind}
+              >
+                {link.kind === 'website' || link.kind === 'other' ? linkLabel(link) : `Follow on ${LINK_PLACE[link.kind]}`}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
+type WallLoad = { state: 'loading' } | { state: 'ready'; wall: PieceWall; sample: boolean } | { state: 'closed' };
+
+/**
+ * The piece's ongoing wall inside its record (Adrian, 13:03: "This is an
+ * ongoing wall for this art"; G45). Under the caretaker's own words, what
+ * others left for this piece: their words and answers under their own name
+ * and tag, newest first, read here, written on the piece's own wall page.
+ */
+const VisitorsWall: React.FC<{ artworkId: string; sample: boolean }> = ({ artworkId, sample }) => {
+  const [load, setLoad] = useState<WallLoad>({ state: 'loading' });
+  const preview = isPreview();
+  useEffect(() => {
+    let live = true;
+    const fallback = (): WallLoad => (preview || sample ? { state: 'ready', wall: sampleWall(artworkId), sample: true } : { state: 'closed' });
+    fetch(`/api/wall/${encodeURIComponent(artworkId)}`, { headers: { Accept: 'application/json' } })
+      .then(async (response) => {
+        const wall = response.ok ? readPieceWall(await response.json()) : null;
+        if (!live) return;
+        setLoad(wall && wall.posts.length ? { state: 'ready', wall, sample: false } : fallback());
+      })
+      .catch(() => { if (live) setLoad(fallback()); });
+    return () => { live = false; };
+  }, [artworkId, preview, sample]);
+  if (load.state === 'loading' || load.state === 'closed') return null;
+  const to = `/wall/${encodeURIComponent(artworkId)}`;
+  return (
+    <section className="flex flex-col gap-5 border-t border-v2-line pt-6" aria-label="Its wall" data-record-visitors>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <p className="v2-dream-card-label m-0">Left on its wall</p>
+        <Link to={to} className="v2-caretaker-action" data-record-wall>Leave words on its wall</Link>
+      </header>
+      <ul className="flex flex-col gap-6">
+        {load.wall.posts.map((post) => (
+          <li key={post.id} className="flex flex-col gap-2" data-wall-entry="visitor">
+            <WallWriter writer={post.writer} at={post.createdAt} sample={load.sample} />
+            <p className="font-body text-lg leading-relaxed text-v2-ink whitespace-pre-line">{post.body}</p>
+            {post.answers.length > 0 && (
+              <ul className="flex flex-col gap-3 border-l border-v2-line pl-4 ml-1">
+                {post.answers.map((answer) => (
+                  <li key={answer.id} className="flex flex-col gap-1">
+                    <WallWriter writer={answer.writer} at={answer.createdAt} />
+                    <p className="font-body text-v2-ink whitespace-pre-line">{answer.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+const WallWriter: React.FC<{ writer: PieceWall['posts'][number]['writer']; at: string; sample?: boolean }> = ({ writer, at, sample = false }) => (
+  <p className="flex flex-wrap items-baseline gap-x-2 font-body text-sm">
+    <span className="font-display text-base text-v2-title">{writer.name}</span>
+    {writer.tag && <span className="text-v2-ink-muted">{tagLabel(writer)}</span>}
+    <span className="italic text-v2-ink-muted">{whenSaid(at)}</span>
+    {sample && <SampleStamp className="ml-1" />}
+  </p>
+);
+
 /* ─── The record, grown in place ────────────────────────────────────────── */
 
 const Record: React.FC<{
@@ -436,50 +563,53 @@ const Record: React.FC<{
           </button>
         </div>
 
-        <div className="relative flex-1 min-h-0 overflow-y-auto px-5 md:px-8 pb-6">
+        <div className="relative flex-1 px-5 md:px-8 pb-8">
           {face === 'words' ? (
-            <div className="flex flex-col md:flex-row gap-6 md:gap-8" data-record-face="words">
-              {/* The art leads with its person under it; the words on the right
-                  (Adrian, 12:47). On a phone they stack: art, person, words. */}
-              {(art?.coverImage || card.signedBy) && (
-                <div className="shrink-0 w-full md:w-2/5 flex flex-col gap-4" data-record-side>
-                  {art?.coverImage && (
-                    <button
-                      type="button"
-                      onClick={() => setFace('art')}
-                      aria-label={`See ${card.title} larger`}
-                      className="relative w-2/3 max-w-60 md:w-full md:max-w-none aspect-square overflow-hidden v2-lift"
-                    >
-                      <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
-                    </button>
-                  )}
-                  {card.signedBy && <Signer signer={card.signedBy} large />}
-                </div>
-              )}
-              <div className="flex flex-col gap-6 min-w-0 flex-1">
-              {card.dream ? (
-                <div className="flex flex-col gap-3">
-                  <GatherWords
-                    key={card.key}
-                    text={card.dream}
-                    onWord={onWord}
-                    threadOf={threadWord}
-                    className="font-body text-xl md:text-2xl leading-relaxed text-v2-title whitespace-pre-line"
-                  />
-                </div>
-              ) : (
-                <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its caretaker.' : 'Waiting for a dream.'}</p>
-              )}
-              {card.answers.length > 0 && (
-                <ul className="flex flex-col gap-5 border-t border-v2-line pt-5" data-record-answers>
-                  {card.answers.map((answer) => (
-                    <li key={answer.id} className="flex flex-col gap-1">
-                      {answer.question && <span className="v2-data text-v2-ink-muted">{answer.question}</span>}
-                      <GatherWords as="span" still text={answer.body} onWord={onWord} threadOf={threadWord} className="font-body text-lg leading-snug text-v2-ink whitespace-pre-line" />
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="flex flex-col md:flex-row gap-6 md:gap-10" data-record-face="words">
+              {/* The art leads with its caretaker under it; the wall runs on the right
+                  (Adrian, 12:47 and 13:03). On a phone they stack: art, caretaker, wall. */}
+              <div className="shrink-0 w-full md:w-2/5 flex flex-col gap-5 md:sticky md:top-24 md:self-start" data-record-side>
+                {art?.coverImage && (
+                  <button
+                    type="button"
+                    onClick={() => setFace('art')}
+                    aria-label={`See ${card.title} larger`}
+                    className="relative w-2/3 max-w-60 md:w-full md:max-w-none aspect-square overflow-hidden v2-lift"
+                  >
+                    <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
+                  </button>
+                )}
+                <Caretaker card={card} />
+              </div>
+              <div className="flex flex-col gap-8 min-w-0 flex-1" data-record-wall-words>
+                {card.dream ? (
+                  <article className="flex flex-col gap-2" data-wall-entry="dream">
+                    <p className="v2-dream-card-label">The dream it holds</p>
+                    <GatherWords
+                      key={card.key}
+                      text={card.dream}
+                      onWord={onWord}
+                      threadOf={threadWord}
+                      className="font-body text-xl md:text-2xl leading-relaxed text-v2-title whitespace-pre-line"
+                    />
+                  </article>
+                ) : (
+                  <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its caretaker.' : 'Waiting for a dream.'}</p>
+                )}
+                {card.answers.length > 0 && (
+                  <ul className="flex flex-col gap-7 border-t border-v2-line pt-6" data-record-answers>
+                    {card.answers.map((answer) => (
+                      <li key={answer.id} className="flex flex-col gap-1.5" data-wall-entry="answer">
+                        <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                          <span className="v2-dream-card-label m-0">{answer.question ?? 'In their own words'}</span>
+                          <span className="font-body text-sm italic text-v2-ink-muted">{whenSaid(answer.sharedAt)}</span>
+                        </p>
+                        <GatherWords as="span" still text={answer.body} onWord={onWord} threadOf={threadWord} className="font-body text-lg leading-relaxed text-v2-ink whitespace-pre-line" />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <VisitorsWall artworkId={card.artworkId} sample={sample} />
               </div>
             </div>
           ) : (
@@ -527,7 +657,7 @@ const Record: React.FC<{
           <span className="mx-auto flex items-center gap-6">
             {card.city && <button type="button" className="v2-link font-body text-sm" onClick={onGlobe}>on the globe</button>}
             {href && <Link to={href} className="v2-link font-body text-sm">its page</Link>}
-            <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall>its wall</Link>
+            <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall-foot>its wall</Link>
             <button type="button" className="v2-word" onClick={onClose}>close</button>
           </span>
           <button type="button" className="v2-word" disabled={!hasNext} onClick={() => onStep(1)} aria-label="The piece after">after</button>

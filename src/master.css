@@ -1899,3 +1899,8 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   pointer-events: none;
 }
 .v2-kraft .v2-sample-stamp { color: rgb(122 38 24 / 0.78); border-color: rgb(122 38 24 / 0.6); mix-blend-mode: multiply; }
+/* The caretaker inside a record (Adrian, 13:03 16 December): a small sheet laid on the craft paper. */
+.v2-caretaker { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.1rem 1.2rem 1.25rem; background: rgb(255 245 228 / 0.16); border: 1px solid var(--color-v2-line); box-shadow: 0 10px 24px -20px rgb(31 21 12 / 0.9); }
+.v2-caretaker-open { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--color-v2-line); }
+.v2-caretaker-action { display: inline-block; font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-title); border: 1px solid var(--color-v2-line-strong); padding: 0.55rem 0.85rem; transition: border-color 0.2s ease, background-color 0.2s ease; }
+.v2-caretaker-action:hover, .v2-caretaker-action:focus-visible { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
