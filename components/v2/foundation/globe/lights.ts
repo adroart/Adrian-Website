@@ -9,6 +9,7 @@
  * be judged; it is always labelled Placeholder and never reaches the live host.
  */
 import { PUBLIC_VENUES, STUDIO_EMBER, type PublicVenue } from '../../../../data/v2/globe/venues';
+import { GRID_BASE_GLOW, GRID_GLOW_STEPS, GRID_NEUTRAL_SIZE } from '../../../../utils/resonantGrid';
 import type { Placement } from '../useAtlasField';
 
 export interface GlobeLightPoint {
@@ -19,6 +20,16 @@ export interface GlobeLightPoint {
   label: string;
   /** The public works at this light. */
   artworkIds: string[];
+  /**
+   * The dot's size, about 0.8 to 1.6: the piece's physical size and catalogue
+   * price. Where several works share a city, the largest of them.
+   */
+  size: number;
+  /**
+   * The dot's glow, 0.24 to 1: how much the piece has been fed. Where several
+   * works share a city, the warmest of them.
+   */
+  glow: number;
 }
 
 /** Sample cities for the preview only. Not placements: nothing here says a work is there. */
@@ -55,25 +66,35 @@ export function composeLights(placements: Placement[] | null, preview: boolean, 
   const byCity = new Map<string, GlobeLightPoint>();
   for (const p of placements ?? []) {
     const key = `placed|${p.city}|${p.country}`;
-    const light = byCity.get(key) ?? { lat: p.lat, lng: p.lng, kind: 'placed' as const, label: `${p.city}, ${p.country}`, artworkIds: [] };
+    const light = byCity.get(key) ?? { lat: p.lat, lng: p.lng, kind: 'placed' as const, label: `${p.city}, ${p.country}`, artworkIds: [], size: 0, glow: 0 };
     light.artworkIds.push(p.artworkId);
+    light.size = Math.max(light.size, p.markerSize);
+    light.glow = Math.max(light.glow, p.glow);
     byCity.set(key, light);
   }
   for (const v of venues) {
     const key = `venue|${v.venue}|${v.city}`;
-    const light = byCity.get(key) ?? { lat: v.lat, lng: v.lng, kind: 'venue' as const, label: `${v.venue}, ${v.city}`, artworkIds: [] };
+    // A venue work has no caretaker feeding it: it rests at the base glow and the neutral size.
+    const light = byCity.get(key) ?? { lat: v.lat, lng: v.lng, kind: 'venue' as const, label: `${v.venue}, ${v.city}`, artworkIds: [], size: GRID_NEUTRAL_SIZE, glow: GRID_BASE_GLOW };
     light.artworkIds.push(v.workId);
     byCity.set(key, light);
   }
   const real = [...byCity.values()];
   const works = real.reduce((n, l) => n + l.artworkIds.length, 0);
   const lights: GlobeLightPoint[] = [
-    { lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [] },
+    { lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [], size: GRID_NEUTRAL_SIZE, glow: GRID_BASE_GLOW },
     ...real,
   ];
   const sample = preview && real.length < 3;
   if (sample) {
-    for (const [label, lat, lng] of PREVIEW_SAMPLE) lights.push({ lat, lng, kind: 'placeholder', label, artworkIds: [] });
+    // Samples spread across the range of size and glow, so both can be judged on the preview.
+    PREVIEW_SAMPLE.forEach(([label, lat, lng], i) => {
+      lights.push({
+        lat, lng, kind: 'placeholder', label, artworkIds: [],
+        size: [0.8, 1, 1.27, 1.41, 1.6][i % 5],
+        glow: GRID_GLOW_STEPS[i % GRID_GLOW_STEPS.length],
+      });
+    });
   }
   return { lights, sample, works };
 }

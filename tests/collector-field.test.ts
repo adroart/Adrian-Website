@@ -264,11 +264,11 @@ describe('canonical collector field projection', () => {
     });
     assert.deepEqual(state.lights[0]?.identity[0], {
       publicCode: 'AR-UNCLAIM1', editionLabel: 'Edition 1', status: 'unregistered',
-      ordinal: null, city: null, brightness: 0.24, markerSize: 1,
+      ordinal: null, city: null, brightness: 0.24, markerSize: 1.27,
     });
   });
 
-  it('projects the whole catalog, registered identities, equal light, and only current consented cities', async () => {
+  it('projects the whole catalog, registered identities, their glow and size, and only current consented cities', async () => {
     const database = databaseThroughCollectorField();
     const writes: string[] = [];
     try {
@@ -320,9 +320,12 @@ describe('canonical collector field projection', () => {
         .flatMap((artwork: any) => artwork.identity)
         .filter((identity: any) => identity.status !== 'unregistered');
       assert.equal(registered.length, 2);
-      assert.deepEqual(new Set(registered.map((identity: any) => identity.brightness)), new Set([1]));
-      assert.deepEqual(new Set(body.state.lights.flatMap((artwork: any) => artwork.identity)
-        .map((identity: any) => identity.markerSize)), new Set([1]));
+      // A newly bound light (one lineage event, nothing yet placed) rests at the base glow.
+      assert.deepEqual(new Set(registered.map((identity: any) => identity.brightness)), new Set([0.6]));
+      // Size is the piece: 58 cm at 1111 (UL-100), 32 by 53 cm at 745 (SIG-100), 81 in at 4500 (SIG-101).
+      assert.deepEqual(Object.fromEntries(body.state.lights.map((artwork: any) => [
+        artwork.artworkId, artwork.identity[0].markerSize,
+      ])), { 'SIG-100': 1.19, 'SIG-101': 1.5, 'UL-100': 1.27 });
       const ulIdentity = body.state.lights.find((artwork: any) => artwork.artworkId === 'UL-100').identity[0];
       assert.deepEqual(ulIdentity.city, {
         id: 'denpasar-id',
@@ -592,6 +595,156 @@ describe('canonical collector field projection', () => {
   });
 });
 
+describe('the Resonant Grid: size is the piece, glow is the feeding', () => {
+  it('grows the size with the piece\'s physical size and its catalogue price, softly capped', async () => {
+    const { markerSizeFor, pieceSizing, longestSideCm } = await import('../utils/resonantGrid.ts');
+    assert.equal(longestSideCm('28x23 Inches (71cm x 58cm)'), 71);
+    assert.equal(longestSideCm('38 in by 81 in'), 81 * 2.54);
+    assert.equal(longestSideCm('58 cm'), 58);
+    assert.equal(longestSideCm('Handle with care'), null);
+    // Size alone grows the dot.
+    const bySize = [30, 58, 90, 200].map((cm) => markerSizeFor({ cm, price: 1000 }));
+    for (let i = 1; i < bySize.length; i += 1) assert.ok(bySize[i] > bySize[i - 1], `size ${bySize}`);
+    // Price alone grows the dot.
+    const byPrice = [300, 1111, 2500, 10000].map((price) => markerSizeFor({ cm: 58, price }));
+    for (let i = 1; i < byPrice.length; i += 1) assert.ok(byPrice[i] > byPrice[i - 1], `price ${byPrice}`);
+    // One continuous scale, from 0.8 to a soft cap of 1.6 it never passes.
+    assert.equal(markerSizeFor({ cm: 20, price: 100 }), 0.8);
+    assert.ok(markerSizeFor({ cm: 5000, price: 10_000_000 }) <= 1.6);
+    assert.ok(markerSizeFor({ cm: 5000, price: 10_000_000 }) > 1.55);
+    assert.equal(markerSizeFor({ cm: null, price: null }), 1);
+    // The catalogue's sizes: the held size when the catalogue names this edition, else the described size.
+    const art = {
+      dimensions: '23 in (58 cm) square',
+      price: 295,
+      sizeVariants: [
+        { size: '29 cm', price: 295 },
+        { size: '58 cm', price: 1111 },
+        { size: '90 cm', price: 2500, editionNumber: 3 },
+      ],
+    };
+    assert.deepEqual(pieceSizing(art, 0), { cm: 58, price: 1111 });
+    assert.deepEqual(pieceSizing(art, 3), { cm: 90, price: 2500 });
+    assert.ok(markerSizeFor(pieceSizing(art, 3)) > markerSizeFor(pieceSizing(art, 0)));
+  });
+
+  it('grows the glow with feeding from a beautiful base, in coarse steps, to a soft cap', async () => {
+    const { feedingActs, feedingGlow, GRID_GLOW_STEPS } = await import('../utils/resonantGrid.ts');
+    assert.deepEqual(GRID_GLOW_STEPS, [0.6, 0.83, 0.94, 1]);
+    assert.equal(feedingGlow(0), 0.6);
+    const glows = Array.from({ length: 40 }, (_, n) => feedingGlow(n));
+    for (let n = 1; n < glows.length; n += 1) assert.ok(glows[n] >= glows[n - 1]);
+    assert.equal(feedingGlow(1000), 1);
+    // Coarse: every step holds several counts, so no one reads a count back out of it.
+    for (const step of GRID_GLOW_STEPS) {
+      assert.ok(glows.filter((glow) => glow === step).length >= 3, `step ${step}`);
+    }
+    // What feeds it: lineage, letters, the dream placed and shared, the yearly ritual.
+    assert.equal(feedingActs({ letters: 3, dreamPlaced: true, dreamShared: true, rituals: 2 }), 7);
+    assert.equal(feedingActs({ letters: Number.NaN, rituals: -4 }), 0);
+  });
+
+  it('keeps an unregistered work a dim ember however much its record holds', () => {
+    const state = projectCollectorField({
+      generatedAt: '2026-08-10T00:00:00.000Z',
+      catalogRows: [{ artwork_id: 'UL-100', series: 'Universal Language' }],
+      identityRows: [{
+        id: 'kp-unclaimed', piece_id: 'UL-100', edition_number: 1,
+        public_code: 'AR-UNCLAIM1', registration_status: 'registered',
+        claim_ordinal: null, lineage_head_hash: 'a'.repeat(64), lineage_event_count: 40,
+      }],
+      consentRows: [],
+      metadataByArtworkId: new Map([['UL-100', { title: 'Unclaimed', year: 2026 }]]),
+      sourceEventsByPiece: new Map(),
+      feedingByIdentity: new Map([['kp-unclaimed', { letters: 9, dreamPlaced: true, dreamShared: true, rituals: 4 }]]),
+    });
+    assert.equal(state.lights[0]?.identity[0]?.brightness, 0.24);
+  });
+
+  it('lets no private amount influence the size or the glow', async () => {
+    const base = {
+      generatedAt: '2026-08-10T00:00:00.000Z',
+      catalogRows: [{ artwork_id: 'UL-100', series: 'Universal Language' }],
+      consentRows: [],
+      metadataByArtworkId: new Map([['UL-100', { title: 'A work', year: 2026 }]]),
+      sourceEventsByPiece: new Map(),
+    };
+    const row = {
+      id: 'kp-one', piece_id: 'UL-100', edition_number: 0,
+      public_code: 'AR-AAAAAAAA', registration_status: 'registered',
+      claim_ordinal: 1, lineage_head_hash: 'a'.repeat(64), lineage_event_count: 2,
+    };
+    const plain = projectCollectorField({ ...base, identityRows: [row] });
+    for (const amount of [73_517, 999_999_999]) {
+      const withPrivate = projectCollectorField({
+        ...base,
+        identityRows: [{
+          ...row, acquisition_amount: amount, price_paid: amount, amount_cents: amount,
+          sale_price: amount, purchase_price: amount,
+        }],
+        feedingByIdentity: new Map([['kp-one', { pricePaid: amount, acquisitionAmount: amount }]]),
+      });
+      assert.deepEqual(withPrivate, plain);
+      assert.doesNotMatch(JSON.stringify(withPrivate), new RegExp(String(amount)));
+    }
+    for (const file of ['../utils/resonantGrid.ts', '../functions/api/_lib/collectorField.js']) {
+      const source = readFileSync(new URL(file, import.meta.url), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      assert.doesNotMatch(source, /acquisition|paid|purchase|sale_price|amount_cents|price_history|ledger/i, file);
+    }
+  });
+
+  it('glows brighter on the shared feed as the caretaker feeds the piece, and sends no count', async () => {
+    const database = databaseThroughCollectorField();
+    const writes: string[] = [];
+    try {
+      insertCatalog(database, 'UL-100', 'Universal Language');
+      await insertRegisteredIdentity(database, {
+        id: 'kp-ul', artworkId: 'UL-100', keeperUserId: 'auth-adult',
+        eventAt: '2026-08-09T01:00:00.000Z', eventHashSeed: 'a',
+      });
+      const read = async () => {
+        const response = await atlasRequest({
+          request: new Request('https://adrianrasmussen.com/api/atlas'),
+          env: { DB: d1(database, writes) },
+        });
+        assert.equal(response.status, 200);
+        const body = await response.json() as any;
+        assert.doesNotMatch(JSON.stringify(body), /A private dream|letters|ritual|dreamPlaced/i);
+        return body.state.lights[0].identity[0];
+      };
+      // Studio lineage (issued, bound) is not feeding: a fresh light is at the base glow.
+      const fresh = await read();
+      assert.equal(fresh.brightness, 0.6);
+      database.exec(`
+        INSERT INTO collector_dreams
+          (id, keeper_piece_id, author_user_id, body, scope, visibility,
+           idempotency_key, created_at, updated_at)
+        VALUES ('dream-1', 'kp-ul', 'auth-adult', 'A private dream', 'self', 'private',
+                'idem-dream-1', '2026-08-10T00:00:00.000Z', '2026-08-10T00:00:00.000Z');
+        INSERT INTO collector_dream_rituals
+          (id, keeper_piece_id, keeper_user_id, birthday_year, action, prior_dream_id,
+           resulting_dream_id, idempotency_key, completed_at)
+        VALUES ('ritual-1', 'kp-ul', 'auth-adult', 2027, 'reinforce', 'dream-1', 'dream-1',
+                'idem-ritual-1', '2027-01-01T00:00:00.000Z');
+        INSERT INTO collector_dream_rituals
+          (id, keeper_piece_id, keeper_user_id, birthday_year, action, prior_dream_id,
+           resulting_dream_id, idempotency_key, completed_at)
+        VALUES ('ritual-2', 'kp-ul', 'auth-adult', 2028, 'reinforce', 'dream-1', 'dream-1',
+                'idem-ritual-2', '2028-01-01T00:00:00.000Z');
+      `);
+      const fed = await read();
+      assert.equal(fed.brightness, 0.83);
+      assert.ok(fed.brightness > fresh.brightness);
+      // Size never moves with feeding: it is the piece.
+      assert.equal(fed.markerSize, fresh.markerSize);
+      assert.equal(writes.length, 0);
+    } finally {
+      database.close();
+    }
+  });
+});
+
 describe('collector field client contract', () => {
   it('publishes a strict state parser and response parser for schema v3', async () => {
     await assert.doesNotReject(async () => {
@@ -641,7 +794,7 @@ describe('collector field client contract', () => {
     ), state);
   });
 
-  it('rejects unknown fields, private identifiers, brightness drift, and unstable ordering', async () => {
+  it('rejects unknown fields, private identifiers, glow or size drift, and unstable ordering', async () => {
     const { parseCollectorFieldState } = await import('../utils/collectorField.ts');
     const empty = {
       generatedAt: '2026-08-09T04:00:00.000Z',
@@ -667,6 +820,31 @@ describe('collector field client contract', () => {
       }),
       /collector_field_invalid/,
     );
+    const privateLight = (brightness: unknown, markerSize: unknown, status = 'private') => ({
+      ...empty,
+      lights: [{
+        artworkId: 'UL-100', title: 'One', series: null, year: null,
+        identity: [{
+          publicCode: status === 'unregistered' ? null : 'AR-AAAAAAAA',
+          editionLabel: status === 'unregistered' ? null : 'Original',
+          status, ordinal: status === 'unregistered' ? null : 1, city: null, brightness, markerSize,
+        }],
+      }],
+    });
+    // Every glow step and any size in range, to two places, is accepted.
+    for (const step of [0.6, 0.83, 0.94, 1]) {
+      assert.equal(parseCollectorFieldState(privateLight(step, 1.27)).lights[0].identity[0].brightness, step);
+    }
+    assert.equal(parseCollectorFieldState(privateLight(0.24, 0.8, 'unregistered')).lights[0].identity[0].markerSize, 0.8);
+    // A glow between steps could carry a finer count than the grid allows: refused.
+    for (const drift of [0.9, 0.61, 0.24, 1.2, '1', null]) {
+      assert.throws(() => parseCollectorFieldState(privateLight(drift, 1)), /collector_field_invalid/);
+    }
+    // An unregistered work is only ever the dim ember.
+    assert.throws(() => parseCollectorFieldState(privateLight(0.6, 1, 'unregistered')), /collector_field_invalid/);
+    for (const drift of [0.79, 1.61, 1.234, Number.NaN, '1']) {
+      assert.throws(() => parseCollectorFieldState(privateLight(0.6, drift)), /collector_field_invalid/);
+    }
     assert.throws(
       () => parseCollectorFieldState({
         ...empty,

@@ -106,6 +106,13 @@ export type PieceLive = {
   /** the real claim ordinal (Light N), when the atlas has projected it */
   ordinal: number | null;
   /**
+   * The light's glow from the public atlas, the same value the shared globe
+   * draws: how much the piece has been fed (utils/resonantGrid.ts). Null
+   * until the atlas has a registered light for this piece. Optional so the
+   * demo and tour data need not carry it.
+   */
+  glow?: number | null;
+  /**
    * The caretaker's story text for the piece, from the catalog record.
    * `commissioned` is the commissioner's own paragraph, why they asked for
    * the piece — TODO(server): no wire supplies it yet; it is a future field

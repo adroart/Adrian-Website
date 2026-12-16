@@ -173,6 +173,48 @@ async function loadAndVerifySourceChains(env, pieces) {
   return { sourceEventsByPiece: verified, cities };
 }
 
+/*
+ * What has fed each piece, for its glow (utils/resonantGrid.ts, feedingActs).
+ * Read only, counted per piece, and never sent anywhere: the feed carries a
+ * coarse glow step, not these numbers. Each table is read on its own and
+ * allowed to be missing or to fail, because a glow is light, not the map:
+ * a piece without its counts simply rests at the base glow.
+ */
+async function optionalRows(env, sql) {
+  try {
+    return rows(await env.DB.prepare(sql).all()) || [];
+  } catch {
+    return [];
+  }
+}
+
+async function readFeedingByIdentity(env) {
+  const [letterRows, dreamRows, ritualRows] = await Promise.all([
+    optionalRows(env, `SELECT keeper_piece_id, COUNT(*) AS n
+      FROM collector_letters GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
+    optionalRows(env, `SELECT keeper_piece_id,
+        CASE WHEN visibility IN ('anonymous', 'attributed') AND public_revoked_at IS NULL
+             THEN 1 ELSE 0 END AS shared
+      FROM collector_dreams WHERE archived_at IS NULL ORDER BY keeper_piece_id ASC`),
+    optionalRows(env, `SELECT keeper_piece_id, COUNT(*) AS n
+      FROM collector_dream_rituals GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
+  ]);
+  const feeding = new Map();
+  const entry = (id) => {
+    if (!feeding.has(id)) feeding.set(id, {});
+    return feeding.get(id);
+  };
+  for (const row of letterRows) if (row?.keeper_piece_id) entry(row.keeper_piece_id).letters = Number(row.n);
+  for (const row of dreamRows) {
+    if (!row?.keeper_piece_id) continue;
+    const piece = entry(row.keeper_piece_id);
+    piece.dreamPlaced = true;
+    piece.dreamShared = Number(row.shared) === 1;
+  }
+  for (const row of ritualRows) if (row?.keeper_piece_id) entry(row.keeper_piece_id).rituals = Number(row.n);
+  return feeding;
+}
+
 export async function buildPublicAtlasState(env, generatedAt = new Date().toISOString()) {
   const [pieceResult, catalogResult, consentResult] = await Promise.all([
     env.DB.prepare(
@@ -273,9 +315,11 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
   }
   // Optional per-piece light; empty (and invisible) until the table has rows.
   const lightsByCode = await readPublicPieceLights(env);
+  const feedingByIdentity = await readFeedingByIdentity(env);
   return projectCollectorField({
     generatedAt,
     lightsByCode,
+    feedingByIdentity,
     catalogRows,
     identityRows: pieces,
     consentRows,

@@ -9,9 +9,10 @@
  * `drawings.tsx`'s CAD motifs, there is no path here to draw.
  *
  * `warmth` (0 to 1) is fed by the piece's own interactions rather than being
- * a fixed decoration: how much lineage it carries, how many letters it has
- * been sent, how long it has been tended. The caller (PiecePage) owns that
- * mapping; this component only turns the number into light.
+ * a fixed decoration: how much has been placed in it. The caller (PiecePage)
+ * passes the glow the public atlas carries for the light, defined once in
+ * utils/resonantGrid.ts, so this dot and the shared globe agree; this
+ * component only turns the number into light.
  */
 
 import React from 'react';

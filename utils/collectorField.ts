@@ -1,7 +1,7 @@
+import { GRID_EMBER_GLOW, isGridGlowStep, isGridMarkerSize } from './resonantGrid';
+
 export const COLLECTOR_FIELD_SCHEMA_VERSION = 3 as const;
-export const COLLECTOR_FIELD_RESTING_BRIGHTNESS = 1 as const;
-export const COLLECTOR_FIELD_DIM_BRIGHTNESS = 0.24 as const;
-export const COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE = 1 as const;
+export const COLLECTOR_FIELD_DIM_BRIGHTNESS = GRID_EMBER_GLOW;
 
 export type CollectorFieldPlaceFacet = {
   id: string;
@@ -28,8 +28,14 @@ export type CollectorFieldIdentity = {
   city: CollectorFieldCity | null;
   placedBy?: string;
   light?: CollectorFieldLight;
-  brightness: 1 | 0.24;
-  markerSize: 1;
+  /**
+   * The glow: how much the piece has been fed (utils/resonantGrid.ts). One of
+   * a few coarse steps from a beautiful base to 1 for a registered light;
+   * the dim ember 0.24 for a work nobody has registered.
+   */
+  brightness: number;
+  /** The dot's size: the piece's physical size and catalogue price, 0.8 to 1.6. */
+  markerSize: number;
 };
 
 export type CollectorFieldArtwork = {
@@ -169,13 +175,13 @@ function parseIdentity(value: unknown): CollectorFieldIdentity {
   const placedBy = 'placedBy' in identity ? text(identity.placedBy, 200) : undefined;
   if (placedBy && (status !== 'registered' || !city)) invalid();
   const light = 'light' in identity ? parseLight(identity.light) : undefined;
-  if (identity.markerSize !== COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE) invalid();
+  if (!isGridMarkerSize(identity.markerSize)) invalid();
   if (status === 'registered') {
     if (!city || publicCode === null || ordinal === null
-      || identity.brightness !== COLLECTOR_FIELD_RESTING_BRIGHTNESS) invalid();
+      || !isGridGlowStep(identity.brightness)) invalid();
   } else if (status === 'private') {
     if (city !== null || publicCode === null || ordinal === null
-      || identity.brightness !== COLLECTOR_FIELD_RESTING_BRIGHTNESS) invalid();
+      || !isGridGlowStep(identity.brightness)) invalid();
   } else if (city !== null || ordinal !== null
     || identity.brightness !== COLLECTOR_FIELD_DIM_BRIGHTNESS) {
     invalid();
@@ -188,8 +194,8 @@ function parseIdentity(value: unknown): CollectorFieldIdentity {
     city,
     ...(placedBy ? { placedBy } : {}),
     ...(light ? { light } : {}),
-    brightness: identity.brightness as 1 | 0.24,
-    markerSize: 1,
+    brightness: identity.brightness as number,
+    markerSize: identity.markerSize as number,
   };
 }
 

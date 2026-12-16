@@ -18,7 +18,20 @@ export type GlobeMode = 'horizon' | 'behind' | 'pullback' | 'atlas';
 export interface SceneLight {
   lat: number;
   lng: number;
-  /** The light of the work the page is about: larger, and its lines brighter. */
+  /**
+   * The dot's size, about 0.8 to 1.6: the piece's physical size and catalogue
+   * price (utils/resonantGrid.ts). Absent, the neutral 1.
+   */
+  size?: number;
+  /**
+   * The dot's glow, 0.24 (an ember) to 1: how much the piece has been fed.
+   * It sets how far and how warmly the halo reaches. Absent, the base glow.
+   */
+  glow?: number;
+  /**
+   * The light of the work the page is about. It keeps its true size; its
+   * grid lines are what is brighter.
+   */
   focus?: boolean;
 }
 
@@ -95,6 +108,10 @@ const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
+/** A light's true size, soft limited to the feed's range so a stray value never overdraws. */
+const lightSize = (l: SceneLight | undefined) => Math.max(0.8, Math.min(1.6, Number.isFinite(l?.size) ? (l?.size as number) : 1));
+/** A light's glow as 0 to 1 warmth; the base glow when the scene gives none. */
+const lightGlow = (l: SceneLight | undefined) => clamp01(Number.isFinite(l?.glow) ? (l?.glow as number) : 0.6);
 
 interface View {
   r: number;
@@ -106,8 +123,6 @@ interface View {
   web: number;
   /** 0 to 1: how much the lights other than the focus show. */
   others: number;
-  /** Size factor for the focus light. */
-  big: number;
 }
 
 export function createGlobe(
@@ -176,6 +191,7 @@ export function createGlobe(
 
   let scene: GlobeScene = { lights: [], centre: { lat: -8.51, lng: 115.26 } };
   let points: Vec3[] = [];
+  let sceneLights: SceneLight[] = [];
   let edges: Edge[] = [];
   let focusIndex = -1;
   let progress = 0;
@@ -194,7 +210,7 @@ export function createGlobe(
       case 'horizon': {
         // G2: the curve of a huge world along the bottom, the light near the limb.
         const r = Math.max(w * 0.78, h * 1.6);
-        return { r, cx: w / 2, cy: h * 0.2 + r, lat: c.lat - 62, lng: c.lng, web: 1, others: 1, big: 1.25 };
+        return { r, cx: w / 2, cy: h * 0.2 + r, lat: c.lat - 62, lng: c.lng, web: 1, others: 1 };
       }
       case 'pullback': {
         const e = ease(clamp01((progress - 0.08) / 0.84));
@@ -207,13 +223,12 @@ export function createGlobe(
           lng: c.lng,
           web: still ? 1 : clamp01((e - 0.55) / 0.4),
           others: still ? 1 : clamp01((e - 0.35) / 0.4),
-          big: 1 + 1.2 * e,
         };
       }
       case 'behind':
-        return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1, big: 1 };
+        return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
       default:
-        return { r: Math.min(w, h) * 0.46, cx: w / 2, cy: h / 2, lat: 12, lng: c.lng - spin, web: 1, others: 1, big: 1 };
+        return { r: Math.min(w, h) * 0.46, cx: w / 2, cy: h / 2, lat: 12, lng: c.lng - spin, web: 1, others: 1 };
     }
   }
 
@@ -315,16 +330,20 @@ export function createGlobe(
       const alpha = isFocus ? 1 : V.others;
       if (alpha < 0.01) return;
       const pulse = still ? 1 : 1 + 0.14 * Math.sin(t / 900 + i * 1.7);
-      const z = (isFocus ? 3.4 * V.big : 2.1) * (mode === 'horizon' && !isFocus ? 1.1 : 1) * (turning() || mode === 'pullback' ? pulse : 1);
-      const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], z * 6);
-      g.addColorStop(0, rgba(light, 0.78 * alpha));
-      g.addColorStop(0.3, rgba(glow, 0.28 * alpha));
+      // The dot's size is the piece (size); the reach and warmth of its halo is how much it is fed (warmth).
+      const s = lightSize(sceneLights[i]);
+      const warmth = lightGlow(sceneLights[i]);
+      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (turning() || mode === 'pullback' ? pulse : 1);
+      const reach = z * (3.6 + 3.2 * warmth);
+      const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], reach);
+      g.addColorStop(0, rgba(light, (0.46 + 0.4 * warmth) * alpha));
+      g.addColorStop(0.3, rgba(glow, (0.08 + 0.26 * warmth) * alpha));
       g.addColorStop(1, rgba(glow, 0));
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(c[0], c[1], z * 6, 0, Math.PI * 2);
+      ctx.arc(c[0], c[1], reach, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = rgba(light, alpha);
+      ctx.fillStyle = rgba(light, (0.55 + 0.45 * warmth) * alpha);
       ctx.beginPath();
       ctx.arc(c[0], c[1], z * 0.75, 0, Math.PI * 2);
       ctx.fill();
@@ -393,6 +412,7 @@ export function createGlobe(
     setScene(next) {
       scene = next;
       points = next.lights.map((l) => toVec(l.lat, l.lng));
+      sceneLights = next.lights;
       focusIndex = next.lights.findIndex((l) => l.focus);
       edges = buildNetwork(next.lights, 2);
       kick();

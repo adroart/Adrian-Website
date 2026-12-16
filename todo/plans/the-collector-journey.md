@@ -376,8 +376,9 @@ These were paid for with real review and must not be relitigated when the ceremo
 2. **Video.** Optional attached video, with no promise of a personal recording or permanent hosting.
 3. **Holding roles.** One canonical keeper has authority; spouses and family are contributors unless
    a later reviewed ownership model deliberately changes that rule.
-4. **Brightness.** Unregistered pieces are dim and registered pieces are equally lit. Engagement does
-   not change brightness.
+4. **Brightness.** WITHDRAWN 16 December 2026. Adrian's rule stands: the dot's size is the piece (its
+   size and its cost), the dot's glow is how much the caretaker interacts with and feeds it. Unregistered
+   pieces stay dim. See `todo/plans/rebuild/framework/grid-system-source.md`, "Ruled".
 5. **Invitations.** A single-use, artwork-specific invitation tied to its intended recipient supplies
    the proof for a retroactive collector with no printed code.
 6. **The plate registry's eight tasks.** Its first task is the same registration reframe this document

@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { fetchCollectorField, type CollectorFieldState } from '../utils/collectorField';
 
 /** A piece counts as "at rest" once it is registered to a keeper, whether or
- *  not that keeper has shared a city. That is the same rule the field's own
- *  brightness uses: `identity.status !== 'unregistered'`. */
+ *  not that keeper has shared a city: `identity.status !== 'unregistered'`,
+ *  the same line the field draws between a lit light and the dim ember. */
 function countPiecesAtRest(state: CollectorFieldState): number {
   let count = 0;
   for (const artwork of state.lights) {
