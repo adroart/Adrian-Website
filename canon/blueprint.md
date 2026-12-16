@@ -42,7 +42,7 @@ The artist first, then the art.
 - **Rulings:** R1, R10, D4
 - **Status:** Built, look to pick · **Next:** Adrian picks the layout. Film runs across the top today (PR 209). · **Owner:** Design thread
 
-_Screenshot of the preview: not yet taken._
+![Opening desktop](blueprint/screens/opening-desktop.jpg) ![Opening phone](blueprint/screens/opening-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -58,9 +58,9 @@ Every work, at its true size, one of a kind.
 - **Intention:** Every work in rows and columns at true relative size. Drag, zoom without end, sort and filter; pick a series and the rest drop away while the matches gather. People are shown how.
 - **Adrian:** "I like the artworks as a grid... if you click on something and you want to see all mandalas, the other ones animate and drop away, and they come together."
 - **Rulings:** A17, R5
-- **Status:** Built · **Next:** Adrian checks the feel in the preview; then the hints for drag, zoom and filter. · **Owner:** Core mechanics
+- **Status:** Built · **Next:** Adrian checks the feel in the preview. The drag and zoom hint overlaps the buttons on a phone (fix sent). · **Owner:** Core mechanics
 
-_Screenshot of the preview: not yet taken._
+![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -74,7 +74,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** P1, P13, P14, P15, S2, S6
 - **Status:** Built · **Next:** Adrian reads the two ways to own one (ready now, made for you). · **Owner:** Remaining sections
 
-_Screenshot of the preview: not yet taken._
+![Piece page desktop](blueprint/screens/piece-desktop.jpg) ![Piece page phone](blueprint/screens/piece-phone.jpg) ![Piece page desktop](blueprint/screens/piece-story-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -87,7 +87,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** P2 (renders preview only)
 - **Status:** Built with stand-ins · **Next:** Stand-in rooms are in; real room photos later if Adrian wants them. · **Owner:** Remaining sections
 
-_Screenshot of the preview: not yet taken._
+![Room view desktop](blueprint/screens/room-desktop.jpg) ![Room view phone](blueprint/screens/room-phone.jpg) ![Room view desktop](blueprint/screens/room-true-size-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -101,7 +101,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** P3, P12, P16, P17
 - **Status:** Built, look to pick · **Next:** Adrian picks one way of folding and unfolding. · **Owner:** Core mechanics
 
-_Screenshot of the preview: not yet taken._
+![Take-apart desktop](blueprint/screens/opening-take-apart-1-desktop.jpg) ![Take-apart desktop](blueprint/screens/opening-take-apart-3-desktop.jpg) ![Take-apart desktop](blueprint/screens/making-take-apart-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -119,7 +119,7 @@ Every piece is a light. Each caretaker feeds it.
 - **Rulings:** G1, G2, G30, G31, G37, A15
 - **Status:** Built, look to pick · **Next:** Adrian picks the globe look; the build follows his Mandala Codes globe. · **Owner:** Core mechanics
 
-_Screenshot of the preview: not yet taken._
+![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -131,9 +131,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** All the dreams beside the pieces they live in, as rich as the board Adrian built: many kinds of information, and an inviting way to put a dream in.
 - **Adrian:** "I already built a dream board... the level of information and data, as well as how people put in their dreams, is very important to me."
 - **Rulings:** G32, G34
-- **Status:** Built, look to pick · **Next:** Adrian looks at it in the preview: his Mandala Codes board grown further, with connected pieces (each with its reason) and word threads (touch a word, every piece that carries it gathers). He says what to change. Merged in PRs 213 and 215. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Art is hidden by a layout bug today (fix sent; the repaired shot shows the target). Adrian looks at it in the preview: his Mandala Codes board grown further, with connected pieces (each with its reason) and word threads (touch a word, every piece that carries it gathers). He says what to change. Merged in PRs 213 and 215. · **Owner:** Dreams wall and garden
 
-_Screenshot of the preview: not yet taken._
+![Dream board desktop](blueprint/screens/atlas-dreams-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dreams-if-repaired-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -185,7 +185,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Rulings:** G28, W1
 - **Status:** Built with stand-ins · **Next:** Machinery built (letter with personal link, /door, studio list at /admin/door); only the words are stand-ins. Adrian writes the letter, the door's lines and the sealed message, and picks the address for 'someone wrote' notes. · **Owner:** Past caretakers
 
-_Screenshot of the preview: not yet taken._
+![Past caretakers: the letter and the door desktop](blueprint/screens/door-desktop.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-phone.jpg)
 
 ## The studio
 
@@ -198,7 +198,7 @@ How the work comes into form, and where it lives.
 - **Rulings:** P1, P6
 - **Status:** Built with stand-ins · **Next:** Stand-in frames now; Adrian's real film frames replace them as he sends them. · **Owner:** Remaining sections
 
-_Screenshot of the preview: not yet taken._
+![The Making desktop](blueprint/screens/making-desktop.jpg) ![The Making phone](blueprint/screens/making-phone.jpg) ![The Making desktop](blueprint/screens/making-stages-desktop.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -209,9 +209,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `/gallery, /gallery/built` · **Connects to:** Piece page, Room view, Atlas
 - **Intention:** Halls to walk through, and the built spaces where his work lives.
 - **Rulings:** R4
-- **Status:** Built · **Next:** Adrian names which venues to show. · **Owner:** Remaining sections
+- **Status:** Built · **Next:** A shared link to /gallery opens All works today (fix sent). Adrian names which venues to show. · **Owner:** Remaining sections
 
-_Screenshot of the preview: not yet taken._
+![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 
 ### Adrian
 
@@ -221,7 +221,7 @@ _Screenshot of the preview: not yet taken._
 - **Rulings:** W15
 - **Status:** Built · **Next:** Fold in his own account of Metamorphosis. · **Owner:** Design thread
 
-_Screenshot of the preview: not yet taken._
+![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
 
 ## Commission
 
@@ -235,7 +235,7 @@ Where a new piece begins.
 - **Rulings:** R9, P14, P15
 - **Status:** Built · **Next:** Adrian reads the two doors; a real installed piece replaces the invented room. · **Owner:** Remaining sections
 
-_Screenshot of the preview: not yet taken._
+![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
