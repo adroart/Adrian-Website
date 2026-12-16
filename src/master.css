@@ -1161,8 +1161,9 @@
 .v2-globe-behind-wrap { position: relative; isolation: isolate; }
 /* The piece on its globe (the store). The world sits low beneath the work, the
    piece's light facing you; a straight hairline joins it to the tag. */
-.v2-store { position: relative; isolation: isolate; padding-bottom: clamp(12rem, 30vw, 17rem); }
-.v2-store-globe { position: absolute; left: -10%; right: -10%; top: 32%; bottom: 0; z-index: -1; }
+/* P23: the planet smaller and lower, so the piece is bigger. */
+.v2-store { position: relative; isolation: isolate; padding-bottom: clamp(8rem, 18vw, 12rem); }
+.v2-store-globe { position: absolute; left: 4%; right: 4%; top: 52%; bottom: 0; z-index: -1; }
 .v2-store-globe .v2-globe { width: 100%; height: 100%; }
 .v2-store-art { position: relative; filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.55)); }
 .v2-store-ring { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--color-v2-globe-arc, #e2ac68); box-shadow: 0 0 14px 2px rgb(255 200 130 / 0.35); opacity: 0; pointer-events: none; z-index: 2; transition: opacity 0.4s ease; }
@@ -1182,6 +1183,9 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-atlas-stage { position: relative; display: grid; place-items: center; min-height: min(88svh, 62rem); padding: 1rem 0 4.5rem; overflow: hidden; }
 .v2-atlas-stage .v2-atlas-globe { width: min(96vw, 80svh, 60rem); max-width: none; }
 .v2-atlas-tag { position: absolute; left: clamp(1rem, 4vw, 3rem); bottom: 1.25rem; max-width: 20rem; padding: 0.9rem 1.1rem; background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--color-v2-line); }
+/* A21: zoomed in, what is here. Right of the globe on a wide screen, a sheet along the foot on a phone. */
+.v2-atlas-here { position: absolute; right: clamp(1rem, 4vw, 3rem); top: 1.5rem; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100% - 3rem); overflow-y: auto; padding: 1rem 1.1rem; background: color-mix(in srgb, var(--color-v2-ground) 88%, transparent); border: 1px solid var(--color-v2-line); z-index: 2; }
+@media (max-width: 767px) { .v2-atlas-here { top: auto; bottom: 0.75rem; left: 1rem; right: 1rem; width: auto; max-height: 46%; background: var(--color-v2-ground); } .v2-atlas-stage:has(.v2-atlas-here) .v2-atlas-tag { display: none; } }
 .v2-atlas-switch { position: absolute; left: clamp(1.25rem, 4vw, 3rem); top: 1.25rem; z-index: 1; }
 .v2-atlas-places > summary { list-style: none; }
 .v2-atlas-places > summary::-webkit-details-marker { display: none; }
@@ -1289,9 +1293,9 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-round[data-band='large'] { width: 1.6rem; height: 1.6rem; }
 .v2-rings { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid currentColor; background: radial-gradient(circle, transparent 0 0.2rem, currentColor 0.2rem 0.26rem, transparent 0.26rem 0.45rem, currentColor 0.45rem 0.51rem, transparent 0.51rem); }
 /* What to show, as light: every work an open ring, ready now a solid point, lit from within a glow. */
-.v2-light { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1px solid currentColor; }
-.v2-light[data-show='available'] { background: currentColor; }
-.v2-light[data-show='lit'] { border-color: transparent; background: radial-gradient(circle, rgb(255 236 200) 0 18%, rgb(255 196 128 / 0.75) 40%, transparent 72%); width: 1.7rem; height: 1.7rem; }
+.v2-show-light { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1px solid currentColor; }
+.v2-show-light[data-show='available'] { background: currentColor; }
+.v2-show-light[data-show='lit'] { border-color: transparent; background: radial-gradient(circle, rgb(255 236 200) 0 18%, rgb(255 196 128 / 0.75) 40%, transparent 72%); width: 1.7rem; height: 1.7rem; }
 /* How big the pieces sit: six points, small to large. */
 .v2-step { border-radius: 50%; background: currentColor; width: calc(0.2rem + var(--n) * 0.13rem); height: calc(0.2rem + var(--n) * 0.13rem); }
 .v2-step[data-step='0'] { --n: 0; } .v2-step[data-step='1'] { --n: 1; } .v2-step[data-step='2'] { --n: 2; } .v2-step[data-step='3'] { --n: 3; } .v2-step[data-step='4'] { --n: 4; } .v2-step[data-step='5'] { --n: 5; }
@@ -1349,6 +1353,14 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-data-small { font-size: 0.7rem; }
 .v2-micro { font-size: 0.65rem; }
 
+/* Ruling P23: scrolling past the piece pulls its planet back into the Atlas (components/v2/piece/AtlasReveal.tsx). */
+.v2-reveal { position: relative; height: 200svh; }
+/* P23 side columns: the title and the story line sized for a third of the screen. */
+@media (min-width: 1024px) {
+  [data-piece-side] .v2-title { font-size: clamp(1.5rem, 2.1vw, 2.25rem); overflow-wrap: anywhere; }
+  [data-piece-side="talk"] [data-story-line] { font-size: 1.375rem; }
+}
+.v2-atlas-here .v2-heading { font-size: 1.125rem; }
 /* Version 2 reading text: dreams and garden words read at full length
    (canon/rulings.md G41), set to be read, not skimmed. */
 .v2-reading {

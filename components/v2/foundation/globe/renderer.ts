@@ -72,8 +72,17 @@ export interface GlobeHandle {
   onFocus(listener: ((p: FocusPoint | null) => void) | null): void;
   /** On the Atlas: called with the scene index of a light the visitor tapped. */
   onPick(listener: ((index: number) => void) | null): void;
+  /**
+   * On the Atlas, zoomed in past HERE_ZOOM (ruling A21): called with the scene
+   * indices of the place nearest the middle of the screen, or null when there
+   * is none or the view is wide. Called only when the answer changes.
+   */
+  onHere(listener: ((members: number[] | null) => void) | null): void;
   destroy(): void;
 }
+
+/** How far in the Atlas must be zoomed before it names what is here (A21). */
+export const HERE_ZOOM = 1.8;
 
 /** The widest a crowd's orbits may grow on screen, so it always reads as one place (G30). Wide on purpose: Adrian picked the wider orbit (E3-B). */
 export const CROWD_MAX_PX = 46;
@@ -314,6 +323,9 @@ export function createGlobe(
   let lastTouch = 0;
   let focusListener: ((p: FocusPoint | null) => void) | null = null;
   let pickListener: ((index: number) => void) | null = null;
+  let hereListener: ((members: number[] | null) => void) | null = null;
+  let hereKey = '';
+  let hereFirst = -1;
   let lastLightPos: Array<[number, number] | undefined> = [];
   // Many lights at one place (G30): the places, the web between places, the
   // clusters at the current zoom, and each light's eased offset in pixels.
@@ -598,6 +610,33 @@ export function createGlobe(
     });
     ctx.globalCompositeOperation = 'source-over';
     lastAnchors = anchors;
+    if (hereListener && mode === 'atlas') {
+      // A21: zoomed in, the place nearest the middle of the screen is "here".
+      let best = -1;
+      let bestD = Math.min(w, h) * 0.5;
+      if (zoom >= HERE_ZOOM) {
+        anchors.forEach((a, ci) => {
+          if (a[2] < 0.15) return;
+          const d = Math.hypot(a[0] - w / 2, a[1] - h / 2);
+          // The place already named holds on while it stays in reach, so the
+          // panel does not flick between two places near the middle.
+          // Held by its first light, so a crowd that splits as you zoom keeps its name.
+          const held = hereFirst >= 0 && d < Math.min(w, h) * 0.6 && clusters[ci].members.includes(hereFirst);
+          if (held || d < bestD) {
+            if (held) bestD = -1;
+            else bestD = d;
+            best = ci;
+          }
+        });
+      }
+      const members = best >= 0 ? clusters[best].members : null;
+      const k = members ? members.join(',') : '';
+      if (k !== hereKey) {
+        hereKey = k;
+        hereFirst = members ? members[0] : -1;
+        hereListener(members ? [...members] : null);
+      }
+    }
     if (focusListener) {
       if (focusIndex < 0 || !points[focusIndex]) focusListener(null);
       else {
@@ -809,10 +848,17 @@ export function createGlobe(
     onPick(listener) {
       pickListener = listener;
     },
+    onHere(listener) {
+      hereListener = listener;
+      hereKey = '';
+      hereFirst = -1;
+      kick();
+    },
     destroy() {
       destroyed = true;
       focusListener = null;
       pickListener = null;
+      hereListener = null;
       if (raf) cancelAnimationFrame(raf);
       resize.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);

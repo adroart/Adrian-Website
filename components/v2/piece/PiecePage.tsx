@@ -24,6 +24,8 @@ import StoryLayer from './StoryLayer';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
 import WorkLayer from './WorkLayer';
+import AtlasReveal from './AtlasReveal';
+import MadeByHand from './MadeByHand';
 import PieceWayfinder from './PieceWayfinder';
 import TwoPaths from './TwoPaths';
 import { usePinchOut, useZoomOut } from './ZoomOut';
@@ -32,8 +34,9 @@ import { usePinchOut, useZoomOut } from './ZoomOut';
  * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
  * story slot, the details. The URL carries ?size, ?view and ?light so a
  * view can be shared exactly. Old ?light values (morning, raking, gallery)
- * read as day. On desktop the work stays put on the left while the layers
- * scroll on the right; on a phone it is one column.
+ * read as day. On a wide screen the work stands in the middle with the talk
+ * on its left and the page on its right (P23); below them the planet pulls
+ * back into the Atlas. On a phone it is one column.
  */
 const PiecePage: React.FC = () => {
   const art = usePieceFromParams('/creations');
@@ -86,8 +89,15 @@ const PiecePage: React.FC = () => {
 
   return (
     <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x">
-      <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 md:grid md:grid-cols-12 md:gap-12">
-        <div ref={workCol} className="md:col-span-7 md:sticky md:top-20 md:self-start">
+      {/*
+        Ruling P23 (Adrian, 16 December 2026, Metamorphosis look A): the piece
+        in the middle, bigger, on a smaller planet; the talk around the work on
+        the left (its story, and that it is made by hand); the working page on
+        the right (sizes, price, the way to buy, where it is). On a phone it is
+        one column: the work, the page, then the talk.
+      */}
+      <div className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14" data-piece-stage>
+        <div ref={workCol} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-20 lg:self-start" data-piece-centre>
           <PieceWayfinder art={art} onOut={zoomOut} />
           <WorkLayer
             art={art}
@@ -106,7 +116,7 @@ const PiecePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="md:col-span-5 mt-8 md:mt-0 flex flex-col gap-12">
+        <div className="lg:col-start-3 lg:row-start-1 flex flex-col gap-12" data-piece-side="page">
           <header>
             <h1 className="v2-title">{displayTitle(art)}</h1>
             <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
@@ -118,23 +128,31 @@ const PiecePage: React.FC = () => {
           )}
 
           <DetailsLayer art={art} size={size} sizes={sizes} chooseSize={chooseSize} originals={originals} loaded={loaded} sizePicker={sizes.length <= 1} />
+        </div>
 
+        <div className="lg:col-start-1 lg:row-start-1 flex flex-col gap-12" data-piece-side="talk">
+          <StoryLayer art={art} />
+          <MadeByHand />
+        </div>
+      </div>
+
+      {(physical || story.length > 0) && (
+        <div className="max-w-7xl mx-auto px-5 md:px-8 pb-16 flex flex-col gap-12 md:grid md:grid-cols-2 md:gap-12">
           {physical && (
             <section aria-labelledby="size-heading" className="flex flex-col gap-4">
               <h2 id="size-heading" className="v2-heading">The size</h2>
               <SizeCompare widthCm={physical.widthCm} heightCm={physical.heightCm} measured={physical.measured} />
             </section>
           )}
-
-          <StoryLayer art={art} />
-
           {story.length > 0 && (
             <section aria-label="About this work" className="space-y-4 font-body text-base leading-prose text-v2-ink-muted max-w-[62ch]">
               {story.map((p, i) => <p key={i}>{p}</p>)}
             </section>
           )}
         </div>
-      </div>
+      )}
+
+      <AtlasReveal work={{ id: art.id, title: displayTitle(art) }} />
 
       {family.length > 0 && (
         <section className="max-w-7xl mx-auto px-5 md:px-8 pb-16" aria-labelledby="family-heading">

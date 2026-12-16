@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { piecePath } from '../../../utils/pieceSlug';
-import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
+import GlobeCanvas, { useGlobeLights, type AtlasHere, type GlobeHandle } from '../foundation/globe/GlobeCanvas';
 import HonestLabel from '../foundation/HonestLabel';
 import DoorInvite from '../door/DoorInvite';
 import Placeholder from '../foundation/Placeholder';
@@ -13,6 +13,7 @@ import { WORKS_VIEWS } from '../collection/filters';
 import TextSwitch from '../foundation/TextSwitch';
 import DreamBoard from './DreamBoard';
 import FeedYourPiece from './FeedYourPiece';
+import HerePanel from './HerePanel';
 import { useDreamBoard } from './useDreamBoard';
 
 /**
@@ -41,6 +42,12 @@ const AtlasPage: React.FC = () => {
   const board = useDreamBoard();
   const opened = board.openKey ? board.cards.find((c) => c.key === board.openKey) : undefined;
   const focus = opened ? { id: opened.artworkId, title: opened.title } : undefined;
+  const [here, setHere] = useState<AtlasHere | null>(null);
+  const globeRef = useRef<GlobeHandle | null>(null);
+  const openOnBoard = (key: string) => {
+    board.open(key);
+    document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const toGlobe = () => document.getElementById('atlas-globe')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   const byCity = new Map<string, Placement[]>();
@@ -58,16 +65,18 @@ const AtlasPage: React.FC = () => {
       <section id="atlas-globe" className="v2-atlas-stage" aria-labelledby="atlas-title">
         {/* Touch a light to open its work on the board below (journeys J5). */}
         <GlobeCanvas
+          ref={globeRef}
           mode="atlas"
           className="v2-atlas-globe"
           work={focus}
           onPickWork={(id) => {
             const card = board.cards.find((c) => c.artworkId === id);
-            if (!card) return;
-            board.open(card.key);
-            document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (card) openOnBoard(card.key);
           }}
+          onHere={setHere}
         />
+        {/* Zoomed in, what is here and how it joins the dreams (ruling A21). */}
+        {here && <HerePanel here={here} cards={board.cards} onOpen={openOnBoard} onWider={() => globeRef.current?.zoomBy(1 / 3)} />}
         {/* The same three words as All works: the grid and the globe are one place (journeys J4). */}
         <TextSwitch
           options={WORKS_VIEWS}

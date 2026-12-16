@@ -215,7 +215,7 @@ const WanderDock: React.FC<DockProps> = (p) => {
           {tray === 'show' && (
             <div role="group" aria-label="Show" className="v2-tray-row">
               {(['all', 'available', 'lit'] as Show[]).map((s) => (
-                <Pick key={s} name={SHOW_LABELS[s]} pressed={p.show === s} onPick={() => p.onShow(s)} onName={setHover}><span className="v2-light" data-show={s} /></Pick>
+                <Pick key={s} name={SHOW_LABELS[s]} pressed={p.show === s} onPick={() => p.onShow(s)} onName={setHover}><span className="v2-show-light" data-show={s} /></Pick>
               ))}
             </div>
           )}
@@ -263,7 +263,7 @@ const WanderDock: React.FC<DockProps> = (p) => {
         )}
         {p.colours.length > 1 && seed('colour', `Colour: ${chosenName.colour}`, !!p.colour, <span className="v2-swatch" data-colour={p.colour ?? 'all'} />)}
         {seed('size', `Size: ${chosenName.size}`, !!p.band, p.band ? <span className="v2-round" data-band={p.band} /> : <span className="v2-rings" />)}
-        {seed('show', `Show: ${chosenName.show}`, p.show !== 'all', <span className="v2-light" data-show={p.show} />)}
+        {seed('show', `Show: ${chosenName.show}`, p.show !== 'all', <span className="v2-show-light" data-show={p.show} />)}
         {p.places.length > 0 && seed('place', `Place: ${chosenName.place}`, p.place !== null, <Mark kind="pin" />)}
         <span aria-hidden="true" className="v2-dock-sep" />
         {seed('arrange', 'Arrange', false, <Mark kind="arrange" />)}
