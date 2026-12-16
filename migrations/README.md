@@ -67,3 +67,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   16 December 2026; not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/058_inquiries.sql`
+
+- `059_caretaker_door_onboarding.sql` (the door reworked after Adrian's notes of
+  16 December: what a caretaker tells about a piece that may never have been on
+  file, more photographs, and Adrian's one-press welcome that registers the
+  piece, invites them and sends his letter). Additive and safe to run twice.
+  Until it is applied the door still keeps requests and shows them, without the
+  extra details, and the welcome press is refused. Not yet applied anywhere;
+  preview first.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/059_caretaker_door_onboarding.sql`

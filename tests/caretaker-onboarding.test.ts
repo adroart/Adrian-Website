@@ -13,13 +13,14 @@ import {
 } from '../functions/api/_lib/invitationLetter.js';
 import {
   keepDoorRequest, listDoorRequests, normalizeDoorRequest, openReconnectionFromDoor,
-  reconnectionContext, setDoorRequestAside, sniffImageType,
+  readDoorPhoto, reconnectionContext, setDoorRequestAside, sniffImageType, suggestDoorArtworkId,
+  welcomeDoorRequest,
 } from '../functions/api/_lib/caretakerDoor.js';
 import { createReconnectionCase } from '../functions/api/_lib/artistSales.js';
 import { onRequest as doorRequest } from '../functions/api/caretaker-door.js';
 import { captureInvitationFragment, heldInvitation, releaseInvitation } from '../components/collector/invitationLink.ts';
 import { DOOR_COPY } from '../components/v2/door/copy.ts';
-import { canAdvance, EMPTY_ANSWERS, filterPieces } from '../components/v2/door/doorFlow.ts';
+import { addPhotos, canSend, doorFormData, doorGap, EMPTY_ANSWERS } from '../components/v2/door/doorFlow.ts';
 
 const MIGRATIONS = [
   '001_init.sql', '002_invoices.sql', '003_atlas_legacy.sql', '003_viewings.sql',
@@ -36,6 +37,7 @@ const MIGRATIONS = [
   '027_certificate_templates.sql', '028_collector_privacy.sql', '029_collector_dreams.sql',
   '030_collector_field.sql', '031_collector_letters.sql', '032_artist_verified_sales.sql',
   '035_city_floor_removal.sql', '057_caretaker_letters_and_door.sql',
+  '059_caretaker_door_onboarding.sql',
 ];
 
 const NOW = '2026-12-16T04:00:00.000Z';
@@ -195,10 +197,12 @@ describe('G2 · the studio letter', () => {
 describe('G3 · the door', () => {
   const valid = { artworkId: 'UL-100', name: 'A Caretaker', email: 'Someone@Example.com', cameWhen: '2019', cameWhere: 'Ubud market', story: '' };
 
-  it('accepts a catalogue work and refuses anything else', () => {
+  it('takes a catalogue work, or a piece never on file, and refuses a made-up id', () => {
     const n = normalizeDoorRequest(valid);
     assert.equal(n.email, 'someone@example.com');
     assert.equal(n.story, null);
+    assert.equal(normalizeDoorRequest({ ...valid, artworkId: '' }).artworkId, 'unknown');
+    assert.equal(normalizeDoorRequest({ ...valid, artworkId: undefined, pieceTitle: 'The blue one' }).pieceTitle, 'The blue one');
     assert.throws(() => normalizeDoorRequest({ ...valid, artworkId: 'XX-999' }));
     assert.throws(() => normalizeDoorRequest({ ...valid, email: 'nope' }));
     assert.throws(() => normalizeDoorRequest({ ...valid, name: ' ' }));
@@ -283,12 +287,66 @@ describe('G3 · the door', () => {
     assert.ok(text.includes('UL-100') && text.includes('2019') && text.includes('dr-1'));
   });
 
-  it('asks one question a screen and lets only the optional ones be skipped', () => {
-    assert.equal(canAdvance('piece', EMPTY_ANSWERS), false);
-    assert.equal(canAdvance('when', EMPTY_ANSWERS), true);
-    assert.equal(canAdvance('name', EMPTY_ANSWERS), false);
-    assert.equal(canAdvance('email', { ...EMPTY_ANSWERS, email: 'a@b.co' }), true);
-    assert.ok(filterPieces([{ id: 'A', title: 'Earth', coverImage: 'x' }, { id: 'B', title: 'Sky' }], 'ear').length === 1);
+  it('keeps a piece never on file with its own words and up to four photographs', async () => {
+    const { env, objects } = environment();
+    const jpeg = (n: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, n, n, n]);
+    const request = normalizeDoorRequest({ name: 'A Caretaker', email: 'a@b.co', pieceTitle: 'The blue mandala', pieceSize: 'about 60 cm', livesCity: 'Lisbon' });
+    await keepDoorRequest(env, request, { address: 'x', photos: [jpeg(1), jpeg(2), jpeg(3)], now: NOW });
+    const [row] = await listDoorRequests(env);
+    assert.equal(row.inCatalogue, false);
+    assert.equal(row.artworkTitle, 'The blue mandala');
+    assert.equal(row.pieceSize, 'about 60 cm');
+    assert.equal(row.livesCity, 'Lisbon');
+    assert.equal(row.photoCount, 3);
+    assert.equal(objects.size, 3);
+    for (const index of [0, 1, 2]) assert.ok(await readDoorPhoto(env, row.requestId, index));
+    assert.equal(await readDoorPhoto(env, row.requestId, 3), null);
+  });
+
+  it('suggests the next free id for a new piece', async () => {
+    const { env } = environment();
+    assert.match(String(await suggestDoorArtworkId(env)), /^PC-\d{3}$/);
+  });
+
+  it('welcomes a piece in one press: registers it, invites them, sends the letter, once', async () => {
+    const { env, db } = environment();
+    await keepDoorRequest(env, normalizeDoorRequest({ name: 'A Caretaker', email: 'a@b.co', pieceTitle: 'The blue mandala' }), { address: 'y', now: NOW });
+    const [row] = await listDoorRequests(env);
+    const calls: string[] = [];
+    const register = async (_env: unknown, input: Record<string, unknown>) => {
+      calls.push(`register:${JSON.stringify(input.newArtwork)}:${(input.edition as { kind: string }).kind}`);
+      return { keeperPieceId: 'kp-one', publicCode: 'AR-PC001', ownershipCode: 'OWN-ONCE', artwork: { id: 'PC-001' } };
+    };
+    const invite = async (_env: unknown, input: Record<string, unknown>) => {
+      calls.push(`invite:${input.intendedRecipientEmail}`);
+      return { invitationId: 'iv-00000000-0000-4000-8000-000000000001', token: TOKEN };
+    };
+    const sendLetter = async () => { calls.push('letter'); return { deliveryStatus: 'sent' }; };
+    const authorization = { userId: 'artist-admin', email: 'artist@example.com', registryUnlockExpiresAt: '2099-01-01T00:00:00.000Z' };
+    const args = { requestId: row.requestId, artwork: { newArtwork: { id: 'PC-001', title: 'The blue mandala' } }, authorization, register, invite, sendLetter, now: NOW };
+    const first = await welcomeDoorRequest(env, args as never);
+    assert.equal(first.replayed, false);
+    assert.equal(first.ownershipCode, 'OWN-ONCE');
+    assert.deepEqual(calls, ['register:{"id":"PC-001","title":"The blue mandala"}:unique', 'invite:a@b.co', 'letter']);
+    const again = await welcomeDoorRequest(env, args as never);
+    assert.equal(again.replayed, true);
+    assert.equal(calls.length, 3, 'a second press registers nothing and sends nothing');
+    const [after] = await listDoorRequests(env);
+    assert.equal(after.welcomed?.artworkId, 'PC-001');
+    assert.ok(!dump(db).includes(TOKEN), 'the secret is never stored');
+  });
+
+  it('lets the door send once it can see the piece and write back', () => {
+    assert.equal(doorGap(EMPTY_ANSWERS), 'piece');
+    assert.equal(doorGap({ ...EMPTY_ANSWERS, pieceTitle: 'Blue' }), 'name');
+    assert.equal(doorGap({ ...EMPTY_ANSWERS, pieceTitle: 'Blue', name: 'A' }), 'email');
+    assert.equal(canSend({ ...EMPTY_ANSWERS, story: 'It hangs by the window.', name: 'A', email: 'a@b.co' }), true);
+    const photo = (n: string) => new File([new Uint8Array([1])], n, { type: 'image/jpeg', lastModified: 1 });
+    const four = addPhotos([], [photo('a'), photo('b'), photo('c'), photo('d'), photo('e'), photo('a')]);
+    assert.equal(four.length, 4);
+    const form = doorFormData({ ...EMPTY_ANSWERS, photos: four, name: 'A', email: 'a@b.co' });
+    assert.equal(form.getAll('photo').length, 4);
+    assert.equal(form.has('artworkId'), false, 'no catalogue id unless a piece page opened the door');
   });
 });
 

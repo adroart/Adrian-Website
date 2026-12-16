@@ -79,7 +79,7 @@ const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
 const SpacesDoorV2 = lazy(() => import('./components/v2/commission/SpacesDoor'));
 const PersonalDoorV2 = lazy(() => import('./components/v2/commission/PersonalDoor'));
 const AboutV2 = lazy(() => import('./components/v2/about/AboutPage'));
-const DoorV2 = lazy(() => import('./components/v2/door/DoorPage'));
+const DoorV2 = lazy(() => import('./components/collector/door/DoorPage'));
 
 import { useSeoMeta } from './useSeoMeta';
 import { LAUNCH_FLAGS } from './launchFlags';
@@ -181,12 +181,14 @@ const SiteShell: React.FC = () => {
                 <Route path="/commission/spaces" element={<SpacesDoorV2 />} />
                 <Route path="/commission/personal" element={<PersonalDoorV2 />} />
                 <Route path="/about" element={<AboutV2 />} />
-                <Route path="/door" element={<DoorV2 />} />
                 {V2_ATLAS && <Route path="/atlas" element={<AtlasV2 />} />}
               </Route>
             ) : (
               <Route path="/" element={<><Hero /><Home /></>} />
             )}
+            {/* The door is the collector house, a phone-shaped walk with no bar
+                or foot of its own (Adrian, 16 December). */}
+            {V2 && <Route path="/door" element={<DoorV2 />} />}
             <Route path="/collection" element={V2 ? <CollectionRedirect /> : <Navigate to="/creations" replace />} />
 
             {/* Creations — static routes must come before /:id catch-all */}
