@@ -42,8 +42,9 @@ export const DEFAULT_THEME: TakeApartTheme = {
   key: 2.8,
   fill: 0.55,
   shadows: true,
-  // Adrian liked the frontal three-quarter view (round 6, E1-A): sheets fanned
-  // along the viewing axis, back board to the left, soft studio light.
+  // Placeholder look, not yet picked by Adrian (P12: one folding and
+  // unfolding way, still to choose). A frontal three-quarter view with the
+  // sheets fanned along the viewing axis; change these values, not the engine.
   openDepth: 0.6,
   turnX: 6,
   turnY: 34,

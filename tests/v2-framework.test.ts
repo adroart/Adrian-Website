@@ -358,3 +358,47 @@ describe('Wander is endless (components/v2/collection/endlessField.ts)', async (
     assert.ok(state.cam.x > 50 && state.cam.x < 400, `${state.cam.x}`);
   });
 });
+
+describe('Wander is a sortable infinite grid (components/v2/collection/gridField.ts)', async () => {
+  const { arrangeGrid, CELL, columnsFor, groupsOf, sortItems } = await import('../components/v2/collection/gridField.ts');
+  const items = [
+    { id: 'a', group: 'Mandalas', title: 'Zen', cm: 60 },
+    { id: 'b', group: 'Light Codes', title: 'Alpha', cm: 120 },
+    { id: 'c', group: 'Mandalas', title: 'Bloom', cm: null },
+    { id: 'd', group: 'Light Codes', title: 'Mid', cm: 90 },
+    { id: 'e', group: 'Mandalas', title: 'Arc', cm: 30 },
+  ];
+
+  it('sorts by series in catalogue order, by size largest first, and by title', () => {
+    assert.deepEqual(sortItems(items, 'series').map((i) => i.id), ['e', 'c', 'a', 'b', 'd']);
+    assert.deepEqual(sortItems(items, 'size').map((i) => i.id), ['b', 'd', 'a', 'e', 'c']);
+    assert.deepEqual(sortItems(items, 'title').map((i) => i.id), ['b', 'e', 'c', 'd', 'a']);
+  });
+
+  it('lays every work in rows and columns, never fewer than three columns', () => {
+    assert.equal(columnsFor(1), 3);
+    const c = columnsFor(42);
+    assert.ok((c - (42 % c)) % c <= 2, 'at most two holes in the last row of 42');
+    assert.equal(64 % columnsFor(64), 0, 'the 64 fill their rows');
+    const g = arrangeGrid(items, 'title');
+    assert.equal(g.count, 5);
+    assert.ok(g.cells.every((c) => c.in));
+    const spots = new Set(g.cells.map((c) => `${c.x},${c.y}`));
+    assert.equal(spots.size, 5);
+    assert.equal(g.tile.w, g.columns * CELL);
+    assert.equal(g.tile.h, g.rows * CELL);
+  });
+
+  it('a filter closes the matches up into the first cells and marks the rest to drop away', () => {
+    const g = arrangeGrid(items, 'series', (i) => i.group === 'Mandalas');
+    assert.equal(g.count, 3);
+    const inCells = g.cells.filter((c) => c.in);
+    assert.deepEqual(inCells.map((c) => c.id).sort(), ['a', 'c', 'e']);
+    assert.ok(inCells.every((c) => c.y === CELL / 2), 'three matches sit in the first row');
+    assert.deepEqual(g.cells.filter((c) => !c.in).map((c) => c.id).sort(), ['b', 'd']);
+  });
+
+  it('offers each series with its count', () => {
+    assert.deepEqual(groupsOf(items), [{ name: 'Mandalas', count: 3 }, { name: 'Light Codes', count: 2 }]);
+  });
+});

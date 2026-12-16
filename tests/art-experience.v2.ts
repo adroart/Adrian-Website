@@ -352,14 +352,34 @@ test('Wander brings a work forward with Open and Back', async ({ page }) => {
   await page.goto('/creations');
   // Arrival centres one work in the canvas; tap the middle of it.
   await expect(page.locator('[data-wander-work]').first()).toBeAttached();
-  const box = (await page.getByRole('region', { name: /^Wander/ }).boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator('[data-wander-hint]')).toBeVisible();
+  await page.locator('[data-wander-work]').first().click();
   const dialog = page.locator('[data-wander-forward]');
   await expect(dialog.getByRole('link', { name: 'Open' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Back' }).click();
   await expect(dialog).toHaveCount(0);
   await page.getByRole('link', { name: 'See all' }).last().click();
   await expect(page.locator('[data-collection-view="all"]')).toBeVisible();
+});
+
+test('Wander filters by series: the others drop away and the matches gather', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations');
+  const field = page.locator('[data-v2="wander"]');
+  const all = Number(await field.getAttribute('data-wander-count'));
+  const series = page.getByRole('group', { name: 'Series' });
+  const second = series.getByRole('button').nth(1);
+  await second.click();
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/wg=/);
+  const some = Number(await field.getAttribute('data-wander-count'));
+  expect(some).toBeGreaterThan(0);
+  expect(some).toBeLessThan(all);
+  await expect(page.locator('[data-wander-leaving]').first()).toBeAttached();
+  await page.getByRole('group', { name: 'Sort by' }).getByRole('button', { name: 'Size' }).click();
+  await expect(field).toHaveAttribute('data-wander-sort', 'size');
+  await series.getByRole('button', { name: 'Everything' }).click();
+  await expect(field).toHaveAttribute('data-wander-count', String(all));
 });
 
 test('a personal commission asks one question at a time and sends through the inquiry', async ({ page }) => {
