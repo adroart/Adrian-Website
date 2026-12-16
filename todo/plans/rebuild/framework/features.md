@@ -68,7 +68,7 @@ The Still tier is also what the server renders, so a shared link and a search en
 
 - **Does.** A tiny data label beside every picture that could be mistaken for something else. It begins with one of three words and nothing else:
   - **PHOTOGRAPH.** A camera pointed at the real thing. A work placed on a real photographed wall is PHOTOGRAPH · PLACED TO SCALE. A ring of raking frames is PHOTOGRAPH · 8 LIGHT POSITIONS.
-  - **RENDER.** Anything made by a computer or an image model: the take-apart, a mockup picture of a piece in a hotel lobby.
+  - **RENDER.** Anything made by a computer or an image model: the take-apart, a mockup picture of a piece in a hotel lobby. A Render of a room is shown on the v2 preview only (Adrian's pick of 16 December) and is replaced by a real photograph, or by nothing, at launch.
   - **MODELLED ROOM.** The halls.
 - **Rule.** Required by every signature feature below. A detail may follow the word after a middle dot. A test fails if a take-apart, hall or room part renders without one of the three. On the v2 preview only, a fourth word, PLACEHOLDER, marks stand-in content.
 
@@ -115,6 +115,7 @@ The Still tier is also what the server renders, so a shared link and a search en
 - **Fallback.** The same five stills and the layer list.
 - **Rule.** The browser only ever gets softened layer pictures: raster images with feathered edges at screen resolution. Never a vector outline that could be cut from, and never a mesh. The build check fails if a real layer carries a path.
 - **Label.** RENDER.
+- **Which pieces.** Only pieces whose layer files Adrian has sent (his pick of 16 December: "Film only for some"). A piece without files can instead carry a film or a few frames of the real piece opened up, which is not this feature: it is the view word OPENED in S4, played by F8, labelled PHOTOGRAPH. Every other piece has neither. Light Codes have no take-apart at launch.
 - **Full spec.** [dissection-and-light.md](dissection-and-light.md).
 
 ### S3 · Light study
@@ -130,7 +131,7 @@ The Still tier is also what the server renders, so a shared link and a search en
 
 ### S4 · Views
 
-- **Does.** The picture row of a piece: FRONT · SIDE · CLOSE · SCALE · BACK. Close is a short strip (grain, finest detail, signature) with one line each. Scale is the piece beside Adrian or a 178 cm outline, and leads to True size and In your room. Objects add IN USE and worn pieces add WORN.
+- **Does.** The picture row of a piece: FRONT · SIDE · CLOSE · SCALE · BACK. Close is a short strip (grain, finest detail, signature) with one line each. Scale is the piece beside Adrian or a 178 cm outline, and leads to True size and In your room. Objects add IN USE and worn pieces add WORN. A piece with no layer files can add OPENED: a film or up to five frames of the real piece apart on the bench or before glue up (C41, C07).
 - **Needs.** The photographs. Front is the Day frame of the light set.
 - **Technology.** F4 for the row. Close uses native horizontal scroll with snap, and tap opens `components/ZoomableImage.tsx` for pinch zoom.
 - **Rule.** Each word appears only when its photograph exists. With Front alone, the row is absent.
@@ -192,7 +193,8 @@ The Still tier is also what the server renders, so a shared link and a search en
 - **Globe foot.** A pre-rendered still of the globe for six fixed rotations, with the lights drawn over it on a 2D canvas from the same data. It never loads 3D. On the Atlas page the full globe replaces it.
 - **Fallback.** The Atlas on Light and Still tiers shows the still globe and the city list.
 - **Reduced motion.** No idle turning.
-- **Rule.** Lights come only from public placement data. The component has no way to add a light by hand, except the studio ember and Adrian's own public venue list, which are a separate labelled source.
+- **Every work is a light** (16 December). Four kinds: placed (on the surface, at a city), venue (on the surface), studio (one ember), and work (every other work in the catalogue, turning in a slow ring around the globe). The feed already returns a light for every work, with a city only where a caretaker gave one. A ring light is the same point geometry, about 170 more points.
+- **Rule.** Surface lights come only from public placement data. The component has no way to add a surface light by hand, except the studio ember and Adrian's own public venue list, which are a separate labelled source. It never reads a caretaker's name, even where the feed carries one.
 
 ### S12 · Doors and the conversation
 
@@ -219,6 +221,27 @@ The Still tier is also what the server renders, so a shared link and a search en
 - **Does.** The three Light Codes drawers that slide open to show plates at true relative size.
 - **Technology.** CSS transforms and `details` elements, so they work without JavaScript.
 
+### S16 · In the Atlas
+
+- **Does.** The band at the foot of every piece page: the work's light, where it lives, what it belongs to, its kin, its companion card in the Mandala Codes, and the way in for a caretaker.
+- **Needs.** `whereItLives(workId)`: one selector over the stock record, the public feed and Adrian's venue list. The companion link from `utils/universalLanguage.ts` (`companionCardUrl`). Adrian's yes or words (C38, C39).
+- **Technology.** Plain HTML over the Globe foot still. No 3D.
+- **Rule.** Each part is absent without a record behind it. No caretaker's name, words, price or address is ever read into it. It never invites a visitor to leave an intention: that belongs to caretakers, inside the collector pages.
+- **Full spec.** [atlas-woven.md](atlas-woven.md).
+
+### S17 · Thread
+
+- **Does.** One 1 px brass hairline from the work a page is about to that work's light on the Globe foot. It ends at a city, at the studio ember, or in the ring.
+- **Technology.** Inline SVG and CSS. On a computer a line down the left gutter that curves into the foot. On a phone a line inside the foot only, plus one data line in words under the work that jumps to the foot.
+- **Reduced motion.** The line is simply present. It never draws itself.
+- **Rule.** On every public page, on no collector page. Text and line only, never an icon.
+
+### S18 · Works become lights
+
+- **Does.** The passage between Wander and Globe: each work shrinks to its light and travels to its place, and opens again on the way back.
+- **Technology.** F10 for the page change, with the cut-outs handed to the globe canvas as starting positions. Needs F9.
+- **Reduced motion and fallback.** A 200 ms fade between the two views.
+
 ---
 
 ## Build order
@@ -239,6 +262,8 @@ Built in this order so that every step leaves a site that works.
 | 10 | S12 doors and conversation, S13 Held | Reuses the inquiry |
 | 11 | S10 Halls: the Hall first, then Cabinet and Nave, then the Dark Room | The largest 3D build, last, when the runtime is proven |
 | 12 | S14 stages, S15 drawers, Coming into form | When the stage frames exist |
+
+The woven Atlas (16 December) adds three parts to this order. **S16 In the Atlas and S17 Thread go in straight after step 3**, with the menu change and the third switch word, because they need no 3D and no new content. The ring of every work is part of step 8. **S18 follows step 8**, once both the canvas and the globe exist. The full list is steps A1 to A10 in [atlas-woven.md](atlas-woven.md).
 
 ## Budgets
 

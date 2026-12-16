@@ -82,7 +82,7 @@ Second render: the same prompt with the room in the evening, lamps on, warm low 
 
 > [Shared block] Override the screenshot rule for this one: a single photograph only, no interface, no text. An architectural interior photograph of a quiet boutique hotel lobby, shot on a tripod with a 35 mm lens at eye level, natural late afternoon light from tall windows at the left, slight film grain, true verticals. Honest materials: limewash plaster, a stone floor with wear, a dark timber reception desk at the far right, one low bench, one plant. On the main wall, hung at a believable height, the attached wooden sculpture at about 1.6 metres wide, reproduced exactly, lit by one ceiling spot with a soft real shadow beneath it. One person in the middle distance walking past, slightly motion blurred, to give scale. Not symmetrical, not glossy, no lens flare, no perfect reflections, nothing staged: it should read as a photograph an architect would publish.
 
-Label wherever it is used: RENDER.
+Label wherever it is used: RENDER. **Preview only.** Adrian's pick of 16 December: "Preview only, real photo for launch." This picture is shown on the v2 preview and nowhere else. At launch the door carries a real photograph (C27 or C26) or no picture.
 
 ## F12 · For your space, room types
 
@@ -136,3 +136,7 @@ The three must share the same plaster, floor, light and door, so they read as on
 - In F13, do the three halls look like one building at three sizes?
 
 The layer names in F1 and F2 are deliberately plain ("Front layer", "Back panel"), because the real names are Adrian's to give.
+
+## Opening candidates, 16 December
+
+Three more prompts, O1 to O3, compare Doorways Of The Unknown, Metamorphosis and Creation Unfolding as the first screen. They use shared block version 3 (the exact heading type Adrian chose, the proposed menu, the globe and the thread). They live in [opening-candidates.md](opening-candidates.md), with ready to run copies in `../mockups/opening/`.

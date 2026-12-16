@@ -20,6 +20,8 @@ Order of authority when two documents disagree: the locked collector wording, th
 | [structure.md](structure.md) | Routes, folders, data fields, where media lives, the three build phases |
 | [creation-list.md](creation-list.md) | Everything Adrian has to create, as a checklist he can work through |
 | [render-briefs.md](render-briefs.md) | Image prompts for the spaces that still have no picture |
+| [atlas-woven.md](atlas-woven.md) | How the Atlas, the Resonant Grid and the Mandala Codes run through every page (16 December) |
+| [opening-candidates.md](opening-candidates.md) | Doorways, Metamorphosis and Creation Unfolding compared as the opening piece, with three picture prompts (16 December) |
 
 Adrian only needs two of these: **creation-list.md** to work from, and **spaces.md** to say yes or no to.
 
@@ -32,7 +34,8 @@ Adrian only needs two of these: **creation-list.md** to work from, and **spaces.
 5. **Spaces**: three halls from one modelled set (Cabinet, Hall, Nave), a Dark Room for light works, and the piece at true size in your room.
 6. **The globe is smooth bronze with engraved gold lines**, one light per placed work, live on the Atlas, and every page ends at it.
 7. **Commission has two doors**: "For your space" and "A piece for you".
-8. **Five menu words**: Works, Spaces, Atlas, Studio, and Commission set apart.
+8. **Four menu words** (proposed 16 December, was five): Atlas, Spaces, Studio, and Commission set apart. "All works" and the globe are one place, the Atlas. See [atlas-woven.md](atlas-woven.md).
+9. **The Atlas runs through every page.** Every work is a light, every work has a thread to its light on the globe at the foot, and every piece page ends with the band "In the Atlas".
 
 ## The site map
 
@@ -41,10 +44,15 @@ Every page keeps its existing URL where one exists. A rename changes the label o
 ```
 /                                           Opening
 
-WORKS
-/creations                                  All works
+ATLAS (All works and the globe are one place, three views: Wander · See all · Globe)
+/creations                                  The Atlas. Browser title stays "All works"
     ?view=wander                              Wander (floating canvas)
-    ?view=all                                 See all (grid, filters, Available)
+    ?view=all                                 See all (grid, filters, Available, Placed)
+    ?view=globe                               Read as /atlas
+/atlas                                      The Atlas, Globe view. Every work is a light, and the list beside it
+    ?work=UL-102                              Opens turned to one work
+    ?series=mandala                           One series lit
+    ?city=<id>                                One city, from the curated list only
     /creations/multidimensional-art           Series index
         /universal-language                     Universal Language
         /mandala                                Mandala
@@ -56,6 +64,7 @@ WORKS
         ?view=front | side | close | scale | back
         ?light=day | evening | lit
         ?size=90+cm                             The selected original
+        #atlas                                  In the Atlas: its light, where it lives, its kin, its companion
                                               Objects add "In use", worn pieces add "Worn", each only when photographed
 
 SPACES
@@ -67,13 +76,11 @@ SPACES
     /gallery/built                  new       Built spaces (hidden until one is documented)
 /room/:slug                         new     In your room (the piece at true size on a real wall)
 
-ATLAS
-/atlas                                      The globe itself, and the list beside it
-
 STUDIO
 /making                             new     Coming into form (Drawn, Cut, Painted, Assembled, Lit)
     /making/:entry                  new       One dated bench entry, listed in the Journal
 /writings, /writings/:slug                  Journal (Read, Watch, Listen). Every essay keeps its address
+    ?about=atlas                              Entries about the larger project, when one exists
 /poetry, /poetry/:slug                      Journal, spoken. Every poem keeps its address
 /about                                      Adrian
 
@@ -105,7 +112,12 @@ The shop stays off. Every buying action is "Ask about this original", which open
 
 | The thing | Its one name | Names retired |
 |---|---|---|
-| `/creations` | All works | The Collection |
+| `/creations` and `/atlas` | The Atlas. Its views are Wander, See all, Globe. "All works" is the menu line under Atlas and the browser title of `/creations` | The Collection, Works as a menu word |
+| The living artwork every released piece belongs to | The Resonant Grid (locked collector wording, used as a proper name) | The field, the network, the map of collectors |
+| The person who lives with a piece | Caretaker (locked) | Owner, holder, keeper, collector in visible copy |
+| The companion project at mandalacodes.com | Mandala Codes, the companion deck | Any divination word on version 2 pages |
+| The line from a work to its light | The thread (not a visible word) | |
+| The foot of a piece page | In the Atlas | |
 | The four series pages | Universal Language, Mandala, Signature Pieces, Light Codes | The Sixty-Four, The Round Room, The Nave (as a series page), The Engraving Cabinet |
 | The piece coming apart | The take-apart ("Take it apart" on a link) | Dissection |
 | The picture row on a piece | Front, Side, Close, Scale, Back | Material close-ups as a separate part |
@@ -122,16 +134,17 @@ Code folders and component names (`dissection/`, `hall/`, `making/`) are not ren
 
 ## The journey
 
-Navigation, in words: **Works · Spaces · Atlas · Studio · Commission**. Commission sits apart from the other four, at the right. Studio opens three words beneath it: Coming into form · Journal · Adrian. On a phone this is one text "Menu".
+Navigation, in words: **Atlas · Spaces · Studio · Commission**. Commission sits apart from the other three, at the right. Atlas opens three words beneath it: All works · The globe · Mandala Codes (a link out to mandalacodes.com). Studio opens three words beneath it: Coming into form · Journal · Adrian. On a phone this is one text "Menu".
 
 ```
 Opening
   |  one work, drawn, formed, then parted and closed again
-  |-- "Available originals" ----> All works, See all, Available on
+  |  the thread runs from the work to its light on the small globe
+  |-- "Available originals" ----> The Atlas, See all, Available on
   |-- "Commission a piece" -----> Commission, two doors
-  |-- "Explore the Atlas" ------> Atlas
+  |-- "Explore the Atlas" ------> The Atlas, Globe
   v  scroll
-All works (Wander <-> See all)
+The Atlas (Wander <-> See all <-> Globe: the works become lights and back)
   v  a work comes forward
 The piece page
   |  Layer 1  the work: the take-apart, then the views, then the light
@@ -143,12 +156,17 @@ The piece page
   |-- "How it was made" --------> Coming into form -----> the piece it shows
   |-- "Commission a piece like this" > A piece for you
   v
-The globe (the foot of every page) -----> Atlas -----> a placed work -----> The piece page
+In the Atlas (the foot of the piece page): its light, where it lives, its kin,
+  |  its companion card in the Mandala Codes (link out), its living record
+  v
+The globe (the foot of every page, where every thread ends) -----> The Atlas, Globe -----> any light -----> The piece page
 ```
 
 Rules of the journey:
 
 - **Every page ends at the globe.** The foot of every public page is the same small bronze globe with its lights, the count of placed works in words, and one link, "Explore the Atlas".
+- **Every work has a thread.** One brass hairline runs from a work to its own light on that globe: a city if its caretaker placed it, the studio ember if it is counted at the studio, the ring of all works otherwise. It is why the Atlas is not a section.
+- **Only what a caretaker chose is shown.** A city, at city level, and only with placement turned on. Never a name, a price paid or an address. The full table is in [atlas-woven.md](atlas-woven.md).
 - **A control appears only when its content exists.** A view, a light, a hall, a room, a menu line: no photograph or record behind it, no word on the page. Nothing is greyed out and nothing says "coming soon".
 - **Every picture says what it is.** One of three words sits beside anything that could be mistaken: Photograph, Render, Modelled room.
 - **A shared link opens on its subject.** No page replays the opening. The piece page URL carries the size, the layer step, the view and the light, so "look at the third layer" can be sent to a friend.
@@ -198,3 +216,26 @@ On the evening of 15 December a second page plan was written on Adrian's Mac bes
 - [x] `room/RoomPage.tsx`: placeholder text names six walls and the room types in [spaces.md](spaces.md) section 5.
 - [x] `foundation/creationList.ts`: C04 title "Four choices", C08 "Approve each take-apart", C11 "The lights", C12 "Close and Back", C17 "The side", C26 "Six walls", C35 "Light works, off and on", add C36 "Drawing time lapse" and C37 "Bench sound".
 - [x] `data/v2/experience.ts` types: `light.moods` keys become `day`, `evening`, `lit`; add `views`; drop `model` and `shipMesh` (see [structure.md](structure.md)).
+
+## Changes after the picks of 16 December
+
+Adrian answered seven questions on the decisions board and gave one design direction. All of it is recorded verbatim in [picks.md](../design/picks.md). What changed here because of it:
+
+1. **The Atlas is woven through the site.** Menu four words instead of five, All works and the globe as one place with three views, every work a light, the thread, and the In the Atlas band on every piece page. Proposed in [atlas-woven.md](atlas-woven.md), with its Phase 2 steps A1 to A10. No address moves.
+2. **The take-apart is not for every piece** (pick 4). The real, layer by layer take-apart is built only where Adrian sends layer files. Some other pieces get a film or a few frames of the piece opened up, labelled PHOTOGRAPH. The rest keep the photograph. See [dissection-and-light.md](dissection-and-light.md).
+3. **Light Codes are engravings at launch** (pick 5). No Light Code gets a take-apart before launch.
+4. **The hotel lobby picture is preview only** (pick 3). At launch the For your space door carries a real photograph or no picture.
+5. **Five hero pieces kept, Doorways opens** (pick 6). Metamorphosis and Creation Unfolding get their own places in the opening sequence. See [opening-candidates.md](opening-candidates.md).
+6. **The 90 cm Doorways is in the studio** (pick 7). It is counted. Its status reads available once its row is in the stock record.
+7. **Working rules** (picks 1 and 2). A change merges when its tests pass. The private preview is published from Adrian's Mac with his login.
+8. **Creation list.** C38 to C42 added at the end. C01, C04, C27 and the four questions carry the answers above under the same numbers.
+
+### To do in the code for the woven Atlas
+
+Not done yet. Steps A1 to A5 in [atlas-woven.md](atlas-woven.md) need nothing from Adrian and no 3D.
+
+- [ ] `foundation/V2Layout.tsx`: menu becomes Atlas `/creations` (All works `/creations?view=all`, The globe `/atlas`, Mandala Codes, link out) · Spaces · Studio · Commission.
+- [ ] `collection/CollectionPage.tsx` and `atlas/AtlasPage.tsx`: heading THE ATLAS on both, the switch WANDER · SEE ALL · GLOBE on both, `?view=globe` read as `/atlas`.
+- [ ] `foundation/useAtlasField.ts`: return every light, and add `whereItLives(workId)`. Never read `placedBy`.
+- [ ] New `piece/InTheAtlas.tsx` and `foundation/Thread.tsx`.
+- [ ] `foundation/creationList.ts`: add C38 to C42.

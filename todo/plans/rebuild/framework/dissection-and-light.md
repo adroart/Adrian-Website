@@ -106,13 +106,21 @@ Adrian looks at each result on his phone and says yes or no (C08). Nothing is pu
 | 2 | Blue Sun, Mandala (MAN-004) | Round, hand painted, with stones. Shows the hand, and proves the routine on a second family |
 | 3 | Path of the Ordinary, Signature Piece (SIG-107) | The most dramatic stack and an irregular outline |
 | Then | Universal Language in batches of eight | Same construction as number 1. The aim is all 64 |
-| Never | Light Codes | They are engravings on a plate. Their control is DRAWING · ENGRAVED, and their depth is shown by light, in part two |
+| Not for launch | Light Codes | They are shown as engravings. Adrian, 16 December: "Engravings for launch." Their control is DRAWING · ENGRAVED, and their depth is shown by light, in part two. A Light Code built from more than one layer can be looked at again after launch |
 
 The order is Adrian's to change. It starts when he sends files, and not before.
 
 ## Pieces with no files yet
 
-Every other piece keeps the plain photograph and loses nothing. There is no fake depth effect standing in for the real thing. Where a piece has only a photograph, the three word control is absent.
+Adrian's pick of 16 December, on whether every piece should get the take-apart: "Film only for some." So there are three levels, and a piece sits at exactly one.
+
+| Level | Which pieces | What the visitor gets | Label |
+|---|---|---|---|
+| The take-apart | Only pieces whose layer files Adrian has sent | The full feature above: layer by layer, named, driven by the three words | RENDER |
+| Opened | Some pieces he chooses, with no files | A short film, or up to five frames, of the real piece apart on the bench or laid out before glue up. One view word, OPENED, in the view row. No three word control | PHOTOGRAPH |
+| The photograph | Every other piece | The plain photograph. It loses nothing | PHOTOGRAPH |
+
+There is no fake depth effect standing in for the real thing, at any level. Nothing is built for the Opened level beyond the view word and the player that already exist. It waits for his film or frames (C41, and C07 for new pieces).
 
 ---
 
@@ -247,6 +255,6 @@ After these, the lights and views become part of how any new piece is photograph
 ## Questions only Adrian can answer
 
 1. What program are the layer files in, and can each layer be exported on its own from one shared artboard?
-2. Is the 90 cm Doorways Of The Unknown in the studio now, to photograph? If not, which finished Universal Language piece is?
-3. Do any Light Codes have more than one layer? If so, they can have a take-apart after all.
+2. ~~Is the 90 cm Doorways Of The Unknown in the studio now, to photograph?~~ Answered 16 December: "Yes, it is here." It is the first piece to photograph, and it is counted for the stock record.
+3. ~~Do any Light Codes have more than one layer?~~ Answered 16 December: "Engravings for launch." No Light Code gets a take-apart before launch.
 4. Which works carry their own light, and are two of them in the studio to photograph off and on?

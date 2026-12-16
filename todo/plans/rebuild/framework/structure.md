@@ -58,6 +58,8 @@ Static routes stay ahead of `:id` routes in `App.tsx`. With the flag off, every 
 
 `functions/qr/[number].js` and `public/_redirects` are not edited by any part of this work.
 
+**The woven Atlas (proposed 16 December, [atlas-woven.md](atlas-woven.md)).** No route is added or moved. `/creations` and `/atlas` become one page in two addresses, with the switch WANDER · SEE ALL · GLOBE. `/creations?view=globe` is read as `/atlas`. `/atlas` gains `?work=`, `?series=` and `?city=` (curated ids only), the piece page gains the anchor `#atlas`, and `/writings` gains `?about=atlas`. New files: `piece/InTheAtlas.tsx`, `foundation/Thread.tsx`, `atlas/whereItLives.ts`. The companion card link is the existing `companionCardUrl` in `utils/universalLanguage.ts`. The public pages read only `/api/atlas`, and never the `placedBy` field of that feed.
+
 New routes need: a prerendered head (title, description, share image) in the existing prerender step, a sitemap entry, and normal indexing. The SEO rules in `CLAUDE.md` hold: the banned two word phrase never appears, "oracle" never appears on art series pages, Universal Language descriptions mention the companion deck at mandalacodes.com. The banned words test covers the new pages. Note that "Hall", "Nave", "Cabinet" and "Room" are safe names. Nothing is called "Wall".
 
 Renames after the Mac plan changed labels only. No built URL moved. The query values of `?light` changed to `day`, `evening`, `lit`, and the old values `morning`, `raking` and `gallery` are read as `day`.
@@ -265,7 +267,8 @@ In this order, each as its own change:
 2. Story slot with the first film or voice, and the Journal front door with Read, Watch, Listen.
 3. In your room with the first real walls, and True size.
 4. Wander with real cut-outs and the final hang.
-5. 3D runtime, then the live globe.
+0. Before the rest, and needing nothing from Adrian: the woven Atlas steps A1 to A5 in [atlas-woven.md](atlas-woven.md) (menu and third switch word, `whereItLives`, the In the Atlas band, the thread, the companion card link).
+5. 3D runtime, then the live globe. The globe carries every work: placed and venue lights on the surface, the studio ember, and the ring of all other works (A6, A7). Then the passage between Wander and Globe (A8).
 6. Coming into form with its stages.
 7. Held.
 8. The halls: the Hall first, then Cabinet and Nave, then the Dark Room when the light works are photographed off and on.
@@ -299,4 +302,5 @@ Goal: grow from five pieces to the catalogue, with no new code per piece.
 | Collector isolation | Any v2 furniture (menu, tray, globe foot) renders on `/works/:id`, `/viewing/:token` or `/account/*`, or any string in `components/collector/copy.ts` changes |
 | First load | Any page pulls the 3D chunk before intent, or exceeds 600 KB on the first screen |
 | Fallback | With WebGL blocked, any page shows an error or an empty stage |
+| Atlas privacy | A version 2 page reads `placedBy`, shows a caretaker's name, words, price paid or address, bakes a placement into a still or a prerendered page, or renders the thread, menu or foot on a collector page |
 | Private files | A layer vector file, a mesh of a work or a RAW file is present in the repo or referenced by a public key, or a real layer reaches the browser as a path |
