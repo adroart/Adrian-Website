@@ -11,6 +11,7 @@ interface MetaTagOptions {
   title?: string;
   description?: string;
   image?: string;
+  robots?: string;
 }
 
 function setMeta(property: string, content: string) {
@@ -23,17 +24,28 @@ function setMeta(property: string, content: string) {
   }
 }
 
+function setRobotsMeta(content: string) {
+  let el = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute('name', 'robots');
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
 /**
  * Updates document title and Open Graph / Twitter meta tags.
  * Restores defaults on unmount.
  */
-export function useMetaTags({ title, description, image }: MetaTagOptions) {
+export function useMetaTags({ title, description, image, robots }: MetaTagOptions) {
   useEffect(() => {
     const pageTitle = title ? `${title} | Adrian Rasmussen` : DEFAULT_TITLE;
     const pageDesc = description || DEFAULT_DESCRIPTION;
     const pageImage = image || DEFAULT_IMAGE;
 
     document.title = pageTitle;
+    if (robots) setRobotsMeta(robots);
     setMeta('description', pageDesc);
     setMeta('og:title', pageTitle);
     setMeta('og:description', pageDesc);
@@ -44,6 +56,7 @@ export function useMetaTags({ title, description, image }: MetaTagOptions) {
 
     return () => {
       document.title = DEFAULT_TITLE;
+      if (robots) setRobotsMeta('index, follow');
       setMeta('description', DEFAULT_DESCRIPTION);
       setMeta('og:title', DEFAULT_TITLE);
       setMeta('og:description', DEFAULT_DESCRIPTION);
@@ -52,5 +65,5 @@ export function useMetaTags({ title, description, image }: MetaTagOptions) {
       setMeta('twitter:description', DEFAULT_DESCRIPTION);
       setMeta('twitter:image', DEFAULT_IMAGE);
     };
-  }, [title, description, image]);
+  }, [title, description, image, robots]);
 }
