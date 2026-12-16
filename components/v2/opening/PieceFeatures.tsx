@@ -1,39 +1,49 @@
 import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 
-import { CHAPTERS, MAKING_PATH, makingFor, type StationMedia } from '../../../data/v2/making';
+import { FULL_ARCHIVE } from '../../../data/mockData';
+import { makingFor, SKETCH_WORK, type StationMedia } from '../../../data/v2/making';
 import type { Artwork } from '../../../types';
 
 export interface PieceFeature {
   key: string;
   name: string;
   film: StationMedia;
-  /** Where the thumbnail leads: the act on the piece's own making page. */
+  /** Where the thumbnail leads: that step of the making. */
   to: string;
 }
 
+/** The one making (P33): his process, always told on Creation Unfolding at /making. */
+export const MAKING_DOOR = '/making';
+
+/** The steps with studio footage, in the order he works, and what each thumbnail is called. */
+const STEP_NAMES: Record<string, string> = {
+  cutting: 'Cut',
+  engraving: 'Engraved',
+  painting: 'Airbrushed',
+  assembling: 'Layered',
+  crystals: 'Crystals set',
+  finished: 'Finished',
+};
+
 /**
- * What sets this piece apart, as small moving thumbnails (Adrian, 16 December
- * 2026, H14: "the left side kind of shows what the art piece features like how
- * it's made as one of the things... gemstones, airbrushing, LEDs, all these
- * different aspects can just be small little thumbnails, but they can be
- * videos eventually"). Only acts this piece's material line names, and only
- * where studio footage exists. Each opens that act in the making, his process.
- * LEDs and projection mapping join when their footage does.
+ * How it is made, as small moving thumbnails that walk through the process
+ * (Adrian, 16 December 2026, H14 and R24: "the how it's made should be a link
+ * that could lead you somewhere as well as some thumbnails on the left side
+ * that depict the process"). Only the steps this piece's material line names
+ * (makingFor) and only where studio footage exists, in his order. Each opens
+ * that step of the making.
  */
+/** The steps /making tells (always on Creation Unfolding): a thumbnail only links to a step that is there. */
+const ON_MAKING = new Set(makingFor(FULL_ARCHIVE.find((a) => a.id === SKETCH_WORK) ?? { material: '', category: '' }).map((e) => e.key));
+
 export function featuresOf(work: Artwork): PieceFeature[] {
-  // The making is one page, his process, not a page of this piece (P33).
-  const making = MAKING_PATH;
-  const out: PieceFeature[] = [{ key: 'made', name: 'How it is made', film: CHAPTERS.cutting, to: making }];
-  for (const e of makingFor(work)) {
-    if (e.key === 'painting') out.push({ key: e.key, name: 'Airbrushed by hand', film: CHAPTERS.painting, to: `${making}#painting` });
-    if (e.key === 'crystals') out.push({ key: 'crystals', name: 'Crystals', film: CHAPTERS.crystals, to: `${making}#crystals` });
-    if (e.key === 'assembling') out.push({ key: 'gluing', name: 'Layers set by hand', film: CHAPTERS.gluing, to: `${making}#assembling` });
-  }
-  return out;
+  return makingFor(work)
+    .filter((e) => e.film && STEP_NAMES[e.key] && ON_MAKING.has(e.key))
+    .map((e) => ({ key: e.key, name: STEP_NAMES[e.key], film: e.film!, to: `${MAKING_DOOR}#${e.key}` }));
 }
 
-const Thumb: React.FC<{ f: PieceFeature }> = ({ f }) => {
+const Thumb: React.FC<{ f: PieceFeature; n: number }> = ({ f, n }) => {
   const video = useRef<HTMLVideoElement>(null);
   const play = () => { void video.current?.play().catch(() => undefined); };
   const stop = () => { video.current?.pause(); };
@@ -45,16 +55,22 @@ const Thumb: React.FC<{ f: PieceFeature }> = ({ f }) => {
             <source src={f.film.src} type="video/mp4" />
           </video>
         </span>
-        <span className="v2-feature-name">{f.name}</span>
+        <span className="v2-feature-name"><span className="v2-feature-n">{n}</span>{f.name}</span>
       </Link>
     </li>
   );
 };
 
 const PieceFeatures: React.FC<{ work: Artwork; className?: string }> = ({ work, className = '' }) => (
-  <ul aria-label="What sets it apart" className={`v2-features ${className}`} data-piece-features>
-    {featuresOf(work).map((f) => <Thumb key={f.key} f={f} />)}
-  </ul>
+  <nav aria-label="How it is made" className={`v2-process ${className}`} data-piece-features>
+    <Link to={MAKING_DOOR} className="v2-process-door" data-feature="made">
+      <span className="v2-process-title">How it is made</span>
+      <span className="v2-process-go" aria-hidden="true">→</span>
+    </Link>
+    <ol className="v2-features">
+      {featuresOf(work).map((f, i) => <Thumb key={f.key} f={f} n={i + 1} />)}
+    </ol>
+  </nav>
 );
 
 export default PieceFeatures;

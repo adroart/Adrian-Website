@@ -114,16 +114,19 @@ const OpeningPage: React.FC = () => {
         </div>
         <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 mx-auto w-full max-w-[calc((100svh-9rem)*16/9)] flex justify-end">
           {/* The tag card (R11, H14): an artwork label on the right, reaching well up into the film. No links below it (H14). */}
-          {/* R21: shorter and wider than before; on wide screens the title and its line sit side by side. */}
-          <div data-v2-tag className="v2-tag v2-tag-wide relative z-10 -mt-6 md:-mt-16 w-full max-w-[26rem] md:max-w-[46rem]">
-            <div className="v2-tag-title">
-              <p className="v2-data text-v2-ink-muted">Adrian Rasmussen · Bali</p>
+          {/* R21: shorter and wider. R24: the tag is a door: it leads to Adrian, the artist the opening is about. */}
+          <Link to="/about" data-v2-tag className="v2-tag v2-tag-wide v2-tag-door group relative z-10 -mt-6 md:-mt-16 w-full max-w-[26rem] md:max-w-[46rem]">
+            <span className="v2-tag-title">
+              <span className="v2-data text-v2-ink-muted">Adrian Rasmussen · Bali</span>
               <h1 id="opening-heading" className="v2-heading !text-lg md:!text-2xl">Formless into form</h1>
-            </div>
-            <p className="font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">
-              From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
-            </p>
-          </div>
+            </span>
+            <span className="v2-tag-body">
+              <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">
+                From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
+              </span>
+              <span className="v2-tag-enter">Enter <span aria-hidden="true">→</span></span>
+            </span>
+          </Link>
         </div>
       </section>
 
