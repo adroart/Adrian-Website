@@ -1129,3 +1129,4 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-dock-panel [role='group'] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .v2-dock-panel [role='group']::-webkit-scrollbar { display: none; }
 }
+.v2-dock-label { font-size: 0.65rem; }
