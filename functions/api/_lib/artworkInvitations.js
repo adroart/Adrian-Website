@@ -162,6 +162,27 @@ export function saleInvitationKey(saleId) {
   return `${SALE_INVITATION_KEY_PREFIX}${saleId}`;
 }
 
+/**
+ * The public code the QR route (/qr/:code) can resolve for a piece, or null when
+ * the piece has no plate yet. The same conditions as functions/qr/[number].js, so
+ * a link built from this code always lands. SELECT only; never throws.
+ */
+export async function readInvitationPlateCode(env, keeperPieceId) {
+  try {
+    const row = await env.DB.prepare(
+      `SELECT public_code FROM keeper_pieces
+        WHERE id = ?1
+          AND (
+            plate_status IN ('generated', 'active', 'superseded')
+            OR (registration_status = 'registered' AND plate_status = 'legacy')
+          )`,
+    ).bind(keeperPieceId).first();
+    return typeof row?.public_code === 'string' && row.public_code ? row.public_code : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function createArtworkInvitation(env, {
   keeperPieceId,
   intendedRecipientEmail,

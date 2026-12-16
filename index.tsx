@@ -23,6 +23,12 @@ import { BrowserRouter } from 'react-router-dom';
 const DevWalkthrough = React.lazy(() => import('./components/walkthrough/Walkthrough'));
 import './src/index.css';
 import App from './App';
+import { captureInvitationFromAddressBar } from './utils/invitationLink';
+import { LAUNCH_FLAGS } from './launchFlags';
+
+// An invitation link carries its token in the fragment. Take it off the address
+// bar before anything else runs; keep it for this tab only when the journey is on.
+captureInvitationFromAddressBar(window.location, window.history, { keep: LAUNCH_FLAGS.livingLegacy });
 
 const statusEl = document.getElementById('loader-status');
 if (statusEl) statusEl.innerText = "Loading Modules...";
