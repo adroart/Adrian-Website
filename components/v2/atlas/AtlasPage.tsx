@@ -145,7 +145,7 @@ const AtlasPage: React.FC = () => {
         <div className="v2-atlas-tag">
           <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
           {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}
-          {globe.sample && <span className="v2-sample-stamp mt-2" data-honest-label="placeholder">Sample lights</span>}
+          {globe.sample && <span className="v2-sample-stamp mt-2" data-honest-label="placeholder">Placeholder · Sample lights</span>}
           {shown && (
             <p className="mt-3 border-t border-v2-line pt-3 flex flex-col gap-1" data-globe-shows={shown.key}>
               <span className="font-body text-v2-ink">{shown.title}</span>

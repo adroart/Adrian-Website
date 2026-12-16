@@ -1,9 +1,9 @@
+import StatusLine from '../foundation/StatusLine';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { splitSizes } from '../../../data/v2/builtSizes';
 import { cutoutAt } from '../../../data/v2/cutouts';
-import { physicalFor } from '../../../data/v2/experience';
 import { CUSTOM_SIZE, sizeChoicesFor, type SizeChoice } from '../../../data/v2/sizes';
 import { useOriginals } from '../../../hooks/useOriginals';
 import type { Artwork } from '../../../types';
@@ -11,7 +11,6 @@ import { formatPrice } from '../../../utils/formatPrice';
 import { inquiryHref } from '../../../utils/inquiryLink';
 import { img } from '../../../utils/media';
 import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
-import { pieceSlug } from '../../../utils/pieceSlug';
 import { isHeld } from '../../../utils/v2/held';
 import { useHeld } from '../foundation/useHeld';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -123,26 +122,6 @@ function useCountTo(target: number | null, still: boolean): number | null {
   return shown;
 }
 
-/** The piece at the chosen size beside a 178 cm person line, to scale. Opens the visitor's own wall. */
-const ScaleDoor: React.FC<{ art: Artwork; size: string; cm: number | null; label: string; roomHref: string }> = ({ art, size, cm, label, roomHref }) => {
-  const own = physicalFor(art, size) ?? physicalFor(art, ONE_SIZE);
-  const ratio = own ? own.heightCm / Math.max(1, own.widthCm) : 1;
-  const w = cm ?? (own ? Math.max(own.widthCm, own.heightCm) : 60);
-  const h = w * ratio;
-  const H = Math.max(190, 150 + h / 2 + 10);
-  const W = 60 + w + 20;
-  const y = (v: number) => H - v;
-  return (
-    <Link to={roomHref} className="v2-cfg-scale" aria-label={`See ${label} on your own wall`} data-config-room>
-      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-        <line x1={0} x2={W} y1={y(0)} y2={y(0)} className="v2-cfg-floor" />
-        <line x1={18} x2={18} y1={y(0)} y2={y(178)} className="v2-cfg-person" />
-        <rect x={60} y={y(150 + h / 2)} width={w} height={h} className="v2-cfg-piece" />
-      </svg>
-    </Link>
-  );
-};
-
 const Configurator: React.FC<{
   art: Artwork;
   /** Controlled size (the piece page keeps it in the URL). Left out, the configurator keeps its own. */
@@ -172,18 +151,7 @@ const Configurator: React.FC<{
   const sizeParam = size === ONE_SIZE || size === CUSTOM_SIZE ? undefined : size;
   const holding = isHeld(held.items, art.id, sizeParam);
 
-  // The piece still to come fills in from its drawing each time a made size is chosen.
-  const [birth, setBirth] = useState(0);
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    if (state.path !== 'now') setBirth((b) => b + 1);
-  }, [size, state.path]);
-
   const thumb = cutoutAt(art, 300) ?? img(art.coverImage, { w: 400 });
-  const chosen = choices.find((c) => c.size === size);
-  const scaleCm = size === CUSTOM_SIZE ? customCm : chosen?.cm ?? null;
-  const roomHref = `/room/${pieceSlug(art)}${sizeParam ? `?size=${encodeURIComponent(sizeParam)}` : ''}`;
   const priceOf = (c: SizeChoice) => pieceFacts(art, c.size, originals, loaded).price;
 
   const row = (c: SizeChoice) => {
@@ -198,6 +166,7 @@ const Configurator: React.FC<{
 
   return (
     <section aria-label="Have this piece" className={`v2-cfg ${className}`} data-configurator data-config-path={state.path}>
+      {now.length > 0 && <p className="v2-cfg-group" data-config-group="now">Here now</p>}
       {now.map((c) => {
         const p = priceOf(c);
         return (
@@ -214,6 +183,7 @@ const Configurator: React.FC<{
 
       {!loaded && now.length === 0 && <p className="v2-cfg-sub" data-config-checking>Checking the studio…</p>}
 
+      {onPayment.length > 0 && <p className="v2-cfg-group" data-config-group="make">{now.length > 0 ? 'Or made for you' : 'Made for you'}</p>}
       <div role="group" aria-label="Begin yours, in the size you choose" className="v2-cfg-sizes">
         {onPayment.map(row)}
       </div>
@@ -234,12 +204,6 @@ const Configurator: React.FC<{
       )}
 
       <div className="v2-cfg-total">
-        <div className="v2-cfg-chosen">
-          <span className={`v2-cfg-thumb${state.path === 'now' ? '' : ' v2-cfg-coming'}`} key={birth} data-config-thumb={state.path === 'now' ? 'this' : 'coming'}>
-            <img src={thumb} alt="" aria-hidden="true" />
-          </span>
-          <ScaleDoor art={art} size={size} cm={scaleCm} label={state.label} roomHref={roomHref} />
-        </div>
         {state.action && state.href ? (
           <Link to={state.href} className="v2-cfg-go" data-config-go>
             <span>{state.action}</span>
@@ -250,7 +214,10 @@ const Configurator: React.FC<{
         )}
         {state.action && (
           <div className="flex items-baseline justify-between gap-4">
-            <span className="v2-cfg-sub" data-config-note>{state.label} · {state.note}</span>
+            <span className="v2-cfg-sub" data-config-note aria-live="polite">
+              {/* Adrian 15:17: the status is said once, here, under the button (it used to repeat in the details). */}
+              {state.path === 'custom' ? `${state.label} · ${state.note}` : <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={`${state.label} · `} />}
+            </span>
             <button
               type="button"
               className="v2-word text-sm"

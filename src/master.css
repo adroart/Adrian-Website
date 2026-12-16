@@ -1543,6 +1543,18 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-store-art, .v2-piece-art, .v2-zoom-art { view-transition-name: v2-piece; }
 ::view-transition-group(v2-piece) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; }
+/* Going down into a piece (zoomNavigate.ts ENTER_LOOKS). through: the grid keeps zooming in. */
+html[data-enter='through']::view-transition-group(v2-piece) { animation-duration: 640ms; }
+html[data-enter='through']::view-transition-old(root) { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); animation: v2-enter-through 560ms cubic-bezier(.5, 0, .3, 1) both; }
+html[data-enter='through']::view-transition-new(root) { animation: v2-enter-rise 420ms 360ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes v2-enter-through { to { transform: scale(2.6); opacity: 0; } }
+@keyframes v2-enter-rise { from { opacity: 0; transform: translateY(14px); } }
+/* settle: the grid steps back into the dark, the picture lifts off it, the page follows. */
+html[data-enter='settle']::view-transition-group(v2-piece) { animation-duration: 720ms; animation-delay: 120ms; }
+html[data-enter='settle']::view-transition-old(root) { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); animation: v2-enter-settle 520ms ease-in both; }
+html[data-enter='settle']::view-transition-new(root) { animation: v2-enter-write 480ms 520ms ease-out both; }
+@keyframes v2-enter-settle { to { transform: scale(0.94); opacity: 0; filter: brightness(0.35); } }
+@keyframes v2-enter-write { from { opacity: 0; clip-path: inset(0 0 0 100%); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
@@ -1551,7 +1563,9 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
    the piece page and the opening. Buy this one is a lit card with the piece
    itself; the sizes to begin are plain rows with their price; one action
    carries the running total. Type: one body size, one label size. */
-.v2-cfg { display: flex; flex-direction: column; gap: 1rem; }
+.v2-cfg { display: flex; flex-direction: column; gap: 0.75rem; }
+.v2-cfg-group { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: var(--v2-text-label); color: var(--color-v2-ink-muted); margin-top: 0.5rem; }
+.v2-cfg-group:first-child { margin-top: 0; }
 .v2-cfg-name { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.2; color: var(--color-v2-ink); }
 .v2-cfg-sub { font-family: var(--font-body); font-size: 0.875rem; line-height: 1.4; color: var(--color-v2-ink-muted); }
 .v2-cfg-price { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; color: var(--color-v2-ink); }
@@ -1568,20 +1582,8 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-cfg-custom b { font-weight: 400; }
 .v2-cfg-custom input { accent-color: var(--color-v2-title); width: 100%; }
 .v2-cfg-total { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.25rem; }
-.v2-cfg-chosen { display: flex; align-items: flex-end; gap: 1rem; }
-.v2-cfg-thumb { display: block; width: 5.5rem; height: 5.5rem; }
-.v2-cfg-thumb img { width: 100%; height: 100%; object-fit: contain; }
 /* The piece still to come: it fills in from a faint drawing, a gift being made. */
-.v2-cfg-coming img { animation: v2-cfg-born 1.6s ease-out both; }
-@keyframes v2-cfg-born { from { filter: grayscale(1) brightness(1.6) contrast(0.6); opacity: 0.35; } 55% { filter: grayscale(0.6) brightness(1.2); opacity: 0.8; } to { filter: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .v2-cfg-coming img { animation: none; } }
-.v2-cfg-scale { display: block; width: 5.5rem; height: 5.5rem; opacity: 0.8; transition: opacity 0.2s ease; }
-.v2-cfg-scale:hover, .v2-cfg-scale:focus-visible { opacity: 1; }
-.v2-cfg-scale svg { width: 100%; height: 100%; }
-.v2-cfg-floor { stroke: var(--color-v2-line-strong); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.v2-cfg-person { stroke: var(--color-v2-ink-muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.v2-cfg-piece { fill: color-mix(in srgb, var(--color-v2-title) 10%, transparent); stroke: var(--color-v2-title); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: all 0.4s ease; }
-.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.875rem; transition: background-color 0.2s ease; }
+.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.8125rem; white-space: nowrap; margin-top: 0.75rem; transition: background-color 0.2s ease; }
 .v2-cfg-go:hover { background: color-mix(in srgb, var(--color-v2-title) 10%, transparent); }
 .v2-cfg-go [data-config-price] { letter-spacing: 0.05em; font-size: 1.125rem; }
 /* The smallest data line: a piece's place in its family, a size under its square, the globe line. */

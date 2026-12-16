@@ -209,7 +209,7 @@ const Signer: React.FC<{ signer: Signature; large?: boolean }> = ({ signer, larg
  * until we start actually placing them"). No line of text over the board.
  */
 const SampleStamp: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <span className={`v2-sample-stamp ${className}`} data-sample-stamp data-honest-label="placeholder">Sample</span>
+  <span className={`v2-sample-stamp ${className}`} data-sample-stamp data-honest-label="placeholder">Placeholder · Sample</span>
 );
 
 /* ─── Dreams: a paper card for each piece holding words ─────────────────── */

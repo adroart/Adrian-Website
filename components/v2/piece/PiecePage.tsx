@@ -13,7 +13,6 @@ import NotFound from '../../NotFound';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
 import { displayTitle, metaLine } from '../workDisplay';
-import CardDoor from './CardDoor';
 import DetailsLayer from './DetailsLayer';
 import { DEFAULT_LIGHT, parseLight, type LightMode } from './light/lightModes';
 import StoryLayer from './StoryLayer';
@@ -128,12 +127,7 @@ const PiecePage: React.FC = () => {
           {/* P24: under the art is its story, not the globe. */}
           {/* P25: under the art, the story in words: its own description, then its longer story. */}
           <div className="max-lg:order-3 lg:mt-10 flex flex-col gap-6" data-piece-story>
-            {story.length > 0 && (
-              <section aria-label="About this work" className="space-y-4 font-body text-base leading-prose text-v2-ink-muted max-w-[62ch] mx-auto" data-piece-description>
-                {story.map((p, i) => <p key={i}>{p}</p>)}
-              </section>
-            )}
-            <StoryLayer art={art} />
+            <StoryLayer art={art} lead={story} />
           </div>
         </div>
 
@@ -142,7 +136,6 @@ const PiecePage: React.FC = () => {
             <PieceWayfinder art={art} onOut={zoomOut} className="max-lg:hidden" />
             <h1 className="v2-title v2-piece-title">{displayTitle(art)}</h1>
             <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
-            <CardDoor art={art} className="mt-3" />
           </header>
 
           {/* H14: one configurator: buy this one, or begin yours and watch the price as you choose. */}
