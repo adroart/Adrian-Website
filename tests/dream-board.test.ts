@@ -55,7 +55,7 @@ describe('the dream board', () => {
     assert.equal(card.light, 47);
     assert.equal(statusLine(card), 'alive in Denpasar');
     assert.equal(card.dream, 'That the house stays warm.');
-    assert.deepEqual(card.signedBy, { name: 'Miriam' });
+    assert.deepEqual(card.signedBy, { name: 'Miriam', links: [] });
     assert.deepEqual(card.answers.map((a) => a.question), ['Where it hangs']);
     assert.equal(card.code, 48);
     assert.equal(cards.filter((c) => c.artworkId === 'UL-102').length, 1);

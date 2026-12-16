@@ -15,6 +15,7 @@ import DreamBoard from './DreamBoard';
 import FeedYourPiece from './FeedYourPiece';
 import HerePanel from './HerePanel';
 import { useDreamBoard } from './useDreamBoard';
+import type { BoardCard } from '../../../utils/dreamBoard';
 
 /**
  * The Atlas (spaces.md section 9): the same globe as every page foot, turning,
@@ -41,14 +42,31 @@ const AtlasPage: React.FC = () => {
   const globe = useGlobeLights();
   const board = useDreamBoard();
   const opened = board.openKey ? board.cards.find((c) => c.key === board.openKey) : undefined;
-  const focus = opened ? { id: opened.artworkId, title: opened.title } : undefined;
+  // A dream sent to the globe without opening its record (Adrian, 16 December:
+  // "The planet needs to link into the dreams effortlessly and back and forth").
+  const [sent, setSent] = useState<BoardCard | null>(null);
+  const shown = opened ?? sent ?? undefined;
+  const focus = shown ? { id: shown.artworkId, title: shown.title } : undefined;
   const [here, setHere] = useState<AtlasHere | null>(null);
   const globeRef = useRef<GlobeHandle | null>(null);
   const openOnBoard = (key: string) => {
     board.open(key);
     document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const toGlobe = () => document.getElementById('atlas-globe')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const toGlobe = (card: BoardCard) => {
+    setSent(card);
+    document.getElementById('atlas-globe')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  // And back: from the light on the globe to its words on the board.
+  const backToWords = (card: BoardCard) => {
+    const entry = document.querySelector(`[data-dream-entry="${CSS.escape(card.key)}"]`);
+    if (entry && !opened) {
+      entry.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (entry.querySelector('button') as HTMLButtonElement | null)?.focus({ preventScroll: true });
+    } else {
+      openOnBoard(card.key);
+    }
+  };
 
   const byCity = new Map<string, Placement[]>();
   for (const p of placements ?? []) {
@@ -89,6 +107,15 @@ const AtlasPage: React.FC = () => {
           <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
           {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}
           {globe.sample && <HonestLabel kind="placeholder">Sample lights</HonestLabel>}
+          {shown && (
+            <p className="mt-3 border-t border-v2-line pt-3 flex flex-col gap-1" data-globe-shows={shown.key}>
+              <span className="font-body text-v2-ink">{shown.title}</span>
+              {shown.place && <span className="v2-data text-v2-ink-muted">{shown.place.city}, {shown.place.country}</span>}
+              <button type="button" className="self-start v2-link font-body text-sm" onClick={() => backToWords(shown)}>
+                {shown.dream ? 'read its dream' : 'its words'}
+              </button>
+            </p>
+          )}
         </div>
       </section>
 
