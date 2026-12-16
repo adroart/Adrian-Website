@@ -64,6 +64,7 @@ import { WALK, WalkScreen, Screen, SHOW_LAMPS_DEFAULT } from './walk';
 import { VaultArrival } from './vaultArrival';
 import { StateScreen } from './states';
 import type { RoomKey } from './rooms';
+import { LIGHT_DOOR } from './rooms';
 import { PendingBindProvider, usePendingBind, normalizeTypedCode } from './pendingBind';
 import type { FamilyLive, FamilyPerson, GardenLive, PieceLive, Quiet } from './live';
 import {
@@ -408,6 +409,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const keeperStatus = keeper.status === 'ready' ? keeper.data : null;
   const isYours = Boolean(keeperStatus?.byYou);
   const keeperPieceId = keeperStatus?.keeperPieceId ?? null;
+  const lightsHref = isYours && keeperStatus?.light && !keeperStatus.light.hidden ? lightsDoorUrl(publicCode) : null;
 
   const incomingPassing = useQuiet<CaretakerPassing | null>(
     Boolean(passingToken && signedIn),
@@ -1165,7 +1167,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       letters: isYours ? letters : null,
       setDisplayLocation: isYours ? setDisplayLocation : null,
       light: isYours ? keeperStatus?.light ?? null : null,
-      lightsHref: isYours && keeperStatus?.light && !keeperStatus.light.hidden ? lightsDoorUrl(publicCode) : null,
+      lightsHref,
       setLightHidden: isYours ? setLightHidden : null,
     }),
     [identity, publicCode, dream, certificate, lineage, ordinalValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
@@ -1286,6 +1288,14 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       if (key === 'light47') {
         if (gatheringPrivate) screen.body = PRIVACY_PENDING;
         else if (!lamps[1]) screen.body = 'Your artwork is registered. Its location stays off the grid until you choose to place it.';
+        /* A piece with a light: the lights are the brass act, and the locked
+           way to its page stays beside it as the quiet link. */
+        if (lightsHref) {
+          screen.link = screen.pill;
+          screen.linkTo = screen.to;
+          screen.pill = LIGHT_DOOR;
+          screen.pillHref = lightsHref;
+        }
       }
 
       /* the ritual's one-press answers become real actions: the demo rows
@@ -1368,7 +1378,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       return screen;
     },
-    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps],
+    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, lightsHref],
   );
 
   /* ---------------- navigation ---------------- */
