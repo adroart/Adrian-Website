@@ -1212,6 +1212,24 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-depth::after { content: ''; position: absolute; left: 50%; bottom: -0.5rem; width: 0.3125rem; height: 0.3125rem; margin-left: -0.15625rem; border-radius: 50%; border: 1px solid var(--color-v2-ink-muted); }
 .v2-depth-bead { position: absolute; left: 50%; width: 0.6875rem; height: 0.6875rem; margin: -0.34375rem 0 0 -0.34375rem; border-radius: 50%; background: var(--color-v2-brass); box-shadow: 0 0 10px color-mix(in srgb, var(--color-v2-brass) 70%, transparent); }
 .v2-depth:hover .v2-depth-bead, .v2-depth:focus-visible .v2-depth-bead { transform: scale(1.3); }
+/* A photograph fades in once its white backdrop, if it has one, is dropped out. */
+.v2-cut { opacity: 0; transition: opacity 400ms ease-out; }
+.v2-cut[data-cut] { opacity: 1; }
+/* The series, on the canvas itself: one work of each, cut to its outline, in a quiet column at the left edge. */
+.v2-rail { position: absolute; left: 0.4rem; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; padding: 0.3rem 0; border: 1px solid var(--color-v2-line); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 62%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); cursor: default; }
+.v2-rail-item, .v2-rail-all { position: relative; display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; flex: none; }
+@media (max-height: 560px) { .v2-rail-item, .v2-rail-all { height: 2.25rem; } }
+.v2-rail-art { width: 1.75rem; height: 1.75rem; object-fit: contain; filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.8)) saturate(0.7) brightness(0.78); transition: transform 0.25s cubic-bezier(.2,.7,.2,1), filter 0.25s, opacity 400ms ease-out; }
+.v2-rail-item:hover .v2-rail-art, .v2-rail-item:focus-visible .v2-rail-art { transform: scale(1.18); filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.8)); }
+.v2-rail-item[aria-pressed='true'] .v2-rail-art { transform: scale(1.32); filter: drop-shadow(0 0 9px color-mix(in srgb, var(--color-v2-brass) 75%, transparent)); }
+.v2-rail-item[aria-pressed='true']::before { content: ''; position: absolute; left: 0; top: 50%; width: 0.25rem; height: 0.25rem; margin-top: -0.125rem; border-radius: 50%; background: var(--color-v2-brass); }
+.v2-rail-name { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 0.4rem; padding: 0.3rem 0.6rem; white-space: nowrap; pointer-events: none; color: var(--color-v2-ink); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+/* Every series: all of them at once, as a small cluster of points. */
+.v2-rail-all span { width: 0.3rem; height: 0.3rem; border-radius: 50%; background: currentColor; box-shadow: 0.5rem 0 currentColor, -0.5rem 0 currentColor, 0 0.5rem currentColor, 0 -0.5rem currentColor; }
+.v2-rail-all { color: var(--color-v2-ink-muted); filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.9)); transition: color 0.2s; }
+.v2-rail-all:hover { color: var(--color-v2-ink); }
+.v2-rail-all[aria-pressed='true'] { color: var(--color-v2-brass); }
+.v2-pick-cut { width: 1.9rem; height: 1.9rem; object-fit: contain; }
 /* The dock: a row of seeds, each a picture of what is chosen. One row of choices opens above it. */
 .v2-dock { position: absolute; left: 50%; bottom: max(0.75rem, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; width: max-content; max-width: calc(100% - 1rem); cursor: default; }
 .v2-dock-bar { display: flex; align-items: center; gap: 0.1rem; padding: 0.15rem 0.4rem; border: 1px solid var(--color-v2-line); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 62%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
@@ -1262,7 +1280,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @keyframes v2-tray-in { from { opacity: 0; transform: translateY(0.4rem) scale(0.97); } }
 @media (prefers-reduced-motion: reduce) {
   .v2-wander-pool { transition: none !important; }
-  .v2-wander-hold, .v2-seed, .v2-pick { transition: none; }
+  .v2-wander-hold, .v2-seed, .v2-pick, .v2-cut, .v2-rail-art { transition: none; }
   .v2-wander[data-held] .v2-wander-hold { transform: none; }
   .v2-tray { animation: none; }
 }

@@ -432,8 +432,11 @@ test('Wander is the art and nothing else: no words laid on it, and the dock stay
   const boxes = await page.locator('[data-wander-work]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));
   expect(boxes.some(([l, r]) => l < 0 && r > 0)).toBe(true);
   expect(boxes.some(([l, r]) => l < view.width && r > view.width)).toBe(true);
+  // The series stand at the left edge as their own works, each no wider than a fingertip.
+  const rail = (await page.locator('[data-wander-rail]').boundingBox())!;
+  expect(rail.width).toBeLessThan(50);
   // An open tray is one row: the art keeps the screen.
-  await page.locator('[data-seed="series"]').click();
+  await page.locator('[data-seed="colour"]').click();
   const dock = (await page.locator('[data-wander-dock]').boundingBox())!;
   expect(dock.height).toBeLessThan(view.height * 0.22);
   expect(dock.width).toBeLessThanOrEqual(view.width);
@@ -499,8 +502,7 @@ test('Wander filters by series from a picture: the others drop away and the matc
   await page.goto('/creations');
   const field = page.locator('[data-v2="wander"]');
   const all = Number(await field.getAttribute('data-wander-count'));
-  // The filters are small seeds in the dock (A22); each opens one row of pictures.
-  await page.locator('[data-seed="series"]').click();
+  // The series stand on the canvas as their own works (A23); the other filters are small seeds in the dock (A22).
   const series = page.getByRole('group', { name: 'Series' });
   const second = series.getByRole('button').nth(1);
   await second.click();
@@ -515,7 +517,10 @@ test('Wander filters by series from a picture: the others drop away and the matc
   await page.locator('[data-seed="arrange"]').click();
   await page.getByRole('group', { name: 'Sort by' }).getByRole('button', { name: 'By size' }).click();
   await expect(field).toHaveAttribute('data-wander-sort', 'size');
-  await page.locator('[data-seed="series"]').click();
+  // Touching the chosen series again lets every work back in; so does the cluster above them.
+  await second.click();
+  await expect(field).toHaveAttribute('data-wander-count', String(all));
+  await series.getByRole('button').nth(2).click();
   await series.getByRole('button', { name: 'Every series' }).click();
   await expect(field).toHaveAttribute('data-wander-count', String(all));
   // Size and what to show narrow the same grid, and live in the address.

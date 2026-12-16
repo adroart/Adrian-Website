@@ -6,6 +6,7 @@ import { img } from '../../../utils/media';
 import type { SizeBand } from '../workDisplay';
 import { SIZE_LABELS } from './filters';
 import { GRID_SORTS, type GridSort } from './gridField';
+import CutImage from './CutImage';
 import { ON_GLOBE } from './wanderFacets';
 
 export type Show = 'all' | 'available' | 'lit';
@@ -13,16 +14,12 @@ export const SHOW_LABELS: Record<Show, string> = { all: 'Every work', available:
 const BANDS: SizeBand[] = ['small', 'medium', 'large'];
 const SORT_NAMES: Record<GridSort, string> = { series: 'By series', size: 'By size', title: 'By title' };
 
-type Tray = 'series' | 'colour' | 'size' | 'show' | 'place' | 'arrange';
+type Tray = 'colour' | 'size' | 'show' | 'place' | 'arrange';
 
 export interface DockProps {
   count: number;
   filtered: boolean;
   onClear: () => void;
-  /** Each series with the picture that stands for it. */
-  series: ReadonlyArray<{ name: string; count: number; cover: string }>;
-  group: string | null;
-  onGroup: (name: string | null) => void;
   colours: ReadonlyArray<{ value: ColourFamily; label: string }>;
   colour: ColourFamily | null;
   onColour: (c: ColourFamily | null) => void;
@@ -42,7 +39,7 @@ export interface DockProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-const thumb = (publicId: string) => img(publicId, { w: 100 });
+const thumb = (publicId: string) => img(publicId, { w: 200 });
 
 /** One choice in a tray: a picture, a swatch or a drawn mark. Its name is read aloud and shown in the tray's one line. */
 const Pick: React.FC<{
@@ -83,10 +80,64 @@ const Mark: React.FC<{ kind: 'series' | 'size' | 'title' | 'rows' | 'arrange' | 
   </svg>
 );
 
+export interface Series {
+  name: string;
+  count: number;
+  /** The work that stands for the series. */
+  cover: string;
+}
+
 /**
- * The Wander dock (A22): six small seeds at the foot of the canvas and
- * nothing else. A seed shows what is chosen as a picture (the series' own
- * work, a colour, a circle the size of the piece, a light). Touch one and a
+ * The series, shown on the canvas itself (A23; Adrian, 16 December 2026:
+ * "the different series can be depicted in an interesting way... display
+ * them, but in a nice minimal way to change them"). Each series is one of its
+ * own works, cut out to its outline, in a quiet column at the left edge
+ * facing the depth line: a square relief, a round mandala, a lotus. Touch one
+ * and the canvas becomes that series; touch it again for every work. The name
+ * of the one under the finger, or the one chosen, stands beside it.
+ */
+export const SeriesRail: React.FC<{ series: readonly Series[]; group: string | null; onGroup: (name: string | null) => void }> = ({ series, group, onGroup }) => {
+  const [hover, setHover] = useState<string | null>(null);
+  const named = hover ?? group;
+  return (
+    <div
+      role="group"
+      aria-label="Series"
+      className="v2-rail"
+      data-wander-rail
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      <button type="button" className="v2-rail-all" aria-label="Every series" title="Every series" aria-pressed={group === null} onClick={() => onGroup(null)}>
+        <span aria-hidden="true" />
+      </button>
+      {series.map((s) => (
+        <button
+          key={s.name}
+          type="button"
+          className="v2-rail-item"
+          aria-label={s.name}
+          title={s.name}
+          aria-pressed={group === s.name}
+          data-series={s.name}
+          onClick={() => onGroup(group === s.name ? null : s.name)}
+          onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(s.name)}
+          onPointerLeave={() => setHover(null)}
+          onFocus={() => setHover(s.name)}
+          onBlur={() => setHover(null)}
+        >
+          <CutImage className="v2-rail-art" src={thumb(s.cover)} />
+          {named === s.name && <span className="v2-rail-name v2-data v2-micro" data-rail-name>{`${s.name} · ${s.count}`}</span>}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+/**
+ * The Wander dock (A22): a few small seeds at the foot of the canvas and
+ * nothing else. A seed shows what is chosen as a picture (a colour, a circle
+ * the size of the piece, a light). Touch one and a
  * single row of choices opens above it; touch a choice and the canvas
  * regathers. The only words are one quiet line naming the choice under the
  * finger, and the count while something is filtered.
@@ -114,7 +165,6 @@ const WanderDock: React.FC<DockProps> = (p) => {
     };
   }, [tray]);
 
-  const chosenSeries = p.series.find((s) => s.name === p.group) ?? null;
   const seed = (which: Tray, name: string, active: boolean, body: React.ReactNode) => (
     <button
       type="button"
@@ -134,7 +184,6 @@ const WanderDock: React.FC<DockProps> = (p) => {
   );
 
   const chosenName: Record<Tray, string> = {
-    series: chosenSeries ? `${chosenSeries.name} · ${chosenSeries.count}` : 'Every series',
     colour: p.colour ? COLOUR_LABELS[p.colour] : 'Every colour',
     size: p.band ? SIZE_LABELS[p.band] : 'Any size',
     show: SHOW_LABELS[p.show],
@@ -147,18 +196,6 @@ const WanderDock: React.FC<DockProps> = (p) => {
       {tray && (
         <div className="v2-tray" data-wander-tray={tray}>
           <p className="v2-data v2-micro text-v2-ink-muted v2-tray-name" aria-live="polite" data-tray-name>{hover ?? chosenName[tray]}</p>
-          {tray === 'series' && (
-            <div role="group" aria-label="Series" className="v2-tray-row">
-              <Pick name="Every series" pressed={!chosenSeries} onPick={() => p.onGroup(null)} onName={setHover}>
-                <span className="v2-quad">{p.series.slice(0, 4).map((s) => <img key={s.name} src={thumb(s.cover)} alt="" draggable={false} />)}</span>
-              </Pick>
-              {p.series.map((s) => (
-                <Pick key={s.name} name={s.name} pressed={p.group === s.name} onPick={() => p.onGroup(s.name)} onName={(n) => setHover(n ? `${s.name} · ${s.count}` : null)}>
-                  <img className="v2-pick-art" src={thumb(s.cover)} alt="" draggable={false} />
-                </Pick>
-              ))}
-            </div>
-          )}
           {tray === 'colour' && (
             <div role="group" aria-label="Colour" className="v2-tray-row">
               <Pick name="Every colour" pressed={!p.colour} onPick={() => p.onColour(null)} onName={setHover}><span className="v2-swatch" data-colour="all" /></Pick>
@@ -224,9 +261,6 @@ const WanderDock: React.FC<DockProps> = (p) => {
             {p.count}
           </button>
         )}
-        {seed('series', `Series: ${chosenName.series}`, !!chosenSeries, chosenSeries
-          ? <img className="v2-pick-art" src={thumb(chosenSeries.cover)} alt="" draggable={false} />
-          : <span className="v2-quad">{p.series.slice(0, 4).map((s) => <img key={s.name} src={thumb(s.cover)} alt="" draggable={false} />)}</span>)}
         {p.colours.length > 1 && seed('colour', `Colour: ${chosenName.colour}`, !!p.colour, <span className="v2-swatch" data-colour={p.colour ?? 'all'} />)}
         {seed('size', `Size: ${chosenName.size}`, !!p.band, p.band ? <span className="v2-round" data-band={p.band} /> : <span className="v2-rings" />)}
         {seed('show', `Show: ${chosenName.show}`, p.show !== 'all', <span className="v2-light" data-show={p.show} />)}

@@ -17,7 +17,8 @@ import { altFor, displayTitle, largestCm, sizeBand, sizeSummary, type SizeBand }
 import { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout, type Camera } from './endlessField';
 import { groupOf } from './filters';
 import { arrangeGrid, CELL, GRID_SORTS, groupsOf, type GridItem, type GridSort } from './gridField';
-import WanderDock, { type Show } from './WanderDock';
+import CutImage from './CutImage';
+import WanderDock, { SeriesRail, type Show } from './WanderDock';
 import { colourOptions, hasColour, isPlaced, lightOf, ON_GLOBE, placeOptions, readColour } from './wanderFacets';
 import { arrivalScale, depthOf, DRIFT, DRIFT_IDLE_MS, ENTER_FACTOR, MAX_SCALE, MIN_SCALE, restView, scaleAt, teachFrame, type TeachDot } from './wanderView';
 
@@ -97,7 +98,7 @@ const Work = React.memo<WorkProps>(({ id, title, src, x, y, w, inGrid, lit, fed,
   >
     {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
     {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
-    <img src={src} alt="" loading="lazy" decoding="async" draggable={false} className="v2-wander-art max-w-full max-h-full object-contain pointer-events-none" />
+    <CutImage src={src} className="v2-wander-art max-w-full max-h-full object-contain pointer-events-none" />
   </button>
 ));
 Work.displayName = 'Work';
@@ -713,13 +714,11 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         >
           <span className="v2-depth-bead" style={{ top: `${(1 - depth) * 100}%` }} />
         </div>
+        <SeriesRail series={series} group={group === ALL ? null : group} onGroup={(g) => setParam('wg', g)} />
         <WanderDock
           count={layout.count}
           filtered={filtered}
           onClear={clearAll}
-          series={series}
-          group={group === ALL ? null : group}
-          onGroup={(g) => setParam('wg', g)}
           colours={colours}
           colour={colour}
           onColour={(c) => setParam('wc', c)}
@@ -789,7 +788,7 @@ const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; load
           )}
           <div role="group" aria-label="More like this" className="flex items-center gap-1 mt-2 -ml-2" data-wander-kin>
             <button type="button" className="v2-pick" aria-label={`Gather ${groupOf(art)}`} title={`Gather ${groupOf(art)}`} onClick={() => onGather('wg', groupOf(art))}>
-              <img className="v2-pick-art" src={img(art.coverImage, { w: 100 })} alt="" draggable={false} />
+              <CutImage className="v2-pick-cut" src={img(art.coverImage, { w: 100 })} />
             </button>
             {(WORK_COLOURS[art.id] ?? []).map((c: ColourFamily) => (
               <button key={c} type="button" className="v2-pick" aria-label={`Gather ${COLOUR_LABELS[c]}`} title={`Gather ${COLOUR_LABELS[c]}`} onClick={() => onGather('wc', c)}>
