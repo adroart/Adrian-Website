@@ -18,10 +18,13 @@ import PullBack from './PullBack';
 import TakeApartJourney from '../piece/journey/TakeApartJourney';
 import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { useReducedMotion } from '../foundation/useReducedMotion';
+import Configurator from '../buy/Configurator';
+import { useSelectedSize } from '../piece/usePiece';
+import PieceFeatures from './PieceFeatures';
 
-/** The studio film from the current site's Hero (same files, same poster). */
-const HERO_VIDEO = '/media/video/adrian-website/site/hero/studio-creation-process.mp4';
-const HERO_POSTER = '/media/image/video-posters/adrian-website/site/hero/studio-creation-process';
+/** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
+const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
+const HERO_POSTER = '/v2/film/opening/studio-adrian.jpg';
 
 /**
  * The Opening (spaces.md section 1). Adrian, 16 December 2026: the opening is
@@ -37,6 +40,10 @@ const OpeningPage: React.FC = () => {
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
   const physical = physicalFor(work, workSize);
+  const { size, chooseSize } = useSelectedSize(work, loaded ? originals : null);
+  const features = <PieceFeatures work={work} />;
+  // The buy or begin choice beside the piece (H14): the shared configurator, one size for both places it shows.
+  const paths = <Configurator art={work} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />;
   const heroes = HERO_WORK_IDS.map((id) => FULL_ARCHIVE.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a);
 
   useMetaTags({
@@ -62,27 +69,25 @@ const OpeningPage: React.FC = () => {
             <source src={HERO_VIDEO} type="video/mp4" />
           </video>
         </div>
-        <div className="bg-v2-ground px-5 md:px-12 pb-6 md:pb-10">
-          {/* The tag card (R11): an artwork label in the corner, overlapping the film's lower edge. */}
-          <div
-            data-v2-tag
-            className="relative z-10 -mt-10 md:-mt-14 w-fit max-w-[18rem] md:max-w-[21rem] bg-v2-ground border border-v2-line-strong px-4 py-3 md:px-5 md:py-4 flex flex-col gap-1.5 md:gap-2 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.8)]"
-          >
-            <h1 id="opening-heading" className="v2-heading !text-base md:!text-lg">Bringing the formless into form</h1>
-            <p className="font-body text-xs md:text-sm leading-relaxed text-v2-ink-muted">
+        <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 flex justify-end">
+          {/* The tag card (R11, H14): an artwork label on the right, reaching well up into the film. No links below it (H14). */}
+          <div data-v2-tag className="v2-tag relative z-10 -mt-16 md:-mt-28 w-fit max-w-[19rem] md:max-w-[24rem]">
+            <p className="v2-data text-v2-ink-muted">Adrian Rasmussen · Bali</p>
+            <h1 id="opening-heading" className="v2-heading !text-lg md:!text-2xl">Bringing the formless into form</h1>
+            <p className="font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">
               From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
             </p>
-            <p className="v2-data text-v2-ink-muted">Adrian Rasmussen · Bali</p>
           </div>
-          <nav aria-label="Ways in" className="flex flex-wrap gap-x-5 md:gap-x-8 mt-5 md:mt-6">
-            <Link to="/creations?view=all&available=1" className="v2-word text-xs inline-flex items-center v2-tap">Available originals</Link>
-            <Link to="/commission" className="v2-word text-xs inline-flex items-center v2-tap">Commission a piece</Link>
-            <Link to="/atlas" className="v2-word text-xs inline-flex items-center v2-tap">Explore the Atlas</Link>
-          </nav>
         </div>
       </section>
 
-      <PullBack work={work} heightCm={physical?.heightCm ?? null} />
+      <PullBack work={work} heightCm={physical?.heightCm ?? null} left={features} right={paths} />
+      {!reduced && (
+        <section aria-label="This piece" className="px-5 py-10" data-pullback-sides-narrow>
+          {features}
+          {paths}
+        </section>
+      )}
 
       <TakeApartJourney set={MANDALA_SIX} title="Creation Unfolding" />
       <section aria-label="How it is built" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-4">

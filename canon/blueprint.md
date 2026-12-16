@@ -36,11 +36,11 @@ The artist first, then the art.
 
 ### Opening
 
-- **Where:** `/` · **Connects to:** Works, Atlas globe, Take-apart
+- **Where:** `/` · **Connects to:** Works, Atlas globe, Take-apart, Commission
 - **Intention:** The studio film first, with nothing laid over it. Then straight into the actual art, and one pull back until the piece is a light on the globe.
 - **Adrian:** "The opening should be the video, then it should move into what the actual art is."
-- **Rulings:** R1, R10, R11, D4
-- **Status:** Built, look to pick · **Next:** Adrian (05:27): none of these looks. Built: a small tag card in the film's lower corner, like an artwork's label, slightly overlapping the film, with his title and line (R11). The film caption is gone. Adrian checks the tag in the preview. · **Owner:** Design thread
+- **Rulings:** R1, R10, R11, D4, H14
+- **Status:** Built, look to pick · **Next:** Adrian (10:48, H14): a film where he is visible; the tag card on the other side, more interesting, reaching further up; no text links under it; the piece shows what it features on the left (small studio films: how it is made, airbrushing, layers, crystals; LEDs and projection mapping when footage exists) and buy or begin on the right, with the price rising as you choose. Built in PR 281: tag card on the right, links gone, features left, buy or begin right (the rising-price configurator from the piece page swaps in). The studio film with Adrian in it is being cut from his clips. Adrian checks the preview. · **Owner:** Design thread
 
 ![Opening desktop](blueprint/screens/opening-desktop.jpg) ![Opening phone](blueprint/screens/opening-phone.jpg)
 
@@ -57,7 +57,7 @@ Every work, at its true size, one of a kind.
 - **Where:** `/creations` · **Connects to:** Piece page, Atlas (switch to the globe)
 - **Intention:** Every work in rows and columns, filling the screen edge to edge and running off every side. Nothing is explained in words: the canvas dives in, a shown hand drags and spreads it, and left alone it drifts. Filters are small pictures; pick a series and the rest drop away while the matches gather.
 - **Adrian:** "Right now still, you're using words as your navigation and it's taking up so much room. It's not giving me infinite grid feel or look. I don't even know I can scroll and zoom in and zoom out and move all around this."
-- **Rulings:** A17, A18, A20, A22, A23, A24, A28, A29, A30, A31, A32, A33, R5
+- **Rulings:** A17, A18, A20, A22, A23, A24, A28, A29, A30, A31, A32, A33, H14, R5
 - **Status:** Built · **Next:** Rebuilt after Adrian's note of 06:24 (A22): the page header, the word dock, the hint sentence and the foot bar are gone. The art runs from the bar to the foot of the screen. One dock of six small picture seeds (series as its own work, colour, size, light, place, arrange) opens a single row of choices, also on a phone. It opens far out and dives in, a shown hand drags and pinches it once, then it drifts; two fingers or a wheel move it every way, a pinch zooms, a depth line at the right edge shows how deep you are, and spreading past the closest view walks into the work. Adrian (06:58): a lot closer; drop the white behind pieces and show the series. Now the white backdrops are dropped out so those pieces stand by their own outline, and the series stand at the left edge as their own works, one touch to change. Adrian (08:39): every piece once, no repeats, and a smoother zoom. Now each work is on the canvas one time and every zoom glides. Adrian (08:44): open in the centre like a spotlight and load outward. Now it opens in the middle, sharp and lit, and the works come up ring by ring, darker toward the edges. Adrian looks again on the preview. · **Owner:** Infinite grid thread
 
 ![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
