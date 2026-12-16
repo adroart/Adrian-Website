@@ -1279,7 +1279,16 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   transform-origin: 50% 50%;
   will-change: transform, opacity;
 }
-.v2-pullback-globe { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+.v2-pullback-globe {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+  /* A40: the planet rises in from the foot of the frame as the section arrives (--rise 0 to 1). */
+  --rise: 1;
+  -webkit-mask-image: linear-gradient(to top, #000 calc(var(--rise) * 100%), transparent calc(var(--rise) * 100% + 35%));
+  mask-image: linear-gradient(to top, #000 calc(var(--rise) * 100%), transparent calc(var(--rise) * 100% + 35%));
+}
 /* H14: the opening's piece frame. What it features on the left, buy or begin on the right. */
 .v2-pullback-side { display: none; }
 @media (min-width: 64rem) {
@@ -1333,6 +1342,23 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   backdrop-filter: blur(6px);
 }
 @media (min-width: 48rem) { .v2-tag { padding: 1.5rem 1.75rem 1.75rem; } }
+/* A41: after the pull back, every work around the one piece, a door into the endless canvas. */
+.v2-opening-field { position: relative; height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.v2-opening-field-door { display: block; width: min(96vw, 140svh); cursor: zoom-in; }
+@media (max-width: 47.99rem) { .v2-opening-field-door { width: min(100vw, 56svh); } }
+.v2-opening-field-grid {
+  display: grid;
+  gap: clamp(4px, 1vw, 14px);
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  -webkit-mask-image: radial-gradient(ellipse 60% 62% at 50% 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 60% 62% at 50% 50%, #000 55%, transparent 100%);
+}
+.v2-opening-field-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+.v2-opening-field-cell img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 300ms ease; }
+.v2-opening-field-door:hover .v2-opening-field-cell img { transform: scale(1.04); }
+.v2-opening-field-cell[data-centre] img { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--color-v2-title) 25%, transparent)); }
+@media (prefers-reduced-motion: reduce) { .v2-opening-field-cell img { transition: none; } }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
 
 /* v2 Look closer: a detail cropped from the piece's one photograph. */

@@ -54,14 +54,27 @@ const PullBack: React.FC<{
       if (!s || !st) return;
       const travel = s.offsetHeight - st.offsetHeight;
       const stickyTop = parseFloat(getComputedStyle(st).top) || 0;
-      const progress = travel > 0 ? clamp01((stickyTop - s.getBoundingClientRect().top) / travel) : 0;
-      const e = ease(ramp(progress, 0.08, 0.92));
+      const top = s.getBoundingClientRect().top;
+      const progress = travel > 0 ? clamp01((stickyTop - top) / travel) : 0;
+      // Adrian, 16 December 2026 (A40): the movement never stops. While the
+      // section is still scrolling into view the planet is already rising in
+      // beneath the piece, and once the frame holds, the pull back begins at once.
+      const vh = window.innerHeight || 1;
+      const approach = clamp01((vh - top) / Math.max(1, vh - stickyTop));
+      const flow = 0.3 * approach + 0.7 * progress;
+      const e = ease(ramp(progress, 0.01, 0.92));
       if (piece.current) {
         piece.current.style.transform = `translate(-50%, -50%) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
         piece.current.style.opacity = String(1 - ramp(progress, 0.86, 0.97));
         piece.current.style.pointerEvents = progress > 0.1 ? 'none' : '';
       }
-      if (globeWrap.current) globeWrap.current.style.opacity = String(ease(ramp(progress, 0.05, 0.5)));
+      if (globeWrap.current) {
+        // The planet rises from the foot of the frame as the section arrives,
+        // quiet behind the piece and its two columns, then comes full as they fade.
+        const rise = ease(ramp(flow, 0.02, 0.6));
+        globeWrap.current.style.setProperty('--rise', rise.toFixed(3));
+        globeWrap.current.style.opacity = String(0.2 + 0.3 * ease(ramp(flow, 0.04, 0.3)) + 0.5 * ease(ramp(progress, 0.08, 0.45)));
+      }
       const fade = String(1 - ramp(progress, 0.04, 0.25));
       if (before.current) before.current.style.opacity = fade;
       if (captionRef.current) captionRef.current.style.opacity = fade;
