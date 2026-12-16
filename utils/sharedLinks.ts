@@ -11,7 +11,16 @@
 export const SHARED_LINK_KINDS = ['website', 'instagram', 'x', 'facebook', 'tiktok', 'youtube', 'other'] as const;
 export type SharedLinkKind = typeof SHARED_LINK_KINDS[number];
 export type SharedLink = { kind: SharedLinkKind; url: string };
-export type Signature = { name: string; links: SharedLink[] };
+/**
+ * A signature: the name, the links, and two short lines of their own (what
+ * they do, what they are open to), each only when the writer chose to share.
+ */
+export type Signature = { name: string; links: SharedLink[]; about?: string; openTo?: string };
+
+/** One short line of their own, or undefined. */
+export function readLine(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() && value.length <= 160 ? value.trim() : undefined;
+}
 
 const NAMED: ReadonlySet<SharedLinkKind> = new Set(['instagram', 'x', 'facebook', 'tiktok', 'youtube']);
 

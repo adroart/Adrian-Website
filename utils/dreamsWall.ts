@@ -9,7 +9,7 @@
  * server carries and why.
  */
 
-import { readSharedLinks, type Signature } from './sharedLinks';
+import { readLine, readSharedLinks, type Signature } from './sharedLinks';
 
 export type WallCity = { id: string; city: string; country: string; lat: number; lng: number };
 
@@ -72,7 +72,13 @@ function signature(value: unknown): Signature | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
   const name = text(v.name, 200);
-  return name ? { name: name.trim(), links: readSharedLinks(v.links) } : null;
+  if (!name) return null;
+  const out: Signature = { name: name.trim(), links: readSharedLinks(v.links) };
+  const about = readLine(v.about);
+  const openTo = readLine(v.openTo);
+  if (about) out.about = about;
+  if (openTo) out.openTo = openTo;
+  return out;
 }
 
 function light(value: unknown): number | null {
@@ -201,15 +207,29 @@ const SAMPLE_CITIES: Record<string, WallCity> = {
   bergen: { id: 'bergen-no', city: 'Bergen', country: 'Norway', lat: 60.39, lng: 5.32 },
 };
 
-// Placeholder links. Every one points at example.com or example.org, which
-// belong to nobody, so the preview never sends a visitor to a stranger's real
-// account. The Instagram one shows as "@miriam" the way a real one would.
-const SAMPLE_LINKS: Record<string, Signature['links']> = {
-  Miriam: [
-    { kind: 'instagram', url: 'https://example.com/@miriam' },
-    { kind: 'website', url: 'https://example.net/' },
-  ],
-  Kenji: [{ kind: 'website', url: 'https://example.org/' }],
+// Placeholder people, invented to test the layout; none of them exists. Every
+// link points at example.com, .net or .org, which belong to nobody, so the
+// preview never sends a visitor to a stranger's real account. The Instagram
+// one shows as "@miriam" the way a real one would.
+const SAMPLE_PEOPLE: Record<string, Omit<Signature, 'name'>> = {
+  Miriam: {
+    links: [
+      { kind: 'instagram', url: 'https://example.com/@miriam' },
+      { kind: 'website', url: 'https://example.net/' },
+    ],
+    about: 'Teaches the youngest class at the village school.',
+    openTo: 'Other families raising children under art.',
+  },
+  Kenji: {
+    links: [{ kind: 'website', url: 'https://example.org/' }],
+    about: 'Builds furniture slowly, mostly from fallen trees.',
+    openTo: 'Long letters, and anyone learning a craft late.',
+  },
+  Ingrid: {
+    links: [{ kind: 'instagram', url: 'https://example.org/@ingrid.workshop' }],
+    about: 'Runs a glass workshop by the harbour.',
+    openTo: 'Coffee at seven, before the furnace is hot.',
+  },
 };
 
 // Dreams at their real length, never one line (canon/rulings.md G41).
@@ -221,7 +241,7 @@ export const SAMPLE_WALL: readonly WallEntry[] = Object.freeze(([
   ['SIG-107', 'dream', null, 'A slower year, and enough quiet to hear what comes next. I have spent a long time being useful to everyone at once. I would like this piece to remind me, every morning, that the centre holds even when I step back from the edges.', 'kyoto', 'Kenji'],
   ['MAN-004', 'dream', null, 'Healing for my mother, and the courage to ask for help when I need it instead of after.\n\nShe painted when she was young and stopped when we were born. This hangs where she sits now, and some days she traces the pattern with her eyes the way she used to follow a brush.', 'ubud', null],
   ['MAN-004', 'answer', 'What you were living through', 'The year the house was full of boxes and nobody knew where to sit. We unpacked this before the kettle.', 'ubud', null],
-  ['LC-100', 'dream', null, 'That this light keeps finding the people who need it. The workshop is cold most of the year and we keep odd hours. When someone new comes in, I want the first thing they see to tell them they are allowed to make something here.', 'bergen', null],
+  ['LC-100', 'dream', null, 'That this light keeps finding the people who need it. The workshop is cold most of the year and we keep odd hours. When someone new comes in, I want the first thing they see to tell them they are allowed to make something here.', 'bergen', 'Ingrid'],
 ] as const).map(([artworkId, kind, question, body, cityId, signer], index) => Object.freeze({
   id: `sample-${index + 1}`,
   kind,
@@ -234,5 +254,5 @@ export const SAMPLE_WALL: readonly WallEntry[] = Object.freeze(([
   publicCode: null,
   light: null,
   city: cityId ? SAMPLE_CITIES[cityId] : null,
-  signedBy: signer ? { name: signer, links: SAMPLE_LINKS[signer] ?? [] } : null,
+  signedBy: signer ? { name: signer, ...(SAMPLE_PEOPLE[signer] ?? { links: [] }) } : null,
 } as WallEntry)));

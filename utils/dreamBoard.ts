@@ -248,12 +248,46 @@ export type BoardQuery = {
   sort: BoardSort;
   /** a word thread: only pieces whose words carry this word (see wordsOf) */
   word?: string;
+  /** only pieces whose words answer this question (OWN_WORDS for a dream) */
+  question?: string;
+  /** only pieces in this city */
+  place?: string;
 };
+
+/** The label a dream stands under, beside the garden's questions (the trial's words). */
+export const OWN_WORDS = 'In their own words';
+
+/** Every words a piece holds, each under its question, the dream first. */
+export function wordsWithQuestions(card: Pick<BoardCard, 'dream' | 'answers'>): Array<{ question: string; body: string }> {
+  return [
+    ...(card.dream ? [{ question: OWN_WORDS, body: card.dream }] : []),
+    ...card.answers.map((a) => ({ question: a.question ?? OWN_WORDS, body: a.body })),
+  ];
+}
+
+/** The questions the board's words answer, a dream's first, then in the order first met. */
+export function questionOptions(cards: readonly BoardCard[]): string[] {
+  const seen = new Set<string>();
+  for (const card of cards) for (const w of wordsWithQuestions(card)) seen.add(w.question);
+  return [...seen].sort((a, b) => (a === OWN_WORDS ? -1 : b === OWN_WORDS ? 1 : 0));
+}
+
+/** The cities where pieces holding words live, by name. */
+export function placeOptions(cards: readonly BoardCard[]): string[] {
+  return [...new Set(cards.filter((c) => wordsWithQuestions(c).length && c.city).map((c) => c.city as string))]
+    .sort((a, b) => a.localeCompare(b));
+}
+
+/** The words a card leads with: the one answering the chosen question, else the dream, else the first answer. */
+export function leadWords(card: Pick<BoardCard, 'dream' | 'answers'>, question?: string): { question: string; body: string } | null {
+  const all = wordsWithQuestions(card);
+  return (question ? all.find((w) => w.question === question) : undefined) ?? all[0] ?? null;
+}
 
 export function matchesSearch(card: BoardCard, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return [card.title, card.group, card.city, card.dream, card.signedBy?.name, ...card.answers.map((a) => `${a.question ?? ''} ${a.body}`)]
+  return [card.title, card.group, card.city, card.dream, card.signedBy?.name, card.signedBy?.about, card.signedBy?.openTo, ...card.answers.map((a) => `${a.question ?? ''} ${a.body}`)]
     .filter(Boolean).join('  ').toLowerCase().includes(q);
 }
 
@@ -297,6 +331,8 @@ export function narrowBoard(cards: readonly BoardCard[], query: BoardQuery): Boa
   return sortBoard(cards.filter((card) => (query.group === 'all' || card.group === query.group)
     && (query.status === 'all' || card.status === query.status)
     && matchesSearch(card, query.search)
+    && (!query.question || wordsWithQuestions(card).some((w) => w.question === query.question))
+    && (!query.place || card.city === query.place)
     && (!thread || wordsOf(card).has(thread))), query.sort);
 }
 

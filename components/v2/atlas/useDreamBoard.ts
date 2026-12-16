@@ -6,6 +6,8 @@ import type { CollectorFieldState } from '../../../utils/collectorField';
 import {
   buildBoard,
   groupOptions,
+  placeOptions,
+  questionOptions,
   isBoardSort,
   isBoardStatus,
   kinOf,
@@ -25,7 +27,13 @@ import { loadCollectorField } from '../foundation/useAtlasField';
 /** The address of the opened piece: `/atlas?light=<card key>`. */
 export const OPEN_PARAM = 'light';
 /** The board's narrowing lives in the address too, as on Adrian's Mandala Codes wall. */
-const PARAM = { group: 'lk', status: 'ls', search: 'lq', sort: 'lo', word: 'lw' } as const;
+const PARAM = { group: 'lk', status: 'ls', search: 'lq', sort: 'lo', word: 'lw', question: 'la', place: 'lp' } as const;
+/** Which face of the board: the dreams, the art, or the people (the trial's three tabs). */
+export type BoardView = 'dreams' | 'art' | 'people';
+const VIEW_PARAM = 'lv';
+const VIEWS: readonly BoardView[] = ['dreams', 'art', 'people'];
+/** The piece a visitor said is theirs, kept on this device only, to find the people close to it. */
+const YOURS_KEY = 'ar-yours';
 /** Enough pages to hold every shining word for years; a wall beyond this pages on. */
 const MAX_PAGES = 20;
 
@@ -52,6 +60,14 @@ export type DreamBoardState = {
   /** true when the words could not be read */
   wordsUnavailable: boolean;
   query: BoardQuery;
+  view: BoardView;
+  setView: (v: BoardView) => void;
+  /** the questions and cities the words hold, for the two choosers */
+  questions: string[];
+  places: string[];
+  /** the piece the visitor says is theirs, and the people closest to it */
+  yours: BoardCard | null;
+  setYours: (key: string | null) => void;
   setQuery: (next: Partial<BoardQuery>) => void;
   clear: () => void;
   groups: Array<{ value: string; label: string; count: number }>;
@@ -117,11 +133,28 @@ export function useDreamBoard(): DreamBoardState {
     search: params.get(PARAM.search) ?? '',
     sort: isBoardSort(rawSort) ? (rawSort as BoardSort) : 'dreams',
     word: threadWord(params.get(PARAM.word) ?? '') ?? undefined,
+    question: params.get(PARAM.question) || undefined,
+    place: params.get(PARAM.place) || undefined,
   };
+  const rawView = params.get(VIEW_PARAM) as BoardView | null;
+  const view: BoardView = rawView && VIEWS.includes(rawView) ? rawView : 'dreams';
+  const questions = useMemo(() => questionOptions(cards), [cards]);
+  const places = useMemo(() => placeOptions(cards), [cards]);
+  const [yoursKey, setYoursKey] = useState<string | null>(() => {
+    try { return typeof localStorage === 'undefined' ? null : localStorage.getItem(YOURS_KEY); } catch { return null; }
+  });
+  const yours = yoursKey ? cards.find((c) => c.key === yoursKey) ?? null : null;
+  const setYours = useCallback((key: string | null) => {
+    setYoursKey(key);
+    try {
+      if (key) localStorage.setItem(YOURS_KEY, key);
+      else localStorage.removeItem(YOURS_KEY);
+    } catch { /* a private window keeps it for this visit only */ }
+  }, []);
   const visible = useMemo(
     () => narrowBoard(cards, query),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cards, query.group, query.status, query.search, query.sort, query.word],
+    [cards, query.group, query.status, query.search, query.sort, query.word, query.question, query.place],
   );
 
   const edit = useCallback((change: (p: URLSearchParams) => void, replace = true) => {
@@ -142,11 +175,19 @@ export function useDreamBoard(): DreamBoardState {
     put(PARAM.status, next.status, 'all');
     put(PARAM.search, next.search, '');
     put(PARAM.sort, next.sort, 'dreams');
+    if ('question' in next) { if (next.question) p.set(PARAM.question, next.question); else p.delete(PARAM.question); }
+    if ('place' in next) { if (next.place) p.set(PARAM.place, next.place); else p.delete(PARAM.place); }
     if ('word' in next) {
       const w = next.word ? threadWord(next.word) : null;
       if (w) p.set(PARAM.word, w);
       else p.delete(PARAM.word);
     }
+  }), [edit]);
+
+  const setView = useCallback((v: BoardView) => edit((p) => {
+    if (v === 'dreams') p.delete(VIEW_PARAM);
+    else p.set(VIEW_PARAM, v);
+    p.delete(OPEN_PARAM);
   }), [edit]);
 
   const clear = useCallback(() => edit((p) => {
@@ -158,7 +199,9 @@ export function useDreamBoard(): DreamBoardState {
   const openKey = openParam
     ? (cards.find((c) => c.key === openParam || c.publicCode === openParam)
       // A link from a piece page or a tapped light names the work itself (journeys J5, J6).
-      ?? cards.find((c) => c.artworkId === openParam))?.key ?? null
+      // A work may be several cards; the one holding words opens first.
+      ?? cards.filter((c) => c.artworkId === openParam)
+        .sort((a, b) => Number(Boolean(b.dream || b.answers.length)) - Number(Boolean(a.dream || a.answers.length)))[0])?.key ?? null
     : null;
 
   const kin = useMemo(() => {
@@ -184,7 +227,8 @@ export function useDreamBoard(): DreamBoardState {
   }, [visible, openKey, edit]);
 
   return {
-    status, cards, visible, sample, wordsUnavailable, query, setQuery, clear, groups,
+    status, cards, visible, sample, wordsUnavailable, query, view, setView, questions, places, yours, setYours,
+    setQuery, clear, groups,
     density, setDensity, openKey, kin, open, followWord, close, step,
   };
 }

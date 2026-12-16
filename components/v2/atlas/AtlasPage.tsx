@@ -155,7 +155,11 @@ const AtlasPage: React.FC = () => {
       </div>
       <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-16" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
       <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16 flex flex-col gap-24">
-        <DreamBoard board={board} onGlobe={toGlobe} />
+        <DreamBoard
+          board={board}
+          onGlobe={toGlobe}
+          onFeed={() => document.querySelector('[data-v2="feed-your-piece"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        />
         <FeedYourPiece />
       </div>
     </div>

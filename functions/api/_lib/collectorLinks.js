@@ -20,6 +20,22 @@
 
 export const LINK_KINDS = Object.freeze(['website', 'instagram', 'x', 'facebook', 'tiktok', 'youtube', 'other']);
 export const MAX_LINKS = 8;
+/** "Draws books for children." and "Trading drawings by post.": short, their own words. */
+export const MAX_LINE = 160;
+
+/** One short line of their own, or null for none. Throws invalid_links when too long. */
+export function normalizeLine(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') throw coded('invalid_links');
+  const line = value.replace(/\s+/g, ' ').trim();
+  if (!line) return null;
+  if (line.length > MAX_LINE) throw coded('invalid_links');
+  return line;
+}
+
+function safeLine(value) {
+  return typeof value === 'string' && value.trim() && value.length <= MAX_LINE ? value.trim() : null;
+}
 
 const HANDLE_HOMES = Object.freeze({
   instagram: { base: 'https://www.instagram.com/', hosts: ['instagram.com', 'www.instagram.com'] },
@@ -119,12 +135,14 @@ export async function getCollectorLinks(env, { userId }) {
         'SELECT kind, url FROM collector_person_links WHERE auth_user_id = ?1 ORDER BY position',
       ).bind(userId).all(),
       env.DB.prepare(
-        'SELECT share_links FROM collector_person_link_sharing WHERE auth_user_id = ?1',
+        'SELECT share_links, about, open_to FROM collector_person_link_sharing WHERE auth_user_id = ?1',
       ).bind(userId).first(),
     ]);
     return {
       links: (list?.results ?? []).map((row) => ({ kind: row.kind, url: row.url })),
       shareLinks: sharing?.share_links === 1,
+      about: safeLine(sharing?.about),
+      openTo: safeLine(sharing?.open_to),
     };
   } catch (error) {
     if (missingTable(error)) throw coded('links_unavailable');
@@ -133,12 +151,16 @@ export async function getCollectorLinks(env, { userId }) {
 }
 
 /** Replace the person's links and tick in one batch. */
-export async function setCollectorLinks(env, { userId, links, shareLinks, now = new Date().toISOString() }) {
+export async function setCollectorLinks(env, {
+  userId, links, shareLinks, about = null, openTo = null, now = new Date().toISOString(),
+}) {
   if (!env?.DB) throw coded('db_not_configured');
   if (typeof userId !== 'string' || !userId) throw coded('invalid_request');
   if (typeof shareLinks !== 'boolean') throw coded('invalid_links');
   if (typeof env.DB.batch !== 'function') throw coded('atomic_write_unavailable');
   const clean = normalizeLinkList(links);
+  const aboutLine = normalizeLine(about);
+  const openLine = normalizeLine(openTo);
   const statements = [
     env.DB.prepare('DELETE FROM collector_person_links WHERE auth_user_id = ?1').bind(userId),
     ...clean.map((link, position) => env.DB.prepare(
@@ -146,10 +168,11 @@ export async function setCollectorLinks(env, { userId, links, shareLinks, now = 
        VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
     ).bind(`cpl-${crypto.randomUUID()}`, userId, position, link.kind, link.url, now)),
     env.DB.prepare(
-      `INSERT INTO collector_person_link_sharing (auth_user_id, share_links, updated_at)
-       VALUES (?1, ?2, ?3)
-       ON CONFLICT(auth_user_id) DO UPDATE SET share_links = excluded.share_links, updated_at = excluded.updated_at`,
-    ).bind(userId, shareLinks ? 1 : 0, now),
+      `INSERT INTO collector_person_link_sharing (auth_user_id, share_links, about, open_to, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5)
+       ON CONFLICT(auth_user_id) DO UPDATE SET share_links = excluded.share_links,
+         about = excluded.about, open_to = excluded.open_to, updated_at = excluded.updated_at`,
+    ).bind(userId, shareLinks ? 1 : 0, aboutLine, openLine, now),
   ];
   try {
     await env.DB.batch(statements);
@@ -157,34 +180,41 @@ export async function setCollectorLinks(env, { userId, links, shareLinks, now = 
     if (missingTable(error)) throw coded('links_unavailable');
     throw error;
   }
-  return { links: clean, shareLinks };
+  return { links: clean, shareLinks, about: aboutLine, openTo: openLine };
 }
 
 /**
- * Shared links for a set of writers, keyed by their account id. Only people
- * whose tick is on. Never throws for a database without migration 062.
- * The ids never leave the server.
+ * What each writer shares of who they are, keyed by their account id: their
+ * links and their two short lines. Only people whose tick is on. Never throws
+ * for a database without migration 062. The ids never leave the server.
  */
-export async function readSharedLinks(db, authorIds) {
+export async function readSharedPeople(db, authorIds) {
   const ids = [...new Set(authorIds.filter((id) => typeof id === 'string' && id))];
   const found = new Map();
   if (!ids.length) return found;
   try {
     const marks = ids.map((_, index) => `?${index + 1}`).join(', ');
-    const result = await db.prepare(
-      `SELECT link.auth_user_id, link.kind, link.url
-         FROM collector_person_links link
-         JOIN collector_person_link_sharing sharing ON sharing.auth_user_id = link.auth_user_id
-        WHERE sharing.share_links = 1 AND link.auth_user_id IN (${marks})
-        ORDER BY link.auth_user_id, link.position`,
-    ).bind(...ids).all();
-    for (const row of result?.results ?? []) {
+    const [shared, list] = await Promise.all([
+      db.prepare(
+        `SELECT auth_user_id, about, open_to FROM collector_person_link_sharing
+          WHERE share_links = 1 AND auth_user_id IN (${marks})`,
+      ).bind(...ids).all(),
+      db.prepare(
+        `SELECT link.auth_user_id, link.kind, link.url
+           FROM collector_person_links link
+           JOIN collector_person_link_sharing sharing ON sharing.auth_user_id = link.auth_user_id
+          WHERE sharing.share_links = 1 AND link.auth_user_id IN (${marks})
+          ORDER BY link.auth_user_id, link.position`,
+      ).bind(...ids).all(),
+    ]);
+    for (const row of shared?.results ?? []) {
+      found.set(row.auth_user_id, { links: [], about: safeLine(row.about), openTo: safeLine(row.open_to) });
+    }
+    for (const row of list?.results ?? []) {
+      const person = found.get(row.auth_user_id);
       const link = normalizeLink(row.url);
-      if (!link) continue;
-      const kind = LINK_KINDS.includes(row.kind) ? row.kind : link.kind;
-      const list = found.get(row.auth_user_id) ?? [];
-      if (list.length < MAX_LINKS) list.push({ kind, url: link.url });
-      found.set(row.auth_user_id, list);
+      if (!person || !link || person.links.length >= MAX_LINKS) continue;
+      person.links.push({ kind: LINK_KINDS.includes(row.kind) ? row.kind : link.kind, url: link.url });
     }
   } catch {
     return new Map();

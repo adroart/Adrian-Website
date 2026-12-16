@@ -17,6 +17,7 @@
 --   * One row per link, in the caretaker's own order, at most eight. A link is
 --     an https address; a social link is stored as its full address, never a
 --     bare handle, so what shows is exactly what was checked.
+--   * Two short lines of their own (about, open_to) travel with the links.
 --   * Showing them is its own tick (collector_person_link_sharing), off until
 --     ticked, separate from the name. On the dreams wall a link shows only
 --     under a dream its writer signed (name shown by their choice), never on
@@ -44,5 +45,10 @@ CREATE INDEX IF NOT EXISTS collector_person_links_person
 CREATE TABLE IF NOT EXISTS collector_person_link_sharing (
   auth_user_id TEXT PRIMARY KEY CHECK (length(trim(auth_user_id)) BETWEEN 1 AND 128),
   share_links INTEGER NOT NULL DEFAULT 0 CHECK (share_links IN (0, 1)),
+  -- Two short lines in their own words, shown beside the links under the same
+  -- tick: what they do, and what they are open to (Adrian's round 8 trial,
+  -- "Dreams and people", which he chose for the desktop on 16 December).
+  about TEXT CHECK (about IS NULL OR length(about) BETWEEN 1 AND 160),
+  open_to TEXT CHECK (open_to IS NULL OR length(open_to) BETWEEN 1 AND 160),
   updated_at TEXT NOT NULL CHECK (julianday(updated_at) IS NOT NULL)
 );

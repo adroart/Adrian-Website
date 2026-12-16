@@ -102,7 +102,8 @@ Some migrations are applied to production by hand, on purpose, after review:
   wording) and one tick for sharing them. Links show only under a dream the
   person signed, never on an anonymous dream or a garden answer. Safe to run
   twice. Until it is applied, `/api/collector/links` answers 503
-  `links_unavailable` and the wall shows signatures without links. Not yet
+  `links_unavailable` and the wall shows signatures without links. Also holds
+  two short lines of their own (`about`, `open_to`), added before any apply. Not yet
   applied anywhere; preview first.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/062_caretaker_links.sql`

@@ -2,7 +2,7 @@
  * The signed in person's own links ("Your links", components/collector/copy.ts).
  *
  * GET  /api/collector/links
- * POST /api/collector/links  { links: [{ url, kind? }], shareLinks }
+ * POST /api/collector/links  { links: [{ url, kind? }], shareLinks, about?, openTo? }
  *
  * The rules live in functions/api/_lib/collectorLinks.js.
  */
@@ -41,13 +41,16 @@ export async function onRequest({ request, env }) {
       return jsonResponse({ error: 'invalid_json' }, { status: 400 }, request, env);
     }
     const keys = body && typeof body === 'object' && !Array.isArray(body) ? Object.keys(body) : null;
-    if (!keys || keys.length !== 2 || !keys.includes('links') || !keys.includes('shareLinks')) {
+    const allowed = new Set(['links', 'shareLinks', 'about', 'openTo']);
+    if (!keys || !keys.includes('links') || !keys.includes('shareLinks') || !keys.every((key) => allowed.has(key))) {
       return jsonResponse({ error: 'invalid_input' }, { status: 400 }, request, env);
     }
     const state = await setCollectorLinks(env, {
       userId: auth.userId,
       links: body.links,
       shareLinks: body.shareLinks,
+      about: body.about ?? null,
+      openTo: body.openTo ?? null,
       now: new Date().toISOString(),
     });
     return jsonResponse(state, { status: 200 }, request, env);

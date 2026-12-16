@@ -15,7 +15,7 @@ const WALL = {
   entries: [
     { id: 'cga-1', kind: 'answer', body: 'Above the table where we eat.', question: 'Where it hangs', sharedAt: '2026-12-15T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY },
     { id: 'dream-2', kind: 'dream', body: 'That the children of this street find their way home.', question: null, sharedAt: '2026-12-13T00:00:00.000Z', artworkId: 'MAN-004', title: null, series: null, publicCode: null, light: null, city: null },
-    { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam', links: [{ kind: 'instagram', url: 'https://www.instagram.com/miriam.home' }, { kind: 'website', url: 'javascript:alert(1)' }] }, email: 'never@example.com' },
+    { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam', about: 'Teaches the youngest class.', openTo: 'Letters from other families.', links: [{ kind: 'instagram', url: 'https://www.instagram.com/miriam.home' }, { kind: 'website', url: 'javascript:alert(1)' }] }, email: 'never@example.com' },
   ],
 };
 
@@ -32,20 +32,24 @@ async function stub(page: Page, wall: unknown | 'down') {
   });
 }
 
-test('every piece is a card, and the pieces holding words come first', async ({ page }) => {
+test('the board opens on the dreams; the art face holds every piece, words first', async ({ page }) => {
   await stub(page, WALL);
   await page.goto('/atlas');
   const board = page.locator('[data-v2="dream-board"]');
-  await expect(board.getByRole('heading', { name: 'The dreams' })).toBeVisible();
+  await expect(board.getByRole('heading', { name: 'The dream board' })).toBeVisible();
+  await expect(board.locator('[data-board-view="dreams"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(board.locator('[data-dream-entry]')).toHaveCount(2);
+  await board.locator('[data-board-view="art"]').click();
+  await expect(page).toHaveURL(/lv=art/);
+  await expect.poll(async () => board.locator('[data-board-card]').count()).toBeGreaterThan(100);
   await expect(board.locator('[data-board-card]').first()).toHaveAttribute('data-holds-words', 'true');
-  expect(await board.locator('[data-board-card]').count()).toBeGreaterThan(100);
   await expect(board).not.toContainText('never@example.com');
   await expect(board).not.toContainText('available');
 });
 
 test('narrowing by kind drops the others away and keeps the address', async ({ page }) => {
   await stub(page, WALL);
-  await page.goto('/atlas');
+  await page.goto('/atlas?lv=art');
   const board = page.locator('[data-v2="dream-board"]');
   await board.getByRole('button', { name: /^Mandala/ }).click();
   await expect(page).toHaveURL(/lk=Mandala/);
@@ -109,14 +113,14 @@ test('touching a word in a dream gathers every piece whose words carry it', asyn
   await expect(page).not.toHaveURL(/light=/);
   const board = page.locator('[data-v2="dream-board"]');
   await expect(board.locator('[data-board-thread="children"]')).toBeVisible();
-  await expect.poll(async () => board.locator('[data-board-card]').count()).toBe(2);
+  await expect.poll(async () => board.locator('[data-dream-entry]').count()).toBe(2);
   await board.getByRole('button', { name: 'let go of the word' }).click();
   await expect(page).not.toHaveURL(/lw=/);
 });
 
 test('the art shows on every card, in connected pieces, and the opened record clears the menu bar', async ({ page }) => {
   await stub(page, WALL);
-  await page.goto('/atlas?light=AR-ONE23456');
+  await page.goto('/atlas?lv=art&light=AR-ONE23456');
   const record = page.locator('[data-board-record]');
   await expect(record).toBeVisible();
   const card = page.locator('[data-board-card] img').first();
@@ -135,25 +139,66 @@ test('dreams are read whole, tied to their piece and their place on the planet',
   await page.goto('/atlas');
   const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
   await expect(entry.locator('[data-entry-words]')).toHaveText('That the children never doubt they were wanted.');
-  await expect(entry.locator('[data-place]')).toContainText('Denpasar, Indonesia');
-  await expect(entry.locator('[data-place]')).toContainText('8.65° S · 115.22° E');
+  await expect(entry.locator('[data-place]')).toHaveText('Miriam, Denpasar');
+  await expect(entry.locator('[data-place]')).toHaveAttribute('title', 'Denpasar, Indonesia · 8.65° S · 115.22° E');
   await expect(entry).not.toContainText('never@example.com');
+  // The whole of the words is one tap away, in the record.
+  await entry.getByRole('button', { name: /Read the words/ }).click();
+  await expect(page.locator('[data-board-record] [data-record-place]')).toContainText('8.65° S · 115.22° E');
 });
 
-test('a signed dream shows who wrote it and the links they chose to share, and nothing unsafe', async ({ page }) => {
+test('people: a signed dream shows who wrote it, the lines and links they chose to share, and nothing unsafe', async ({ page }) => {
   await stub(page, WALL);
-  await page.goto('/atlas');
-  const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
+  await page.goto('/atlas?lv=people');
+  const entry = page.locator('[data-person="UL-102:AR-ONE23456"]');
   const links = entry.locator('[data-signer-links] a');
-  await expect(entry.locator('[data-signer]')).toContainText('Miriam');
+  await expect(entry.getByRole('heading', { name: 'Miriam' })).toBeVisible();
+  await expect(entry).toContainText('Denpasar, with');
+  await expect(entry.locator('[data-signer-about]')).toHaveText('Teaches the youngest class.');
+  await expect(entry.locator('[data-signer-open]')).toHaveText('Letters from other families.');
   await expect(links).toHaveCount(1);
   await expect(links.first()).toHaveText('@miriam.home');
   await expect(links.first()).toHaveAttribute('href', 'https://www.instagram.com/miriam.home');
   await expect(links.first()).toHaveAttribute('rel', /noopener/);
   await expect(links.first()).toHaveAttribute('rel', /nofollow/);
   await expect(links.first()).toHaveAttribute('target', '_blank');
-  // The unsigned dream carries no one.
-  await expect(page.locator('[data-dream-entry="MAN-004"] [data-signer]')).toHaveCount(0);
+  // The unsigned dream carries no one: its writer stays unnamed.
+  const unnamed = page.locator('[data-person="MAN-004"]');
+  await expect(unnamed.getByRole('heading', { name: 'Someone' })).toBeVisible();
+  await expect(unnamed).toContainText('They share their words here, not their name.');
+  await expect(unnamed.locator('[data-signer-links]')).toHaveCount(0);
+});
+
+test('people: say which piece is yours, and the people closest to it come first, each with why', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas?lv=people');
+  await page.locator('[data-which-yours]').click();
+  await page.locator('[data-pick-yours] input').fill('Blue Sun');
+  await page.locator('[data-pick="MAN-004"]').click();
+  await expect(page.locator('[data-people-near]')).toContainText('Closest to Blue Sun first');
+  const first = page.locator('[data-person]').first();
+  await expect(first).toHaveAttribute('data-person', 'UL-102:AR-ONE23456');
+  await expect(first.locator('[data-person-bond]')).toContainText('Shares "children"');
+  await page.reload();
+  await expect(page.locator('[data-people-near]')).toContainText('Closest to Blue Sun first');
+  await page.getByRole('button', { name: 'Show everyone' }).click();
+  await expect(page.locator('[data-which-yours]')).toBeVisible();
+});
+
+test('the question and the place narrow the dreams and stay in the address', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const board = page.locator('[data-v2="dream-board"]');
+  const phone = (page.viewportSize()?.width ?? 1000) < 768;
+  if (phone) await board.locator('[data-board-filter]').click();
+  await board.locator('[data-board-question]').selectOption('Where it hangs');
+  await expect(page).toHaveURL(/la=Where/);
+  await expect(board.locator('[data-dream-entry]')).toHaveCount(1);
+  await expect(board.locator('[data-dream-entry] [data-entry-words]')).toHaveText('Above the table where we eat.');
+  await board.locator('[data-board-question]').selectOption('');
+  await board.locator('[data-board-place]').selectOption('Denpasar');
+  await expect(page).toHaveURL(/lp=Denpasar/);
+  await expect(board.locator('[data-dream-entry]')).toHaveCount(1);
 });
 
 test('a dream goes to the globe without opening, and the globe leads back to it', async ({ page }) => {
@@ -161,7 +206,7 @@ test('a dream goes to the globe without opening, and the globe leads back to it'
   await stub(page, WALL);
   await page.goto('/atlas');
   const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
-  await entry.locator('[data-place]').getByRole('button', { name: 'on the globe' }).click();
+  await entry.locator('[data-place]').click();
   const shows = page.locator('[data-globe-shows="UL-102:AR-ONE23456"]');
   await expect(shows).toContainText('Denpasar, Indonesia');
   await expect(page.locator('[data-board-record]')).toHaveCount(0);
@@ -192,13 +237,13 @@ test('A21: zoomed in, the Atlas says what is here, and a work there opens its re
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, WALL);
   await page.goto('/atlas');
-  const globe = page.locator('[data-globe-canvas="atlas"]');
+  const globe = page.locator('#atlas-globe [data-globe-canvas="atlas"]');
   await expect(globe).toHaveAttribute('data-globe-state', /.+/);
   await page.waitForTimeout(1500);
   await expect(page.locator('[data-atlas-here]')).toHaveCount(0);
   // Zoom in on the brightest place: the studio's crowd of lights.
   const hit = await page.evaluate(() => {
-    const c = document.querySelectorAll<HTMLCanvasElement>('[data-globe-canvas="atlas"] canvas')[1];
+    const c = document.querySelectorAll<HTMLCanvasElement>('#atlas-globe [data-globe-canvas="atlas"] canvas')[1];
     const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
     let best = 0, bx = 0, by = 0;
     for (let y = 12; y < c.height - 12; y += 4) for (let x = 12; x < c.width - 12; x += 4) {
@@ -225,4 +270,36 @@ test('A21: zoomed in, the Atlas says what is here, and a work there opens its re
     await expect(page.locator('[data-board-record]')).toHaveCount(1);
   }
   await expect(here.locator('[data-here-wider]')).toHaveText('Zoom out');
+});
+
+test('desktop: the planet beside the board turns to the dream you read, and leads up to the big globe', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const caption = page.locator('[data-board-globe-caption]');
+  await expect(caption).toContainText('Every light is a piece someone lives with');
+  await page.locator('[data-dream-entry="UL-102:AR-ONE23456"]').hover();
+  await expect(caption).toContainText('Miriam, Denpasar');
+  await caption.getByRole('button', { name: 'Go there on the planet' }).click();
+  await expect(page.locator('[data-globe-shows="UL-102:AR-ONE23456"]')).toBeVisible();
+});
+
+test('phone: one bar holds the three faces and a folded filter, and stays under the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const bar = page.locator('[data-board-controls]');
+  await expect(page.locator('[data-board-globe]')).toBeHidden();
+  await expect(page.locator('[data-board-refine]')).toBeHidden();
+  await bar.locator('[data-board-filter]').click();
+  await expect(page.locator('[data-board-refine]')).toBeVisible();
+  await bar.locator('[data-board-filter]').click();
+  // Read on down the board: the bar stays just under the menu.
+  await page.evaluate(() => {
+    const words = document.querySelector('[data-board-words]')!;
+    window.scrollTo({ top: words.getBoundingClientRect().top + window.scrollY + 300, behavior: 'instant' });
+  });
+  const menu = await page.locator('[data-v2-furniture="menu"]').boundingBox();
+  await expect.poll(async () => (await bar.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual((menu?.y ?? 0) + (menu?.height ?? 0) - 1);
+  expect((await bar.boundingBox())?.y ?? 999).toBeLessThan(80);
 });
