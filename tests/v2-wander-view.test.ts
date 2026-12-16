@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it, test } from 'node:test';
 
-import { arrangeGrid, CELL, sortItems } from '../components/v2/collection/gridField';
+import { arrangeGrid, CELL, GROUND, sortItems, UNIT } from '../components/v2/collection/gridField';
+import { canvasBox, PX_PER_CM, realSize, SIGNATURE_BOOST } from '../components/v2/collection/canvasSize';
+import { FULL_ARCHIVE } from '../data/mockData';
 import { ARRIVAL_MS, arrivalWait, cellsAcross, depthOf, easeScale, fitScale, furthestScale, holdIn, MAX_SCALE, MIN_SCALE, restView, scaleAt, TEACH_MS, teachFrame } from '../components/v2/collection/wanderView';
 
 const FIELD = { w: 17 * CELL, h: 11 * CELL };
@@ -98,28 +100,71 @@ test('arrival loads from the middle outward: the centre at once, each ring a bea
   assert.equal(arrivalWait(CELL * 6, ARRIVAL_MS), 0);
 });
 
-describe('the grid gives some works more room and can order by price (A37, A38)', () => {
+describe('the grid gives each work the room its real size needs and can order by price (A37, A38, A42)', () => {
   const items = [
     { id: 'a', group: 'g', title: 'A', cm: 60, price: 900 },
     { id: 'b', group: 'g', title: 'B', cm: 60, price: null },
-    { id: 'big', group: 'g', title: 'C', cm: 60, price: 300, span: 2 },
+    { id: 'big', group: 'g', title: 'C', cm: 206, price: 300, box: { w: 1030, h: 485 } },
     { id: 'd', group: 'g', title: 'D', cm: 60, price: 500 },
     { id: 'e', group: 'g', title: 'E', cm: 60 },
   ];
 
-  it('a work of span 2 takes four cells and nothing shares them', () => {
+  it('a wide work takes a wide block of units and nothing shares it', () => {
     const { cells } = arrangeGrid(items, 'title');
     const big = cells.find((c) => c.id === 'big')!;
-    assert.equal(big.span, 2);
-    for (const c of cells) {
-      if (c.id === 'big') continue;
-      const inside = Math.abs(c.x - big.x) < CELL && Math.abs(c.y - big.y) < CELL;
-      assert.equal(inside, false, c.id);
+    assert.equal(big.w, 1030);
+    assert.equal(big.h, 485);
+    assert.equal(big.spanW, Math.ceil((1030 + GROUND) / UNIT));
+    assert.equal(big.spanH, Math.ceil((485 + GROUND) / UNIT));
+    assert.ok(big.spanW > big.spanH);
+    const edges = (c: (typeof cells)[number]) => ({ l: c.x - (c.spanW * UNIT) / 2, r: c.x + (c.spanW * UNIT) / 2, t: c.y - (c.spanH * UNIT) / 2, b: c.y + (c.spanH * UNIT) / 2 });
+    for (const a of cells) {
+      for (const b of cells) {
+        if (a.id >= b.id) continue;
+        const p = edges(a);
+        const q = edges(b);
+        assert.equal(p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b, false, `${a.id} and ${b.id} share ground`);
+      }
     }
-    assert.equal(new Set(cells.map((c) => `${c.x},${c.y}`)).size, cells.length);
+  });
+
+  it('every work fits inside its units with clear ground around it', () => {
+    for (const c of arrangeGrid(items, 'title').cells) {
+      assert.ok(c.w + GROUND <= c.spanW * UNIT, c.id);
+      assert.ok(c.h + GROUND <= c.spanH * UNIT, c.id);
+    }
   });
 
   it('price order runs lowest first, with unpriced works last', () => {
     assert.deepEqual(sortItems(items, 'price').map((i) => i.id), ['big', 'd', 'a', 'b', 'e']);
+  });
+});
+
+describe('works stand at their real size on one scale (A42)', () => {
+  const byId = (id: string) => FULL_ARCHIVE.find((a) => a.id === id)!;
+
+  it('reads inches as well as centimetres', () => {
+    assert.deepEqual(realSize(byId('SIG-106')), { widthCm: 206, heightCm: 97 });
+    assert.deepEqual(realSize(byId('SIG-107')), { widthCm: 76, heightCm: 119 });
+  });
+
+  it('a wide signature piece stands far wider than a 58 cm one, and wider than it is high', () => {
+    const wide = canvasBox(byId('SIG-106'));
+    const small = canvasBox(byId('SIG-102'));
+    assert.ok(wide.w > wide.h * 2);
+    assert.ok(wide.w > small.w * 3);
+  });
+
+  it('two works of the same kind keep their real proportion to each other', () => {
+    const a = canvasBox({ id: 'x', series: 'Mandala', dimensions: '30 cm', category: 'Multidimensional Art' });
+    const b = canvasBox({ id: 'y', series: 'Mandala', dimensions: '90 cm', category: 'Multidimensional Art' });
+    assert.equal(b.w, a.w * 3);
+    assert.equal(a.w, 30 * PX_PER_CM);
+  });
+
+  it('a signature piece stands larger than another work of the same size', () => {
+    const plain = canvasBox({ id: 'x', series: 'Mandala', dimensions: '58 cm', category: 'Multidimensional Art' });
+    const sig = canvasBox({ id: 'y', series: 'Mandala', dimensions: '58 cm', category: 'Multidimensional Art', isSignaturePiece: true });
+    assert.equal(sig.w, Math.round(plain.w * SIGNATURE_BOOST));
   });
 });

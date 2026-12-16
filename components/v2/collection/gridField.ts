@@ -20,8 +20,12 @@ export interface GridItem {
   cm: number | null;
   /** Lowest published price, or null when it has none. For the price order. */
   price?: number | null;
-  /** How many cells wide and high the work stands. Signature pieces take 2 (Adrian: "significantly more room"). */
-  span?: number;
+  /**
+   * The work's drawn size on the canvas, in canvas pixels, from its real
+   * measurements on one shared scale (canvasSize.ts, A42). The grid gives it
+   * as many units of room as that takes, so a wide piece stands wide.
+   */
+  box?: { w: number; h: number };
 }
 
 export type GridSort = 'series' | 'size' | 'title' | 'price';
@@ -35,15 +39,21 @@ export const GRID_SORTS: ReadonlyArray<{ value: GridSort; label: string }> = [
 
 /** Centre to centre, keeping Adrian's spacing rule: the gap is at least 1.5 times the widest work. */
 export const CELL = Math.round(MAX_W * (1 + SPACING));
+/** The grid packs on half cells, so a small work takes one unit and a large one as many as its real size needs. */
+export const UNIT = CELL / 2;
+/** Clear ground kept around a work inside the units it takes. */
+export const GROUND = 44;
 
 export interface GridCell {
   id: string;
   x: number;
   y: number;
-  /** Box width: the work's display size, so a large piece reads larger. */
+  /** Drawn width and height: the work's real size on the shared scale. */
   w: number;
-  /** Cells wide and high: 1, or 2 for a work given more room. */
-  span: number;
+  h: number;
+  /** Units of the grid the work takes, across and down. */
+  spanW: number;
+  spanH: number;
   /** False for a work the filter leaves out: it drops away. */
   in: boolean;
 }
@@ -93,12 +103,23 @@ export function columnsFor(n: number): number {
   return best;
 }
 
-const spanOf = (it: GridItem) => (it.span && it.span > 1 ? Math.round(it.span) : 1);
+/** The drawn box of a work: its real size when the record gives one, else the old display width, square. */
+export function boxOf(it: GridItem): { w: number; h: number } {
+  if (it.box) return it.box;
+  const w = displayWidth(it.cm);
+  return { w, h: w };
+}
+
+const unitsFor = (px: number) => Math.max(1, Math.ceil((px + GROUND) / UNIT));
+const spanOf = (it: GridItem) => {
+  const box = boxOf(it);
+  return { w: unitsFor(box.w), h: unitsFor(box.h) };
+};
 
 /**
- * Packs works into rows and columns in order. A work of span 1 takes the first
- * free cell; a larger one takes the first free square of cells, and smaller
- * works after it fill the holes it leaves, so the grid stays tight.
+ * Packs works into rows and columns of units, in order. Each takes the first
+ * free block of units its size needs; smaller works after it fill the holes a
+ * large one leaves, so the grid stays tight.
  */
 function pack(list: readonly GridItem[], columns: number): { at: Array<{ col: number; row: number }>; rows: number } {
   const taken = new Set<number>();
@@ -106,17 +127,19 @@ function pack(list: readonly GridItem[], columns: number): { at: Array<{ col: nu
   let rows = 0;
   let firstFree = 0;
   const at = list.map((it) => {
-    const span = Math.min(spanOf(it), columns);
-    for (let k = span === 1 ? firstFree : 0; ; k += 1) {
+    const span = spanOf(it);
+    const sw = Math.min(span.w, columns);
+    const sh = span.h;
+    for (let k = sw === 1 && sh === 1 ? firstFree : 0; ; k += 1) {
       const col = k % columns;
       const row = Math.floor(k / columns);
-      if (col + span > columns) continue;
+      if (col + sw > columns) continue;
       let free = true;
-      for (let dy = 0; dy < span && free; dy += 1) for (let dx = 0; dx < span; dx += 1) if (taken.has(key(col + dx, row + dy))) free = false;
+      for (let dy = 0; dy < sh && free; dy += 1) for (let dx = 0; dx < sw; dx += 1) if (taken.has(key(col + dx, row + dy))) free = false;
       if (!free) continue;
-      for (let dy = 0; dy < span; dy += 1) for (let dx = 0; dx < span; dx += 1) taken.add(key(col + dx, row + dy));
+      for (let dy = 0; dy < sh; dy += 1) for (let dx = 0; dx < sw; dx += 1) taken.add(key(col + dx, row + dy));
       while (taken.has(firstFree)) firstFree += 1;
-      rows = Math.max(rows, row + span);
+      rows = Math.max(rows, row + sh);
       return { col, row };
     }
   });
@@ -126,21 +149,22 @@ function pack(list: readonly GridItem[], columns: number): { at: Array<{ col: nu
 export function arrangeGrid(items: readonly GridItem[], sort: GridSort, match: (item: GridItem) => boolean = () => true): GridLayout {
   const sorted = sortItems(items, sort);
   const matching = sorted.filter(match);
-  const cellsOf = (list: readonly GridItem[]) => list.reduce((n, it) => n + spanOf(it) ** 2, 0);
-  const columns = columnsFor(cellsOf(matching));
-  const allColumns = columnsFor(cellsOf(sorted));
-  const centre = (p: { col: number; row: number }, span: number) => ({ x: (p.col + span / 2) * CELL, y: (p.row + span / 2) * CELL });
+  const unitsOf = (list: readonly GridItem[]) => list.reduce((n, it) => n + spanOf(it).w * spanOf(it).h, 0);
+  const widest = (list: readonly GridItem[]) => list.reduce((n, it) => Math.max(n, spanOf(it).w), 1);
+  const columns = Math.max(columnsFor(unitsOf(matching)), widest(matching));
+  const allColumns = Math.max(columnsFor(unitsOf(sorted)), widest(sorted));
   const packed = pack(matching, columns);
   const packedAll = matching.length === sorted.length ? packed : pack(sorted, allColumns);
   const index = new Map(matching.map((it, k) => [it.id, k]));
   const cells: GridCell[] = sorted.map((it, k) => {
     const at = index.get(it.id);
-    const span = Math.min(spanOf(it), at === undefined ? allColumns : columns);
-    const p = at === undefined ? centre(packedAll.at[k], span) : centre(packed.at[at], span);
-    return { id: it.id, x: p.x, y: p.y, w: displayWidth(it.cm), span, in: at !== undefined };
+    const span = spanOf(it);
+    const box = boxOf(it);
+    const p = at === undefined ? packedAll.at[k] : packed.at[at];
+    return { id: it.id, x: (p.col + span.w / 2) * UNIT, y: (p.row + span.h / 2) * UNIT, w: box.w, h: box.h, spanW: span.w, spanH: span.h, in: at !== undefined };
   });
   const rows = Math.max(1, packed.rows);
-  return { cells, columns, rows, tile: { w: columns * CELL, h: rows * CELL }, count: matching.length };
+  return { cells, columns, rows, tile: { w: columns * UNIT, h: rows * UNIT }, count: matching.length };
 }
 
 /** The series a filter row offers, in catalogue order, with how many works each holds. */

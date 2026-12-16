@@ -372,7 +372,7 @@ describe('Wander is endless (components/v2/collection/endlessField.ts)', async (
 });
 
 describe('Wander is a sortable infinite grid (components/v2/collection/gridField.ts)', async () => {
-  const { arrangeGrid, CELL, columnsFor, groupsOf, sortItems } = await import('../components/v2/collection/gridField.ts');
+  const { arrangeGrid, columnsFor, UNIT, groupsOf, sortItems } = await import('../components/v2/collection/gridField.ts');
   const items = [
     { id: 'a', group: 'Mandalas', title: 'Zen', cm: 60 },
     { id: 'b', group: 'Light Codes', title: 'Alpha', cm: 120 },
@@ -397,8 +397,9 @@ describe('Wander is a sortable infinite grid (components/v2/collection/gridField
     assert.ok(g.cells.every((c) => c.in));
     const spots = new Set(g.cells.map((c) => `${c.x},${c.y}`));
     assert.equal(spots.size, 5);
-    assert.equal(g.tile.w, g.columns * CELL);
-    assert.equal(g.tile.h, g.rows * CELL);
+    // The grid packs on half cells, so a work takes the room its size needs (A42).
+    assert.equal(g.tile.w, g.columns * UNIT);
+    assert.equal(g.tile.h, g.rows * UNIT);
   });
 
   it('a filter closes the matches up into the first cells and marks the rest to drop away', () => {
@@ -406,7 +407,7 @@ describe('Wander is a sortable infinite grid (components/v2/collection/gridField
     assert.equal(g.count, 3);
     const inCells = g.cells.filter((c) => c.in);
     assert.deepEqual(inCells.map((c) => c.id).sort(), ['a', 'c', 'e']);
-    assert.ok(inCells.every((c) => c.y === CELL / 2), 'three matches sit in the first row');
+    assert.ok(inCells.every((c) => c.y === UNIT / 2), 'three matches sit in the first row');
     assert.deepEqual(g.cells.filter((c) => !c.in).map((c) => c.id).sort(), ['b', 'd']);
   });
 
