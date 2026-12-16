@@ -30,7 +30,7 @@ import { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import MakingDoor from './MakingDoor';
 import PieceWayfinder from './PieceWayfinder';
 import Configurator from '../buy/Configurator';
-import { usePinchOut, useZoomOut } from './ZoomOut';
+import { usePinchOut, usePullBackOut, useZoomOut } from './ZoomOut';
 
 /**
  * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
@@ -52,6 +52,8 @@ const PiecePage: React.FC = () => {
   const zoomOutTo = useZoomOut(art?.id ?? '');
   const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
   usePinchOut(workCol, zoomOut);
+  // At the head of the page, scrolling up again pulls back out to the canvas.
+  usePullBackOut(zoomOut);
   const globe = useGlobeLights(art ? { id: art.id, title: displayTitle(art) } : undefined);
   const here = globe.lights[globe.focus];
   const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : here.kind === 'venue' ? placeWords(here.kind, here.label) : `In ${here.label}`;
