@@ -125,13 +125,20 @@ test('Available shows only counted originals and survives Back', async ({ page }
   await expect(page.getByRole('button', { name: 'Available', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('opening shows the three ways in without scrolling on a small phone', async ({ page }) => {
+test('opening: the tag card sits on the right with no text links under it, and the piece carries its features and buy or begin (H14)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await stub(page, FIXTURE_B);
   await page.goto('/');
-  for (const name of ['Available originals', 'Commission a piece', 'Explore the Atlas']) {
-    await expect(page.getByRole('navigation', { name: 'Ways in' }).getByRole('link', { name })).toBeInViewport();
-  }
+  await expect(page.locator('[data-v2-tag]')).toBeInViewport();
+  await expect(page.getByRole('navigation', { name: 'Ways in' })).toHaveCount(0);
+  await expect(page.locator('[data-pullback-sides-narrow] [data-piece-features]')).toBeVisible();
+  await expect(page.locator('[data-pullback-sides-narrow] [data-paths]')).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const tag = await page.locator('[data-v2-tag]').boundingBox();
+  expect(tag!.x).toBeGreaterThan(720);
+  await expect(page.locator('[data-pullback-side="left"] [data-feature="made"]')).toBeVisible();
+  await expect(page.locator('[data-pullback-side="right"] [data-paths]')).toBeVisible();
+  await expect(page.locator('[data-pullback-sides-narrow]')).toBeHidden();
 });
 
 test('old id URLs still land on the piece page, and on the room', async ({ page }) => {
