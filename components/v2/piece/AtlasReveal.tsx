@@ -10,15 +10,30 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 
-/** Where the reveal starts on the pull back's own scale: the planet close, this light in front. */
-export const REVEAL_FROM = 0.42;
+/** Where the planet is on the pull back's own scale when its edge first shows, and when it has risen into place. */
+export const REVEAL_FROM = 0.4;
+export const REVEAL_RISEN = 0.6;
+
+/**
+ * The planet never waits (Adrian, 16 December 2026: "it shouldn't just stop, it
+ * should start bringing the planet in as it's scrolling in"). `rise` is how far
+ * the section has come up the screen, `progress` how far it has been scrolled
+ * once it holds. The pull back moves through both, without a pause between.
+ */
+export function revealView(rise: number, progress: number): { pull: number; arrive: number } {
+  const r = clamp01(rise);
+  return {
+    pull: REVEAL_FROM + (REVEAL_RISEN - REVEAL_FROM) * r + (1 - REVEAL_RISEN) * clamp01(progress),
+    arrive: r + ramp(progress, 0.45, 1),
+  };
+}
 
 /**
  * Ruling P23 (Adrian, 16 December 2026, on Metamorphosis): "As you scroll
  * down... the globe reveals that it's an atlas." The planet the piece stands
- * on is the same world as the Atlas. Scrolling past the piece pulls the view
- * back from this piece's light until every work is a light and the grid lines
- * join them. It reuses the opening's pull back (renderer mode `pullback`),
+ * on is the same world as the Atlas. It rises and turns as the section comes up
+ * the screen, then the view pulls back from this piece's light until every work
+ * is a light and the grid lines join them. It reuses the opening's pull back (renderer mode `pullback`),
  * started part way, so the piece is not shown twice. With reduced motion it is
  * the whole globe, still.
  */
@@ -70,6 +85,7 @@ const AtlasReveal: React.FC<{ work: { id: string; title: string }; related?: Rel
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const after = useRef<HTMLDivElement>(null);
+  const sky = useRef<HTMLDivElement>(null);
   const handle = useRef<GlobeHandle | null>(null);
 
   useEffect(() => {
@@ -82,13 +98,22 @@ const AtlasReveal: React.FC<{ work: { id: string; title: string }; related?: Rel
       if (!s || !st) return;
       const travel = s.offsetHeight - st.offsetHeight;
       const stickyTop = parseFloat(getComputedStyle(st).top) || 0;
-      const progress = travel > 0 ? clamp01((stickyTop - s.getBoundingClientRect().top) / travel) : 0;
+      const top = s.getBoundingClientRect().top;
+      const progress = travel > 0 ? clamp01((stickyTop - top) / travel) : 0;
+      const rise = clamp01((window.innerHeight - top) / Math.max(1, window.innerHeight - stickyTop));
       if (after.current) {
-        after.current.style.opacity = String(ramp(progress, 0.7, 0.95));
-        after.current.style.visibility = progress > 0.65 ? 'visible' : 'hidden';
+        after.current.style.opacity = String(ramp(progress, 0.55, 0.8));
+        after.current.style.visibility = progress > 0.5 ? 'visible' : 'hidden';
       }
       s.dataset.progress = progress.toFixed(2);
-      handle.current?.setProgress(REVEAL_FROM + (1 - REVEAL_FROM) * progress);
+      s.dataset.rise = rise.toFixed(2);
+      // While it rises the planet melts into the page above it, never a cut edge.
+      if (sky.current) {
+        const soft = 26 * ramp(1 - rise, 0, 0.2);
+        sky.current.style.maskImage = soft > 0 ? `linear-gradient(to bottom, transparent, black ${soft.toFixed(1)}%)` : '';
+      }
+      const { pull, arrive } = revealView(rise, progress);
+      handle.current?.setProgress(pull, arrive);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(apply);
@@ -125,7 +150,7 @@ const AtlasReveal: React.FC<{ work: { id: string; title: string }; related?: Rel
   return (
     <section ref={section} aria-labelledby="reveal-heading" className="v2-reveal" data-atlas-reveal="scroll">
       <div ref={stage} className="v2-pullback-stage">
-        <div className="absolute inset-0">
+        <div ref={sky} className="absolute inset-0">
           <GlobeCanvas ref={handle} mode="pullback" work={work} className="v2-globe-fill" />
         </div>
         {/* The sample label stays readable the whole way, never hidden with the ending. */}

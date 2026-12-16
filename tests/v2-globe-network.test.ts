@@ -370,3 +370,25 @@ describe('v2 globe: turning goes the way you move (Adrian, 16 December 2026: "Le
     assert.match(renderer, /turn\(degrees\) \{\s*touch\(\);\s*spin \+= degrees/);
   });
 });
+
+describe('v2 piece page: the planet comes in with the scroll and never waits (Adrian, 16 December 2026: "it shouldn\'t just stop, it should start bringing the planet in as it\'s scrolling in")', () => {
+  it('every step of the scroll moves the planet, from its first edge to the end', async () => {
+    const { revealView } = await import('../components/v2/piece/AtlasReveal');
+    const { arriving, PULLBACK_CENTRE } = await import('../components/v2/foundation/globe/renderer');
+    // One screen of rising, then one screen held: the whole way, in twenty steps each.
+    const path = [
+      ...Array.from({ length: 21 }, (_, i) => revealView(i / 20, 0)),
+      ...Array.from({ length: 20 }, (_, i) => revealView(1, (i + 1) / 20)),
+    ];
+    for (let i = 1; i < path.length; i += 1) assert.ok(path[i].pull > path[i - 1].pull, `the planet waits at step ${i}`);
+    assert.equal(path.at(-1)!.pull, 1);
+    // It shows its curved edge first, below the top of its stage, then settles with the light in its place.
+    const h = 800;
+    const r = 900;
+    assert.ok(arriving(r, h, 0).cy - r > 0, 'the edge of the world is in sight as it comes in');
+    assert.ok(Math.abs(arriving(r, h, 1).cy - h * PULLBACK_CENTRE) < 1e-6);
+    assert.ok(Math.abs(arriving(r, h, 1).turn) < 1e-6);
+    assert.notEqual(arriving(r, h, 0.1).turn, arriving(r, h, 0.2).turn);
+    assert.notEqual(arriving(r, h, 1.5).turn, arriving(r, h, 2).turn);
+  });
+});

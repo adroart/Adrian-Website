@@ -83,14 +83,16 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   const overlay = useRef<HTMLCanvasElement>(null);
   const handle = useRef<GlobeHandle | null>(null);
   const progress = useRef(0);
+  const arrived = useRef(1);
   const [near, setNear] = useState(false);
   const [live, setLive] = useState(false);
 
   useImperativeHandle(ref, () => ({
     setScene: (s) => handle.current?.setScene(s),
-    setProgress: (p) => {
+    setProgress: (p, arrive = 1) => {
       progress.current = p;
-      handle.current?.setProgress(p);
+      arrived.current = arrive;
+      handle.current?.setProgress(p, arrive);
     },
     setVisible: (v) => handle.current?.setVisible(v),
     turn: (d) => handle.current?.turn(d),
@@ -127,7 +129,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
       if (cancelled || !host.current || !glCanvas.current || !overlay.current) return;
       made = createGlobe(host.current, glCanvas.current, overlay.current, mode, reduced);
       handle.current = made;
-      made.setProgress(progress.current);
+      made.setProgress(progress.current, arrived.current);
       made.onFocus((p) => focusCb.current?.(p));
       made.onPick((i) => {
         const id = lightsRef.current[i]?.artworkIds[0];
