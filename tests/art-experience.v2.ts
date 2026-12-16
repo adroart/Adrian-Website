@@ -798,6 +798,20 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   await expect(page.locator('[data-wander-kept-seed]')).toContainText('2');
 });
 
+test('Wander shows each work at its real size: a wide signature piece stands far wider than a square one (A42)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations?view=wander&wg=Signature+Pieces');
+  const wide = page.locator('[data-wander-work="SIG-106"]');
+  const square = page.locator('[data-wander-work="SIG-102"]');
+  await expect(wide).toBeAttached();
+  await expect(square).toBeAttached();
+  const a = (await wide.boundingBox())!;
+  const b = (await square.boundingBox())!;
+  expect(a.width).toBeGreaterThan(a.height * 2);
+  expect(a.width).toBeGreaterThan(b.width * 3);
+});
+
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
