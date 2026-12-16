@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { experienceFor, physicalFor } from '../../../data/v2/experience';
@@ -23,6 +23,7 @@ import StoryLayer from './StoryLayer';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
 import WorkLayer from './WorkLayer';
+import ZoomOut, { usePinchOut, useZoomOut } from './ZoomOut';
 
 /**
  * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
@@ -38,6 +39,10 @@ const PiecePage: React.FC = () => {
   const { originals, loaded } = useOriginals();
   const { size, sizes, chooseSize } = useSelectedSize(art, loaded ? originals : null);
   const preview = isPreview();
+  const workCol = useRef<HTMLDivElement>(null);
+  const zoomOutTo = useZoomOut(art?.id ?? '');
+  const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
+  usePinchOut(workCol, zoomOut);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -79,7 +84,8 @@ const PiecePage: React.FC = () => {
   return (
     <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x">
       <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 md:grid md:grid-cols-12 md:gap-12">
-        <div className="md:col-span-7 md:sticky md:top-20 md:self-start">
+        <div ref={workCol} className="md:col-span-7 md:sticky md:top-20 md:self-start">
+          <ZoomOut onOut={zoomOut} className="mb-3" />
           <WorkLayer
             art={art}
             heightCm={physical?.heightCm ?? null}

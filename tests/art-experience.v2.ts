@@ -423,6 +423,21 @@ test('Wander filters by series: the others drop away and the matches gather', as
   await expect(field).toHaveAttribute('data-wander-count', String(all));
 });
 
+test('a piece page zooms back out to the infinite canvas, around that piece', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  await page.locator('[data-zoom-out]').click();
+  await expect(page).toHaveURL(/\/creations\?view=wander/);
+  const field = page.locator('[data-v2="wander"]');
+  await expect(field).toBeVisible();
+  // It opens close on the piece and pulls back: the piece is in view, near the middle.
+  await expect(page.locator('[data-wander-work="UL-102"]').first()).toBeAttached();
+  await expect.poll(async () => {
+    const box = await page.locator('[data-wander-lit]').first().getAttribute('data-wander-work');
+    return box;
+  }).toBe('UL-102');
+});
+
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations');

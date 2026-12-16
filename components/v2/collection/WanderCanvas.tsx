@@ -17,6 +17,8 @@ import { groupOf, SIZE_LABELS } from './filters';
 import { arrangeGrid, CELL, GRID_SORTS, groupsOf, type GridCell, type GridItem, type GridSort } from './gridField';
 
 const CAMERA_KEY = 'v2-wander-camera';
+/** Set by a piece page when the visitor zooms out of it: Wander opens close on that work and pulls back. */
+export const WANDER_FROM_KEY = 'v2-wander-from';
 const HINT_KEY = 'v2-wander-hint-seen';
 const MAX_SCALE = 2.5;
 const ALL = 'all';
@@ -145,6 +147,36 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   useEffect(() => {
     if (vp && !cam) setCam(firstView(vp));
   }, [vp, cam, firstView]);
+
+  // Zoomed out of a piece page (P20): start close on that work, then pull back
+  // until the grid around it shows, so the piece is seen to sit in the canvas.
+  const flyRaf = useRef(0);
+  useEffect(() => {
+    if (!vp) return undefined;
+    const from = sessionStorage.getItem(WANDER_FROM_KEY);
+    if (!from) return undefined;
+    sessionStorage.removeItem(WANDER_FROM_KEY);
+    const cell = inCells.find((c) => c.id === from);
+    if (!cell) return undefined;
+    const end = firstView(vp).scale;
+    const startScale = Math.min(MAX_SCALE, (Math.min(vp.w, vp.h) * 0.8) / cell.w);
+    const target = { x: cell.x, y: cell.y };
+    if (reduced) {
+      setCam({ ...target, scale: end });
+      return undefined;
+    }
+    setCam({ ...target, scale: startScale });
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / 1100);
+      const e = 1 - Math.pow(1 - k, 3);
+      setCam({ ...target, scale: startScale * Math.pow(end / startScale, e) });
+      if (k < 1) flyRaf.current = requestAnimationFrame(step);
+    };
+    flyRaf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(flyRaf.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vp !== null]);
 
   // A new sort or series: the camera returns to the top of the grid, so the
   // works that glide together are the ones in view.
