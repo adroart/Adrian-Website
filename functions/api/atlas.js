@@ -191,14 +191,24 @@ async function optionalRows(env, sql) {
   }
 }
 
-async function readFeedingByIdentity(env) {
+export async function readFeedingByIdentity(env) {
   // A dream Adrian removed after it shone (G18) is still placed, but it no
   // longer counts as shared. Before migration 041 there are no removals.
+  //
+  // The light belongs to the piece (canon/rulings.md G43, system audit finding
+  // 10): a dream placed by an earlier caretaker keeps feeding it after a
+  // passing, the way their rituals and garden answers already did. An archived
+  // dream counts as shared when it was shining at the moment it was archived.
   const dreamSql = (removed) => `SELECT keeper_piece_id,
-        CASE WHEN visibility IN ('anonymous', 'attributed') AND public_revoked_at IS NULL
+        CASE WHEN archived_at IS NULL
+                  AND visibility IN ('anonymous', 'attributed') AND public_revoked_at IS NULL
+                  ${removed}
+             THEN 1
+             WHEN archived_at IS NOT NULL
+                  AND public_shared_at IS NOT NULL AND public_revoked_at = archived_at
                   ${removed}
              THEN 1 ELSE 0 END AS shared
-      FROM collector_dreams WHERE archived_at IS NULL ORDER BY keeper_piece_id ASC`;
+      FROM collector_dreams ORDER BY keeper_piece_id ASC`;
   const readDreamRows = async () => {
     try {
       return rows(await env.DB.prepare(dreamSql(`AND NOT EXISTS (
@@ -226,7 +236,7 @@ async function readFeedingByIdentity(env) {
     if (!row?.keeper_piece_id) continue;
     const piece = entry(row.keeper_piece_id);
     piece.dreamPlaced = true;
-    piece.dreamShared = Number(row.shared) === 1;
+    piece.dreamShared = piece.dreamShared === true || Number(row.shared) === 1;
   }
   for (const row of ritualRows) if (row?.keeper_piece_id) entry(row.keeper_piece_id).rituals = Number(row.n);
   for (const row of gardenRows) {

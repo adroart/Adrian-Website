@@ -339,6 +339,60 @@ describe('the dreams wall', () => {
     assert.deepEqual(quiet.entries.find((e: { kind: string }) => e.kind === 'dream').signedBy.links, []);
   });
 
+  it('keeps a dream that was shining readable after the piece passes on, with no name, and keeps the light (G43, G44)', async () => {
+    const { readFeedingByIdentity } = await import('../functions/api/atlas.js');
+    const db = database();
+    const env = { DB: d1(db) };
+    await createCollectorDream(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', body: 'That this house stays warm.',
+      scope: 'family', tier: 'shine', idempotencyKey: 'dream-key-pass', now: '2026-12-01T00:00:00.000Z',
+    });
+    db.exec(`INSERT INTO collector_person_privacy (user_id, share_name, policy_version, updated_at)
+      VALUES (1, 1, 'collector-privacy-v1', '${NOW}')`);
+    await setCollectorDreamSharing(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', visibility: 'attributed', idempotencyKey: 'dream-key-pass-2', now: '2026-12-02T00:00:00.000Z',
+    });
+    assert.deepEqual((await readFeedingByIdentity(env)).get('kp-one'), { dreamPlaced: true, dreamShared: true });
+
+    db.exec('DROP TRIGGER keeper_pieces_governed_steward_update');
+    db.exec("UPDATE keeper_pieces SET keeper_user_id = 'auth-next', claimed_at = '2026-12-10T00:00:00.000Z' WHERE id = 'kp-one'");
+
+    const wall = await buildDreamsWall(env, { now: NOW });
+    assert.equal(wall.entries.length, 1);
+    const past = wall.entries[0];
+    assert.equal(past.body, 'That this house stays warm.');
+    assert.equal(past.kind, 'answer');
+    assert.equal(past.past, true);
+    assert.equal(past.question, null);
+    assert.equal(past.signedBy, null);
+    assert.ok(!JSON.stringify(wall).includes('Private Name'), 'a past dream kept its name');
+    assert.ok(!JSON.stringify(wall).includes('auth-adult'), 'the wall leaked an account id');
+    const piece = await readPieceShine(env, { publicCode: 'AR-ONE23456', now: NOW });
+    assert.equal(piece.dream, null);
+    assert.deepEqual(piece.answers.map((a: { body: string }) => a.body), ['That this house stays warm.']);
+    assert.deepEqual((await readFeedingByIdentity(env)).get('kp-one'), { dreamPlaced: true, dreamShared: true });
+
+    // Adrian's removal still takes it down and stops it counting as shared (G18).
+    const dreamId = (db.prepare('SELECT id FROM collector_dreams').get() as { id: string }).id;
+    db.prepare(`INSERT INTO collector_shine_removals (id, keeper_piece_id, content_id, removed_reason, removed_by_user_id, idempotency_key, removed_at)
+      VALUES ('csr-test-0001', 'kp-one', ?1, 'test', 'artist-admin', 'removal-key-1', ?2)`).run(dreamId, NOW);
+    assert.equal((await buildDreamsWall(env, { now: NOW })).entries.length, 0);
+    assert.deepEqual((await readFeedingByIdentity(env)).get('kp-one'), { dreamPlaced: true, dreamShared: false });
+  });
+
+  it('does not bring back a kept dream, or one the writer no longer has a profile for, after a passing', async () => {
+    const db = database();
+    const env = { DB: d1(db) };
+    await createCollectorDream(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', body: 'Kept, never shone.',
+      scope: 'self', tier: 'keep', idempotencyKey: 'dream-key-kept', now: '2026-12-01T00:00:00.000Z',
+    });
+    db.exec('DROP TRIGGER keeper_pieces_governed_steward_update');
+    db.exec("UPDATE keeper_pieces SET keeper_user_id = 'auth-next', claimed_at = '2026-12-10T00:00:00.000Z' WHERE id = 'kp-one'");
+    assert.equal((await buildDreamsWall(env, { now: NOW })).entries.length, 0);
+    assert.equal(await readPieceShine(env, { publicCode: 'AR-ONE23456', now: NOW }), null);
+  });
+
   it('reads the wall on a database without migration 062', async () => {
     const db = database();
     db.exec('DROP TABLE collector_person_links; DROP TABLE collector_person_link_sharing;');
