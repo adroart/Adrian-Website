@@ -107,8 +107,8 @@ CARDS = [
  dict(id="commission", group="commission", title="Commission", where="/commission",
   intent="Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).",
   words="\"It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary.\"",
-  rulings="R9, P14, P15", connects="Piece page (made for you), Studio ember",
-  status="look-open", next="Built from his live Inquire page (PR 224): his words, budget, common questions, call or email, WhatsApp; two doors by scale (R9). Adrian checks it in the preview.",
+  rulings="R9, R20, D10, P14, P15", connects="Piece page (made for you), Studio ember",
+  status="look-open", next="Redesigned from a close study of his live Inquire page (R20, D10), after his note that it was lackluster. His words sit beside the title; the two doors stand edge to edge and the one looked at opens wider and comes into colour, each with his own description and Select this path. A door opens on one photograph that stays beside the conversation, so asking comes first; the conversation uses his live words, keeps what was said above the question and ends with Start the conversation. Five sizes of type only. The pictures here predate this; Adrian checks it in the preview.",
   owner="Remaining sections", screens=["already-built/live-inquire-whole-desktop.jpg", "already-built/live-inquire-whole-phone.jpg", "commission","commission-spaces","commission-personal"],
   looks=[("E11-A","Two lit doors (labels are the old ones; R9 renames them)"),("E11-B","Two doors, daylight (old labels)")]),
 ]
