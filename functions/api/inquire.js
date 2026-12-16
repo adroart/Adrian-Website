@@ -4,7 +4,7 @@
  * Body: { name, email, vision, commissionType, budget?, timeline?, referral?, door?, held? }
  *
  * Stores the request in the inquiries table when the database is bound
- * (migration 056, never public), then sends the studio email via Resend and
+ * (migration 058, never public), then sends the studio email via Resend and
  * returns { ok: true }. The response never echoes what was stored.
  *
  * Environment variables (set in .dev.vars locally, Cloudflare Pages dashboard in prod):
@@ -196,7 +196,7 @@ export async function onRequestPost(context) {
       : (typeof body.purchaseAvailability === 'string' && body.purchaseAvailability) || 'Available';
   }
 
-  // Keep the request as a row first (migration 056), so it survives a failed email.
+  // Keep the request as a row first (migration 058), so it survives a failed email.
   const row = buildInquiryRow(body, { workId: artwork?.id, availability: recheck?.availability ?? null, originalId: recheck?.originalId ?? null });
   const stored = await storeInquiry(env, row);
 

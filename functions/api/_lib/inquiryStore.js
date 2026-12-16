@@ -1,5 +1,5 @@
 /**
- * Inquiry storage (backlog P4, migration 056). Pure building plus two small
+ * Inquiry storage (backlog P4, migration 058). Pure building plus two small
  * database calls, so /api/inquire keeps every request even when the email
  * fails, and states availability from the studio's own count at the moment of
  * sending. Every database step is best effort: a missing table never stops

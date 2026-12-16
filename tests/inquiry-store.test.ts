@@ -9,7 +9,7 @@ import { buildInquiryRow, doorFor } from '../functions/api/_lib/inquiryStore.js'
 function d1() {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../migrations/053_physical_originals.sql', import.meta.url), 'utf8'));
-  db.exec(readFileSync(new URL('../migrations/056_inquiries.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../migrations/058_inquiries.sql', import.meta.url), 'utf8'));
   return {
     db,
     DB: {
