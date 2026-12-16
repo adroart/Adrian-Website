@@ -101,7 +101,7 @@ const PiecePage: React.FC = () => {
 
         <div className="md:col-span-5 mt-8 md:mt-0 flex flex-col gap-12">
           <header>
-            <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">{displayTitle(art)}</h1>
+            <h1 className="v2-title">{displayTitle(art)}</h1>
             <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
           </header>
 
@@ -109,7 +109,7 @@ const PiecePage: React.FC = () => {
 
           {physical && (
             <section aria-labelledby="size-heading" className="flex flex-col gap-4">
-              <h2 id="size-heading" className="v2-caps text-base text-v2-ink">The size</h2>
+              <h2 id="size-heading" className="v2-heading">The size</h2>
               <SizeCompare widthCm={physical.widthCm} heightCm={physical.heightCm} measured={physical.measured} />
             </section>
           )}
@@ -126,7 +126,7 @@ const PiecePage: React.FC = () => {
 
       {family.length > 0 && (
         <section className="max-w-7xl mx-auto px-5 md:px-8 pb-16" aria-labelledby="family-heading">
-          <h2 id="family-heading" className="v2-caps text-base text-v2-ink mb-6">More from this family</h2>
+          <h2 id="family-heading" className="v2-heading mb-6">More from this family</h2>
           <ul className="grid grid-cols-3 gap-4 md:gap-10">
             {family.map((a) => (
               <li key={a.id}>

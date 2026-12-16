@@ -140,7 +140,7 @@ const HallPage: React.FC = () => {
   return (
     <div data-v2="hall" data-hall={hallId}>
       <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 pb-6 flex flex-col gap-3">
-        <h1 className="v2-caps text-2xl md:text-3xl text-v2-ink">Spaces</h1>
+        <h1 className="v2-title">Spaces</h1>
         {open.length > 1 && (
           <nav aria-label="Halls" className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {open.map((id, i) => (

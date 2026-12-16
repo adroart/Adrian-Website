@@ -15,7 +15,7 @@ const StoryLayer: React.FC<{ art: Artwork }> = ({ art }) => {
   const stories = STORIES.filter((s) => storyLinksArtwork(s, art));
   return (
     <section aria-labelledby="story-heading" className="flex flex-col gap-4" data-layer="story">
-      <h2 id="story-heading" className="v2-caps text-base text-v2-ink">The story</h2>
+      <h2 id="story-heading" className="v2-heading">The story</h2>
       {stories.map((s) => (
         <Link key={s.slug} to={`/writings/${s.slug}`} className="group flex flex-col gap-1 border-t border-v2-line pt-4">
           <span className="v2-data text-v2-brass">Read · {s.readMinutes} {s.readMinutes === 1 ? 'minute' : 'minutes'}</span>

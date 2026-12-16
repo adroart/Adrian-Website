@@ -1,0 +1,5 @@
+[{"id":"R1-sofa","name":"Living room","cm":0.303,"x":49.8,"y":30,"b":0.94},
+{"id":"R2-bedroom","name":"Bedroom","cm":0.282,"x":50.6,"y":38,"b":0.66},
+{"id":"R3-tea-room","name":"Tea room","cm":0.327,"x":50,"y":32,"b":0.8},
+{"id":"R4-entry","name":"Entry","cm":0.377,"x":50.7,"y":30,"b":0.8},
+{"id":"R5-lobby","name":"Hotel lounge","cm":0.167,"x":50,"y":42,"b":0.92}]

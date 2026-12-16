@@ -34,7 +34,7 @@ const AboutPage: React.FC = () => {
       <section className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-14 grid md:grid-cols-2 gap-10 items-end">
         <img src={img('path_x92l78', { w: 900, h: 1200 })} alt="Adrian Rasmussen portrait" className="w-full max-h-[70svh] object-cover object-top" />
         <div className="flex flex-col gap-5">
-          <h1 className="v2-caps text-2xl md:text-4xl text-v2-ink">Adrian Rasmussen</h1>
+          <h1 className="v2-title">Adrian Rasmussen</h1>
           <p className="font-body text-xl text-v2-ink leading-relaxed">{ABOUT_LEAD}</p>
           <Placeholder items={['C20', 'C22']} what="A short film or voice of Adrian introducing himself, and a portrait at the bench." size="min-h-32" />
         </div>
@@ -55,7 +55,7 @@ const AboutPage: React.FC = () => {
 
       <section className="max-w-6xl mx-auto px-5 md:px-8 py-14 grid md:grid-cols-2 gap-10 items-center" aria-labelledby="where-heading">
         <div className="flex flex-col gap-4">
-          <h2 id="where-heading" className="v2-caps text-base text-v2-ink">Where he works</h2>
+          <h2 id="where-heading" className="v2-heading">Where he works</h2>
           <p className="font-body text-lg text-v2-ink">The studio is in Bali.</p>
           <div className="flex gap-8 mt-2">
             <Link to="/making" className="v2-link font-body">Coming into form</Link>

@@ -38,7 +38,7 @@ No camera. A tape measure within reach.
 
 | Do | Items |
 |---|---|
-| Confirm or swap the five pieces, the opening piece, and which works hang in which hall | C04 |
+| Which works hang in which hall. The five pieces and the opening piece are settled (16 December: "Keep all five, Doorways opens") | C04 |
 | Count which originals are physically with you | C01 |
 | Measure the hero pieces you have to hand, and give the three missing sizes | C02, C03 |
 | Say which essay or poem belongs with which piece | C29 |
@@ -112,16 +112,16 @@ You said you will send the vector files for the take-apart yourself. Nothing abo
 
 ## A · Facts and choices (desk work, no camera)
 
-- [ ] **C01 · Count the originals.** For each of the five hero pieces, then for any other piece when you have a minute: is there a finished original in your hands, which size, and where is it (Bali or elsewhere)? Enter it in the admin, Stock. Until a piece is counted the site says "confirm availability" and never "available". **Effort** 1 minute a piece. **Priority** Phase 1.
+- [ ] **C01 · Count the originals.** For each of the five hero pieces, then for any other piece when you have a minute: is there a finished original in your hands, which size, and where is it (Bali or elsewhere)? Enter it in the admin, Stock. Until a piece is counted the site says "confirm availability" and never "available". **16 December:** the 90 cm Doorways Of The Unknown is in the studio ("Yes, it is here"). It still needs its row in Stock, because the site reads the record. Once the row exists, its status reads available. **Effort** 1 minute a piece. **Priority** Phase 1.
 - [ ] **C02 · Measure the hero pieces.** Width, height, depth of the whole stack at its thickest, weight, and how it hangs. In centimetres and kilograms. For each size that exists. **For** the rule, the room, the halls, true size. **Effort** 30 min for five. **Priority** Phase 1.
 - [ ] **C03 · Sizes for three Signature Pieces.** Communion, Metamorphosis and We Rise have no size on record. Width and height of each. **Effort** 10 min. **Priority** Phase 1.
-- [ ] **C04 · Four choices.** Confirm or swap the five hero pieces. Confirm Doorways Of The Unknown as the piece that opens the site. Pick up to twelve works for the Hall, in the order you would hang them, and say yes or no to the proposed split: small works (up to about 40 cm) in the Cabinet, large works (above about 100 cm) in the Nave, light works in the Dark Room. **Effort** 20 min. **Priority** Phase 1.
+- [ ] **C04 · Four choices.** ~~Confirm or swap the five hero pieces. Confirm Doorways Of The Unknown as the piece that opens the site.~~ Both answered on 16 December: "Keep all five, Doorways opens." Still open: pick up to twelve works for the Hall, in the order you would hang them, and say yes or no to the proposed split: small works (up to about 40 cm) in the Cabinet, large works (above about 100 cm) in the Nave, light works in the Dark Room. **Effort** 20 min. **Priority** Phase 1.
 
 ## B · Layer files (the take-apart)
 
 - [ ] **C05 · Layer outlines.** For one piece at one size: export every layer as its own vector file from the file you cut from. All layers on the same artboard so they line up. Name them `UL-102_90cm_L01` and up, where L01 is the back panel and the numbers rise toward the viewer. **For** piece 1 first, then 3, then 4, then Universal Language in batches of eight. **Effort** 30 to 60 min a piece. **Priority** when you choose. These files stay on your machine and in your private storage. The site only ever receives softened pictures made from them, never anything that could be cut from.
 - [ ] **C06 · Layer sheet.** One line per layer: number, wood or material, sheet thickness in mm, any spacer or air gap before the next layer, finish (natural, painted, gold leaf and so on). A photo of a handwritten page is fine. **For** the same pieces as C05. **Effort** 15 min a piece. **Priority** Phase 2.
-- [ ] **C07 · Layer photographs, for new pieces only.** From now on, before you glue a piece up: lay each finished layer flat and photograph it from directly above in even light. One frame per layer. **For** every new piece. **Format** full size JPEG. **Effort** 2 to 5 min a piece. **Priority** Later, but it costs nothing to start now.
+- [ ] **C07 · Layer photographs, for new pieces only.** (These frames also serve the view word OPENED, see C41.) From now on, before you glue a piece up: lay each finished layer flat and photograph it from directly above in even light. One frame per layer. **For** every new piece. **Format** full size JPEG. **Effort** 2 to 5 min a piece. **Priority** Later, but it costs nothing to start now.
 - [ ] **C08 · Approve each take-apart.** Claude sends a link. You look at the piece coming apart on your phone and say yes, no, or what is wrong. **Effort** 5 min a piece. **Priority** Phase 2.
 - [ ] **C09 · Approve each display drawing.** A simplified gold line version of the piece, made for the screen from the photograph. Claude drafts it, you say yes or redraw it. If you would rather draw it yourself: one colour, one line weight, outlines only, SVG. **For** piece 1 first, then one per series, then the rest. **Effort** 5 min to approve. **Priority** Phase 1 for piece 1.
 - [ ] **C10 · The engraved drawing for Light Codes.** For the three Light Codes plates you choose: the engraved line art as you drew it, as an image or SVG, for the DRAWING step on their pages. **Effort** 15 min. **Priority** Phase 2.
@@ -146,7 +146,7 @@ Phone or DJI. Quiet room. Close sound matters more than picture. Imperfect is fi
 - [ ] **C20 · One film of you speaking.** 60 to 120 seconds. One piece in front of you, one decision you made in it. Shoot it vertical. **For** the opening, the story slot on piece 1, About. **Format** 1080p or 4K, 25 or 30 frames, a clip-on microphone or the phone held close. **Effort** 30 min. **Priority** Phase 2.
 - [ ] **C23 · Hands, three clips.** 10 to 20 seconds each, very close, steady: setting a stone, laying a layer down, a brush stroke or sanding an edge. One vertical take and one horizontal of each. Leave two seconds of stillness before and after. **For** the opening, Coming into form. **Effort** 30 min. **Priority** Phase 1. This was your first pick, and it lifts every page it touches.
 - [ ] **C21 · First bench entry.** Any short clip or photograph of what is on the bench this week, and two sentences about it. **For** the Journal, under Watch. **Effort** 10 min. **Priority** Phase 2. No schedule after that. Add one when you are moved to.
-- [ ] **C27 · One documented space.** Your strongest installation or built space as a wide photograph or film, with the venue, the date, what you did and who you worked with. **For** the door "For your space", and Built spaces, which stays hidden until this exists. **Effort** 1 hour to find and note. **Priority** Phase 2. If you have a piece hanging in a hotel lobby or another place of arrival, a real photograph of that is the best door picture of all.
+- [ ] **C27 · One documented space.** Your strongest installation or built space as a wide photograph or film, with the venue, the date, what you did and who you worked with. **For** the door "For your space", and Built spaces, which stays hidden until this exists. **Effort** 1 hour to find and note. **Priority** Phase 2. If you have a piece hanging in a hotel lobby or another place of arrival, a real photograph of that is the best door picture of all. **16 December:** you chose "Preview only, real photo for launch" for the hotel lobby picture, so this real photograph is now what the door needs to have a picture at launch.
 - [ ] **C35 · Light works, off and on.** First a list of which works have built-in light (session 1). Then, for two of them: one frame switched off in daylight, one in the dark with only the piece lit, from the same locked camera, and a 10 second vertical clip of it coming on. **For** the Dark Room, and the word Lit on those pieces. **Effort** 1 hour. **Priority** Phase 2. You noticed the LEDs were missing from the mockups. This is what puts them in.
 
 ## E · Voice
@@ -181,6 +181,16 @@ You named four things missing from the mockups: the LEDs, the drawing time lapse
 
 - [ ] **C36 · Drawing time lapse.** A screen recording of one piece being drawn, from the first line to the finished drawing, or a phone on a stand over the paper if you draw by hand. Claude speeds it up to 20 to 40 seconds. Hide or crop anything you would not want traced: it is shown small and fast, as a film, never as a file. **For** the Drawn stage of Coming into form, the Journal under Watch, and the opening. **Format** any screen recording or video. **Effort** nothing beyond pressing record. **Priority** Phase 2.
 - [ ] **C37 · Bench sound.** One or two minutes of the studio with no talking: the laser, sanding, a brush, a layer set down. **For** the hands clips and Coming into form. Sound never starts without a tap. **Format** phone voice memo, phone left on the bench. **Effort** 5 min. **Priority** Phase 2.
+
+## J · Added after the picks of 16 December
+
+Three for the Atlas running through the whole site ([atlas-woven.md](atlas-woven.md)), one for your pick "Film only for some", one for Metamorphosis.
+
+- [ ] **C38 · The Atlas in your words.** The site needs a few sentences that say what the Atlas is, what the Resonant Grid is, and what the Mandala Codes are. Two ways to give them, pick one. Either say yes to using two passages you already settled in the collector wording on the public pages, exactly as written: the line that begins "Part of the Resonant Grid" and the pillar paragraph. Or speak three short passages as a voice note. **For** the foot of every piece page and the Atlas. **Format** a yes, or a voice memo. **Effort** 1 to 15 min. **Priority** Phase 2. Claude writes nothing here in your voice.
+- [ ] **C39 · A few short lines to approve.** How the site says where a piece lives (at the studio, placed in these cities, hanging at a named venue), and one sentence for each commission door that a commissioned piece is born into the Atlas. Claude drafts, you keep, change or cut. **Effort** 10 min. **Priority** Phase 2.
+- [ ] **C40 · Mandala Codes pairings.** Each of the 64 Universal Language pieces already links to its companion card by number. Say whether any other work (a mandala, a Signature Piece, a Light Code) should carry a link to the Mandala Codes, and to what. **Effort** 5 min. **Priority** Phase 2.
+- [ ] **C41 · A piece opened up, on film or in frames.** For pieces you want to show apart without sending layer files: a short film or three to five photographs of the real piece apart on the bench, or laid out before glue up. Start with one piece you are building now. **For** the view word OPENED on that piece's page. **Format** phone video, landscape, or full size JPEG. **Effort** 5 min a piece. **Priority** Phase 2.
+- [ ] **C42 · The Metamorphosis projection film.** The projection mapping film you already have, as it is. Add the place and date if it was shown in public. **For** the third screen of the opening ("In light") and LIT on the Metamorphosis page. Metamorphosis also still needs its size (C03) and one sentence of its own (C25). **Format** any video file. **Effort** finding the file. **Priority** Phase 2.
 
 ---
 
@@ -220,15 +230,20 @@ You named four things missing from the mockups: the LEDs, the drawing time lapse
 | C35 | Light works, off and on | 2 | 1 hour |
 | C36 | Drawing time lapse | 2 | pressing record |
 | C37 | Bench sound | 2 | 5 min |
+| C38 | The Atlas in your words | 2 | 1 to 15 min |
+| C39 | A few short lines to approve | 2 | 10 min |
+| C40 | Mandala Codes pairings | 2 | 5 min |
+| C41 | A piece opened up | 2 | 5 min a piece |
+| C42 | The Metamorphosis projection film | 2 | finding the file |
 | C07 | Layer photographs before glue up | Later | 2 to 5 min a piece |
 | C25 | A piece in your words | Later | 10 min each |
 | C34 | Invite earlier caretakers | Later | yours to judge |
 
-Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. No number has been reused or moved.
+Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. C38 to C42 were added on 16 December. No number has been reused or moved.
 
 ## Four questions, answered once
 
 1. What program are your layer files in, and can it export each layer on its own from one shared artboard?
-2. Is the 90 cm Doorways Of The Unknown in the studio to photograph? If not, which finished Universal Language piece is? **Answered 16 December:** it is at a shop in Canggu, owned by Adrian, not in the studio.
-3. Do any Light Codes have more than one layer?
+2. ~~Is the 90 cm Doorways Of The Unknown in the studio to photograph?~~ Answered 16 December, corrected the same morning: it is at a shop in Canggu and Adrian still owns it, so it is not in the studio.
+3. ~~Do any Light Codes have more than one layer?~~ Answered 16 December: "Engravings for launch." Light Codes are shown as engravings at launch.
 4. Which works carry their own light, and are two of them in the studio?
