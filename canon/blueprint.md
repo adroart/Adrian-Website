@@ -72,7 +72,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** One piece, rich with one photograph: look closer, its story, its true size, its light in the grid. Visitors pick their size; ready pieces are the exact object, made-to-order ones are their own.
 - **Adrian:** "The goal is for people to pick their size... These can be made custom, painted custom."
 - **Rulings:** P1, P13, P14, P15, S2, S6
-- **Status:** Built, look to pick · **Next:** Adrian: close, not there (P20). Built (PR 227, P21): the piece stands on its globe, its own light facing you with place, size, price and status beside it; Zoom out to all works (or pinch out) lands in Wander on this piece. Next (piece page thread): wayfinder, two ways to have it, earlier mock-ups. · **Owner:** Remaining sections
+- **Status:** Built, look to pick · **Next:** Adrian said it read like a Shopify product page (P20). Now part of the grid: the piece stands on its globe as its store (PR 227, P21) with one line saying what the light is; a quiet line above the work zooms out to the canvas around this piece, names its family and place (Universal Language 15 of 64) and steps to its neighbours by picture or arrow keys; Open on the canvas flies the picture into the page; Ready now and Made for you sit side by side with every size drawn to scale. Adrian looks again. Next: the earlier mock-up's calm layout for the details plate. · **Owner:** Remaining sections
 
 ![Piece page desktop](blueprint/screens/piece-desktop.jpg) ![Piece page phone](blueprint/screens/piece-phone.jpg) ![Piece page desktop](blueprint/screens/piece-story-desktop.jpg)
 

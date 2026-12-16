@@ -31,7 +31,7 @@ CARDS = [
   intent="One piece, rich with one photograph: look closer, its story, its true size, its light in the grid. Visitors pick their size; ready pieces are the exact object, made-to-order ones are their own.",
   words="\"The goal is for people to pick their size... These can be made custom, painted custom.\"",
   rulings="P1, P13, P14, P15, S2, S6", connects="Room view, Take-apart, Atlas light, Commission",
-  status="look-open", next="Adrian: close, not there (P20). Built (PR 227, P21): the piece stands on its globe, its own light facing you with place, size, price and status beside it; Zoom out to all works (or pinch out) lands in Wander on this piece. Next (piece page thread): wayfinder, two ways to have it, earlier mock-ups.",
+  status="look-open", next="Adrian said it read like a Shopify product page (P20). Now part of the grid: the piece stands on its globe as its store (PR 227, P21) with one line saying what the light is; a quiet line above the work zooms out to the canvas around this piece, names its family and place (Universal Language 15 of 64) and steps to its neighbours by picture or arrow keys; Open on the canvas flies the picture into the page; Ready now and Made for you sit side by side with every size drawn to scale. Adrian looks again. Next: the earlier mock-up's calm layout for the details plate.",
   owner="Remaining sections", screens=["piece","piece-story"],
   looks=[("M5-work-page-desktop","Earlier mockup of the piece page")]),
  dict(id="room", group="find", title="Room view", where="/room/:piece",
