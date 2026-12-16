@@ -79,6 +79,8 @@ const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
 const SpacesDoorV2 = lazy(() => import('./components/v2/commission/SpacesDoor'));
 const PersonalDoorV2 = lazy(() => import('./components/v2/commission/PersonalDoor'));
 const AboutV2 = lazy(() => import('./components/v2/about/AboutPage'));
+const GlobeFootV2 = lazy(() => import('./components/v2/foundation/GlobeFoot'));
+const HeldTrayV2 = lazy(() => import('./components/v2/foundation/HeldTray'));
 const DoorV2 = lazy(() => import('./components/collector/door/DoorPage'));
 
 import { useSeoMeta } from './useSeoMeta';
@@ -92,7 +94,8 @@ import Navigation from './components/Navigation';
 import CartDrawer from './components/CartDrawer';
 import MiniPlayer from './components/MiniPlayer';
 import { FULL_ARCHIVE } from './data/mockData';
-import { isV2Path } from './components/v2/foundation/v2Paths';
+import { isV2Path, wearsV2Bar } from './components/v2/foundation/v2Paths';
+import { V2Bar } from './components/v2/foundation/V2Layout';
 
 /** Version 2 is on for this build or host. Every v2 route and swap reads this one flag. */
 const V2 = LAUNCH_FLAGS.artExperience;
@@ -154,7 +157,10 @@ const SiteShell: React.FC = () => {
   const isCollector = (import.meta.env.DEV || V2) && location.pathname.startsWith('/collector');
   // Version 2 rooms draw their own bar and globe foot (components/v2/foundation).
   const isV2 = isV2Path(location.pathname, { enabled: V2, atlas: V2_ATLAS });
-  const isChromeless = isInvoice || isViewing || isCollector || isV2;
+  // Older public pages on a version 2 host wear the version 2 bar and end at
+  // the globe, so there is one menu everywhere (canon/journeys.md, gap J1).
+  const wearsBar = wearsV2Bar(location.pathname, { enabled: V2, atlas: V2_ATLAS });
+  const isChromeless = isInvoice || isViewing || isCollector || isV2 || wearsBar;
   // Theme follows the user's dark-mode preference so the nav explicitly matches.
   // Home keeps DARK regardless because the hero is always dark (dark-preserve).
   // GenerativeBackground reads isDarkMode separately for canvas colors.
@@ -165,6 +171,8 @@ const SiteShell: React.FC = () => {
     <div className="min-h-screen bg-surface-page text-ink selection:bg-bronze-200 transition-colors duration-500">
       {!isAdmin && !isChromeless && <GenerativeBackground pathname={location.pathname} theme={theme} />}
       {!isWelcome && !isAdmin && !isChromeless && <Navigation theme={theme} />}
+
+      {wearsBar && <div className="v2 contents" data-v2-shell="worn"><V2Bar /></div>}
 
       <main id="main-content">
         <div key={location.pathname} className="route-fade-in">
@@ -299,6 +307,7 @@ const SiteShell: React.FC = () => {
       </main>
 
       {!isWelcome && !isAdmin && !isChromeless && <Footer />}
+      {wearsBar && <div className="v2" data-v2-worn-foot><GlobeFootV2 /><HeldTrayV2 /></div>}
       {!isAdmin && <CartDrawer />}
       {!isAdmin && <MiniPlayer />}
     </div>

@@ -173,6 +173,22 @@ test('collector isolation: no v2 furniture inside the collector house', async ({
   }
 });
 
+test('one menu everywhere: older public pages wear the v2 bar and end at the globe (journeys J1, J7)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  for (const path of ['/writings', '/inquire', '/privacy', '/no-such-page']) {
+    await page.goto(path);
+    const bar = page.locator('[data-v2-furniture="menu"]');
+    await expect(bar, path).toHaveCount(1);
+    await expect(bar.locator('[data-v2-name]'), path).toBeVisible();
+    await expect(page.locator('[data-v2-furniture="globe-foot"]'), path).toHaveCount(1);
+    await expect(page.locator('h1').first(), path).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(1);
+  }
+  await page.goto('/about');
+  await expect(page.locator('[data-foot-account]')).toHaveAttribute('href', '/account');
+});
+
 test('the dissection slider pulls the six layers of Creation Unfolding apart and back', async ({ page }) => {
   await stub(page, FIXTURE_B);
   // Light tier: pictures baked from the 3D scene, scrubbed by the slider.
