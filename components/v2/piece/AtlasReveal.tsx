@@ -10,22 +10,22 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 
-/** Where the planet is on the pull back's own scale when its edge first shows, and when it has risen into place. */
-export const REVEAL_FROM = 0.4;
-export const REVEAL_RISEN = 0.6;
+/** Where the planet is on the pull back's own scale until it zooms out: close, this light in front. */
+export const REVEAL_FROM = 0.42;
+/** How far through the held scroll the zoom out begins: once the art has shrunk into its light. */
+export const ZOOM_FROM = 0.42;
 
 /**
- * The planet never waits (Adrian, 16 December 2026: "it shouldn't just stop, it
- * should start bringing the planet in as it's scrolling in"). `rise` is how far
- * the section has come up the screen, `progress` how far it has been scrolled
- * once it holds. The pull back moves through both, without a pause between.
+ * The order of the scroll (A40, Adrian, 16 December 2026: "it should start
+ * bringing the planet in as it's scrolling in", "just dont zoom out untill").
+ * `rise` is how far the section has come up the screen, `progress` how far it
+ * has been scrolled once it holds. First the planet rises and turns into place
+ * without zooming; then it holds while the art shrinks (PieceFollower.tsx);
+ * only then does it pull back, turning gently on.
  */
 export function revealView(rise: number, progress: number): { pull: number; arrive: number } {
-  const r = clamp01(rise);
-  return {
-    pull: REVEAL_FROM + (REVEAL_RISEN - REVEAL_FROM) * r + (1 - REVEAL_RISEN) * clamp01(progress),
-    arrive: r + ramp(progress, 0.45, 1),
-  };
+  const out = ramp(progress, ZOOM_FROM, 1);
+  return { pull: REVEAL_FROM + (1 - REVEAL_FROM) * out, arrive: clamp01(rise) + out };
 }
 
 /**
@@ -102,8 +102,8 @@ const AtlasReveal: React.FC<{ work: { id: string; title: string }; related?: Rel
       const progress = travel > 0 ? clamp01((stickyTop - top) / travel) : 0;
       const rise = clamp01((window.innerHeight - top) / Math.max(1, window.innerHeight - stickyTop));
       if (after.current) {
-        after.current.style.opacity = String(ramp(progress, 0.55, 0.8));
-        after.current.style.visibility = progress > 0.5 ? 'visible' : 'hidden';
+        after.current.style.opacity = String(ramp(progress, 0.72, 0.95));
+        after.current.style.visibility = progress > 0.7 ? 'visible' : 'hidden';
       }
       s.dataset.progress = progress.toFixed(2);
       s.dataset.rise = rise.toFixed(2);
