@@ -101,6 +101,10 @@ function d1(database: DatabaseSync) {
   };
 }
 
+const listPublicCount = (db: { prepare(sql: string): { get(): unknown } }) => Number(
+  (db.prepare("SELECT COUNT(*) AS n FROM collector_garden_answers WHERE tier = 'shine'").get() as { n: number }).n,
+);
+
 let keySeq = 0;
 const place = (env: { DB: unknown }, over: Record<string, unknown> = {}) => placeGardenAnswer(env, {
   userId: 'auth-adult',
@@ -210,6 +214,23 @@ describe('the garden keeps many answers', () => {
     const writer = await getGardenState(env, { userId: 'auth-adult', keeperPieceId: 'kp-one' });
     assert.equal(writer.answers.length, 3);
     assert.equal(writer.holds, false);
+  });
+
+  it('lets only the caretaker who holds the piece make words shine from it (G19)', async () => {
+    const db = database();
+    const env = { DB: d1(db) };
+    const kept = (await place(env, { body: 'kept words', tier: 'keep' })).answers[0].id;
+    const state = await place(env, { body: 'sealed words', tier: 'seal' });
+    const sealed = state.answers.find((a: { body: string }) => a.body === 'sealed words').id;
+    db.exec('DROP TRIGGER keeper_pieces_governed_steward_update');
+    db.exec("UPDATE keeper_pieces SET keeper_user_id = 'auth-next', claimed_at = '2026-12-01T00:00:00.000Z' WHERE id = 'kp-one'");
+    // The writer has passed the piece on: their words stay theirs to read and
+    // to seal, never to publish on the next caretaker's piece.
+    await assert.rejects(setGardenAnswerTier(env, { userId: 'auth-adult', answerId: sealed, tier: 'shine', now: NOW }), /forbidden_tier_transition/);
+    await assert.rejects(setGardenAnswerTier(env, { userId: 'auth-adult', answerId: kept, tier: 'shine', now: NOW }), /forbidden_tier_transition/);
+    assert.equal(listPublicCount(db), 0);
+    const afterSeal = await setGardenAnswerTier(env, { userId: 'auth-adult', answerId: kept, tier: 'seal', now: NOW });
+    assert.equal(afterSeal.answers.find((a: { id: string }) => a.id === kept).tier, 'seal');
   });
 
   it('answers garden_unavailable before migration 056, and public reads stay empty', async () => {

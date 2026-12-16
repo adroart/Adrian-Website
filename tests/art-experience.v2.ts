@@ -59,12 +59,14 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   await page.goto(PIECE);
   const status = page.locator('[data-layer="details"] [data-status]');
   await expect(status).toHaveText(/90 cm · Original available now · ships from Bali/);
-  await expect(page.getByText('$3,000')).toBeVisible();
+  const details = page.locator('[data-layer="details"]');
+  await expect(details.getByText('$3,000')).toBeVisible();
 
   await page.getByRole('button', { name: '29 cm' }).click();
   await expect(status).toHaveText(/29 cm · Made to order/);
   await expect(page).toHaveURL(/size=29\+cm|size=29%20cm/);
-  await expect(page.getByText('$295')).toBeVisible();
+  await expect(details.getByText('$295')).toBeVisible();
+  await expect(page.locator('[data-store-tag]')).toContainText('$295');
   await page.getByRole('link', { name: 'Ask about this size' }).click();
   await expect(page).toHaveURL(/\/inquire\?piece=UL-102&size=29\+cm&mode=purchase/);
   await expect(page.getByText('Doorways Of The Unknown - 48')).toBeVisible();
@@ -410,6 +412,8 @@ test('Wander filters by series: the others drop away and the matches gather', as
   await page.goto('/creations');
   const field = page.locator('[data-v2="wander"]');
   const all = Number(await field.getAttribute('data-wander-count'));
+  // The filters open from the small dock (A18).
+  await page.locator('[data-wander-filter-toggle]').click();
   const series = page.getByRole('group', { name: 'Series' });
   const second = series.getByRole('button').nth(1);
   await second.click();
@@ -423,6 +427,70 @@ test('Wander filters by series: the others drop away and the matches gather', as
   await expect(field).toHaveAttribute('data-wander-sort', 'size');
   await series.getByRole('button', { name: 'Everything' }).click();
   await expect(field).toHaveAttribute('data-wander-count', String(all));
+  // Size and what to show narrow the same grid, and live in the address.
+  await page.getByRole('group', { name: 'Size band' }).getByRole('button', { name: 'Over 80 cm' }).click();
+  await expect(page).toHaveURL(/wb=large/);
+  await expect.poll(async () => Number(await field.getAttribute('data-wander-count'))).toBeLessThan(all);
+  await page.getByRole('group', { name: 'Size band' }).getByRole('button', { name: 'Any size' }).click();
+  await expect(field).toHaveAttribute('data-wander-count', String(all));
+});
+
+test('a piece page zooms back out to the infinite canvas, around that piece', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  await page.locator('[data-zoom-out]').click();
+  await expect(page).toHaveURL(/\/creations\?view=wander/);
+  const field = page.locator('[data-v2="wander"]');
+  await expect(field).toBeVisible();
+  // It opens close on the piece and pulls back: the piece is in view, near the middle.
+  await expect(page.locator('[data-wander-work="UL-102"]').first()).toBeAttached();
+  await expect.poll(async () => {
+    const box = await page.locator('[data-wander-lit]').first().getAttribute('data-wander-work');
+    return box;
+  }).toBe('UL-102');
+});
+
+test('a piece page shows its place in the grid and steps to its neighbours', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const way = page.locator('[data-piece-way]');
+  await expect(way.locator('[data-way-place]')).toContainText('Universal Language');
+  await expect(way.locator('[data-way-place]')).toContainText(/\d+ of \d+/);
+  const next = way.locator('[data-way="next"]');
+  const href = await next.getAttribute('href');
+  await next.click();
+  await expect(page).toHaveURL(new RegExp(href!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
+  await expect(way.locator('[data-way="prev"]')).toHaveAttribute('href', /doorways-of-the-unknown-48/);
+  await page.locator('h1').click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page).toHaveURL(/doorways-of-the-unknown-48/);
+});
+
+test('two ways to have it: ready now holds the counted size, made for you holds the rest', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const paths = page.locator('[data-paths]');
+  await expect(paths).toHaveAttribute('data-paths', 'ready');
+  await expect(paths.locator('[data-path="ready"] [data-path-size="90 cm"]')).toBeVisible();
+  await paths.locator('[data-path="made"]').getByRole('button', { name: '29 cm' }).click();
+  await expect(paths).toHaveAttribute('data-paths', 'made');
+  await expect(page.locator('[data-layer="details"] [data-status]')).toHaveText(/29 cm · Made to order/);
+});
+
+test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations');
+  const first = page.locator('[data-wander-work]').first();
+  await expect(first).toBeAttached();
+  const before = (await first.boundingBox())!.width;
+  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Larger' }).click();
+  await expect(page).toHaveURL(/wz=3/);
+  await expect.poll(async () => (await page.locator('[data-wander-work]').first().boundingBox())!.width).toBeGreaterThan(before * 1.1);
+  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Smaller' }).click();
+  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Smaller' }).click();
+  await expect(page).toHaveURL(/wz=1/);
+  await expect(page.locator('[data-wander-pool]')).toHaveCount(1);
+  await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
 });
 
 test('a personal commission asks one question at a time and sends through the inquiry', async ({ page }) => {
@@ -464,7 +532,9 @@ test('every piece offers its series sizes and the visitor’s own size, made to 
 });
 
 test('version 2 rooms have no serious accessibility issues', async ({ page }) => {
-  test.setTimeout(180_000);
+  // Fifteen rooms, each scanned whole on a software-drawn phone: the baseline
+  // already took 2.7 of the old 3 minutes, so the budget is 4.
+  test.setTimeout(240_000);
   const { default: AxeBuilder } = await import('@axe-core/playwright');
   await stub(page, FIXTURE_B);
   const problems: string[] = [];
@@ -485,11 +555,17 @@ test('the globe: no thread line, the world behind the piece, and the horizon at 
   await page.goto(PIECE);
   // Adrian, 16 December 2026: the hairline from a work to the small globe is gone everywhere.
   await expect(page.locator('[data-thread], [data-globe-thread], svg[data-globe] line')).toHaveCount(0);
-  const behind = page.locator('[data-layer="work"] [data-globe-canvas="behind"]');
+  // The world beneath the piece is also its store (Adrian, 16 December 2026):
+  // its light faces you and a tag of place, size and price rests beside it.
+  const behind = page.locator('[data-layer="work"] [data-globe-canvas="piece"]');
   await expect(behind).toHaveCount(1);
   await expect(behind.locator('canvas')).toHaveCount(2);
   await expect(behind).toHaveAttribute('aria-label', /Doorways Of The Unknown.*studio in Bali.*grid lines/);
   await expect(behind).toHaveAttribute('data-globe-state', 'turning');
+  const tag = page.locator('[data-store-tag]');
+  await expect(tag).toContainText('Doorways Of The Unknown');
+  await expect(tag.locator('[data-store-place]')).toHaveText('At the studio, Bali');
+  await expect(tag).toContainText('$3,000');
   const foot = page.locator('[data-v2-furniture="globe-foot"]');
   await expect(foot.locator('[data-globe-canvas="horizon"] canvas')).toHaveCount(2);
   await expect(foot.locator('[data-globe-foot-link]')).toHaveAttribute('href', '/atlas');
@@ -525,7 +601,7 @@ test('with reduced motion the globe is a still and there is no pull back', async
   await expect(page.locator('[data-pullback="still"]')).toBeVisible();
   for (const globe of await page.locator('[data-globe-canvas]').all()) await expect(globe).toHaveAttribute('data-globe-state', 'still');
   await page.goto(PIECE);
-  await expect(page.locator('[data-globe-canvas="behind"]')).toHaveAttribute('data-globe-state', 'still');
+  await expect(page.locator('[data-globe-canvas="piece"]')).toHaveAttribute('data-globe-state', 'still');
   await page.goto('/atlas');
   await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveAttribute('data-globe-state', 'still');
 });

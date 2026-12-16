@@ -1109,9 +1109,9 @@
      earth. Placeholder values until he picks. With 'metal', land is the lit
      metal colour, coast its highlight, sea the dark body, rim the edge light. */
   --v2-globe-skin: metal;
-  --color-v2-globe-sea: #0d0806;
-  --color-v2-globe-land: #6e4724;
-  --color-v2-globe-coast: #ffd9a0;
+  --color-v2-globe-sea: #140d08;
+  --color-v2-globe-land: #7c4a27;
+  --color-v2-globe-coast: #f2b47a;
   --color-v2-globe-grid: #3a2e22;
   --color-v2-globe-rim: #e0a060;
   /* The take-apart's sheets, back board to front, and the burned cut edge
@@ -1134,6 +1134,16 @@
 .v2-horizon { position: relative; width: 100%; height: clamp(15rem, 40svh, 26rem); }
 /* Number 8: the globe turning behind the piece, kept behind its face. */
 .v2-globe-behind-wrap { position: relative; isolation: isolate; }
+/* The piece on its globe (the store). The world sits low beneath the work, the
+   piece's light facing you; a straight hairline joins it to the tag. */
+.v2-store { position: relative; isolation: isolate; padding-bottom: clamp(12rem, 30vw, 17rem); }
+.v2-store-globe { position: absolute; left: -10%; right: -10%; top: 32%; bottom: 0; z-index: -1; }
+.v2-store-globe .v2-globe { width: 100%; height: 100%; }
+.v2-store-art { position: relative; filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.55)); }
+.v2-store-ring { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--color-v2-globe-arc, #e2ac68); box-shadow: 0 0 14px 2px rgb(255 200 130 / 0.35); opacity: 0; pointer-events: none; z-index: 2; transition: opacity 0.4s ease; }
+.v2-store-tag { position: absolute; left: 0; top: 0; z-index: 3; max-width: 15rem; padding: 0.75rem 0.95rem; background: color-mix(in srgb, var(--color-v2-ground) 86%, transparent); border: 1px solid var(--color-v2-line); opacity: 0; transition: opacity 0.4s ease; }
+/* Before the globe wakes, and with no light in view, the tag rests in the corner. */
+.v2-store-tag:not([style]) { top: auto; bottom: 0.5rem; opacity: 1; }
 .v2-globe-behind { position: absolute; inset: -14% -12% -2%; z-index: -1; pointer-events: none; opacity: 0.75; }
 .v2-clip-x { overflow-x: clip; }
 /* index.css hides sideways overflow on html and body, which makes body a scroll
@@ -1141,8 +1151,14 @@
    back stage) from sticking. Inside a v2 room clip instead: same edge, no
    scroll container. Only v2 rooms carry .v2, so the live site is unchanged. */
 html:has(.v2), html:has(.v2) body { overflow-x: clip; }
-/* The Atlas globe. */
+/* The Atlas globe. The globe is the page: as large as the screen allows, the
+   title a small tag card in the corner (Adrian, 16 December 2026). */
 .v2-atlas-globe { position: relative; width: 100%; max-width: 34rem; aspect-ratio: 1; }
+.v2-atlas-stage { position: relative; display: grid; place-items: center; min-height: min(88svh, 62rem); padding: 1rem 0 4.5rem; overflow: hidden; }
+.v2-atlas-stage .v2-atlas-globe { width: min(96vw, 80svh, 60rem); max-width: none; }
+.v2-atlas-tag { position: absolute; left: clamp(1rem, 4vw, 3rem); bottom: 1.25rem; max-width: 20rem; padding: 0.9rem 1.1rem; background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--color-v2-line); }
+.v2-atlas-places > summary { list-style: none; }
+.v2-atlas-places > summary::-webkit-details-marker { display: none; }
 /* Number 7: the pull back. The section is tall; the stage stays under the menu while it scrolls. */
 .v2-pullback { position: relative; height: 260svh; }
 .v2-pullback-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); overflow: hidden; }
@@ -1170,3 +1186,52 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-detail { transition: none; }
   .v2-detail:hover { background-size: 320%; }
 }
+
+/* Wander (A18): one small dock over the canvas, the filters opening above it;
+   a warm light behind the work in the middle of the view; every work casts a
+   soft shadow so it reads as a thing on a wall. */
+.v2-dock { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: max-content; max-width: calc(100% - 1.5rem); }
+.v2-dock-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1rem; padding: 0.55rem 1.1rem; border: 1px solid var(--color-v2-line); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+.v2-dock-sep { width: 1px; height: 0.9rem; background: var(--color-v2-line); }
+.v2-dock-panel { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem 1.2rem; max-width: min(40rem, 100%); border: 1px solid var(--color-v2-line); border-radius: 1rem; background: color-mix(in srgb, var(--color-v2-ground) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); }
+.v2-dock .v2-word:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 640px) { .v2-dock-sep { display: none; } .v2-dock-bar { border-radius: 1rem; } }
+.v2-wander-pool { background: radial-gradient(closest-side, rgb(255 196 128 / 0.22), rgb(240 160 80 / 0.08) 55%, transparent 100%); }
+.v2-wander-art { filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.6)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }
+@media (prefers-reduced-motion: reduce) { .v2-wander-pool { transition: none !important; } }
+.v2-dock-panel { max-height: 48svh; overflow-y: auto; }
+@media (max-width: 640px) { .v2-dock [data-wander-zoom] { display: none; } }
+
+/* The piece page wayfinder (PieceWayfinder.tsx): one quiet line above the work.
+   Zoom out on the left, the piece's family and place in it on the right, with
+   the works either side as small pictures. */
+.v2-way { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; min-height: 2.25rem; }
+.v2-way-step { display: block; width: 2.25rem; height: 2.25rem; opacity: 0.55; transition: opacity 0.3s ease, transform 0.3s ease; }
+.v2-way-step:hover, .v2-way-step:focus-visible { opacity: 1; transform: scale(1.08); }
+.v2-way-thumb { width: 100%; height: 100%; }
+/* One picture flies between the canvas and the piece, and from piece to piece
+   (zoomNavigate.ts). Only one element per page carries the name. */
+.v2-store-art, .v2-zoom-art { view-transition-name: v2-piece; }
+::view-transition-group(v2-piece) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Two ways to have it (TwoPaths.tsx): Ready now and Made for you side by
+   side, each size a square drawn to scale. The path holding the chosen size
+   is lit; the other rests. */
+.v2-paths { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.v2-path { padding: 0.9rem 1rem 1rem; border: 1px solid var(--color-v2-line); opacity: 0.72; transition: opacity 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease; }
+.v2-path[data-on] { opacity: 1; border-color: var(--color-v2-brass); box-shadow: 0 0 32px -12px var(--color-v2-brass); }
+.v2-path:hover { opacity: 1; }
+.v2-path-sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.8rem; margin-top: 0.75rem; }
+.v2-path-size { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; color: var(--color-v2-ink-muted); cursor: pointer; }
+.v2-path-size:hover, .v2-path-size[aria-pressed='true'] { color: var(--color-v2-ink); }
+.v2-path-square { display: block; border: 1px solid currentColor; transition: background-color 0.25s ease, box-shadow 0.25s ease; }
+.v2-path-square-open { border-style: dashed; }
+.v2-path-size[aria-pressed='true'] .v2-path-square { background: color-mix(in srgb, var(--color-v2-brass) 35%, transparent); box-shadow: 0 0 18px -4px var(--color-v2-brass); border-color: var(--color-v2-brass); }
+@media (max-width: 30rem) { .v2-paths { grid-template-columns: 1fr; } }
+/* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
+.v2-data-small { font-size: 0.7rem; }
+.v2-micro { font-size: 0.65rem; }

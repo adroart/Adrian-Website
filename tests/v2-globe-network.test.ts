@@ -202,7 +202,7 @@ describe('v2 globe: many lights at one place (G30, G31)', () => {
     const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
     assert.match(source, /clusterLights\(sceneLights, CLUSTER_PX \/ V\.r\)/);
     assert.match(source, /buildNetwork\(ps, 2\)/);
-    assert.match(source, /spiralOffset\(/);
+    assert.match(source, /orbitOffset\(/);
   });
 });
 
@@ -217,5 +217,45 @@ describe('v2 globe: the studio embers spiral like any crowd', () => {
     const { clusters } = clusterLights(composed.lights, 16 / 220);
     assert.equal(clusters.length, 1);
     assert.equal(clusters[0].members.length, 4);
+  });
+});
+
+describe('v2 globe: a crowd is a planetary orbit (Adrian, 16 December 2026, E3-B)', () => {
+  it('lights sit on a few concentric orbits, every light on its own place', async () => {
+    const { orbitOffset, orbitRadii, orbitSizes, MAX_ORBITS } = await import('../components/v2/foundation/globe/cluster.ts');
+    for (const n of [2, 5, 12, 40, 120]) {
+      const sizes = orbitSizes(n);
+      assert.equal(sizes.reduce((a, b) => a + b, 0), n, `${n}: every light has an orbit`);
+      assert.ok(sizes.length <= MAX_ORBITS, `${n}: never more than ${MAX_ORBITS} orbits`);
+      const radii = orbitRadii(n, 10);
+      const pts = Array.from({ length: n }, (_, k) => orbitOffset(k, n, 0, 10));
+      for (const [x, y] of pts) {
+        const r = Math.hypot(x, y);
+        assert.ok(radii.some((R) => Math.abs(R - r) < 1e-6), 'each light rides one of the drawn orbits');
+      }
+      for (let a = 0; a < n; a += 1) {
+        for (let b = a + 1; b < n; b += 1) {
+          assert.ok(Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]) > 0.5, `${n}: ${a} and ${b} overlap`);
+        }
+      }
+    }
+  });
+
+  it('inner orbits turn faster, and nothing moves when time stands still', async () => {
+    const { orbitOffset } = await import('../components/v2/foundation/globe/cluster.ts');
+    const ang = (p: [number, number]) => Math.atan2(p[1], p[0]);
+    const turn = (k: number) => {
+      let d = ang(orbitOffset(k, 30, 1000)) - ang(orbitOffset(k, 30, 0));
+      while (d < 0) d += Math.PI * 2;
+      return d;
+    };
+    assert.ok(turn(0) > turn(29));
+    assert.deepEqual(orbitOffset(5, 30, 0), orbitOffset(5, 30, 0));
+  });
+
+  it('the grid lines are straight, never curved', () => {
+    const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
+    assert.doesNotMatch(source, /greatCircle\(/);
+    assert.match(source, /straightLine\(ctx, anchors\[ci\], anchors\[cj\]/);
   });
 });

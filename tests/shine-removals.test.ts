@@ -505,6 +505,24 @@ describe('shine removals endpoint action', () => {
     assert.ok(afterWords.includes(KEPT_WORDS), 'the other shining dream remains');
     assert.ok(!after.canonicalJson.includes(REMOVED_WORDS));
   });
+
+  it('stops a removed dream showing on the piece page on the next request (G18)', async () => {
+    const { env } = await fixtureEnv();
+    const { onRequest } = await import('../functions/api/admin/shine-removals.js');
+    const { getPublicCollectorDream } = await import('../functions/api/_lib/collectorDreams.js');
+    const before = await getPublicCollectorDream(env, { keeperPieceId: KEEPER_PIECE_ID });
+    assert.equal(before?.body, REMOVED_WORDS);
+    signIn();
+    const cookie = await unlockedCookie(env);
+    const response = await onRequest({
+      request: request('/api/admin/shine-removals', 'POST', removalBody(), cookie), env,
+    });
+    assert.equal(response.status, 201);
+    assert.equal(await getPublicCollectorDream(env, { keeperPieceId: KEEPER_PIECE_ID }), null);
+    // Another piece's dream is untouched.
+    const other = await getPublicCollectorDream(env, { keeperPieceId: OTHER_KEEPER_PIECE_ID });
+    assert.ok(other?.body.includes('other piece'));
+  });
 });
 
 describe('collector_shine_removals is append-only', () => {
