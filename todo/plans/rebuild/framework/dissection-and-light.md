@@ -255,6 +255,6 @@ After these, the lights and views become part of how any new piece is photograph
 ## Questions only Adrian can answer
 
 1. What program are the layer files in, and can each layer be exported on its own from one shared artboard?
-2. ~~Is the 90 cm Doorways Of The Unknown in the studio now, to photograph?~~ Answered 16 December: "Yes, it is here." It is the first piece to photograph, and it is counted for the stock record.
+2. ~~Is the 90 cm Doorways Of The Unknown in the studio now, to photograph?~~ Answered 16 December, then corrected the same morning: "The Doorways piece is in a shop in Canggu. I still own it." It is counted for the stock record, and its photography happens at the shop or after it comes back.
 3. ~~Do any Light Codes have more than one layer?~~ Answered 16 December: "Engravings for launch." No Light Code gets a take-apart before launch.
 4. Which works carry their own light, and are two of them in the studio to photograph off and on?
