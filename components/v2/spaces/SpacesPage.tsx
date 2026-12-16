@@ -34,6 +34,7 @@ const SpacesPage: React.FC = () => {
   const works = roomWorks(base, FULL_ARCHIVE);
   const art = works.find((w) => w.id === params.get('work')) ?? base;
   const rooms = roomsFor(preview);
+  const place = rooms.find((r) => r.type === params.get('place')) ?? rooms.find((r) => r.type === 'lobby') ?? rooms[0];
   const groups: Array<{ name: string; rooms: Room[] }> = [
     { name: 'Inside', rooms: rooms.filter((r) => !isOutside(r)) },
     { name: 'Outside', rooms: rooms.filter(isOutside) },
@@ -43,6 +44,13 @@ const SpacesPage: React.FC = () => {
     title: 'Spaces',
     description: 'Works by Adrian Rasmussen placed at true size in rooms and outdoor places: living rooms, bedrooms, a tea house, a terrace, a garden wall.',
   });
+
+  const setPlace = (t: string) =>
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      p.set('place', t);
+      return p;
+    }, { replace: true });
 
   const pick = (id: string) =>
     setParams((prev) => {
@@ -54,11 +62,24 @@ const SpacesPage: React.FC = () => {
 
   return (
     <div data-v2="spaces">
-      <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-10">
-        <header className="flex flex-col gap-3 max-w-3xl">
-          <h1 className="v2-title">Spaces</h1>
-          <p className="font-body text-lg text-v2-ink-muted">{displayTitle(art)}, at its true size, in every room and outdoor place. Pick a work, then open a space.</p>
-        </header>
+      <header className="max-w-7xl mx-auto px-5 md:px-8 pt-6 pb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h1 className="v2-title">Spaces</h1>
+        <p className="font-body text-sm text-v2-ink-muted">{displayTitle(art)} at its true size. Pick a work, then a place.</p>
+      </header>
+
+      {/* Look A (round 7, ruling R15): one place, whole width, the piece at its true size in it. */}
+      <Stage room={place} art={art} mood={mood} />
+
+      <div className="max-w-7xl mx-auto px-5 md:px-8 pt-6 pb-16 flex flex-col gap-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <TextSwitch<'day' | 'evening'>
+            options={[{ value: 'day', label: 'Day' }, { value: 'evening', label: 'Evening' }]}
+            value={mood}
+            onChange={setMood}
+            label="Light in the room"
+          />
+          <Link to={roomHref(place, art)} className="v2-word text-xs" data-open-room>Open in this room</Link>
+        </div>
 
         <div className="flex flex-col gap-2">
           <p className="v2-data text-v2-ink-muted" aria-hidden>Work</p>
@@ -78,20 +99,13 @@ const SpacesPage: React.FC = () => {
           </div>
         </div>
 
-        <TextSwitch<'day' | 'evening'>
-          options={[{ value: 'day', label: 'Day' }, { value: 'evening', label: 'Evening' }]}
-          value={mood}
-          onChange={setMood}
-          label="Light in the room"
-        />
-
         {groups.filter((g) => g.rooms.length > 0).map((g) => (
-          <section key={g.name} aria-labelledby={`spaces-${g.name}`} className="flex flex-col gap-5">
+          <section key={g.name} aria-labelledby={`spaces-${g.name}`} className="flex flex-col gap-4">
             <h2 id={`spaces-${g.name}`} className="v2-heading">{g.name}</h2>
-            <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-10">
+            <ul className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
               {g.rooms.map((r) => (
                 <li key={r.type}>
-                  <SpaceCard room={r} art={art} mood={mood} />
+                  <SpaceCard room={r} art={art} mood={mood} chosen={r.type === place.type} onPick={() => setPlace(r.type)} />
                 </li>
               ))}
             </ul>
@@ -105,10 +119,19 @@ const SpacesPage: React.FC = () => {
   );
 };
 
-/** One space with the work hung in it, opening the room view. */
-const SpaceCard: React.FC<{ room: Room; art: Artwork; mood: 'day' | 'evening' }> = ({ room, art, mood }) => {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const [w, setW] = useState(360);
+function roomHref(room: Room, art: Artwork): string {
+  const size = spaceSize(art);
+  const q = new URLSearchParams();
+  if (room.type !== 'living') q.set('room', room.type);
+  if (size !== ONE_SIZE) q.set('size', size);
+  const qs = q.toString();
+  return `/room/${pieceSlug(art)}${qs ? `?${qs}` : ''}`;
+}
+
+/** Width of an element, kept current. */
+function useWidth<T extends HTMLElement>(initial: number): [React.RefObject<T>, number] {
+  const ref = useRef<T>(null);
+  const [w, setW] = useState(initial);
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
@@ -119,36 +142,57 @@ const SpaceCard: React.FC<{ room: Room; art: Artwork; mood: 'day' | 'evening' }>
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  return [ref, w];
+}
 
+/** A place with the work hung in it at true size, taking the place's light. */
+const Hung: React.FC<{ room: Room; art: Artwork; mood: 'day' | 'evening'; width: number; thumb?: boolean }> = ({ room, art, mood, width, thumb }) => {
   const size = spaceSize(art);
   const physical = physicalFor(art, size) ?? physicalFor(art, ONE_SIZE);
   const work = physical ? { widthCm: physical.widthCm, heightCm: physical.heightCm } : null;
   const hang = work ? hangWork(room, work) : null;
-  const box = work && hang ? workBoxPx(room, w, work, hang) : null;
-  const q = new URLSearchParams();
-  if (room.type !== 'living') q.set('room', room.type);
-  if (size !== ONE_SIZE) q.set('size', size);
-  const qs = q.toString();
-
+  const box = work && hang ? workBoxPx(room, width, work, hang) : null;
   return (
-    <Link ref={ref} to={`/room/${pieceSlug(art)}${qs ? `?${qs}` : ''}`} className="group flex flex-col gap-2" data-space={room.type}>
-      <span className="block transition-opacity group-hover:opacity-100 opacity-95">
-        <RoomScene room={room} widthPx={w} mood={mood} thumb>
-          {box && (
-            <span className="v2-room-work absolute block" style={box}>
-              <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="object-contain" />
-            </span>
-          )}
-        </RoomScene>
+    <RoomScene room={room} widthPx={width} mood={mood} thumb={thumb}>
+      {box && (
+        <span className="v2-room-work absolute block" style={box} data-space-work>
+          <ArtImage publicId={art.coverImage} alt={thumb ? '' : altFor(art)} variant="product" className="object-contain" />
+        </span>
+      )}
+    </RoomScene>
+  );
+};
+
+const Stage: React.FC<{ room: Room; art: Artwork; mood: 'day' | 'evening' }> = ({ room, art, mood }) => {
+  const [ref, w] = useWidth<HTMLDivElement>(1200);
+  const size = spaceSize(art);
+  return (
+    <figure className="relative w-full overflow-hidden" data-space-stage={room.type}>
+      <div ref={ref} key={`${room.type}:${art.id}`} className="v2-swap-in">
+        <Hung room={room} art={art} mood={mood} width={w} />
+      </div>
+      <figcaption className="absolute left-4 bottom-4 v2-room-chip px-3 py-1">
+        <HonestLabel kind={room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
+          {room.photo ? 'Room study' : 'Drawn room'} · {room.name} · {size === ONE_SIZE ? 'catalogue size' : size} to scale
+        </HonestLabel>
+      </figcaption>
+    </figure>
+  );
+};
+
+/** One place in the row: tap to bring it into the stage. */
+const SpaceCard: React.FC<{ room: Room; art: Artwork; mood: 'day' | 'evening'; chosen: boolean; onPick: () => void }> = ({ room, art, mood, chosen, onPick }) => {
+  const [ref, w] = useWidth<HTMLButtonElement>(240);
+  return (
+    <button ref={ref} type="button" aria-pressed={chosen} aria-label={room.name} onClick={onPick} className="v2-room-pick w-full flex flex-col gap-2 text-left" data-space={room.type}>
+      <span className="block w-full overflow-hidden pointer-events-none">
+        <Hung room={room} art={art} mood={mood} width={w} thumb />
       </span>
-      <span className="flex items-baseline justify-between gap-3">
-        <span className="v2-caps text-sm text-v2-ink">{room.name}</span>
-        <span className="v2-data text-v2-ink-muted">{room.wallWidthCm / 100} m wall</span>
+      <span aria-hidden className="flex items-baseline justify-between gap-2">
+        <span className="v2-data text-v2-ink">{room.name}</span>
+        <span className="v2-data text-v2-ink-muted">{room.wallWidthCm / 100} m</span>
       </span>
-      <HonestLabel kind={room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
-        {room.photo ? 'Room study' : 'Drawn room'} · {size === ONE_SIZE ? 'catalogue size' : size} to scale
-      </HonestLabel>
-    </Link>
+    </button>
   );
 };
 

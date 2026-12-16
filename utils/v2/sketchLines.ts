@@ -68,3 +68,54 @@ export function sketchLines(fold = 12, inner = 0.62): SketchLine[] {
   }
   return lines;
 }
+
+/**
+ * The wide drawing for the Making's opening (look B, ruling R15): the
+ * construction runs out past the finished piece to both edges of a 2000 by
+ * 1000 band. Centred rings, two interlocking side circles (the vesica the
+ * drawing grows from), the axes, the diagonals and petal arcs fading out.
+ */
+export function sketchLinesWide(): SketchLine[] {
+  const W = 2000;
+  const H = 1000;
+  const cx = W / 2;
+  const cy = H / 2;
+  const lines: SketchLine[] = [];
+  let order = 0;
+  const ring = (x: number, y: number, r: number, kind: SketchLine['kind']) =>
+    lines.push({
+      d: `M ${round(x - r)} ${round(y)} A ${r} ${r} 0 1 0 ${round(x + r)} ${round(y)} A ${r} ${r} 0 1 0 ${round(x - r)} ${round(y)}`,
+      length: 2 * Math.PI * r,
+      kind,
+      order: order++,
+    });
+  const line = (x1: number, y1: number, x2: number, y2: number) =>
+    lines.push({ d: `M ${round(x1)} ${round(y1)} L ${round(x2)} ${round(y2)}`, length: Math.hypot(x2 - x1, y2 - y1), kind: 'radial', order: order++ });
+
+  line(0, cy, W, cy);
+  line(cx, 0, cx, H);
+  for (const r of [330, 420]) ring(cx, cy, r, 'ring');
+  for (const dx of [-420, 420]) ring(cx + dx, cy, 420, 'ring');
+  for (const dx of [-760, 760]) ring(cx + dx, cy, 230, 'ring');
+  for (const k of [-1, 1]) {
+    line(cx - 900, cy - 450 * k, cx + 900, cy + 450 * k);
+  }
+  // Petal arcs on each side, the way a drawing is tried out before it is cut.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i += 1) {
+      const a = ((i - 2.5) / 6) * Math.PI * 0.9;
+      const x1 = cx + side * 380;
+      const y1 = cy;
+      const x2 = cx + side * (380 + 520 * Math.cos(a));
+      const y2 = cy + 520 * Math.sin(a);
+      const r = 300;
+      lines.push({
+        d: `M ${round(x1)} ${round(y1)} A ${r} ${r} 0 0 ${side > 0 ? 1 : 0} ${round(x2)} ${round(y2)}`,
+        length: Math.hypot(x2 - x1, y2 - y1) * 1.15,
+        kind: 'arc',
+        order: order++,
+      });
+    }
+  }
+  return lines.filter((l) => l.d.match(/-?\d+(\.\d+)?/g)!.map(Number).every((n) => n >= -50 && n <= W + 50));
+}
