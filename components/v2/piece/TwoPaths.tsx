@@ -5,6 +5,7 @@ import { PIECE_WORDS } from '../../../data/v2/pieceWords';
 import type { SizeChoice } from '../../../data/v2/sizes';
 import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
+import { cutoutAt } from '../../../data/v2/cutouts';
 import { availabilityFor, type PublicOriginal } from '../../../utils/originals';
 
 /**
@@ -42,6 +43,7 @@ const TwoPaths: React.FC<{
   const path = readySet.has(size) ? 'ready' : 'made';
   const maxCm = Math.max(1, ...choices.map((c) => c.cm ?? 0));
 
+  const thumb = cutoutAt(art, 300) ?? img(art.coverImage, { w: 400 });
   const where = (c: SizeChoice) => availabilityFor(art, c.size, originals).dispatchRegion;
   const square = (c: SizeChoice) => {
     const on = c.size === size;
@@ -74,7 +76,7 @@ const TwoPaths: React.FC<{
           {ready.length > 0 ? (
             <>
               {/* This very piece: its photograph, the size it is, and where it is now. */}
-              <img src={img(art.coverImage, { w: 400 })} alt="" aria-hidden="true" className="v2-path-this" data-path-this />
+              <img src={thumb} alt="" aria-hidden="true" className="v2-path-this" data-path-this />
               <div className="v2-path-sizes">{ready.map((c) => square(c))}</div>
               {ready.some((c) => where(c)) && (
                 <p className="v2-data v2-data-small text-v2-ink-muted mt-2" data-path-where>
@@ -92,7 +94,7 @@ const TwoPaths: React.FC<{
         <div className="v2-path" data-path="made" data-on={path === 'made' || undefined}>
           <p className="v2-caps text-xs text-v2-ink">Made for you</p>
           {/* The piece still to come: a ghost of it, not yet in colour. */}
-          <img src={img(art.coverImage, { w: 400 })} alt="" aria-hidden="true" className="v2-path-this v2-path-ghost" data-path-ghost />
+          <img src={thumb} alt="" aria-hidden="true" className="v2-path-this v2-path-ghost" data-path-ghost />
           <div className="v2-path-sizes">{made.map((c) => square(c))}</div>
           <p className="v2-data v2-data-small text-v2-ink-muted mt-2" data-path-time>{MADE_IN}</p>
         </div>

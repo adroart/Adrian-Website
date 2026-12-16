@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 import type { Artwork } from '../../../types';
-import ArtImage from '../../ArtImage';
+import PieceImage from './PieceImage';
 import { PULLBACK_CENTRE } from '../foundation/globe/renderer';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 
@@ -41,7 +41,7 @@ export function followerPhase(artBottom: number, revealTop: number, revealProgre
 }
 
 const PieceFollower: React.FC<{
-  art: Pick<Artwork, 'coverImage' | 'title'>;
+  art: Pick<Artwork, 'id' | 'coverImage' | 'title'>;
   stageRef: React.RefObject<HTMLElement | null>;
   place: string;
 }> = ({ art, stageRef, place }) => {
@@ -65,7 +65,12 @@ const PieceFollower: React.FC<{
       // The art itself, wherever it is now (visibility keeps its place in the layout).
       const from = art.getBoundingClientRect();
       const rt = reveal ? reveal.getBoundingClientRect().top / h : 2;
-      const rp = reveal ? Number(reveal.dataset.progress ?? 0) : 0;
+      // The reveal's own progress, read here so the two never disagree after a jump.
+      const rs = reveal?.querySelector<HTMLElement>('.v2-pullback-stage');
+      const travel = reveal && rs ? reveal.offsetHeight - rs.offsetHeight : 0;
+      const rp = reveal && rs && travel > 0
+        ? clamp01(((parseFloat(getComputedStyle(rs).top) || 0) - reveal.getBoundingClientRect().top) / travel)
+        : 0;
       const { away, bright, sunk } = followerPhase(from.bottom / h, rt, rp);
       const hidden = away === 0;
       art.style.visibility = hidden ? '' : 'hidden';
@@ -113,7 +118,7 @@ const PieceFollower: React.FC<{
   if (reduced) return null;
   return (
     <div ref={root} className="v2-follower" aria-hidden="true" data-piece-follower>
-      <ArtImage publicId={art.coverImage} alt="" variant="gallery" className="w-full h-auto object-contain" />
+      <PieceImage art={art} px={1200} alt="" variant="gallery" className="w-full h-auto object-contain" />
       <p ref={label} className="v2-data text-v2-ink text-center mt-3 whitespace-nowrap" data-follower-place>{place}</p>
     </div>
   );

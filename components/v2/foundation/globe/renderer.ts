@@ -69,6 +69,12 @@ export interface GlobeHandle {
   zoomBy(factor: number): void;
   /** Turn to a place and zoom to it, easing there. */
   flyTo(lat: number, lng: number, zoom: number): void;
+  /**
+   * The pull back only: turn the world to bring a place to the front, easing
+   * there; null turns back to the scene's own place (A34 option D: touch a
+   * related piece and the planet turns to bring its place forward).
+   */
+  lookAt(place: { lat: number; lng: number } | null): void;
   /** Called after every frame with the focus light's place on screen (null without one). */
   onFocus(listener: ((p: FocusPoint | null) => void) | null): void;
   /** On the Atlas: called with the scene index of a light the visitor tapped. */
@@ -318,6 +324,9 @@ export function createGlobe(
   let tilt = 12;
   let tiltGoal = 12;
   let spinGoal: number | null = null;
+  // The pull back's turn toward a place (lookAt), as offsets from the scene's centre.
+  let look = { lat: 0, lng: 0 };
+  let lookGoal = { lat: 0, lng: 0 };
   let lastTouch = 0;
   let focusListener: ((p: FocusPoint | null) => void) | null = null;
   let pickListener: ((index: number) => void) | null = null;
@@ -361,7 +370,7 @@ export function createGlobe(
 
   const idle = () => performance.now() - lastTouch > 4000;
   const turning = () => !still && (mode === 'behind' || mode === 'piece' || (mode === 'atlas' && zoom < 1.4 && idle()));
-  const easing = () => Math.abs(zoom - zoomGoal) > 1e-3 || Math.abs(tilt - tiltGoal) > 1e-2 || spinGoal !== null;
+  const easing = () => Math.abs(look.lat - lookGoal.lat) + Math.abs(look.lng - lookGoal.lng) > 1e-2 || Math.abs(zoom - zoomGoal) > 1e-3 || Math.abs(tilt - tiltGoal) > 1e-2 || spinGoal !== null;
 
   function view(w: number, h: number): View {
     const c = scene.centre;
@@ -378,8 +387,8 @@ export function createGlobe(
           r: R * Math.pow(9, 1 - e),
           cx: w / 2,
           cy: h * PULLBACK_CENTRE,
-          lat: c.lat,
-          lng: c.lng,
+          lat: c.lat + look.lat,
+          lng: c.lng + look.lng,
           web: still ? 1 : clamp01((e - 0.55) / 0.4),
           others: still ? 1 : clamp01((e - 0.35) / 0.4),
         };
@@ -426,6 +435,7 @@ export function createGlobe(
     const k = still ? 1 : 0.14;
     zoom += (zoomGoal - zoom) * k;
     tilt += (tiltGoal - tilt) * k;
+    look = { lat: look.lat + (lookGoal.lat - look.lat) * k * 0.6, lng: look.lng + (lookGoal.lng - look.lng) * k * 0.6 };
     if (spinGoal !== null) {
       const d = spinGoal - spin;
       spin += d * k;
@@ -931,6 +941,13 @@ export function createGlobe(
       tiltGoal = Math.max(-75, Math.min(75, lat));
       zoomGoal = clampZoom(z);
       velocity = 0;
+      kick();
+    },
+    lookAt(place) {
+      const c = scene.centre;
+      lookGoal = place
+        ? { lat: Math.max(-70, Math.min(70, place.lat)) - c.lat, lng: ((place.lng - c.lng) % 360 + 540) % 360 - 180 }
+        : { lat: 0, lng: 0 };
       kick();
     },
     onFocus(listener) {

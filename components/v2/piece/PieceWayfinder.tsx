@@ -2,7 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 
 import type { Artwork } from '../../../types';
 import { piecePath } from '../../../utils/pieceSlug';
-import ArtImage from '../../ArtImage';
+import PieceImage from './PieceImage';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { altFor, displayTitle } from '../workDisplay';
 import { neighboursOf } from './neighbours';
@@ -54,7 +54,7 @@ const PieceWayfinder: React.FC<{ art: Artwork; onOut: () => void }> = ({ art, on
         aria-label={`${side === 'prev' ? 'Previous' : 'Next'}: ${displayTitle(a)}`}
         data-way={side}
       >
-        <ArtImage publicId={a.coverImage} alt={altFor(a)} variant="tile" className="v2-way-thumb object-contain" />
+        <PieceImage art={a} px={200} alt={altFor(a)} variant="tile" className="v2-way-thumb object-contain" />
       </a>
     );
 

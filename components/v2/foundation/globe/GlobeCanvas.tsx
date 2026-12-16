@@ -86,6 +86,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     setIgnition: (i, f) => handle.current?.setIgnition(i, f),
     zoomBy: (f) => handle.current?.zoomBy(f),
     flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
+    lookAt: (place) => handle.current?.lookAt(place),
     onFocus: (l) => handle.current?.onFocus(l),
     onPick: (l) => handle.current?.onPick(l),
     onHere: (l) => handle.current?.onHere(l),

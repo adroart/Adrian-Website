@@ -6,14 +6,13 @@ import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { useOriginals } from '../../../hooks/useOriginals';
 import { img } from '../../../utils/media';
-import { hasAvailableOriginal, ONE_SIZE } from '../../../utils/originals';
+import { ONE_SIZE } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
 import { ulMetaDescription, ulMetaTitle } from '../../../utils/universalLanguage';
-import ArtImage from '../../ArtImage';
 import NotFound from '../../NotFound';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
-import { altFor, displayTitle, metaLine } from '../workDisplay';
+import { displayTitle, metaLine } from '../workDisplay';
 import CardDoor from './CardDoor';
 import DetailsLayer from './DetailsLayer';
 import { DEFAULT_LIGHT, parseLight, type LightMode } from './light/lightModes';
@@ -22,7 +21,8 @@ import StoryLayer from './StoryLayer';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
 import WorkLayer from './WorkLayer';
-import AtlasReveal from './AtlasReveal';
+import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
+import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
 import GridIntro from './GridIntro';
 import PieceFollower from './PieceFollower';
@@ -87,10 +87,17 @@ const PiecePage: React.FC = () => {
   const exp = experienceFor(art.id);
   const view = parseView(params.get('view'), viewWords(exp, preview));
   const story = (art.longDescription || art.description || '').split(/\n{2,}/).filter(Boolean);
-  const family = FULL_ARCHIVE
-    .filter((a) => a.id !== art.id && a.coverImage && a.series && a.series === art.series)
-    .sort((a, b) => Number(hasAvailableOriginal(b.id, originals)) - Number(hasAvailableOriginal(a.id, originals)))
-    .slice(0, 3);
+  // A34, option D: one plain row of related pieces under the globe, each with where its light is.
+  const related: RelatedPiece[] = relatedFor(art, FULL_ARCHIVE, loaded ? originals : null).map((a) => {
+    const at = globe.lights.find((l) => l.kind !== 'placeholder' && l.artworkIds.includes(a.id));
+    return {
+      id: a.id,
+      title: displayTitle(a),
+      coverImage: a.coverImage,
+      to: piecePath(a),
+      place: at ? { label: at.label, lat: at.lat, lng: at.lng } : undefined,
+    };
+  });
 
   return (
     <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x v2-follows">
@@ -158,25 +165,10 @@ const PiecePage: React.FC = () => {
       {/* P25: the mandala follows the page down, behind the words, and brightens over the map. */}
       <PieceFollower art={art} stageRef={stageRef} place={place} />
 
-      <AtlasReveal work={{ id: art.id, title: displayTitle(art) }} />
+      <AtlasReveal work={{ id: art.id, title: displayTitle(art) }} related={related} />
 
       <GridIntro workId={art.id} />
 
-      {family.length > 0 && (
-        <section className="max-w-7xl mx-auto px-5 md:px-8 pb-16" aria-labelledby="family-heading">
-          <h2 id="family-heading" className="v2-heading mb-6">More from this family</h2>
-          <ul className="grid grid-cols-3 gap-4 md:gap-10">
-            {family.map((a) => (
-              <li key={a.id}>
-                <Link to={piecePath(a)} className="block group">
-                  <ArtImage publicId={a.coverImage} alt={altFor(a)} variant="tile" className="object-contain" />
-                  <span className="block font-body text-sm text-v2-ink mt-2 group-hover:underline underline-offset-4">{displayTitle(a)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <ClaimOrBuy workId={art.id} title={displayTitle(art)} />
 
