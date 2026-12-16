@@ -1317,6 +1317,10 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   // His order: stained before any paint; the layers come together from his own 3D model, labelled as a render.
   await expect(scroll.locator('[data-element="assembling"] [data-honest-label="render"]')).toHaveText(/3D model/);
   await expect(scroll.locator('[data-element="painting"] [data-honest-label="photograph"]')).toHaveText(/Airbrushing/);
+  // Going into the gluing, the piece beside the steps is shown split apart and coming together (his note, 13:30 UTC).
+  await scroll.locator('[data-step-word="assembling"]').click();
+  await expect(forming).toHaveAttribute('data-phase', 'assembling');
+  await expect(forming.locator('[data-forming-together]')).toHaveCSS('opacity', '1');
   // The piece follows the reading, to the wall and into a room.
   await scroll.locator('[data-step-word="painting"]').click();
   await expect(forming).toHaveAttribute('data-phase', 'painting');

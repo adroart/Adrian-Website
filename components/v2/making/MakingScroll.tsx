@@ -68,7 +68,7 @@ const MakingScroll: React.FC<{
     <section aria-label={`How ${displayTitle(art)} is made, step by step`} className="v2-making-scroll" data-making-scroll data-step={at.key}>
       <div className="v2-making-stage" data-making-stage>
         {back && <div className="pb-2">{back}</div>}
-        <PieceForming art={art} phase={at.key} className="flex-1 min-h-0" room={room} />
+        <PieceForming art={art} phase={at.key} className="flex-1 min-h-0" room={room} together={steps.find((s) => s.stage)?.stage} />
         <ol className="flex flex-wrap gap-x-5 gap-y-1 pt-3" aria-label="The steps">
           {steps.map((s, i) => (
             <li key={s.key}>
@@ -110,6 +110,7 @@ const MakingScroll: React.FC<{
                 </figcaption>
               </figure>
             )}
+            {s.stage && <HonestLabel kind="render">Beside these words · {s.stage.label}</HonestLabel>}
             {s.key === 'room' && room && <HonestLabel kind="render">Room study, until a real wall is photographed</HonestLabel>}
             {s.waitsFor && (
               <Placeholder

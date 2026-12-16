@@ -165,7 +165,6 @@ const ASSEMBLY_RENDERS: Readonly<Record<string, StationMedia>> = {
     src: '/v2/film/making/assembling-SIG-105.mp4',
     poster: '/v2/film/making/assembling-SIG-105.jpg',
     label: 'The layers of this piece coming together, from its 3D model',
-    loop: true,
     rendered: true,
   },
 };
@@ -174,7 +173,8 @@ const ASSEMBLY_RENDERS: Readonly<Record<string, StationMedia>> = {
  * How one piece is made (rulings P24 to P30). Adrian's order, 16 December
  * 2026, 12:51 UTC: the sketch on paper; the cutting (the engraving instead, on
  * an engraved piece); the staining, before any paint; the painting; the
- * crystals; the layers glued together; on the wall; in a room. The steps a
+ * layers glued together; the crystals set (gluing first, his note of 13:30
+ * UTC); on the wall; in a room. The steps a
  * piece shows come from its own material line in the catalogue, so an
  * engraving never claims paint and a piece without stones never claims
  * crystals. A piece with no material on record walks his full order.
@@ -190,6 +190,8 @@ export interface MakingElement {
   material?: string;
   /** Footage of this act: his studio film, or a render from his own 3D model. */
   film?: StationMedia;
+  /** What the piece beside the steps becomes during this step: a render from his own 3D model of it. */
+  stage?: StationMedia;
   /** The creation list item that takes this step's place, or fills it, when Adrian makes it. */
   waitsFor?: 'C36' | 'C43' | 'C44' | 'C45' | 'C46' | 'C47' | 'C48' | 'C50' | 'C26';
 }
@@ -214,9 +216,11 @@ export function makingFor(art: Pick<Artwork, 'material' | 'category'> & { id?: s
   }
   if (paint || !known) out.push({ key: 'painting', name: 'The painting', line: lineOf('Painted'), material: paint, film: CHAPTERS.painting, waitsFor: 'C45' });
   if (!etched) {
-    if (stones || !known) out.push({ key: 'crystals', name: 'The crystals', material: stones, film: CHAPTERS.crystals, waitsFor: 'C47' });
+    // The gluing comes first, then the stones are set (Adrian, 13:30 UTC). Where his 3D model of the
+    // piece exists, the piece beside the steps is shown split apart and coming together (stage).
     const render = art.id ? ASSEMBLY_RENDERS[art.id] : undefined;
-    out.push({ key: 'assembling', name: 'The layers, glued together', line: lineOf('Assembled'), film: render ?? CHAPTERS.gluing, waitsFor: render ? undefined : 'C46' });
+    out.push({ key: 'assembling', name: 'The layers, glued together', line: lineOf('Assembled'), film: CHAPTERS.gluing, stage: render, waitsFor: 'C46' });
+    if (stones || !known) out.push({ key: 'crystals', name: 'The crystals', material: stones, film: CHAPTERS.crystals, waitsFor: 'C47' });
   }
   if (art.category === 'Objects') {
     out.push({ key: 'finished', name: 'Finished', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' });

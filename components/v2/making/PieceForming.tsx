@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { cutoutFor } from '../../../data/v2/cutouts';
-import type { ElementKey } from '../../../data/v2/making';
+import type { ElementKey, StationMedia } from '../../../data/v2/making';
 import type { Artwork } from '../../../types';
 import { imageSrc, img } from '../../../utils/media';
 import { traceOutline } from '../../../utils/v2/outline';
+import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor } from '../workDisplay';
 
 /**
@@ -12,7 +13,8 @@ import { altFor } from '../workDisplay';
  * photograph, shown the way it stood at each step. The sketch: its outline in
  * pencil, drawn onto paper from the centre outward. Then a sweep crosses the
  * page and the drawing becomes the piece: bare cut wood, stained, in colour,
- * finished. At the wall the little sketch slides over and becomes the piece,
+ * finished. While the layers are glued, a piece with a 3D model is shown split
+ * apart and coming together (his render). At the wall the little sketch slides over and becomes the piece,
  * hung; then the wall opens into a room. Nothing here is a new picture of the
  * piece: the outline is traced from the photograph in the visitor's browser
  * (utils/v2/outline.ts) and the bare and stained wood are the same photograph
@@ -21,8 +23,30 @@ import { altFor } from '../workDisplay';
  */
 const SIZE = 640;
 
-const PieceForming: React.FC<{ art: Artwork; phase: ElementKey; className?: string; room?: string }> = ({ art, phase, className = '', room }) => {
+const PieceForming: React.FC<{
+  art: Artwork;
+  phase: ElementKey;
+  className?: string;
+  room?: string;
+  /** The piece split apart and coming together, from his 3D model of it; shown while the layers are glued. */
+  together?: StationMedia;
+}> = ({ art, phase, className = '', room, together }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const film = useRef<HTMLVideoElement>(null);
+  const reduced = useReducedMotion();
+
+  // Entering the gluing, the layers start apart and come together once, then rest whole.
+  useEffect(() => {
+    const v = film.current;
+    if (!v || phase !== 'assembling') return;
+    try {
+      v.currentTime = 0;
+      if (!reduced) void v.play()?.catch(() => undefined);
+    } catch {
+      // A film that cannot play leaves its still.
+    }
+  }, [phase, reduced]);
+
   const [traced, setTraced] = useState(false);
   const cut = cutoutFor(art);
   const src = cut ? imageSrc(cut, { w: 1200 }) : img(art.coverImage, { w: 1200 });
@@ -71,6 +95,11 @@ const PieceForming: React.FC<{ art: Artwork; phase: ElementKey; className?: stri
       <div className="v2-forming-piece">
         <img src={src} alt={altFor(art)} className="v2-forming-photo" data-cutout={cut ? '' : undefined} />
       </div>
+      {together && (
+        <div className="v2-forming-together" aria-hidden="true" data-forming-together>
+          <video ref={film} src={together.src} poster={together.poster} muted playsInline preload="metadata" />
+        </div>
+      )}
       {/* The paper the piece is drawn on. It sweeps away after the sketch and slides back in, small, at the wall. */}
       <div className="v2-forming-paper" aria-hidden="true">
         <div className="v2-forming-piece">
