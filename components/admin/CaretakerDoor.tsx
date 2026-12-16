@@ -6,14 +6,23 @@ import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection }
 /**
  * The door, studio side (canon/why/totality.md 8.3, ticket G3). People who
  * live with one of Adrian's pieces and wrote through "Do you live with one of
- * these?". Nothing here is registered. He opens a reconnection from a request
- * (the existing Verified sales case, with their words as its private context)
- * or sets it aside. A photograph is not proof; his yes is.
+ * these?". Nothing is registered until he says so. "Welcome this piece" is his
+ * yes: it registers the original (a new registry artwork when it was never on
+ * file), invites their email and sends his letter with the personal link, and
+ * their acceptance puts it in their name and lights it. He can instead open a
+ * reconnection (the Verified sales case) or set it aside. A photograph is not
+ * proof; his yes is.
  */
 type DoorRequest = {
   requestId: string;
   artworkId: string;
+  inCatalogue: boolean;
   artworkTitle: string;
+  pieceTitle: string | null;
+  pieceSize: string | null;
+  livesCity: string | null;
+  photoCount: number;
+  welcomed: { keeperPieceId: string; artworkId: string; invitationId: string | null } | null;
   name: string;
   email: string;
   cameWhen: string | null;
@@ -25,7 +34,23 @@ type DoorRequest = {
   createdAt: string;
 };
 
+type WelcomeResult = {
+  requestId: string;
+  ownershipCode: string | null;
+  publicCode: string | null;
+  link: string | null;
+  letter: { deliveryStatus?: string } | null;
+  replayed: boolean;
+};
+
+const LETTER_WORDS: Record<string, string> = {
+  sent: 'The letter is on its way.',
+  not_configured: 'Email is not set up here, so no letter went. Send them the link yourself.',
+  failed: 'The letter did not send. Send them the link yourself.',
+};
+
 const buttonClass = 'btn btn-outline';
+const inputClass = 'border border-wood-300 bg-surface-page px-3 py-2 font-body text-sm text-wood-900';
 const STATUS_WORDS: Record<DoorRequest['status'], string> = { new: 'new', opened: 'reconnection opened', set_aside: 'set aside' };
 
 async function call(url: string, init?: RequestInit) {
@@ -39,7 +64,9 @@ const CaretakerDoor: React.FC = () => {
   const [rows, setRows] = useState<DoorRequest[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
-  const [photo, setPhoto] = useState<{ id: string; url: string } | null>(null);
+  const [photo, setPhoto] = useState<{ id: string; urls: string[] } | null>(null);
+  const [welcoming, setWelcoming] = useState<{ requestId: string; inCatalogue: boolean; artworkId: string; title: string } | null>(null);
+  const [welcomed, setWelcomed] = useState<WelcomeResult | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -52,7 +79,7 @@ const CaretakerDoor: React.FC = () => {
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
+  useEffect(() => () => { photo?.urls.forEach((u) => URL.revokeObjectURL(u)); }, [photo]);
 
   const act = async (requestId: string, body: Record<string, unknown>) => {
     setBusy(requestId);
@@ -69,13 +96,60 @@ const CaretakerDoor: React.FC = () => {
     }
   };
 
-  const showPhoto = async (requestId: string) => {
+  const showPhotos = async (row: DoorRequest) => {
     try {
-      const response = await fetch(`/api/admin/caretaker-door?photo=${encodeURIComponent(requestId)}`, { credentials: 'include' });
-      if (!response.ok) throw new Error();
-      setPhoto({ id: requestId, url: URL.createObjectURL(await response.blob()) });
+      const urls: string[] = [];
+      for (let index = 0; index < Math.max(1, row.photoCount); index += 1) {
+        const response = await fetch(`/api/admin/caretaker-door?photo=${encodeURIComponent(row.requestId)}&index=${index}`, { credentials: 'include' });
+        if (!response.ok) throw new Error();
+        urls.push(URL.createObjectURL(await response.blob()));
+      }
+      setPhoto({ id: row.requestId, urls });
     } catch {
-      setError('The photograph could not be opened.');
+      setError('The photographs could not be opened.');
+    }
+  };
+
+  const startWelcome = async (row: DoorRequest) => {
+    setWelcomed(null);
+    if (row.inCatalogue) {
+      setWelcoming({ requestId: row.requestId, inCatalogue: true, artworkId: row.artworkId, title: row.artworkTitle });
+      return;
+    }
+    let suggested = '';
+    try {
+      suggested = (await call('/api/admin/caretaker-door?suggestId=1')).artworkId ?? '';
+    } catch { /* he can type one */ }
+    setWelcoming({ requestId: row.requestId, inCatalogue: false, artworkId: suggested, title: row.pieceTitle ?? '' });
+  };
+
+  const welcome = async () => {
+    if (!welcoming) return;
+    setBusy(welcoming.requestId);
+    setError('');
+    try {
+      const artwork = welcoming.inCatalogue
+        ? { artworkId: welcoming.artworkId }
+        : { newArtwork: { id: welcoming.artworkId.trim().toUpperCase(), title: welcoming.title.trim() } };
+      const data = await call('/api/admin/caretaker-door', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'welcome', requestId: welcoming.requestId, artwork }),
+      });
+      setWelcomed({
+        requestId: welcoming.requestId,
+        ownershipCode: data.ownershipCode ?? null,
+        publicCode: data.publicCode ?? null,
+        link: data.link ?? null,
+        letter: data.letter ?? null,
+        replayed: Boolean(data.replayed),
+      });
+      setWelcoming(null);
+      await load();
+    } catch (caught) {
+      const code = caught instanceof Error ? caught.message : '';
+      setError(code === 'registry_locked' ? 'Unlock the registry first.' : code === 'door_not_ready' ? 'The database update for the door (059) is not applied here yet.' : `That did not go through (${code || 'unknown'}). Nothing was half done; try again.`);
+    } finally {
+      setBusy('');
     }
   };
 
@@ -84,7 +158,7 @@ const CaretakerDoor: React.FC = () => {
       <AdminPageHeader
         eyebrow="Collector registry"
         title="The door"
-        description="People who live with one of your pieces and wrote to you. Nothing is registered until you open a reconnection and invite them."
+        description="People who live with one of your pieces and showed it to you. Nothing is registered until you welcome it: that registers the piece, invites them and sends your letter."
       />
       {error && <AdminAlert tone="error" live>{error}</AdminAlert>}
       <AdminSection title="Requests">
@@ -97,23 +171,75 @@ const CaretakerDoor: React.FC = () => {
                 <div>
                   <p className="font-serif text-xl text-wood-900">{row.artworkTitle}</p>
                   <p className="font-body text-sm text-wood-700 mt-1">
-                    {row.name} · {row.email} · {STATUS_WORDS[row.status]} · {new Date(row.createdAt).toLocaleDateString()}
+                    {row.inCatalogue ? row.artworkId : 'Not in the catalogue'}
+                    {row.pieceSize ? ` · ${row.pieceSize}` : ''}
+                    {row.livesCity ? ` · lives in ${row.livesCity}` : ''}
+                  </p>
+                  <p className="font-body text-sm text-wood-700 mt-1">
+                    {row.name} · {row.email} · {row.welcomed ? 'welcomed' : STATUS_WORDS[row.status]} · {new Date(row.createdAt).toLocaleDateString()}
                   </p>
                   {(row.cameWhen || row.cameWhere) && (
                     <p className="font-body text-sm text-wood-700 mt-1">{[row.cameWhen, row.cameWhere].filter(Boolean).join(' · ')}</p>
                   )}
                   {row.story && <p className="font-body text-sm text-wood-800 mt-2 whitespace-pre-wrap">{row.story}</p>}
                 </div>
-                {photo?.id === row.requestId && <img src={photo.url} alt={`Their photograph of ${row.artworkTitle}`} className="max-w-sm" />}
+                {photo?.id === row.requestId && (
+                  <div className="grid grid-cols-2 gap-3 max-w-lg">
+                    {photo.urls.map((url, i) => <img key={url} src={url} alt={`Their photograph ${i + 1} of ${row.artworkTitle}`} className="w-full" />)}
+                  </div>
+                )}
+                {welcomed?.requestId === row.requestId && (
+                  <AdminAlert tone="success" live>
+                    {welcomed.replayed ? 'Already welcomed.' : 'Welcomed and registered.'}{' '}
+                    {welcomed.letter?.deliveryStatus ? LETTER_WORDS[welcomed.letter.deliveryStatus] ?? '' : ''}
+                    {welcomed.ownershipCode && <> Ownership code, shown once: <strong>{welcomed.ownershipCode}</strong>.</>}
+                    {welcomed.link && <> Their personal link, shown once: <span className="break-all">{welcomed.link}</span></>}
+                  </AdminAlert>
+                )}
+                {welcoming?.requestId === row.requestId && (
+                  <div className="flex flex-col gap-3 border border-wood-200 p-4" data-door-welcome>
+                    <p className="font-body text-sm text-wood-800">
+                      {welcoming.inCatalogue
+                        ? `Registers this original of ${welcoming.title} as one of a kind, invites ${row.email} and sends your letter.`
+                        : `Adds it to the registry as a new one-of-a-kind work, invites ${row.email} and sends your letter.`}
+                    </p>
+                    {!welcoming.inCatalogue && (
+                      <div className="flex flex-wrap gap-3">
+                        <label className="flex flex-col gap-1 font-body text-sm text-wood-700">
+                          Registry id
+                          <input className={inputClass} value={welcoming.artworkId}
+                            onChange={(e) => setWelcoming({ ...welcoming, artworkId: e.target.value })} />
+                        </label>
+                        <label className="flex flex-col gap-1 font-body text-sm text-wood-700 flex-1 min-w-48">
+                          Title
+                          <input className={inputClass} value={welcoming.title}
+                            onChange={(e) => setWelcoming({ ...welcoming, title: e.target.value })} />
+                        </label>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-3">
+                      <button type="button" className="btn btn-primary" disabled={busy === row.requestId
+                        || (!welcoming.inCatalogue && (!/^[A-Z]{2,3}-[0-9]{3}$/i.test(welcoming.artworkId.trim()) || !welcoming.title.trim()))}
+                        onClick={() => void welcome()}>Welcome this piece</button>
+                      <button type="button" className={buttonClass} onClick={() => setWelcoming(null)}>Not yet</button>
+                    </div>
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-3">
                   {row.hasPhoto && photo?.id !== row.requestId && (
-                    <button type="button" className={buttonClass} onClick={() => void showPhoto(row.requestId)}>See their photograph</button>
+                    <button type="button" className={buttonClass} onClick={() => void showPhotos(row)}>
+                      {row.photoCount > 1 ? `See their ${row.photoCount} photographs` : 'See their photograph'}
+                    </button>
                   )}
-                  {row.status !== 'opened' && (
+                  {!row.welcomed && welcoming?.requestId !== row.requestId && row.status !== 'opened' && (
+                    <button type="button" className={buttonClass} disabled={busy === row.requestId}
+                      onClick={() => void startWelcome(row)}>Welcome this piece</button>
+                  )}
+                  {!row.welcomed && row.status !== 'opened' && row.inCatalogue && (
                     <button type="button" className={buttonClass} disabled={busy === row.requestId}
                       onClick={() => void act(row.requestId, { action: 'open' })}>Open a reconnection</button>
                   )}
-                  {row.status === 'new' && (
+                  {!row.welcomed && row.status === 'new' && (
                     <button type="button" className={buttonClass} disabled={busy === row.requestId}
                       onClick={() => void act(row.requestId, { action: 'setAside', aside: true })}>Set aside</button>
                   )}

@@ -68,3 +68,27 @@ export function ignitionScene(state: CollectorFieldState, publicCode: string): I
     : [];
   return { lights, light, kin };
 }
+
+/**
+ * A stand-in grid for the review shell (CollectorShell, demo mode), so the
+ * ignition can be seen without a backend: a handful of lit cities, embers
+ * resting at the studio, and the new light in Lisbon. Invented places, never
+ * anyone's real piece; the wired journey always uses the real field.
+ */
+export const DEMO_IGNITION_SCENE: IgnitionScene & { light: IgnitionSceneLight } = {
+  lights: [
+    { lat: -8.65, lng: 115.14, size: 1.3, glow: 0.9 },
+    { lat: 40.71, lng: -74.0, size: 1.1, glow: 0.7 },
+    { lat: 34.05, lng: -118.24, size: 1.0, glow: 0.55 },
+    { lat: 51.5, lng: -0.12, size: 1.2, glow: 0.8 },
+    { lat: 52.52, lng: 13.4, size: 0.9, glow: 0.45 },
+    { lat: -33.87, lng: 151.21, size: 1.0, glow: 0.6 },
+    { lat: 35.68, lng: 139.69, size: 0.9, glow: 0.5 },
+    { lat: 19.43, lng: -99.13, size: 1.1, glow: 0.65 },
+    { lat: STUDIO.lat + 0.3, lng: STUDIO.lng + 0.2, size: 0.9, glow: GRID_EMBER_GLOW },
+    { lat: STUDIO.lat - 0.2, lng: STUDIO.lng - 0.3, size: 1.0, glow: GRID_EMBER_GLOW },
+  ],
+  light: { lat: 38.72, lng: -9.14, size: 1.2, glow: 0.6 },
+  /* London and Berlin stand in for kindred pieces among the sixty four */
+  kin: [3, 4],
+};

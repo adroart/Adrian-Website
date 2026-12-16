@@ -6,11 +6,20 @@
  * GET ?photo={requestId}    the request's photograph, private, never cached
  * POST { action: 'open', requestId }           open a reconnection from it
  * POST { action: 'setAside', requestId, aside } set it aside, or bring it back
+ * POST { action: 'welcome', requestId, artwork } Adrian's yes: registers the
+ *      original, invites their email and sends the letter. `artwork` is
+ *      { artworkId } for a catalogue work, or { newArtwork: { id, title, series? } }
+ *      for a piece outside it; optional edition, unique by default.
+ * GET ?suggestId=1          the next free PC-### id for a new piece
  */
 import { jsonResponse, requireDb, requireRegistryUnlock } from '../_lib/admin.js';
 import { createReconnectionCase } from '../_lib/artistSales.js';
+import { registerArtworkWithRecord } from '../_lib/artworkRegistration.js';
+import { createArtworkInvitation } from '../_lib/artworkInvitations.js';
+import { invitationLinkFor, sendInvitationLetter } from '../_lib/invitationLetter.js';
 import {
   listDoorRequests, openReconnectionFromDoor, readDoorPhoto, setDoorRequestAside,
+  suggestDoorArtworkId, welcomeDoorRequest,
 } from '../_lib/caretakerDoor.js';
 
 const ID = /^dr-[0-9a-f-]{36}$/;
@@ -32,10 +41,15 @@ export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   try {
     if (request.method === 'GET') {
+      if (url.searchParams.get('suggestId')) {
+        return jsonResponse({ ok: true, artworkId: await suggestDoorArtworkId(env) });
+      }
       const photoId = url.searchParams.get('photo');
       if (photoId) {
         if (!ID.test(photoId)) return jsonResponse({ ok: false, error: 'invalid_request' }, 400);
-        const photo = await readDoorPhoto(env, photoId);
+        const index = Number(url.searchParams.get('index') ?? 0);
+        if (!Number.isInteger(index) || index < 0 || index > 3) return jsonResponse({ ok: false, error: 'invalid_request' }, 400);
+        const photo = await readDoorPhoto(env, photoId, index);
         if (!photo) return jsonResponse({ ok: false, error: 'photo_not_found' }, 404);
         return new Response(photo.body, {
           headers: { 'Content-Type': photo.contentType, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' },
@@ -59,11 +73,32 @@ export async function onRequest({ request, env }) {
       && ID.test(body.requestId) && typeof body.aside === 'boolean') {
       return jsonResponse({ ok: true, ...await setDoorRequestAside(env, { requestId: body.requestId, aside: body.aside }) });
     }
+    if (body?.action === 'welcome' && exactKeys(body, ['action', 'requestId', 'artwork']) && ID.test(body.requestId)) {
+      const result = await welcomeDoorRequest(env, {
+        requestId: body.requestId,
+        artwork: body.artwork,
+        authorization: {
+          userId: authorization.userId,
+          email: authorization.email,
+          registryUnlockExpiresAt: authorization.registryUnlockExpiresAt,
+        },
+        register: registerArtworkWithRecord,
+        invite: createArtworkInvitation,
+        sendLetter: sendInvitationLetter,
+      });
+      const link = result.token && result.invitationId
+        ? await invitationLinkFor(env, result.invitationId, result.token).catch(() => null)
+        : null;
+      const { token: _secret, ...rest } = result;
+      return jsonResponse({ ok: true, ...rest, link }, result.replayed ? 200 : 201);
+    }
     return jsonResponse({ ok: false, error: 'invalid_request' }, 400);
   } catch (error) {
     const code = typeof error?.code === 'string' ? error.code : '';
     if (code === 'door_request_not_found') return jsonResponse({ ok: false, error: code }, 404);
     if (code === 'door_request_opened') return jsonResponse({ ok: false, error: code }, 409);
+    // The registration and invitation errors are the studio's own words already.
+    if (code) return jsonResponse({ ok: false, error: code }, 409);
     return jsonResponse({ ok: false, error: 'door_request_failed' }, 500);
   }
 }
