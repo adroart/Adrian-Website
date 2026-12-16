@@ -96,6 +96,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | P8 | Explain the physical work honestly; label renders and models | D05 | 2026-12-15 | DECISIONS:15 | `HonestLabel` |
 | P9 | A piece page is a treasure, in fine legacy print; pride through craft, never gamification | Ruling | 2026-07-17 | MC-ATLAS:363 | MC |
 | P10 | No plate is engraved until one marked test piece proves the whole path | Rule | 2026-07 | JOURNEY:377 | Manual |
+| P11 | Thunderbird is its own piece. "We Rise" (SIG-113) is not the Thunderbird, and Adrian does not recognise it: show no words for it and do not guess what it is until he says | "We rise. I'm not sure what we rise is. Thunderbird is Thunderbird." | 2026-12-16 | Thread answer, 16 December 2026 | `data/mockData.ts` SIG-113 has no description |
 
 ## Prices and stock
 
@@ -125,6 +126,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | W12 | Oracle cards: name the energy, do not tell a story, no identity claims, no explaining the systems on every card | "You shouldn't be telling a story" | 2026-09 | MC-THINK:35 to 50 | MC writing guideline |
 | W13 | The card name is his Universal Language title | "The name of the card is what I call the universal language. The title of the artwork. This is my system." | 2026-09-24 | MC-THINK:106 | MC |
 | W14 | The work is never bronze. No piece is described as bronze or cast in bronze, in visitor copy or in a plan that describes the work. The palette token `bronze` in the CSS and the rendered metal of the globe are colour names, not claims about the art, and stay | "Never bronze. The body-of-work file's 'wood, bronze, light' is wrong; the work is not bronze." Confirmed for all visitor copy, 16 December 2026 | 2026-11-03, confirmed 2026-12-16 | ar-create `editorial/brands/art.md`:39 (https://github.com/technicianofthesacred/ar-create/blob/main/editorial/brands/art.md) | `DESIGN.md` opening corrected 16 December; tests/rulings-guard.test.ts (no "bronze" in `data/` or `content/`, none in the DESIGN.md description) |
+| W15 | History stays general: no counts or exact years for festivals and similar past events ("Burning Man festivals", not "Ten Burning Man festivals" or "2008 to 2022") | "What does it matter to attend festivals? They were salt and pepper. The more specific you get, the more inaccurate, and people don't need the specificity." | 2026-12-16 | Thread answer, 16 December 2026 | About copy (`data/v2/about.ts`, `components/About.tsx`) |
 
 ## Design and type
 

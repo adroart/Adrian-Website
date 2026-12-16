@@ -40,7 +40,7 @@ export const ABOUT_SECTIONS: Array<{ id: string; title: string; paragraphs: stri
     title: 'Connection',
     paragraphs: [
       'Bringing people together in cocreation has always inspired me.',
-      'In Santa Cruz, I co-founded the Hide Gallery, which won Best Art Gallery. I helped launch First Friday, which grew from a handful of galleries into something the whole city came out for. I worked with the city and ArtSpace to bring the Tannery Lofts into being, housing for artists. Ten Burning Man festivals. The 150-foot stage for Arise. Ceremonies, parties, shows.',
+      'In Santa Cruz, I co-founded the Hide Gallery, which won Best Art Gallery. I helped launch First Friday, which grew from a handful of galleries into something the whole city came out for. I worked with the city and ArtSpace to bring the Tannery Lofts into being, housing for artists. Burning Man festivals. The 150-foot stage for Arise. Ceremonies, parties, shows.',
       'Now I design tea houses and spaces where people can gather. The art, the space, the ceremony. All in service of what happens between people when presence is held. The tea and the art have always been intertwined. We sit in these spaces and connect to the elements, the room, the sounds, the sensations, the connection with all that is around us.',
     ],
   },
