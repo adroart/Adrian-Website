@@ -2,6 +2,8 @@
 
 [Backlog](backlog.md) · [Framework](framework/README.md) · 16 December 2026, from Adrian's ask: for each feature, what Claude needs from him, what Codex renders as a placeholder, the tech it needs, and what changes from desktop to phone.
 
+**Existing photographs only (Adrian, 16 December).** No new photos per piece, no light rig, no close up strip, no Drawing · Layers · Finished on piece pages. The pull apart is on Creation Unfolding only.
+
 **The goal (Adrian, 16 December):** not every piece doing this, not a gimmicky site. A few features give the wow, then lead people to the art. Every feature is built now on placeholders; Adrian replaces them with his own work.
 
 ## How a placeholder becomes real
@@ -26,19 +28,14 @@ Your line draws in brass and the photograph develops through it, then three rout
 
 The one piece that comes apart into its six layers and goes back together. Leads into its piece page and The Making.
 
-- **From Adrian:** Done: the vector. Still: layer order, real size, the Gallery photo of the piece.
+- **From Adrian:** Done: the vector, 5 mm layers, no spacers, solid back. Nothing else.
 - **Codex placeholder render:** Four frames: assembled, parting, fully open with layer names in thin capitals, closing. Placeholder art, not your piece.
 - **Tech:** Blender 4 (headless, on Creation), gltfpack (Meshopt) and KTX2 textures, three.js with @react-three/fiber and drei, loaded only when reached.
 - **Desktop and phone:** Desktop: drag to turn, scroll to part. Phone: one slider, smaller model (about 1.5 MB). Older phones get 48 rendered frames instead of live 3D.
 
-### Light study and close-ups · Wow
+### Light study · parked
 
-The same piece under Morning, Raking, Evening and Gallery light, and a lamp you move round it. Five macro close-ups.
-
-- **From Adrian:** Shoot the light set: grey card, 3 moods, 8 raking positions, plus 5 close-ups. Once the rig is set, about an hour a piece.
-- **Codex placeholder render:** Four lighting renders of one placeholder piece and a page with the four words under it. Already in round 5.
-- **Tech:** Photographs only. Sharp and a small align script on Creation. Your camera or phone on a tripod, one soft light, one hard light, a grey card.
-- **Desktop and phone:** Desktop: move the lamp with the pointer. Phone: drag or tap 8 positions. Same photos.
+Dropped for now (16 December): no per piece photography. Comes back only if Adrian picks one showcase piece. The close ups strip is dropped.
 
 ### Story slot · Lead to art
 
@@ -125,7 +122,7 @@ A slim tray of what the visitor saved, which becomes the inquiry.
 
 | Kind | What | Status |
 |---|---|---|
-| Hardware | Creation (Mac): Blender, Codex renders, light set and story scripts. Camera or phone, tripod, one soft light, one hard light, grey card. Innerstellar (Windows PC) for long unattended renders if needed | Have, except the light rig and grey card (about two hours to set up once) |
+| Hardware | Creation (Mac): Blender, Codex renders, light set and story scripts. Your phone for the few one-off items (a film, voice notes). Innerstellar (Windows PC) for long unattended renders if needed | Have. Nothing to buy |
 | Software on Creation | Blender 4, gltfpack (Meshopt), KTX-Software (toktx), ffmpeg, Whisper for captions, rembg for cut-outs, Codex CLI with the ChatGPT image model, Illustrator (Adrian's) | Free, Claude installs them except Illustrator |
 | Site add-ons (npm) | three, @react-three/fiber, @react-three/drei, @use-gesture/react, topojson-client, @fontsource/jost, Geist, Source Serif 4, @lhci/cli for speed checks | Free. 3D add-ons load only on the pages that use them |
 | Hosting | Cloudflare Pages, D1 (preview database for v2), R2 for media, the media Worker, Access to keep the v2 preview private | Have. The preview needs a Cloudflare token |

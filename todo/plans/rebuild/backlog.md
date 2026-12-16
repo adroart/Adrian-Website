@@ -8,6 +8,16 @@ Adrian asked for "a detailed list of all the things we're going to have to build
 
 Claude starts at **ticket 0.1** and works down. Each ticket says what to build, where, what it waits on, and how we know it is done.
 
+## Decision · 16 December 2026 · existing photographs only
+
+Adrian: "I do not want the drawing in the layer section in there ... You are also creating a ton of work by taking all of my art and asking me to do front side scale, post back. This is not something available on those, and I'm not going to take thousands of pictures."
+
+- **Every piece uses only the photographs that already exist.** No new per piece photography: no light sets, no raking rings, no edge, side, scale, back or signature shots, no close up strips.
+- **No horizontal strip of five close ups** and **no Drawing · Layers · Finished control** on piece pages. A piece page is the existing photograph, the story slot when there is one, and the details.
+- **The pull apart lives only on Creation Unfolding**, in The Making and the opening, built from the vector he already has. It is not a section of every piece page.
+- **No light rig to buy.** The light study (S3) is parked. It comes back only if Adrian chooses one showcase piece for it.
+- Tickets 2A, 3.1 and 3.5 are parked; S4 close ups are dropped; creation list items C07, C11, C12, C13, C15 and C17 are no longer asked for. This overrides the framework where they differ.
+
 ## Decision · 16 December 2026 · the pull apart is a showcase, not on every piece
 
 Adrian: "I don't know if I want every single piece to be doing this. It makes it more gimmicky rather than a cool feature on the site where they understand how these things are made."
@@ -15,8 +25,8 @@ Adrian: "I don't know if I want every single piece to be doing this. It makes it
 - The 3D pull apart (S2) is built on **one piece: Creation Unfolding (SIG-105)**, Adrian's choice on 16 December. More may come later, one at a time, and one may be enough. Its home is **The Making** and the opening, where it explains how the works are made. On its piece page it is one quiet option, not the first thing you see. This replaces the framework's first three (Doorways Of The Unknown, Blue Sun, Path of the Ordinary) and its "batches of eight".
 - **Source file, received 16 December:** Adrian's Illustrator PDF (2020, Adobe Illustrator 25), six layers named Layer 1 to Layer 6, artboard 36 by 20 inches, the art about 24.4 by 20 inches. It sits in the project's private uploads (`/mnt/project-files/uploads/hearth/bcdb1adf-…`), never in the repo or R2. `build-layer-model` reads it directly: each Illustrator layer becomes one physical layer.
 - **Thickness:** each layer is usually 5 mm (Adrian, 16 December), so six layers make about 30 mm before any spacers.
-- **Answered (Adrian, 16 December):** no spacers. The back is the full layer with no holes, so order is found from the file: the solid layer is the back, then by decreasing area toward the front. Size does not matter for the study (he has made several sizes); scale to the catalogue's 71 by 58 cm. The piece is made to order, not in stock. Still useful later: its Gallery photograph (C11) to colour the model; until then use the vector's own colours.
-- Every other piece shows the photograph, the four lights and the close ups. No Drawing · Layers · Finished control appears where there is no model.
+- **Answered (Adrian, 16 December):** no spacers. The back is the full layer with no holes, so order is found from the file: the solid layer is the back, then by decreasing area toward the front. Size does not matter for the study (he has made several sizes); scale to the catalogue's 71 by 58 cm. The piece is made to order, not in stock. Colour the model from the vector's own colours and the existing catalogue photograph. No new photography.
+- Every other piece shows its existing photograph only. No Drawing · Layers · Finished control.
 - On a chosen piece, Adrian also picks how it is shown: live 3D, or a short pre-made film of the same pull apart (his earlier pick was film only for some). `shipMesh: false` gives film only.
 - Adding a piece is Adrian's choice, one at a time. No batches. Supersedes the framework's "batches of eight Universal Language pieces, aim for all 64" and ticket 3.2.
 - Morning question 4 (simplified 3D in the browser for every piece) is answered by this: it never runs on every piece.
@@ -50,7 +60,7 @@ Adrian: "I don't know if I want every single piece to be doing this. It makes it
 |---|---|---|---|
 | 0 | Check Phase 1 landed, close its gaps | tonight's merge | half a day |
 | P | Platform: preview, media Worker, data checks, inquiry storage, prerender | 0 (P1 needs the token) | 1 to 2 days, in between other work |
-| 2A | Light study and close ups (S3, S4) | 0 | 1 day |
+| 2A | Parked: light study only if Adrian picks one showcase piece; close ups dropped | his choice | none now |
 | 2B | Story slot and one player (S5, F8) | 0 | 1 day |
 | 2C | 3D runtime and Dissection (F9, S2), then the parting on the opening | 0, P3 | 3 days |
 | 2D | Wander final (S6) | 0, cut outs | 1 day |
@@ -81,7 +91,7 @@ Q runs on every ticket, and as a block before rehearsal
 **0.1 Check Phase 1 landed.** Pull `v2`. Confirm every route in the framework site map answers with the flag on, and the live site is unchanged with it off. Run `npm run test:unit`, `npm run typecheck` (after `npm run build`), `npm run test:v2`, `npm run test:e2e`.
 - Done when: a dated "Phase 1 check" line at the top of this file lists what passed and any gap. Gaps become tickets 0.2 onward, ahead of everything else.
 
-**0.2 Placeholder kit, made reusable.** Turn tonight's random SVG layers into `scripts/v2/make-placeholder.ts` that writes a full fake `WorkExperience` for one fake work (layers, an eight frame ring, four moods, five close ups, a story with a silent clip and captions), all keys marked `fixture`. Every later ticket is built and reviewed on this before real content exists, exactly as Adrian asked ("some random SVG, you don't have to use my art").
+**0.2 Placeholder kit, made reusable.** Turn tonight's random SVG layers into `scripts/v2/make-placeholder.ts` that writes a full fake `WorkExperience` for one fake work (layers and a story with a silent clip and captions), all keys marked `fixture`. Every later ticket is built and reviewed on this before real content exists, exactly as Adrian asked ("some random SVG, you don't have to use my art").
 - Done when: the same seed gives identical files; with `isPreview()` false, no fixture can render (unit test); every fixture renders the word PLACEHOLDER beside its honest label.
 
 **0.3 Fable review of the skeleton.** One pass by Fable over the Phase 1 screenshots at 390 and 1440 px against the framework and Adrian's picks. Fixes that are layout or type only are done now; anything bigger becomes a ticket.
@@ -112,9 +122,9 @@ Q runs on every ticket, and as a block before rehearsal
 
 ---
 
-## 2A · Light study and close ups (S3, S4)
+## 2A · Light study (S3) · parked
 
-First, because it needs only photographs, so the day Adrian shoots (C11, C12) a page becomes real.
+**Parked 16 December:** no per piece photography. Kept here only in case Adrian chooses one showcase piece for it. The close ups strip (2A.3) is dropped.
 
 - **2A.1 Mood switch.** Four words under the work: Morning · Raking · Evening · Gallery (F4). Aligned images stacked, cross faded on opacity. Raking is ring frame `10:30`. URL `?light=`.
 - **2A.2 The lamp.** "Move the light": eight detents round the clock, quick dissolve between ring frames so there are never two shadows. Drag on phone, pointer on desktop, eight tap positions with reduced motion. Label `PHOTOGRAPH · 8 LIGHT POSITIONS`. Ring loads on first touch.
@@ -143,9 +153,9 @@ The headline feature. Built and approved on the placeholder first; Adrian's vect
   1. Input from a private folder on Creation (`private/layers/<workId>/`): one SVG per layer in millimetres on one shared artboard, plus `layers.csv` (order back to front, name, material, thickness mm, gap mm, finish, one sentence).
   2. Import, close open curves, fix holes, duplicates and winding, extrude each layer to its thickness, stack with real gaps, one mesh per layer named by number.
   3. Make it a **display mesh**: simplify outlines past cutting accuracy, drop alignment holes and hidden joinery, normalise units.
-  4. Texture: Gallery frame projected on fronts, burned edge on sides, grain macro on backs. Bake contact shading for the closed state.
+  4. Texture: the vector's own fills on the fronts (or the existing catalogue photograph), a dark burned edge on the sides, a plain wood tone on the backs. Bake contact shading for the closed state.
   5. Export GLB with Meshopt and KTX2 in a phone size (about 1.5 MB) and a desktop size (about 3 MB), plus 48 frames and three stills from the same scene, with `-v1` names.
-  6. Overlay check: the closed model at 50% over the Gallery frame. Fail the build if outlines differ by more than about 1 mm at full size.
+  6. Overlay check: the closed model at 50% over the existing catalogue photograph. Fail the build if outlines differ by more than about 1 mm at full size.
   7. Write the `layers` block for `experience.ts` without `approvedOn`. Adrian looks on his phone and says yes or no (C08); only then is the date added.
 - **2C.5 The parting on the opening.** Once Creation Unfolding has an approved model, the opening's First Line continues into the layers parting and closing once, skippable, then the page.
 - Waits on: 0, P3. Real content waits on C05, C06, C08 and the morning questions 1 and 4.
@@ -213,11 +223,11 @@ Under `/admin`, using the existing admin session. Phone first, one task per scre
 
 From the framework's Phase 3, ticketed:
 
-- **3.1** Light sets and close ups for every newly photographed piece, through `build-light-set`. No code per piece.
+- **3.1** Dropped: no light sets or close ups per piece.
 - **3.2** More layer models only when Adrian picks a piece for it. The pull apart is a showcase on a few chosen pieces, never a feature on every piece (see the decision below).
 - **3.3** Four series stories (C24), one per series, shared by every piece.
 - **3.4** Camera AR in the room view with `<model-viewer>`, GLB and a USDZ copy.
-- **3.5** Surface map lamp for engraved plates: a continuous lamp computed from the eight ring frames.
+- **3.5** Parked: surface map lamp for engraved plates: a continuous lamp computed from the eight ring frames.
 - **3.6** One hall per series at `/gallery/:hall`.
 - **3.7** After Dark, The Table, Worn and Walk In, each when its content exists (C35, C27 and the book's shot list).
 - **3.8** Join `/atlas` with the collector field page when `livingLegacy` turns on, keeping the locked wording.
@@ -246,7 +256,7 @@ What every pipeline above produces, so nothing is guessed on the day.
 
 | Thing | Format | Size target | Made by |
 |---|---|---|---|
-| Photographs, light sets, close ups | WebP at 900, 1600, 2400 wide via the media Worker | under 250 KB at 1600 | `build-light-set` |
+| Existing photographs | WebP at 900, 1600, 2400 wide via the media Worker | under 250 KB at 1600 | media Worker |
 | Cut outs | PNG with alpha in R2, served WebP | under 200 KB at 1600 | `cutout` |
 | Display drawing | one SVG per work, `data/v2/drawings/<id>.svg` | under 15 KB | Claude traces, Adrian approves (C09) |
 | Layer model | GLB, Meshopt geometry, KTX2 textures, phone and desktop | about 1.5 MB and 3 MB | `build-layer-model` |
@@ -271,9 +281,8 @@ The full list, with timings and why each matters, is the framework's [creation l
 | C05, C06 Layer outlines and sheet | One SVG per layer in mm on one shared artboard, plus a short table: order back to front, material, thickness mm, gap mm, finish | Private folder on Creation, `4 Coding/private/layers/<piece>/`. Never GitHub | `build-layer-model` (2C.4) |
 | C28 Layer names | One voice memo naming each layer with one sentence | Same folder | `build-story` for the transcript, names into the layer sheet |
 | C08, C09, C16, C32 Approvals | A yes or not yet on your phone | Studio Approvals screen (ST3), or a message until it exists | Adds the approval date |
-| C11, C12, C13 Light set and close ups | The eleven frames and five close ups as shot, RAW or full JPG, same camera position | `4 Coding/private/light/<piece>/` | `build-light-set` (2A.4) |
 | C20, C21, C23, C24, C25 Film and voice | Phone or DJI files as shot, voice memos as M4A | `4 Coding/private/story/<name>/` | `build-story` (2B.3) |
-| C22 Portrait, C15 You beside a piece | Full resolution JPG or HEIC | `4 Coding/private/photos/` | resize, cut out, place |
+| C22 Portrait (optional) | Full resolution JPG or HEIC | `4 Coding/private/photos/` | resize, cut out, place |
 | C26 Three walls | A straight on photo of each wall, plus its measured width and two marked points | `4 Coding/private/rooms/` | rooms in `data/v2/rooms.ts` |
 | C18 Five stations | Five frames from one locked camera across one build, one sentence each | `4 Coding/private/stations/<piece>/` | stations in `data/v2/making.ts` |
 | C01, C02, C03 Counts and sizes | Counts in the Stock screen; sizes as a message | Studio, or message | stock and `physical` facts |
