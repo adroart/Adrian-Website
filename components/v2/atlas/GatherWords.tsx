@@ -1,0 +1,55 @@
+import React, { useLayoutEffect, useRef } from 'react';
+
+import { useReducedMotion } from '../foundation/useReducedMotion';
+
+/** A small fixed scatter, the same every time for the same word position. */
+function scatter(i: number): { x: number; y: number; r: number } {
+  const a = Math.sin((i + 1) * 12.9898) * 43758.5453;
+  const b = Math.sin((i + 1) * 78.233) * 12345.6789;
+  const fa = a - Math.floor(a);
+  const fb = b - Math.floor(b);
+  return { x: (fa - 0.5) * 260, y: (fb - 0.5) * 180, r: (fa - fb) * 28 };
+}
+
+/**
+ * Words that burst apart and come back together into the sentence, so a
+ * reader sees the words arrive as one dream (Adrian, 16 December 2026: "words
+ * kind of exploding and coming back together so people understand what it
+ * is"). Plays once each time the words change. Under reduced motion the words
+ * are simply there. The text is ordinary text for reading, selecting and
+ * screen readers at all times; only its pieces move.
+ */
+const GatherWords: React.FC<{ text: string; className?: string; as?: 'p' | 'span' }> = ({ text, className = '', as = 'p' }) => {
+  const reduced = useReducedMotion();
+  const host = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    const el = host.current;
+    if (!el || reduced || typeof el.animate !== 'function') return;
+    const words = Array.from(el.querySelectorAll<HTMLElement>('[data-word]'));
+    const total = words.length;
+    words.forEach((word, i) => {
+      const s = scatter(i);
+      word.animate(
+        [
+          { transform: `translate(${s.x}px, ${s.y}px) rotate(${s.r}deg) scale(0.6)`, opacity: 0, filter: 'blur(6px)' },
+          { opacity: 1, filter: 'blur(0)', offset: 0.7 },
+          { transform: 'none', opacity: 1, filter: 'blur(0)' },
+        ],
+        { duration: 1100, delay: Math.min(600, (i / Math.max(1, total)) * 600), easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' },
+      );
+    });
+  }, [text, reduced]);
+
+  const parts = text.split(/(\s+)/);
+  const Tag = as;
+  return (
+    <Tag ref={host as React.Ref<HTMLParagraphElement>} className={className} data-gather-words>
+      {parts.map((part, i) => (/^\s+$/.test(part)
+        ? part
+        : <span key={i} data-word className="inline-block will-change-transform">{part}</span>))}
+    </Tag>
+  );
+};
+
+export default GatherWords;

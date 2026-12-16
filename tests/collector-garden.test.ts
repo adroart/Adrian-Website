@@ -10,7 +10,7 @@ import {
   removeShoneGardenAnswer,
   setGardenAnswerTier,
 } from '../functions/api/_lib/collectorGarden.js';
-import { createCollectorDream } from '../functions/api/_lib/collectorDreams.js';
+import { createCollectorDream, setCollectorDreamSharing } from '../functions/api/_lib/collectorDreams.js';
 import { buildDreamsWall, readPieceShine } from '../functions/api/_lib/dreamsWall.js';
 import { onRequest as dreamsRequest } from '../functions/api/atlas/dreams.js';
 import { COPY } from '../components/collector/copy.ts';
@@ -245,6 +245,25 @@ describe('the dreams wall', () => {
     for (const secret of ['Private Name', 'adult@example.com', 'auth-adult', 'family', 'Secret birthplace', 'Kept answer', 'Sealed answer']) {
       assert.ok(!text.includes(secret), `wall leaked ${secret}`);
     }
+  });
+
+  it('carries a signature only on a dream its writer chose to sign', async () => {
+    const db = database();
+    const env = { DB: d1(db) };
+    await createCollectorDream(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', body: 'Signed words.',
+      scope: 'self', tier: 'shine', idempotencyKey: 'dream-key-sign', now: '2026-12-01T00:00:00.000Z',
+    });
+    const unsigned = await buildDreamsWall(env, { now: NOW });
+    assert.equal(unsigned.entries[0].signedBy, null);
+    db.exec(`INSERT INTO collector_person_privacy (user_id, share_name, policy_version, updated_at)
+      VALUES (1, 1, 'collector-privacy-v1', '${NOW}')`);
+    await setCollectorDreamSharing(env, {
+      userId: 'auth-adult', keeperPieceId: 'kp-one', visibility: 'attributed', idempotencyKey: 'dream-key-sign-2', now: NOW,
+    });
+    const signed = await buildDreamsWall(env, { now: NOW });
+    assert.deepEqual(signed.entries[0].signedBy, { name: 'Private Name' });
+    assert.ok(!JSON.stringify(signed).includes('adult@example.com'));
   });
 
   it('shows a city only where the caretaker placed the piece', async () => {

@@ -26,6 +26,8 @@ export type WallEntry = {
   light: number | null;
   /** only where its caretaker placed it on the grid */
   city: WallCity | null;
+  /** "Sign your dream": the writer's name, only on a dream they chose to sign */
+  signedBy?: { name: string } | null;
 };
 
 export type DreamsWallPage = { entries: WallEntry[]; next: string | null };
@@ -37,7 +39,7 @@ export type PieceShine = {
   publicCode: string | null;
   light: number | null;
   city: WallCity | null;
-  dream: { id: string; body: string; sharedAt: string } | null;
+  dream: { id: string; body: string; sharedAt: string; signedBy?: { name: string } | null } | null;
   answers: Array<{ id: string; question: string | null; body: string; sharedAt: string }>;
 };
 
@@ -59,6 +61,12 @@ function city(value: unknown): WallCity | null {
   const country = text(c.country, 240);
   if (!id || !name || !country || typeof c.lat !== 'number' || typeof c.lng !== 'number') return null;
   return { id, city: name, country, lat: c.lat, lng: c.lng };
+}
+
+function signature(value: unknown): { name: string } | null {
+  if (!value || typeof value !== 'object') return null;
+  const name = text((value as Record<string, unknown>).name, 200);
+  return name ? { name: name.trim() } : null;
 }
 
 function light(value: unknown): number | null {
@@ -88,6 +96,7 @@ export function readWallEntry(value: unknown): WallEntry | null {
     publicCode,
     light: light(e.light),
     city: city(e.city),
+    signedBy: kind === 'dream' ? signature(e.signedBy) : null,
   };
 }
 
@@ -124,7 +133,9 @@ export function readPieceShine(value: unknown): PieceShine | null {
     publicCode: typeof p.publicCode === 'string' && PUBLIC_CODE.test(p.publicCode) ? p.publicCode : null,
     light: light(p.light),
     city: city(p.city),
-    dream: dreamBody && dreamId && dreamAt ? { id: dreamId, body: dreamBody, sharedAt: dreamAt } : null,
+    dream: dreamBody && dreamId && dreamAt
+      ? { id: dreamId, body: dreamBody, sharedAt: dreamAt, signedBy: signature(dreamRaw?.signedBy) }
+      : null,
     answers,
   };
 }
@@ -164,7 +175,7 @@ export function shineFromEntries(entries: readonly WallEntry[], key: string): Pi
     publicCode: first.publicCode,
     light: first.light,
     city: first.city,
-    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt } : null,
+    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt, signedBy: dream.signedBy ?? null } : null,
     answers: mine.filter((e) => e.kind === 'answer')
       .sort((a, b) => (a.sharedAt < b.sharedAt ? -1 : 1))
       .map((e) => ({ id: e.id, question: e.question, body: e.body, sharedAt: e.sharedAt })),
@@ -176,23 +187,30 @@ export function shineFromEntries(entries: readonly WallEntry[], key: string): Pi
  * and never on the live site. They are not anyone's dream. The artworks are
  * real catalogue works so the wall can be judged with real photographs.
  */
-export const SAMPLE_WALL: readonly WallEntry[] = Object.freeze([
-  ['UL-102', 'dream', null, 'That the children who grow up under it never doubt they were wanted.', 'denpasar-id'],
-  ['UL-100', 'answer', 'Why you brought it home', 'It was the first thing in the house that felt like ours.', null],
-  ['SIG-107', 'dream', null, 'A slower year, and enough quiet to hear what comes next.', null],
-  ['LC-100', 'answer', 'Where it hangs', 'Above the table where we eat, where the evening light reaches it.', null],
-  ['MAN-004', 'dream', null, 'Healing for my mother, and the courage to ask for help.', null],
-  ['UL-102', 'answer', 'What you hope it outlives', 'Every argument we ever had in this room.', 'denpasar-id'],
-].map(([artworkId, kind, question, body, cityId], index) => Object.freeze({
+export const SAMPLE_WALL: readonly WallEntry[] = Object.freeze(([
+  ['UL-102', 'dream', null, 'That the children who grow up under it never doubt they were wanted.', 'denpasar', 'Miriam'],
+  ['UL-102', 'answer', 'What you hope it outlives', 'Every argument we ever had in this room.', 'denpasar', null],
+  ['UL-102', 'answer', 'Where it hangs', 'Above the table where we eat, where the evening light reaches it.', 'denpasar', null],
+  ['UL-100', 'answer', 'Why you brought it home', 'It was the first thing in the house that felt like ours.', null, null],
+  ['SIG-107', 'dream', null, 'A slower year, and enough quiet to hear what comes next.', null, null],
+  ['MAN-004', 'dream', null, 'Healing for my mother, and the courage to ask for help.', 'ubud', null],
+  ['MAN-004', 'answer', 'What you were living through', 'The year the house was full of boxes and nobody knew where to sit.', 'ubud', null],
+  ['LC-100', 'dream', null, 'That this light keeps finding the people who need it.', null, null],
+] as const).map(([artworkId, kind, question, body, cityId, signer], index) => Object.freeze({
   id: `sample-${index + 1}`,
-  kind: kind as 'dream' | 'answer',
-  body: body as string,
-  question: question as string | null,
-  sharedAt: new Date(Date.UTC(2026, 11, 10 - index)).toISOString(),
-  artworkId: artworkId as string,
+  kind,
+  body,
+  question,
+  sharedAt: new Date(Date.UTC(2026, 11, 14 - index)).toISOString(),
+  artworkId,
   title: null,
   series: null,
   publicCode: null,
   light: null,
-  city: cityId ? { id: 'denpasar-id', city: 'Denpasar', country: 'Indonesia', lat: -8.65, lng: 115.22 } : null,
-})));
+  city: cityId === 'denpasar'
+    ? { id: 'denpasar-id', city: 'Denpasar', country: 'Indonesia', lat: -8.65, lng: 115.22 }
+    : cityId === 'ubud'
+      ? { id: 'ubud-id', city: 'Ubud', country: 'Indonesia', lat: -8.51, lng: 115.26 }
+      : null,
+  signedBy: signer ? { name: signer } : null,
+} as WallEntry)));

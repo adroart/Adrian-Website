@@ -16,7 +16,7 @@ His words: "One of the things I don't see is the piece getting pulled apart and 
 
 **Later the same evening (Adrian):** "The 3D portion, I am going to feed you the vector files so don't build that anymore. Just have a placeholder for what it is and know how to do it. You can do some random SVG, you don't have to use my art." So the take-apart stays a placeholder driven by random abstract layers (`components/v2/piece/dissection/`), wired the way the real files will plug in. Nothing more is built until he hands them over.
 
-> **Superseded 16 December 2026 (canon/rulings.md P11).** He sent the six-layer file and asked for the machinery to be built. The real take-apart now lives in `components/v2/three/` (extruded display mesh, baked frames for phones, model served only to the site by `functions/v2/model/[name].js`). Build a model with `scripts/v2/build-layer-model.ts` and its frames with `scripts/v2/bake-layer-frames.ts`.
+> **Superseded 16 December 2026 (canon/rulings.md P16).** He sent the six-layer file and asked for the machinery to be built. The real take-apart now lives in `components/v2/three/` (extruded display mesh, baked frames for phones, model served only to the site by `functions/v2/model/[name].js`). Build a model with `scripts/v2/build-layer-model.ts` and its frames with `scripts/v2/bake-layer-frames.ts`.
 
 Three decisions up front:
 

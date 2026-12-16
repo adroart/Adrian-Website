@@ -15,9 +15,14 @@
  *   - its city, only where its caretaker placed it on the grid, by the very
  *     same rule /api/atlas uses (adult, placement on, trusted city, held now)
  *
- * Never: a name (the wall is words with no name, even for a dream whose
- * writer opened their name on the piece page), an author id, a scope, an
- * email, a birth detail, a price, or anything sealed or kept.
+ *   - a signature: the writer's name, ONLY on a dream they chose to sign
+ *     (visibility 'attributed', name opened, verified email), by the same
+ *     rule as the piece page (getPublicCollectorDream). This is the "Sign
+ *     your dream" line of Adrian's dream board on Mandala Codes (Ring 4,
+ *     2026-07-19). A garden answer is never signed.
+ *
+ * Never: an unsigned name, an author id, a scope, an email, a birth detail,
+ * a price, or anything sealed or kept.
  *
  * Read only. Every table past the dreams is optional, so the wall works on a
  * database without migrations 041, 042 or 056.
@@ -78,7 +83,12 @@ const PIECE_JOINS = `
 function dreamSql({ tier, removals, filter }) {
   return `
     SELECT 'dream' AS kind, dream.id, dream.body, NULL AS question,
-           dream.public_shared_at AS shared_at, ${PIECE_COLUMNS}
+           dream.public_shared_at AS shared_at,
+           CASE WHEN dream.visibility = 'attributed' AND privacy.share_name = 1
+                THEN (SELECT substr(trim(signer.name), 1, 200) FROM user signer
+                       WHERE signer.id = dream.author_user_id AND signer.emailVerified = 1)
+           END AS signed_name,
+           ${PIECE_COLUMNS}
       FROM collector_dreams dream
       JOIN keeper_pieces piece ON piece.id = dream.keeper_piece_id
       JOIN users author ON author.auth_user_id = dream.author_user_id
@@ -107,7 +117,7 @@ function dreamSql({ tier, removals, filter }) {
 function answerSql({ filter }) {
   return `
     SELECT 'answer' AS kind, answer.id, answer.body, answer.question_text AS question,
-           answer.shone_at AS shared_at, ${PIECE_COLUMNS}
+           answer.shone_at AS shared_at, NULL AS signed_name, ${PIECE_COLUMNS}
       FROM collector_garden_answers answer
       JOIN keeper_pieces piece ON piece.id = answer.keeper_piece_id
       LEFT JOIN collector_garden_shine_removals removal ON removal.answer_id = answer.id
@@ -179,6 +189,9 @@ function entryFromRow(row, titles) {
     light: row.registration_status === 'registered' && Number.isSafeInteger(ordinal) && ordinal > 0
       ? ordinal : null,
     city: cityFor(row.city_id),
+    signedBy: row.kind === 'dream' && typeof row.signed_name === 'string' && row.signed_name.trim()
+      ? { name: row.signed_name.trim() }
+      : null,
   };
 }
 
@@ -236,7 +249,7 @@ export async function readPieceShine(env, { publicCode, now = new Date().toISOSt
     publicCode: piece.publicCode,
     light: piece.light,
     city: piece.city,
-    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt } : null,
+    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt, signedBy: dream.signedBy } : null,
     answers: shining.map((entry) => ({
       id: entry.id, question: entry.question, body: entry.body, sharedAt: entry.sharedAt,
     })),
