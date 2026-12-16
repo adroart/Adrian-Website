@@ -1481,9 +1481,8 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-making-scroll { display: flex; flex-direction: column; }
 .v2-making-stage { position: sticky; top: 3.25rem; z-index: 5; display: flex; flex-direction: column; height: 44svh; padding: 0.75rem 0; background: var(--color-v2-ground); border-bottom: 1px solid var(--color-v2-line); }
 .v2-making-steps { display: flex; flex-direction: column; }
-.v2-making-step { display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-height: 56svh; padding: 2.5rem 0; border-top: 1px solid var(--color-v2-line); scroll-margin-top: 50svh; opacity: 0.45; transition: opacity 0.5s ease; }
+.v2-making-step { display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-height: 56svh; padding: 2.5rem 0; border-top: 1px solid var(--color-v2-line); scroll-margin-top: 50svh; }
 .v2-making-step:first-child { border-top: 0; }
-.v2-making-step[data-active] { opacity: 1; }
 @media (min-width: 768px) {
   .v2-making-scroll { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3.5rem; align-items: start; }
   .v2-making-stage { top: 5rem; height: calc(100svh - 6.5rem); border-bottom: 0; padding: 0; }
@@ -1508,7 +1507,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-forming[data-phase='wall'] .v2-forming-wall { opacity: 1; }
 .v2-forming[data-phase='wall'] .v2-forming-piece { transform: scale(0.6); }
 .v2-forming[data-phase='wall'] .v2-forming-photo { opacity: 1; filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.45)); }
-@media (prefers-reduced-motion: reduce) { .v2-forming-wall, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline, .v2-making-step { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-forming-wall, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline { transition: none; } }
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
 .v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }

@@ -398,7 +398,7 @@ test('the menu has five words, Studio opens three, Commission sits apart', async
   await nav.getByRole('link', { name: 'Coming into form' }).click();
   await expect(page).toHaveURL(/\/making$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
-  await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button')).toHaveText(['Drawn', 'Cut', 'Painted', 'Assembled', 'Lit']);
+  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The painting', 'The gluing', 'On the wall']);
 });
 
 test('the phone menu is one word, with Studio and Commission set apart', async ({ page }) => {
