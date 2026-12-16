@@ -1890,11 +1890,11 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   font-size: 0.62rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgb(122 38 24 / 0.78);
-  border: 1.5px solid rgb(122 38 24 / 0.6);
+  color: rgb(222 160 130 / 0.9);
+  border: 1.5px solid rgb(222 160 130 / 0.7);
   border-radius: 3px;
   padding: 0.15rem 0.45rem 0.1rem;
   transform: rotate(-6deg);
-  mix-blend-mode: multiply;
   pointer-events: none;
 }
+.v2-kraft .v2-sample-stamp { color: rgb(122 38 24 / 0.78); border-color: rgb(122 38 24 / 0.6); mix-blend-mode: multiply; }
