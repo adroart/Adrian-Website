@@ -66,7 +66,7 @@ Added 16 December 2026, read on Adrian's Mac. These are private notes, so this t
 |---|---|---|---|---|
 | V1 | `conversations/Conversation - Artistic Purpose.md` (September 2025) | Adrian telling the whole story of **Metamorphosis**: the moment in nature it came from, and what each symbol in it is | The Metamorphosis piece page. It is a Signature Piece and one of only two works in the catalogue with no words at all (the other is We Rise). Creation list C25 and C42 | **Fold**: cut his own words down to a short story, he approves it. No new recording needed |
 | V2 | The same file, second half | What he hopes a person feels in front of a piece, what success is, and how a room should be prepared for a work | Studio page, the opening, and the "For your space" door | **Fold** as draft lines for his yes |
-| V3 | `copy/Exhibition History.md` and the list in `copy/Bio.md` | Twenty two shows and festivals from 2004 to 2017, and a second list that runs to 2023 | Studio page as a plain exhibition list. The site names only the gallery, First Friday, the Tannery and Burning Man today. Feeds C33 (works in public places) | **Fold after he checks it**: the two lists disagree, see below |
+| V3 | `copy/Exhibition History.md` and the list in `copy/Bio.md` | Twenty two shows and festivals from 2004 to 2017, and a second list that runs to 2023 | One general line on the Studio page about years of shows and festivals, with no counts or exact years (ruling W15). The site names only the gallery, First Friday, the Tannery and Burning Man today. Feeds C33 (works in public places) | **Link**. The two lists disagree, and by W15 that no longer needs settling |
 | V4 | `copy/Artwork Descriptions.md` | Older words he wrote for single pieces: the Flower of Life, a buffalo piece made to raise funds during Standing Rock, a Thunderbird | Rise Of The Buffalo carries the same general text as other works today. C29 | **Fold after he says which piece each belongs to**. The donation line is years old and must not be repeated as a current offer |
 | V5 | `operations/Commission Process.md` | His commission steps: plan, design, create, with four points where the client approves | The "A piece for you" door | **Fold** the order of steps. The deposit share in it needs his yes before it is shown |
 | V6 | `Art/AI plans/Commission & Legacy.md` | Three questions for someone commissioning a piece: what it honours from the past, what they are living now, what they dream for | The same door, and the first conversation | **Link**. Drafted by an AI from his interviews, so he must approve the questions. Ignore its NFT section |
@@ -79,10 +79,10 @@ Added 16 December 2026, read on Adrian's Mac. These are private notes, so this t
 | V13 | `operations/Care & Shipping.md` | An empty template with example sentences | None yet | **Leave**. It looks like a care guide and is not one. The real one is still to be written |
 | V14 | `web-dev/01` to `16`, `copy/*BUILD*`, `copy/*PROMPT*`, `copy/Web*` | The site plans from 2025 | None | **Leave**. Replaced by `canon/` and the version 2 framework |
 
-**What he needs to settle before any of it is shown**
+**Settled, and still open**
 
-1. Burning Man: one list says 2010 to 2015, the other says ten festivals between 2008 and 2022, and the site says ten. Which is right?
-2. Which piece is the Thunderbird? It may be We Rise, the framed bird, which has no words. That is a guess.
+1. Burning Man dates: settled. History stays general (ruling W15).
+2. Which piece is the Thunderbird? Not We Rise (ruling P11). The best match is Winged Spirit Wood (SIG-108), a bird with open wings. Adrian has been shown its photo and has not answered yet. Until he does, no page calls it Thunderbird.
 
 ## Where these documents contradict the website plans
 
