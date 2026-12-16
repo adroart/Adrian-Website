@@ -1,0 +1,122 @@
+{
+  "living": {
+    "day": "R-living-day.jpg",
+    "evening": "R-living-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1389,
+    "wallLeftPx": 114,
+    "ref": {
+      "aPx": [
+        114,
+        614
+      ],
+      "bPx": [
+        2284,
+        614
+      ],
+      "distanceCm": 420
+    }
+  },
+  "bedroom": {
+    "day": "R-bedroom-day.jpg",
+    "evening": "R-bedroom-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1389,
+    "wallLeftPx": 111,
+    "ref": {
+      "aPx": [
+        111,
+        530
+      ],
+      "bPx": [
+        2288,
+        530
+      ],
+      "distanceCm": 380
+    }
+  },
+  "dining": {
+    "day": "R-dining-day.jpg",
+    "evening": "R-dining-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1388,
+    "wallLeftPx": 112,
+    "ref": {
+      "aPx": [
+        112,
+        572
+      ],
+      "bPx": [
+        2286,
+        572
+      ],
+      "distanceCm": 400
+    }
+  },
+  "hallway": {
+    "day": "R-hallway-day.jpg",
+    "evening": "R-hallway-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1392,
+    "wallLeftPx": 114,
+    "ref": {
+      "aPx": [
+        114,
+        307
+      ],
+      "bPx": [
+        2284,
+        307
+      ],
+      "distanceCm": 300
+    }
+  },
+  "office": {
+    "day": "R-office-day.jpg",
+    "evening": "R-office-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1391,
+    "wallLeftPx": 114,
+    "ref": {
+      "aPx": [
+        114,
+        486
+      ],
+      "bPx": [
+        2286,
+        486
+      ],
+      "distanceCm": 360
+    }
+  },
+  "lobby": {
+    "day": "R-lobby-day.jpg",
+    "evening": "R-lobby-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1389,
+    "wallLeftPx": 114,
+    "ref": {
+      "aPx": [
+        114,
+        1026
+      ],
+      "bPx": [
+        2294,
+        1026
+      ],
+      "distanceCm": 900
+    }
+  }
+}

@@ -47,3 +47,15 @@ Adrian at the bench is redrawn from a real film frame. Keep the real film on the
 ## References drawn for this round
 
 Two spiral diagrams (22 and 64 lights), a Bali map from open coastline data, two wall layouts at true relative size, and a sheet of the six softened layer pictures already public in `public/v2/take-apart/mandala-six/`. No cut file or vector was opened, attached or saved here.
+
+## Batch 4 · stand-ins for the machinery
+
+Saved as `.jpg`, not `.png`: twelve 2400 px rooms as PNG would add about 60 MB to the repo for good.
+
+| File | Tries | What to know |
+|---|---|---|
+| `R-<room>-day.jpg`, `R-<room>-evening.jpg` (six rooms) | 1 each | Drawn over a measured plan, then measured again in the finished picture. Floor line and wall corners landed within 3 pixels of plan at 1536 px, and day and evening agree within 5. Enlarged from 1536 to 2400 px, so they are slightly soft. The living room lamp and plant sit further out than `rooms.ts` says |
+| `rooms-measure.json` | | In the shape of `RoomPhoto` in `data/v2/rooms.ts`. The two reference points are the wall's own left and right edges at 150 cm, not the sofa ends, because the sofa stands in front of the wall and would make a hung piece slightly wrong |
+| `M-drawn.jpg`, `M-cut.jpg`, `M-painted.jpg`, `M-assembled.jpg`, `M-lit.jpg` | 1 each | One invented stand-in mandala, one camera. Never show it as Adrian's work. In `M-cut` the sheets are not all the same size |
+
+**Not made.** `C27-space`: a "documented space" that never existed must not be invented; it waits for a real photograph. `C22-bench`: a real film frame of Adrian at the bench already exists in `../revamp-art/hero-studio.mp4`, so use that.
