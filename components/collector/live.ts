@@ -14,6 +14,7 @@ import type { PublicPlateIdentity } from '../../utils/publicRegistry';
 import type {
   CertificateContent,
   CollectorDreamState,
+  CollectorGardenState,
   CollectorLetter,
   CollectorRitualEligibility,
   CurrentKeeperPriceEntry,
@@ -72,6 +73,24 @@ export type GardenLive = {
   ) => Promise<GardenPlaceOutcome>;
   /** Original writer's one-way publication of an exact archived seal. */
   publishHistorical: (dreamId: string) => Promise<boolean>;
+  /**
+   * The garden's many answers (migration 056). Absent, loading, failed or
+   * null: the registry has no answers table yet, and every question routes
+   * through the dream exactly as before.
+   */
+  answers?: Quiet<CollectorGardenState | null>;
+  /**
+   * Place one more answer under the question at this index of
+   * askedGardenQuestions() (utils/gardenQuestions.ts). Each answer is its own
+   * placing; nothing it answered before is replaced. The first question still
+   * carries the dream until Adrian writes the dream's own prompt.
+   */
+  placeAnswer?: (
+    questionIndex: number,
+    body: string,
+    tier: DreamTier,
+    heirsMayShare?: boolean,
+  ) => Promise<GardenPlaceOutcome>;
 };
 
 /**

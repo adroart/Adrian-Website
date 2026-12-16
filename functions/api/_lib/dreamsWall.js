@@ -1,0 +1,244 @@
+/**
+ * The dreams wall: every word that shines in the Resonant Grid, beside the
+ * piece that holds it (canon/rulings.md G32, A12; open conflict 18).
+ *
+ *   G32 "Getting to see all the dreams from a wall and the art pieces is not
+ *       just the experience of the earth floating around."
+ *   A12 The ledger is a wall of dreams, with the registry as a second view.
+ *   A6  If you can't read the dream it does not exist.
+ *
+ * What one entry carries, and nothing else:
+ *   - the words: a shining dream, or a shining answer from the garden with
+ *     the question it answered
+ *   - the piece: its artwork, title, series, public code and Light number,
+ *     all already public on its own page and in /api/atlas
+ *   - its city, only where its caretaker placed it on the grid, by the very
+ *     same rule /api/atlas uses (adult, placement on, trusted city, held now)
+ *
+ * Never: a name (the wall is words with no name, even for a dream whose
+ * writer opened their name on the piece page), an author id, a scope, an
+ * email, a birth detail, a price, or anything sealed or kept.
+ *
+ * Read only. Every table past the dreams is optional, so the wall works on a
+ * database without migrations 041, 042 or 056.
+ */
+import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
+import { FULL_ARCHIVE } from '../../../data/mockData.ts';
+
+const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, place]));
+const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
+
+export const WALL_DEFAULT_LIMIT = 60;
+export const WALL_MAX_LIMIT = 120;
+
+function rows(result) {
+  return Array.isArray(result) ? result : (result?.results ?? []);
+}
+
+function missing(error, pattern) {
+  return error instanceof Error && pattern.test(error.message);
+}
+
+/*
+ * The piece, its Light number and its public city. The placement subquery is
+ * /api/atlas's consent rule (functions/api/atlas.js), word for word in its
+ * conditions, so a city can never show here that the globe would not show.
+ * ?1 is the moment of reading, for the adult check.
+ */
+const PIECE_COLUMNS = `
+  piece.piece_id AS artwork_id, piece.public_code, piece.edition_number,
+  piece.registration_status, ordinal.claim_ordinal, placed.city_id`;
+
+const PIECE_JOINS = `
+  LEFT JOIN collector_claim_ordinals ordinal ON ordinal.keeper_piece_id = piece.id
+  LEFT JOIN (
+    SELECT privacy.keeper_piece_id, privacy.city_id
+      FROM collector_piece_privacy AS privacy
+      JOIN keeper_pieces AS held ON held.id = privacy.keeper_piece_id
+      JOIN users AS account ON account.id = privacy.user_id
+      JOIN profiles AS profile ON profile.user_id = privacy.user_id
+      JOIN collector_curated_cities AS city ON city.id = privacy.city_id
+     WHERE privacy.share_city = 1
+       AND held.plate_status IN ('legacy', 'generated', 'active')
+       AND held.keeper_user_id = account.auth_user_id
+       AND held.claimed_at IS NOT NULL
+       AND held.released_at IS NULL
+       AND city.active = 1
+       AND date(profile.birth_date) = profile.birth_date
+       AND date(profile.birth_date, '+18 years') <= date(?1)
+  ) AS placed ON placed.keeper_piece_id = piece.id`;
+
+/*
+ * A shining dream, by the rule of getPublicCollectorDream
+ * (functions/api/_lib/collectorDreams.js): current, shared, not revoked,
+ * written by whoever holds the piece now, and an adult. The adult check here
+ * is a day stricter than the piece page's local-time check, so it can only
+ * ever leave a dream out, never let one in early.
+ */
+function dreamSql({ tier, removals, filter }) {
+  return `
+    SELECT 'dream' AS kind, dream.id, dream.body, NULL AS question,
+           dream.public_shared_at AS shared_at, ${PIECE_COLUMNS}
+      FROM collector_dreams dream
+      JOIN keeper_pieces piece ON piece.id = dream.keeper_piece_id
+      JOIN users author ON author.auth_user_id = dream.author_user_id
+      JOIN profiles author_profile ON author_profile.user_id = author.id
+      LEFT JOIN collector_person_privacy privacy ON privacy.user_id = author.id
+      ${removals ? 'LEFT JOIN collector_shine_removals removal ON removal.content_id = dream.id' : ''}
+      ${PIECE_JOINS}
+     WHERE dream.archived_at IS NULL
+       AND dream.visibility IN ('anonymous', 'attributed')
+       AND dream.public_shared_at IS NOT NULL
+       AND dream.public_revoked_at IS NULL
+       ${tier ? "AND dream.tier = 'shine'" : ''}
+       ${removals ? 'AND removal.id IS NULL' : ''}
+       AND piece.keeper_user_id = dream.author_user_id
+       AND piece.claimed_at IS NOT NULL
+       AND piece.released_at IS NULL
+       AND piece.plate_status NOT IN ('void', 'superseded')
+       AND (dream.visibility = 'anonymous' OR privacy.share_name = 1)
+       AND date(author_profile.birth_date) = author_profile.birth_date
+       AND date(author_profile.birth_date, '+18 years', '+1 day') <= date(?1)
+       ${filter}`;
+}
+
+/* A shining garden answer. Once it shines it stays shining (G17), so it
+   outlives a passing of the piece; Adrian's removals leave it out (G18). */
+function answerSql({ filter }) {
+  return `
+    SELECT 'answer' AS kind, answer.id, answer.body, answer.question_text AS question,
+           answer.shone_at AS shared_at, ${PIECE_COLUMNS}
+      FROM collector_garden_answers answer
+      JOIN keeper_pieces piece ON piece.id = answer.keeper_piece_id
+      LEFT JOIN collector_garden_shine_removals removal ON removal.answer_id = answer.id
+      ${PIECE_JOINS}
+     WHERE answer.tier = 'shine'
+       AND removal.id IS NULL
+       AND piece.plate_status NOT IN ('void', 'superseded')
+       ${filter}`;
+}
+
+async function readDreams(db, now, filter, binds) {
+  // Newest schema first, then without the tier column (pre-042), then
+  // without the removals table (pre-041).
+  const variants = [
+    { tier: true, removals: true },
+    { tier: false, removals: true },
+    { tier: false, removals: false },
+  ];
+  let lastError;
+  for (const variant of variants) {
+    try {
+      return rows(await db.prepare(dreamSql({ ...variant, filter })).bind(now, ...binds).all());
+    } catch (error) {
+      if (!missing(error, /no such (column|table)/i)) throw error;
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function readAnswers(db, now, filter, binds) {
+  try {
+    return rows(await db.prepare(answerSql({ filter })).bind(now, ...binds).all());
+  } catch (error) {
+    if (missing(error, /no such table:\s*collector_garden/i)) return [];
+    throw error;
+  }
+}
+
+async function registryTitles(db) {
+  try {
+    const result = rows(await db.prepare('SELECT id, title, series FROM registry_artworks').all());
+    return new Map(result.map((row) => [row.id, row]));
+  } catch {
+    return new Map();
+  }
+}
+
+function cityFor(cityId) {
+  const place = cityId ? trustedPlaces.get(cityId) : null;
+  if (!place) return null;
+  return { id: cityId, city: place.city, country: place.country, lat: place.lat, lng: place.lng };
+}
+
+function entryFromRow(row, titles) {
+  const art = catalogueById.get(row.artwork_id);
+  const registry = titles.get(row.artwork_id);
+  const ordinal = Number(row.claim_ordinal);
+  return {
+    id: row.id,
+    kind: row.kind,
+    body: row.body,
+    question: row.kind === 'answer' ? row.question : null,
+    sharedAt: row.shared_at,
+    artworkId: row.artwork_id,
+    title: art?.title ?? registry?.title ?? null,
+    series: art?.series ?? registry?.series ?? null,
+    publicCode: row.public_code ?? null,
+    light: row.registration_status === 'registered' && Number.isSafeInteger(ordinal) && ordinal > 0
+      ? ordinal : null,
+    city: cityFor(row.city_id),
+  };
+}
+
+function byNewest(a, b) {
+  if (a.sharedAt !== b.sharedAt) return a.sharedAt < b.sharedAt ? 1 : -1;
+  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}
+
+/**
+ * The wall, newest first. `before` is the sharedAt of the last entry already
+ * shown, for the next page.
+ */
+export async function buildDreamsWall(env, {
+  now = new Date().toISOString(),
+  limit = WALL_DEFAULT_LIMIT,
+  before = null,
+} = {}) {
+  if (!env?.DB) throw new Error('db_not_configured');
+  const take = Math.max(1, Math.min(WALL_MAX_LIMIT, Math.floor(Number(limit)) || WALL_DEFAULT_LIMIT));
+  const cursor = typeof before === 'string' && Number.isFinite(Date.parse(before)) ? before : null;
+  const [dreams, answers, titles] = await Promise.all([
+    readDreams(env.DB, now, cursor ? 'AND dream.public_shared_at < ?2' : '', cursor ? [cursor] : []),
+    readAnswers(env.DB, now, cursor ? 'AND answer.shone_at < ?2' : '', cursor ? [cursor] : []),
+    registryTitles(env.DB),
+  ]);
+  const all = [...dreams, ...answers].map((row) => entryFromRow(row, titles)).sort(byNewest);
+  const entries = all.slice(0, take);
+  return {
+    entries,
+    next: all.length > take ? entries[entries.length - 1].sharedAt : null,
+  };
+}
+
+/**
+ * One opened piece: its shining dream (the largest words wherever it
+ * appears, A6) and every answer that shines from its garden, oldest first.
+ * Null when the code is unknown or the piece has nothing that shines.
+ */
+export async function readPieceShine(env, { publicCode, now = new Date().toISOString() }) {
+  if (!env?.DB) throw new Error('db_not_configured');
+  const [dreams, answers, titles] = await Promise.all([
+    readDreams(env.DB, now, 'AND piece.public_code = ?2', [publicCode]),
+    readAnswers(env.DB, now, 'AND piece.public_code = ?2', [publicCode]),
+    registryTitles(env.DB),
+  ]);
+  if (dreams.length === 0 && answers.length === 0) return null;
+  const dream = dreams.length ? entryFromRow(dreams[0], titles) : null;
+  const shining = answers.map((row) => entryFromRow(row, titles))
+    .sort((a, b) => -byNewest(a, b));
+  const piece = dream ?? shining[0];
+  return {
+    artworkId: piece.artworkId,
+    title: piece.title,
+    series: piece.series,
+    publicCode: piece.publicCode,
+    light: piece.light,
+    city: piece.city,
+    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt } : null,
+    answers: shining.map((entry) => ({
+      id: entry.id, question: entry.question, body: entry.body, sharedAt: entry.sharedAt,
+    })),
+  };
+}

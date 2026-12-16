@@ -76,6 +76,8 @@ import {
   getCertificate,
   getCollectorCuratedCities,
   getCollectorDreamState,
+  getCollectorGarden,
+  placeCollectorGardenAnswer,
   getCollectorLetters,
   getCollectorOnboarding,
   getCollectorPrivacy,
@@ -105,6 +107,7 @@ import type {
   AtlasPlacement,
   CertificateContent,
   CollectorDreamState,
+  CollectorGardenState,
   CollectorLetter,
   CollectorOnboardingState,
   CollectorPrivacyState,
@@ -120,6 +123,7 @@ import type {
   CaretakerPassing,
 } from './api';
 import type { PublicPlateIdentity } from '../../utils/publicRegistry';
+import { askedGardenQuestions } from '../../utils/gardenQuestions';
 import { searchPlaces } from '../../lib/astrology/places';
 
 import { persistCollectorGathering, type GatheringOutcome } from './gathering';
@@ -518,6 +522,21 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       const outcome = await getCollectorDreamState(keeperPieceId);
       if (outcome.ok) return outcome.data;
       if (outcome.status === 404) return null;
+      throw outcome;
+    },
+    [keeperPieceId, refreshTick],
+  );
+
+  /* the garden's many answers (migration 056). null until the registry has
+     the table (503) or for a piece this person neither holds nor wrote in:
+     the garden then works through the dream alone, exactly as before. */
+  const gardenAnswers = useQuiet<CollectorGardenState | null>(
+    Boolean(keeperPieceId),
+    async () => {
+      if (!keeperPieceId) return null;
+      const outcome = await getCollectorGarden(keeperPieceId);
+      if (outcome.ok) return outcome.data;
+      if (outcome.status === 404 || outcome.status === 503) return null;
       throw outcome;
     },
     [keeperPieceId, refreshTick],
@@ -946,6 +965,26 @@ const AccountJourney: React.FC<WiredJourneyProps & {
 
     return {
       dreams,
+      answers: gardenAnswers,
+      placeAnswer: async (questionIndex: number, body: string, tier: DreamTier, heirsMayShare = true) => {
+        const question = askedGardenQuestions()[questionIndex];
+        if (!question) return 'held';
+        try {
+          const placed = await placeCollectorGardenAnswer({
+            keeperPieceId,
+            questionKey: question.key,
+            body,
+            tier,
+            heirsMayShare: tier === 'seal' ? false : heirsMayShare,
+          });
+          const code = failCode(placed);
+          if (code !== null) return placementRefusal(code);
+          refresh();
+          return 'landed';
+        } catch {
+          return 'held';
+        }
+      },
       publishHistorical: async (dreamId: string) => {
         const outcome = await publishHistoricalCollectorDream({ keeperPieceId, dreamId });
         if (outcome.ok) refresh();
@@ -1043,7 +1082,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         }
       },
     };
-  }, [isYours, keeperPieceId, dreams, ritualEligibility, refresh]);
+  }, [isYours, keeperPieceId, dreams, gardenAnswers, ritualEligibility, refresh]);
 
   /* ---------------- the household the room reads ----------------
    * Real people only: active contributors and letters still waiting for an
