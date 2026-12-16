@@ -202,7 +202,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
       tabIndex={atlas ? 0 : undefined}
       onKeyDown={atlas ? onKeyDown : undefined}
       data-globe-canvas={mode}
-      data-globe-state={reduced || mode === 'horizon' ? 'still' : mode === 'pullback' ? 'scroll' : 'turning'}
+      data-globe-state={reduced || mode === 'horizon' ? 'still' : mode === 'pullback' || mode === 'standing' ? 'scroll' : 'turning'}
       data-globe-lights={data.lights.length}
       data-globe-sample={data.sample || undefined}
     >

@@ -9,6 +9,7 @@ import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor, displayTitle, metaLine } from '../workDisplay';
+import FormingParticles, { type FormingHandle } from './FormingParticles';
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
@@ -29,7 +30,9 @@ const PullBack: React.FC<{
   left?: React.ReactNode;
   /** H14: buy it now or begin yours, beside it on the first frame (wide screens). */
   right?: React.ReactNode;
-}> = ({ work, heightCm, left, right }) => {
+  /** R21: a same-origin picture of the piece (its cut-out); when given, the piece forms out of particles as the section scrolls in. */
+  forming?: string | null;
+}> = ({ work, heightCm, left, right, forming }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -43,6 +46,9 @@ const PullBack: React.FC<{
   const captionRef = useRef<HTMLDivElement>(null);
   const sides = useRef<HTMLDivElement[]>([]);
   const handle = useRef<GlobeHandle | null>(null);
+  const grains = useRef<FormingHandle | null>(null);
+  const grainsCanvas = useRef<HTMLDivElement>(null);
+  const pieceInner = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (reduced) return undefined;
@@ -65,6 +71,14 @@ const PullBack: React.FC<{
       const approach = clamp01((vh - top) / Math.max(1, vh - stickyTop));
       const flow = 0.3 * approach + 0.7 * progress;
       const e = ease(ramp(progress, 0.36, 0.9));
+      // R21: formless into form. The piece gathers out of particles while the
+      // section arrives, then its photograph takes over, before anything shrinks.
+      const formed = forming ? ramp(flow, 0.03, 0.4) : 1;
+      if (forming) {
+        grains.current?.set(formed);
+        if (grainsCanvas.current) grainsCanvas.current.style.opacity = String(1 - ramp(formed, 0.9, 1));
+        if (pieceInner.current) pieceInner.current.style.opacity = String(ramp(formed, 0.78, 1));
+      }
       if (piece.current) {
         piece.current.style.transform = `translate(-50%, -50%) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
         piece.current.style.opacity = String(1 - ramp(progress, 0.86, 0.97));
@@ -77,21 +91,23 @@ const PullBack: React.FC<{
         globeWrap.current.style.setProperty('--rise', rise.toFixed(3));
         globeWrap.current.style.opacity = String(0.25 + 0.75 * ease(ramp(flow, 0.04, 0.4)));
       }
-      const fade = String(1 - ramp(progress, 0.14, 0.32));
+      const fade = String(1 - ramp(progress, 0.2, 0.36));
       if (before.current) before.current.style.opacity = fade;
       if (captionRef.current) captionRef.current.style.opacity = fade;
       for (const side of sides.current) {
         if (!side) continue;
-        side.style.opacity = fade;
-        side.style.pointerEvents = progress > 0.2 ? 'none' : '';
+        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.6, 1)));
+        side.style.pointerEvents = progress > 0.26 || formed < 0.9 ? 'none' : '';
       }
       if (after.current) {
         after.current.style.opacity = String(ramp(progress, 0.88, 1));
         after.current.style.visibility = progress > 0.85 ? 'visible' : 'hidden';
       }
       s.dataset.progress = progress.toFixed(2);
-      // The map holds close on the piece's place until the art has shrunk most of the way.
-      handle.current?.setProgress(ramp(progress, 0.55, 1));
+      // R21: the piece stands above the curve of the planet (his Metamorphosis
+      // look A); the planet turns in as the section arrives, then rises and
+      // draws back to the whole globe while the art shrinks into its light.
+      handle.current?.setProgress(ramp(progress, 0.4, 1), approach);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(apply);
@@ -104,7 +120,7 @@ const PullBack: React.FC<{
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [reduced]);
+  }, [reduced, forming]);
 
   const caption = (
     <p className="v2-data text-v2-ink-muted text-center">
@@ -142,16 +158,23 @@ const PullBack: React.FC<{
     <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll">
       <div ref={stage} className="v2-pullback-stage">
         <div ref={globeWrap} className="v2-pullback-globe">
-          <GlobeCanvas ref={handle} mode="pullback" work={who} className="v2-globe-fill" />
+          <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />
         </div>
+        {forming && (
+          <div ref={grainsCanvas} className="absolute inset-0 pointer-events-none">
+            <FormingParticles ref={grains} src={forming} target={pieceInner} className="w-full h-full" />
+          </div>
+        )}
         <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5">
           <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
         </div>
         <div ref={piece} className="v2-pullback-piece" data-pullback-piece>
-          <MeasuredRule cm={heightCm} className="absolute right-full mr-3 md:mr-5 inset-y-0 py-4" />
-          <Link to={piecePath(work)} className="block">
-            <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
-          </Link>
+          <div ref={pieceInner} className="relative">
+            <MeasuredRule cm={heightCm} className="absolute right-full mr-3 md:mr-5 inset-y-0 py-4" />
+            <Link to={piecePath(work)} className="block">
+              <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
+            </Link>
+          </div>
         </div>
         {left && (
           <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
@@ -163,7 +186,7 @@ const PullBack: React.FC<{
             {right}
           </div>
         )}
-        <div ref={captionRef} className="absolute inset-x-0 bottom-6 md:bottom-8 px-5" data-pullback-caption>
+        <div ref={captionRef} className={`absolute inset-x-0 bottom-6 md:bottom-8 px-5${right ? ' v2-pullback-caption-wide' : ''}`} data-pullback-caption>
           {caption}
         </div>
         <div ref={after} className="absolute inset-x-0 bottom-6 md:bottom-10 px-5 flex flex-col items-center text-center gap-2 invisible opacity-0" data-pullback-ending>
