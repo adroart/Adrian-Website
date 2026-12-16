@@ -408,14 +408,18 @@ test('the menu has five words, Studio opens three, Commission sits apart', async
   await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button')).toHaveText(['Drawn', 'Cut', 'Painted', 'Assembled', 'Lit']);
 });
 
-test('the phone menu is one word, with Studio and Commission set apart', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('the phone bar is five line marks with no Menu step, Studio opens its three words (H14)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
   await stub(page, FIXTURE_B);
   await page.goto('/commission');
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(page.locator('#v2-menu a')).toHaveText(['Works', 'Spaces', 'Atlas', 'Coming into form', 'Journal', 'Adrian', 'Commission']);
+  const bar = page.locator('[data-v2-menu="icons"]');
+  await expect(bar.locator('a, button')).toHaveCount(5);
+  for (const name of ['Works', 'Spaces', 'Atlas', 'Studio', 'Commission']) await expect(bar.getByRole(name === 'Studio' ? 'button' : 'link', { name, exact: true })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await bar.getByRole('button', { name: 'Studio' }).click();
+  await expect(page.locator('#v2-menu a')).toHaveText(['Coming into form', 'Journal', 'Adrian']);
   await expect(page.locator('main, #v2-main').getByRole('link', { name: /Installations/i })).toBeVisible();
-  await expect(page.locator('main, #v2-main').getByRole('link', { name: /Artworks/i })).toBeVisible();
 });
 
 test('Spaces, look A: one place across the width with the work at true size; places and works swap it', async ({ page }) => {
