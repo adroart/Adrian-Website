@@ -21,10 +21,12 @@ const DoorsPage: React.FC = () => {
             <Link
               key={d.to}
               to={d.to}
-              className="group relative block aspect-[4/5] md:aspect-[3/4] max-h-[75svh] overflow-hidden transition-opacity md:group-hover/doors:opacity-60 md:hover:!opacity-100"
+              className="group block transition-opacity md:group-hover/doors:opacity-60 md:hover:!opacity-100"
             >
-              <img src={img(d.image, { w: 1000 })} alt={d.alt} className="absolute inset-0 w-full h-full object-cover opacity-75 group-hover:opacity-95 transition-opacity" />
-              <span className="absolute inset-x-0 bottom-0 p-6 md:p-8 bg-v2-ground/80">
+              <span className="relative block aspect-[4/5] md:aspect-[3/4] max-h-[65svh] overflow-hidden">
+                <img src={img(d.image, { w: 1000 })} alt={d.alt} className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity" />
+              </span>
+              <span className="block pt-5">
                 <span className="block v2-caps text-xl text-v2-ink">{d.title}</span>
                 <span className="block font-body text-base text-v2-ink-muted mt-2">{d.line}</span>
               </span>

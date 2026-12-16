@@ -1,28 +1,38 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 
-import Globe from './Globe';
+import GlobeCanvas, { useGlobeLights } from './globe/GlobeCanvas';
+import HonestLabel from './HonestLabel';
 import { placementSentence, useAtlasField } from './useAtlasField';
 
 /**
- * The foot of every v2 page (spaces.md, The Globe foot): the small gold globe
- * with its lights, the count of placed works in words when there is one, and
- * one link. With no public placements yet only the studio ember is lit and the
- * sentence is absent.
+ * The foot of every v2 page: the horizon (Adrian, 16 December 2026, render
+ * G2). The curve of a huge dark world along the bottom, bronze-gold land, a
+ * warm glow on the limb, and every work's light joined by thin brass grid
+ * lines. The whole horizon leads to the Atlas. On a piece page the globe turns
+ * to that work's light and its lines are brighter. With no public placements
+ * only the studio ember is lit and the sentence is absent; the v2 preview adds
+ * a labelled sample set instead.
  */
-const GlobeFoot: React.FC = () => {
+const GlobeFoot: React.FC<{ work?: { id: string; title: string } }> = ({ work }) => {
   const { placements } = useAtlasField();
   const sentence = placementSentence(placements);
-  const lights = (placements ?? []).map((p) => ({ lat: p.lat, lng: p.lng, kind: 'placed' as const, label: p.city }));
+  const globe = useGlobeLights(work);
+  const describedBy = useId();
   return (
-    <footer
-      className="border-t border-v2-line px-5 md:px-8 py-14 flex flex-col items-center text-center gap-5"
-      data-v2-furniture="globe-foot"
-    >
-      <Globe lights={lights} size={140} title="The globe, with one light for each placed work and the studio in Bali" />
-      {sentence && <p className="font-body text-sm text-v2-ink-muted">{sentence}</p>}
-      <Link to="/atlas" className="v2-caps text-sm text-v2-brass hover:text-v2-ink">Explore the Atlas</Link>
-      <p className="v2-data text-v2-ink-muted mt-4">
+    <footer className="border-t border-v2-line flex flex-col items-center text-center" data-v2-furniture="globe-foot">
+      <Link to="/atlas" className="group block w-full pt-14" aria-describedby={describedBy} data-globe-foot-link>
+        <span className="flex flex-col items-center gap-3 px-5">
+          {sentence && <span className="font-body text-sm text-v2-ink-muted">{sentence}</span>}
+          <span className="v2-caps text-sm text-v2-brass group-hover:text-v2-ink">Explore the Atlas</span>
+        </span>
+        <GlobeCanvas mode="horizon" work={work} className="v2-horizon" decorative />
+      </Link>
+      <p id={describedBy} className="sr-only">{globe.description}</p>
+      {globe.sample && (
+        <HonestLabel kind="placeholder" className="px-5 pt-3">Sample lights on the preview, not real placements</HonestLabel>
+      )}
+      <p className="v2-data text-v2-ink-muted py-6">
         <Link to="/privacy" className="hover:text-v2-ink">Privacy</Link>
         {' · '}
         <Link to="/terms" className="hover:text-v2-ink">Terms</Link>

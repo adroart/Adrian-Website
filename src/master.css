@@ -969,3 +969,57 @@
 @media (prefers-reduced-motion: reduce) {
   .v2-light img, .v2-light::after { transition: none; }
 }
+
+/* The globe (components/v2/foundation/globe). Adrian, 16 December 2026: the
+   horizon (G2), the globe behind the piece (8) and the pull back (7), with
+   brass grid lines joining every work's light. The canvas reads these three
+   colours at runtime, so no colour is written in the drawing code. */
+:root {
+  --color-v2-globe-light: #ffe9c4;
+  --color-v2-globe-glow: #f0a050;
+  --color-v2-globe-arc: #e2ac68;
+}
+.v2-globe { overflow: hidden; }
+.v2-globe-fill { position: absolute; inset: 0; }
+.v2-globe-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.v2-globe[data-globe-canvas='atlas'] .v2-globe-layer:last-child { cursor: grab; touch-action: pan-y; }
+/* The horizon at the foot of every page. */
+.v2-horizon { position: relative; width: 100%; height: clamp(15rem, 40svh, 26rem); }
+/* Number 8: the globe turning behind the piece, kept behind its face. */
+.v2-globe-behind-wrap { position: relative; isolation: isolate; }
+.v2-globe-behind { position: absolute; inset: -14% -12% -2%; z-index: -1; pointer-events: none; opacity: 0.75; }
+.v2-clip-x { overflow-x: clip; }
+/* index.css hides sideways overflow on html and body, which makes body a scroll
+   container and stops every sticky part (the menu, the piece column, the pull
+   back stage) from sticking. Inside a v2 room clip instead: same edge, no
+   scroll container. Only v2 rooms carry .v2, so the live site is unchanged. */
+html:has(.v2), html:has(.v2) body { overflow-x: clip; }
+/* The Atlas globe. */
+.v2-atlas-globe { position: relative; width: 100%; max-width: 34rem; aspect-ratio: 1; }
+/* Number 7: the pull back. The section is tall; the stage stays under the menu while it scrolls. */
+.v2-pullback { position: relative; height: 260svh; }
+.v2-pullback-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); overflow: hidden; }
+.v2-pullback-piece {
+  position: absolute;
+  left: 50%;
+  top: 44%; /* PULLBACK_CENTRE in components/v2/foundation/globe/renderer.ts */
+  width: min(84vw, 56svh, 640px);
+  transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+.v2-pullback-globe { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+.v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
+
+/* v2 Look closer: a detail cropped from the piece's one photograph. */
+.v2-detail {
+  background-color: var(--color-v2-raised);
+  background-repeat: no-repeat;
+  background-size: 320%;
+  transition: background-size 600ms ease;
+}
+.v2-detail:hover { background-size: 380%; }
+@media (prefers-reduced-motion: reduce) {
+  .v2-detail { transition: none; }
+  .v2-detail:hover { background-size: 320%; }
+}

@@ -1,0 +1,137 @@
+import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+
+import type { Artwork } from '../../../types';
+import { piecePath } from '../../../utils/pieceSlug';
+import ArtImage from '../../ArtImage';
+import GlobeCanvas, { useGlobeLights, type GlobeHandle } from '../foundation/globe/GlobeCanvas';
+import HonestLabel from '../foundation/HonestLabel';
+import MeasuredRule from '../foundation/MeasuredRule';
+import { useReducedMotion } from '../foundation/useReducedMotion';
+import { altFor, displayTitle, metaLine } from '../workDisplay';
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+const ease = (v: number) => v * v * (3 - 2 * v);
+
+/**
+ * "One piece", as the pull back (Adrian, 16 December 2026, number 7). The
+ * screen is only the piece. As people scroll, the view pulls away until the
+ * piece is one light on the globe, and the web of grid lines joining every
+ * work appears. Nothing is drawn from the piece to the globe: the connection
+ * is the movement. With reduced motion there is no pull back: the piece, then
+ * the still globe beneath it.
+ */
+const PullBack: React.FC<{ work: Artwork; heightCm: number | null }> = ({ work, heightCm }) => {
+  const reduced = useReducedMotion();
+  const who = { id: work.id, title: displayTitle(work) };
+  const globe = useGlobeLights(who);
+  const at = globe.lights[globe.focus];
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const piece = useRef<HTMLDivElement>(null);
+  const globeWrap = useRef<HTMLDivElement>(null);
+  const before = useRef<HTMLDivElement>(null);
+  const after = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
+  const handle = useRef<GlobeHandle | null>(null);
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const s = section.current;
+      const st = stage.current;
+      if (!s || !st) return;
+      const travel = s.offsetHeight - st.offsetHeight;
+      const stickyTop = parseFloat(getComputedStyle(st).top) || 0;
+      const progress = travel > 0 ? clamp01((stickyTop - s.getBoundingClientRect().top) / travel) : 0;
+      const e = ease(ramp(progress, 0.08, 0.92));
+      if (piece.current) {
+        piece.current.style.transform = `translate(-50%, -50%) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
+        piece.current.style.opacity = String(1 - ramp(progress, 0.86, 0.97));
+        piece.current.style.pointerEvents = progress > 0.1 ? 'none' : '';
+      }
+      if (globeWrap.current) globeWrap.current.style.opacity = String(ease(ramp(progress, 0.05, 0.5)));
+      const fade = String(1 - ramp(progress, 0.04, 0.25));
+      if (before.current) before.current.style.opacity = fade;
+      if (captionRef.current) captionRef.current.style.opacity = fade;
+      if (after.current) {
+        after.current.style.opacity = String(ramp(progress, 0.88, 1));
+        after.current.style.visibility = progress > 0.85 ? 'visible' : 'hidden';
+      }
+      s.dataset.progress = progress.toFixed(2);
+      handle.current?.setProgress(progress);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    apply();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [reduced]);
+
+  const caption = (
+    <p className="v2-data text-v2-ink-muted text-center">
+      <Link to={piecePath(work)} className="hover:text-v2-ink">{displayTitle(work)}</Link> · {metaLine(work)}
+    </p>
+  );
+  const ending = (
+    <>
+      <p className="v2-data text-v2-ink-muted">{at?.kind === 'studio' ? 'Its light · the studio, Bali' : `Its light · ${at?.label ?? ''}`}</p>
+      <p className="font-body text-base md:text-lg text-v2-ink max-w-[40ch]">Every work is a light on the globe, and the grid lines join them.</p>
+      <Link to="/atlas" className="v2-link font-body text-sm">Explore the Atlas</Link>
+      {globe.sample && <HonestLabel kind="placeholder">Sample lights on the preview, not real placements</HonestLabel>}
+    </>
+  );
+
+  if (reduced) {
+    return (
+      <section aria-labelledby="featured-heading" className="max-w-7xl mx-auto px-5 md:px-8 pt-16 pb-10" data-pullback="still">
+        <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
+        <div className="mt-8 flex items-stretch justify-center gap-4">
+          <MeasuredRule cm={heightCm} className="py-6" />
+          <Link to={piecePath(work)} className="block w-full max-w-[640px]">
+            <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="max-h-[70svh] w-full object-contain" />
+          </Link>
+        </div>
+        <div className="mt-4">{caption}</div>
+        <GlobeCanvas mode="pullback" work={who} className="v2-still-globe mt-12" ref={(h) => { if (h) h.setProgress(1); }} />
+        <div className="mt-6 flex flex-col items-center text-center gap-3">{ending}</div>
+      </section>
+    );
+  }
+
+  return (
+    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll">
+      <div ref={stage} className="v2-pullback-stage">
+        <div ref={globeWrap} className="v2-pullback-globe">
+          <GlobeCanvas ref={handle} mode="pullback" work={who} className="v2-globe-fill" />
+        </div>
+        <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5">
+          <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
+        </div>
+        <div ref={piece} className="v2-pullback-piece" data-pullback-piece>
+          <MeasuredRule cm={heightCm} className="absolute right-full mr-3 md:mr-5 inset-y-0 py-4" />
+          <Link to={piecePath(work)} className="block">
+            <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
+          </Link>
+        </div>
+        <div ref={captionRef} className="absolute inset-x-0 bottom-6 md:bottom-8 px-5" data-pullback-caption>
+          {caption}
+        </div>
+        <div ref={after} className="absolute inset-x-0 bottom-6 md:bottom-10 px-5 flex flex-col items-center text-center gap-2 invisible opacity-0" data-pullback-ending>
+          {ending}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default PullBack;

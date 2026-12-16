@@ -1,0 +1,424 @@
+/**
+ * The globe, drawn on two stacked canvases (no 3D library). The lower canvas
+ * is one WebGL fragment shader that traces a sphere: dark ocean, bronze-gold
+ * land from /v2/globe/earth.jpg (Natural Earth land, public domain, made by
+ * todo/plans/rebuild/mockups/round-5/page/land.mjs) and a warm glow on the
+ * limb. The upper canvas is 2D: the brass grid lines between the works and
+ * the lights. Where WebGL is missing the 2D canvas draws a plain sphere with
+ * the coarse land outlines instead.
+ *
+ * Ported from the working prototypes in todo/plans/rebuild/mockups/globe-link/
+ * page/ (7, pull back; 8, in front of the world) and the horizon render G2.
+ */
+import { LAND } from '../../../../data/v2/globe/land';
+import { buildNetwork, dot, greatCircle, toVec, type Edge, type Vec3 } from './network';
+
+export type GlobeMode = 'horizon' | 'behind' | 'pullback' | 'atlas';
+
+export interface SceneLight {
+  lat: number;
+  lng: number;
+  /** The light of the work the page is about: larger, and its lines brighter. */
+  focus?: boolean;
+}
+
+export interface GlobeScene {
+  lights: SceneLight[];
+  /** Where the view is turned to: the focus light, or the studio. */
+  centre: { lat: number; lng: number };
+}
+
+export interface GlobeHandle {
+  setScene(scene: GlobeScene): void;
+  /** Pull back progress, 0 (the piece) to 1 (the whole globe). */
+  setProgress(p: number): void;
+  setVisible(visible: boolean): void;
+  turn(degrees: number): void;
+  destroy(): void;
+}
+
+/** Where the pull back's light sits, as a share of the stage height; the piece is centred there too (master.css .v2-pullback-piece). */
+export const PULLBACK_CENTRE = 0.44;
+
+export const EARTH_TEXTURE = '/v2/globe/earth.jpg';
+
+const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+// The prototype's shader with a fixed key light (G2 is always lit the same way)
+// and a transparent ground, so the page colour shows around the planet.
+const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;
+const float PI=3.14159265;vec2 uv(vec3 n){return vec2(atan(n.x,n.z)/(2.*PI)+.5,acos(clamp(n.y,-1.,1.))/PI);}
+vec3 tx(vec3 n){return texture2D(T,uv(n)).rgb;}
+float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
+void main(){vec2 q=(gl_FragCoord.xy-C.xy)/C.z;float r2=dot(q,q);float d1=sqrt(r2);
+if(r2<1.){vec3 v=vec3(q,sqrt(1.-r2)),n=M*v;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
+float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
+vec3 b=normalize(n-(e*hx+k*hy)*2.6);float land=smoothstep(.35,.65,t.r);
+float lit=smoothstep(-.18,.35,dot(n,S));vec3 key=normalize(M*vec3(-.55,.6,.62)),eye=M*vec3(0,0,1);
+float dk=max(dot(b,key),0.),sp=pow(max(dot(b,normalize(key+eye)),0.),14.);
+vec3 br=mix(vec3(.26,.14,.07),vec3(.72,.44,.23),t.g);
+vec3 L=br*(.1+.95*pow(dk,1.4)*mix(.6,1.,lit)+.7*lit*max(dot(b,S),0.))+vec3(1.,.72,.42)*sp*.5*mix(.55,1.,lit);
+vec3 O=vec3(.014,.011,.01)+vec3(.05,.034,.022)*(dk*.35+lit*.4)+vec3(.9,.62,.36)*pow(max(dot(n,normalize(key+eye)),0.),60.)*.06;
+O*=1.-.35*smoothstep(.02,.4,t.b)*(1.-land);vec3 col=mix(O,L,land);float rim=pow(1.-v.z,3.2);col+=vec3(.85,.5,.24)*rim*(.16+.5*lit);
+col=pow(col,vec3(.8));float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.,0.)*C.z/W)*.34;
+gl_FragColor=vec4(col,1.)*a+vec4(vec3(.85,.5,.24)*g,g)*(1.-a);}
+else{float g=exp(-(d1-1.)*C.z/W)*.34;gl_FragColor=vec4(vec3(.85,.5,.24)*g,g);}}`;
+
+let texturePromise: Promise<HTMLImageElement> | null = null;
+function loadEarth(): Promise<HTMLImageElement> {
+  if (!texturePromise) {
+    texturePromise = new Promise((resolve, reject) => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = () => resolve(im);
+      im.onerror = () => {
+        texturePromise = null;
+        reject(new Error('earth texture'));
+      };
+      im.src = EARTH_TEXTURE;
+    });
+  }
+  return texturePromise;
+}
+
+type RGB = [number, number, number];
+
+/** A colour from master.css, read at runtime so no colour is written here. */
+function cssColour(el: Element, name: string, fallback: RGB): RGB {
+  const raw = getComputedStyle(el).getPropertyValue(name).trim();
+  const hex = raw.startsWith('#') ? raw.slice(1) : '';
+  if (hex.length === 6) return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB;
+  return fallback;
+}
+const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const ease = (v: number) => v * v * (3 - 2 * v);
+
+interface View {
+  r: number;
+  cx: number;
+  cy: number;
+  lat: number;
+  lng: number;
+  /** 0 to 1: how much of the web of lines shows. */
+  web: number;
+  /** 0 to 1: how much the lights other than the focus show. */
+  others: number;
+  /** Size factor for the focus light. */
+  big: number;
+}
+
+export function createGlobe(
+  host: HTMLElement,
+  glCanvas: HTMLCanvasElement,
+  overlay: HTMLCanvasElement,
+  mode: GlobeMode,
+  still: boolean,
+): GlobeHandle {
+  const gl = glCanvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true });
+  const ctx = overlay.getContext('2d');
+  const light = cssColour(host, '--color-v2-globe-light', [255, 233, 196]);
+  const glow = cssColour(host, '--color-v2-globe-glow', [240, 160, 80]);
+  const arcColour = cssColour(host, '--color-v2-globe-arc', [226, 172, 104]);
+  const ground = cssColour(host, '--color-v2-ground', [20, 16, 11]);
+  const raised = cssColour(host, '--color-v2-raised', [34, 26, 19]);
+  const brassDeep = cssColour(host, '--color-v2-brass-deep', [138, 107, 58]);
+
+  let program: WebGLProgram | null = null;
+  let uC: WebGLUniformLocation | null = null;
+  let uM: WebGLUniformLocation | null = null;
+  let uS: WebGLUniformLocation | null = null;
+  let uW: WebGLUniformLocation | null = null;
+  let textureReady = false;
+  let destroyed = false;
+
+  if (gl) {
+    try {
+      const p = gl.createProgram()!;
+      for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
+        const s = gl.createShader(type)!;
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
+        gl.attachShader(p, s);
+      }
+      gl.bindAttribLocation(p, 0, 'p');
+      gl.linkProgram(p);
+      gl.useProgram(p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      uC = gl.getUniformLocation(p, 'C');
+      uM = gl.getUniformLocation(p, 'M');
+      uS = gl.getUniformLocation(p, 'S');
+      uW = gl.getUniformLocation(p, 'W');
+      program = p;
+      loadEarth()
+        .then((im) => {
+          if (destroyed) return;
+          gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          textureReady = true;
+          kick();
+        })
+        .catch(() => undefined);
+    } catch {
+      program = null;
+    }
+  }
+
+  let scene: GlobeScene = { lights: [], centre: { lat: -8.51, lng: 115.26 } };
+  let points: Vec3[] = [];
+  let edges: Edge[] = [];
+  let focusIndex = -1;
+  let progress = 0;
+  let visible = true;
+  let spin = 0; // degrees turned since the scene was set
+  let velocity = 0;
+  let drag: { x: number } | null = null;
+  let raf = 0;
+  let last = 0;
+
+  const turning = () => !still && (mode === 'behind' || mode === 'atlas');
+
+  function view(w: number, h: number): View {
+    const c = scene.centre;
+    switch (mode) {
+      case 'horizon': {
+        // G2: the curve of a huge world along the bottom, the light near the limb.
+        const r = Math.max(w * 0.78, h * 1.6);
+        return { r, cx: w / 2, cy: h * 0.2 + r, lat: c.lat - 62, lng: c.lng, web: 1, others: 1, big: 1.25 };
+      }
+      case 'pullback': {
+        const e = ease(clamp01((progress - 0.08) / 0.84));
+        const R = Math.min(h * 0.34, w * 0.42);
+        return {
+          r: R * Math.pow(9, 1 - e),
+          cx: w / 2,
+          cy: h * PULLBACK_CENTRE,
+          lat: c.lat,
+          lng: c.lng,
+          web: still ? 1 : clamp01((e - 0.55) / 0.4),
+          others: still ? 1 : clamp01((e - 0.35) / 0.4),
+          big: 1 + 1.2 * e,
+        };
+      }
+      case 'behind':
+        return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1, big: 1 };
+      default:
+        return { r: Math.min(w, h) * 0.46, cx: w / 2, cy: h / 2, lat: 12, lng: c.lng - spin, web: 1, others: 1, big: 1 };
+    }
+  }
+
+  function frame(t: number) {
+    raf = 0;
+    if (destroyed) return;
+    const dt = Math.min(50, t - last || 16);
+    last = t;
+    if (!drag) {
+      spin -= velocity;
+      velocity *= 0.92;
+      if (Math.abs(velocity) < 0.005) velocity = 0;
+      if (turning()) spin += dt * 0.0016 * (mode === 'atlas' ? 1.6 : 1);
+    }
+    draw(t);
+    if (visible && !document.hidden && (turning() || drag || velocity !== 0)) kick();
+  }
+
+  function kick() {
+    if (!raf && !destroyed && visible) raf = requestAnimationFrame(frame);
+  }
+
+  function draw(t: number) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = overlay.clientWidth;
+    const h = overlay.clientHeight;
+    if (!w || !h || !ctx) return;
+    for (const c of [glCanvas, overlay]) {
+      const cw = Math.round(w * dpr);
+      const ch = Math.round(h * dpr);
+      if (c.width !== cw || c.height !== ch) {
+        c.width = cw;
+        c.height = ch;
+      }
+    }
+    const V = view(w, h);
+    const a = V.lng * (Math.PI / 180);
+    const b = V.lat * (Math.PI / 180);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const cb = Math.cos(b);
+    const sb = Math.sin(b);
+    const X: Vec3 = [ca, 0, -sa];
+    const Y: Vec3 = [-sb * sa, cb, -sb * ca];
+    const Z: Vec3 = [cb * sa, sb, cb * ca];
+    const pr = (p: Vec3): [number, number, number] => [V.cx + dot(p, X) * V.r, V.cy - dot(p, Y) * V.r, dot(p, Z)];
+
+    const sphere = !!(gl && program && textureReady);
+    if (gl && program) {
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (sphere) {
+        // A fixed key light from the upper front, in view space, turned into the world.
+        const s: Vec3 = [-0.25, 0.62, 0.74];
+        const S: Vec3 = [0, 1, 2].map((i) => X[i] * s[0] + Y[i] * s[1] + Z[i] * s[2]) as Vec3;
+        gl.uniform3f(uC, V.cx * dpr, (h - V.cy) * dpr, V.r * dpr);
+        gl.uniformMatrix3fv(uM, false, [...X, ...Y, ...Z]);
+        gl.uniform3fv(uS, S);
+        // The warm glow on the limb, in device pixels; it must fade out before the canvas edge.
+        const margin = Math.max(4, mode === 'horizon' ? V.cy - V.r : Math.min(V.cx, w - V.cx, V.cy, h - V.cy) - V.r);
+        gl.uniform1f(uW, Math.max(2, Math.min(28, V.r * 0.08, margin / 4)) * dpr);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!sphere) drawFallback(V, pr);
+
+    // The grid lines: thin brass great circles, hidden on the far side.
+    if (V.web > 0.01) {
+      for (const [i, j] of edges) {
+        const lit = i === focusIndex || j === focusIndex;
+        const path = greatCircle(points[i], points[j], 40);
+        ctx.beginPath();
+        let pen = false;
+        for (const p of path) {
+          const c = pr(p);
+          if (c[2] < 0) {
+            pen = false;
+            continue;
+          }
+          if (pen) ctx.lineTo(c[0], c[1]);
+          else ctx.moveTo(c[0], c[1]);
+          pen = true;
+        }
+        ctx.lineWidth = lit ? 1.3 : 0.8;
+        ctx.strokeStyle = rgba(arcColour, (lit ? 0.75 : 0.3) * V.web);
+        ctx.stroke();
+      }
+    }
+
+    // The lights.
+    points.forEach((p, i) => {
+      const c = pr(p);
+      if (c[2] < 0.02) return;
+      const isFocus = i === focusIndex;
+      const alpha = isFocus ? 1 : V.others;
+      if (alpha < 0.01) return;
+      const pulse = still ? 1 : 1 + 0.14 * Math.sin(t / 900 + i * 1.7);
+      const z = (isFocus ? 3.4 * V.big : 2.1) * (mode === 'horizon' && !isFocus ? 1.1 : 1) * (turning() || mode === 'pullback' ? pulse : 1);
+      const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], z * 6);
+      g.addColorStop(0, rgba(light, 0.78 * alpha));
+      g.addColorStop(0.3, rgba(glow, 0.28 * alpha));
+      g.addColorStop(1, rgba(glow, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(c[0], c[1], z * 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = rgba(light, alpha);
+      ctx.beginPath();
+      ctx.arc(c[0], c[1], z * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawFallback(V: View, pr: (p: Vec3) => [number, number, number]) {
+    if (!ctx) return;
+    const g = ctx.createRadialGradient(V.cx - V.r * 0.3, V.cy - V.r * 0.4, V.r * 0.1, V.cx, V.cy, V.r);
+    g.addColorStop(0, rgba(raised, 1));
+    g.addColorStop(1, rgba(ground, 1));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(V.cx, V.cy, V.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = rgba(glow, 0.45);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = rgba(brassDeep, 0.85);
+    for (const shape of LAND) {
+      ctx.beginPath();
+      let pen = false;
+      for (const [lng, lat] of shape) {
+        const c = pr(toVec(lat, lng));
+        if (c[2] < 0) continue;
+        if (pen) ctx.lineTo(c[0], c[1]);
+        else ctx.moveTo(c[0], c[1]);
+        pen = true;
+      }
+      ctx.fill();
+    }
+  }
+
+  // Turning by hand on the Atlas: drag sideways, or the arrow keys.
+  const onDown = (e: PointerEvent) => {
+    drag = { x: e.clientX };
+    overlay.setPointerCapture?.(e.pointerId);
+    velocity = 0;
+    kick();
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    drag = { x: e.clientX };
+    spin -= dx * 0.28;
+    velocity = still ? 0 : dx * 0.28;
+    kick();
+  };
+  const onUp = () => {
+    drag = null;
+    kick();
+  };
+  if (mode === 'atlas') {
+    overlay.addEventListener('pointerdown', onDown);
+    overlay.addEventListener('pointermove', onMove);
+    overlay.addEventListener('pointerup', onUp);
+    overlay.addEventListener('pointercancel', onUp);
+  }
+
+  const resize = new ResizeObserver(() => kick());
+  resize.observe(overlay);
+  const onVisibility = () => kick();
+  document.addEventListener('visibilitychange', onVisibility);
+
+  return {
+    setScene(next) {
+      scene = next;
+      points = next.lights.map((l) => toVec(l.lat, l.lng));
+      focusIndex = next.lights.findIndex((l) => l.focus);
+      edges = buildNetwork(next.lights, 2);
+      kick();
+    },
+    setProgress(p) {
+      if (p === progress) return;
+      progress = p;
+      kick();
+    },
+    setVisible(v) {
+      visible = v;
+      if (v) kick();
+    },
+    turn(degrees) {
+      spin -= degrees;
+      kick();
+    },
+    destroy() {
+      destroyed = true;
+      if (raf) cancelAnimationFrame(raf);
+      resize.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      overlay.removeEventListener('pointerdown', onDown);
+      overlay.removeEventListener('pointermove', onMove);
+      overlay.removeEventListener('pointerup', onUp);
+      overlay.removeEventListener('pointercancel', onUp);
+    },
+  };
+}

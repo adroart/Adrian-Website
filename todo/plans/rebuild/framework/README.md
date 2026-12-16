@@ -35,7 +35,7 @@ Adrian only needs two of these: **creation-list.md** to work from, and **spaces.
 6. **The globe is smooth bronze with engraved gold lines**, one light per placed work, live on the Atlas, and every page ends at it.
 7. **Commission has two doors**: "For your space" and "A piece for you".
 8. **Four menu words** (proposed 16 December, was five): Atlas, Spaces, Studio, and Commission set apart. "All works" and the globe are one place, the Atlas. See [atlas-woven.md](atlas-woven.md).
-9. **The Atlas runs through every page.** Every work is a light, every work has a thread to its light on the globe at the foot, and every piece page ends with the band "In the Atlas".
+9. **The Atlas runs through every page.** Every work is a light, the lights are joined by brass grid lines on the horizon globe at the foot (the thread was dropped on 16 December 2026), and every piece page ends with the band "In the Atlas".
 
 ## The site map
 
@@ -165,7 +165,7 @@ The globe (the foot of every page, where every thread ends) -----> The Atlas, Gl
 Rules of the journey:
 
 - **Every page ends at the globe.** The foot of every public page is the same small bronze globe with its lights, the count of placed works in words, and one link, "Explore the Atlas".
-- **Every work has a thread.** One brass hairline runs from a work to its own light on that globe: a city if its caretaker placed it, the studio ember if it is counted at the studio, the ring of all works otherwise. It is why the Atlas is not a section.
+- **Every work has a thread.** (Superseded 16 December 2026: no thread; grid lines join the lights instead.) One brass hairline runs from a work to its own light on that globe: a city if its caretaker placed it, the studio ember if it is counted at the studio, the ring of all works otherwise. It is why the Atlas is not a section.
 - **Only what a caretaker chose is shown.** A city, at city level, and only with placement turned on. Never a name, a price paid or an address. The full table is in [atlas-woven.md](atlas-woven.md).
 - **A control appears only when its content exists.** A view, a light, a hall, a room, a menu line: no photograph or record behind it, no word on the page. Nothing is greyed out and nothing says "coming soon".
 - **Every picture says what it is.** One of three words sits beside anything that could be mistaken: Photograph, Render, Modelled room.

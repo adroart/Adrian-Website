@@ -1,0 +1,141 @@
+import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+
+import { isPreview } from '../isPreview';
+import { useAtlasField } from '../useAtlasField';
+import { useReducedMotion } from '../useReducedMotion';
+import { composeLights, describeGlobe, focusIndex, type ComposedLights } from './lights';
+import type { GlobeHandle, GlobeMode } from './renderer';
+
+export type { GlobeHandle, GlobeMode } from './renderer';
+
+/** The lights and their description for a page, shared by the globe and the words beside it. */
+export function useGlobeLights(work?: { id: string; title: string }): ComposedLights & { focus: number; description: string } {
+  const { placements } = useAtlasField();
+  const preview = isPreview();
+  return useMemo(() => {
+    const composed = composeLights(placements, preview);
+    return { ...composed, focus: focusIndex(composed.lights, work?.id), description: describeGlobe(composed, work) };
+  }, [placements, preview, work?.id, work?.title]);
+}
+
+/**
+ * The one globe of version 2 (Adrian, 16 December 2026: the horizon, number 8
+ * and the pull back, with grid lines where all the artworks connect). Every
+ * work is a warm light; thin brass great circles join the lights into one web
+ * over the planet, and the current work's light and its lines are brighter.
+ *
+ * Modes: `horizon`, the curve of a huge world along the bottom of a band (G2);
+ * `behind`, the globe turning slowly behind a piece (8); `pullback`, driven by
+ * the parent through the handle's setProgress (7); `atlas`, turning, and
+ * turnable by drag or the arrow keys.
+ *
+ * Lazy: nothing is drawn and the earth picture is not fetched until the globe
+ * is near the screen. It stops when off screen or when the tab is hidden, the
+ * pixel ratio is capped at 2, and with reduced motion it is a still.
+ */
+const GlobeCanvas = forwardRef<GlobeHandle | null, {
+  mode: GlobeMode;
+  work?: { id: string; title: string };
+  className?: string;
+  /** When the words are given beside the globe, it is hidden from screen readers. */
+  decorative?: boolean;
+}>(({ mode, work, className = '', decorative = false }, ref) => {
+  const reduced = useReducedMotion();
+  const data = useGlobeLights(work);
+  const host = useRef<HTMLDivElement>(null);
+  const glCanvas = useRef<HTMLCanvasElement>(null);
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const handle = useRef<GlobeHandle | null>(null);
+  const progress = useRef(0);
+  const [near, setNear] = useState(false);
+  const [live, setLive] = useState(false);
+
+  useImperativeHandle(ref, () => ({
+    setScene: (s) => handle.current?.setScene(s),
+    setProgress: (p) => {
+      progress.current = p;
+      handle.current?.setProgress(p);
+    },
+    setVisible: (v) => handle.current?.setVisible(v),
+    turn: (d) => handle.current?.turn(d),
+    destroy: () => undefined,
+  }), []);
+
+  // Lazy: wake when within a screen of the viewport, then pause whenever it leaves.
+  useEffect(() => {
+    const el = host.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setNear(true);
+      handle.current?.setVisible(entry.isIntersecting);
+    }, { rootMargin: '400px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!near || !host.current || !glCanvas.current || !overlay.current) return undefined;
+    let cancelled = false;
+    let made: GlobeHandle | null = null;
+    import('./renderer').then(({ createGlobe }) => {
+      if (cancelled || !host.current || !glCanvas.current || !overlay.current) return;
+      made = createGlobe(host.current, glCanvas.current, overlay.current, mode, reduced);
+      handle.current = made;
+      made.setProgress(progress.current);
+      setLive(true);
+    });
+    return () => {
+      cancelled = true;
+      made?.destroy();
+      handle.current = null;
+      setLive(false);
+    };
+  }, [near, mode, reduced]);
+
+  useEffect(() => {
+    if (!live || !handle.current) return;
+    const { lights, focus } = data;
+    const centre = lights[focus] ?? lights[0];
+    handle.current.setScene({
+      lights: lights.map((l, i) => ({ lat: l.lat, lng: l.lng, focus: !!work && i === focus })),
+      centre: { lat: centre.lat, lng: centre.lng },
+    });
+  }, [live, data, work?.id]);
+
+  const atlas = mode === 'atlas';
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = { ArrowLeft: -10, ArrowRight: 10 }[e.key];
+    if (step && handle.current) {
+      e.preventDefault();
+      handle.current.turn(step);
+    }
+  };
+
+  const label = atlas ? `${data.description} Drag sideways or use the left and right arrow keys to turn it.` : data.description;
+
+  return (
+    <div
+      ref={host}
+      className={`v2-globe ${className}`}
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : label}
+      aria-hidden={decorative || undefined}
+      tabIndex={atlas ? 0 : undefined}
+      onKeyDown={atlas ? onKeyDown : undefined}
+      data-globe-canvas={mode}
+      data-globe-state={reduced || mode === 'horizon' ? 'still' : mode === 'pullback' ? 'scroll' : 'turning'}
+      data-globe-lights={data.lights.length}
+      data-globe-sample={data.sample || undefined}
+    >
+      <canvas ref={glCanvas} className="v2-globe-layer" aria-hidden="true" />
+      <canvas ref={overlay} className="v2-globe-layer" aria-hidden="true" />
+    </div>
+  );
+});
+
+GlobeCanvas.displayName = 'GlobeCanvas';
+
+export default GlobeCanvas;

@@ -8,10 +8,13 @@ import type { DissectionSet } from '../../components/v2/piece/dissection/types';
  * file itself never enters the repo or the public bucket
  * (dissection-and-light.md, "Protecting the cut files").
  *
- * mandala-six: the six-layer mandala Adrian sent on 16 December 2026
- * ("Untitled-1.ai"). Sheets are 5 mm each, his figure. Which catalogue piece it
- * is has not been confirmed yet, so it is shown on Coming into form rather
- * than on a piece page.
+ * mandala-six: Creation Unfolding (SIG-105), from the six-layer file Adrian
+ * sent on 16 December 2026. Sheets are 5 mm each, no spacers; the back board
+ * is the full solid layer with no holes. Made to order in several sizes.
+ *
+ * The take-apart is a rare feature, not a template (Adrian, 16 December:
+ * "I don't want every single piece to be doing this... gimmicky"). Only the
+ * pieces listed in TAKE_APART_BY_PIECE get one, and for now that is one piece.
  */
 const base = '/v2/take-apart/mandala-six';
 
@@ -27,6 +30,15 @@ export const MANDALA_SIX: DissectionSet = {
     { id: 'm6-6', name: 'Front frame', url: `${base}/layer-6.webp`, thicknessMm: 5 },
   ],
 };
+
+/** The pieces that have a take-apart, by catalogue id. One for now. */
+export const TAKE_APART_BY_PIECE: Readonly<Record<string, DissectionSet>> = {
+  'SIG-105': MANDALA_SIX,
+};
+
+export function takeApartFor(id: string): DissectionSet | undefined {
+  return TAKE_APART_BY_PIECE[id];
+}
 
 export const TAKE_APART_SETS: Record<string, DissectionSet> = {
   'mandala-six': MANDALA_SIX,

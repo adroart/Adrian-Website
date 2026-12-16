@@ -10,12 +10,13 @@ import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import GlobeFoot from '../foundation/GlobeFoot';
-import { isPreview } from '../foundation/isPreview';
-import MeasuredRule from '../foundation/MeasuredRule';
 import Placeholder from '../foundation/Placeholder';
 import StatusLine from '../foundation/StatusLine';
-import { altFor, displayTitle, metaLine, openingWork, sizeSummary } from '../workDisplay';
+import { altFor, displayTitle, openingWork, sizeSummary } from '../workDisplay';
 import { DOORS } from '../commission/doors';
+import PullBack from './PullBack';
+import Dissection from '../piece/dissection/Dissection';
+import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 
 /** The studio film from the current site's Hero (same files, same poster). */
@@ -30,7 +31,6 @@ const HERO_POSTER = '/media/image/video-posters/adrian-website/site/hero/studio-
  */
 const OpeningPage: React.FC = () => {
   const { originals, loaded } = useOriginals();
-  const preview = isPreview();
   const reduced = useReducedMotion();
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
@@ -74,32 +74,15 @@ const OpeningPage: React.FC = () => {
         </div>
       </section>
 
-      <section aria-labelledby="featured-heading" className="max-w-7xl mx-auto px-5 md:px-8 pt-16 pb-10">
-        <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
-        <div className="mt-8 flex items-stretch justify-center gap-4">
-          <MeasuredRule cm={physical?.heightCm ?? null} className="py-6" />
-          <Link to={piecePath(work)} className="block w-full max-w-[640px] v2-rise">
-            <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="max-h-[70svh] w-full object-contain" />
-          </Link>
-        </div>
-        <p className="v2-data text-v2-ink-muted text-center mt-4">
-          <Link to={piecePath(work)} className="hover:text-v2-ink">{displayTitle(work)}</Link> · {metaLine(work)}
+      <PullBack work={work} heightCm={physical?.heightCm ?? null} />
+
+      <section aria-label="How it is built" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-4">
+        <Dissection set={MANDALA_SIX} title="Creation Unfolding" />
+        <p className="font-body text-lg text-v2-ink text-center">These are not decoration. They are portals.</p>
+        <p className="text-center">
+          <Link to="/making#take-apart" className="v2-link font-body">See how Creation Unfolding is built</Link>
         </p>
       </section>
-
-      {preview && (
-        <section aria-label="How it is built" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-4">
-          <Placeholder
-            items={['C17', 'C05', 'C08']}
-            what="The parting: the opening work turns a little and parts into its layers, then closes. Until the layer pictures exist, the side photograph stands here."
-            size="min-h-64"
-          />
-          <p className="font-body text-lg text-v2-ink text-center">These are not decoration. They are portals.</p>
-          <p className="text-center">
-            <Link to={`${piecePath(work)}?show=layers`} className="v2-link font-body">See how this piece is built</Link>
-          </p>
-        </section>
-      )}
 
       <section aria-label="Hands" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-5">
         <Placeholder items={['C23']} what="A close film frame of Adrian's hands at the bench, with its real duration." size="min-h-64" />
@@ -137,9 +120,11 @@ const OpeningPage: React.FC = () => {
         <h2 id="doors-heading" className="font-body text-lg text-v2-ink text-center mb-8">Every piece begins with a conversation.</h2>
         <div className="grid md:grid-cols-2 gap-6">
           {DOORS.map((d) => (
-            <Link key={d.to} to={d.to} className="group relative block aspect-[4/5] md:aspect-[3/4] max-h-[70svh] overflow-hidden">
-              <img src={img(d.image, { w: 900 })} alt={d.alt} className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-opacity" loading="lazy" />
-              <span className="absolute inset-x-0 bottom-0 p-6 bg-v2-ground/80">
+            <Link key={d.to} to={d.to} className="group block">
+              <span className="relative block aspect-[4/5] md:aspect-[3/4] max-h-[60svh] overflow-hidden">
+                <img src={img(d.image, { w: 900 })} alt={d.alt} className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity" loading="lazy" />
+              </span>
+              <span className="block pt-4">
                 <span className="block v2-caps text-lg text-v2-ink">{d.title}</span>
                 <span className="block font-body text-sm text-v2-ink-muted mt-1">{d.line}</span>
               </span>

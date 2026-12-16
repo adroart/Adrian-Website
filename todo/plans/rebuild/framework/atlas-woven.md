@@ -10,7 +10,7 @@ His direction, in his words: "Also connecting to the grid and the mandala code, 
 
 1. **The Atlas is the collection.** "All works" and the globe become one place with one switch of three words: WANDER · SEE ALL · GLOBE. The menu word is Atlas.
 2. **Every work is a light.** The globe shows every work Adrian has released, not only the placed ones: placed works sit on the surface at their city, all the others turn slowly in a ring around it.
-3. **Every work has a thread.** A single brass hairline runs from a work to its own light on the globe at the foot of the page. It is the same line on every page.
+3. **Every work is joined by grid lines** (replaces the thread, 16 December 2026). Brass great circles join every light on the globe into one web; the page's own work is brighter. No line runs from a work to the globe.
 4. **Every piece page ends "In the Atlas".** The globe foot of a piece page grows into a short layer: where this piece lives, what it belongs to, its kin, and its companion in the Mandala Codes.
 5. **Nothing private moves.** The site shows only what a caretaker chose to place, at city level. No names, no prices paid, no addresses. The collector pages and their locked wording are not touched.
 
@@ -70,7 +70,9 @@ Rules that keep this honest:
 
 For people who do not want a globe, the list beside it is the whole catalogue grouped the same four ways. On a weak phone the list is the page and the globe is a still.
 
-### 3 · The thread
+### 3 · The thread (superseded 16 December 2026)
+
+**Superseded.** Adrian found the line from a work to the small globe strange. There is no thread. Instead every globe draws thin brass grid lines joining all the works' lights into one web, and the page's own work has the brighter light and lines. See decisions.md, 2026-12-16, and `components/v2/foundation/globe/`.
 
 One brass hairline, 1 px, the accent colour. It is the only new piece of furniture in this whole proposal.
 
