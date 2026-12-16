@@ -2,33 +2,27 @@ import React, { useEffect } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { CHAPTERS, makingFor, makingPath, type MakingElement } from '../../../data/v2/making';
+import { CHAPTERS, LAST_PIECE_KEY, makingPath, type MakingElement } from '../../../data/v2/making';
 import { takeApartFor } from '../../../data/v2/takeApart';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import type { Artwork } from '../../../types';
-import { img } from '../../../utils/media';
 import { isLegacyPieceParam, piecePath, pieceSlug, resolvePiece } from '../../../utils/pieceSlug';
-import ArtImage from '../../ArtImage';
 import NotFound from '../../NotFound';
 import GlobeFoot from '../foundation/GlobeFoot';
 import HonestLabel from '../foundation/HonestLabel';
 import Dissection from '../piece/dissection/Dissection';
-import { Hung } from '../piece/MakingSteps';
-import { altFor, displayTitle } from '../workDisplay';
+import { displayTitle } from '../workDisplay';
 import ChapterFilm from './ChapterFilm';
+import MakingScroll from './MakingScroll';
 import PieceColours from './PieceColours';
-import PieceSketch from './PieceSketch';
 
 /**
- * How one piece is made, as its own page (ruling P25: "should actually be a
- * page that opens up that depicts the different elements of the art"). It
- * opens from the left of the piece page and walks the same steps in the same
- * order (makingFor, P28). Every picture is real (P27): this piece's own
- * photograph (with its drawing around it, its colours, a close detail, hung on
- * a wall) and chapters of the studio film, labelled as the studio at work and
- * not this piece. The take-apart appears only on the piece that has one
- * (Creation Unfolding, P16). The piece's story is not repeated here: it is
- * words, under the art, on the piece page (P24).
+ * How one piece is made, as its own page (rulings P25, P29). It is the same
+ * scroll as the studio's making page, on this piece: its own outline drawn and
+ * coming into form beside one roll of footage per step. The way back to the
+ * piece stays in view the whole way down. Under a step sits what only this
+ * piece has: its colours, its crystals, its take-apart (Creation Unfolding
+ * only, P16), the way into a room. The piece's story is not repeated here.
  */
 const PieceMakingPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -42,63 +36,34 @@ const PieceMakingPage: React.FC = () => {
       : undefined,
   });
 
-  // Arriving on a step (#painting) from the left of the piece lands on it.
   useEffect(() => {
+    if (!art) return;
+    // The studio's making page shows the piece the visitor last opened here.
+    try { window.sessionStorage.setItem(LAST_PIECE_KEY, art.id); } catch { /* private mode */ }
     const key = location.hash.slice(1);
     const el = key ? document.getElementById(key) : null;
-    if (el) el.scrollIntoView({ block: 'start' });
+    if (el) el.scrollIntoView({ block: 'center' });
     else window.scrollTo(0, 0);
-  }, [art?.id, location.hash]);
+  }, [art, location.hash]);
 
   if (!art) return <NotFound />;
   if (isLegacyPieceParam(art, id)) return <Navigate to={`${makingPath(piecePath(art))}${location.hash}`} replace />;
 
-  const steps = makingFor(art);
   const home = piecePath(art);
-  const more = art.images.filter((p) => p && p !== art.coverImage);
 
   return (
-    <article data-v2="piece-making" className="v2-clip-x">
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-12 md:gap-16">
-        <header className="flex flex-col gap-4">
-          <Link to={home} className="v2-link font-body text-sm self-start" data-back-to-piece>Back to {displayTitle(art)}</Link>
+    <article data-v2="piece-making">
+      <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 md:pt-10 pb-16 flex flex-col gap-8">
+        <header className="flex flex-col gap-3">
           <p className="v2-caps text-sm text-v2-brass">How it is made</p>
           <h1 className="v2-title">{displayTitle(art)}</h1>
           {art.material && <p className="v2-data text-v2-ink-muted">{art.material.split(',').map((m) => m.trim()).join(' · ')}</p>}
-          <nav aria-label="The steps" className="flex flex-wrap gap-x-6 gap-y-2 border-t border-v2-line pt-4 mt-2">
-            {steps.map((s, i) => (
-              <a key={s.key} href={`#${s.key}`} className="v2-link font-body text-sm">{i + 1} · {s.name}</a>
-            ))}
-          </nav>
         </header>
-
-        <ol className="flex flex-col gap-16 md:gap-24">
-          {steps.map((s, i) => (
-            <li key={s.key} id={s.key} data-element={s.key} className="scroll-mt-24 flex flex-col gap-6 md:grid md:grid-cols-12 md:gap-12 md:items-start border-t border-v2-line pt-8">
-              <div className="md:col-span-4 flex flex-col gap-4 md:sticky md:top-24">
-                <p className="v2-caps text-sm text-v2-brass">{i + 1} of {steps.length}</p>
-                <h2 className="v2-heading">{s.name}</h2>
-                <p className="font-display text-2xl leading-snug text-v2-title" data-element-line>{s.line}</p>
-                {s.material && <p className="v2-data text-v2-ink-muted" data-element-material>In this piece · {s.material}</p>}
-              </div>
-              <div className="md:col-span-8 flex flex-col gap-6">
-                <ElementPictures step={s} art={art} />
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        {more.length > 0 && (
-          <section aria-labelledby="more-heading" className="flex flex-col gap-4 border-t border-v2-line pt-8">
-            <h2 id="more-heading" className="v2-heading">More photographs of this piece</h2>
-            <ul className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-6">
-              {more.map((p) => (
-                <li key={p}><ArtImage publicId={p} alt={altFor(art)} variant="tile" className="w-full object-contain" /></li>
-              ))}
-            </ul>
-          </section>
-        )}
-
+        <MakingScroll
+          art={art}
+          back={<Link to={home} className="v2-link font-body text-sm" data-back-to-piece>Back to {displayTitle(art)}</Link>}
+          extra={(step) => <PieceExtra step={step} art={art} />}
+        />
         <footer className="flex flex-wrap gap-x-8 gap-y-3 border-t border-v2-line pt-6">
           <Link to={home} className="v2-link font-body">Back to {displayTitle(art)}</Link>
           <Link to="/making" className="v2-link font-body">See the studio at work</Link>
@@ -109,74 +74,25 @@ const PieceMakingPage: React.FC = () => {
   );
 };
 
-const Film: React.FC<{ film: (typeof CHAPTERS)[keyof typeof CHAPTERS] }> = ({ film }) => (
-  <figure className="flex flex-col gap-2">
-    <ChapterFilm film={film} className="w-full aspect-[4/3] object-cover bg-v2-raised" />
-    <figcaption><HonestLabel kind="photograph">Film · {film.label}</HonestLabel></figcaption>
-  </figure>
-);
-
-/** The pictures for one step: what is real for it, for this piece. */
-const ElementPictures: React.FC<{ step: MakingElement; art: Artwork }> = ({ step, art }) => {
-  const title = displayTitle(art);
+/** What only this piece adds to a step. */
+export const PieceExtra: React.FC<{ step: MakingElement; art: Artwork }> = ({ step, art }) => {
   const apart = takeApartFor(art.id);
   switch (step.key) {
-    case 'sketch':
-      return (
-        <figure className="flex flex-col gap-2">
-          <PieceSketch art={art} className="relative w-full aspect-square md:aspect-[4/3]" />
-          <figcaption><HonestLabel kind="photograph">{title}, finished, with the lines of a drawing laid out around it by the page</HonestLabel></figcaption>
-        </figure>
-      );
     case 'cutting':
-    case 'engraving':
-      return (
-        <>
-          {step.film && <Film film={step.film} />}
-          {apart && (
-            <div className="flex flex-col gap-3" data-element-apart>
-              <Dissection set={apart} title={title} />
-            </div>
-          )}
-        </>
-      );
+      return apart ? <div className="flex flex-col gap-3" data-element-apart><Dissection set={apart} title={displayTitle(art)} /></div> : null;
     case 'painting':
-      return (
-        <>
-          {step.film && <Film film={step.film} />}
-          <PieceColours publicId={art.coverImage} />
-        </>
-      );
+      return <PieceColours publicId={art.coverImage} />;
     case 'gluing':
-      return (
-        <>
-          {step.film && <Film film={step.film} />}
-          {step.crystals && <Film film={CHAPTERS.crystals} />}
-          <figure className="flex flex-col gap-2">
-            <div
-              role="img"
-              aria-label={`${title}, the centre of the photograph, close`}
-              className="v2-detail w-full aspect-[16/9]"
-              style={{ backgroundImage: `url("${img(art.coverImage, { w: 1600 })}")`, backgroundPosition: '50% 50%' }}
-            />
-            <figcaption><HonestLabel kind="photograph">{title} · the centre, close</HonestLabel></figcaption>
-          </figure>
-        </>
-      );
-    case 'wall':
-      return (
-        <figure className="flex flex-col gap-3">
-          <div className="relative w-full aspect-[4/3] overflow-hidden"><Hung art={art} /></div>
-          <figcaption><Link to={`/room/${pieceSlug(art)}`} className="v2-link font-body text-sm">See it on your wall</Link></figcaption>
-        </figure>
-      );
-    default:
-      return (
+      return step.crystals ? (
         <figure className="flex flex-col gap-2">
-          <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="gallery" className="w-full object-contain" />
-          <figcaption><HonestLabel kind="photograph">{title} · finished</HonestLabel></figcaption>
+          <ChapterFilm film={CHAPTERS.crystals} className="w-full aspect-[4/3] object-cover bg-v2-raised" />
+          <figcaption><HonestLabel kind="photograph">Film · {CHAPTERS.crystals.label}</HonestLabel></figcaption>
         </figure>
-      );
+      ) : null;
+    case 'wall':
+      return <Link to={`/room/${pieceSlug(art)}`} className="v2-link font-body text-sm self-start" data-to-room>See it on your wall</Link>;
+    default:
+      return null;
   }
 };
 

@@ -171,6 +171,8 @@ export interface MakingElement {
   film?: StationMedia;
   /** True when this piece carries crystals, set at the gluing. */
   crystals?: boolean;
+  /** The creation list item whose footage takes this step's place when Adrian films it. */
+  waitsFor: 'C36' | 'C43' | 'C44' | 'C45' | 'C46' | 'C48';
 }
 
 const lineOf = (stage: Stage): string => STATIONS.find((s) => s.stage === stage)!.line;
@@ -183,22 +185,28 @@ export function makingFor(art: Pick<Artwork, 'material' | 'category'>): MakingEl
   const wood = part(/wood/i);
   const paint = part(/acrylic|paint/i);
   const stones = part(/gem|crystal|stone/i);
-  const out: MakingElement[] = [{ key: 'sketch', name: 'The sketch', line: lineOf('Drawn') }];
+  const out: MakingElement[] = [{ key: 'sketch', name: 'The sketch', line: lineOf('Drawn'), waitsFor: 'C36' }];
   if (etched) {
-    out.push({ key: 'engraving', name: 'The engraving', line: lineOf('Cut'), material: etched, film: CHAPTERS.cutting });
+    out.push({ key: 'engraving', name: 'The engraving', line: lineOf('Cut'), material: etched, film: CHAPTERS.cutting, waitsFor: 'C44' });
   } else {
-    out.push({ key: 'cutting', name: 'The cutting', line: lineOf('Cut'), material: wood, film: CHAPTERS.cutting });
+    out.push({ key: 'cutting', name: 'The cutting', line: lineOf('Cut'), material: wood, film: CHAPTERS.cutting, waitsFor: 'C43' });
   }
-  if (paint || !known) out.push({ key: 'painting', name: 'The painting', line: lineOf('Painted'), material: paint, film: CHAPTERS.painting });
+  if (paint || !known) out.push({ key: 'painting', name: 'The painting', line: lineOf('Painted'), material: paint, film: CHAPTERS.painting, waitsFor: 'C45' });
   if (!etched) {
     const crystals = !!stones || !known;
-    out.push({ key: 'gluing', name: crystals ? 'The gluing, crystals too' : 'The gluing', line: lineOf('Assembled'), material: stones, film: CHAPTERS.gluing, crystals });
+    out.push({ key: 'gluing', name: crystals ? 'The gluing, crystals too' : 'The gluing', line: lineOf('Assembled'), material: stones, film: CHAPTERS.gluing, crystals, waitsFor: 'C46' });
   }
   out.push(art.category === 'Objects'
-    ? { key: 'finished', name: 'Finished', line: lineOf('Lit') }
-    : { key: 'wall', name: 'On the wall', line: lineOf('Lit') });
+    ? { key: 'finished', name: 'Finished', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' }
+    : { key: 'wall', name: 'On the wall', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' });
   return out;
 }
+
+/**
+ * The piece the making page shows coming into form when nobody arrived from a
+ * piece: the last piece whose making was opened in this visit, else SKETCH_WORK.
+ */
+export const LAST_PIECE_KEY = 'v2-making-piece';
 
 /** The address of a piece's own making page. */
 export const makingPath = (piecePath: string): string => `${piecePath}/making`;
