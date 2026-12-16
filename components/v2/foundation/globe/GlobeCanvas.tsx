@@ -25,6 +25,17 @@ export function useGlobeLights(work?: { id: string; title: string }): ComposedLi
     // Every work not yet placed rests at the studio as its own dim ember (G6), spiralled there (G30).
     const embers = studioEmbers(FULL_ARCHIVE, (placements ?? []).map((p) => p.artworkId));
     const composed = composeLights(placements, preview, undefined, embers);
+    // Development only: ?stress=N adds N stand-in lights, to check the globe holds up at thousands (A34).
+    if (import.meta.env.DEV && typeof window !== 'undefined') {
+      const n = Math.min(10000, Number(new URLSearchParams(window.location.search).get('stress')) || 0);
+      let seed = 7;
+      const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const towns = Array.from({ length: 300 }, () => [r() * 130 - 55, r() * 360 - 180]);
+      for (let i = 0; i < n; i += 1) {
+        const [lat, lng] = i % 3 ? towns[Math.floor(r() * towns.length)] : [r() * 130 - 55, r() * 360 - 180];
+        composed.lights.push({ lat, lng, kind: 'placeholder', label: 'Stress', artworkIds: [], size: 0.8 + r() * 0.8, glow: r() });
+      }
+    }
     return { ...composed, focus: focusIndex(composed.lights, work?.id), description: describeGlobe(composed, work) };
   }, [placements, preview, work?.id, work?.title]);
 }

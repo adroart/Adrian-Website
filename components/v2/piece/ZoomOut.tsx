@@ -78,10 +78,3 @@ export function usePinchOut(target: React.RefObject<HTMLElement | null>, onOut: 
   }, [target, onOut]);
 }
 
-const ZoomOut: React.FC<{ onOut: () => void; className?: string }> = ({ onOut, className = '' }) => (
-  <button type="button" className={`v2-word text-xs ${className}`} onClick={onOut} data-zoom-out>
-    Zoom out to all works
-  </button>
-);
-
-export default ZoomOut;

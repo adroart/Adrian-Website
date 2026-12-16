@@ -56,6 +56,9 @@ export type Edge = [number, number];
  * The web between the points. Points closer than about 1 degree count as the
  * same place and are joined to the rest through their first point.
  */
+/** 1 - cos(0.017): two lights nearer than this are the same city. */
+const SAME_CITY_GAP = 1 - Math.cos(0.017);
+
 export function buildNetwork(points: NetworkPoint[], neighbours = 2): Edge[] {
   const n = points.length;
   if (n < 2) return [];
@@ -85,7 +88,8 @@ export function buildNetwork(points: NetworkPoint[], neighbours = 2): Edge[] {
     if (from[u] >= 0) add(from[u], u);
     for (let i = 0; i < n; i += 1) {
       if (inTree[i]) continue;
-      const d = angle(v[u], v[i]);
+      // 1 - cos orders the same as the angle, without the arccosine.
+      const d = 1 - dot(v[u], v[i]);
       if (d < best[i]) {
         best[i] = d;
         from[i] = u;
@@ -94,12 +98,22 @@ export function buildNetwork(points: NetworkPoint[], neighbours = 2): Edge[] {
   }
 
   // 2. Each light to its nearest neighbours, so the tree becomes a mesh.
+  // A running shortlist, not a sort, so thousands of lights stay quick (A34).
   for (let i = 0; i < n; i += 1) {
-    const order = v
-      .map((w, j) => ({ j, d: angle(v[i], w) }))
-      .filter((o) => o.j !== i && o.d >= 0.017)
-      .sort((a, b) => a.d - b.d);
-    for (const o of order.slice(0, neighbours)) add(i, o.j);
+    const near: Array<{ j: number; d: number }> = [];
+    for (let j = 0; j < n; j += 1) {
+      if (j === i) continue;
+      const d = 1 - dot(v[i], v[j]);
+      if (d < SAME_CITY_GAP) continue;
+      if (near.length < neighbours) {
+        near.push({ j, d });
+        near.sort((a, b) => a.d - b.d || a.j - b.j);
+      } else if (d < near[near.length - 1].d) {
+        near[near.length - 1] = { j, d };
+        near.sort((a, b) => a.d - b.d || a.j - b.j);
+      }
+    }
+    for (const o of near) add(i, o.j);
   }
 
   // 3. A sparse set of long arcs: every fourth light reaches the light closest
@@ -109,7 +123,8 @@ export function buildNetwork(points: NetworkPoint[], neighbours = 2): Edge[] {
     let gap = Infinity;
     for (let j = 0; j < n; j += 1) {
       if (j === i) continue;
-      const g = Math.abs(angle(v[i], v[j]) - Math.PI / 2);
+      // Closest to a quarter of the way round is closest to a dot of zero.
+      const g = Math.abs(dot(v[i], v[j]));
       if (g < gap) {
         gap = g;
         pick = j;
