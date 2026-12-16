@@ -9,6 +9,10 @@ last_reviewed: 2026-08-28
 
 # Adrian Rasmussen Art Website — personal portfolio + shop
 
+## Rulings come first
+
+Start at the front door, [canon/README.md](canon/README.md). Read [what Adrian has decided](canon/rulings.md) (`canon/rulings.md`) before planning or building anything. To find a plan, open the map (`todo/plans/README.md`). A new plan gets a row there in the same commit.
+
 ## Handoffs (standing rule, global)
 
 **Never give Adrian a zip file for a handoff.** A handoff is plain files saved on GitHub, given to him as links he can open. No archive as the handoff, and none as a "second copy" either. (Adrian, 2026-11-16.)

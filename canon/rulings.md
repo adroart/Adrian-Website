@@ -56,6 +56,10 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | G27 | One account across both sites | "it makes people have an easy time ordering as well" | 2026-08-10 | WORDING:972 | Better Auth, shared D1 |
 | G28 | The registry on this site is the one ownership record; Mandala Codes reads, never writes | Ratified, reversing Decision A | 2026-08-09 | JOURNEY:48, MC-LEGACY:18 | MC writes frozen |
 | G29 | Kin, "your codes" and kin letters are for the 64 only. A painting has no trigram | "ratified permanently" | 2026-06-10 | MC-LEGACY:183 | `functions/api/_lib/collectorLetters.js` |
+| G30 | Many lights in one place orbit that one point: a slow spiral of dots around the single place, so you see many together and they are clearly at one place, never spread onto other map points and never merged into one dot | "When there are many dots in one place, You don't spread it out there... have like a spiraling orbiting dot so you could see many of them together in one place, but no, it's in one point, not in the other map points. This needs to be clear." | 2026-12-16 | Adrian in thread, 03:26 | Not built: v2 merges a city into one light (`components/v2/foundation/globe/lights.ts`); MC grows one cluster marker |
+| G31 | Zooming in deeper reveals where the lights actually sit, for example around the island | "when you zoom in, deeper you can start to see where they move around the island" (message ended mid-sentence) | 2026-12-16 | Adrian in thread, 03:26 | Not built |
+| G32 | The grid is more than the floating earth: a wall of the dreams beside the art pieces is part of the experience | "Getting to see all the dreams from a wall and the art pieces is not just the experience of the earth floating around." | 2026-12-16 | Adrian in thread, 03:26 | Not built on v2 |
+| G33 | Build on the Resonant Grid work already made (Mandala Codes Atlas, collector registry, ceremony); never delete it to start over | "The resonant grid I already developed a bunch as well, so don't delete everything." | 2026-12-16 | Adrian in thread, 03:26 | Process rule |
 
 ## Atlas and globe
 
@@ -185,16 +189,19 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 
 Numbered as in the audit report. A = an override to fix. B = a later ruling, old text to mark. C = needs Adrian. Items fixed on this site are listed under Fixed 16 December below.
 
-2. A · MC globe ignores the feed's `markerSize` and `brightness` and puts size band, price and city count into brightness. (MC repo, not yet fixed.)
+2. A · MC globe ignores the feed's `markerSize` and `brightness` and puts size band, price and city count into brightness. Fixed in mandalacodes PR 460 (adroart/mandalacodes#460), open for Adrian's look before it goes live.
 4. A · Retired words on Mandala Codes screens: keeper, steward, intention, collector, Founding Light. Fixed on this site; MC still open. One server text here also remains: the kin letter body in `functions/api/_lib/collectorLetters.js` says "Founding Light" (tests/collector-letters.test.ts asserts it).
-5. A · MC ordinal wording against "You are Light 47".
+5. A · MC ordinal wording against "You are Light 47". Fixed in mandalacodes PR 460, open for review. Kin letter templates there still say "the 7th light" (MC writes frozen, G28).
 9. B or C · Take-apart: "Creation Unfolding only" (creation-list.md:19) against "built where Adrian sends layer files" (PICKS:46).
 11. C · v2 joins every light; MC joins kin only. One rule for both globes?
 12. C · Menu: four words proposed, five built.
 13. C · Planting a new dream revokes the old one's public shine (`collectorDreams.js`:993) against "Once it shines it stays shining".
-14. C · One light per placed work (PICKS:10) against v2 merging a city into one light.
+14. A · Answered by G30: many lights at one place orbit that one point. v2 merging a city into one light, and MC's single growing cluster, both need to become the orbit.
 15. C · The network section of the positioning document (MC `oracle/MARKETING_POSITIONING.md` section VIII: carriers, verified badges, founding nodes, "N of 50 placed") against G3, G9, G15, G20 and A13. Which parts still stand beside the Resonant Grid? Open, waiting on Adrian.
 16. C · How an edition is named on a piece page, given P7 ("every physical artwork is an original, including editions") and the positioning document's "Edition of N". Open, waiting on Adrian.
+
+17. A · The garden holds one answer: `GardenLive.place` creates or updates the single standing dream, so "the more questions answered, the brighter the light" cannot happen yet.
+18. A · The v2 Atlas shows no dreams, against G32 and "the dream is read inside an opened piece, large".
 
 ## Fixed 16 December
 

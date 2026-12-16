@@ -263,20 +263,13 @@ Adrian asked whether every file had been found. These had not. They live outside
 
 23 June, size is the piece → 12 July, size and cost as brightness → 9 August, JOURNEY step 10 and WORDING ("the more questions answered, the brighter the light") → later build plans, "equal resting brightness" → the live code. The build plans are now corrected in place, not only flagged at the top.
 
-### Where the new site still misses his rulings
+### Where his rulings are still missed
 
-Measured on `v2` at `354f23b` by running `utils/resonantGrid.ts`.
+Kept in one place: [rulings.md](../rulings.md), under Open conflicts. Found here and also listed there:
 
-**Status, later on 16 December:** items 1, 2 and 4 are fixed (feeding counts only the dream placed, the dream shared and rituals, thresholds 0, 2, 4, 7, so a dream placed and shared reaches the second step; letters no longer count; caretaker on both Atlas pages). Items 3, 5 and 6 remain open and are tracked in `canon/rulings.md`.
-
-1. **Feeding does not move the glow.** A dream placed and shared is two acts, and the first step needs three, so the glow stays at 0.6, the same as a new light.
-2. **Letters move it, and nobody placed them.** The registry writes letters itself. Three letters with no caretaker action give 0.83, ten give 1. By the ruling, only what people place should count.
-3. **The garden holds one answer.** `GardenLive.place` creates or updates the single standing dream, so "the more questions answered" cannot happen yet. Answers need their own place to be saved before the glow can follow them.
-4. **"Keeper" is on the page.** `components/v2/atlas/AtlasPage.tsx` and `components/AtlasPage.tsx` say "its keeper calls home". The word is caretaker.
-5. **The new Atlas shows no dreams.** His rule: the dream is read inside an opened piece, large.
-6. **The waiting pieces are one studio light,** not a gathering of dim ones.
-
-The Mandala Codes globe (`components/atlas/three/Markers.tsx`, `brightFor`) still turns size and price into brightness. That repo needs the same correction.
+1. **The garden holds one answer.** `GardenLive.place` creates or updates the single standing dream, so "the more questions answered, the brighter the light" cannot happen yet. Answers need their own place to be saved before the glow can follow them.
+2. **The new Atlas shows no dreams.** His rule: the dream is read inside an opened piece, large.
+3. **The waiting pieces are one studio light,** not a gathering of dim ones.
 
 ### Ideas of his not carried into any current plan
 
