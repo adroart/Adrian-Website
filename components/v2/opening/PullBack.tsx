@@ -5,6 +5,7 @@ import type { Artwork } from '../../../types';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import GlobeCanvas, { useGlobeLights, type GlobeHandle } from '../foundation/globe/GlobeCanvas';
+import { PULLBACK_CENTRE, standingFrame } from '../foundation/globe/renderer';
 import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -79,8 +80,13 @@ const PullBack: React.FC<{
         if (grainsCanvas.current) grainsCanvas.current.style.opacity = String(1 - ramp(formed, 0.9, 1));
         if (pieceInner.current) pieceInner.current.style.opacity = String(ramp(formed, 0.78, 1));
       }
+      // The planet draws back while the art shrinks, and the art lands on its own light (at Bali for the studio's works).
+      const pull = ramp(progress, 0.36, 0.86);
       if (piece.current) {
-        piece.current.style.transform = `translate(-50%, -50%) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
+        const sh = st.offsetHeight || 1;
+        // It reaches its light while still shrinking, so it never hangs above the rim.
+        const dy = (standingFrame(st.offsetWidth || 1, sh, pull).lightY - sh * PULLBACK_CENTRE) * clamp01(e * 2.5);
+        piece.current.style.transform = `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
         piece.current.style.opacity = String(1 - ramp(progress, 0.86, 0.97));
         piece.current.style.pointerEvents = progress > 0.36 ? 'none' : '';
       }
@@ -107,7 +113,7 @@ const PullBack: React.FC<{
       // R21: the piece stands above the curve of the planet (his Metamorphosis
       // look A); the planet turns in as the section arrives, then rises and
       // draws back to the whole globe while the art shrinks into its light.
-      handle.current?.setProgress(ramp(progress, 0.4, 1), approach);
+      handle.current?.setProgress(pull, approach);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(apply);
@@ -161,7 +167,7 @@ const PullBack: React.FC<{
           <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />
         </div>
         {forming && (
-          <div ref={grainsCanvas} className="absolute inset-0 pointer-events-none">
+          <div ref={grainsCanvas} className="absolute inset-x-0 bottom-0 top-20 md:top-24 pointer-events-none">
             <FormingParticles ref={grains} src={forming} target={pieceInner} className="w-full h-full" />
           </div>
         )}
