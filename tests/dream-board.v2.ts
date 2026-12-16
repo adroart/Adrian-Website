@@ -113,3 +113,19 @@ test('touching a word in a dream gathers every piece whose words carry it', asyn
   await board.getByRole('button', { name: 'let go of the word' }).click();
   await expect(page).not.toHaveURL(/lw=/);
 });
+
+test('the art shows on every card, in connected pieces, and the opened record clears the menu bar', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas?light=AR-ONE23456');
+  const record = page.locator('[data-board-record]');
+  await expect(record).toBeVisible();
+  const card = page.locator('[data-board-card] img').first();
+  await expect.poll(async () => (await card.boundingBox())?.height ?? 0).toBeGreaterThan(40);
+  const thumb = record.locator('[data-record-kin] img').first();
+  await expect.poll(async () => (await thumb.boundingBox())?.height ?? 0).toBeGreaterThan(20);
+  const menu = await page.locator('[data-v2-furniture="menu"]').boundingBox();
+  await expect.poll(async () => (await record.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual((menu?.y ?? 0) + (menu?.height ?? 0));
+  await record.getByRole('button', { name: 'show art' }).click();
+  const big = record.locator('[data-record-face="art"] img');
+  await expect.poll(async () => (await big.boundingBox())?.height ?? 0).toBeGreaterThan(100);
+});
