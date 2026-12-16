@@ -1,11 +1,45 @@
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
+import { FULL_ARCHIVE } from '../../../data/mockData.ts';
+import {
+  GRID_EMBER_GLOW,
+  GRID_NEUTRAL_SIZE,
+  feedingActs,
+  feedingGlow,
+  markerSizeFor,
+  pieceSizing,
+} from '../../../utils/resonantGrid.ts';
 
 export const COLLECTOR_FIELD_SCHEMA_VERSION = 3;
-export const COLLECTOR_FIELD_RESTING_BRIGHTNESS = 1;
-export const COLLECTOR_FIELD_DIM_BRIGHTNESS = 0.24;
-export const COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE = 1;
+export const COLLECTOR_FIELD_DIM_BRIGHTNESS = GRID_EMBER_GLOW;
+export const COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE = GRID_NEUTRAL_SIZE;
 
 const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, place]));
+const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
+
+/*
+ * The Resonant Grid, as Adrian ruled it (grid-system-source.md): the dot's
+ * SIZE is the piece, its physical size and its public catalogue price; its
+ * GLOW is how much the piece has been fed. Both are computed in
+ * utils/resonantGrid.ts. Nothing a caretaker paid is ever read here: the
+ * only price is the catalogue's.
+ */
+function markerSizeForPiece(artworkId, editionNumber) {
+  return markerSizeFor(pieceSizing(catalogueById.get(artworkId), editionNumber));
+}
+
+function nonNegativeCount(value) {
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+
+function glowForRow(row, feeding) {
+  return feedingGlow(feedingActs({
+    letters: nonNegativeCount(feeding?.letters),
+    dreamPlaced: Boolean(feeding?.dreamPlaced),
+    dreamShared: Boolean(feeding?.dreamShared),
+    rituals: nonNegativeCount(feeding?.rituals),
+  }));
+}
 
 function compareText(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -59,7 +93,7 @@ function sourceIdentityIsPublic(events) {
   return visible && !retired;
 }
 
-function identityProjection(row, consent, light) {
+function identityProjection(row, consent, light, feeding) {
   const ordinal = Number.isSafeInteger(Number(row.claim_ordinal)) && Number(row.claim_ordinal) > 0
     ? Number(row.claim_ordinal)
     : null;
@@ -76,14 +110,14 @@ function identityProjection(row, consent, light) {
     ...(city && cleanText(consent?.placed_by) ? { placedBy: cleanText(consent.placed_by).slice(0, 200) } : {}),
     ...(light ? { light } : {}),
     brightness: isRegistered
-      ? COLLECTOR_FIELD_RESTING_BRIGHTNESS
+      ? glowForRow(row, feeding)
       : COLLECTOR_FIELD_DIM_BRIGHTNESS,
-    markerSize: COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE,
+    markerSize: markerSizeForPiece(row.piece_id, row.edition_number),
     _sort: `${String(Number(row.edition_number ?? 0)).padStart(12, '0')}:${row.public_code || ''}:${row.id}`,
   };
 }
 
-function syntheticCatalogIdentity() {
+function syntheticCatalogIdentity(artworkId) {
   return {
     publicCode: null,
     editionLabel: null,
@@ -91,7 +125,7 @@ function syntheticCatalogIdentity() {
     ordinal: null,
     city: null,
     brightness: COLLECTOR_FIELD_DIM_BRIGHTNESS,
-    markerSize: COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE,
+    markerSize: markerSizeForPiece(artworkId, 0),
     _sort: '',
   };
 }
@@ -109,6 +143,7 @@ export function projectCollectorField({
   metadataByArtworkId,
   sourceEventsByPiece,
   lightsByCode = new Map(),
+  feedingByIdentity = new Map(),
 }) {
   const catalogById = new Map(catalogRows.map((row) => [row.artwork_id, row]));
   const consentByIdentity = new Map(consentRows.map((row) => [row.keeper_piece_id, row]));
@@ -128,6 +163,7 @@ export function projectCollectorField({
       row,
       consentByIdentity.get(row.id),
       row.public_code ? lightsByCode.get(row.public_code) : undefined,
+      feedingByIdentity.get(row.id),
     );
     const list = identitiesByArtwork.get(row.piece_id) || [];
     list.push(projected);
@@ -150,7 +186,7 @@ export function projectCollectorField({
     const source = rowsForArtwork
       .map((row) => sourceMeta(sourceEventsByPiece.get(row.id)))
       .find((candidate) => candidate.series);
-    const identities = identitiesByArtwork.get(artworkId) || [syntheticCatalogIdentity()];
+    const identities = identitiesByArtwork.get(artworkId) || [syntheticCatalogIdentity(artworkId)];
     identities.sort((a, b) => compareText(a._sort, b._sort));
     return {
       artworkId,

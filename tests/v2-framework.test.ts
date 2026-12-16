@@ -199,7 +199,7 @@ describe('Globe', () => {
   it('says the true numbers, or nothing', () => {
     assert.equal(placementSentence(null), null);
     assert.equal(placementSentence([]), null);
-    const at = (city: string) => ({ artworkId: 'UL-102', title: 't', series: null, city, country: 'X', lat: 0, lng: 0 });
+    const at = (city: string) => ({ artworkId: 'UL-102', title: 't', series: null, city, country: 'X', lat: 0, lng: 0, markerSize: 1, glow: 0.6 });
     assert.equal(placementSentence([at('Lisbon')]), 'One work placed in one city.');
     assert.equal(placementSentence([at('Lisbon'), at('Lisbon'), at('Kyoto')]), '3 works placed in 2 cities.');
   });

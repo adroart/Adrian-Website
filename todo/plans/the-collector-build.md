@@ -1,5 +1,7 @@
 # The Collector Build — ordered work
 
+> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `todo/plans/rebuild/framework/grid-system-source.md`, "Ruled".
+
 > **2026-08-09 — THE FLOW IS NOW SETTLED IN WORDING.** Before building any screen in this
 > plan, open `collector-screen-wording.md` (the master record, locked copy in Adrian's
 > voice), `collector-flow-preview.html` (every screen as a card), and

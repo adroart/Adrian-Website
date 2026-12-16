@@ -72,7 +72,7 @@ import {
   createCaretakerPassing,
   completeYearlyRitual,
   createCollectorDream,
-  getAtlasOrdinal,
+  getAtlasPlacement,
   getCertificate,
   getCollectorCuratedCities,
   getCollectorDreamState,
@@ -102,6 +102,7 @@ import {
   CollectorApiNetworkError,
 } from './api';
 import type {
+  AtlasPlacement,
   CertificateContent,
   CollectorDreamState,
   CollectorLetter,
@@ -486,16 +487,19 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     [identity.artworkId, publicCode],
   );
 
-  const ordinal = useQuiet<number | null>(
+  /* the claim ordinal and the light's glow, both from the public atlas, so
+     the glow on this page is the same light the shared globe draws */
+  const ordinal = useQuiet<AtlasPlacement>(
     true,
     async () => {
-      const outcome = await getAtlasOrdinal(publicCode);
+      const outcome = await getAtlasPlacement(publicCode);
       if (!outcome.ok) throw outcome;
       return outcome.data;
     },
     [publicCode, refreshTick],
   );
-  const ordinalValue = ordinal.status === 'ready' ? ordinal.data : null;
+  const ordinalValue = ordinal.status === 'ready' ? ordinal.data.ordinal : null;
+  const glowValue = ordinal.status === 'ready' ? ordinal.data.glow : null;
 
   const ritual = useQuiet<CollectorRitualEligibility | null>(
     Boolean(keeperPieceId),
@@ -1150,6 +1154,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       certificate,
       lineage,
       ordinal: ordinalValue,
+      glow: glowValue,
       story,
       displayLocation: keeperStatus?.currentDisplayLocation ?? null,
       priceHistory: isYours ? priceHistory : null,
@@ -1162,7 +1167,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       light: isYours ? keeperStatus?.light ?? null : null,
       setLightHidden: isYours ? setLightHidden : null,
     }),
-    [identity, dream, certificate, lineage, ordinalValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
+    [identity, dream, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
   );
 
   /* ---------------- copy, dressed with the real piece ----------------

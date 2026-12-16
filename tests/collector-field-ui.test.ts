@@ -95,7 +95,7 @@ describe('collector field browsing', () => {
     ]);
   });
 
-  it('keeps registered lights equally bright with a neutral marker size', () => {
+  it('draws lights of equal glow and size alike, and keeps the unregistered ember dim', () => {
     const [registered, privateRegistered, unregistered] = flattenFieldData(fixture);
     const first = markerPresentation(registered, true);
     const second = markerPresentation(privateRegistered, true);
@@ -111,6 +111,24 @@ describe('collector field browsing', () => {
     assert.equal(first.radius, second.radius);
     assert.ok(dim.opacity < first.opacity);
     assert.equal(coreFill(registered.key), coreFill(privateRegistered.key));
+  });
+
+  it('sizes a light by its piece and warms it by its feeding, never below the lit base', () => {
+    const [registered, , unregistered] = flattenFieldData(fixture);
+    const withIdentity = (brightness: number, markerSize: number) => ({
+      ...registered,
+      identity: { ...registered.identity, brightness, markerSize },
+    });
+    const small = markerPresentation(withIdentity(1, 0.8), true);
+    const large = markerPresentation(withIdentity(1, 1.6), true);
+    assert.ok(large.radius > small.radius);
+    const fresh = markerPresentation(withIdentity(0.6, 1), true);
+    const fed = markerPresentation(withIdentity(1, 1), true);
+    assert.ok(fed.opacity > fresh.opacity);
+    assert.ok(fed.halo > fresh.halo);
+    assert.equal(fed.radius, fresh.radius);
+    // A new light is still clearly lit, far above the unregistered ember.
+    assert.ok(fresh.opacity > 2 * markerPresentation(unregistered, true).opacity);
   });
 
   it('renders the same identities in the visual field and accessible list twin', () => {

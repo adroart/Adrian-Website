@@ -1,8 +1,16 @@
 import { useId } from 'react';
 
+import { GRID_BASE_GLOW, GRID_FULL_GLOW } from '../../../utils/resonantGrid';
+
 import type { FieldItem, FilteredFieldItem } from './FieldExperience';
 
+/* A registered light rests between these, by its glow: how much the piece
+   has been fed (utils/resonantGrid.ts). The full glow is the old resting
+   opacity, so a well fed light looks as it always did and a new one is
+   still clearly lit. */
 const REGISTERED_OPACITY = 0.88;
+const REGISTERED_BASE_OPACITY = 0.66;
+const BASE_MARKER_RADIUS = 3;
 const UNREGISTERED_OPACITY_LIMIT = 0.27;
 const RECEDED_SCALE = 0.2;
 const FIELD_LIGHT_COLOR = '#c4aa7c';
@@ -13,12 +21,18 @@ function clamp(value: number, low: number, high: number) {
 
 export function markerPresentation(item: FieldItem, matches: boolean) {
   const registered = item.identity.status !== 'unregistered';
+  const glow = registered
+    ? clamp((item.identity.brightness - GRID_BASE_GLOW) / (GRID_FULL_GLOW - GRID_BASE_GLOW), 0, 1)
+    : 0;
   const restingOpacity = registered
-    ? REGISTERED_OPACITY
+    ? REGISTERED_BASE_OPACITY + (REGISTERED_OPACITY - REGISTERED_BASE_OPACITY) * glow
     : Math.min(UNREGISTERED_OPACITY_LIMIT, clamp(item.identity.brightness, 0.12, 1));
   return {
     opacity: restingOpacity * (matches ? 1 : RECEDED_SCALE),
-    radius: clamp(item.identity.markerSize, 3, 12),
+    /* the dot's size is the piece: its physical size and catalogue price */
+    radius: BASE_MARKER_RADIUS * clamp(item.identity.markerSize, 0.8, 1.6),
+    /* the halo warms with the glow */
+    halo: 0.08 + 0.08 * glow,
   };
 }
 
@@ -117,7 +131,7 @@ export default function FieldMap({ items }: { items: readonly FilteredFieldItem[
               style={{ color }}
             >
               <title>{markerLabel(item)}</title>
-              <circle cx={position.x} cy={position.y} r={visual.radius + 6} fill={color} opacity="0.12" />
+              <circle cx={position.x} cy={position.y} r={visual.radius + 6} fill={color} opacity={visual.halo} />
               <circle
                 className="collector-field__marker-core"
                 cx={position.x}

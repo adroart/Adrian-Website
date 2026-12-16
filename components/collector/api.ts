@@ -31,6 +31,7 @@
  */
 
 import { LAUNCH_FLAGS } from '../../launchFlags';
+import { isGridGlowStep } from '../../utils/resonantGrid';
 import type {
   PublicCreatorHistoryEntry,
   PublicPlateIdentity,
@@ -1403,16 +1404,27 @@ export async function redeemFirstBindInvitation(token: string): Promise<ApiOutco
 interface AtlasIdentityRow {
   publicCode: string | null;
   ordinal: number | null;
+  brightness?: unknown;
 }
 
+/** One public code's place in the atlas: its claim ordinal and its glow. */
+export type AtlasPlacement = {
+  ordinal: number | null;
+  /**
+   * The light's glow from the public feed (utils/resonantGrid.ts): how much
+   * the piece has been fed, as the shared globe draws it. Null when the atlas
+   * has no registered light for this code.
+   */
+  glow: number | null;
+};
+
 /**
- * The claim ordinal for one public code, from GET /api/atlas. Returns the
- * ordinal when the atlas has projected a first bind for this code, null when
- * it has not (yet). Failures surface through ApiOutcome; only a rejected
- * fetch throws (CollectorApiNetworkError), matching the rest of this file.
+ * The claim ordinal and glow for one public code, from GET /api/atlas, in
+ * one read. Failures surface through ApiOutcome; only a rejected fetch
+ * throws (CollectorApiNetworkError), matching the rest of this file.
  */
-export async function getAtlasOrdinal(publicCode: string): Promise<ApiOutcome<number | null>> {
-  if (!isValidPublicCode(publicCode)) return { ok: true, status: 200, data: null };
+export async function getAtlasPlacement(publicCode: string): Promise<ApiOutcome<AtlasPlacement>> {
+  if (!isValidPublicCode(publicCode)) return { ok: true, status: 200, data: { ordinal: null, glow: null } };
   const { status, ok, body } = await rawRequest('/api/atlas');
   if (!ok) return outcomeError(status, body);
   const record = isRecord(body) ? body : {};
@@ -1424,17 +1436,26 @@ export async function getAtlasOrdinal(publicCode: string): Promise<ApiOutcome<nu
       if (!isRecord(identity)) continue;
       const row = identity as unknown as AtlasIdentityRow;
       if (row.publicCode === publicCode) {
-        return {
-          ok: true,
-          status,
-          data: typeof row.ordinal === 'number' && Number.isSafeInteger(row.ordinal) && row.ordinal > 0
-            ? row.ordinal
-            : null,
-        };
+        const ordinal = typeof row.ordinal === 'number' && Number.isSafeInteger(row.ordinal) && row.ordinal > 0
+          ? row.ordinal
+          : null;
+        const glow = ordinal !== null && isGridGlowStep(row.brightness) ? row.brightness : null;
+        return { ok: true, status, data: { ordinal, glow } };
       }
     }
   }
-  return { ok: true, status, data: null };
+  return { ok: true, status, data: { ordinal: null, glow: null } };
+}
+
+/**
+ * The claim ordinal for one public code, from GET /api/atlas. Returns the
+ * ordinal when the atlas has projected a first bind for this code, null when
+ * it has not (yet).
+ */
+export async function getAtlasOrdinal(publicCode: string): Promise<ApiOutcome<number | null>> {
+  const outcome = await getAtlasPlacement(publicCode);
+  if (outcome.ok === true) return { ok: true, status: outcome.status, data: outcome.data.ordinal };
+  return { ok: false, status: outcome.status, error: outcome.error, message: outcome.message };
 }
 
 // ============================================================================

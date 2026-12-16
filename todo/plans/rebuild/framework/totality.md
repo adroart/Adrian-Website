@@ -308,9 +308,9 @@ Build tickets, each its own change:
 7. **G7 · The caretaker's page in version 2 dress.** The glowing dot, the dream leading, "Add to your piece". No change to wording or behaviour.
 8. **G8 · Tests.** No invitation secret in any log or public response. The door reveals nothing about a piece's caretaker. The name field stays unread by the globe. No count of people, words or support anywhere. An ember never carries a caretaker, a sale or a dream. Banned words over every new string. A preview never writes to the production database.
 
-## 9 · Three questions only Adrian can answer
+## 9 · Questions for Adrian
 
-1. **On the shared globe, does a loved piece glow warmer?** On a piece's own page the light already grows with what is placed, for any guest to see. For the globe your rulings pull two ways: "the more questions answered, the brighter the light", and no caretaker should "feel less than others that glow brighter". The feed today makes every registered light equally bright. Shall the globe stay equal, or show the same glow as the page?
+1. **Answered by Adrian, 16 December: yes, and it was already decided.** The dot's size is the piece (its size and its cost); its glow is how much the caretaker interacts with and feeds it, on the globe as on the page, with no tiers and nobody behind. See [grid-system-source.md](grid-system-source.md), "Ruled".
 2. **May your Atlas lines open the globe on your own site?** You wrote them for Mandala Codes: "We are one global family of resonance, sharing the dreams we are birthing for the future." "Together, our dreams shape our reality: set into the creative cauldron, watched as they take form." "Illuminators of the dream, surrounded by resonant dreamers." And "alive in" for a place. The art site's locked words say "caretaker" where those pages say "keeper". Do these lines carry over as they are?
 3. **For the pieces sold long ago: who can you still reach?** Roughly how many by email, and how many only by a name, a city or word of mouth? If most are the second kind, the public door (G3) and your letter as a post come first. If most are the first, sending the letter from the studio (G1, G2) comes first.
 

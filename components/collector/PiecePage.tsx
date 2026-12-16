@@ -28,6 +28,7 @@ import { Brass, Eyebrow, Flag, Ground, Note, Row, TLink } from './ui';
 import { Drawing } from './drawings';
 import { Orbit } from './Orbit';
 import { GlowDot } from './glowDot';
+import { feedingActs, feedingGlow } from '../../utils/resonantGrid';
 import { Room, RoomKey } from './rooms';
 import type { PieceLive } from './live';
 import { composeGround } from '../../utils/collectorGround';
@@ -173,21 +174,19 @@ export const PiecePage: React.FC<Props> = ({
   const publicCode = live?.identity.publicCode ?? null;
   const recordProbe = usePublicRecordProbe(publicCode);
 
-  /* the glow dot's warmth, fed by the piece's own interactions: how much
-     lineage the piece carries and how many letters it has been sent. Demo
-     shell (no live data): the fixed ~0.7 the design was drawn against.
-     Wired: a small saturating clamp on the combined count, the same curve
-     shape as utils/collectorGround.ts's groundWarmth but sized for a
-     handful of events rather than years — see glowDot.tsx. */
+  /* the glow dot's warmth: how much the piece has been fed, per Adrian's
+     ruling that the glow is how much someone interacts with the piece and
+     feeds it (grid-system-source.md). Demo shell (no live data): the fixed
+     ~0.7 the design was drawn against. Wired: the glow the public atlas
+     carries for this light, so the page and the shared globe show the same
+     light. Until the atlas answers, the same definition counted from what
+     this page already holds (utils/resonantGrid.ts). */
   const centreWarmth = useMemo(() => {
     if (!live) return 0.7;
-    const lineageEvents =
-      live.lineage.status === 'ready' && live.lineage.data.kind === 'ok'
-        ? live.lineage.data.events.length
-        : 0;
-    const writings = live.letters && live.letters.status === 'ready' ? live.letters.data.length : 0;
-    const n = lineageEvents + writings;
-    return 1 - Math.exp(-Math.max(0, n) / 4);
+    if (typeof live.glow === 'number') return live.glow;
+    const letters = live.letters && live.letters.status === 'ready' ? live.letters.data.length : 0;
+    const dreamShared = live.dream.status === 'ready' && live.dream.data !== null;
+    return feedingGlow(feedingActs({ letters, dreamPlaced: dreamShared, dreamShared }));
   }, [live]);
 
   /* the GROUND reading, once per render-inputs: years held warm it, season

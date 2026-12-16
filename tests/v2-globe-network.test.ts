@@ -20,8 +20,8 @@ const CITIES = [
   { lat: -23.55, lng: -46.63 },
 ];
 
-const placement = (artworkId: string, city: string, lat: number, lng: number) => ({
-  artworkId, title: artworkId, series: null, city, country: 'Somewhere', lat, lng,
+const placement = (artworkId: string, city: string, lat: number, lng: number, markerSize = 1, glow = 0.6) => ({
+  artworkId, title: artworkId, series: null, city, country: 'Somewhere', lat, lng, markerSize, glow,
 });
 
 describe('v2 globe: the grid lines', () => {
@@ -95,7 +95,32 @@ describe('v2 globe: which lights show', () => {
 
   it('never carries a name, a price or an address into a light', () => {
     const composed = composeLights([placement('UL-102', 'Lisbon', 38.72, -9.14)], false, []);
-    for (const l of composed.lights) assert.deepEqual(Object.keys(l).sort(), ['artworkIds', 'kind', 'label', 'lat', 'lng']);
+    for (const l of composed.lights) assert.deepEqual(Object.keys(l).sort(), ['artworkIds', 'glow', 'kind', 'label', 'lat', 'lng', 'size']);
+  });
+
+  it('carries each light\'s size and glow from the feed; a shared city takes the largest and warmest', () => {
+    const composed = composeLights([
+      placement('UL-102', 'Lisbon', 38.72, -9.14, 0.8, 0.6),
+      placement('UL-100', 'Lisbon', 38.72, -9.14, 1.41, 0.83),
+      placement('LC-100', 'Oslo', 59.91, 10.75, 1.27, 1),
+    ], false, []);
+    const lisbon = composed.lights[focusIndex(composed.lights, 'UL-100')];
+    const oslo = composed.lights[focusIndex(composed.lights, 'LC-100')];
+    assert.equal(lisbon.size, 1.41);
+    assert.equal(lisbon.glow, 0.83);
+    assert.equal(oslo.size, 1.27);
+    assert.equal(oslo.glow, 1);
+    const studio = composed.lights.find((l) => l.kind === 'studio');
+    assert.equal(studio?.size, 1);
+    assert.equal(studio?.glow, 0.6);
+  });
+
+  it('draws a light by its true size and glow, and never enlarges the focus light', () => {
+    const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
+    assert.match(source, /lightSize\(sceneLights\[i\]\)/);
+    assert.match(source, /lightGlow\(sceneLights\[i\]\)/);
+    assert.doesNotMatch(source, /isFocus \? 3\.4/);
+    assert.doesNotMatch(source, /\bbig\b/);
   });
 });
 

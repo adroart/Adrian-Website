@@ -6,6 +6,19 @@ Written 16 December 2026 by Fable, after Adrian said: "It does not seem like you
 
 This file is that reading, written down. It invents nothing. Every line points at the file it came from. Where two files disagree, the later ruling is given and the earlier one is named as replaced. It ends with a plain list of where my first totality concept was wrong or thin.
 
+## Ruled. Do not reopen, do not override with a default
+
+These are Adrian's decisions. Any code, plan or default that disagrees with them is wrong and gets fixed, not argued.
+
+| Rule | His words and where | What the code must do |
+|---|---|---|
+| **The dot's SIZE is the piece: its physical size and its cost** | Adrian, 16 December 2026: "the size of the piece and the cost of the piece determines the size of the dot." First written in JOURNEY step 10: "Size reflects the piece." | Marker size grows with the piece's size and its catalogue price, folded into one continuous scale. Never a number, never a legend, never what a caretaker paid |
+| **The dot's GLOW is the love: how much the caretaker interacts with and feeds the piece** | Adrian, 16 December 2026: "The brightness of the glow is determined by how much someone interacts with the piece. And feeds it." JOURNEY step 10: "Brightness reflects how much the holder puts in and chooses to share." WORDING: the glowing meter "deepens with every question answered". glowDot.tsx: "the dot is your interactions with the art." | Brightness rises with what is placed in the piece (answers in the garden, the dream, letters, years tended). It is the same glow on the piece page and on the shared globe. Unregistered works stay a dim ember |
+| **Nobody is behind** | WORDING section 6: "the person should never feel less than others that glow brighter." | The glow is a warm continuous scale with a soft cap, no tiers, no counts, no ranking, nothing that reads as a score. A new light is already beautiful |
+| **Cannot be farmed** | JOURNEY step 10 | Glow follows real placing and sharing, never visits, clicks or word count |
+
+**Replaced by this rule:** JOURNEY "Tunable after the walk exists" item 4 ("registered pieces are equally lit. Engagement does not change brightness") was a placeholder default and is withdrawn. The Mandala Codes globe (`components/atlas/three/Markers.tsx`, "potency") puts size and price into BRIGHTNESS; by this rule they belong to SIZE, and brightness belongs to feeding. The public feed (`functions/api/_lib/collectorField.js`) still sends one brightness for every registered light and a neutral marker size; it must carry the two values above.
+
 Short names for the sources used below:
 
 | Short name | File |

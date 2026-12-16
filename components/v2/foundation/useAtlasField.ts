@@ -11,6 +11,10 @@ export interface Placement {
   country: string;
   lat: number;
   lng: number;
+  /** The dot's size: the piece's physical size and catalogue price (utils/resonantGrid.ts). */
+  markerSize: number;
+  /** The dot's glow: how much the piece has been fed (utils/resonantGrid.ts). */
+  glow: number;
 }
 
 let cache: Promise<Placement[] | null> | null = null;
@@ -31,6 +35,8 @@ function load(): Promise<Placement[] | null> {
               country: identity.city.country,
               lat: identity.city.lat,
               lng: identity.city.lng,
+              markerSize: identity.markerSize,
+              glow: identity.brightness,
             });
           }
         }

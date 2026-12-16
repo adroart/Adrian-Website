@@ -367,7 +367,7 @@ functions/api/_lib/claimRequests.js → CLAIM_REQUEST_NOTE_MAX, MAX_PENDING_CLAI
 functions/api/_lib/claimSilence.js → SILENCE_WINDOW_DAYS, SILENCE_REMINDER_SCHEDULE, SILENCE_PASS_SOAK_DAYS, SILENCE_PASS_ACTOR, sendInitialSilenceNotice, openSilenceWindow, evaluateSilence, runClaimSilenceSweep, refuseSilencePass
 functions/api/_lib/clientError.js → clientErrorCode
 functions/api/_lib/collectorDreams.js → COLLECTOR_RITUAL_WINDOW_DAYS, getCollectorDreamState, publishHistoricalCollectorDream, createCollectorDream, updateCollectorDream, setCollectorDreamSharing, setCollectorDreamTier, appendCollectorDreamMarker, getPublicCollectorDream, getYearlyRitualEligibility, completeYearlyRitual, DREAM_SCOPES, DREAM_TIERS, DREAM_VISIBILITIES, MARKER_KINDS, PUBLIC_DREAM_VISIBILITIES, RITUAL_ACTIONS
-functions/api/_lib/collectorField.js → COLLECTOR_FIELD_SCHEMA_VERSION, COLLECTOR_FIELD_RESTING_BRIGHTNESS, COLLECTOR_FIELD_DIM_BRIGHTNESS, COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE, projectCollectorField
+functions/api/_lib/collectorField.js → COLLECTOR_FIELD_SCHEMA_VERSION, COLLECTOR_FIELD_DIM_BRIGHTNESS, COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE, projectCollectorField
 functions/api/_lib/collectorLetters.js → syncFirstBindCollectorLetters, syncTransferCollectorLetters, runCollectorLetterEvents, getCollectorLetters, generateCollectorLetters
 functions/api/_lib/collectorOnboarding.js → readCollectorOnboarding, skipCollectorBirthProfile, saveCollectorBirthProfile, deleteCollectorBirthProfile
 functions/api/_lib/collectorPrivacy.js → COLLECTOR_PRIVACY_POLICY_VERSION, getCollectorPrivacy, listCollectorCuratedCities, updateCollectorPrivacy, projectPublicCollectorVisibility
