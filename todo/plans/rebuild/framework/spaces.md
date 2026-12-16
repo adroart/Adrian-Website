@@ -31,6 +31,9 @@ The certificate, viewing, invoice, collector, account and oracle pages stay exac
 
 ## 1 · Opening
 
+> **Settled 16 December 2026 (Adrian).** The opening is about the artist, not one artwork. It starts with the studio film from today's site (Adrian at the bench, airbrushing, the layers, a finished piece), full bleed with nothing laid over it, because words over art make his name hard to read. His own two lines, "Bringing the formless into form" and "From intimate talismans to immersive spaces. Woven from light, geometry, and intention.", sit in Jost 300 capitals on a solid band beside the film (below it on a phone), with the three ways in. One featured piece (Doorways Of The Unknown) follows on the next screen. Metamorphosis has loose clips, not an edited film, so it is not promised a film screen; it becomes a filmed piece if he shoots for it (creation list). Built in `components/v2/opening/OpeningPage.tsx`.
+
+
 **URL** `/` · **Grows from** `components/Hero.tsx`, `components/Home.tsx`. The PR 180 `components/v2/Opening.tsx` is dropped.
 
 **Purpose.** Say in five seconds what Adrian makes and that it is physical, layered and made by a person. Give the three routes at once.
