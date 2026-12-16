@@ -1331,17 +1331,22 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await expect(forming.locator('.v2-forming-room')).toHaveCSS('opacity', '1');
 });
 
-test('the making keeps the way back to the piece the visitor came from', async ({ page }) => {
+test('P33: the making is one process, not a page for every piece', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
-  await page.goto(`${PIECE}/making`);
-  const back = page.locator('[data-making-stage] [data-back-to-piece]');
-  await expect(back).toHaveAttribute('href', PIECE);
-  await page.locator('[data-element="wall"]').scrollIntoViewIfNeeded();
-  await expect(back).toBeInViewport();
-  // The studio's making page then shows the same piece, and the same way back.
-  await page.goto('/making');
-  await expect(page.locator('[data-making-stage] [data-back-to-piece]')).toHaveAttribute('href', PIECE);
+  // A piece's old making address goes to the one making, at the same step.
+  await page.goto(`${PIECE}/making#painting`);
+  await expect(page).toHaveURL(/\/making#painting$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
+  // It is shown on one piece, whichever piece the visitor came from.
+  await expect(page.locator('[data-making-stage] [data-making-piece]')).toHaveText(/Creation Unfolding/i);
+  await expect(page.locator('[data-element="wall"] [data-to-room]')).toHaveAttribute('href', /^\/room\//);
+  // A piece's page carries no door to it, except the piece the process is shown on.
+  await page.goto(PIECE);
+  await expect(page.locator('[data-piece-side="page"] [data-configurator]')).toBeVisible();
+  await expect(page.locator('[data-open-making]')).toHaveCount(0);
+  await page.goto('/creations/creation-unfolding');
+  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveAttribute('href', '/making');
 });
 
 test('the commission doors stand on existing photographs, say what to expect, and send the door', async ({ page }) => {
@@ -1440,41 +1445,14 @@ test('P23, H14: the piece in the middle, how it is made on one side and the page
   const side = await page.locator('[data-piece-side="page"]').boundingBox();
   expect(talk!.x + talk!.width).toBeLessThanOrEqual(centre!.x + 1);
   expect(side!.x).toBeGreaterThanOrEqual(centre!.x + centre!.width - 1);
-  // H14: the left is one door to how it is made, its own page.
-  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveAttribute('href', new RegExp(`${PIECE}/making$`));
+  // P33: how it is made is his process, not a door on every piece.
+  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveCount(0);
   // The page side carries the working page: the configurator and the plate.
   await expect(page.locator('[data-piece-side="page"] [data-configurator]')).toBeVisible();
   await expect(page.locator('[data-piece-side="page"] [data-layer="details"]')).toBeVisible();
   // Further down the same world pulls back into the Atlas, on this piece.
   await expect(page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]')).toHaveCount(1);
   await expect(page.locator('[data-reveal-link]')).toHaveAttribute('href', /\/atlas\?light=/);
-});
-
-test('P25, P29: how one piece is made is its own page, the same scroll on this piece', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await stub(page, FIXTURE_B);
-  await page.goto(`${PIECE}/making`);
-  await expect(page.locator('[data-v2="piece-making"] h1')).toHaveText(/Doorways/i);
-  await expect(page.locator('[data-element]')).toHaveCount(6);
-  await expect(page.locator('[data-element="staining"]')).toHaveCount(1);
-  await expect(page.locator('[data-element="cutting"] [data-element-material]')).toHaveText('In this piece · Laser Cut Wood');
-  await expect(page.locator('[data-element="painting"] [data-chapter-film]')).toHaveCount(1);
-  await expect(page.locator('[data-element="wall"] [data-to-room]')).toHaveAttribute('href', /^\/room\//);
-  // The take-apart belongs to the one piece that has it.
-  await expect(page.locator('[data-element-apart]')).toHaveCount(0);
-  await page.locator('[data-making-stage] [data-back-to-piece]').click();
-  await expect(page).toHaveURL(new RegExp(`${PIECE}$`));
-  // An engraving never claims paint or crystals.
-  await page.goto('/creations/LC-100/making');
-  await expect(page.locator('[data-element]')).toHaveCount(3);
-  await expect(page.locator('[data-element="engraving"]')).toHaveCount(1);
-  await expect(page.locator('[data-element="painting"]')).toHaveCount(0);
-});
-
-test('P25: Creation Unfolding takes its layers apart on its own making page', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  await page.goto('/creations/creation-unfolding/making?tier=light');
-  await expect(page.locator('[data-element="cutting"] [data-element-apart]')).toHaveCount(1);
 });
 
 test('P25: the story is words under the art, the piece follows the page down and brightens over the map, then the grid in his words and claim or buy', async ({ page }) => {

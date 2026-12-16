@@ -1,9 +1,8 @@
 import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 
-import { CHAPTERS, makingFor, makingPath, type StationMedia } from '../../../data/v2/making';
+import { CHAPTERS, MAKING_PATH, makingFor, type StationMedia } from '../../../data/v2/making';
 import type { Artwork } from '../../../types';
-import { piecePath } from '../../../utils/pieceSlug';
 
 export interface PieceFeature {
   key: string;
@@ -19,11 +18,12 @@ export interface PieceFeature {
  * it's made as one of the things... gemstones, airbrushing, LEDs, all these
  * different aspects can just be small little thumbnails, but they can be
  * videos eventually"). Only acts this piece's material line names, and only
- * where studio footage exists. Each opens that act on the piece's making page.
+ * where studio footage exists. Each opens that act in the making, his process.
  * LEDs and projection mapping join when their footage does.
  */
 export function featuresOf(work: Artwork): PieceFeature[] {
-  const making = makingPath(piecePath(work));
+  // The making is one page, his process, not a page of this piece (P33).
+  const making = MAKING_PATH;
   const out: PieceFeature[] = [{ key: 'made', name: 'How it is made', film: CHAPTERS.cutting, to: making }];
   for (const e of makingFor(work)) {
     if (e.key === 'painting') out.push({ key: e.key, name: 'Airbrushed by hand', film: CHAPTERS.painting, to: `${making}#painting` });

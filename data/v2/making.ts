@@ -232,10 +232,16 @@ export function makingFor(art: Pick<Artwork, 'material' | 'category'> & { id?: s
 }
 
 /**
- * The piece the making page shows coming into form when nobody arrived from a
- * piece: the last piece whose making was opened in this visit, else SKETCH_WORK.
+ * The making is one page, his process, not a page for every piece (P33;
+ * Adrian, 16 December 2026: "The how it is made is not supposed to be for
+ * every single piece. It's a process that I allow people to see into.").
  */
-export const LAST_PIECE_KEY = 'v2-making-piece';
+export const MAKING_PATH = '/making';
 
-/** The address of a piece's own making page. */
-export const makingPath = (piecePath: string): string => `${piecePath}/making`;
+/**
+ * The pieces that carry a door into the process: only the piece the process
+ * is shown on. He adds a piece here when he wants its page to open the making.
+ */
+export const MAKING_DOORS: readonly string[] = [SKETCH_WORK];
+
+export const opensMaking = (art: { id: string }): boolean => MAKING_DOORS.includes(art.id);

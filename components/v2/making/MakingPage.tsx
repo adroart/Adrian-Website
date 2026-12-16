@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { BENCH_ENTRIES, LAST_PIECE_KEY, MAKING_LEAD, MAKING_VOICE, SKETCH_WORK } from '../../../data/v2/making';
+import { BENCH_ENTRIES, MAKING_LEAD, MAKING_VOICE, SKETCH_WORK } from '../../../data/v2/making';
 import { MANDALA_SIX, takeApartFor } from '../../../data/v2/takeApart';
 import { useMetaTags } from '../../../hooks/useMetaTags';
-import type { Artwork } from '../../../types';
 import { img, mediaUrl } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
 import GlobeFoot from '../foundation/GlobeFoot';
@@ -14,35 +13,30 @@ import Placeholder from '../foundation/Placeholder';
 import Dissection from '../piece/dissection/Dissection';
 import { displayTitle } from '../workDisplay';
 import MakingScroll from './MakingScroll';
-import { PieceExtra } from './PieceMakingPage';
+import PieceExtra from './PieceExtra';
 
 /**
  * Coming into form (rulings P19, P29). One scroll through every step it takes:
  * a piece stays beside the reader and comes into form from its own outline,
- * with one roll of footage and his sentence at each step. It is the same
- * scroll every piece's own making page uses; here the piece is the one the
- * visitor last opened the making of, with the way back to it kept in view, or
- * Creation Unfolding when they came from nowhere. Then his voice, the
- * take-apart, the Journal.
+ * with one roll of footage and his sentence at each step. It is his process,
+ * shown once on one piece (Creation Unfolding), not a page for every piece
+ * (P33). Then his voice, the take-apart, the Journal.
  */
 const MakingPage: React.FC = () => {
-  const [work, setWork] = useState<Artwork>(() => FULL_ARCHIVE.find((a) => a.id === SKETCH_WORK)!);
-  const [cameFrom, setCameFrom] = useState(false);
+  const work = FULL_ARCHIVE.find((a) => a.id === SKETCH_WORK)!;
+  const location = useLocation();
 
   useMetaTags({
     title: 'Coming into form',
     description: 'How Adrian Rasmussen makes a piece by hand: drawn, cut, painted, assembled and lit, in the studio in Bali.',
   });
 
+  // A link to one step (/making#painting) lands on that step.
   useEffect(() => {
-    try {
-      const last = FULL_ARCHIVE.find((a) => a.id === window.sessionStorage.getItem(LAST_PIECE_KEY));
-      if (last) {
-        setWork(last);
-        setCameFrom(true);
-      }
-    } catch { /* private mode */ }
-  }, []);
+    const key = location.hash.slice(1);
+    const el = key ? document.getElementById(key) : null;
+    if (el) el.scrollIntoView({ block: 'center' });
+  }, [location.hash]);
 
   return (
     <div data-v2="making">
@@ -56,9 +50,7 @@ const MakingPage: React.FC = () => {
 
         <MakingScroll
           art={work}
-          back={cameFrom
-            ? <Link to={piecePath(work)} className="v2-link font-body text-sm" data-back-to-piece>Back to {displayTitle(work)}</Link>
-            : <Link to={piecePath(work)} className="v2-link font-body text-sm" data-making-piece>{displayTitle(work)}</Link>}
+          back={<Link to={piecePath(work)} className="v2-link font-body text-sm" data-making-piece>{displayTitle(work)}</Link>}
           extra={(step) => (step.key === 'cutting' && takeApartFor(work.id) ? <a href="#take-apart" className="v2-link font-body text-sm self-start">See the layers taken apart</a> : step.key === 'cutting' ? null : <PieceExtra step={step} art={work} />)}
         />
 
