@@ -60,6 +60,10 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | G31 | Zooming in deeper reveals where the lights actually sit, for example around the island | "when you zoom in, deeper you can start to see where they move around the island" (message ended mid-sentence) | 2026-12-16 | Adrian in thread, 03:26 | Not built |
 | G32 | The grid is more than the floating earth: a wall of the dreams beside the art pieces is part of the experience | "Getting to see all the dreams from a wall and the art pieces is not just the experience of the earth floating around." | 2026-12-16 | Adrian in thread, 03:26 | v2 Atlas: the dreams wall under the globe and the opened piece (`components/v2/atlas/`), fed by `/api/atlas/dreams` (`functions/api/_lib/dreamsWall.js`), tests/collector-garden.test.ts. Look is a placeholder for his taste |
 | G33 | Build on the Resonant Grid work already made (Mandala Codes Atlas, collector registry, ceremony); never delete it to start over | "The resonant grid I already developed a bunch as well, so don't delete everything." | 2026-12-16 | Adrian in thread, 03:26 | Process rule |
+| G34 | Adrian already built a dream board (on Mandala Codes). Its range of information, and the way people put in their dreams and their details, is the standard to keep and improve. A dream on this site is never reduced to one line or one field | "I already built a dream board. Take a look at it... My dream board is very diverse... the level of information and data, as well as how people put in their dreams and their information, is very important to me." | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Dreams wall thread |
+| G35 | Spreading the dream is shown as words bursting apart and coming back together, so people understand what it is; not only a light travelling | "it should... be like Web 3.0 words kind of exploding and coming back together so people understand what it is" | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Not built |
+| G36 | In the garden and in pinning, the pieces are visibly interconnected to each other. No random tendrils coming off them | "the pieces are interconnected to each other. It doesn't look like random tendrils coming off of them" | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Not built |
+| G37 | Each dot is a glow: brightest at the centre, fading out. How far it fades is the piece's size (G1); how bright it is comes from feeding (G2), which has several levels, fed through the connection Adrian built (Mandala Codes) | "The dots should be more glows... gradiated from the center being the brightest and then fading off. Sizes are the size of the piece to fade off. And the brightness has to do with feeding it. There's multiple levels of feeding it... How you feed it is through the app that I've created. It's not really an app, but it's a connection." | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Mechanics thread |
 
 ## Atlas and globe
 
@@ -81,6 +85,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | A14 | Every page ends at the globe, gold with lines | Pick 5 | 2026-12-15 | PICKS:10 | Every v2 page has `GlobeFoot` |
 | A15 | v2 globe: the horizon at the foot, number 8 behind the piece, the pull back on the opening, brass grid lines joining the artworks, no thread | "there should be grid lines where all of the artworks connect to each other" | 2026-12-16 | DECISIONS:72 | tests/v2-globe-network.test.ts. See conflict 11 |
 | A16 | A light never means for sale | Revision log | 2026-12-15 | DECISIONS:64 | v2 AtlasPage |
+| A17 | The artworks are a grid of columns and rows that can be sorted and filtered. Choosing a filter (say, all mandalas) animates the others dropping away and the chosen ones gathering. It is an infinite grid with infinite zoom; people must be shown that they can drag, zoom and filter. Pieces can show bigger or smaller | "I like the artworks as A grid. More as column rows, and they can be sorted. So if you click on something and you want to see all mandalas, the other ones animate and drop away, and they come together. people need to know you can click and drag and that it's an infinity zoom and infinity grid they also need to know how to filter" | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Mechanics thread |
 
 ## Pieces and photos
 
@@ -93,10 +98,12 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | P5 | Light Codes are engravings at launch, never the light study, never taken apart before launch | "Engravings for launch." | 2026-12-15, 2026-12-16 | PICKS:25, PICKS:47 | Not built (the DRAWING · ENGRAVED control) |
 | P6 | Hands and the making up close are a core visual | Pick 1 | 2026-12-15 | PICKS:7 | Opening placeholder C23 |
 | P7 | Every physical artwork is an original, including editions. Never "reproduction" | D07 | 2026-12-15 | DECISIONS:17 | Not enforced |
+| P13 | An edition piece is still an original: each one is painted separately, by hand. Never word an edition so it reads as a print or a lesser copy | "editions are original. Each one is painted separate and they're painted by hand." "Most people, when it's an edition, it means it's a print and it's valued much less." | 2026-12-16 | Thread messages, 04:17 UTC 16 December 2026 | Not enforced. Catalogue has `edition`/`editionSize` fields but no piece fills them yet |
 | P8 | Explain the physical work honestly; label renders and models | D05 | 2026-12-15 | DECISIONS:15 | `HonestLabel` |
 | P9 | A piece page is a treasure, in fine legacy print; pride through craft, never gamification | Ruling | 2026-07-17 | MC-ATLAS:363 | MC |
 | P10 | No plate is engraved until one marked test piece proves the whole path | Rule | 2026-07 | JOURNEY:377 | Manual |
 | P11 | The catalogue names are verified by Adrian and stand as written. "We Rise" (SIG-113) is the right name. The Thunderbird in his older notes is only a bird, not a piece to rename or match | "Name: We Rise is right. Thunderbird: is only a bird. The catalog is right. I've verified the catalog." (an earlier answer, "I'm not sure what we rise is", is replaced by this) | 2026-12-16 | Thread answer, 04:05 UTC 16 December 2026 | `data/mockData.ts` titles |
+| P12 | Adrian likes the layers and stacks folding and unfolding; one way of doing it is to be picked, and he is open on which | "The layers and the stacks, them folding and unfolding. I do like them. We just have to pick one way of doing it. And I'm open." | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Open: Claude proposes one |
 
 ## Prices and stock
 
@@ -107,6 +114,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | S3 | Adrian owns stock, media rights, prices, publishing, rollback and consent | "Adrian owns all of it" | 2026-12-15 | DECISIONS:38 | Process |
 | S4 | What was paid is recorded privately and seen only by the current caretaker | "Sale price: record it", D1 only, never public | 2026-06-10 | MC-LEGACY:565, GRID section 5 | Certificate ledger. See conflict 2 (MC `price`) |
 | S5 | The 90 cm Doorways is at a shop in Canggu and Adrian still owns it | Corrected by Adrian, 16 December 2026, after his pick "Yes, it is here" (PICKS:51) | 2026-12-16 | PICKS:51, PR 193 | Needs its stock row |
+| S6 | Visitors pick their size. Stock is only one option: a piece held small can be chosen larger, made to order, and painted custom | "the goal is for people to pick their size so something that maybe i only have in stock small they can click larger... These can be made custom, painted custom" | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Remaining sections thread. S2 still holds: no "available" without a counted original |
 
 ## Words and voice
 
@@ -147,12 +155,14 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 |---|---|---|---|---|---|
 | R1 | The opening is about the artist: studio film first, his two lines beside it, Doorways next | "Keep all five, Doorways opens" then settled as film first | 2026-12-16 | `todo/plans/rebuild/framework/opening-candidates.md`:13, PICKS:49 | OpeningPage.tsx |
 | R2 | The five hero pieces: UL-102, LC-100, MAN-004, SIG-107, UL-100 | "Keep all five" | 2026-12-16 | PICKS:50 | v2 opening |
-| R3 | Two commission doors: Work with me (spaces), A personal commission (art) | Pick 8 | 2026-12-15 | PICKS:19 | `components/v2/commission/` |
+| R3 | Two commission doors: Work with me (spaces), A personal commission (art). Superseded by R9 (16 December): the split is by scale and scope | Pick 8 | 2026-12-15 | PICKS:19 | `components/v2/commission/` |
 | R4 | The Atlas is where all his work is found, not a separate section | "the atlas is where they can find all of my work and discover" | 2026-12-16 | PICKS:62 | v2 globe foot. Menu still open, conflict 12 |
 | R5 | Everything he makes: a floating canvas for wonder plus a grid for finding | Pick 3, "a mix" | 2026-12-15 | PICKS:15 | `WanderCanvas`, `SeeAllGrid` |
 | R6 | The art series is the only Universal Language presence here; the oracle lives at mandalacodes.com | Standing rule | standing | CLAUDE.md "Universal Language" | Redirects in App.tsx |
 | R7 | The collector pages are a separate house: no menu, no sales prompt | Locked link "Into the artist's website" | 2026-08-09 | `todo/plans/rebuild/framework/README.md`:187 | V2Layout never used on collector routes |
 | R8 | The "Make yours" door on Mandala Codes is retired. The two commission doors here (R3) are the only ones | Yes to "Is the 'Make yours' door on Mandala Codes retired?" | 2026-12-16 | `todo/plans/taxonomy/taxonomy.md`, What needs your word, question 4 | MC `/make` already shows the boundary page. MC piece page plans to archive (MC repo) |
+| R9 | The two commission doors split by scale and scope, not by who it is for: installations (public, architectural, structural, larger sculptural work, often for businesses) and artworks (fine art, visionary). Replaces the "a piece for you / a piece for your space" framing | "a piece for you and a piece for your space doesn't actually make much sense... one is more installations for businesses, larger sculptural, structural, and then the other would be more like an art piece... It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary." | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Remaining sections thread |
+| R10 | The opening is the studio film, then it moves into the actual art | "The opening should be the video, then it should move into what the actual art is." | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | v2 opening (PR 209: film across the top, art next) |
 
 ## Process and handoffs
 
@@ -166,6 +176,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | H6 | The note box in a walkthrough is always open | Second walk ruling | 2026-08-20 | WORDING:1138 | Walkthrough |
 | H7 | Ask Adrian design questions with a picture and a reason | "Show me visual and tell me why." | 2026-12-16 | PICKS:49 | Process |
 | H8 | Layers 1 to 3 (the why, these rulings, the system) live once, in `canon/` in this repo. The folder name is `canon`. The front door is `canon/README.md`; other repos point here and keep no copy | "yes, let's do all this", including the name | 2026-12-16 | `todo/plans/taxonomy/taxonomy.md`, What needs your word, question 1 | tests/rulings-guard.test.ts (canon headers, moved-path notes) |
+| H9 | Round 6 pictures: Adrian has not liked or disliked any yet. Two saved "likes" (E1-A, E8-A) were not his and are void | "I didn't go through and like and not like any of them yet." | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Like it / Not yet page |
 
 ## Superseded
 
@@ -186,6 +197,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | Never headline the smallest size price | S1 keep "From" | 2026-12-15 | DECISIONS:33 Q03, `todo/plans/rebuild/baseline.md`:86 |
 | Codex renders shown for a yes before any building | H2 merge as tests pass | 2026-12-16 | PICKS:31 |
 | Rotating dreams on the globe, dream hopping | A5 | 2026-11-16 | MC `components/atlas/Globe.tsx`:68 comment |
+| Commission doors "a piece for you" and "a piece for your space" (R3 wording) | R9 installations and artworks | 2026-12-16 | R3 above, `components/v2/commission/doors.ts` |
 
 ## Open conflicts found 16 December 2026
 
@@ -200,7 +212,7 @@ Numbered as in the audit report. A = an override to fix. B = a later ruling, old
 13. C · Planting a new dream revokes the old one's public shine (`collectorDreams.js`:993) against "Once it shines it stays shining".
 14. A · Answered by G30: many lights at one place orbit that one point. v2 merging a city into one light, and MC's single growing cluster, both need to become the orbit.
 15. C · The network section of the positioning document (MC `oracle/MARKETING_POSITIONING.md` section VIII: carriers, verified badges, founding nodes, "N of 50 placed") against G3, G9, G15, G20 and A13. Which parts still stand beside the Resonant Grid? Open, waiting on Adrian.
-16. C · How an edition is named on a piece page, given P7 ("every physical artwork is an original, including editions") and the positioning document's "Edition of N". Open, waiting on Adrian.
+16. C · How an edition is named on a piece page. P13 (16 December): never so it reads as a print. The exact words, and which works are editioned and how many, are still open with Adrian.
 
 
 ## Fixed 16 December
