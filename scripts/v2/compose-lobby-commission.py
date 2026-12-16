@@ -64,3 +64,6 @@ place(M+'lobby-1-day.jpg','/tmp/lobby-commission-timber-day.jpg',pxcm=1.52,cx=76
 place(M+'lobby-1-evening.jpg','/tmp/lobby-commission-timber-evening.jpg',evening=True,pxcm=1.52,cx=765,cy=432,width_cm=430)
 place(M+'lobby-3-day.jpg','/tmp/lobby-commission-clay-day.jpg',pxcm=1.39,cx=762,cy=357,width_cm=440)
 place(M+'lobby-3-evening.jpg','/tmp/lobby-commission-clay-evening.jpg',evening=True,pxcm=1.39,cx=762,cy=357,width_cm=440)
+# lobby 5: a symmetric teak lobby made around the piece; wall, desk and middle light share x=767
+place(M+'lobby-5-day.jpg','/tmp/lobby-commission-teak-day.jpg',pxcm=1.39,cx=767,cy=375,width_cm=430)
+place(M+'lobby-5-evening.jpg','/tmp/lobby-commission-teak-evening.jpg',evening=True,pxcm=1.39,cx=767,cy=375,width_cm=430)
