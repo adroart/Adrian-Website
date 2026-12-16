@@ -57,38 +57,41 @@ const PullBack: React.FC<{
       const top = s.getBoundingClientRect().top;
       const progress = travel > 0 ? clamp01((stickyTop - top) / travel) : 0;
       // Adrian, 16 December 2026 (A40): the movement never stops. While the
-      // section is still scrolling into view the planet is already rising in
-      // beneath the piece, and once the frame holds, the pull back begins at once.
+      // section is still scrolling into view the map is already fading in
+      // beneath the piece. Then, in order (his 11:59 note): the map holds, the
+      // boxes beside the piece fade out, the art shrinks, and only then does
+      // the map pull back to the globe.
       const vh = window.innerHeight || 1;
       const approach = clamp01((vh - top) / Math.max(1, vh - stickyTop));
       const flow = 0.3 * approach + 0.7 * progress;
-      const e = ease(ramp(progress, 0.01, 0.92));
+      const e = ease(ramp(progress, 0.36, 0.9));
       if (piece.current) {
         piece.current.style.transform = `translate(-50%, -50%) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
         piece.current.style.opacity = String(1 - ramp(progress, 0.86, 0.97));
-        piece.current.style.pointerEvents = progress > 0.1 ? 'none' : '';
+        piece.current.style.pointerEvents = progress > 0.36 ? 'none' : '';
       }
       if (globeWrap.current) {
         // The planet rises from the foot of the frame as the section arrives,
         // quiet behind the piece and its two columns, then comes full as they fade.
-        const rise = ease(ramp(flow, 0.02, 0.6));
+        const rise = ease(ramp(flow, 0.02, 0.42));
         globeWrap.current.style.setProperty('--rise', rise.toFixed(3));
-        globeWrap.current.style.opacity = String(0.2 + 0.3 * ease(ramp(flow, 0.04, 0.3)) + 0.5 * ease(ramp(progress, 0.08, 0.45)));
+        globeWrap.current.style.opacity = String(0.25 + 0.75 * ease(ramp(flow, 0.04, 0.4)));
       }
-      const fade = String(1 - ramp(progress, 0.04, 0.25));
+      const fade = String(1 - ramp(progress, 0.14, 0.32));
       if (before.current) before.current.style.opacity = fade;
       if (captionRef.current) captionRef.current.style.opacity = fade;
       for (const side of sides.current) {
         if (!side) continue;
         side.style.opacity = fade;
-        side.style.pointerEvents = progress > 0.1 ? 'none' : '';
+        side.style.pointerEvents = progress > 0.2 ? 'none' : '';
       }
       if (after.current) {
         after.current.style.opacity = String(ramp(progress, 0.88, 1));
         after.current.style.visibility = progress > 0.85 ? 'visible' : 'hidden';
       }
       s.dataset.progress = progress.toFixed(2);
-      handle.current?.setProgress(progress);
+      // The map holds close on the piece's place until the art has shrunk most of the way.
+      handle.current?.setProgress(ramp(progress, 0.55, 1));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(apply);

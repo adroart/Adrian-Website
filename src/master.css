@@ -1268,7 +1268,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-atlas-places > summary { list-style: none; }
 .v2-atlas-places > summary::-webkit-details-marker { display: none; }
 /* Number 7: the pull back. The section is tall; the stage stays under the menu while it scrolls. */
-.v2-pullback { position: relative; height: 260svh; }
+.v2-pullback { position: relative; height: 340svh; } /* A40: room for map, boxes fading, art shrinking, then the pull back */
 .v2-pullback-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); overflow: hidden; }
 .v2-pullback-piece {
   position: absolute;
