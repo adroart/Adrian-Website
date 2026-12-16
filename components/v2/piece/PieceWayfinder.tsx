@@ -2,20 +2,16 @@ import React, { useEffect, useMemo } from 'react';
 
 import type { Artwork } from '../../../types';
 import { piecePath } from '../../../utils/pieceSlug';
-import PieceImage from './PieceImage';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
-import { altFor, displayTitle } from '../workDisplay';
 import { neighboursOf } from './neighbours';
-import ZoomOut from './ZoomOut';
 
 /**
  * Where the piece sits on the infinite canvas, and the ways out of it
  * (Adrian, 16 December 2026: "integrating it into the grid system should be
  * easier and more effortless ... how to zoom around and navigate, and how to
- * maybe zoom back out to the infinite canvas"). One quiet line above the work:
- * Zoom out (ZoomOut.tsx) lands on this piece in the grid and eases back; its family and
- * place in it; the works either side as small pictures. Arrow keys step to
- * the neighbours, Escape zooms out.
+ * maybe zoom back out to the infinite canvas"). Its family and place in it,
+ * above the title: touching it zooms out (ZoomOut.tsx) onto this piece in the
+ * grid. Arrow keys step to the neighbours, Escape zooms out.
  */
 const PieceWayfinder: React.FC<{ art: Artwork; onOut: () => void }> = ({ art, onOut }) => {
   const zoom = useZoomNavigate();
@@ -42,34 +38,14 @@ const PieceWayfinder: React.FC<{ art: Artwork; onOut: () => void }> = ({ art, on
     return () => window.removeEventListener('keydown', onKey);
   }, [near, from, zoom, onOut]);
 
-  const step = (a: Artwork | null, side: 'prev' | 'next') =>
-    a && (
-      <a
-        href={piecePath(a)}
-        onClick={(e) => {
-          e.preventDefault();
-          zoom(piecePath(a), { state: { from } });
-        }}
-        className="v2-way-step group"
-        aria-label={`${side === 'prev' ? 'Previous' : 'Next'}: ${displayTitle(a)}`}
-        data-way={side}
-      >
-        <PieceImage art={a} px={200} alt={altFor(a)} variant="tile" className="v2-way-thumb object-contain" />
-      </a>
-    );
-
+  // H14 (Adrian, 16 December 2026): the bar above the piece "doesn't look very
+  // good". No bar: the family line above the title is the way back out to
+  // every work, and the arrow keys still step to the neighbours.
   return (
     <nav aria-label="Where this piece sits" className="v2-way" data-piece-way>
-      <ZoomOut onOut={onOut} />
-      {near && (
-        <div className="flex items-center gap-3">
-          {step(near.prev, 'prev')}
-          <span className="v2-data v2-data-small text-v2-ink-muted whitespace-nowrap" data-way-place>
-            {near.group}{near.count > 1 ? ` · ${near.index} of ${near.count}` : ''}
-          </span>
-          {step(near.next, 'next')}
-        </div>
-      )}
+      <button type="button" onClick={onOut} className="v2-data text-v2-ink-muted hover:text-v2-brass text-left" data-zoom-out data-way-place>
+        {near ? `${near.group}${near.count > 1 ? ` · ${near.index} of ${near.count}` : ''}` : 'All works'}
+      </button>
     </nav>
   );
 };

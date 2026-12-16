@@ -1,0 +1,270 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+
+import { splitSizes } from '../../../data/v2/builtSizes';
+import { cutoutAt } from '../../../data/v2/cutouts';
+import { physicalFor } from '../../../data/v2/experience';
+import { CUSTOM_SIZE, sizeChoicesFor, type SizeChoice } from '../../../data/v2/sizes';
+import { useOriginals } from '../../../hooks/useOriginals';
+import type { Artwork } from '../../../types';
+import { formatPrice } from '../../../utils/formatPrice';
+import { inquiryHref } from '../../../utils/inquiryLink';
+import { img } from '../../../utils/media';
+import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
+import { pieceSlug } from '../../../utils/pieceSlug';
+import { isHeld } from '../../../utils/v2/held';
+import { useHeld } from '../foundation/useHeld';
+import { useReducedMotion } from '../foundation/useReducedMotion';
+import { pieceFacts } from '../piece/pieceFacts';
+
+/**
+ * The one way to have a piece, shared by the piece page and the opening
+ * (Adrian, 16 December 2026, H14: "The ability to buy or begin the commission
+ * and when you are beginning it pick and select what it is you want and watch
+ * the prices increase are very important. I don't want text links below it
+ * like commission a piece like these or see it in your space.").
+ *
+ * Two kinds of having it, shown by the controls, not by words (S10, S11):
+ * Buy this one is the actual piece in the photograph, with its size and the
+ * place it is; Begin yours is every other size, then Custom, made once the
+ * visitor pays. Choosing a size moves one total: the price counts to the new
+ * figure, and the piece still to come fills in from a faint drawing. Custom
+ * opens a slider for how big, and its action begins the commission with that
+ * size. The room is reached through the size itself: the drawing of the
+ * piece beside a person opens the visitor's own wall at that size.
+ * Prices are only ever the published ones (S1); a size without one reads
+ * On request, never a guess. Nothing reads available without a counted
+ * original (S2).
+ */
+
+/** How long a made-to-order piece takes, as shown beside its size. */
+export const MADE_IN = 'About two weeks';
+/** The largest custom size the slider offers, in cm. */
+export const CUSTOM_MAX_CM = 300;
+
+/** The smallest custom size: a step past the largest real size. */
+export function customMinCm(choices: SizeChoice[]): number {
+  const big = Math.max(0, ...choices.map((c) => c.cm ?? 0));
+  return Math.max(30, Math.ceil((big + 10) / 10) * 10);
+}
+
+export type ConfigPath = 'now' | 'make' | 'custom' | 'none';
+
+export interface ConfigState {
+  path: ConfigPath;
+  /** The action's words. Null when there is nothing to buy (with its caretaker). */
+  action: string | null;
+  href: string | null;
+  price: number | null;
+  /** The size as the visitor reads it. */
+  label: string;
+  /** Under the action: where the piece is, or how long it takes. */
+  note: string;
+}
+
+/** What the one action says and does for a chosen size. Pure, so tests can read it. */
+export function configFor(
+  art: Artwork,
+  size: string,
+  customCm: number,
+  originals: PublicOriginal[] | null,
+  loaded: boolean,
+): ConfigState {
+  const choices = sizeChoicesFor(art);
+  const { now } = splitSizes(art, choices, loaded ? originals : null);
+  const chosen = choices.find((c) => c.size === size);
+  if (size === CUSTOM_SIZE) {
+    const label = `${customCm} cm`;
+    const q = new URLSearchParams({ piece: art.id, size: label });
+    return { path: 'custom', action: 'Begin yours', href: `/commission/personal?${q.toString()}`, price: null, label, note: 'Adrian replies with the price' };
+  }
+  const built = now.find((c) => c.size === size);
+  const facts = pieceFacts(art, size, originals, loaded);
+  const label = chosen?.label ?? art.dimensions ?? 'One size';
+  const sizeParam = size === ONE_SIZE ? undefined : size;
+  if (built) {
+    return { path: 'now', action: 'Buy this one', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: facts.status.label }), price: facts.price ?? null, label, note: built.where };
+  }
+  if (facts.status.kind === 'collected') {
+    return { path: 'none', action: null, href: null, price: null, label, note: 'With its caretaker' };
+  }
+  if (facts.status.kind === 'made_to_order' || chosen?.origin === 'series') {
+    return { path: 'make', action: 'Begin yours', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: 'Made to order' }), price: facts.price ?? null, label, note: MADE_IN };
+  }
+  // An original that has not been counted (S2): the visitor asks first.
+  return { path: 'make', action: 'Confirm availability', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: facts.status.label }), price: facts.price ?? null, label, note: facts.status.label };
+}
+
+/** A price that counts to its new figure instead of jumping. */
+function useCountTo(target: number | null, still: boolean): number | null {
+  const [shown, setShown] = useState<number | null>(target);
+  const from = useRef<number | null>(target);
+  useEffect(() => {
+    if (target === null || still || from.current === null) {
+      from.current = target;
+      setShown(target);
+      return undefined;
+    }
+    const a = from.current;
+    const b = target;
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / 650);
+      const e = 1 - Math.pow(1 - p, 3);
+      const v = Math.round(a + (b - a) * e);
+      from.current = v;
+      setShown(v);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, still]);
+  return shown;
+}
+
+/** The piece at the chosen size beside a 178 cm person line, to scale. Opens the visitor's own wall. */
+const ScaleDoor: React.FC<{ art: Artwork; size: string; cm: number | null; label: string; roomHref: string }> = ({ art, size, cm, label, roomHref }) => {
+  const own = physicalFor(art, size) ?? physicalFor(art, ONE_SIZE);
+  const ratio = own ? own.heightCm / Math.max(1, own.widthCm) : 1;
+  const w = cm ?? (own ? Math.max(own.widthCm, own.heightCm) : 60);
+  const h = w * ratio;
+  const H = Math.max(190, 150 + h / 2 + 10);
+  const W = 60 + w + 20;
+  const y = (v: number) => H - v;
+  return (
+    <Link to={roomHref} className="v2-cfg-scale" aria-label={`See ${label} on your own wall`} data-config-room>
+      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <line x1={0} x2={W} y1={y(0)} y2={y(0)} className="v2-cfg-floor" />
+        <line x1={18} x2={18} y1={y(0)} y2={y(178)} className="v2-cfg-person" />
+        <rect x={60} y={y(150 + h / 2)} width={w} height={h} className="v2-cfg-piece" />
+      </svg>
+    </Link>
+  );
+};
+
+const Configurator: React.FC<{
+  art: Artwork;
+  /** Controlled size (the piece page keeps it in the URL). Left out, the configurator keeps its own. */
+  size?: string;
+  chooseSize?: (size: string) => void;
+  originals?: PublicOriginal[] | null;
+  loaded?: boolean;
+  className?: string;
+}> = ({ art, size: sizeIn, chooseSize: chooseIn, originals: origIn, loaded: loadedIn, className = '' }) => {
+  const fetched = useOriginals();
+  const originals = origIn !== undefined ? origIn : fetched.originals;
+  const loaded = loadedIn ?? fetched.loaded;
+  const choices = useMemo(() => sizeChoicesFor(art), [art]);
+  const { now, onPayment } = useMemo(() => splitSizes(art, choices, loaded ? originals : null), [art, choices, originals, loaded]);
+  const [ownSize, setOwnSize] = useState<string | null>(null);
+  const size = sizeIn ?? ownSize ?? now[0]?.size ?? onPayment[0]?.size ?? CUSTOM_SIZE;
+  const choose = (s: string) => (chooseIn ? chooseIn(s) : setOwnSize(s));
+
+  const min = customMinCm(choices);
+  const [customCm, setCustomCm] = useState(() => Math.min(CUSTOM_MAX_CM, Math.round((min * 1.4) / 10) * 10));
+  useEffect(() => setCustomCm((v) => Math.max(min, Math.min(CUSTOM_MAX_CM, v))), [min]);
+
+  const still = useReducedMotion();
+  const state = configFor(art, size, customCm, originals, loaded);
+  const shown = useCountTo(state.price, still);
+  const held = useHeld();
+  const sizeParam = size === ONE_SIZE || size === CUSTOM_SIZE ? undefined : size;
+  const holding = isHeld(held.items, art.id, sizeParam);
+
+  // The piece still to come fills in from its drawing each time a made size is chosen.
+  const [birth, setBirth] = useState(0);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (state.path !== 'now') setBirth((b) => b + 1);
+  }, [size, state.path]);
+
+  const thumb = cutoutAt(art, 300) ?? img(art.coverImage, { w: 400 });
+  const chosen = choices.find((c) => c.size === size);
+  const scaleCm = size === CUSTOM_SIZE ? customCm : chosen?.cm ?? null;
+  const roomHref = `/room/${pieceSlug(art)}${sizeParam ? `?size=${encodeURIComponent(sizeParam)}` : ''}`;
+  const priceOf = (c: SizeChoice) => pieceFacts(art, c.size, originals, loaded).price;
+
+  const row = (c: SizeChoice) => {
+    const p = c.origin === 'custom' ? null : priceOf(c);
+    return (
+      <button key={c.size} type="button" className="v2-cfg-size" aria-pressed={c.size === size} onClick={() => choose(c.size)} data-config-size={c.size}>
+        <span>{c.label}</span>
+        <span className="tabular-nums">{c.origin === 'custom' ? '' : p != null ? formatPrice(p) : 'On request'}</span>
+      </button>
+    );
+  };
+
+  return (
+    <section aria-label="Have this piece" className={`v2-cfg ${className}`} data-configurator data-config-path={state.path}>
+      {now.map((c) => {
+        const p = priceOf(c);
+        return (
+          <button key={c.size} type="button" className="v2-cfg-now" aria-pressed={c.size === size} onClick={() => choose(c.size)} data-config-now={c.size}>
+            <img src={thumb} alt="" aria-hidden="true" />
+            <span className="flex flex-col gap-1">
+              <span className="v2-cfg-name">Buy this one</span>
+              <span className="v2-cfg-sub" data-config-where>{c.label}, {c.where.charAt(0).toLowerCase() + c.where.slice(1)}</span>
+            </span>
+            <span className="v2-cfg-price tabular-nums">{p != null ? formatPrice(p) : ''}</span>
+          </button>
+        );
+      })}
+
+      {!loaded && now.length === 0 && <p className="v2-cfg-sub" data-config-checking>Checking the studio…</p>}
+
+      <div role="group" aria-label="Begin yours, in the size you choose" className="v2-cfg-sizes">
+        {onPayment.map(row)}
+      </div>
+
+      {size === CUSTOM_SIZE && (
+        <label className="v2-cfg-custom" data-config-custom>
+          <span className="flex justify-between"><span>How big?</span><b className="tabular-nums" data-config-cm>{customCm} cm</b></span>
+          <input
+            type="range"
+            min={min}
+            max={CUSTOM_MAX_CM}
+            step={5}
+            value={customCm}
+            onChange={(e) => setCustomCm(Number(e.target.value))}
+            aria-label="Custom size in centimetres"
+          />
+        </label>
+      )}
+
+      <div className="v2-cfg-total">
+        <div className="v2-cfg-chosen">
+          <span className={`v2-cfg-thumb${state.path === 'now' ? '' : ' v2-cfg-coming'}`} key={birth} data-config-thumb={state.path === 'now' ? 'this' : 'coming'}>
+            <img src={thumb} alt="" aria-hidden="true" />
+          </span>
+          <ScaleDoor art={art} size={size} cm={scaleCm} label={state.label} roomHref={roomHref} />
+        </div>
+        {state.action && state.href ? (
+          <Link to={state.href} className="v2-cfg-go" data-config-go>
+            <span>{state.action}</span>
+            <span className="tabular-nums" data-config-price>{shown != null ? formatPrice(shown) : ''}</span>
+          </Link>
+        ) : (
+          <p className="v2-cfg-sub">{state.note}</p>
+        )}
+        {state.action && (
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="v2-cfg-sub" data-config-note>{state.label} · {state.note}</span>
+            <button
+              type="button"
+              className="v2-word text-sm"
+              aria-pressed={holding}
+              onClick={() => (holding ? held.release(art.id, sizeParam) : held.hold(art.id, sizeParam))}
+              data-hold
+            >
+              {holding ? 'Held' : 'Hold'}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export default Configurator;

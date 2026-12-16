@@ -18,7 +18,7 @@ import PullBack from './PullBack';
 import TakeApartJourney from '../piece/journey/TakeApartJourney';
 import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { useReducedMotion } from '../foundation/useReducedMotion';
-import TwoPaths from '../piece/TwoPaths';
+import Configurator from '../buy/Configurator';
 import { useSelectedSize } from '../piece/usePiece';
 import PieceFeatures from './PieceFeatures';
 
@@ -40,11 +40,10 @@ const OpeningPage: React.FC = () => {
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
   const physical = physicalFor(work, workSize);
-  const { size, choices, chooseSize } = useSelectedSize(work, loaded ? originals : null);
+  const { size, chooseSize } = useSelectedSize(work, loaded ? originals : null);
   const features = <PieceFeatures work={work} />;
-  // The buy or begin choice beside the piece (H14). Core mechanics builds the
-  // shared configurator with the rising price; this slot takes it when it lands.
-  const paths = <TwoPaths art={work} choices={choices} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />;
+  // The buy or begin choice beside the piece (H14): the shared configurator, one size for both places it shows.
+  const paths = <Configurator art={work} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />;
   const heroes = HERO_WORK_IDS.map((id) => FULL_ARCHIVE.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a);
 
   useMetaTags({

@@ -194,6 +194,28 @@ function cssColour(el: Element, name: string, fallback: RGB): RGB {
 }
 const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 
+/**
+ * A radial glow drawn once to a small canvas and stamped for every light, so
+ * thousands of lights cost one image draw each instead of a new gradient
+ * (A34). `stops` are [offset, colour, alpha] at full brightness; brightness is
+ * the stamp's globalAlpha, which scales every stop alike, as before.
+ */
+function glowSprite(stops: Array<[number, RGB, number]>, px = 128): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = px;
+  const g2 = c.getContext('2d');
+  if (!g2) return null;
+  const r = px / 2;
+  const g = g2.createRadialGradient(r, r, 0, r, r, r);
+  for (const [o, col, a] of stops) g.addColorStop(o, rgba(col, a));
+  g2.fillStyle = g;
+  g2.beginPath();
+  g2.arc(r, r, r, 0, Math.PI * 2);
+  g2.fill();
+  return c;
+}
+
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
 /** A light's true size, soft limited to the feed's range so a stray value never overdraws. */
@@ -217,6 +239,20 @@ export function seatOnSphere(at: Vec3, east: number, north: number, up: Vec3 = [
   e = normalise(e);
   const n: Vec3 = [at[1] * e[2] - at[2] * e[1], at[2] * e[0] - at[0] * e[2], at[0] * e[1] - at[1] * e[0]];
   return normalise([at[0] + e[0] * east + n[0] * north, at[1] + e[1] * east + n[1] * north, at[2] + e[2] * east + n[2] * north]);
+}
+
+/**
+ * Eases toward a goal with no jump in speed (a critically damped spring), so
+ * wheel steps run together into one glide. From the trial Atlas Adrian picked
+ * (H14, canon/blueprint/prototypes/round-8). Exported for the tests.
+ */
+export function smoothToward(x: number, goal: number, v: number, dt: number, time: number): [number, number] {
+  const w = 2 / time;
+  const e = w * dt;
+  const k = 1 / (1 + e + 0.48 * e * e + 0.235 * e * e * e);
+  const c = x - goal;
+  const m = (v + w * c) * dt;
+  return [goal + (c + m) * k, (v - w * m) * k];
 }
 
 interface View {
@@ -243,6 +279,10 @@ export function createGlobe(
   const light = cssColour(host, '--color-v2-globe-light', [255, 233, 196]);
   const glow = cssColour(host, '--color-v2-globe-glow', [240, 160, 80]);
   const arcColour = cssColour(host, '--color-v2-globe-arc', [226, 172, 104]);
+  // Stamps for the many: a light's glow (G37), a crowd's haze, a line's travelling light.
+  const lightSprite = glowSprite([[0, light, 1], [0.12, light, 0.85], [0.3, glow, 0.42], [0.6, glow, 0.12], [1, glow, 0]]);
+  const hazeSprite = glowSprite([[0, arcColour, 0.16], [1, arcColour, 0]]);
+  const pulseSprite = glowSprite([[0, light, 0.9], [1, light, 0]], 32);
   const ground = cssColour(host, '--color-v2-ground', [20, 16, 11]);
   const raised = cssColour(host, '--color-v2-raised', [34, 26, 19]);
   const brassDeep = cssColour(host, '--color-v2-brass-deep', [138, 107, 58]);
@@ -327,6 +367,11 @@ export function createGlobe(
   // The pull back's turn toward a place (lookAt), as offsets from the scene's centre.
   let look = { lat: 0, lng: 0 };
   let lookGoal = { lat: 0, lng: 0 };
+  // Spring speeds for zoom, tilt and turn, and one flight between two views (trial Atlas, H14).
+  let vz = 0;
+  let vt = 0;
+  let vs = 0;
+  let flight: { t0?: number; ms: number; z0: number; z1: number; s0: number; s1: number; a0: number; a1: number; dip: number } | null = null;
   let lastTouch = 0;
   let focusListener: ((p: FocusPoint | null) => void) | null = null;
   let pickListener: ((index: number) => void) | null = null;
@@ -370,7 +415,7 @@ export function createGlobe(
 
   const idle = () => performance.now() - lastTouch > 4000;
   const turning = () => !still && (mode === 'behind' || mode === 'piece' || (mode === 'atlas' && zoom < 1.4 && idle()));
-  const easing = () => Math.abs(look.lat - lookGoal.lat) + Math.abs(look.lng - lookGoal.lng) > 1e-2 || Math.abs(zoom - zoomGoal) > 1e-3 || Math.abs(tilt - tiltGoal) > 1e-2 || spinGoal !== null;
+  const easing = () => !!flight || Math.abs(look.lat - lookGoal.lat) + Math.abs(look.lng - lookGoal.lng) > 1e-2 || Math.abs(Math.log(zoom / zoomGoal)) > 1e-3 || Math.abs(tilt - tiltGoal) > 1e-2 || spinGoal !== null;
 
   function view(w: number, h: number): View {
     const c = scene.centre;
@@ -431,15 +476,43 @@ export function createGlobe(
       // Mandala Codes globe does.
       if (turning()) spin -= dt * 0.0016 * (mode === 'atlas' ? 1.6 : 1);
     }
-    // Ease toward a zoom, tilt or turn goal (wheel, pinch, fly-to).
+    // Ease toward a zoom, tilt or turn goal (wheel, pinch, fly-to): a flight
+    // between two views, or a spring that never jumps in speed (trial Atlas, H14).
     const k = still ? 1 : 0.14;
-    zoom += (zoomGoal - zoom) * k;
-    tilt += (tiltGoal - tilt) * k;
     look = { lat: look.lat + (lookGoal.lat - look.lat) * k * 0.6, lng: look.lng + (lookGoal.lng - look.lng) * k * 0.6 };
-    if (spinGoal !== null) {
-      const d = spinGoal - spin;
-      spin += d * k;
-      if (Math.abs(d) < 0.01) spinGoal = null;
+    if (flight) {
+      flight.t0 ??= t;
+      const u = still ? 1 : Math.max(0, Math.min(1, (t - flight.t0) / flight.ms));
+      const e = u * u * u * (u * (u * 6 - 15) + 10);
+      const { z0, z1 } = flight;
+      zoom = clampZoom(Math.exp(Math.log(z0) + (Math.log(z1) - Math.log(z0)) * e - flight.dip * Math.sin(Math.PI * e)));
+      // Turn so the goal stays under the eye as the planet grows or shrinks.
+      const far = Math.abs(Math.log(z1 / z0)) > 0.2;
+      const sh = u >= 1 ? 1 : far && flight.dip === 0 ? Math.max(0, Math.min(1, (1 - z0 / zoom) / (1 - z0 / z1))) : e;
+      spin = flight.s0 + (flight.s1 - flight.s0) * sh;
+      tilt = flight.a0 + (flight.a1 - flight.a0) * sh;
+      if (u >= 1) {
+        flight = null;
+        zoom = zoomGoal;
+        tilt = tiltGoal;
+        spinGoal = null;
+      }
+      vz = vt = vs = 0;
+    } else if (still) {
+      zoom = zoomGoal;
+      tilt = tiltGoal;
+      if (spinGoal !== null) spin = spinGoal;
+      spinGoal = null;
+    } else {
+      const ds = Math.min(0.05, dt / 1000);
+      let lz: number;
+      [lz, vz] = smoothToward(Math.log(zoom), Math.log(zoomGoal), vz, ds, 0.2);
+      zoom = Math.exp(lz);
+      [tilt, vt] = smoothToward(tilt, tiltGoal, vt, ds, 0.2);
+      if (spinGoal !== null) {
+        [spin, vs] = smoothToward(spin, spinGoal, vs, ds, 0.2);
+        if (Math.abs(spinGoal - spin) < 0.002) spinGoal = null;
+      }
     }
     draw(t, dt);
     if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || ((anyCrowd || webAlive) && !still))) kick();
@@ -540,53 +613,68 @@ export function createGlobe(
     const breath = still ? 1 : gridBreath(t, look);
     const shown = (q: readonly [number, number, number]) =>
       (q[2] > 0 || Math.hypot(q[0] - V.cx, q[1] - V.cy) > V.r ? 1 : 0.08);
+    // Strokes are gathered by width and strength and drawn together at the end,
+    // one stroke per kind instead of one per piece of line, so thousands of
+    // lines stay smooth (A34). Rounded to steps too small to see.
+    const strokes = new Map<string, { path: Path2D; width: number; colour: RGB; alpha: number }>();
+    const segment = (x0: number, y0: number, x1: number, y1: number, width: number, colour: RGB, alpha: number) => {
+      if (alpha < 0.004) return;
+      const wq = Math.round(width * 10) / 10;
+      const aq = Math.round(alpha * 60) / 60;
+      const k = `${colour.join()}|${wq}|${aq}`;
+      let st = strokes.get(k);
+      if (!st) {
+        st = { path: new Path2D(), width: wq, colour, alpha: aq };
+        strokes.set(k, st);
+      }
+      st.path.moveTo(x0, y0);
+      st.path.lineTo(x1, y1);
+    };
+    const flushStrokes = () => {
+      ctx.lineCap = 'round';
+      for (const st of strokes.values()) {
+        ctx.lineWidth = st.width;
+        ctx.strokeStyle = rgba(st.colour, st.alpha);
+        ctx.stroke(st.path);
+      }
+      strokes.clear();
+    };
+    const pulses: Array<[number, number, number]> = [];
+    const flushPulses = () => {
+      if (!pulseSprite) return;
+      for (const [x, y, a] of pulses) {
+        ctx.globalAlpha = a;
+        ctx.drawImage(pulseSprite, x - 4, y - 4, 8, 8);
+      }
+      ctx.globalAlpha = 1;
+      pulses.length = 0;
+    };
     const traceArc = (pa: Vec3, pb: Vec3, drawn: number, width: number, colour: RGB, alpha: number, edge: number, fa: number, fb: number) => {
+      // Both ends well behind the planet: nothing of the low arc can show.
+      if (dot(pa, Z) < -0.12 && dot(pb, Z) < -0.12) return false;
       const lift = arcLift(pa, pb, look);
       const pts = arcPath(pa, pb, lift, drawn).map(pr);
       if (pts.every((q) => shown(q) < 1)) return false;
       const fed = arcFed(fa, fb, look);
       // The faint ground trace under the arc, on the facing side only.
       if (look.ground && drawn >= 1) {
-        ctx.beginPath();
-        let pen = false;
-        arcPath(pa, pb, 0, 1).map(pr).forEach((q) => {
-          if (q[2] <= 0) {
-            pen = false;
-            return;
-          }
-          if (pen) ctx.lineTo(q[0], q[1]);
-          else ctx.moveTo(q[0], q[1]);
-          pen = true;
-        });
-        ctx.lineWidth = 0.6;
-        ctx.strokeStyle = rgba(colour, 0.16 * alpha * fed);
-        ctx.stroke();
+        const under = arcPath(pa, pb, 0, 1).map(pr);
+        for (let k = 0; k < under.length - 1; k += 1) {
+          if (under[k][2] <= 0 || under[k + 1][2] <= 0) continue;
+          segment(under[k][0], under[k][1], under[k + 1][0], under[k + 1][1], 0.6, colour, 0.16 * alpha * fed);
+        }
       }
-      ctx.lineCap = 'round';
       const n = pts.length - 1;
       for (let k = 0; k < n; k += 1) {
         const u = ((k + 0.5) / n) * drawn;
         const vis = Math.min(shown(pts[k]), shown(pts[k + 1]));
-        ctx.beginPath();
-        ctx.moveTo(pts[k][0], pts[k][1]);
-        ctx.lineTo(pts[k + 1][0], pts[k + 1][1]);
-        ctx.lineWidth = width * arcTaper(u, look);
-        ctx.strokeStyle = rgba(colour, alpha * fed * vis * breath);
-        ctx.stroke();
+        segment(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], width * arcTaper(u, look), colour, alpha * fed * vis * breath);
       }
       // A small light travels the line, slower on the long ones.
       if (look.pulse && !still && drawn >= 1 && edge >= 0) {
         const q = pr(arcPoint(pa, pb, pulseAt(t, pa, pb, edge), lift));
         const vis = shown(q);
-        if (vis >= 1) {
-          const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], 4);
-          g.addColorStop(0, rgba(light, 0.9 * alpha * fed));
-          g.addColorStop(1, rgba(light, 0));
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(q[0], q[1], 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        if (vis >= 1 && pulseSprite) pulses.push([q[0], q[1], Math.min(1, alpha * fed)]);
       }
       return true;
     };
@@ -612,6 +700,8 @@ export function createGlobe(
         if (traceArc(clusters[ci].vec, clusters[cj].vec, 1, lit ? 1.4 : 0.9, arcColour, Math.min(1, alpha), edge, feedOf[ci], feedOf[cj])) webAlive = true;
       }
     }
+    flushStrokes();
+    flushPulses();
 
     // Ignition's lines: from the new light, each drawn part way, kin warmer. Warm ink, never brass.
     if (ignition && points[ignition.index]) {
@@ -619,6 +709,7 @@ export function createGlobe(
         if (line.drawn <= 0 || !points[line.to]) continue;
         traceArc(points[ignition.index], points[line.to], line.drawn, line.kin ? 1.5 : 1.1, line.kin ? glow : light, line.kin ? 0.85 : 0.6, -1, 1, 1);
       }
+      flushStrokes();
     }
 
     // A gathered place is a loose cloud (A25): no rings, only a faint warm
@@ -633,13 +724,11 @@ export function createGlobe(
       const a = anchors[ci];
       if (a[2] < 0.02) return;
       const reach = swarmRadius(c.members.length, crowdSpacing(c.members.length, spacing)) * 1.35 + 6;
-      const haze = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], reach);
-      haze.addColorStop(0, rgba(arcColour, 0.16 * V.others));
-      haze.addColorStop(1, rgba(arcColour, 0));
-      ctx.fillStyle = haze;
-      ctx.beginPath();
-      ctx.arc(a[0], a[1], reach, 0, Math.PI * 2);
-      ctx.fill();
+      if (hazeSprite) {
+        ctx.globalAlpha = V.others;
+        ctx.drawImage(hazeSprite, a[0] - reach, a[1] - reach, reach * 2, reach * 2);
+        ctx.globalAlpha = 1;
+      }
       ctx.beginPath();
       ctx.arc(a[0], a[1], 1.1, 0, Math.PI * 2);
       ctx.fillStyle = rgba(light, 0.55 * V.others);
@@ -672,17 +761,11 @@ export function createGlobe(
       // In a crowd the glows are shorter, so each light stays its own.
       const reach = z * 3.4 * (crowded ? 0.6 : 1);
       const bright = (0.3 + 0.7 * warmth) * alpha;
-      const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], reach);
-      g.addColorStop(0, rgba(light, bright));
-      g.addColorStop(0.12, rgba(light, bright * 0.85));
-      g.addColorStop(0.3, rgba(glow, bright * 0.42));
-      g.addColorStop(0.6, rgba(glow, bright * 0.12));
-      g.addColorStop(1, rgba(glow, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(c[0], c[1], reach, 0, Math.PI * 2);
-      ctx.fill();
+      if (!lightSprite) return;
+      ctx.globalAlpha = Math.min(1, bright);
+      ctx.drawImage(lightSprite, c[0] - reach, c[1] - reach, reach * 2, reach * 2);
     });
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     lastAnchors = anchors;
     if (hereListener && mode === 'atlas') {
@@ -767,6 +850,7 @@ export function createGlobe(
     overlay.setPointerCapture?.(e.pointerId);
     velocity = 0;
     spinGoal = null;
+    flight = null;
     kick();
   };
   const onMove = (e: PointerEvent) => {
@@ -865,6 +949,13 @@ export function createGlobe(
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
     touch();
+    if (flight) {
+      // A wheel takes over from a flight where it is.
+      zoomGoal = zoom;
+      tiltGoal = tilt;
+      spinGoal = null;
+      flight = null;
+    }
     const before = zoomGoal;
     zoomGoal = clampZoom(zoomGoal * Math.exp(-e.deltaY * 0.0018));
     // Zooming in leans toward the place under the pointer, so you come closer to what you point at.
@@ -940,6 +1031,11 @@ export function createGlobe(
       spinGoal = spin + d;
       tiltGoal = Math.max(-75, Math.min(75, lat));
       zoomGoal = clampZoom(z);
+      const turnBy = Math.hypot(d, tiltGoal - tilt);
+      // Between two close views far apart, rise a little on the way.
+      const same = Math.abs(Math.log(zoomGoal / zoom)) <= 0.2;
+      const dip = same && zoom > 1.6 ? Math.min(Math.log(zoom), (turnBy / 60) * 1.2) : 0;
+      flight = still ? null : { ms: 900 + Math.min(900, turnBy * 6 + Math.abs(Math.log(zoomGoal / zoom)) * 220), z0: zoom, z1: zoomGoal, s0: spin, s1: spin + d, a0: tilt, a1: tiltGoal, dip };
       velocity = 0;
       kick();
     },
