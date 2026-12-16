@@ -5,6 +5,7 @@ import { FULL_ARCHIVE } from '../../../data/mockData';
 import {
   SORT_OPTIONS,
   STATUS_OPTIONS,
+  coordinates,
   statusLine,
   threadWord,
   type BoardCard,
@@ -135,12 +136,11 @@ const Card: React.FC<{ card: BoardCard; far: boolean; near: boolean; leaving: bo
                brightest at its centre and fading out, never a badge. */
             <span
               aria-hidden
-              className="pointer-events-none absolute -inset-[14%] rounded-full blur-2xl transition-opacity duration-500 opacity-80 group-hover:opacity-100"
-              style={{ background: 'radial-gradient(closest-side, rgba(212,172,104,0.42), rgba(212,172,104,0.12) 55%, transparent)' }}
+              className="v2-held-glow pointer-events-none absolute -inset-[14%] rounded-full blur-2xl transition-opacity duration-500 opacity-80 group-hover:opacity-100"
             />
           )}
           <span
-            className={`absolute inset-0 overflow-hidden bg-v2-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1 group-focus-visible:-translate-y-1 shadow-[0_18px_30px_-18px_rgba(0,0,0,0.9)] ${kin ? 'ring-1 ring-v2-brass' : ''}`}
+            className={`absolute inset-0 overflow-hidden bg-v2-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1 group-focus-visible:-translate-y-1 v2-lift ${kin ? 'ring-1 ring-v2-brass' : ''}`}
           >
             {art?.coverImage && (
               <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
@@ -157,6 +157,80 @@ const Card: React.FC<{ card: BoardCard; far: boolean; near: boolean; leaving: bo
           </span>
         )}
       </button>
+    </li>
+  );
+};
+
+/* ─── A piece holding words: its dream at full length ───────────────────── */
+
+/**
+ * The place line: where the piece is on the planet, at city level, only where
+ * its caretaker chose to show it (G41, A3). A small light marks it, never an icon.
+ */
+const PlaceLine: React.FC<{ card: BoardCard; onGlobe?: () => void }> = ({ card, onGlobe }) => {
+  if (!card.place) return <p className="v2-data text-v2-ink-muted">{statusLine(card)}</p>;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 v2-data text-v2-ink-muted" data-place>
+      <span aria-hidden className="v2-place-light" />
+      <span>{card.place.city}, {card.place.country}</span>
+      <span aria-hidden>·</span>
+      <span className="tabular-nums">{coordinates(card.place)}</span>
+      {onGlobe && <><span aria-hidden>·</span><button type="button" className="v2-link normal-case tracking-normal font-body text-sm" onClick={onGlobe}>on the globe</button></>}
+    </p>
+  );
+};
+
+/**
+ * Dreams are never one line (G41): each piece that holds words is set as a
+ * readable entry, its art beside the whole of its dream, signed where its
+ * writer signed, and tied to where it lives. A piece holding only garden
+ * answers shows its first answer with the question it answers.
+ */
+const DreamEntry: React.FC<{ card: BoardCard; leaving: boolean; kin: Kin | null; onOpen: () => void }> = ({ card, leaving, kin, onOpen }) => {
+  const art = archiveById.get(card.artworkId);
+  const lead = card.dream ? { question: null as string | null, body: card.dream } : card.answers[0] ?? null;
+  const more = card.dream ? card.answers.length : Math.max(0, card.answers.length - 1);
+  return (
+    <li
+      data-flipkey={card.key}
+      data-board-card={card.status}
+      data-holds-words="true"
+      data-dream-entry={card.key}
+      data-kin={kin ? kin.bonds[0] : undefined}
+      className={`break-inside-avoid mb-10 transition-[opacity,transform] duration-300 ease-in ${leaving ? 'opacity-0 translate-y-6' : ''}`}
+    >
+      <article className={`flex flex-col gap-5 ${kin ? 'border-l border-v2-brass pl-5' : ''}`}>
+        <button type="button" onClick={onOpen} aria-label={`Open ${card.title}, it holds a dream`} className="group flex items-end gap-4 text-left">
+          <span className="relative block size-24 sm:size-28 shrink-0">
+            <span
+              aria-hidden
+              className="v2-held-glow pointer-events-none absolute -inset-[18%] rounded-full blur-xl opacity-70 group-hover:opacity-100 transition-opacity"
+            />
+            <span className="absolute inset-0 overflow-hidden bg-v2-raised v2-lift">
+              {art?.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />}
+            </span>
+          </span>
+          <span className="min-w-0 pb-1">
+            <span className="block font-body text-base text-v2-ink group-hover:text-v2-title transition-colors">{card.title}</span>
+            {kin && <span className="block v2-data text-v2-ink-muted">{kin.bonds[0]}</span>}
+          </span>
+        </button>
+        {lead && (
+          <div className="flex flex-col gap-3">
+            {lead.question && <p className="v2-data text-v2-ink-muted">{lead.question}</p>}
+            <p className="v2-reading text-v2-ink whitespace-pre-line" data-entry-words>{lead.body}</p>
+            {card.dream && card.signedBy && <p className="font-body italic text-v2-ink-muted">{card.signedBy.name}</p>}
+          </div>
+        )}
+        <div className="flex flex-col gap-2">
+          <PlaceLine card={card} />
+          {more > 0 && (
+            <button type="button" onClick={onOpen} className="self-start v2-link font-body text-sm">
+              read what else lives with it
+            </button>
+          )}
+        </div>
+      </article>
     </li>
   );
 };
@@ -221,6 +295,7 @@ const Record: React.FC<{
           <div className="min-w-0">
             <h3 className="v2-heading truncate">{card.title}</h3>
             {facts && <p className="v2-data text-v2-ink-muted">{facts}</p>}
+            {card.place && <p className="v2-data text-v2-ink-muted tabular-nums" data-record-place>{card.place.country} · {coordinates(card.place)}</p>}
           </div>
           <button type="button" className="v2-word shrink-0" onClick={() => setFace(face === 'words' ? 'art' : 'words')}>
             {face === 'words' ? 'show art' : 'show words'}
@@ -236,7 +311,7 @@ const Record: React.FC<{
                   type="button"
                   onClick={() => setFace('art')}
                   aria-label={`See ${card.title} larger`}
-                  className="relative shrink-0 w-2/3 max-w-60 md:w-2/5 md:max-w-none aspect-square self-start overflow-hidden bg-v2-raised shadow-[0_18px_30px_-18px_rgba(0,0,0,0.9)]"
+                  className="relative shrink-0 w-2/3 max-w-60 md:w-2/5 md:max-w-none aspect-square self-start overflow-hidden bg-v2-raised v2-lift"
                 >
                   <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
                 </button>
@@ -249,7 +324,7 @@ const Record: React.FC<{
                     text={card.dream}
                     onWord={onWord}
                     threadOf={threadWord}
-                    className="font-body text-2xl md:text-3xl leading-snug text-v2-title whitespace-pre-line"
+                    className="font-body text-xl md:text-2xl leading-relaxed text-v2-title whitespace-pre-line"
                   />
                   {card.signedBy && <p className="font-body italic text-v2-ink-muted" data-record-signature>{card.signedBy.name}</p>}
                 </div>
@@ -328,6 +403,26 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
   const list = useRef<HTMLUListElement>(null);
   const { shown, leaving } = useDroppingList(board.visible, reduced);
   useGridFlip(list, reduced);
+  const wordsList = useRef<HTMLUListElement>(null);
+  useGridFlip(wordsList, reduced);
+  const wordsShown = shown.filter(holdsWords);
+  const restShown = shown.filter((c) => !holdsWords(c));
+  const renderRecord = (card: BoardCard, span: string) => (
+    <Record
+      key="__record"
+      card={card}
+      span={span}
+      sample={board.sample}
+      kin={board.kin}
+      onOpenKin={board.open}
+      onWord={board.followWord}
+      hasPrev={openIndex > 0}
+      hasNext={openIndex < board.visible.length - 1}
+      onStep={board.step}
+      onClose={board.close}
+      onGlobe={onGlobe}
+    />
+  );
   const [typed, setTyped] = useState(board.query.search);
   const [refining, setRefining] = useState(Boolean(board.query.search) || board.query.status !== 'all' || board.query.sort !== 'dreams');
   useEffect(() => {
@@ -431,26 +526,23 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
       )}
 
       {board.status === 'loading' && board.cards.length === 0 ? null : (
-        <ul ref={list} className={`grid grid-flow-dense ${GRID[board.density]}`} data-board-list>
-          {shown.map((card) => (card.key === board.openKey && openIndex >= 0 ? (
-            <Record
-              key="__record"
-              card={card}
-              span={RECORD_SPAN[board.density]}
-              sample={board.sample}
-              kin={board.kin}
-              onOpenKin={board.open}
-              onWord={board.followWord}
-              hasPrev={openIndex > 0}
-              hasNext={openIndex < board.visible.length - 1}
-              onStep={board.step}
-              onClose={board.close}
-              onGlobe={onGlobe}
-            />
-          ) : (
-            <Card key={card.key} card={card} far={far} near={board.density === 'near'} leaving={leaving.has(card.key)} kin={kinByKey.get(card.key) ?? null} onOpen={() => board.open(card.key)} />
-          )))}
-        </ul>
+        <>
+          {wordsShown.length > 0 && (
+            /* the pieces holding words, read at full length in calm columns */
+            <ul ref={wordsList} className="columns-1 md:columns-2 xl:columns-3 gap-12" data-board-words>
+              {wordsShown.map((card) => (card.key === board.openKey && openIndex >= 0 ? renderRecord(card, 'mb-10 block [column-span:all]') : (
+                <DreamEntry key={card.key} card={card} leaving={leaving.has(card.key)} kin={kinByKey.get(card.key) ?? null} onOpen={() => board.open(card.key)} />
+              )))}
+            </ul>
+          )}
+          {restShown.length > 0 && (
+            <ul ref={list} className={`grid grid-flow-dense ${GRID[board.density]}`} data-board-list>
+              {restShown.map((card) => (card.key === board.openKey && openIndex >= 0 ? renderRecord(card, RECORD_SPAN[board.density]) : (
+                <Card key={card.key} card={card} far={far} near={board.density === 'near'} leaving={leaving.has(card.key)} kin={kinByKey.get(card.key) ?? null} onOpen={() => board.open(card.key)} />
+              )))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );

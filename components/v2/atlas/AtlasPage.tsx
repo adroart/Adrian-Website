@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
@@ -12,7 +12,7 @@ import { placementSentence, useAtlasField, type Placement } from '../foundation/
 import { WORKS_VIEWS } from '../collection/filters';
 import TextSwitch from '../foundation/TextSwitch';
 import DreamBoard from './DreamBoard';
-import DreamFire from './DreamFire';
+import FeedYourPiece from './FeedYourPiece';
 import { useDreamBoard } from './useDreamBoard';
 
 /**
@@ -39,7 +39,6 @@ const AtlasPage: React.FC = () => {
   const navigate = useNavigate();
   const globe = useGlobeLights();
   const board = useDreamBoard();
-  const shining = useMemo(() => board.cards.flatMap((c) => (c.dream ? [c.dream] : [])), [board.cards]);
   const opened = board.openKey ? board.cards.find((c) => c.key === board.openKey) : undefined;
   const focus = opened ? { id: opened.artworkId, title: opened.title } : undefined;
   const toGlobe = () => document.getElementById('atlas-globe')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -111,17 +110,17 @@ const AtlasPage: React.FC = () => {
         </details>
         <Link to="/creations?view=all&available=1" className="v2-link font-body text-sm">Available originals</Link>
         <DoorInvite />
-      </div>
-      <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-16" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16">
         {/* The other window onto the same grid (journeys J3, J11). Stand-in words until Adrian writes his. */}
-        <p className="v2-data text-v2-ink-muted mb-8" data-mandala-door>
+        <p className="v2-data text-v2-ink-muted" data-mandala-door>
           <a href="https://mandalacodes.com/atlas" className="underline underline-offset-4 hover:text-v2-ink">
             The 64 as cards, and this grid seen through them · mandalacodes.com
           </a>
         </p>
-        <DreamFire shining={shining} />
+      </div>
+      <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-16" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
+      <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16 flex flex-col gap-24">
         <DreamBoard board={board} onGlobe={toGlobe} />
+        <FeedYourPiece />
       </div>
     </div>
   );

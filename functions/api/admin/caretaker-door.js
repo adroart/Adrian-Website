@@ -84,10 +84,10 @@ export async function onRequest({ request, env }) {
         },
         register: registerArtworkWithRecord,
         invite: createArtworkInvitation,
-        sendLetter: sendInvitationLetter,
+        sendLetter: (letterEnv, args) => sendInvitationLetter(letterEnv, { ...args, requestOrigin: url.origin }),
       });
       const link = result.token && result.invitationId
-        ? await invitationLinkFor(env, result.invitationId, result.token).catch(() => null)
+        ? await invitationLinkFor(env, result.invitationId, result.token, url.origin).catch(() => null)
         : null;
       const { token: _secret, ...rest } = result;
       return jsonResponse({ ok: true, ...rest, link }, result.replayed ? 200 : 201);
