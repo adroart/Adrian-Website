@@ -194,12 +194,12 @@ How the work comes into form, and where it lives.
 
 ### The Making
 
-- **Where:** `/making, the left of every piece, /creations/<piece>/making` · **Connects to:** Piece page, Take-apart, Room view, Opening, Atlas
-- **Intention:** How a piece comes into form, in his order: the sketch, the cutting, the painting, the gluing with crystals, then on the wall. One making told in three places: the studio page, a short walk on the left of each piece, and a page that opens for each piece and shows its elements.
-- **Rulings:** P1, P6, P19, P24, P25, P26, P27, P28, H12
-- **Status:** Built with stand-ins · **Next:** Built: real chapters of his studio film stand at every step (no computer pictures); each piece shows only the steps its material supports; each piece has its own making page with its colours, a close detail, the take-apart (Creation Unfolding only) and the piece on a wall. Waiting on his sketch time lapse (C36), his voice (C20, C37) and one sentence per step if he wants other words (C30). · **Owner:** Making thread
+- **Where:** `/making and /creations/<piece>/making` · **Connects to:** Piece page, Take-apart, Room view, Opening, Atlas
+- **Intention:** One scroll through every step it takes: the sketch, the cutting, the painting, the gluing with crystals, then on the wall. A piece stays beside the reader and comes into form from its own outline, with one roll of footage at each step. The studio page and every piece's own page are the same scroll; only the piece changes. The way back to the piece is always in view.
+- **Rulings:** P19, P24, P25, P27, P28, P29, H12, H14
+- **Status:** Built with stand-ins · **Next:** Built: the scroll, the outline traced from each piece's own photograph and drawn in, bare wood, colour, finished, on the wall; short clips from his studio film stand at each step until he films the rolls. Waiting on him: the rolls C43 to C48, the drawing time lapse C36, a yes on the traced outlines or his own line drawings C49, his voice C20 and C37. · **Owner:** Making thread
 
-![The Making desktop](blueprint/screens/making-desktop.jpg) ![The Making phone](blueprint/screens/making-phone.jpg) ![The Making desktop](blueprint/screens/making-stages-desktop.jpg) ![The Making desktop](blueprint/screens/making-piece-left-desktop.jpg) ![The Making desktop](blueprint/screens/making-piece-desktop.jpg) ![The Making phone](blueprint/screens/making-piece-phone.jpg)
+![The Making desktop](blueprint/screens/making-scroll-desktop.jpg) ![The Making phone](blueprint/screens/making-scroll-phone.jpg) ![The Making desktop](blueprint/screens/making-scroll-steps-desktop.jpg) ![The Making phone](blueprint/screens/making-scroll-steps-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 

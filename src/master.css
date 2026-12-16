@@ -880,7 +880,7 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
   line-height: 1.05;
-  font-size: clamp(2.6rem, 8vw, 6.5rem);
+  font-size: var(--v2-text-title); /* H14: one scale, the About name no larger than any title */
   color: var(--color-v2-title);
 }
 .v2-about-glyph { font-family: var(--font-display); font-size: 6rem; line-height: 1; color: var(--color-v2-line-strong); padding: 2rem 0; }
@@ -944,7 +944,7 @@
   font-weight: 300;
   text-transform: uppercase;
   letter-spacing: 0.24em;
-  font-size: 0.72rem;
+  font-size: var(--v2-text-label);
   color: color-mix(in srgb, #f3e7cf 78%, transparent);
   min-height: var(--control-h-touch);
   padding: 0 0.15rem;
@@ -963,7 +963,7 @@
   font-weight: 300;
   text-transform: uppercase;
   letter-spacing: 0.5em;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: #f3e7cf;
   min-height: var(--control-h-touch);
   padding: 0 0.5rem;
@@ -1001,6 +1001,23 @@
   --font-display: "Jost", "Helvetica Neue", Arial, sans-serif;
   background: var(--color-v2-ground);
   color: var(--color-v2-ink);
+  /* Version 2's one type scale (Adrian, 16 December 2026, H14: "making fonts
+     similar sizes is very important"). Five close steps, so a page never jumps
+     from tiny labels to a shouting title: label 12, small 14, body 16, lead 18,
+     heading 24, title 28 to 36. Every size class inside version 2 lands on one
+     of them; nothing above the title. */
+  --v2-text-label: var(--text-label-lg);
+  --v2-text-heading: var(--text-title);
+  --v2-text-title: clamp(var(--text-heading), 3.2vw, var(--text-title-lg));
+  --text-xl: var(--text-title-sm);
+  --text-2xl: var(--text-title);
+  --text-3xl: var(--text-heading);
+  --text-4xl: var(--text-heading);
+  --text-5xl: var(--text-title-lg);
+  --text-6xl: var(--text-title-lg);
+  --text-7xl: var(--text-title-lg);
+  --text-micro: var(--text-label-lg);
+  --text-label: var(--text-label-lg);
 }
 .v2-caps {
   font-family: var(--font-display);
@@ -1018,7 +1035,7 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
   line-height: 1.15;
-  font-size: clamp(1.875rem, 5vw, 3.125rem);
+  font-size: var(--v2-text-title);
   color: var(--color-v2-title);
   text-wrap: balance;
 }
@@ -1029,7 +1046,7 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
   line-height: 1.15;
-  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-size: var(--v2-text-heading);
   color: var(--color-v2-title);
 }
 /* A link that must stay a comfortable tap target on a phone. */
@@ -1038,7 +1055,7 @@
 .v2-figure {
   font-family: var(--font-display);
   font-weight: 300;
-  font-size: 2.75rem;
+  font-size: var(--v2-text-title);
   line-height: 1;
   color: var(--color-v2-brass);
 }
@@ -1500,22 +1517,22 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-path-size[aria-pressed='true'] .v2-path-square { background: color-mix(in srgb, var(--color-v2-brass) 35%, transparent); box-shadow: 0 0 18px -4px var(--color-v2-brass); border-color: var(--color-v2-brass); }
 @media (max-width: 30rem) { .v2-paths { grid-template-columns: 1fr; } }
 /* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
-.v2-data-small { font-size: 0.7rem; }
-.v2-micro { font-size: 0.65rem; }
+.v2-data-small { font-size: var(--v2-text-label); }
+.v2-micro { font-size: var(--v2-text-label); }
 
 /* Ruling P23: scrolling past the piece pulls its planet back into the Atlas (components/v2/piece/AtlasReveal.tsx). */
 .v2-reveal { position: relative; height: 200svh; }
 /* P23 side columns: the title and the story line sized for a third of the screen. */
 @media (min-width: 1024px) {
-  [data-piece-side] .v2-title { font-size: clamp(1.5rem, 2.1vw, 2.25rem); overflow-wrap: anywhere; }
-  [data-piece-side="talk"] [data-story-line] { font-size: 1.375rem; }
+  [data-piece-side] .v2-title { overflow-wrap: anywhere; }
+  [data-piece-side="talk"] [data-story-line] { font-size: var(--text-body-lg); }
 }
-.v2-atlas-here .v2-heading { font-size: 1.125rem; }
+.v2-atlas-here .v2-heading { font-size: var(--text-body-lg); }
 /* Version 2 reading text: dreams and garden words read at full length
    (canon/rulings.md G41), set to be read, not skimmed. */
 .v2-reading {
   font-family: var(--font-body);
-  font-size: 1.0625rem;
+  font-size: var(--text-body-lg);
   line-height: 1.75;
   max-width: 62ch;
 }
@@ -1557,7 +1574,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-space-card .v2-space-card-pic { opacity: 0.66; transform: scale(1); transition: opacity 0.35s, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .v2-space-card:hover .v2-space-card-pic, .v2-space-card:focus-visible .v2-space-card-pic { opacity: 1; transform: scale(1.015); }
 .v2-space-card[aria-pressed='true'] .v2-space-card-pic { opacity: 1; }
-.v2-space-card-name { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: 0.72rem; color: color-mix(in srgb, #f3e7cf 78%, transparent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.5em; text-decoration-color: transparent; transition: color 0.2s, text-decoration-color 0.2s; }
+.v2-space-card-name { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: var(--v2-text-label); color: color-mix(in srgb, #f3e7cf 78%, transparent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.5em; text-decoration-color: transparent; transition: color 0.2s, text-decoration-color 0.2s; }
 .v2-space-card:hover .v2-space-card-name { color: #f3e7cf; text-decoration-color: color-mix(in srgb, #f3e7cf 35%, transparent); }
 .v2-space-card[aria-pressed='true'] .v2-space-card-name { color: #f3e7cf; text-decoration-color: var(--color-v2-brass); text-decoration-thickness: 2px; }
 .v2-space-card:focus-visible { outline: 1px solid var(--color-v2-brass); outline-offset: 4px; }
@@ -1566,10 +1583,10 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .v2-space-card .v2-space-card-pic { transition: none; } }
 /* Built now versus made on payment (rulings S10, S11): the actual piece stands apart, framed in brass, with where it is. */
 .v2-size-now { padding-right: 2rem; border-right: 1px solid color-mix(in srgb, #f3e7cf 18%, transparent); }
-.v2-size-built { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: 0.8rem; color: #f3e7cf; min-height: var(--control-h-touch); padding: 0.4rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-brass) 55%, transparent); transition: border-color 0.2s, background 0.2s; }
+.v2-size-built { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.24em; font-size: var(--v2-text-label); color: #f3e7cf; min-height: var(--control-h-touch); padding: 0.4rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-brass) 55%, transparent); transition: border-color 0.2s, background 0.2s; }
 .v2-size-built:hover, .v2-size-built:focus-visible { border-color: var(--color-v2-brass); }
 .v2-size-built[aria-pressed='true'] { border-color: var(--color-v2-brass); background: color-mix(in srgb, var(--color-v2-brass) 14%, transparent); }
-.v2-size-where { font-family: var(--font-label); letter-spacing: 0.08em; text-transform: none; font-size: 0.72rem; color: color-mix(in srgb, #f3e7cf 70%, transparent); margin-top: 0.15rem; }
+.v2-size-where { font-family: var(--font-label); letter-spacing: 0.08em; text-transform: none; font-size: var(--v2-text-label); color: color-mix(in srgb, #f3e7cf 70%, transparent); margin-top: 0.15rem; }
 /* The sketch: this piece with the lines of its drawing laid out around it (P19, P24). */
 .v2-piece-sketch { display: grid; place-items: center; overflow: hidden; background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--color-v2-brass) 10%, #0d0a08), #0a0807); }
 .v2-piece-sketch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -1577,6 +1594,37 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-piece-sketch-art { max-width: 46%; max-height: 58%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 0 18px color-mix(in srgb, #f2a650 40%, transparent)); }
 .v2-piece-sketch path[data-kind='arc'] { opacity: 0.7; }
 a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outline-offset: 3px; }
+/* P29: the making as one scroll. The piece stays beside the reader (above, on a phone) and comes into form. */
+.v2-making-scroll { display: flex; flex-direction: column; }
+.v2-making-stage { position: sticky; top: 3.25rem; z-index: 5; display: flex; flex-direction: column; height: 44svh; padding: 0.75rem 0; background: var(--color-v2-ground); border-bottom: 1px solid var(--color-v2-line); }
+.v2-making-steps { display: flex; flex-direction: column; }
+.v2-making-step { display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-height: 56svh; padding: 2.5rem 0; border-top: 1px solid var(--color-v2-line); scroll-margin-top: 50svh; }
+.v2-making-step:first-child { border-top: 0; }
+@media (min-width: 768px) {
+  .v2-making-scroll { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3.5rem; align-items: start; }
+  .v2-making-stage { top: 5rem; height: calc(100svh - 6.5rem); border-bottom: 0; padding: 0; }
+  .v2-making-step { min-height: 88svh; scroll-margin-top: 6rem; }
+}
+/* One piece coming into form: outline, bare wood, colour, finished, on the wall. */
+.v2-forming { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--color-v2-brass) 9%, #0d0a08), #0a0807); }
+.v2-forming-wall { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 35%, #d9ccb8, #b8a48a 70%, #9c876d); transition: opacity 0.9s ease; }
+.v2-forming-piece { position: relative; display: grid; place-items: center; width: 82%; height: 86%; transition: transform 0.9s cubic-bezier(.2,.9,.3,1.1); }
+.v2-forming-photo, .v2-forming-outline { grid-area: 1 / 1; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.v2-forming-photo { opacity: 0; transition: opacity 1s ease, filter 1.4s ease; }
+.v2-forming-outline { opacity: 0; clip-path: circle(0% at 50% 50%); transition: opacity 1s ease, clip-path 2.6s cubic-bezier(.4,0,.2,1); }
+.v2-forming[data-traced] .v2-forming-outline { clip-path: circle(75% at 50% 50%); }
+.v2-forming[data-phase='sketch'] .v2-forming-outline { opacity: 1; }
+.v2-forming[data-phase='sketch']:not([data-traced]) .v2-forming-photo { opacity: 0.12; filter: grayscale(1); }
+.v2-forming[data-phase='cutting'] .v2-forming-photo { opacity: 1; filter: grayscale(1) sepia(0.9) saturate(1.15) brightness(0.9); }
+.v2-forming[data-phase='cutting'] .v2-forming-outline { opacity: 0.4; }
+.v2-forming[data-phase='engraving'] .v2-forming-photo { opacity: 1; filter: none; }
+.v2-forming[data-phase='engraving'] .v2-forming-outline { opacity: 0.25; }
+.v2-forming[data-phase='painting'] .v2-forming-photo { opacity: 1; filter: none; }
+.v2-forming[data-phase='gluing'] .v2-forming-photo, .v2-forming[data-phase='finished'] .v2-forming-photo { opacity: 1; filter: drop-shadow(0 0 26px color-mix(in srgb, #f2a650 45%, transparent)); }
+.v2-forming[data-phase='wall'] .v2-forming-wall { opacity: 1; }
+.v2-forming[data-phase='wall'] .v2-forming-piece { transform: scale(0.6); }
+.v2-forming[data-phase='wall'] .v2-forming-photo { opacity: 1; filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.45)); }
+@media (prefers-reduced-motion: reduce) { .v2-forming-wall, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline { transition: none; } }
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
 .v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }
@@ -1584,14 +1632,13 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-path-this { display: block; width: 4.5rem; height: 4.5rem; object-fit: contain; margin-top: 0.75rem; background: var(--color-v2-raised); }
 .v2-path-ghost { filter: grayscale(1) contrast(0.7) brightness(1.2); opacity: 0.3; transition: opacity 0.6s ease, filter 0.6s ease; }
 .v2-path[data-on] .v2-path-ghost { opacity: 0.55; filter: grayscale(0.85) contrast(0.8) brightness(1.15); }
-.v2-let-go { font-size: 0.62rem; }
 /* One place for Spaces and the room (H14): the picture, one bar under it, pull-outs below. */
 .v2-place { background: var(--color-v2-ground); }
 .v2-place-full { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
 .v2-place:fullscreen { overflow-y: auto; }
 .v2-place-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.25rem; min-height: 52px; padding: 0 1.25rem; border-bottom: 1px solid var(--color-v2-line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
 .v2-place-bar::-webkit-scrollbar { display: none; }
-.v2-place-bar .v2-room-tab { letter-spacing: 0.3em; font-size: 0.78rem; }
+.v2-place-bar .v2-room-tab { letter-spacing: 0.3em; font-size: var(--v2-text-label); }
 .v2-place-bar .v2-room-text { text-shadow: none; }
 .v2-place-pull { padding: 1rem 1.25rem 1.25rem; border-bottom: 1px solid var(--color-v2-line); animation: v2-pull 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes v2-pull { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
@@ -1601,6 +1648,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
 @media (hover: none) { .v2-resize { opacity: 0.85; } }
 @media (min-width: 768px) { .v2-place-bar, .v2-place-pull { padding-left: 2rem; padding-right: 2rem; } }
+.v2-let-go { font-size: var(--v2-text-label); }
 
 /* ─── Version 2 Commission ───────────────────────────────────────────────── */
 /* Five sizes of type and no others on these pages (Adrian, 16 December 2026:
@@ -1608,7 +1656,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
    his spoken lines at the heading's size, reading text, a small note, a label. */
 .v2c-voice {
   font-family: var(--font-body);
-  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-size: var(--v2-text-heading);
   line-height: 1.25;
   color: var(--color-v2-title);
   text-wrap: balance;

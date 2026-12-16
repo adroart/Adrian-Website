@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 
 import { FULL_ARCHIVE } from '../data/mockData';
 import { activeStation, CHAPTERS, makingFor, MAKING_LEAD, STAGES, STATIONS } from '../data/v2/making';
+import { traceOutline } from '../utils/v2/outline';
 import { paletteFrom } from '../utils/v2/palette';
 
 describe('v2 Coming into form (backlog 2I)', () => {
@@ -78,5 +79,24 @@ describe('how one piece is made (P24, P28)', () => {
     add(204, 62, 44, 50);
     add(40, 90, 200, 100);
     assert.deepEqual(paletteFrom(px), ['#c93c29', '#285ac8']);
+  });
+
+  it('traces the outline of a piece from its photograph: a line at the edge, nothing on flat ground (P29)', () => {
+    const w = 8;
+    const h = 8;
+    const px = new Uint8ClampedArray(w * h * 4);
+    // A bright square on a transparent ground, as a cut-out is.
+    for (let y = 2; y < 6; y += 1) for (let x = 2; x < 6; x += 1) px.set([220, 180, 120, 255], (y * w + x) * 4);
+    const edge = traceOutline(px, w, h);
+    assert.equal(edge[0], 0, 'flat ground');
+    assert.equal(edge[3 * w + 3] + edge[4 * w + 4], 0, 'flat inside');
+    assert.ok(edge[2 * w + 3] > 200, 'the top edge is a line');
+    assert.ok(edge[3 * w + 5] > 200, 'the side edge is a line');
+  });
+
+  it('names the footage each step waits for', () => {
+    const steps = makingFor({ material: 'Laser Cut Wood, Acrylic, Gemstones', category: 'Multidimensional Art' });
+    assert.deepEqual(steps.map((s) => s.waitsFor), ['C36', 'C43', 'C45', 'C46', 'C48']);
+    assert.equal(makingFor({ material: 'Laser Etched Wood', category: 'Multidimensional Art' })[1].waitsFor, 'C44');
   });
 });
