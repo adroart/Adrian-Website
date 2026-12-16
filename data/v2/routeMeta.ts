@@ -23,7 +23,7 @@ export interface V2RouteMeta {
 const SUFFIX = ' | Adrian Rasmussen';
 
 const STATIC: V2RouteMeta[] = [
-  { path: 'gallery', title: `Spaces${SUFFIX}`, description: 'Walk past the works of Adrian Rasmussen at their relative sizes, one after another, in a quiet modelled hall.', priority: '0.8' },
+  { path: 'gallery', title: `Spaces${SUFFIX}`, description: 'Works by Adrian Rasmussen placed at true size in rooms and outdoor places: living rooms, bedrooms, a tea house, a terrace, a garden wall.', priority: '0.8' },
   { path: 'making', title: `Coming into form${SUFFIX}`, description: 'How Adrian Rasmussen makes a piece by hand: drawn, cut, painted, assembled and lit, in the studio in Bali.', priority: '0.8' },
   { path: 'commission', title: `Commission a piece${SUFFIX}`, description: 'Commission Adrian Rasmussen: installations, public, architectural and sculptural work for businesses and public places, or artworks, fine art and visionary pieces in the size you choose. Every piece begins with a conversation.', priority: '0.9' },
   { path: 'commission/spaces', title: `Installations · commissions${SUFFIX}`, description: 'Adrian Rasmussen makes installations, sculptural and structural work for businesses and public places: tea houses, stages, immersive spaces. Tell him about the place.', priority: '0.8' },

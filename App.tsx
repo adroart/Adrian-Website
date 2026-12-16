@@ -70,7 +70,7 @@ const OpeningV2 = lazy(() => import('./components/v2/opening/OpeningPage'));
 const CollectionV2 = lazy(() => import('./components/v2/collection/CollectionPage'));
 const PieceV2 = lazy(() => import('./components/v2/piece/PiecePage'));
 const RoomV2 = lazy(() => import('./components/v2/room/RoomPage'));
-const HallV2 = lazy(() => import('./components/v2/hall/HallPage'));
+const SpacesV2 = lazy(() => import('./components/v2/spaces/SpacesPage'));
 const BuiltSpacesV2 = lazy(() => import('./components/v2/hall/BuiltSpaces'));
 const MakingV2 = lazy(() => import('./components/v2/making/MakingPage'));
 const MakingEntryV2 = lazy(() => import('./components/v2/making/MakingEntry'));
@@ -171,10 +171,11 @@ const SiteShell: React.FC = () => {
                 <Route path="/" element={<OpeningV2 />} />
                 <Route path="/creations" element={<CollectionV2 />} />
                 <Route path="/room/:id" element={<RoomV2 />} />
-                <Route path="/gallery" element={<HallV2 />} />
+                {/* Spaces: rooms and outdoor places at true size (R12, R14). No walk-through halls; old hall links return here. */}
+                <Route path="/gallery" element={<SpacesV2 />} />
                 {/* Static before :hall. Returns to /gallery until a built space is documented. */}
                 <Route path="/gallery/built" element={<BuiltSpacesV2 />} />
-                <Route path="/gallery/:hall" element={<HallV2 />} />
+                <Route path="/gallery/:hall" element={<Navigate to="/gallery" replace />} />
                 <Route path="/making" element={<MakingV2 />} />
                 <Route path="/making/:entry" element={<MakingEntryV2 />} />
                 <Route path="/commission" element={<DoorsV2 />} />

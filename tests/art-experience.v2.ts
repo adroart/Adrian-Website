@@ -28,8 +28,6 @@ const ROUTES: Array<[string, boolean]> = [
   [PIECE, true],
   ['/room/doorways-of-the-unknown-48', true],
   ['/gallery', true],
-  ['/gallery/cabinet', true],
-  ['/gallery/nave', true],
   ['/making', true],
   ['/atlas', false], // the Atlas is the globe
   ['/commission', true],
@@ -314,8 +312,8 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
   await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Render · Room study · placed to scale · 90 cm on a 4.2 m wall$/);
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '90');
   await page.goto('/gallery');
-  await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Modelled room · /);
-  for (const path of ['/room/doorways-of-the-unknown-48', '/gallery', '/gallery/cabinet', PIECE, '/making', '/atlas']) {
+  await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Render · Room study · 90 cm to scale$/);
+  for (const path of ['/room/doorways-of-the-unknown-48', '/gallery', PIECE, '/making', '/atlas']) {
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
     for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
@@ -348,21 +346,18 @@ test('the phone menu is one word, with Studio and Commission set apart', async (
   await expect(page.locator('main, #v2-main').getByRole('link', { name: /Artworks/i })).toBeVisible();
 });
 
-test('Spaces: the hall switch names only halls with works, and hidden pages return to /gallery', async ({ page }) => {
+test('Spaces: one work at true size in every room inside and outside, swappable, each opening the room view', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/gallery');
-  const halls = page.getByRole('navigation', { name: 'Halls' }).getByRole('link');
-  await expect(halls).toHaveText(['Cabinet', 'Hall', 'Nave']);
-  await expect(halls.nth(1)).toHaveAttribute('aria-current', 'page');
-  await halls.first().click();
-  await expect(page).toHaveURL(/\/gallery\/cabinet$/);
-  await expect(page.locator('[data-hall="cabinet"]')).toBeVisible();
-  await expect(halls.first()).toHaveAttribute('aria-current', 'page');
-  const strip = page.getByRole('region', { name: /^The Cabinet/ });
-  await strip.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByText(/^2 of \d+$/)).toBeVisible();
-  for (const hidden of ['/gallery/built', '/gallery/dark-room', '/gallery/nowhere']) {
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(['Inside', 'Outside']);
+  await expect(page.locator('[data-space]')).toHaveCount(9);
+  await expect(page.locator('[data-space="terrace"] .v2-room-work')).toBeVisible();
+  await page.getByRole('group', { name: 'Work', exact: true }).getByRole('button').nth(1).click();
+  await expect(page).toHaveURL(/work=/);
+  await page.locator('[data-space="teahouse"]').click();
+  await expect(page).toHaveURL(/\/room\/.+room=teahouse/);
+  await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'teahouse');
+  for (const hidden of ['/gallery/built', '/gallery/cabinet', '/gallery/nowhere']) {
     await page.goto(hidden);
     await expect(page, hidden).toHaveURL(/\/gallery$/);
   }

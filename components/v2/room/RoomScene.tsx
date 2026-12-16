@@ -17,7 +17,7 @@ const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'
     const src = mood === 'evening' && room.photo.evening ? room.photo.evening : room.photo.day;
     return (
       <div className={`relative w-full overflow-hidden v2-room-${mood}${setting}`} style={{ height: h }} {...(thumb ? {} : { 'data-room-wall': '', 'data-room': room.type })}>
-        <img src={imageSrc(src, { w: thumb ? 480 : 2000 })} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={imageSrc(src, { w: Math.min(2000, Math.ceil(widthPx * 2)) })} alt="" className="absolute inset-0 w-full h-full object-cover" />
         {mood === 'evening' && !room.photo.evening && <div className="absolute inset-0 bg-v2-ground/50 pointer-events-none" aria-hidden="true" />}
         {children}
       </div>

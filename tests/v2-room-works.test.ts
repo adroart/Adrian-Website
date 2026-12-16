@@ -26,3 +26,12 @@ describe('room view: works to swap and rooms to pick', () => {
     assert.deepEqual(live.filter(isOutside).map((r) => r.name), ['Terrace', 'Garden wall']);
   });
 });
+
+describe('spaces', () => {
+  it('hangs a hero piece at its chosen room size, and others at their first size', async () => {
+    const { spaceSize } = await import('../data/v2/spaces');
+    assert.equal(spaceSize(FULL_ARCHIVE.find((a) => a.id === 'UL-102')!), '90 cm');
+    const man = FULL_ARCHIVE.find((a) => a.id === 'MAN-004')!;
+    assert.ok(spaceSize(man).length > 0);
+  });
+});
