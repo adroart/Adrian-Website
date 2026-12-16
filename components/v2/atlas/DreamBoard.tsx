@@ -8,7 +8,6 @@ import {
   leadWords,
   wordsWithQuestions,
   STATUS_OPTIONS,
-  coordinates,
   statusLine,
   threadWord,
   type BoardCard,
@@ -18,9 +17,10 @@ import {
   type Kin,
 } from '../../../utils/dreamBoard';
 import { piecePath } from '../../../utils/pieceSlug';
+import { readPieceWall, sampleWall, tagLabel, whenSaid, type PieceWall } from '../../../utils/pieceWall';
 import { LINK_PLACE, linkLabel, type Signature } from '../../../utils/sharedLinks';
 import ArtImage from '../../ArtImage';
-import HonestLabel from '../foundation/HonestLabel';
+import { isPreview } from '../foundation/isPreview';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor } from '../workDisplay';
 import GatherWords from './GatherWords';
@@ -175,7 +175,10 @@ const Card: React.FC<{ card: BoardCard; far: boolean; near: boolean; leaving: bo
  */
 const Signer: React.FC<{ signer: Signature; large?: boolean }> = ({ signer, large = false }) => (
   <div className="flex flex-col gap-1" data-signer>
-    <p className={`font-body italic text-v2-ink-muted ${large ? 'text-lg' : ''}`} data-record-signature={large || undefined}>{signer.name}</p>
+    <p className="flex flex-wrap items-baseline gap-x-2">
+      <span className={`font-body italic text-v2-ink-muted ${large ? 'text-lg' : ''}`} data-record-signature={large || undefined}>{signer.name}</span>
+      {signer.tag && <span className="font-body text-sm text-v2-ink-muted" data-signer-tag>@{signer.tag}</span>}
+    </p>
     {signer.about && <p className="font-body text-v2-ink" data-signer-about>{signer.about}</p>}
     {signer.openTo && <p className="font-body italic text-v2-ink-muted" data-signer-open>{signer.openTo}</p>}
     {signer.links.length > 0 && (
@@ -200,13 +203,23 @@ const Signer: React.FC<{ signer: Signature; large?: boolean }> = ({ signer, larg
   </div>
 );
 
+/**
+ * Sample words on the preview carry a small stamp (Adrian, 12:48 16 December:
+ * "Just put a little stamp on them that says sample, we're gonna keep it there
+ * until we start actually placing them"). No line of text over the board.
+ */
+const SampleStamp: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <span className={`v2-sample-stamp ${className}`} data-sample-stamp data-honest-label="placeholder">Sample</span>
+);
+
 /* ─── Dreams: a paper card for each piece holding words ─────────────────── */
 
 /**
  * The trial's dream card (Adrian chose the trial's desktop on 16 December,
  * canon/blueprint/one-site-picks.md): a sheet of paper with the question it
  * answers and the words at reading size, cut softly at its foot, opening to
- * the whole record; under it the piece and who holds it, where. Dreams are
+ * the whole record, signed at its foot by who wrote it and where; who they
+ * are, their links and the piece open inside the record. Dreams are
  * never one line (G41): the card shows as much as it holds, the record all.
  */
 const DreamCard: React.FC<{
@@ -215,11 +228,10 @@ const DreamCard: React.FC<{
   leaving: boolean;
   kin: Kin | null;
   onOpen: () => void;
-  onGlobe: () => void;
   onHot: () => void;
-}> = ({ card, question, leaving, kin, onOpen, onGlobe, onHot }) => {
+  sample?: boolean;
+}> = ({ card, question, leaving, kin, onOpen, onHot, sample = false }) => {
   const lead = leadWords(card, question);
-  const art = archiveById.get(card.artworkId);
   const count = wordsWithQuestions(card).length;
   const who = card.signedBy?.name;
   const where = card.place ? card.place.city : null;
@@ -238,54 +250,25 @@ const DreamCard: React.FC<{
         type="button"
         onClick={onOpen}
         aria-label={`Read the words in ${card.title}`}
-        className={`v2-paper v2-dream-card group relative block w-full text-left outline-none ${kin ? 'v2-dream-card-kin' : ''}`}
+        className={`v2-paper v2-kraft v2-dream-card group relative block w-full text-left outline-none ${kin ? 'v2-dream-card-kin' : ''}`}
       >
         {lead && (
           <>
-            <span className="v2-dream-card-label">{lead.question}</span>
+            <span className={`v2-dream-card-label ${sample ? 'pr-20' : ''}`}>{lead.question}</span>
             <span className="v2-dream-card-words" data-entry-words>{lead.body}</span>
           </>
         )}
+        {sample && <SampleStamp className="absolute top-3 right-3" />}
         <span aria-hidden className="v2-dream-card-fade" />
-        <span className="v2-dream-card-more">{count > 1 ? `Read all ${count} answers` : 'Read it'}</span>
-      </button>
-      {/* Who said it, the love in it, and the piece it lives in (Adrian, 11:43: the board is where the people go). */}
-      <div className="mt-3 flex items-start gap-3" data-dream-who>
-        <span className="relative block size-14 shrink-0 overflow-hidden bg-v2-raised v2-lift">
-          {art?.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />}
+        {/* The person is inside the words, signed at their foot like a letter
+            (Adrian, 12:34 16 December: "The person is connected to the words...
+            The words should touch and move you. So you want to find out more.").
+            Who they are, their links and the piece open with the record. */}
+        <span className="v2-dream-card-sign" data-dream-sign>
+          {who ?? 'Someone'}{where ? `, ${where}` : ''}
         </span>
-        <div className="min-w-0 flex flex-col gap-0.5 font-body text-sm">
-          <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-lg text-v2-title">{who ?? 'Someone'}</span>
-            {card.signedBy?.tag && <span className="text-v2-brass" data-dream-tag>@{card.signedBy.tag}</span>}
-          </p>
-          <p className="text-v2-ink-muted">
-            {where ? (
-              <button
-                type="button"
-                onClick={onGlobe}
-                data-place
-                aria-label={`${card.place!.city}, ${card.place!.country}: see it on the planet`}
-                title={`${card.place!.city}, ${card.place!.country} · ${coordinates(card.place!)}`}
-                className="hover:text-v2-ink underline decoration-v2-line underline-offset-4"
-              >
-                {where}
-              </button>
-            ) : null}
-            {where ? ', with ' : 'With '}{card.title}
-          </p>
-          {card.signedBy?.about && <p className="text-v2-ink" data-signer-about>{card.signedBy.about}</p>}
-          {card.signedBy && card.signedBy.links.length > 0 && (
-            <ul className="flex flex-wrap gap-x-4" aria-label={`Where to find ${card.signedBy.name}`} data-signer-links>
-              {card.signedBy.links.map((link) => (
-                <li key={link.url}>
-                  <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc" title={LINK_PLACE[link.kind]} className="v2-link" data-signer-link={link.kind}>{linkLabel(link)}</a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+        <span className="v2-dream-card-more">{count > 1 ? `All ${count} answers` : 'Read on'}</span>
+      </button>
       {kin && <span className="mt-1 v2-data text-v2-brass">{kin.bonds[0]}</span>}
     </li>
   );
@@ -304,7 +287,8 @@ const PersonRow: React.FC<{
   leaving: boolean;
   onOpen: () => void;
   onHot: () => void;
-}> = ({ card, bond, leaving, onOpen, onHot }) => {
+  sample?: boolean;
+}> = ({ card, bond, leaving, onOpen, onHot, sample = false }) => {
   const art = archiveById.get(card.artworkId);
   const person = card.signedBy;
   const where = card.city ? `${card.city}, with ${card.title}` : `With ${card.title}`;
@@ -321,6 +305,7 @@ const PersonRow: React.FC<{
         {art?.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />}
       </button>
       <div className="flex flex-col gap-1 min-w-0">
+        {sample && <SampleStamp className="self-start" />}
         {bond && <p className="font-body text-v2-brass" data-person-bond>{bond.charAt(0).toUpperCase() + bond.slice(1)}</p>}
         <h3 className="font-display text-xl lg:text-2xl text-v2-title">
           {person ? person.name : 'Someone'}
@@ -385,6 +370,131 @@ const PickYours: React.FC<{ cards: BoardCard[]; onPick: (key: string) => void; o
   );
 };
 
+/* ─── Inside the record: the caretaker, and the piece's ongoing wall ────── */
+
+/**
+ * Who holds the piece, as an interface rather than a line of text (Adrian,
+ * 13:03 16 December: "let's make this more of a UI interface that goes inside
+ * of there. Why would people want to share this? Maybe they want to be
+ * contacted about stuff, followed"). A caretaker who signs opens a door: what
+ * they are open to, and the ways to follow or reach them, each a plain button.
+ * Only what they ticked shows (collector-screen-wording: "Who you are stays
+ * opt-in"); an unsigned writer is said to be so, never guessed at.
+ */
+const Caretaker: React.FC<{ card: BoardCard }> = ({ card }) => {
+  const s = card.signedBy;
+  if (!s) {
+    return (
+      <section className="v2-caretaker" aria-label="Who holds it" data-caretaker="unnamed">
+        <p className="v2-dream-card-label m-0">Who holds it</p>
+        <p className="font-display text-2xl text-v2-title">Someone{card.place ? ` in ${card.place.city}` : ''}</p>
+        <p className="font-body text-sm text-v2-ink-muted">They share their words here, not their name.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="v2-caretaker" aria-label={`${s.name}, who holds it`} data-caretaker="signed" data-signer>
+      <p className="v2-dream-card-label m-0">Who holds it</p>
+      <div className="flex flex-col gap-0.5">
+        <p className="font-display text-2xl text-v2-title" data-record-signature>{s.name}</p>
+        <p className="font-body text-sm text-v2-ink-muted">
+          {s.tag && <span data-signer-tag>@{s.tag}</span>}
+          {s.tag && card.place ? ' · ' : ''}
+          {card.place ? `${card.place.city}, ${card.place.country}` : ''}
+        </p>
+      </div>
+      {s.about && <p className="font-body text-v2-ink" data-signer-about>{s.about}</p>}
+      {s.openTo && (
+        <div className="v2-caretaker-open" data-signer-open-to>
+          <p className="v2-dream-card-label m-0">Open to</p>
+          <p className="font-body italic text-v2-ink" data-signer-open>{s.openTo}</p>
+        </div>
+      )}
+      {s.links.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label={`Where to find ${s.name}`} data-signer-links>
+          {s.links.map((link) => (
+            <li key={link.url}>
+              <a
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow ugc"
+                title={linkLabel(link)}
+                aria-label={`${s.name} on ${LINK_PLACE[link.kind]}: ${linkLabel(link)}`}
+                className="v2-caretaker-action"
+                data-signer-link={link.kind}
+              >
+                {link.kind === 'website' || link.kind === 'other' ? linkLabel(link) : `Follow on ${LINK_PLACE[link.kind]}`}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
+type WallLoad = { state: 'loading' } | { state: 'ready'; wall: PieceWall; sample: boolean } | { state: 'closed' };
+
+/**
+ * The piece's ongoing wall inside its record (Adrian, 13:03: "This is an
+ * ongoing wall for this art"; G45). Under the caretaker's own words, what
+ * others left for this piece: their words and answers under their own name
+ * and tag, newest first, read here, written on the piece's own wall page.
+ */
+const PieceWallWords: React.FC<{ artworkId: string; sample: boolean }> = ({ artworkId, sample }) => {
+  const [load, setLoad] = useState<WallLoad>({ state: 'loading' });
+  const preview = isPreview();
+  useEffect(() => {
+    let live = true;
+    const fallback = (): WallLoad => (preview || sample ? { state: 'ready', wall: sampleWall(artworkId), sample: true } : { state: 'closed' });
+    fetch(`/api/wall/${encodeURIComponent(artworkId)}`, { headers: { Accept: 'application/json' } })
+      .then(async (response) => {
+        const wall = response.ok ? readPieceWall(await response.json()) : null;
+        if (!live) return;
+        setLoad(wall && wall.posts.length ? { state: 'ready', wall, sample: false } : fallback());
+      })
+      .catch(() => { if (live) setLoad(fallback()); });
+    return () => { live = false; };
+  }, [artworkId, preview, sample]);
+  if (load.state === 'loading' || load.state === 'closed') return null;
+  const to = `/wall/${encodeURIComponent(artworkId)}`;
+  return (
+    <section className="flex flex-col gap-5 border-t border-v2-line pt-6" aria-label="Its wall" data-record-visitors>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <p className="v2-dream-card-label m-0">Left on its wall</p>
+        <Link to={to} className="v2-caretaker-action" data-record-wall>Leave words on its wall</Link>
+      </header>
+      <ul className="flex flex-col gap-6">
+        {load.wall.posts.map((post) => (
+          <li key={post.id} className="flex flex-col gap-2" data-wall-entry="visitor">
+            <WallWriter writer={post.writer} at={post.createdAt} sample={load.sample} />
+            <p className="font-body text-lg leading-relaxed text-v2-ink whitespace-pre-line">{post.body}</p>
+            {post.answers.length > 0 && (
+              <ul className="flex flex-col gap-3 border-l border-v2-line pl-4 ml-1">
+                {post.answers.map((answer) => (
+                  <li key={answer.id} className="flex flex-col gap-1">
+                    <WallWriter writer={answer.writer} at={answer.createdAt} />
+                    <p className="font-body text-v2-ink whitespace-pre-line">{answer.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+const WallWriter: React.FC<{ writer: PieceWall['posts'][number]['writer']; at: string; sample?: boolean }> = ({ writer, at, sample = false }) => (
+  <p className="flex flex-wrap items-baseline gap-x-2 font-body text-sm">
+    <span className="font-display text-base text-v2-title">{writer.name}</span>
+    {writer.tag && <span className="text-v2-ink-muted">{tagLabel(writer)}</span>}
+    <span className="italic text-v2-ink-muted">{whenSaid(at)}</span>
+    {sample && <SampleStamp className="ml-1" />}
+  </p>
+);
+
 /* ─── The record, grown in place ────────────────────────────────────────── */
 
 const Record: React.FC<{
@@ -405,7 +515,8 @@ const Record: React.FC<{
   const panel = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const href = sample ? null : pagePath(card);
-  const facts = [card.light ? `Light ${card.light}` : null, statusLine(card)].filter(Boolean).join(' · ');
+  // Where it is, in plain words: no coordinates (Adrian, 12:47: "Where it is? That's good.").
+  const facts = [card.light ? `Light ${card.light}` : null, card.place ? `${card.place.city}, ${card.place.country}` : statusLine(card)].filter(Boolean).join(' · ');
   const details = [card.code ? `Universal Language ${card.code}` : card.group, card.year, card.dimensions, card.material].filter(Boolean).join(' · ');
 
   // Words can arrive after the record opens (an opened link loads before the
@@ -439,58 +550,66 @@ const Record: React.FC<{
         role="region"
         aria-label={`The record of ${card.title}`}
         data-board-record={card.key}
-        className="relative w-full h-full min-h-[28rem] flex flex-col border border-v2-line-strong bg-v2-ground outline-none scroll-mt-40 md:scroll-mt-24"
+        className="v2-kraft relative w-full h-full min-h-[28rem] flex flex-col outline-none scroll-mt-40 md:scroll-mt-24"
       >
         <div className="flex items-start justify-between gap-4 px-5 md:px-8 pt-5 pb-3">
           <div className="min-w-0">
             <h3 className="v2-heading truncate">{card.title}</h3>
-            {facts && <p className="v2-data text-v2-ink-muted">{facts}</p>}
-            {card.place && <p className="v2-data text-v2-ink-muted tabular-nums" data-record-place>{card.place.country} · {coordinates(card.place)}</p>}
+            {sample && holdsWords(card) && <SampleStamp className="mt-2" />}
+            {facts && <p className="v2-data text-v2-ink-muted" data-record-place={card.place ? true : undefined}>{facts}</p>}
           </div>
           <button type="button" className="v2-word shrink-0" onClick={() => setFace(face === 'words' ? 'art' : 'words')}>
             {face === 'words' ? 'show art' : 'show words'}
           </button>
         </div>
 
-        <div className="relative flex-1 min-h-0 overflow-y-auto px-5 md:px-8 pb-6">
+        <div className="relative flex-1 px-5 md:px-8 pb-8">
           {face === 'words' ? (
-            <div className="flex flex-col md:flex-row gap-6 md:gap-8" data-record-face="words">
-              {art?.coverImage && (
-                /* The art leads: beside the words on a wide screen, above them on a phone. */
-                <button
-                  type="button"
-                  onClick={() => setFace('art')}
-                  aria-label={`See ${card.title} larger`}
-                  className="relative shrink-0 w-2/3 max-w-60 md:w-2/5 md:max-w-none aspect-square self-start overflow-hidden bg-v2-raised v2-lift"
-                >
-                  <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
-                </button>
-              )}
-              <div className="flex flex-col gap-6 min-w-0 flex-1">
-              {card.dream ? (
-                <div className="flex flex-col gap-3">
-                  <GatherWords
-                    key={card.key}
-                    text={card.dream}
-                    onWord={onWord}
-                    threadOf={threadWord}
-                    className="font-body text-xl md:text-2xl leading-relaxed text-v2-title whitespace-pre-line"
-                  />
-                  {card.signedBy && <Signer signer={card.signedBy} large />}
-                </div>
-              ) : (
-                <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its caretaker.' : 'Waiting for a dream.'}</p>
-              )}
-              {card.answers.length > 0 && (
-                <ul className="flex flex-col gap-5 border-t border-v2-line pt-5" data-record-answers>
-                  {card.answers.map((answer) => (
-                    <li key={answer.id} className="flex flex-col gap-1">
-                      {answer.question && <span className="v2-data text-v2-ink-muted">{answer.question}</span>}
-                      <GatherWords as="span" still text={answer.body} onWord={onWord} threadOf={threadWord} className="font-body text-lg leading-snug text-v2-ink whitespace-pre-line" />
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="flex flex-col md:flex-row gap-6 md:gap-10" data-record-face="words">
+              {/* The art leads with its caretaker under it; the wall runs on the right
+                  (Adrian, 12:47 and 13:03). On a phone they stack: art, caretaker, wall. */}
+              <div className="shrink-0 w-full md:w-2/5 flex flex-col gap-5 md:sticky md:top-24 md:self-start" data-record-side>
+                {art?.coverImage && (
+                  <button
+                    type="button"
+                    onClick={() => setFace('art')}
+                    aria-label={`See ${card.title} larger`}
+                    className="relative w-2/3 max-w-60 md:w-full md:max-w-none aspect-square overflow-hidden v2-lift"
+                  >
+                    <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
+                  </button>
+                )}
+                <Caretaker card={card} />
+              </div>
+              <div className="flex flex-col gap-8 min-w-0 flex-1" data-record-wall-words>
+                {card.dream ? (
+                  <article className="flex flex-col gap-2" data-wall-entry="dream">
+                    <p className="v2-dream-card-label">The dream it holds</p>
+                    <GatherWords
+                      key={card.key}
+                      text={card.dream}
+                      onWord={onWord}
+                      threadOf={threadWord}
+                      className="font-body text-xl md:text-2xl leading-relaxed text-v2-title whitespace-pre-line"
+                    />
+                  </article>
+                ) : (
+                  <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its caretaker.' : 'Waiting for a dream.'}</p>
+                )}
+                {card.answers.length > 0 && (
+                  <ul className="flex flex-col gap-7 border-t border-v2-line pt-6" data-record-answers>
+                    {card.answers.map((answer) => (
+                      <li key={answer.id} className="flex flex-col gap-1.5" data-wall-entry="answer">
+                        <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                          <span className="v2-dream-card-label m-0">{answer.question ?? 'In their own words'}</span>
+                          <span className="font-body text-sm italic text-v2-ink-muted">{whenSaid(answer.sharedAt)}</span>
+                        </p>
+                        <GatherWords as="span" still text={answer.body} onWord={onWord} threadOf={threadWord} className="font-body text-lg leading-relaxed text-v2-ink whitespace-pre-line" />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <PieceWallWords artworkId={card.artworkId} sample={sample} />
               </div>
             </div>
           ) : (
@@ -538,7 +657,7 @@ const Record: React.FC<{
           <span className="mx-auto flex items-center gap-6">
             {card.city && <button type="button" className="v2-link font-body text-sm" onClick={onGlobe}>on the globe</button>}
             {href && <Link to={href} className="v2-link font-body text-sm">its page</Link>}
-            <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall>its wall</Link>
+            <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall-foot>its wall</Link>
             <button type="button" className="v2-word" onClick={onClose}>close</button>
           </span>
           <button type="button" className="v2-word" disabled={!hasNext} onClick={() => onStep(1)} aria-label="The piece after">after</button>
@@ -711,7 +830,6 @@ const DreamBoard: React.FC<{
             {filters}
           </div>
         </div>
-        {board.sample && <HonestLabel kind="placeholder">Sample words and people on the preview, not anyone's</HonestLabel>}
         {board.wordsUnavailable && !board.sample && <p className="v2-data text-v2-ink-muted">The dreams could not be read right now.</p>}
 
         {narrowed && (
@@ -790,12 +908,12 @@ const DreamBoard: React.FC<{
                 {wordsShown.map((card) => (card.key === board.openKey && openIndex >= 0 ? renderRecord(card, 'col-span-full') : (
                   <DreamCard
                     key={card.key}
+                    sample={board.sample}
                     card={card}
                     question={board.query.question}
                     leaving={leaving.has(card.key)}
                     kin={kinByKey.get(card.key) ?? null}
                     onOpen={() => board.open(card.key)}
-                    onGlobe={() => onGlobe(card)}
                     onHot={() => setHot(card)}
                   />
                 )))}
@@ -805,7 +923,7 @@ const DreamBoard: React.FC<{
             {view === 'people' && (people.length > 0 ? (
               <ul ref={wordsList} className="grid grid-cols-1 xl:grid-cols-2 gap-x-10" data-board-people>
                 {people.map(({ card, bond }) => (card.key === board.openKey && openIndex >= 0 ? renderRecord(card, 'col-span-full my-6') : (
-                  <PersonRow key={card.key} card={card} bond={bond} leaving={leaving.has(card.key)} onOpen={() => board.open(card.key)} onHot={() => setHot(card)} />
+                  <PersonRow key={card.key} card={card} bond={bond} leaving={leaving.has(card.key)} onOpen={() => board.open(card.key)} onHot={() => setHot(card)} sample={board.sample} />
                 )))}
               </ul>
             ) : <p className="font-body text-lg text-v2-ink-muted" data-board-empty>Nothing matches that yet.</p>)}

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { img } from '../../../utils/media';
 import GlobeFoot from '../foundation/GlobeFoot';
+import { isPreview } from '../foundation/isPreview';
 import CommissionFoot, { HappensNext } from './CommissionFoot';
 import { DOORS, INQUIRE_WORDS, PERSONAL_FLOW, SPACES_FLOW } from './doors';
 
@@ -12,6 +13,9 @@ const WORDS: Record<string, string> = {
   '/commission/spaces': SPACES_FLOW.lead,
   '/commission/personal': PERSONAL_FLOW.lead,
 };
+
+/** Where a door has no photograph of a built work, the preview shows its labelled idea of scale. */
+const IDEAS: Record<string, { src: string; alt: string } | undefined> = isPreview() ? { '/commission/spaces': SPACES_FLOW.idea } : {};
 
 /**
  * Commission (spaces.md section 10), the live inquiry page carried over: his
@@ -45,11 +49,12 @@ const DoorsPage: React.FC = () => {
           <Link key={d.to} to={d.to} className="v2c-door group" data-door>
             <span className="v2c-door-name v2-heading">{d.title}</span>
             <span className="v2c-door-picture">
-              <img src={img(d.image, { w: 1400 })} alt={d.alt} />
+              <img src={IDEAS[d.to]?.src ?? img(d.image, { w: 1400 })} alt={IDEAS[d.to]?.alt ?? d.alt} />
+              {IDEAS[d.to] && <span className="v2c-door-label v2-data" data-honest-label="render">Render · an idea of scale</span>}
             </span>
             <span className="v2c-door-words">
-              <span className="v2-data text-v2-ink-muted block">{d.line}</span>
-              <span className="font-body text-lg text-v2-ink-muted leading-relaxed block">{WORDS[d.to]}</span>
+              <span className="font-body text-lg text-v2-ink leading-relaxed block">{WORDS[d.to]}</span>
+              <span className="font-body text-sm text-v2-ink-muted block">{d.line}</span>
               <span className="v2c-door-enter v2-data">{INQUIRE_WORDS.selectPath}</span>
             </span>
           </Link>

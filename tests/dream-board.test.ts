@@ -34,7 +34,7 @@ const dream = readWallEntry({
   artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: null, signedBy: { name: 'Miriam' },
 }) as WallEntry;
 const answer = readWallEntry({
-  id: 'cga-1', kind: 'answer', body: 'The long wall.', question: 'Where it hangs', sharedAt: '2026-12-16T00:00:00.000Z',
+  id: 'cga-1', kind: 'answer', body: 'The long wall.', question: 'A day in this house', sharedAt: '2026-12-16T00:00:00.000Z',
   artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: null,
 }) as WallEntry;
 
@@ -56,7 +56,7 @@ describe('the dream board', () => {
     assert.equal(statusLine(card), 'alive in Denpasar');
     assert.equal(card.dream, 'That the house stays warm.');
     assert.deepEqual(card.signedBy, { name: 'Miriam', links: [] });
-    assert.deepEqual(card.answers.map((a) => a.question), ['Where it hangs']);
+    assert.deepEqual(card.answers.map((a) => a.question), ['A day in this house']);
     assert.equal(card.code, 48);
     assert.equal(cards.filter((c) => c.artworkId === 'UL-102').length, 1);
   });

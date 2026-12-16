@@ -98,7 +98,7 @@ const OpeningPage: React.FC = () => {
       <section aria-labelledby="opening-heading" className="flex flex-col">
         {/* The studio film from today's site, with nothing laid over it (Adrian, 16 Dec: words on top of the art are hard to read). */}
         {/* R21: the film at its own shape (16:9), never cropped. */}
-        <div className="relative bg-v2-raised mx-auto w-full aspect-video max-w-[calc(92svh*16/9)] overflow-hidden" data-opening-film>
+        <div className="relative bg-v2-raised mx-auto w-full aspect-video max-w-[calc((100svh-9rem)*16/9)] overflow-hidden" data-opening-film>
           <video
             className="absolute inset-0 w-full h-full object-cover"
             autoPlay={!reduced}
@@ -112,7 +112,7 @@ const OpeningPage: React.FC = () => {
             <source src={HERO_VIDEO} type="video/mp4" />
           </video>
         </div>
-        <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 mx-auto w-full max-w-[calc(92svh*16/9)] flex justify-end">
+        <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 mx-auto w-full max-w-[calc((100svh-9rem)*16/9)] flex justify-end">
           {/* The tag card (R11, H14): an artwork label on the right, reaching well up into the film. No links below it (H14). */}
           {/* R21: shorter and wider than before; on wide screens the title and its line sit side by side. */}
           <div data-v2-tag className="v2-tag v2-tag-wide relative z-10 -mt-6 md:-mt-16 w-full max-w-[26rem] md:max-w-[46rem]">

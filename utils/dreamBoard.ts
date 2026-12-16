@@ -20,6 +20,7 @@ import type { Artwork } from '../types';
 import type { CollectorFieldState } from './collectorField';
 import type { WallEntry } from './dreamsWall';
 import type { Signature } from './sharedLinks';
+import { OFF_WALL_QUESTIONS } from './gardenQuestions';
 import { ulCardNumber } from './universalLanguage';
 
 export type BoardStatus = 'anchored' | 'waiting-dream' | 'held-private' | 'at-studio';
@@ -129,7 +130,7 @@ type Words = { dream: string | null; signedBy: Signature | null; answers: BoardA
 
 function wordsFor(entries: readonly WallEntry[]): Words {
   const dream = entries.find((e) => e.kind === 'dream') ?? null;
-  const answers = entries.filter((e) => e.kind === 'answer')
+  const answers = entries.filter((e) => e.kind === 'answer' && !(e.question && OFF_WALL_QUESTIONS.has(e.question)))
     .sort((a, b) => (a.sharedAt < b.sharedAt ? -1 : 1))
     .map((e) => ({ id: e.id, question: e.question, body: e.body, sharedAt: e.sharedAt }));
   const shoneAt = entries.reduce<string | null>((max, e) => (!max || e.sharedAt > max ? e.sharedAt : max), null);
