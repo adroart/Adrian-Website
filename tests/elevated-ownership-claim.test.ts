@@ -124,3 +124,22 @@ describe('elevated true Ownership Code claim', () => {
     } finally { LAUNCH_FLAGS.livingLegacy = priorFlag; fx.database.close(); }
   });
 });
+
+describe('the light after an elevated Ownership Code claim', () => {
+  it('shows the light again when custody moves from one person to another, and a replay does not undo a later hide', async () => {
+    const fx = await fixture(true); const priorFlag = LAUNCH_FLAGS.livingLegacy; LAUNCH_FLAGS.livingLegacy = true;
+    auth = { userId: 'claimant', email: 'claimant@example.com' };
+    try {
+      fx.database.prepare(`INSERT INTO piece_lights (public_code, look_name, colors, updated_at, hidden_at)
+        VALUES (?, 'Slow tide', '["#ff8800"]', 1700000000000, 1700000500000)`).run(publicCode);
+      const first = await bind({ request: request(), env: fx.env });
+      assert.equal(first.status, 200);
+      const read = () => (fx.database.prepare('SELECT hidden_at FROM piece_lights WHERE public_code = ?').get(publicCode) as any).hidden_at;
+      assert.equal(read(), null);
+      fx.database.prepare('UPDATE piece_lights SET hidden_at = 1800000000000 WHERE public_code = ?').run(publicCode);
+      const replay = await bind({ request: request(), env: fx.env });
+      assert.equal(replay.status, 200);
+      assert.equal(read(), 1800000000000);
+    } finally { LAUNCH_FLAGS.livingLegacy = priorFlag; fx.database.close(); }
+  });
+});

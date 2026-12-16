@@ -1,6 +1,7 @@
 import { FULL_ARCHIVE } from '../../data/mockData.ts';
 import { buildLineageEvent } from './_lib/lineage.js';
 import { projectCollectorField } from './_lib/collectorField.js';
+import { readPublicPieceLights } from './_lib/pieceLight.js';
 import {
   canonicalizeAtlasSourceEvent,
   verifyAtlasSourceChains,
@@ -270,8 +271,11 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
   } catch (error) {
     if (!/no such table/i.test(String(error?.message))) throw error;
   }
+  // Optional per-piece light; empty (and invisible) until the table has rows.
+  const lightsByCode = await readPublicPieceLights(env);
   return projectCollectorField({
     generatedAt,
+    lightsByCode,
     catalogRows,
     identityRows: pieces,
     consentRows,

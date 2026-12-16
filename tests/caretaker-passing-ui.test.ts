@@ -25,3 +25,22 @@ describe('wired caretaker passing', () => {
     assert.match(endpoint, /catch \{\s*return json\(\{ ok: false, error: 'invalid_json' \}, 400\)/);
   });
 });
+
+describe('a declined passing in the client', () => {
+  it('maps declined to its own result state, never expired', async () => {
+    const { passingResultState } = await import('../components/collector/passingState.ts');
+    assert.equal(passingResultState('declined'), 'declined');
+    assert.equal(passingResultState('accepted'), 'accepted');
+    assert.equal(passingResultState('cancelled'), 'cancelled');
+    assert.equal(passingResultState('expired'), 'expired');
+  });
+
+  it('wires the decline link, the declined screens and the read-only past words', () => {
+    assert.match(api, /action: 'decline'/);
+    assert.match(wired, /screen\.linkTo = '__declinePassing'/);
+    assert.match(wired, /declineCaretakerPassing\(passingToken\)/);
+    assert.match(wired, /passdeclined/);
+    assert.match(wired, /outcome\.data\.readOnly/);
+    assert.match(api, /birthdayWindow: BirthdayWindowResult \| null/);
+  });
+});

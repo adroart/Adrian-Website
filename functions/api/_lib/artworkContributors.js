@@ -740,7 +740,10 @@ export async function inviteArtworkContributor(env, input) {
     }));
     throw error;
   }
-  if (Number(inserted?.meta?.changes) !== 1) {
+  // One invitation row is inserted; its rate-limit and reservation triggers write
+  // more. A database that counts trigger writes (the local D1 reports 3) must not
+  // read that as "already invited": only "inserted nothing" is a refusal.
+  if (!(Number(inserted?.meta?.changes) >= 1)) {
     const raced = await env.DB.prepare(
       `SELECT id, request_fingerprint
          FROM artwork_contributor_invitations WHERE idempotency_key = ?1`,

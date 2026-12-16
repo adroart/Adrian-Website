@@ -130,6 +130,11 @@ type Props = {
   /** the ground reading's inputs; absent, the fixed demo ground stands */
   ground?: GroundInputs | null;
   canOpenGarden?: boolean;
+  /**
+   * A signed-in person who no longer keeps this piece but wrote entries while
+   * they did. Their own words, read only. Absent for everyone else.
+   */
+  pastKeeper?: { title: string; entries: { id: string; body: string; createdAt: string }[] } | null;
 };
 
 export const PiecePage: React.FC<Props> = ({
@@ -143,6 +148,7 @@ export const PiecePage: React.FC<Props> = ({
   initialRoom = null,
   ground = null,
   canOpenGarden = false,
+  pastKeeper = null,
 }) => {
   const [room, setRoom] = useState<RoomKey | null>(initialRoom);
   /* true only while the room now showing was opened by pressing the orbit
@@ -159,6 +165,10 @@ export const PiecePage: React.FC<Props> = ({
     : undefined;
 
   const isCaretaker = relationship === 'yours';
+  /* a past caretaker's words add height like the caretaker's extra rows do, so
+     the page keeps the light at a fixed height and scrolls the rows instead of
+     clipping the foot */
+  const tall = isCaretaker || Boolean(pastKeeper && pastKeeper.entries.length > 0);
   const registered = relationship !== 'unclaimed' && relationship !== 'loading';
   const publicCode = live?.identity.publicCode ?? null;
   const recordProbe = usePublicRecordProbe(publicCode);
@@ -331,9 +341,9 @@ export const PiecePage: React.FC<Props> = ({
         style={{
           position: 'relative',
           width: '100%',
-          flex: isCaretaker ? 'none' : '1 1 auto',
-          height: isCaretaker ? 'var(--pp-band-max,186px)' : undefined,
-          minHeight: isCaretaker ? undefined : 'var(--pp-band-min,190px)',
+          flex: tall ? 'none' : '1 1 auto',
+          height: tall ? 'var(--pp-band-max,186px)' : undefined,
+          minHeight: tall ? undefined : 'var(--pp-band-min,190px)',
           maxHeight: 'var(--pp-band-max,none)',
           overflow: 'hidden',
         }}
@@ -392,7 +402,7 @@ export const PiecePage: React.FC<Props> = ({
           width: '100%',
           maxWidth: 'var(--pp-measure,100%)',
           marginInline: 'auto',
-          ...(isCaretaker
+          ...(tall
             ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto' as const }
             : { flex: 'none' }),
         }}
@@ -416,6 +426,31 @@ export const PiecePage: React.FC<Props> = ({
             <Row label={COPY.page.rowPassing} onClick={() => onWalk?.('passfork')} />
             <Row label={COPY.page.rowAccount} onClick={() => setRoom('account')} last />
           </>
+        )}
+
+        {pastKeeper && pastKeeper.entries.length > 0 && (
+          <section data-testid="past-keeper-words" style={{ paddingTop: 17 }}>
+            <Eyebrow size={10.5}>{COPY.page.pastHead}</Eyebrow>
+            <Note top={8}>{COPY.page.pastLine(pastKeeper.title)}</Note>
+            {pastKeeper.entries.map(entry => (
+              <p
+                key={entry.id}
+                style={{
+                  margin: 0,
+                  padding: '12px 0',
+                  borderTop: `1px solid ${C.hair}`,
+                  fontFamily: F.body,
+                  fontSize: 'var(--text-small)',
+                  lineHeight: 1.5,
+                  color: C.inkBody,
+                  overflowWrap: 'anywhere',
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {entry.body}
+              </p>
+            ))}
+          </section>
         )}
 
         {/* links, not rows, because rows open in place and links travel */}

@@ -189,7 +189,7 @@ export interface CaretakerPassing {
   title: string;
   recipientEmail: string;
   transferKind: 'sale' | 'gift';
-  status: 'pending' | 'accepted' | 'cancelled' | 'expired';
+  status: 'pending' | 'accepted' | 'cancelled' | 'declined' | 'expired';
   deliveryStatus: 'pending' | 'sent' | 'failed';
   createdAt: string;
   expiresAt: string;
@@ -229,6 +229,11 @@ export async function createCaretakerPassing(input: {
 export async function cancelCaretakerPassing(passingId: string): Promise<ApiOutcome<{ ok: true; status: 'cancelled' }>> {
   if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
   return jsonRequest('/api/keeper/passing', { method: 'POST', body: JSON.stringify({ action: 'cancel', passingId }) });
+}
+
+export async function declineCaretakerPassing(token: string): Promise<ApiOutcome<{ ok: true; passing: CaretakerPassing; replayed: boolean }>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  return jsonRequest('/api/keeper/passing', { method: 'POST', body: JSON.stringify({ action: 'decline', token }) });
 }
 
 export async function resendCaretakerPassing(passingId: string): Promise<ApiOutcome<{ ok: true; passing: CaretakerPassing }>> {
@@ -566,6 +571,14 @@ export interface KeeperPendingClaim {
   remindersSent: number;
 }
 
+/** The light inside a piece, as its keeper sees it (functions/api/_lib/pieceLight.js). */
+export interface KeeperPieceLight {
+  name: string;
+  colors: string[];
+  updatedAt: number;
+  hidden: boolean;
+}
+
 export interface KeeperPieceStatus {
   kept: boolean;
   byYou: boolean;
@@ -574,6 +587,7 @@ export interface KeeperPieceStatus {
   authorHistory?: boolean;
   currentDisplayLocation?: string | null;
   stewardHistory?: PublicCreatorHistoryEntry[];
+  light?: KeeperPieceLight;
   pendingClaim?: KeeperPendingClaim;
 }
 
@@ -603,6 +617,24 @@ export async function setKeeperDisplayLocation(
   return jsonRequest<{ ok: true; currentDisplayLocation: string | null }>('/api/keeper/piece', {
     method: 'PUT',
     body: JSON.stringify({ publicCode, currentDisplayLocation }),
+  }).then((outcome) => (outcome.ok ? { ok: true, status: outcome.status, data: outcome.data } : outcome));
+}
+
+/**
+ * POST /api/keeper/light. The current keeper hides the light on the public
+ * record (hidden true) or shows it again (hidden false).
+ */
+export async function setKeeperLightHidden(
+  publicCode: string,
+  hidden: boolean,
+): Promise<ApiOutcome<{ hidden: boolean }>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  if (!isValidPublicCode(publicCode)) {
+    return { ok: false, status: 400, error: 'valid publicCode is required' };
+  }
+  return jsonRequest<{ ok: true; hidden: boolean }>('/api/keeper/light', {
+    method: 'POST',
+    body: JSON.stringify({ publicCode, hidden }),
   }).then((outcome) => (outcome.ok ? { ok: true, status: outcome.status, data: outcome.data } : outcome));
 }
 
@@ -689,7 +721,10 @@ export async function getKeeperMessage(publicCode: string): Promise<ApiOutcome<K
 
 export interface KeeperIntentionsState {
   intentions: IntentionView[];
-  birthdayWindow: BirthdayWindowResult;
+  /** null for a past keeper: there is nothing left to write, so no window. */
+  birthdayWindow: BirthdayWindowResult | null;
+  /** true when the caller no longer keeps the piece and reads only their own entries */
+  readOnly?: boolean;
 }
 
 export async function getKeeperIntentions(

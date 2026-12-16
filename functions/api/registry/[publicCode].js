@@ -1,7 +1,9 @@
 import { findStaticArtwork } from '../_lib/artworkCatalog.js';
 import { latestCatalogSnapshot } from '../_lib/catalogSnapshot.js';
+import { readPublicPieceLight } from '../_lib/pieceLight.js';
 import {
   isPublicRegistryCode,
+  isPlateHeld,
   projectPublicPlateIdentity,
 } from '../../../utils/publicRegistry.ts';
 
@@ -115,6 +117,7 @@ export async function onRequest({ request, env, params }) {
          )
          SELECT plate.id, plate.piece_id, plate.edition_number, plate.public_code,
                 plate.plate_status, plate.registration_status,
+                plate.keeper_user_id, plate.claimed_at, plate.released_at,
                 (SELECT public_code FROM successor_chain
                   WHERE plate_status IN ('generated', 'active')
                     AND superseded_by_keeper_piece_id IS NULL
@@ -191,6 +194,8 @@ export async function onRequest({ request, env, params }) {
       editionSize: metadata.editionSize,
       publicCode: plate.public_code,
       plateStatus: publicIdentityStatus,
+      // One boolean: is someone holding it now. Never who, when or where.
+      held: isPlateHeld(plate),
       publicProvenance: metadata.publicProvenance,
       creatorHistory: projectStoredCreatorHistory(creatorHistoryRows),
       ...(plate.plate_status === 'superseded' ? {
@@ -198,7 +203,11 @@ export async function onRequest({ request, env, params }) {
         ...(discloseSuccessor ? { currentPublicCode: plate.current_public_code } : {}),
       } : {}),
     });
-    return json({ ok: true, identity });
+    // The light inside the piece, when it has one and its keeper has not hidden
+    // it. A sibling of identity, never part of it: the identity is validated
+    // field by field and stays exactly as it was.
+    const light = await readPublicPieceLight(env, publicCode);
+    return json({ ok: true, identity, ...(light ? { light } : {}) });
   } catch {
     return integrityError();
   }
