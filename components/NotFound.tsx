@@ -2,9 +2,11 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { useNotFoundRobots } from '../useSeoMeta';
 
 const NotFound: React.FC = () => {
     const navigate = useNavigate();
+    useNotFoundRobots();
 
     return (
         <section className="bg-surface-page min-h-screen pt-32 pb-32 px-6 flex items-center justify-center">

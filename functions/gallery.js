@@ -4,13 +4,14 @@
  * The live site has always sent /gallery to /creations (it used to live in
  * public/_redirects). Version 2 uses /gallery for Spaces, and _redirects
  * cannot tell hosts apart, so the redirect lives here instead: on a version 2
- * host (v2.*, or a build with VITE_ART_EXPERIENCE=1, the same rule as
+ * host (the one switch in utils/v2/launch.ts, the same rule as
  * LAUNCH_FLAGS.artExperience) the app is served; everywhere else the old 301
  * stands, query kept.
  */
-export function isV2Request(request, env) {
-  const host = new URL(request.url).hostname;
-  return host.startsWith('v2.') || env?.VITE_ART_EXPERIENCE === '1';
+import { V2_LAUNCHED, v2On } from '../utils/v2/launch.ts';
+
+export function isV2Request(request, env, launched = V2_LAUNCHED) {
+  return v2On(new URL(request.url).hostname, env?.VITE_ART_EXPERIENCE, launched);
 }
 
 export async function onRequest({ request, env }) {

@@ -243,7 +243,9 @@ const DreamFire: React.FC<{ shining: string[] }> = ({ shining }) => {
           />
         </form>
       </div>
-      <HonestLabel kind="placeholder">Try it. Your words stay on this screen; a dream is placed from its piece</HonestLabel>
+      {preview
+        ? <HonestLabel kind="placeholder">Try it. Your words stay on this screen; a dream is placed from its piece</HonestLabel>
+        : <p className="v2-data text-v2-ink-muted">Your words stay on this screen · a dream is placed from its piece</p>}
     </section>
   );
 };
