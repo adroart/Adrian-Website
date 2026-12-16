@@ -8,7 +8,17 @@
  */
 import type { RoomPhoto, RoomType } from './rooms';
 
-export const ROOM_RENDERS: Partial<Record<RoomType, RoomPhoto>> = {
+/**
+ * Round 7 places (R12, R14): rendered and measured, and offered as rooms in
+ * rooms.ts (terrace, garden, teahouse), on the preview only like every render.
+ * Measured sizes: terrace wall
+ * 500 by 300 cm, bench 220 wide and 45 high; garden wall 600 by 260 cm,
+ * planting 90 wide and up to 120 high at each end; teahouse wall 360 by
+ * 250 cm, table 140 wide and 35 high.
+ */
+export type RenderedPlace = 'terrace' | 'garden' | 'teahouse';
+
+export const ROOM_RENDERS: Partial<Record<RoomType | RenderedPlace, RoomPhoto>> = {
   living: {
     day: '/v2/renders/rooms/R-living-day.jpg',
     evening: '/v2/renders/rooms/R-living-evening.jpg',
@@ -67,6 +77,36 @@ export const ROOM_RENDERS: Partial<Record<RoomType, RoomPhoto>> = {
     imageH: 1600,
     ref: { aPx: [114, 1026], bPx: [2294, 1026], distanceCm: 900 },
     floorPx: 1389,
+    wallLeftPx: 114,
+  },
+  terrace: {
+    day: '/v2/renders/rooms/R-terrace-day.jpg',
+    evening: '/v2/renders/rooms/R-terrace-evening.jpg',
+    kind: 'render',
+    imageW: 2400,
+    imageH: 1600,
+    ref: { aPx: [112, 739], bPx: [2289, 739], distanceCm: 500 },
+    floorPx: 1392,
+    wallLeftPx: 112,
+  },
+  garden: {
+    day: '/v2/renders/rooms/R-garden-day.jpg',
+    evening: '/v2/renders/rooms/R-garden-evening.jpg',
+    kind: 'render',
+    imageW: 2400,
+    imageH: 1600,
+    ref: { aPx: [105, 843], bPx: [2291, 843], distanceCm: 600 },
+    floorPx: 1389,
+    wallLeftPx: 105,
+  },
+  teahouse: {
+    day: '/v2/renders/rooms/R-teahouse-day.jpg',
+    evening: '/v2/renders/rooms/R-teahouse-evening.jpg',
+    kind: 'render',
+    imageW: 2400,
+    imageH: 1600,
+    ref: { aPx: [114, 485], bPx: [2288, 485], distanceCm: 360 },
+    floorPx: 1391,
     wallLeftPx: 114,
   },
 };
