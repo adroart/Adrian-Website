@@ -15,6 +15,9 @@ import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { altFor, displayTitle, largestCm, sizeBand, sizeSummary, type SizeBand } from '../workDisplay';
 import { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout, type Camera } from './endlessField';
 import { groupOf, SIZE_LABELS } from './filters';
+import { useAtlasField } from '../foundation/useAtlasField';
+import { COLOUR_LABELS, type ColourFamily } from '../../../data/v2/workColours';
+import { colourOptions, hasColour, isPlaced, lightOf, ON_GLOBE, placeOptions, readColour } from './wanderFacets';
 import { arrangeGrid, CELL, GRID_SORTS, groupsOf, type GridCell, type GridItem, type GridSort } from './gridField';
 
 const CAMERA_KEY = 'v2-wander-camera';
@@ -49,10 +52,12 @@ function scaleParam(step: number): string | null {
   return step === DEFAULT_SCALE_STEP ? null : String(step);
 }
 /** The filter button says what is shown, in a few words. */
-function filterWords(group: string, band: SizeBand | null, show: Show): string {
+function filterWords(group: string, band: SizeBand | null, show: Show, colour: ColourFamily | null = null, place: string | null = null): string {
   const parts = [group === ALL ? 'Everything' : group];
   if (band) parts.push(SIZE_LABELS[band]);
   if (show !== 'all') parts.push(SHOWS.find((s) => s.value === show)!.label);
+  if (colour) parts.push(COLOUR_LABELS[colour]);
+  if (place) parts.push(place === ON_GLOBE ? 'On the globe' : place);
   return `Filter · ${parts.join(' · ')}`;
 }
 
@@ -99,6 +104,13 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const scaleStep = readScaleStep(params.get('wz'));
   const pieceScale = PIECE_SCALES[scaleStep];
   const [panel, setPanel] = useState(false);
+  // Colour and Place (A18): colour from the photographs, place from the globe.
+  const colour = readColour(params.get('wc'));
+  const { placements } = useAtlasField();
+  const placeList = useMemo(() => placeOptions(placements), [placements]);
+  const placeParam = params.get('wp');
+  const place = placeParam === ON_GLOBE || (placeParam && placeList.includes(placeParam)) ? placeParam : null;
+  const colours = useMemo(() => colourOptions(works.map((a) => a.id)), [works]);
   const layout = useMemo(() => {
     const match = (it: GridItem) => {
       if (group !== ALL && it.group !== group) return false;
@@ -106,10 +118,12 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       if (band && sizeBand(art) !== band) return false;
       if (show === 'available' && !hasAvailableOriginal(it.id, loaded ? originals : null)) return false;
       if (show === 'lit' && !art.illuminated) return false;
+      if (!hasColour(it.id, colour)) return false;
+      if (!isPlaced(it.id, place, placements)) return false;
       return true;
     };
-    return arrangeGrid(items, sort, group === ALL && !band && show === 'all' ? undefined : match);
-  }, [items, sort, group, band, show, byId, originals, loaded]);
+    return arrangeGrid(items, sort, group === ALL && !band && show === 'all' && !colour && !place ? undefined : match);
+  }, [items, sort, group, band, show, colour, place, placements, byId, originals, loaded]);
   const inCells = useMemo(() => layout.cells.filter((c) => c.in), [layout]);
   const tile = layout.tile;
 
@@ -181,7 +195,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
 
   // A new sort or series: the camera returns to the top of the grid, so the
   // works that glide together are the ones in view.
-  const layoutKey = `${sort}|${group}|${band}|${show}`;
+  const layoutKey = `${sort}|${group}|${band}|${show}|${colour}|${place}`;
   const lastKey = useRef(layoutKey);
   useEffect(() => {
     if (lastKey.current === layoutKey || !vp) return;
@@ -194,7 +208,36 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     if (cam) sessionStorage.setItem(CAMERA_KEY, JSON.stringify(normalise(cam, tile)));
   }, [cam, tile]);
 
+  // First visit: the canvas drifts a little on its own and breathes in and
+  // out once, so it is plain that it moves and zooms (A17). Any touch stops it.
+  const driftRaf = useRef(0);
+  const drifted = useRef(false);
+  useEffect(() => {
+    if (!hint || reduced || drifted.current || !cam || !vp) return undefined;
+    drifted.current = true;
+    let t0 = 0;
+    let prev = 0;
+    // Relative steps, so it never fights the pull back from a piece page.
+    const step = (t: number) => {
+      if (!t0) t0 = t;
+      const k = Math.min(1, (t - t0) / 3200);
+      const wave = Math.sin(k * Math.PI);
+      const d = wave - prev;
+      const zoom = (1 + 0.12 * wave) / (1 + 0.12 * prev);
+      prev = wave;
+      setCam((c) => (c ? { x: c.x + CELL * 0.45 * d, y: c.y + CELL * 0.12 * d, scale: c.scale * zoom } : c));
+      if (k < 1) driftRaf.current = requestAnimationFrame(step);
+    };
+    const wait = window.setTimeout(() => {
+      driftRaf.current = requestAnimationFrame(step);
+    }, 1400);
+    return () => window.clearTimeout(wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hint, reduced, cam !== null, vp !== null]);
+  useEffect(() => () => cancelAnimationFrame(driftRaf.current), []);
+
   const touched = () => {
+    cancelAnimationFrame(driftRaf.current);
     if (!hint) return;
     setHint(false);
     sessionStorage.setItem(HINT_KEY, '1');
@@ -304,6 +347,14 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       return p;
     }, { replace: true });
 
+  const clearAll = () =>
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      ['wg', 'wb', 'wf', 'wc', 'wp'].forEach((k) => p.delete(k));
+      p.set('view', 'wander');
+      return p;
+    }, { replace: true });
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!cam || !vp) return;
     if (e.key === '+' || e.key === '=') {
@@ -389,6 +440,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     // Larger or Smaller (A18): every work grows or shrinks in its own cell, the grid keeps its rhythm.
     const w = Math.min(CELL * 0.92, cell.w * pieceScale);
     const lit = inGrid && key === litKey;
+    // Fed works glow from behind (A18 with G-rules: glow is how much the piece is fed), like their light on the globe.
+    const fed = lightOf(cell.id, placements);
     return (
       <button
         key={key}
@@ -397,7 +450,9 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         style={{
           width: w,
           height: w,
-          transform: `translate(${x - w / 2}px, ${y - w / 2 + (inGrid ? 0 : CELL * 0.35)}px) scale(${inGrid ? 1 : 0.8})`,
+          // A work the filter leaves out folds back off the canvas, hinged at its foot, and sinks away.
+          transform: `translate(${x - w / 2}px, ${y - w / 2 + (inGrid ? 0 : CELL * 0.3)}px) perspective(900px) rotateX(${inGrid ? 0 : 78}deg) scale(${inGrid ? 1 : 0.85})`,
+          transformOrigin: '50% 100%',
           opacity: inGrid ? 1 : 0,
           transition: glide,
           pointerEvents: inGrid ? undefined : 'none',
@@ -408,8 +463,10 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         data-wander-work={inGrid ? cell.id : undefined}
         data-wander-leaving={inGrid ? undefined : cell.id}
         data-wander-lit={lit || undefined}
+        data-wander-fed={fed > 0 ? fed.toFixed(2) : undefined}
         tabIndex={inGrid ? 0 : -1}
       >
+        {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
         {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
         <img
           src={pictureFor(cell.id, art.coverImage, cell.w * (cam?.scale ?? 1))}
@@ -488,11 +545,40 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
                 <span className="v2-data v2-micro text-v2-ink-muted">Show</span>
                 <TextSwitch options={SHOWS} value={show} onChange={(v) => setParam('wf', v === 'all' ? null : v)} label="Show" size="text-xs" />
               </div>
+              {colours.length > 1 && (
+                <div className="flex flex-col gap-1.5" data-wander-colours>
+                  <span className="v2-data v2-micro text-v2-ink-muted">Colour</span>
+                  <TextSwitch
+                    options={[{ value: 'any', label: 'Every colour' }, ...colours]}
+                    value={colour ?? 'any'}
+                    onChange={(v) => setParam('wc', v === 'any' ? null : v)}
+                    label="Colour"
+                    size="text-xs"
+                  />
+                </div>
+              )}
+              {placeList.length > 0 && (
+                <div className="flex flex-col gap-1.5" data-wander-places>
+                  <span className="v2-data v2-micro text-v2-ink-muted">Place</span>
+                  <TextSwitch
+                    options={[{ value: 'any', label: 'Anywhere' }, { value: ON_GLOBE, label: 'On the globe' }, ...placeList.map((c) => ({ value: c, label: c }))]}
+                    value={place ?? 'any'}
+                    onChange={(v) => setParam('wp', v === 'any' ? null : v)}
+                    label="Place"
+                    size="text-xs"
+                  />
+                </div>
+              )}
+              {(group !== ALL || band || show !== 'all' || colour || place) && (
+                <button type="button" className="v2-word text-xs self-start" onClick={clearAll} data-wander-clear>
+                  Show every work
+                </button>
+              )}
             </div>
           )}
           <div className="v2-dock-bar">
             <button type="button" className="v2-word text-xs" aria-expanded={panel} onClick={() => setPanel((o) => !o)} data-wander-filter-toggle>
-              {filterWords(group, band, show)}
+              {filterWords(group, band, show, colour, place)}
             </button>
             <span aria-hidden="true" className="v2-dock-sep" />
             <TextSwitch options={GRID_SORTS} value={sort} onChange={(v) => setParam('ws', v === 'series' ? null : v)} label="Sort by" size="text-xs" />
@@ -512,7 +598,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
 
       <div className="flex items-center justify-between gap-4 px-5 md:px-8 py-3 border-t border-v2-line bg-v2-ground">
         <p className="v2-data text-xs text-v2-ink-muted" aria-live="polite">
-          {`${layout.count} ${layout.count === 1 ? 'work' : 'works'}${group === ALL ? '' : ` in ${group}`}`}
+          {`${layout.count} ${layout.count === 1 ? 'work' : 'works'}${group === ALL || band || show !== 'all' || colour || place ? '' : ` in ${group}`}`}
         </p>
         <Link to={seeAllHref} className="v2-word text-xs inline-flex items-center">See all</Link>
       </div>
