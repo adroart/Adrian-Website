@@ -1,14 +1,14 @@
-// Guard for DECISIONS.md, the front page of what Adrian has decided.
+// Guard for todo/plans/README.md, the map of every plan.
 //
-// His ruling on the globe's lights was lost because later build plans said the
-// opposite and the code followed the plans. This test keeps that from
-// happening quietly:
-//   1. Every plan has a row in DECISIONS.md, so none can be buried.
-//   2. Every file DECISIONS.md names exists.
+// Adrian's ruling on the globe's lights was lost because later build plans
+// said the opposite and the code followed them. tests/rulings-guard.test.ts
+// guards the rulings in code. This one guards the plans:
+//   1. Every plan has a row in the map, so none can be buried.
+//   2. Every file the map names exists.
 //   3. A rule he replaced does not come back into a plan as a live rule.
-//   4. CLAUDE.md sends every session to DECISIONS.md.
+//   4. CLAUDE.md sends every session to the rulings and the map first.
 //
-// Run alone: node --test tests/decisions-guard.test.mjs
+// Run alone: node --test tests/plans-map-guard.test.mjs
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,10 +16,11 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const page = read('DECISIONS.md');
-const PLAN_FOLDERS = ['todo/plans', 'todo/plans/rebuild/framework'];
+const page = read('todo/plans/README.md');
+const PLAN_FOLDERS = ['todo/plans', 'todo/plans/taxonomy', 'todo/plans/rebuild/framework'];
 const plans = PLAN_FOLDERS.flatMap((folder) =>
-  fs.readdirSync(path.join(ROOT, folder)).filter((f) => f.endsWith('.md')).map((f) => `${folder}/${f}`));
+  fs.readdirSync(path.join(ROOT, folder)).filter((f) => f.endsWith('.md')).map((f) => `${folder}/${f}`))
+  .filter((f) => f !== 'todo/plans/README.md');
 
 // Add a line here when Adrian replaces a rule.
 const RETIRED = [
@@ -28,10 +29,10 @@ const RETIRED = [
 // A line may name a retired rule only when it says the rule is retired.
 const SAYS_RETIRED = /superseded|previously|retired|replaced|got lost|corrected|→/i;
 
-describe('DECISIONS.md', () => {
+describe('the map of plans', () => {
   it('lists every plan', () => {
     const missing = plans.filter((f) => !page.includes(`\`${f}\``));
-    assert.deepEqual(missing, [], 'Add a row for each in "Where every document lives"');
+    assert.deepEqual(missing, [], 'Add a row for each in todo/plans/README.md');
   });
 
   it('names only files that exist', () => {
@@ -54,7 +55,9 @@ describe('DECISIONS.md', () => {
 
   it('is the first thing CLAUDE.md points to', () => {
     const guide = read('CLAUDE.md');
-    assert.ok(guide.includes('DECISIONS.md'));
-    assert.ok(guide.indexOf('DECISIONS.md') < guide.indexOf('## What this is'));
+    for (const file of ['todo/plans/rulings.md', 'todo/plans/README.md']) {
+      assert.ok(guide.includes(file), file);
+      assert.ok(guide.indexOf(file) < guide.indexOf('## What this is'), file);
+    }
   });
 });

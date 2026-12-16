@@ -9,9 +9,9 @@ last_reviewed: 2026-08-28
 
 # Adrian Rasmussen Art Website — personal portfolio + shop
 
-## Decisions come first
+## Rulings come first
 
-**Read [DECISIONS.md](DECISIONS.md) before planning or building anything.** It is the one list of what Adrian has decided, whether the code follows it, and where every plan lives. When he decides something new, change its row in the same commit. If a plan or the code disagrees with it, the plan or the code is wrong.
+Read [what Adrian has decided](todo/plans/rulings.md) (`todo/plans/rulings.md`) before planning or building anything. To find a plan, open the map (`todo/plans/README.md`). A new plan gets a row there in the same commit.
 
 ## Handoffs (standing rule, global)
 
