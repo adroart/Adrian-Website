@@ -23,6 +23,7 @@ The Atlas connects them.
 1. Read [the rulings](rulings.md). They are Adrian's decisions and they bind.
 2. If a plan, a default or your own idea disagrees with a ruling, the ruling wins.
 3. A new decision from Adrian goes into rulings.md in the same change. Always.
+4. To see what version 2 is, space by space, open [the blueprint](blueprint.md): where each part sits, what it is for, how it looks now, its status and next step. Adrian picks looks and checks cards off on its page; his picks come back here.
 
 ## The seven layers (higher wins)
 | Layer | Open this | It answers |
@@ -30,7 +31,7 @@ The Atlas connects them.
 | 1 Why | [why/](why/README.md) | What is this for |
 | 2 Rulings | [rulings.md](rulings.md) · [the locked words](../todo/plans/collector-screen-wording.md) | What is decided |
 | 3 System | [system/](system/README.md) | How the grid, the registry, the 64 and the voice work |
-| 4 Plan | [the build plan](../todo/plans/art-experience.md) | What we are building, in order |
+| 4 Plan | [the blueprint](blueprint.md) · [the build plan](../todo/plans/art-experience.md) · [the backlog](../todo/plans/rebuild/backlog.md) | What we are building: every space as a visual card, then the order |
 | 5 Content | [stories](../content/stories/) · [the catalogue](../data/mockData.ts) | The works and the words |
 | 6 Build | [CLAUDE.md](../CLAUDE.md) · [the file index](../INDEX.md) | Code, tests, runbooks |
 | 7 Archive | [archive](../todo/plans/archive/) | What used to be true |
@@ -72,7 +73,7 @@ Listed in [rulings.md, Open conflicts](rulings.md#open-conflicts-found-16-decemb
 
 ## Waiting on Adrian
 1. The network section of the positioning document on Mandala Codes (carriers, verified badges, founding nodes): which parts still stand beside the Resonant Grid? (rulings.md conflict 15)
-2. How an edition is named on a piece page, given "every physical artwork is an original" (P7). (rulings.md conflict 16)
+2. The exact wording for a piece's count ("The third of ten at this size"); the counts and "never the word edition" are settled (P13 to P15). (rulings.md conflict 16)
 
 Answered 16 December 2026: the folder is called `canon` (H8); "never bronze" is a ruling (W14); the "Make yours" door on Mandala Codes is retired (R8); the 90 cm Doorways is at a shop in Canggu and still his (S5).
 

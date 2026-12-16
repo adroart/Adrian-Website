@@ -11,7 +11,7 @@ last_reviewed: 2026-08-28
 
 ## Rulings come first
 
-Start at the front door, [canon/README.md](canon/README.md). Read [what Adrian has decided](canon/rulings.md) (`canon/rulings.md`) before planning or building anything. To find a plan, open the map (`todo/plans/README.md`). A new plan gets a row there in the same commit.
+Start at the front door, [canon/README.md](canon/README.md). Read [what Adrian has decided](canon/rulings.md) (`canon/rulings.md`) before planning or building anything. To see what version 2 is, space by space with pictures and status, open [the blueprint](canon/blueprint.md); keep its card current when your work changes a space's status (edit `canon/blueprint/cards.py`, run `python3 canon/blueprint/build.py`). To find a plan, open the map (`todo/plans/README.md`). A new plan gets a row there in the same commit.
 
 ## Handoffs (standing rule, global)
 
