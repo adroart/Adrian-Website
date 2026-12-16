@@ -1,11 +1,13 @@
+import type { Artwork } from '../../types';
+
 /**
  * Coming into form (spaces.md section 8, backlog 2I): five stations, each a
- * picture from one locked camera position and one sentence. The sentences are
- * Adrian's own, quoted word for word from his writings until he writes one per
- * station (C30). A station's picture is a real photograph or clip once he sends
- * it (C18); until then the preview shows a stand-in study of the finished work,
- * labelled, and the live site shows the sentence alone. Lit always has the
- * finished photograph. The drawing time lapse (C36) opens Drawn.
+ * picture and one sentence. The sentences are Adrian's own, quoted word for
+ * word from his writings until he writes one per station (C30). The pictures
+ * are chapters of his own studio film (CHAPTERS below): real footage of the
+ * laser, the airbrush and the hands, never a computer picture (H12, P27). Lit
+ * always has the finished photograph. The drawing time lapse (C36) opens Drawn;
+ * until it arrives Drawn is the finished piece with its drawing around it.
  */
 export const STAGES = ['Drawn', 'Cut', 'Painted', 'Assembled', 'Lit'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -22,7 +24,31 @@ export interface StationMedia {
   durationSec?: number;
   /** What the picture shows, after the honest label word. */
   label: string;
+  /** A short silent chapter that plays on its own and repeats, with no controls. */
+  loop?: boolean;
 }
+
+/**
+ * Chapters cut from the studio film Adrian already has (the opening's film,
+ * todo/plans/rebuild/revamp-art/hero-studio.mp4), one per act of the making.
+ * They show the studio at work, not the piece on the page, and every label
+ * says so. No chapter for the sketch: that waits for his time lapse (C36).
+ */
+const chapter = (name: string, label: string): StationMedia => ({
+  kind: 'film',
+  src: `/v2/film/making/${name}.mp4`,
+  poster: `/v2/film/making/${name}.jpg`,
+  label,
+  loop: true,
+});
+
+export const CHAPTERS = {
+  cutting: chapter('cutting', 'The laser cutting a sheet, in the studio'),
+  painting: chapter('painting', 'Airbrushing a cut layer, in the studio'),
+  gluing: chapter('gluing', 'Setting a layer by hand, in the studio'),
+  crystals: chapter('crystals', 'Crystals set in a finished piece'),
+  finished: chapter('finished', 'A finished piece, close'),
+} as const;
 
 export interface Station {
   stage: Stage;
@@ -31,34 +57,29 @@ export interface Station {
   /** The writing the sentence comes from (content/stories slug), or 'adrian' once he writes it for the station. */
   source: string;
   media?: StationMedia;
-  /** A Codex render standing in on the v2 preview only, until `media` exists. */
-  previewMedia?: StationMedia;
 }
-
-const render = (name: string, label: string): StationMedia => ({ kind: 'render', src: `/v2/renders/making/M-${name}.jpg`, label });
 
 export const STATIONS: Station[] = [
   {
     stage: 'Drawn',
-    previewMedia: render('drawn', 'a placeholder mandala, drawn in pencil'),
     line: 'When I create a mandala, my mind often leaves as my pencil moves.',
     source: 'the-mandala-series',
   },
   {
     stage: 'Cut',
-    previewMedia: render('cut', 'the layers cut, unpainted'),
+    media: CHAPTERS.cutting,
     line: 'The laser creates the precise geometry.',
     source: 'the-mandala-series',
   },
   {
     stage: 'Painted',
-    previewMedia: render('painted', 'the layers airbrushed'),
+    media: CHAPTERS.painting,
     line: 'Airbrushing allows for organic gradients that the computer cannot replicate.',
     source: 'the-practice-creation',
   },
   {
     stage: 'Assembled',
-    previewMedia: render('assembled', 'the layers stacked and sanded'),
+    media: CHAPTERS.gluing,
     line: 'The patience required to wait for the kettle is the same patience required to sand a piece of walnut to a mirror finish.',
     source: 'path-tea',
   },
@@ -129,3 +150,55 @@ export function activeStation(ratios: number[], previous = 0): number {
   });
   return best === -1 ? previous : best;
 }
+
+/**
+ * How one piece is made (rulings P24 to P28). Adrian's order: the sketch, the
+ * cutting, the painting, the gluing (crystals too), then it is on the wall.
+ * The steps a piece shows come from its own material line in the catalogue, so
+ * an engraving never claims paint and a piece without stones never claims
+ * crystals. A piece with no material on record walks his full order.
+ */
+export type ElementKey = 'sketch' | 'cutting' | 'engraving' | 'painting' | 'gluing' | 'wall' | 'finished';
+
+export interface MakingElement {
+  key: ElementKey;
+  name: string;
+  /** Adrian's sentence for this act, word for word (from the station it stands for). */
+  line: string;
+  /** The part of this piece's material line this act put there. */
+  material?: string;
+  /** Real studio footage of this act. */
+  film?: StationMedia;
+  /** True when this piece carries crystals, set at the gluing. */
+  crystals?: boolean;
+}
+
+const lineOf = (stage: Stage): string => STATIONS.find((s) => s.stage === stage)!.line;
+
+export function makingFor(art: Pick<Artwork, 'material' | 'category'>): MakingElement[] {
+  const parts = (art.material ?? '').split(',').map((p) => p.trim()).filter(Boolean);
+  const part = (re: RegExp) => parts.find((p) => re.test(p));
+  const known = parts.length > 0 && !/mixed/i.test(art.material ?? '');
+  const etched = part(/etch|engrav/i);
+  const wood = part(/wood/i);
+  const paint = part(/acrylic|paint/i);
+  const stones = part(/gem|crystal|stone/i);
+  const out: MakingElement[] = [{ key: 'sketch', name: 'The sketch', line: lineOf('Drawn') }];
+  if (etched) {
+    out.push({ key: 'engraving', name: 'The engraving', line: lineOf('Cut'), material: etched, film: CHAPTERS.cutting });
+  } else {
+    out.push({ key: 'cutting', name: 'The cutting', line: lineOf('Cut'), material: wood, film: CHAPTERS.cutting });
+  }
+  if (paint || !known) out.push({ key: 'painting', name: 'The painting', line: lineOf('Painted'), material: paint, film: CHAPTERS.painting });
+  if (!etched) {
+    const crystals = !!stones || !known;
+    out.push({ key: 'gluing', name: crystals ? 'The gluing, crystals too' : 'The gluing', line: lineOf('Assembled'), material: stones, film: CHAPTERS.gluing, crystals });
+  }
+  out.push(art.category === 'Objects'
+    ? { key: 'finished', name: 'Finished', line: lineOf('Lit') }
+    : { key: 'wall', name: 'On the wall', line: lineOf('Lit') });
+  return out;
+}
+
+/** The address of a piece's own making page. */
+export const makingPath = (piecePath: string): string => `${piecePath}/making`;

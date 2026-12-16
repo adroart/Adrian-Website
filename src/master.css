@@ -1450,6 +1450,13 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-size-built:hover, .v2-size-built:focus-visible { border-color: var(--color-v2-brass); }
 .v2-size-built[aria-pressed='true'] { border-color: var(--color-v2-brass); background: color-mix(in srgb, var(--color-v2-brass) 14%, transparent); }
 .v2-size-where { font-family: var(--font-label); letter-spacing: 0.08em; text-transform: none; font-size: 0.72rem; color: color-mix(in srgb, #f3e7cf 70%, transparent); margin-top: 0.15rem; }
+/* The sketch: this piece with the lines of its drawing laid out around it (P19, P24). */
+.v2-piece-sketch { display: grid; place-items: center; overflow: hidden; background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--color-v2-brass) 10%, #0d0a08), #0a0807); }
+.v2-piece-sketch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v2-piece-sketch > :not(svg) { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.v2-piece-sketch-art { max-width: 46%; max-height: 58%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 0 18px color-mix(in srgb, #f2a650 40%, transparent)); }
+.v2-piece-sketch path[data-kind='arc'] { opacity: 0.7; }
+a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outline-offset: 3px; }
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
 .v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }

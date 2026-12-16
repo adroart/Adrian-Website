@@ -17,11 +17,13 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import Dissection from '../piece/dissection/Dissection';
 import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { altFor, displayTitle } from '../workDisplay';
+import ChapterFilm from './ChapterFilm';
 import MakingHero from './MakingHero';
+import PieceSketch from './PieceSketch';
 
 /**
- * Stand-in studies of the finished photograph, one per stage, for the preview
- * only until the real station pictures (C18) arrive. Pure CSS, so the look can
+ * Studies of the finished photograph, one per stage, kept for a stage that has
+ * neither film nor photograph (none today: the studio film covers them, P27). Pure CSS, so the look can
  * be retuned here without touching the stations or the scroll.
  */
 const STUDY: Record<Stage, string> = {
@@ -218,7 +220,7 @@ const MakingPage: React.FC = () => {
 
 /** One station's picture: its own media, else the finished photograph at Lit, else a labelled study on the preview. */
 const StationPicture: React.FC<{ station: Station; work: Artwork; preview: boolean }> = ({ station, work, preview }) => {
-  const m = station.media ?? (preview ? station.previewMedia : undefined);
+  const m = station.media;
   if (m?.kind === 'render') {
     return (
       <figure className="absolute inset-0 flex flex-col gap-2" data-placeholder="C18">
@@ -235,6 +237,14 @@ const StationPicture: React.FC<{ station: Station; work: Artwork; preview: boole
       </figure>
     );
   }
+  if (m?.kind === 'film' && m.loop) {
+    return (
+      <figure className="absolute inset-0 flex flex-col gap-2">
+        <ChapterFilm film={m} className="flex-1 min-h-0 w-full object-cover" />
+        <figcaption><HonestLabel kind="photograph">Film · {m.label}</HonestLabel></figcaption>
+      </figure>
+    );
+  }
   if (m?.kind === 'film') {
     return (
       <figure className="absolute inset-0 flex flex-col gap-2">
@@ -243,6 +253,14 @@ const StationPicture: React.FC<{ station: Station; work: Artwork; preview: boole
           {m.captions && <track kind="captions" src={mediaUrl(m.captions)} srcLang="en" label="English" default />}
         </video>
         <figcaption><HonestLabel kind="photograph">Film · {m.label}</HonestLabel></figcaption>
+      </figure>
+    );
+  }
+  if (station.stage === 'Drawn') {
+    return (
+      <figure className="absolute inset-0 flex flex-col gap-2">
+        <PieceSketch art={work} className="relative flex-1 min-h-0 w-full" />
+        <figcaption><HonestLabel kind="photograph">{displayTitle(work)}, finished, with the lines of a drawing laid out around it by the page</HonestLabel></figcaption>
       </figure>
     );
   }
