@@ -1,3 +1,13 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # Adrian Rasmussen · Website build plan
 
 One link should let a visitor meet Adrian, understand how an original came into being, find one they can live with or start a commission, and see what a work can carry across generations.

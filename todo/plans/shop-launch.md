@@ -1,4 +1,16 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # Turn the shop on
+
+> **Open question for Adrian (16 December 2026):** a cart, or "Acquire"? The positioning document on Mandala Codes says the verb is "Acquire" and never "Add to Cart"; this plan is built around the cart. Waiting on his word before the shop turns on.
 
 The shop is built but switched off. `LAUNCH_FLAGS.shopEnabled` is `false` in `src/launchFlags.ts`, so "Add to Cart" routes to the inquiry page and all price IDs are placeholders. The flip at the end is small; everything below has to be true first.
 

@@ -90,9 +90,9 @@ Living list of outstanding work on the artist portfolio + shop. See `CLAUDE.md` 
 - [ ] **Commit Bali edits** — commit the staged Bali-to-studio wording change (8 files already edited, on their own branch) _(you · quick)_
   The edits exist on a branch but aren't committed, so they're invisible until you commit. Done when the branch is committed and merged.
 - [ ] **Stray doc** — review the untracked planning doc in the working tree and decide whether to keep or delete it _(you · quick)_
-  An untracked phase-2 doc sits in the tree; decide if it's still wanted. Done when it's kept (committed) or deleted. → File: [docs/phase-2-mandala-split.md](docs/phase-2-mandala-split.md)
+  An untracked phase-2 doc sits in the tree; decide if it's still wanted. Done when it's kept (committed) or deleted. → File: [todo/plans/archive/phase-2-mandala-split.md](todo/plans/archive/phase-2-mandala-split.md) (archived 16 December 2026: the split is done)
 - [ ] **Photography** — photograph the site and the artworks _(you · deep)_
-  Real photography replaces placeholders before launch, and the shop can't look credible without it. Done when every live piece has real imagery shot and prepped. → Plan: [photography.md](todo/plans/photography.md)
+  Real photography replaces placeholders before launch, and the shop can't look credible without it. Done when every live piece has real imagery shot and prepped. → Plan: [archive/photography.md](todo/plans/archive/photography.md), superseded 16 December 2026 by ruling P1 in [canon/rulings.md](canon/rulings.md) (existing photographs only) and `docs/MEDIA-DELIVERY.md`
 - [ ] **Shop launch** — turn the shop on: Stripe, pricing, env vars, and launch content _(you · deep)_
   The shop is gated off because all Stripe price IDs are `price_REPLACE` placeholders, so real products and keys are needed to sell. Done when real prices are set, env vars are in place, the `shopEnabled` flag is flipped, and a test purchase succeeds. → Plan: [shop-launch.md](todo/plans/shop-launch.md)
 - [ ] **Pricing tool: apply migration** — create the D1 tables for the pricing calculator _(you · quick)_
@@ -148,7 +148,7 @@ Living list of outstanding work on the artist portfolio + shop. See `CLAUDE.md` 
 ### Mandala Codes split
 
 - [ ] **Remove oracle code** — delete the leftover in-site oracle code once mandalacodes is sale-ready and redirects are proven _(agent · deep)_
-  Oracle components and data were left in place during the split, and can be deleted once the redirects to mandalacodes have run long enough to confirm no traffic relies on them. Done when redirects are verified stable and the dead oracle code is removed in a PR. → Plan: [docs/phase-2-mandala-split.md](docs/phase-2-mandala-split.md)
+  Oracle components and data were left in place during the split, and can be deleted once the redirects to mandalacodes have run long enough to confirm no traffic relies on them. Done when redirects are verified stable and the dead oracle code is removed in a PR. → Plan: [todo/plans/archive/phase-2-mandala-split.md](todo/plans/archive/phase-2-mandala-split.md) (archived 16 December 2026: the split is done)
 
 ### First week after launch
 
@@ -242,7 +242,7 @@ Living list of outstanding work on the artist portfolio + shop. See `CLAUDE.md` 
 ### Image workflow
 
 - [ ] **Real imagery** — replace placeholder photos with real artwork imagery once photos are prepped and uploaded to Cloudinary _(you · deep)_
-  Placeholders remain across the site; real imagery is needed before launch and depends on the photography task. Done when every live piece shows its real Cloudinary image. → Plan: [docs/IMAGE-WORKFLOW-PLAN.md](docs/IMAGE-WORKFLOW-PLAN.md)
+  Placeholders remain across the site; real imagery is needed before launch and depends on the photography task. Done when every live piece shows its real Cloudinary image. → Plan: [todo/plans/archive/IMAGE-WORKFLOW-PLAN.md](todo/plans/archive/IMAGE-WORKFLOW-PLAN.md) (superseded by `docs/MEDIA-DELIVERY.md`)
 
 ### Larger features (no commitment yet)
 
@@ -296,7 +296,7 @@ Living list of outstanding work on the artist portfolio + shop. See `CLAUDE.md` 
 
 - `/atlas` and `/atlas/*` hard-redirect to `mandalacodes.com/atlas`. The atlas implementation was removed from Adrian-Website on 2026-05-23 (PR #111 + #112).
 
-- A bunch of pre-launch code work shipped in March-April 2026 (PiecePage redesign, lightbox, share, breadcrumbs, accessibility, focus states, shared `formatPrice`, etc.). Pre-cleanup snapshot is preserved at [docs/claude-tasks-archive-2026-05.md](docs/claude-tasks-archive-2026-05.md) for the record.
+- A bunch of pre-launch code work shipped in March-April 2026 (PiecePage redesign, lightbox, share, breadcrumbs, accessibility, focus states, shared `formatPrice`, etc.). Pre-cleanup snapshot is preserved at [todo/plans/archive/claude-tasks-archive-2026-05.md](todo/plans/archive/claude-tasks-archive-2026-05.md) for the record.
 
 - The Cloudinary pipeline is built end-to-end. `utils/cloudinary.ts` handles responsive srcSet automatically; `ArtImage.tsx` accepts both `publicId` (Cloudinary) and `src` (plain URL); ArtImage has a styled fallback for missing images.
 

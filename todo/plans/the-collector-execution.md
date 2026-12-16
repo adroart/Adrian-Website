@@ -1,6 +1,6 @@
 # The Collector Execution — how to build this, start to finish
 
-> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `todo/plans/rebuild/framework/grid-system-source.md`, "Ruled".
+> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `canon/system/grid.md`, "Ruled".
 
 > **What this is.** The standing instructions for any session building the collector journey.
 > Read this once at the start of a session, work the current phase, stop at the phase boundary.
@@ -322,7 +322,7 @@ the ownership damage detector against a fresh read-only production copy, rehears
 encrypted restore on copies, and stop on any damaged ownership state. Real sale-to-artwork mapping
 also remains an Adrian input before the later sale door can be connected.
 
-**Next: Phase 2 makes the piece feel alive.** Build the dream, globe-light, equal-brightness, and
+**Next: Phase 2 makes the piece feel alive.** Build the dream, globe-light (size from the piece, glow from the feeding), and
 yearly-ritual experience behind the closed launch flag. Do not seed production or enable the
 journey before the production-copy preflight succeeds.
 
@@ -333,8 +333,9 @@ revocation, transfer closure, and yearly ritual actions are request-bound, repla
 their exact database audit. There is no approval gate and no visible support count.
 
 The public collector field now includes the complete catalog without pretending that catalog rows
-are claimed identities. Unregistered pieces remain dim. Registered lights have equal resting
-brightness, permanent first-claim ordinals, neutral marker size, consent-safe place projection,
+are claimed identities. Unregistered pieces remain dim. As shipped then, registered lights had one fixed
+glow and one size (replaced 16 December 2026: size is the piece, glow is the feeding), permanent
+first-claim ordinals, consent-safe place projection,
 and browsing by series, year, or place. Filters recede nonmatches instead of emptying the field, and
 the accessible list remains equivalent to the visual field on desktop, mobile, and reduced motion.
 

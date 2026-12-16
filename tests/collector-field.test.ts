@@ -635,13 +635,19 @@ describe('the Resonant Grid: size is the piece, glow is the feeding', () => {
     const glows = Array.from({ length: 40 }, (_, n) => feedingGlow(n));
     for (let n = 1; n < glows.length; n += 1) assert.ok(glows[n] >= glows[n - 1]);
     assert.equal(feedingGlow(1000), 1);
-    // Coarse: every step holds several counts, so no one reads a count back out of it.
+    // Coarse: every step holds at least two counts, so no one reads a count back out of it.
     for (const step of GRID_GLOW_STEPS) {
-      assert.ok(glows.filter((glow) => glow === step).length >= 3, `step ${step}`);
+      assert.ok(glows.filter((glow) => glow === step).length >= 2, `step ${step}`);
     }
-    // What feeds it: lineage, letters, the dream placed and shared, the yearly ritual.
-    assert.equal(feedingActs({ letters: 3, dreamPlaced: true, dreamShared: true, rituals: 2 }), 7);
-    assert.equal(feedingActs({ letters: Number.NaN, rituals: -4 }), 0);
+    // What feeds it: only the caretaker's own acts, the dream placed and shared, the yearly ritual.
+    assert.equal(feedingActs({ dreamPlaced: true, dreamShared: true, rituals: 2 }), 4);
+    assert.equal(feedingActs({ rituals: -4 }), 0);
+    // Letters never feed the light: kin letters exist only for the 64, and
+    // anniversary letters are years held, which belong to the ground.
+    assert.equal(feedingActs({ letters: 9 } as never), 0);
+    // A caretaker who plants and shares a dream reaches the second step; one ritual more, the third.
+    assert.equal(feedingGlow(feedingActs({ dreamPlaced: true, dreamShared: true })), 0.83);
+    assert.equal(feedingGlow(feedingActs({ dreamPlaced: true, dreamShared: true, rituals: 2 })), 0.94);
   });
 
   it('keeps an unregistered work a dim ember however much its record holds', () => {

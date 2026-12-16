@@ -1,7 +1,7 @@
 # Media delivery: how images reach the site
 
 Written 2026-09-24 from the repo and from live responses. This replaces the
-Cloudinary description in `IMAGE-WORKFLOW-PLAN.md`, which is history now.
+Cloudinary description in `todo/plans/archive/IMAGE-WORKFLOW-PLAN.md`, which is history now.
 
 ## The path of one image
 

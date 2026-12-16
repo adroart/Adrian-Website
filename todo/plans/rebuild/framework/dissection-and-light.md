@@ -1,3 +1,13 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # The take-apart, and the light
 
 [Framework](README.md) · [Features](features.md) · [Creation list](creation-list.md) · The deep spec of the two features Adrian asked for on 15 December 2026. The file keeps its old name so links hold. The feature is called the take-apart everywhere a person reads it.

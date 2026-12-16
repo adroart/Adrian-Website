@@ -69,7 +69,7 @@ function markerLabel(item: FieldItem) {
   const place = publicCity
     ? formatPlace(publicCity)
     : 'place private or not recorded';
-  const ordinal = item.identity.ordinal === null ? '' : `, Founding Light ${item.identity.ordinal}`;
+  const ordinal = item.identity.ordinal === null ? '' : `, Light ${item.identity.ordinal}`;
   return `${item.title}, ${item.identity.editionLabel ?? 'Catalog work'}, ${place}${ordinal}`;
 }
 

@@ -1,3 +1,13 @@
+---
+layer: system
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: both
+supersedes: todo/plans/archive/living-legacy.md
+superseded_by: none
+---
+
 # The Collector Journey — the acceptance spec
 
 > **What this is.** The customer flow, written as the thing the build gets checked against.
@@ -9,7 +19,7 @@
 > decoration. If a step here has no feature, that is the work.
 >
 > **Companion documents.** `artwork-registry-finish-and-handover.md` is the registry's own
-> build plan (the eight tasks). `living-legacy.md` is the older reconciled plan written when
+> build plan (the eight tasks). `archive/living-legacy.md` is the older reconciled plan written when
 > the ledger was assumed to live on mandalacodes — **its Decision A is now overturned, see
 > below.** `mandalacodes/todo/plans/living-art-legacy.md` holds the ceremony, consent, and
 > dream design that is being rehomed here.
@@ -378,7 +388,7 @@ These were paid for with real review and must not be relitigated when the ceremo
    a later reviewed ownership model deliberately changes that rule.
 4. **Brightness.** WITHDRAWN 16 December 2026. Adrian's rule stands: the dot's size is the piece (its
    size and its cost), the dot's glow is how much the caretaker interacts with and feeds it. Unregistered
-   pieces stay dim. See `todo/plans/rebuild/framework/grid-system-source.md`, "Ruled".
+   pieces stay dim. See `canon/system/grid.md`, "Ruled".
 5. **Invitations.** A single-use, artwork-specific invitation tied to its intended recipient supplies
    the proof for a retroactive collector with no printed code.
 6. **The plate registry's eight tasks.** Its first task is the same registration reframe this document

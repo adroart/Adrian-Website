@@ -1,3 +1,13 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # The Atlas, woven through the whole site
 
 [Framework](README.md) · [Pages](spaces.md) · [Features](features.md) · [Structure](structure.md) · [Creation list](creation-list.md) · [Picks](../design/picks.md)

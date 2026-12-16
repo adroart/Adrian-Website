@@ -508,7 +508,7 @@ export async function bindKeeper(request: StewardBindRequest): Promise<StewardBi
   if (status === 202 && record.status === 'claim_requested') {
     const claim = isRecord(record.claim) ? record.claim : {};
     const claimOutcome = claim.outcome === 'duplicate' ? 'duplicate' : 'opened';
-    return { kind: 'pending', outcome: claimOutcome, message: message || 'Your stewardship request is recorded for manual review.' };
+    return { kind: 'pending', outcome: claimOutcome, message: message || 'Your caretaker request is recorded for manual review.' };
   }
   if (ok && record.ok === true && isRecord(record.keeper)) {
     const keeper = record.keeper as Record<string, unknown>;
@@ -538,7 +538,7 @@ export async function bindKeeper(request: StewardBindRequest): Promise<StewardBi
     return { kind: 'rate_limited', message: message || 'Please wait before trying again.' };
   }
   if (status === 409 && (error === 'already_current_steward' || error === 'bind_conflict')) {
-    return { kind: 'conflict', code: error, message: message || 'This piece changed steward. Reload and try again.' };
+    return { kind: 'conflict', code: error, message: message || 'This piece changed caretaker. Reload and try again.' };
   }
   return { kind: 'error', status, error: error || `http_${status}`, message: message || undefined };
 }

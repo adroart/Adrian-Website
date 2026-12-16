@@ -3,7 +3,7 @@
  *
  * The thin PIECE-LENS read path for the Living Legacy constellation scaffold.
  *
- * One Atlas, two lenses (Decision A + D in todo/plans/living-legacy.md):
+ * One Atlas, two lenses (Decision A + D in todo/plans/archive/living-legacy.md):
  *   - mandalacodes renders the MANDALA / codon lens (the deck's 64 codons as
  *     rings on a globe) over the shared public atlas state.
  *   - Adrian-Website renders the PIECE lens (a physical artwork as one star,

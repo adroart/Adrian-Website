@@ -60,7 +60,7 @@ export function classifyStewardBindResult(status: number, payload: BindPayload):
   if (status === 202 && payload.status === 'claim_requested') {
     return {
       kind: 'pending',
-      message: payload.message || 'Your stewardship request is recorded for manual review.',
+      message: payload.message || 'Your caretaker request is recorded for manual review.',
     };
   }
   if (status >= 200 && status < 300 && payload.ok === true) return { kind: 'bound' };
@@ -177,7 +177,7 @@ export const KeeperPanel: React.FC<{ publicIdentity: PublicPlateIdentity }> = ({
         <div className="w-1.5 h-1.5 rotate-45 border border-bronze-300" />
         <div className="h-px w-12 bg-bronze-300" />
       </div>
-      <h2 id="stewardship-heading" className="sr-only">Artwork stewardship</h2>
+      <h2 id="stewardship-heading" className="sr-only">Artwork caretaker</h2>
 
       {(!isSignedIn || collectorJourneyUserId === userId) && (
         <CollectorFlow
@@ -201,13 +201,13 @@ export const KeeperPanel: React.FC<{ publicIdentity: PublicPlateIdentity }> = ({
 
       {isSignedIn && !currentStatusLoaded && !currentStatusError && (
         <p className="max-w-md mx-auto text-center font-sans text-sm text-wood-500" role="status" aria-live="polite">
-          Checking stewardship
+          Checking the caretaker
         </p>
       )}
 
       {isSignedIn && currentStatusError && (
         <div className="max-w-md mx-auto text-center" role="status" aria-live="polite">
-          <p className="font-sans text-sm text-wood-600 mb-5">Stewardship could not be checked right now.</p>
+          <p className="font-sans text-sm text-wood-600 mb-5">The caretaker could not be checked right now.</p>
           <button type="button" onClick={() => void loadStatus()} className="font-label text-label uppercase tracking-[0.15em] text-bronze-700 border-b border-bronze-300 pb-1">
             Try again
           </button>
@@ -217,7 +217,7 @@ export const KeeperPanel: React.FC<{ publicIdentity: PublicPlateIdentity }> = ({
       {keptByOther && (
         <div className="max-w-md mx-auto">
           <p className="text-center font-serif text-body text-wood-600 leading-[1.9] mb-8">
-            This piece already has a steward. You can submit a stewardship request for manual review.
+            This piece already has a caretaker. You can submit a caretaker request for manual review.
           </p>
           <OwnershipCodeForm
             key={`request-${publicCode}`}
@@ -233,7 +233,7 @@ export const KeeperPanel: React.FC<{ publicIdentity: PublicPlateIdentity }> = ({
         <div className="max-w-xl mx-auto rounded border border-wood-200 bg-paper-100 p-6 text-center" aria-live="polite">
           <p className="font-display text-2xl text-wood-900 mb-3">You are a contributor to this artwork</p>
           <p className="font-serif text-base leading-7 text-wood-700 mb-5">
-            Contributors are not keepers. You cannot transfer or recover this artwork, make a stewardship claim, invite contributors, or read private prices.
+            Contributors are not caretakers. You cannot transfer or recover this artwork, make a caretaker claim, invite contributors, or read private prices.
           </p>
           <Link
             to="/account/contributor-access"
@@ -247,7 +247,7 @@ export const KeeperPanel: React.FC<{ publicIdentity: PublicPlateIdentity }> = ({
       {youKeep && (
         <div className="max-w-xl mx-auto">
           <p className="text-center font-label text-micro uppercase tracking-[0.25em] text-bronze-600 font-semibold mb-10">
-            You are the current steward
+            You are the current caretaker
           </p>
           <DisplayLocation
             key={`location-${publicCode}`}
@@ -260,7 +260,7 @@ export const KeeperPanel: React.FC<{ publicIdentity: PublicPlateIdentity }> = ({
           )}
           {currentStatus?.stewardHistory && currentStatus.stewardHistory.length > 0 && (
             <div className="mt-14 border-t border-wood-200 pt-10" aria-labelledby="steward-history-heading">
-              <p className="font-label text-micro uppercase tracking-[0.25em] text-bronze-600 font-semibold mb-3">Private to the steward</p>
+              <p className="font-label text-micro uppercase tracking-[0.25em] text-bronze-600 font-semibold mb-3">Private to the caretaker</p>
               <h3 id="steward-history-heading" className="font-serif text-2xl text-wood-900 mb-6">From the creator</h3>
               <div className="space-y-6">
                 {currentStatus.stewardHistory.map((entry, index) => (
@@ -357,7 +357,7 @@ function OwnershipCodeForm({
       await onBound();
     } catch {
       if (controller.signal.aborted || bindRequest.current !== controller) return;
-      setError('Stewardship could not be updated right now. Please try again.');
+      setError('The caretaker record could not be updated right now. Please try again.');
     } finally {
       if (!controller.signal.aborted && bindRequest.current === controller) {
         setBusy(false);
@@ -368,13 +368,13 @@ function OwnershipCodeForm({
 
   return (
     <form
-      aria-label={requesting ? 'Request stewardship' : 'Register stewardship'}
+      aria-label={requesting ? 'Request to be caretaker' : 'Register as caretaker'}
       aria-labelledby={titleId}
       onSubmit={submit}
       className="max-w-md mx-auto text-center"
     >
       <h3 id={titleId} className="font-serif text-2xl text-wood-900 mb-3">
-        {requesting ? 'Request stewardship' : `Register ${title}`}
+        {requesting ? 'Request to be caretaker' : `Register ${title}`}
       </h3>
       <p id={helpId} className="font-sans text-meta text-wood-500 leading-airy mb-8">
         Enter the Ownership Code engraved on the underside of the art. It is not the public QR number.
@@ -428,7 +428,7 @@ function OwnershipCodeForm({
           disabled={busy || !code.trim()}
           className="px-8 py-4 bg-wood-900 text-paper-50 font-label text-label uppercase tracking-[0.2em] font-semibold hover:bg-bronze-600 transition-colors disabled:opacity-40"
         >
-          {busy ? 'Submitting' : requesting ? 'Request stewardship' : 'Register'}
+          {busy ? 'Submitting' : requesting ? 'Request to be caretaker' : 'Register'}
         </button>
       </div>
     </form>
@@ -452,14 +452,14 @@ function contributorErrorMessage(error: unknown, action: 'load' | 'invite' | 're
       contributor_recipient_not_found: 'No account was found for that email address.',
       contributor_recipient_unverified: 'That account must verify its email before it can be invited.',
       contributor_recipient_ambiguous: 'That email cannot be invited right now. Contact the artist for help.',
-      contributor_cannot_be_keeper: 'The current keeper cannot also be a contributor.',
+      contributor_cannot_be_keeper: 'The current caretaker cannot also be a contributor.',
       contributor_already_invited: 'A current invitation already exists for that account.',
       contributor_already_active: 'That account already has contributor access.',
       contributor_invitation_expired: 'This invitation has expired and can no longer be revoked.',
       contributor_invitation_used: 'This invitation was already accepted.',
       contributor_invitation_revoked: 'This invitation was already revoked.',
       contributor_access_not_found: 'This contributor no longer has active access.',
-      stale_keeper_authority: 'Stewardship changed while this page was open. Refresh the artwork record.',
+      stale_keeper_authority: 'The caretaker changed while this page was open. Refresh the artwork record.',
     };
     if (messages[error.code]) return messages[error.code];
   }
@@ -663,7 +663,7 @@ function ContributorManagement({ keeperPieceId }: { keeperPieceId: string }) {
         Artwork contributors
       </h3>
       <p className="font-serif text-base leading-7 text-wood-700 mb-8">
-        Invite a verified account to this exact artwork. Contributors are not keepers and cannot transfer, recover, claim, invite, or read private prices.
+        Invite a verified account to this exact artwork. Contributors are not caretakers and cannot transfer, recover, claim, invite, or read private prices.
       </p>
 
       {secret?.token && (
