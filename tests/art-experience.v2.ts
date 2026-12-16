@@ -567,6 +567,11 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   expect(Number(await rail.getAttribute('aria-valuenow'))).toBeGreaterThan(97);
   // Close in, the middle work says its name under it.
   await expect(page.locator('[data-wander-name]')).toBeVisible();
+  // Its neighbours say theirs too, and on a wide screen how it is made shows small at the left (H14).
+  const made = page.locator('[data-wander-made]');
+  await expect(made).toHaveAttribute('href', /\/making$/);
+  if (page.viewportSize()!.width >= 1024) await expect(made).toBeVisible();
+  else await expect(made).toBeHidden();
   // Spread to the closest view, then further, and you walk into that work.
   await canvas.dispatchEvent('wheel', pinch);
   await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
@@ -734,6 +739,8 @@ test('Wander holds the works you like: a ring on the middle work, one seed for o
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
   const seed = page.locator('[data-wander-kept-seed]');
   await expect(seed).toContainText('2');
+  // Beside it, the way to compare them and see them in a room (H14).
+  await expect(page.locator('[data-wander-room]')).toHaveAttribute('href', '/gallery');
   await seed.click();
   await expect(page).toHaveURL(/wf=held/);
   await expect(field).toHaveAttribute('data-wander-count', '2');
