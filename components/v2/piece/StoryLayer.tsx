@@ -6,7 +6,6 @@ import { formatDuration, resolveStory, slotLabel, type StoryMedia } from '../../
 import type { Artwork } from '../../../types';
 import { img, mediaUrl } from '../../../utils/media';
 import HonestLabel from '../foundation/HonestLabel';
-import Placeholder from '../foundation/Placeholder';
 
 /**
  * Layer two, the story slot (backlog 2B.2, features.md S5). Every piece has
@@ -28,13 +27,8 @@ const StoryLayer: React.FC<{ art: Pick<Artwork, 'id' | 'series' | 'relatedStoryS
       <h2 id="story-heading" className="v2-heading">The story</h2>
       <p className="v2-data text-v2-brass">{slotLabel(resolved, story.readMinutes)}</p>
 
-      {film ? (
-        <StoryFilm media={film} />
-      ) : story.image ? (
-        <Link to={`/writings/${story.slug}`} className="block overflow-hidden" tabIndex={-1} aria-hidden="true">
-          <img src={img(story.image, { w: 900, h: 560 })} alt="" loading="lazy" className="w-full aspect-[16/10] object-cover opacity-90 hover:opacity-100 transition-opacity" />
-        </Link>
-      ) : null}
+      {/* P25: the story is words. A film plays only when there is a bigger story to tell. */}
+      {film && <StoryFilm media={film} />}
 
       <blockquote className="font-display text-2xl md:text-3xl leading-snug text-v2-title" data-story-line>
         {line}
@@ -49,13 +43,6 @@ const StoryLayer: React.FC<{ art: Pick<Artwork, 'id' | 'series' | 'relatedStoryS
         <span className="v2-link font-body text-sm mt-2">Read the story</span>
       </Link>
 
-      {!film && !voice && (
-        <Placeholder
-          items={['C20', 'C24']}
-          what="A film or a voice recording for this story. When one exists, it plays here on every piece the story serves."
-          size="min-h-24"
-        />
-      )}
     </section>
   );
 };

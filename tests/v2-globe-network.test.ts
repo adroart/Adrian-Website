@@ -340,3 +340,21 @@ describe('v2 globe: the resonant grid arcs (ruling A26)', () => {
     assert.doesNotMatch(source, /metatron|flower of life|sacredGeometry/i);
   });
 });
+
+describe('v2 globe: a crowd sits on the planet as it turns (Adrian, 16 December 2026)', () => {
+  it('seats every light on the sphere, east and north of its place', async () => {
+    const { seatOnSphere } = await import('../components/v2/foundation/globe/renderer.ts');
+    const at = toVec(-8.5, 115.2);
+    const q = seatOnSphere(at, 0.02, 0.01);
+    assert.ok(Math.abs(Math.hypot(q[0], q[1], q[2]) - 1) < 1e-9);
+    const east = seatOnSphere(toVec(0, 0), 0.05, 0);
+    const north = seatOnSphere(toVec(0, 0), 0, 0.05);
+    assert.ok(east[0] > 0 && Math.abs(east[1]) < 1e-9);
+    assert.ok(north[1] > 0 && Math.abs(north[0]) < 1e-9);
+  });
+  it('the renderer draws each light at its seat, never a flat screen offset', () => {
+    const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
+    assert.match(source, /seatOnSphere\(c\.vec/);
+    assert.doesNotMatch(source, /offsets\[i\]/);
+  });
+});

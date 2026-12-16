@@ -963,3 +963,34 @@ test('P23, P24: the piece in the middle, how it is made on one side and the page
   await expect(page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]')).toHaveCount(1);
   await expect(page.locator('[data-reveal-link]')).toHaveAttribute('href', /\/atlas\?light=/);
 });
+
+test('P25: the story is words under the art, the piece follows the page down and brightens over the map, then the grid in his words and claim or buy', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const words = page.locator('[data-piece-centre] [data-piece-story]');
+  await expect(words).toBeVisible();
+  await expect(words.locator('img')).toHaveCount(0);
+  const follower = page.locator('[data-piece-follower]');
+  await expect(follower).toHaveAttribute('data-phase', 'with-art');
+  // Behind the words once the art has gone.
+  await page.locator('[data-piece-story]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY - 200));
+  await expect(follower).toHaveAttribute('data-phase', 'behind');
+  // Bright over the map, saying where it is.
+  await page.locator('[data-atlas-reveal="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY));
+  await expect(follower).toHaveAttribute('data-phase', 'bright');
+  await expect(page.locator('[data-follower-place]')).toHaveText(/^(At the studio in Bali|In .+)$/);
+  const intro = page.locator('[data-grid-intro]');
+  await expect(intro).toContainText('Each piece is a light. Each caretaker feeds it.');
+  await expect(intro).toContainText('When you feed the fire, the fire grows.');
+  await expect(page.locator('[data-claim]')).toHaveAttribute('href', /\/door\?piece=/);
+  await expect(page.locator('[data-buy]')).toHaveAttribute('href', '#piece-page');
+});
+
+test('P25: with reduced motion nothing follows the page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  await expect(page.locator('[data-piece-centre]')).toBeVisible();
+  await expect(page.locator('[data-piece-follower]')).toHaveCount(0);
+});

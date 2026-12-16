@@ -11,7 +11,6 @@ import { piecePath } from '../../../utils/pieceSlug';
 import { ulMetaDescription, ulMetaTitle } from '../../../utils/universalLanguage';
 import ArtImage from '../../ArtImage';
 import NotFound from '../../NotFound';
-import DoorInvite from '../door/DoorInvite';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
 import { altFor, displayTitle, metaLine } from '../workDisplay';
@@ -24,6 +23,10 @@ import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
 import WorkLayer from './WorkLayer';
 import AtlasReveal from './AtlasReveal';
+import ClaimOrBuy from './ClaimOrBuy';
+import GridIntro from './GridIntro';
+import PieceFollower from './PieceFollower';
+import { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import MakingSteps from './MakingSteps';
 import PieceWayfinder from './PieceWayfinder';
 import TwoPaths from './TwoPaths';
@@ -49,6 +52,9 @@ const PiecePage: React.FC = () => {
   const zoomOutTo = useZoomOut(art?.id ?? '');
   const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
   usePinchOut(workCol, zoomOut);
+  const globe = useGlobeLights(art ? { id: art.id, title: displayTitle(art) } : undefined);
+  const here = globe.lights[globe.focus];
+  const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : `In ${here.label}`;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -87,7 +93,7 @@ const PiecePage: React.FC = () => {
     .slice(0, 3);
 
   return (
-    <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x">
+    <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x v2-follows">
       {/*
         Ruling P23 (Adrian, 16 December 2026, Metamorphosis look A): the piece
         in the middle, bigger, on a smaller planet; the talk around the work on
@@ -109,12 +115,18 @@ const PiecePage: React.FC = () => {
             preview={preview}
           />
           {/* P24: under the art is its story, not the globe. */}
-          <div className="mt-10">
+          {/* P25: under the art, the story in words: its own description, then its longer story. */}
+          <div className="mt-10 flex flex-col gap-6" data-piece-story>
+            {story.length > 0 && (
+              <section aria-label="About this work" className="space-y-4 font-body text-base md:text-lg leading-prose text-v2-ink-muted max-w-[62ch] mx-auto" data-piece-description>
+                {story.map((p, i) => <p key={i}>{p}</p>)}
+              </section>
+            )}
             <StoryLayer art={art} />
           </div>
         </div>
 
-        <div className="lg:col-start-3 lg:row-start-1 flex flex-col gap-12" data-piece-side="page">
+        <div id="piece-page" className="lg:col-start-3 lg:row-start-1 flex flex-col gap-12 scroll-mt-24" data-piece-side="page">
           <header>
             <h1 className="v2-title">{displayTitle(art)}</h1>
             <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
@@ -134,23 +146,21 @@ const PiecePage: React.FC = () => {
         </div>
       </div>
 
-      {(physical || story.length > 0) && (
-        <div className="max-w-7xl mx-auto px-5 md:px-8 pb-16 flex flex-col gap-12 md:grid md:grid-cols-2 md:gap-12">
-          {physical && (
-            <section aria-labelledby="size-heading" className="flex flex-col gap-4">
-              <h2 id="size-heading" className="v2-heading">The size</h2>
-              <SizeCompare widthCm={physical.widthCm} heightCm={physical.heightCm} measured={physical.measured} />
-            </section>
-          )}
-          {story.length > 0 && (
-            <section aria-label="About this work" className="space-y-4 font-body text-base leading-prose text-v2-ink-muted max-w-[62ch]">
-              {story.map((p, i) => <p key={i}>{p}</p>)}
-            </section>
-          )}
+      {physical && (
+        <div className="max-w-7xl mx-auto px-5 md:px-8 pb-16">
+          <section aria-labelledby="size-heading" className="flex flex-col gap-4 md:max-w-[50%]">
+            <h2 id="size-heading" className="v2-heading">The size</h2>
+            <SizeCompare widthCm={physical.widthCm} heightCm={physical.heightCm} measured={physical.measured} />
+          </section>
         </div>
       )}
 
+      {/* P25: the mandala follows the page down, behind the words, and brightens over the map. */}
+      <PieceFollower art={art} stageRef={stageRef} place={place} />
+
       <AtlasReveal work={{ id: art.id, title: displayTitle(art) }} />
+
+      <GridIntro workId={art.id} />
 
       {family.length > 0 && (
         <section className="max-w-7xl mx-auto px-5 md:px-8 pb-16" aria-labelledby="family-heading">
@@ -168,9 +178,10 @@ const PiecePage: React.FC = () => {
         </section>
       )}
 
+      <ClaimOrBuy workId={art.id} title={displayTitle(art)} />
+
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>
-        <DoorInvite workId={art.id} className="mt-6" />
       </div>
       <GlobeFoot work={{ id: art.id, title: displayTitle(art) }} />
     </article>

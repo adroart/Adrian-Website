@@ -1423,3 +1423,6 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @keyframes v2-hang { from { transform: translateY(-14px) scale(1.06); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes v2-step-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .v2-making-hung, .v2-making-in { animation: none; } }
+/* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
+.v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
+.v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }
