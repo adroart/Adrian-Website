@@ -32,6 +32,8 @@ import { StateScreen } from './states';
 import { LetterScreen } from './letters';
 import { KIND_LABEL, Note, REVIEW } from './review';
 import { WiredByCode } from './wired';
+import { IgnitionMoment } from './ignitionMoment';
+import { DEMO_IGNITION_SCENE } from './ignitionScene';
 import { isValidPublicCode } from './api';
 import { FLOWS, JUMP, View, WALK, WalkScreen, sourceOf } from './tourData';
 
@@ -125,6 +127,9 @@ const CollectorShell = forwardRef<CollectorShellHandle, CollectorShellProps>(fun
      mount by VaultArrival itself; see its header for why that reading is
      frozen rather than reactive. */
   const arrivalPlayedRef = useRef(false);
+  /* the globe's ignition plays once per visit to the shell, as it does once
+     per journey in the wired walk (wired.tsx) */
+  const ignitionPlayedRef = useRef(false);
 
   /** go somewhere, and remember where we were */
   const visit = (next: View, who?: Relationship) => {
@@ -252,14 +257,28 @@ const CollectorShell = forwardRef<CollectorShellHandle, CollectorShellProps>(fun
         arrivalPlayedRef.current = true;
         return <VaultArrival play={play} onGo={go} screen={WALK.codetrue} />;
       })()}
-      {view.kind === 'walk' && view.key !== 'codetrue' && (
-        <WalkScreen
-          screen={WALK[view.key]}
-          onGo={go}
-          values={typed}
-          onType={(label, value) => setTyped(t => ({ ...t, [label]: value }))}
-        />
-      )}
+      {view.kind === 'walk' && view.key !== 'codetrue' && (() => {
+        const screen = (
+          <WalkScreen
+            screen={WALK[view.key]}
+            onGo={go}
+            values={typed}
+            onType={(label, value) => setTyped(t => ({ ...t, [label]: value }))}
+          />
+        );
+        /* "You are Light N" opens on the globe turning to their city and
+           their light coming on, from a stand-in grid (DEMO_IGNITION_SCENE) */
+        if (view.key !== 'light47' || ignitionPlayedRef.current) return screen;
+        return (
+          <IgnitionMoment
+            scene={DEMO_IGNITION_SCENE}
+            label="Earth’s Breath becomes a light on the Resonant Grid."
+            onDone={() => { ignitionPlayedRef.current = true; }}
+          >
+            {screen}
+          </IgnitionMoment>
+        );
+      })()}
       {view.kind === 'room' && (
         <Room room={view.key} onClose={() => visit({ kind: 'piece' })} onWalk={go} />
       )}

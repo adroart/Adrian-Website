@@ -1,35 +1,67 @@
 /**
- * Every visible word of the door (canon/why/totality.md 8.3, ticket G3).
+ * Every visible word of the door that is not already Adrian's (canon/why/
+ * totality.md 8.3, ticket G3).
  *
- * ALL PLACEHOLDER. Adrian has not written these. Lines marked PROPOSED in 8.3
- * are used as proposed; the rest are plain stand-ins in his register. Replace
- * them here and nowhere else; the guard test reads this file for banned words.
+ * The door walks through the collector house: it opens on the four screens and
+ * asks "Where it lives" in Adrian's locked words (components/collector/copy.ts).
+ * Everything below is PLACEHOLDER: plain stand-ins in his register, marked on
+ * screen as unwritten. Replace them here and nowhere else; the guard test reads
+ * this file for banned words.
  */
 export const DOOR_COPY = {
   placeholder: true,
   /** the line on piece pages and the Atlas (framework C32, awaiting his approval) */
-  invite: 'Do you live with one of these?',
-  /** 8.3 PROPOSED, above the form */
-  title: 'Tell Adrian which piece, and how it came to you.',
-  steps: {
-    piece: { prompt: 'Which piece lives with you?', hint: 'Choose it by its photograph.' },
-    when: { prompt: 'Roughly when did it come to you?', hint: 'A year is enough.' },
-    where: { prompt: 'And where?', hint: 'A city, a market, a gallery, a friend.' },
-    story: { prompt: 'Anything else Adrian should know?', hint: 'How it came to you, if you would like to tell him.' },
-    photo: { prompt: 'A photograph of it where it lives.', hint: 'Only Adrian sees it.' },
-    name: { prompt: 'Your name.' },
-    email: { prompt: 'Where can Adrian write to you?', hint: 'An email address.' },
-  },
-  review: 'This is what Adrian will receive.',
+  invite: 'Do you live with one of Adrian’s pieces?',
+  eyebrow: 'Bringing your piece home to the grid',
+
+  photosHead: 'Show it to Adrian',
+  photosBody: 'A photograph or two of your piece where it lives. Up to four. Only Adrian sees them.',
+  photosAdd: 'Add a photograph',
+  photosAddMore: 'Add another',
+  photosRemove: 'Remove',
+  photosTooLarge: 'That photograph is too large. One under 8 MB, please.',
+
+  pieceHead: 'What you call it',
+  pieceBody: 'Its name, if it came with one, or the name it has in your home. And roughly how big it is.',
+  fieldTitle: 'Its name',
+  hintTitle: 'or what you call it',
+  fieldSize: 'Its size',
+  hintSize: 'about 60 cm across',
+
+  cameHead: 'How it came to you',
+  cameBody: 'Roughly when, and where. A year is enough. A city, a market, a gallery, a friend.',
+  fieldWhen: 'When',
+  hintWhen: 'a year, or a season',
+  fieldWhere: 'Where',
+  hintWhere: 'a place, or a person',
+
+  storyHead: 'Its story with you',
+  storyBody: 'What it has meant, where it has hung, anything you would like Adrian to know. You can leave this for later.',
+  storyHint: 'Write as much or as little as you like',
+
+  youHead: 'Where Adrian can write to you',
+  youBody: 'He will write to you himself, with a personal link that registers your piece in your name.',
+  fieldName: 'Your name',
+  fieldEmail: 'Email',
+  hintEmail: 'you@somewhere',
+
+  reviewHead: 'This is what Adrian will receive',
+  reviewBody: 'Nothing is shown on the site until he has written to you and you have said yes.',
+  reviewPhotos: 'Photographs',
+  reviewNone: 'Not yet',
   send: 'Send to Adrian',
-  next: 'Next',
+  sending: 'Sending',
+  next: 'Continue',
+  later: 'Leave this for now',
   back: 'Back',
-  skip: 'Not now',
-  choose: 'Choose a photograph',
-  search: 'Find a piece by name',
+
+  needPiece: 'Show Adrian the piece first: a photograph, its name, or a few words about it.',
+  needName: 'Your name, so Adrian knows who to write to.',
+  needEmail: 'An email address Adrian can write to.',
+
   /** 8.3 PROPOSED confirmation. The same words for everyone, always. */
-  sent: 'Thank you. Adrian will write to you.',
+  sentHead: 'Thank you. Adrian will write to you.',
+  sentBody: 'When he does, the link in his letter registers your piece in your name. Then it takes its place in the grid, and its light comes on.',
+  sentReturn: 'Return to the site',
   failed: 'It did not send. Please try again in a moment.',
-  photoTooLarge: 'That photograph is too large. One under 8 MB, please.',
-  privacy: 'What you send is private to Adrian. Nothing is shown on the site until he has written to you.',
 } as const;

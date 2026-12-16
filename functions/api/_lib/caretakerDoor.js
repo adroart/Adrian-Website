@@ -20,8 +20,15 @@
 
 import { findStaticArtwork } from './artworkCatalog.js';
 
+/** A piece outside the catalogue: most past caretakers' pieces (Adrian, 16 December). */
+export const UNKNOWN_ARTWORK = 'unknown';
+
 export const DOOR_LIMITS = Object.freeze({
   name: 200,
+  pieceTitle: 200,
+  pieceSize: 200,
+  livesCity: 200,
+  photos: 4,
   email: 254,
   cameWhen: 200,
   cameWhere: 200,
@@ -75,12 +82,17 @@ export function sniffImageType(bytes) {
  */
 export function normalizeDoorRequest(input) {
   if (!input || typeof input !== 'object') throw coded('invalid_request');
-  const artworkId = text(input.artworkId, 64, { required: true });
-  if (!findStaticArtwork(artworkId)) throw coded('invalid_request');
+  // Most pieces that come through the door are not in the catalogue at all.
+  const named = text(input.artworkId, 64);
+  const artworkId = named && named !== UNKNOWN_ARTWORK ? named : UNKNOWN_ARTWORK;
+  if (artworkId !== UNKNOWN_ARTWORK && !findStaticArtwork(artworkId)) throw coded('invalid_request');
   const email = text(input.email, DOOR_LIMITS.email, { required: true })?.toLowerCase();
   if (!EMAIL.test(email)) throw coded('invalid_request');
   return {
     artworkId,
+    pieceTitle: text(input.pieceTitle, DOOR_LIMITS.pieceTitle),
+    pieceSize: text(input.pieceSize, DOOR_LIMITS.pieceSize),
+    livesCity: text(input.livesCity, DOOR_LIMITS.livesCity),
     name: text(input.name, DOOR_LIMITS.name, { required: true }),
     email,
     cameWhen: text(input.cameWhen, DOOR_LIMITS.cameWhen),
@@ -103,8 +115,10 @@ export async function senderFingerprint(env, address) {
 export async function keepDoorRequest(env, request, {
   address,
   photo = null,
+  photos = null,
   now = new Date().toISOString(),
 }) {
+  const all = (photos ?? (photo ? [photo] : [])).slice(0, DOOR_LIMITS.photos);
   if (!env?.DB) throw coded('db_not_configured');
   if (request.robot) return { kept: false, reason: 'robot' };
   const fingerprint = await senderFingerprint(env, address);
@@ -115,21 +129,25 @@ export async function keepDoorRequest(env, request, {
   ).bind(fingerprint, since).first();
   if (Number(recent?.n ?? 0) >= DOOR_LIMITS.perSenderPerDay) return { kept: false, reason: 'throttled' };
 
-  let photoReference = null;
-  let photoType = null;
-  if (photo) {
-    const bytes = photo instanceof Uint8Array ? photo : new Uint8Array(photo);
+  // Every photograph is checked by its bytes first, then kept in the private bucket.
+  const checked = all.map((photoBytes) => {
+    const bytes = photoBytes instanceof Uint8Array ? photoBytes : new Uint8Array(photoBytes);
     if (bytes.byteLength < 1 || bytes.byteLength > DOOR_LIMITS.photoBytes) throw coded('invalid_photo');
-    photoType = sniffImageType(bytes);
-    if (!photoType) throw coded('invalid_photo');
-    const bucket = env.ARTWORK_REGISTRY_BACKUP;
-    if (bucket) {
-      photoReference = `door/${await sha256Hex(bytes)}.${PHOTO_TYPES.get(photoType)}`;
-      await bucket.put(photoReference, bytes, { httpMetadata: { contentType: photoType } });
-    } else {
-      photoType = null;
+    const type = sniffImageType(bytes);
+    if (!type) throw coded('invalid_photo');
+    return { bytes, type };
+  });
+  const kept = [];
+  const bucket = env.ARTWORK_REGISTRY_BACKUP;
+  if (bucket) {
+    for (const { bytes, type } of checked) {
+      const reference = `door/${await sha256Hex(bytes)}.${PHOTO_TYPES.get(type)}`;
+      await bucket.put(reference, bytes, { httpMetadata: { contentType: type } });
+      kept.push({ reference, type });
     }
   }
+  const photoReference = kept[0]?.reference ?? null;
+  const photoType = kept[0]?.type ?? null;
 
   const id = `dr-${crypto.randomUUID()}`;
   await env.DB.prepare(
@@ -139,6 +157,19 @@ export async function keepDoorRequest(env, request, {
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'new', ?10, ?11, ?11)`,
   ).bind(id, request.artworkId, request.name, request.email, request.cameWhen, request.cameWhere,
     request.story, photoReference, photoType, fingerprint, now).run();
+  if (request.pieceTitle || request.pieceSize || request.livesCity || kept.length > 1) {
+    try {
+      await env.DB.prepare(
+        `INSERT INTO caretaker_door_request_details
+           (request_id, piece_title, piece_size, lives_city, extra_photo_refs, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+      ).bind(id, request.pieceTitle ?? null, request.pieceSize ?? null, request.livesCity ?? null,
+        JSON.stringify(kept.slice(1).map((k) => k.reference)), now).run();
+    } catch (error) {
+      // Before migration 059 the details table is absent: keep the request, fold the details into its story.
+      if (!/no such table/i.test(String(error?.message))) throw error;
+    }
+  }
   return { kept: true, id };
 }
 
@@ -172,11 +203,21 @@ export async function notifyStudio(env, fetcher = fetch) {
 }
 
 function view(row) {
-  const artwork = findStaticArtwork(row.artwork_id);
+  const artwork = row.artwork_id === UNKNOWN_ARTWORK ? null : findStaticArtwork(row.artwork_id);
+  let extra = [];
+  try { extra = JSON.parse(row.extra_photo_refs || '[]'); } catch { extra = []; }
   return {
     requestId: row.id,
     artworkId: row.artwork_id,
-    artworkTitle: artwork?.title ?? row.artwork_id,
+    inCatalogue: Boolean(artwork),
+    artworkTitle: artwork?.title ?? row.piece_title ?? 'A piece not in the catalogue',
+    pieceTitle: row.piece_title ?? null,
+    pieceSize: row.piece_size ?? null,
+    livesCity: row.lives_city ?? null,
+    photoCount: (row.photo_reference ? 1 : 0) + (Array.isArray(extra) ? extra.length : 0),
+    welcomed: row.welcome_keeper_piece_id
+      ? { keeperPieceId: row.welcome_keeper_piece_id, artworkId: row.welcome_artwork_id, invitationId: row.welcome_invitation_id ?? null }
+      : null,
     name: row.requester_name,
     email: row.requester_email,
     cameWhen: row.came_when,
@@ -190,31 +231,60 @@ function view(row) {
 }
 
 /** The studio's list, newest first. Private: admin with the registry unlocked only. */
-export async function listDoorRequests(env, { status = null } = {}) {
-  const { results = [] } = status
-    ? await env.DB.prepare(
-      'SELECT * FROM caretaker_door_requests WHERE status = ?1 ORDER BY created_at DESC, id DESC LIMIT 500',
-    ).bind(status).all()
-    : await env.DB.prepare(
-      'SELECT * FROM caretaker_door_requests ORDER BY created_at DESC, id DESC LIMIT 500',
-    ).all();
-  return results.map(view);
+const WITH_DETAILS = `
+  SELECT request.*, details.piece_title, details.piece_size, details.lives_city, details.extra_photo_refs,
+         welcome.keeper_piece_id AS welcome_keeper_piece_id, welcome.artwork_id AS welcome_artwork_id,
+         welcome.invitation_id AS welcome_invitation_id
+    FROM caretaker_door_requests request
+    LEFT JOIN caretaker_door_request_details details ON details.request_id = request.id
+    LEFT JOIN caretaker_door_welcomes welcome ON welcome.request_id = request.id`;
+
+async function readRows(env, where, binds) {
+  try {
+    return (await env.DB.prepare(`${WITH_DETAILS} ${where}`).bind(...binds).all()).results ?? [];
+  } catch (error) {
+    // Before migration 059: the requests alone.
+    if (!/no such table/i.test(String(error?.message))) throw error;
+    return (await env.DB.prepare(`SELECT request.* FROM caretaker_door_requests request ${where}`).bind(...binds).all()).results ?? [];
+  }
 }
 
-export async function readDoorPhoto(env, requestId) {
-  const row = await env.DB.prepare(
-    'SELECT photo_reference, photo_content_type FROM caretaker_door_requests WHERE id = ?1',
-  ).bind(requestId).first();
+export async function listDoorRequests(env, { status = null } = {}) {
+  const rows = status
+    ? await readRows(env, 'WHERE request.status = ?1 ORDER BY request.created_at DESC, request.id DESC LIMIT 500', [status])
+    : await readRows(env, 'ORDER BY request.created_at DESC, request.id DESC LIMIT 500', []);
+  return rows.map(view);
+}
+
+export async function readDoorRequest(env, requestId) {
+  const [row] = await readRows(env, 'WHERE request.id = ?1', [requestId]);
+  return row ? view(row) : null;
+}
+
+const TYPE_BY_EXTENSION = new Map([...PHOTO_TYPES].map(([type, ext]) => [ext, type]));
+
+/** One of a request's photographs, by its place in the list (0 is the first). */
+export async function readDoorPhoto(env, requestId, index = 0) {
+  const [row] = await readRows(env, 'WHERE request.id = ?1', [requestId]);
   if (!row?.photo_reference || !env.ARTWORK_REGISTRY_BACKUP) return null;
-  const object = await env.ARTWORK_REGISTRY_BACKUP.get(row.photo_reference);
+  let extra = [];
+  try { extra = JSON.parse(row.extra_photo_refs || '[]'); } catch { extra = []; }
+  const references = [row.photo_reference, ...(Array.isArray(extra) ? extra : [])];
+  const reference = references[index];
+  if (typeof reference !== 'string' || !reference.startsWith('door/')) return null;
+  const object = await env.ARTWORK_REGISTRY_BACKUP.get(reference);
   if (!object) return null;
-  return { body: object.body, contentType: row.photo_content_type };
+  return { body: object.body, contentType: TYPE_BY_EXTENSION.get(reference.split('.').pop()) ?? 'application/octet-stream' };
 }
 
 /** What a request carries into the reconnection case's private context. */
 export function reconnectionContext(request) {
   return [
-    `Through the door: ${request.artworkTitle} (${request.artworkId}).`,
+    request.inCatalogue === false || request.artworkId === UNKNOWN_ARTWORK
+      ? `Through the door: a piece not in the catalogue${request.pieceTitle ? `, which they call ${request.pieceTitle}` : ''}.`
+      : `Through the door: ${request.artworkTitle} (${request.artworkId}).`,
+    request.pieceSize ? `Size: ${request.pieceSize}.` : null,
+    request.livesCity ? `It lives in: ${request.livesCity}.` : null,
     request.cameWhen ? `When: ${request.cameWhen}.` : null,
     request.cameWhere ? `Where: ${request.cameWhere}.` : null,
     request.story ? `In their words: ${request.story}` : null,
@@ -231,7 +301,7 @@ export async function openReconnectionFromDoor(env, { requestId, administrator, 
   const row = await env.DB.prepare('SELECT * FROM caretaker_door_requests WHERE id = ?1').bind(requestId).first();
   if (!row) throw coded('door_request_not_found');
   if (row.status === 'opened') return { reconnectionCaseId: row.reconnection_case_id, replayed: true };
-  const request = view(row);
+  const request = await readDoorRequest(env, requestId);
   const made = await createCase(env, {
     recipientEmail: request.email,
     recipientName: request.name,
@@ -256,4 +326,112 @@ export async function setDoorRequestAside(env, { requestId, aside, now = new Dat
     'UPDATE caretaker_door_requests SET status = ?2, updated_at = ?3 WHERE id = ?1',
   ).bind(requestId, aside ? 'set_aside' : 'new', now).run();
   return { status: aside ? 'set_aside' : 'new' };
+}
+
+/**
+ * The next free id for a piece that comes through the door and is not in the
+ * catalogue: PC-001, PC-002 ("past caretaker"). Adrian can type another.
+ */
+export async function suggestDoorArtworkId(env) {
+  let rows = [];
+  try {
+    rows = (await env.DB.prepare("SELECT id FROM registry_artworks WHERE id GLOB 'PC-[0-9][0-9][0-9]'").all()).results ?? [];
+  } catch { rows = []; }
+  const used = new Set(rows.map((r) => r.id));
+  for (let n = 1; n <= 999; n += 1) {
+    const id = `PC-${String(n).padStart(3, '0')}`;
+    if (!used.has(id) && !findStaticArtwork(id)) return id;
+  }
+  return null;
+}
+
+/**
+ * Adrian's yes, in one press (Adrian, 16 December: "It will make it
+ * registered"). Registers the original (a new registry artwork when it is not
+ * in the catalogue, through the same registration the studio ceremony uses),
+ * makes the single use invitation for their email, and sends the letter with
+ * its personal link. Their acceptance of that letter, signed in with that
+ * email, is what makes them its caretaker and lights it: the one ownership
+ * path stays the only one.
+ *
+ * The three steps are passed in so this is tested alone. Each is idempotent
+ * on the request's own key, so a retry after a partial failure finishes the
+ * job rather than doubling it. Returns the Ownership Code once, as the studio
+ * ceremony does, for Adrian to keep.
+ */
+export async function welcomeDoorRequest(env, {
+  requestId,
+  artwork,
+  authorization,
+  register,
+  invite,
+  sendLetter,
+  now = new Date().toISOString(),
+  invitationDays = 30,
+}) {
+  // Refuse before anything is registered or sent until migration 059 exists,
+  // so a welcome is never half done.
+  try {
+    await env.DB.prepare('SELECT request_id FROM caretaker_door_welcomes LIMIT 1').first();
+  } catch {
+    throw coded('door_not_ready');
+  }
+  const request = await readDoorRequest(env, requestId);
+  if (!request) throw coded('door_request_not_found');
+  if (request.welcomed) return { replayed: true, ...request.welcomed };
+  if (!artwork || typeof artwork !== 'object') throw coded('invalid_request');
+  const selector = artwork.artworkId
+    ? { artworkId: String(artwork.artworkId) }
+    : { newArtwork: { id: String(artwork.newArtwork?.id ?? ''), title: String(artwork.newArtwork?.title ?? ''), ...(artwork.newArtwork?.series ? { series: String(artwork.newArtwork.series) } : {}) } };
+  const registered = await register(env, {
+    ...selector,
+    edition: artwork.edition ?? { kind: 'unique' },
+    idempotencyKey: `door-welcome:${requestId}`,
+    authorization,
+    registeredAt: now,
+  });
+  let invitation;
+  try {
+    invitation = await invite(env, {
+      keeperPieceId: registered.keeperPieceId,
+      intendedRecipientEmail: request.email,
+      createdBy: authorization.userId,
+      expiresAt: new Date(Date.parse(now) + invitationDays * 86400000).toISOString(),
+      idempotencyKey: `door-invitation:${requestId}`,
+      exclusive: true,
+      createdAt: now,
+    });
+  } catch (error) {
+    // A retry after the invitation was made but before this welcome was written:
+    // the secret is gone, so the letter cannot be sent again from here.
+    if (error?.code !== 'invitation_already_created') throw error;
+    const existing = await env.DB.prepare('SELECT id FROM artwork_invitations WHERE idempotency_key = ?1')
+      .bind(`door-invitation:${requestId}`).first();
+    invitation = { invitationId: existing?.id ?? null, token: null };
+  }
+  let letter = { deliveryStatus: 'failed' };
+  if (invitation.token) {
+    try {
+      letter = await sendLetter(env, { invitationId: invitation.invitationId, token: invitation.token, createdBy: authorization.userId, now });
+    } catch (error) {
+      letter = { deliveryStatus: 'failed', error: typeof error?.code === 'string' ? error.code : 'letter_failed' };
+    }
+  } else {
+    letter = { deliveryStatus: 'failed', error: 'invitation_secret_gone' };
+  }
+  await env.DB.prepare(
+    `INSERT INTO caretaker_door_welcomes
+       (request_id, artwork_id, keeper_piece_id, invitation_id, created_by_user_id, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+  ).bind(requestId, registered.artwork?.id ?? selector.artworkId ?? selector.newArtwork.id,
+    registered.keeperPieceId, invitation.invitationId, authorization.userId, now).run();
+  return {
+    replayed: false,
+    keeperPieceId: registered.keeperPieceId,
+    publicCode: registered.publicCode,
+    ownershipCode: typeof registered.ownershipCode === 'string' ? registered.ownershipCode : null,
+    invitationId: invitation.invitationId,
+    letter,
+    token: invitation.token,
+  };
 }

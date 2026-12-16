@@ -1,64 +1,76 @@
 /**
- * The door's steps and its sending, apart from how it looks, so the look can
+ * The door's answers and its sending, apart from how it looks, so the look can
  * change without touching this (Adrian, 16 December: build the machinery, keep
- * the taste swappable). One question per screen: no setup screen ever scrolls
- * (canon/rulings.md G14).
+ * the taste swappable).
+ *
+ * The door is for a piece that may not be on file at all (Adrian, 16 December:
+ * "most likely won't be one of these squares that are in the store already.
+ * They will be new things."). So nothing here picks from the catalogue: the
+ * person shows their own piece, in their own photographs and words, and Adrian
+ * welcomes it into the registry from the studio. A piece page may still open
+ * the door with its id, which only saves Adrian a step.
  */
-export type DoorStepKey = 'piece' | 'when' | 'where' | 'story' | 'photo' | 'name' | 'email' | 'review';
 
-export const DOOR_STEPS: readonly DoorStepKey[] = ['piece', 'when', 'where', 'story', 'photo', 'name', 'email', 'review'];
-
-/** Steps a person may leave empty. */
-export const OPTIONAL_STEPS: ReadonlySet<DoorStepKey> = new Set(['when', 'where', 'story', 'photo']);
-
+export const DOOR_PHOTO_MAX = 4;
 export const DOOR_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+/** Longest side a photograph is sent at. Phones take far more than Adrian needs. */
+export const DOOR_PHOTO_EDGE = 2400;
 
 export interface DoorAnswers {
+  /** a catalogue id when the door was opened from a piece page, else '' */
   artworkId: string;
+  pieceTitle: string;
+  pieceSize: string;
   cameWhen: string;
   cameWhere: string;
+  livesCity: string;
   story: string;
   name: string;
   email: string;
-  photo: File | null;
+  photos: File[];
   /** the hidden field a person never fills */
   website: string;
 }
 
 export const EMPTY_ANSWERS: DoorAnswers = {
-  artworkId: '', cameWhen: '', cameWhere: '', story: '', name: '', email: '', photo: null, website: '',
+  artworkId: '', pieceTitle: '', pieceSize: '', cameWhen: '', cameWhere: '', livesCity: '',
+  story: '', name: '', email: '', photos: [], website: '',
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function stepIsAnswered(step: DoorStepKey, a: DoorAnswers): boolean {
-  switch (step) {
-    case 'piece': return a.artworkId.length > 0;
-    case 'name': return a.name.trim().length > 0 && a.name.trim().length <= 200;
-    case 'email': return EMAIL.test(a.email.trim());
-    case 'photo': return !a.photo || a.photo.size <= DOOR_PHOTO_MAX_BYTES;
-    case 'when': return a.cameWhen.trim().length <= 200;
-    case 'where': return a.cameWhere.trim().length <= 200;
-    case 'story': return a.story.trim().length <= 4000;
-    default: return true;
-  }
+/**
+ * What the door needs before it can send: a way to write back, a name, and
+ * something that shows the piece (a photograph, what they call it, or their
+ * story). Everything else may stay empty.
+ */
+export type DoorGap = 'name' | 'email' | 'piece' | 'photo_too_large' | 'too_many_photos' | null;
+
+export function doorGap(a: DoorAnswers): DoorGap {
+  if (a.photos.length > DOOR_PHOTO_MAX) return 'too_many_photos';
+  if (a.photos.some((p) => p.size > DOOR_PHOTO_MAX_BYTES)) return 'photo_too_large';
+  if (!a.artworkId && a.photos.length === 0 && !a.pieceTitle.trim() && !a.story.trim()) return 'piece';
+  if (!a.name.trim() || a.name.trim().length > 200) return 'name';
+  if (!EMAIL.test(a.email.trim())) return 'email';
+  return null;
 }
 
-export function canAdvance(step: DoorStepKey, a: DoorAnswers): boolean {
-  return stepIsAnswered(step, a);
-}
+export const canSend = (a: DoorAnswers): boolean => doorGap(a) === null;
 
 /** The form the server reads (functions/api/caretaker-door.js). */
 export function doorFormData(a: DoorAnswers): FormData {
   const form = new FormData();
-  form.set('artworkId', a.artworkId);
-  form.set('name', a.name.trim());
-  form.set('email', a.email.trim());
+  if (a.artworkId) form.set('artworkId', a.artworkId);
+  form.set('pieceTitle', a.pieceTitle.trim());
+  form.set('pieceSize', a.pieceSize.trim());
   form.set('cameWhen', a.cameWhen.trim());
   form.set('cameWhere', a.cameWhere.trim());
+  form.set('livesCity', a.livesCity.trim());
   form.set('story', a.story.trim());
+  form.set('name', a.name.trim());
+  form.set('email', a.email.trim());
   form.set('website', a.website);
-  if (a.photo) form.set('photo', a.photo, a.photo.name || 'photo');
+  for (const photo of a.photos.slice(0, DOOR_PHOTO_MAX)) form.append('photo', photo, photo.name || 'photo.jpg');
   return form;
 }
 
@@ -74,9 +86,41 @@ export async function sendDoor(a: DoorAnswers, fetcher: typeof fetch = fetch): P
   }
 }
 
-/** Pieces a person can choose from: every catalogue work with a photograph, searchable by title. */
-export function filterPieces<T extends { id: string; title: string; coverImage?: string }>(works: readonly T[], query: string): T[] {
-  const q = query.trim().toLowerCase();
-  const withPhoto = works.filter((w) => Boolean(w.coverImage));
-  return q ? withPhoto.filter((w) => w.title.toLowerCase().includes(q) || w.id.toLowerCase() === q) : withPhoto;
+/** Add photographs, keeping at most four, never the same file twice. */
+export function addPhotos(current: readonly File[], incoming: readonly File[]): File[] {
+  const key = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
+  const seen = new Set(current.map(key));
+  const next = [...current];
+  for (const file of incoming) {
+    if (next.length >= DOOR_PHOTO_MAX) break;
+    if (!file.type.startsWith('image/') || seen.has(key(file))) continue;
+    seen.add(key(file));
+    next.push(file);
+  }
+  return next;
+}
+
+/**
+ * Shrink a photograph to DOOR_PHOTO_EDGE on its longest side, as a JPEG.
+ * Returns the original file whenever the browser cannot (no canvas, a format
+ * it cannot draw) or when the file is already small enough to send as it is.
+ */
+export async function shrinkPhoto(file: File): Promise<File> {
+  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return file;
+  if (file.size <= 1.5 * 1024 * 1024) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, DOOR_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    if (!blob || blob.size >= file.size) return file;
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified });
+  } catch {
+    return file;
+  }
 }

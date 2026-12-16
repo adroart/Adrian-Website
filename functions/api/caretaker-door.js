@@ -1,7 +1,9 @@
 /**
  * POST /api/caretaker-door: the public door for pieces Adrian has lost track
- * of (functions/api/_lib/caretakerDoor.js). Multipart form: artworkId, name,
- * email, cameWhen, cameWhere, story, photo (optional), website (the honeypot).
+ * of (functions/api/_lib/caretakerDoor.js). Multipart form: name, email,
+ * pieceTitle, pieceSize, livesCity, cameWhen, cameWhere, story, up to four
+ * photo files, website (the honeypot), and artworkId only when it is a
+ * catalogue work (most are not).
  *
  * Every well-formed request gets the same answer, kept or not, so the door
  * never reveals whether a piece is held or by whom.
@@ -10,7 +12,7 @@ import { clientIp, rateLimit } from './_lib/ratelimit.js';
 import { DOOR_LIMITS, keepDoorRequest, normalizeDoorRequest, notifyStudio } from './_lib/caretakerDoor.js';
 
 const SAME_ANSWER = { ok: true, received: true };
-const MAX_BODY = DOOR_LIMITS.photoBytes + 64 * 1024;
+const MAX_BODY = DOOR_LIMITS.photoBytes * DOOR_LIMITS.photos + 64 * 1024;
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -47,19 +49,28 @@ export async function onRequest({ request, env, waitUntil }) {
       cameWhen: field('cameWhen'),
       cameWhere: field('cameWhere'),
       story: field('story'),
+      pieceTitle: field('pieceTitle'),
+      pieceSize: field('pieceSize'),
+      livesCity: field('livesCity'),
       honeypot: field('website'),
     });
   } catch {
     return json({ ok: false, error: 'invalid_request' }, 400);
   }
-  const file = form.get('photo');
-  let photo = null;
-  if (file && typeof file === 'object' && typeof file.arrayBuffer === 'function' && file.size > 0) {
+  const files = form.getAll('photo').filter((file) => file && typeof file === 'object'
+    && typeof file.arrayBuffer === 'function' && file.size > 0);
+  if (files.length > DOOR_LIMITS.photos) return json({ ok: false, error: 'too_many_photos' }, 400);
+  const photos = [];
+  for (const file of files) {
     if (file.size > DOOR_LIMITS.photoBytes) return json({ ok: false, error: 'photo_too_large' }, 413);
-    photo = new Uint8Array(await file.arrayBuffer());
+    photos.push(new Uint8Array(await file.arrayBuffer()));
+  }
+  // A piece outside the catalogue must come with something Adrian can recognise it by.
+  if (normalized.artworkId === 'unknown' && photos.length === 0 && !normalized.pieceTitle && !normalized.story) {
+    return json({ ok: false, error: 'invalid_request' }, 400);
   }
   try {
-    const kept = await keepDoorRequest(env, normalized, { address, photo });
+    const kept = await keepDoorRequest(env, normalized, { address, photos });
     if (kept.kept) {
       const note = notifyStudio(env);
       if (typeof waitUntil === 'function') waitUntil(note); else await note;

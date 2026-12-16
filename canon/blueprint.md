@@ -168,10 +168,10 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `Globe, caretaker's page` · **Connects to:** Globe, Past caretakers door
 - **Intention:** Unregistered works rest as dim embers at the studio in Bali. When a caretaker registers a piece it lights, and a line runs into the grid.
 - **Adrian:** "The moment that piece is created... it should be on the map somewhere."
-- **Rulings:** G-rules, A-rules
-- **Status:** Built, look to pick · **Next:** Same as the garden (R13): start from Adrian's existing step-through flow and continue it. · **Owner:** Past caretakers
+- **Rulings:** R13, G-rules, A-rules
+- **Status:** Built · **Next:** Continues Adrian's collector walk: at his locked 'You are Light N' screen the real globe turns to their city, the light comes on and joins its neighbours, then his screen follows (pictures: stand-in grid in the collector preview). The core mechanics thread folds the studio embers into its orbit spiral. · **Owner:** Past caretakers
 
-![Ignition and embers already-built](blueprint/screens/already-built/strip-1-ignition.jpg) ![Ignition and embers already-built](blueprint/screens/already-built/strip-2-registering.jpg)
+![Ignition and embers already-built](blueprint/screens/already-built/strip-1-ignition.jpg) ![Ignition and embers already-built](blueprint/screens/already-built/strip-2-registering.jpg) ![Ignition and embers phone](blueprint/screens/ignite-phone.jpg) ![Ignition and embers phone](blueprint/screens/ignite-lines-phone.jpg) ![Ignition and embers phone](blueprint/screens/ignite-light-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -180,12 +180,12 @@ Looks to pick from (renders, preview only, never shipped):
 ### Past caretakers: the letter and the door
 
 - **Where:** `/door` · **Connects to:** Ignition, Garden, Verified sales (reconnection)
-- **Intention:** People who bought long ago are invited back: a letter from the studio with a personal link, and a public door for pieces whose owners are lost.
-- **Adrian:** "I need to onboard people onto those to make this grid really cool."
-- **Rulings:** G28, W1
-- **Status:** Built with stand-ins · **Next:** Adrian: not right (G38). It is an email or a link; they add their OWN piece (most are new to the site, not store cards), and it guides them through registering, why, and seeing their dreams. · **Owner:** Past caretakers
+- **Intention:** People who bought long ago bring their own piece in: a phone walk in the collector house (the four screens, their photographs, what they call it, how it came, where it lives, their story), then Adrian welcomes it in the studio with one press, which registers it and sends his letter with a personal link that puts it in their name and lights it.
+- **Adrian:** "They'll have to put their own piece into there and it will guide them through the onboarding process. It will make it registered."
+- **Rulings:** G38, G28, W1, G14
+- **Status:** Built with stand-ins · **Next:** Built end to end; the door's own lines and the letter are stand-ins (the four screens and 'Where it lives' are his locked words). Adrian writes the letter and the door's lines. · **Owner:** Past caretakers
 
-![Past caretakers: the letter and the door already-built](blueprint/screens/already-built/strip-5-letters-and-passing.jpg) ![Past caretakers: the letter and the door desktop](blueprint/screens/door-desktop.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-phone.jpg)
+![Past caretakers: the letter and the door already-built](blueprint/screens/already-built/strip-5-letters-and-passing.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-phone.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-photos-phone.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-photos-added-phone.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-lives-phone.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-review-phone.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-sent-phone.jpg)
 
 ## The studio
 
