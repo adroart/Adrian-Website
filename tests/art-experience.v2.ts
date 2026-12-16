@@ -66,7 +66,6 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   await expect(status).toHaveText(/29 cm · Made to order/);
   await expect(page).toHaveURL(/size=29\+cm|size=29%20cm/);
   await expect(details.getByText('$295')).toBeVisible();
-  await expect(page.locator('[data-store-tag]')).toContainText('$295');
   await page.getByRole('link', { name: 'Ask about this size' }).click();
   await expect(page).toHaveURL(/\/inquire\?piece=UL-102&size=29\+cm&mode=purchase/);
   await expect(page.getByText('Doorways Of The Unknown - 48')).toBeVisible();
@@ -727,17 +726,13 @@ test('the globe: no thread line, the world behind the piece, and the horizon at 
   await page.goto(PIECE);
   // Adrian, 16 December 2026: the hairline from a work to the small globe is gone everywhere.
   await expect(page.locator('[data-thread], [data-globe-thread], svg[data-globe] line')).toHaveCount(0);
-  // The world beneath the piece is also its store (Adrian, 16 December 2026):
-  // its light faces you and a tag of place, size and price rests beside it.
-  const behind = page.locator('[data-layer="work"] [data-globe-canvas="piece"]');
-  await expect(behind).toHaveCount(1);
-  await expect(behind.locator('canvas')).toHaveCount(2);
-  await expect(behind).toHaveAttribute('aria-label', /Doorways Of The Unknown.*studio in Bali.*grid lines/);
-  await expect(behind).toHaveAttribute('data-globe-state', 'turning');
-  const tag = page.locator('[data-store-tag]');
-  await expect(tag).toContainText('Doorways Of The Unknown');
-  await expect(tag.locator('[data-store-place]')).toHaveText('At the studio, Bali');
-  await expect(tag).toContainText('$3,000');
+  // P24 (Adrian, 16 December 2026): under the art is its story, not the globe.
+  // The globe waits further down the page as the Atlas (P23).
+  await expect(page.locator('[data-layer="work"] [data-globe-canvas]')).toHaveCount(0);
+  await expect(page.locator('[data-piece-centre] [data-layer="story"]')).toHaveCount(1);
+  const reveal = page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]');
+  await expect(reveal).toHaveCount(1);
+  await expect(reveal).toHaveAttribute('aria-label', /Doorways Of The Unknown.*studio in Bali/);
   const foot = page.locator('[data-v2-furniture="globe-foot"]');
   await expect(foot.locator('[data-globe-canvas="horizon"] canvas')).toHaveCount(2);
   await expect(foot.locator('[data-globe-foot-link]')).toHaveAttribute('href', '/atlas?light=UL-102');
@@ -773,7 +768,7 @@ test('with reduced motion the globe is a still and there is no pull back', async
   await expect(page.locator('[data-pullback="still"]')).toBeVisible();
   for (const globe of await page.locator('[data-globe-canvas]').all()) await expect(globe).toHaveAttribute('data-globe-state', 'still');
   await page.goto(PIECE);
-  await expect(page.locator('[data-globe-canvas="piece"]')).toHaveAttribute('data-globe-state', 'still');
+  await expect(page.locator('[data-atlas-reveal="still"] [data-globe-canvas="pullback"]')).toHaveAttribute('data-globe-state', 'still');
   await page.goto('/atlas');
   await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveAttribute('data-globe-state', 'still');
 });
@@ -924,7 +919,7 @@ test('Held: a piece is held on the device, shows in the tray, and travels with t
   expect(sent[0]).toMatchObject({ held: ['UL-102 · 58 cm'] });
 });
 
-test('P23: the piece stands in the middle, the talk on one side and the page on the other, and scrolling on reveals the Atlas', async ({ page }) => {
+test('P23, P24: the piece in the middle, how it is made on one side and the page on the other, the story under it, and scrolling on reveals the Atlas', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
@@ -933,10 +928,13 @@ test('P23: the piece stands in the middle, the talk on one side and the page on 
   const side = await page.locator('[data-piece-side="page"]').boundingBox();
   expect(talk!.x + talk!.width).toBeLessThanOrEqual(centre!.x + 1);
   expect(side!.x).toBeGreaterThanOrEqual(centre!.x + centre!.width - 1);
-  // Made by hand: a real photograph and his own words for each station.
-  const hand = page.locator('[data-made-by-hand]');
-  await expect(hand.locator('[data-honest-label]')).toHaveText(/^Photograph/);
-  await expect(hand.locator('li')).toHaveCount(5);
+  // P24: the left walks how it is made, in Adrian's order, ending with this piece on the wall.
+  const steps = page.locator('[data-making-steps]');
+  await expect(steps.locator('[data-step-name]')).toHaveText(['1The sketch', '2The cutting', '3The painting', '4The gluing, crystals too', '5On the wall']);
+  await expect(steps).toHaveAttribute('data-step', 'sketch');
+  await steps.locator('[data-step-name="wall"]').click();
+  await expect(steps).toHaveAttribute('data-step', 'wall');
+  await expect(steps.locator('[data-step-frame="wall"] img')).toHaveCount(1);
   // The page side carries the working page: the price and the way to ask.
   await expect(page.locator('[data-piece-side="page"] [data-layer="details"]')).toBeVisible();
   // Further down the same world pulls back into the Atlas, on this piece.

@@ -17,7 +17,6 @@ import { isPreview } from '../foundation/isPreview';
 import { altFor, displayTitle, metaLine } from '../workDisplay';
 import CardDoor from './CardDoor';
 import DetailsLayer from './DetailsLayer';
-import { pieceFacts } from './pieceFacts';
 import { DEFAULT_LIGHT, parseLight, type LightMode } from './light/lightModes';
 import SizeCompare from './SizeCompare';
 import StoryLayer from './StoryLayer';
@@ -25,7 +24,7 @@ import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
 import WorkLayer from './WorkLayer';
 import AtlasReveal from './AtlasReveal';
-import MadeByHand from './MadeByHand';
+import MakingSteps from './MakingSteps';
 import PieceWayfinder from './PieceWayfinder';
 import TwoPaths from './TwoPaths';
 import { usePinchOut, useZoomOut } from './ZoomOut';
@@ -46,6 +45,7 @@ const PiecePage: React.FC = () => {
   const { size, sizes, choices, chooseSize } = useSelectedSize(art, loaded ? originals : null);
   const preview = isPreview();
   const workCol = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const zoomOutTo = useZoomOut(art?.id ?? '');
   const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
   usePinchOut(workCol, zoomOut);
@@ -79,7 +79,6 @@ const PiecePage: React.FC = () => {
   const light: LightMode = parseLight(params.get('light'));
   const physical = physicalFor(art, size === ONE_SIZE ? ONE_SIZE : size) ?? physicalFor(art, ONE_SIZE);
   const exp = experienceFor(art.id);
-  const facts = pieceFacts(art, size, originals, loaded);
   const view = parseView(params.get('view'), viewWords(exp, preview));
   const story = (art.longDescription || art.description || '').split(/\n{2,}/).filter(Boolean);
   const family = FULL_ARCHIVE
@@ -92,11 +91,11 @@ const PiecePage: React.FC = () => {
       {/*
         Ruling P23 (Adrian, 16 December 2026, Metamorphosis look A): the piece
         in the middle, bigger, on a smaller planet; the talk around the work on
-        the left (its story, and that it is made by hand); the working page on
+        the left (P24: how it is made, sketch to wall; its story sits under the art); the working page on
         the right (sizes, price, the way to buy, where it is). On a phone it is
         one column: the work, the page, then the talk.
       */}
-      <div className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14" data-piece-stage>
+      <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14" data-piece-stage>
         <div ref={workCol} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-20 lg:self-start" data-piece-centre>
           <PieceWayfinder art={art} onOut={zoomOut} />
           <WorkLayer
@@ -108,12 +107,11 @@ const PiecePage: React.FC = () => {
             light={light}
             onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
             preview={preview}
-            facts={{ sizeLabel: facts.sizeLabel, statusLabel: facts.status.label, price: facts.price ?? null }}
           />
-          {/* What the world under the piece is (P20: "I don't know what relation this has to the globe"). One line, no more. */}
-          <p className="v2-data v2-data-small text-v2-ink-muted mt-3 text-center" data-piece-globe-line>
-            Its light on the Atlas · touch the world to travel
-          </p>
+          {/* P24: under the art is its story, not the globe. */}
+          <div className="mt-10">
+            <StoryLayer art={art} />
+          </div>
         </div>
 
         <div className="lg:col-start-3 lg:row-start-1 flex flex-col gap-12" data-piece-side="page">
@@ -130,9 +128,9 @@ const PiecePage: React.FC = () => {
           <DetailsLayer art={art} size={size} sizes={sizes} chooseSize={chooseSize} originals={originals} loaded={loaded} sizePicker={sizes.length <= 1} />
         </div>
 
-        <div className="lg:col-start-1 lg:row-start-1 flex flex-col gap-12" data-piece-side="talk">
-          <StoryLayer art={art} />
-          <MadeByHand />
+        {/* P24: on the left, how it is made, from the sketch to the wall. */}
+        <div className="lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-12" data-piece-side="talk">
+          <MakingSteps art={art} stageRef={stageRef} />
         </div>
       </div>
 
