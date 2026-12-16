@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isLiveHost } from '../useSeoMeta';
 
 describe('previews are never indexed', () => {
   const headers = readFileSync('public/_headers', 'utf8');
@@ -16,5 +17,10 @@ describe('previews are never indexed', () => {
     const html = readFileSync('index.html', 'utf8');
     assert.match(html, /h!=='adrianrasmussen\.com'&&h!=='www\.adrianrasmussen\.com'/);
     assert.match(html, /content='noindex, nofollow'/);
+  });
+  it('only the live domain counts as live for the robots tag the pages set', () => {
+    assert.equal(isLiveHost('adrianrasmussen.com'), true);
+    assert.equal(isLiveHost('www.adrianrasmussen.com'), true);
+    for (const h of ['v2.adrian-website-421.pages.dev', 'adrian-website-421.pages.dev', 'dev.adrianrasmussen.com']) assert.equal(isLiveHost(h), false, h);
   });
 });
