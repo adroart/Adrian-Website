@@ -10,6 +10,7 @@ This is a map, not a list of decisions. **What Adrian has decided is in [canon/r
 |---|---|
 | `canon/rulings.md` | **Everything Adrian has decided, one row each. Read this first** |
 | `canon/blueprint.md` | **What version 2 is: every space as a card with its picture, status and next step. Replaces the older blueprint, decisions and structure pages** |
+| `canon/launch-plan.md` | **What must be true for version 2 to replace the live site: one ordered checklist, with what is done, what is left and what waits on Adrian** |
 | `todo/plans/collector-screen-wording.md` | Every caretaker screen, in his locked words |
 | `todo/plans/the-collector-journey.md` | The caretaker's path, start to end |
 | `canon/system/grid.md` | The Resonant Grid: digest of every source, including his private notes |
