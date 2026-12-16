@@ -455,18 +455,19 @@ test('All works and the doors carry their new names', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Artworks/i);
 });
 
-test('Wander brings a work forward with Open and Back, and the list is one seed away', async ({ page }) => {
+test('Wander opens a work on its own page in one touch, and the list is one seed away (R21)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   // Still, so a work can be tapped: no dive, no shown hand, no drift.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/creations');
   await expect(page.locator('[data-wander-work]').first()).toBeAttached();
   await expect(page.locator('[data-wander-ghost]')).toHaveCount(0);
+  // One touch lands on the piece page: no screen in between (Adrian: "flowing and effortless").
   await page.locator('[data-wander-lit]').first().click();
-  const dialog = page.locator('[data-wander-forward]');
-  await expect(dialog.getByRole('link', { name: 'Open' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Back' }).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/creations\/.+/);
+  await page.goBack();
+  await expect(page.locator('[data-wander-work]').first()).toBeAttached();
   await page.locator('[data-seed="arrange"]').click();
   await page.getByRole('link', { name: 'See all' }).click();
   await expect(page.locator('[data-collection-view="all"]')).toBeVisible();
@@ -563,7 +564,7 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   await page.mouse.move(at.x + at.width * 0.1, at.y + at.height * 0.2, { steps: 12 });
   await page.mouse.up();
   await expect.poll(lit).not.toBe(first);
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   // An arrow key steps onto the next work and centres it.
   await canvas.press('ArrowRight');
   // Every work is there once, never repeated (A28).
@@ -587,9 +588,9 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   await expect(page.locator('[data-wander-made]')).toHaveCount(0);
   // Spread to the closest view, then further, and you walk into that work.
   await canvas.dispatchEvent('wheel', pinch);
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   await canvas.dispatchEvent('wheel', pinch);
-  await expect(page.locator('[data-wander-forward]')).toBeVisible();
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
 });
 
 test('Wander filters by series from a picture: the others drop away and the matches gather', async ({ page }) => {
@@ -643,19 +644,6 @@ test('Wander filters by colour from a swatch, and the count shows every work aga
   await page.locator('[data-wander-clear]').click();
   await expect(field).toHaveAttribute('data-wander-count', String(all));
   await expect(page).not.toHaveURL(/wc=/);
-});
-
-test('a work brought forward gathers the works like it', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations');
-  const field = page.locator('[data-v2="wander"]');
-  const all = Number(await field.getAttribute('data-wander-count'));
-  await page.locator('[data-wander-lit]').first().click();
-  await page.locator('[data-wander-kin] button').first().click();
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
-  await expect(page).toHaveURL(/wg=/);
-  await expect.poll(async () => Number(await field.getAttribute('data-wander-count'))).toBeLessThan(all);
 });
 
 test('a piece page zooms back out to the infinite canvas, around that piece', async ({ page }) => {
@@ -779,13 +767,10 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   const first = await middle.getAttribute('data-wander-work');
   await middle.click();
   await expect(page.locator(`[data-wander-work="${first}"]`)).toHaveAttribute('data-wander-kept', 'true');
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   // Done: a touch opens the work again.
   await select.click();
-  await middle.click();
-  await expect(page.locator('[data-wander-forward]')).toBeVisible();
-  await page.locator('[data-wander-forward]').getByRole('button', { name: 'Back' }).click();
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(select).toHaveAttribute('aria-pressed', 'false');
   // A long press on any work holds it without opening it; another lets it go.
   const otherId = await page.locator('[data-wander-work]:not([data-wander-lit])').evaluateAll((els) => els.find((e) => {
     const r = e.getBoundingClientRect();
@@ -797,7 +782,7 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   await page.mouse.down();
   await expect(other).toHaveAttribute('data-wander-kept', 'true');
   await page.mouse.up();
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   await page.mouse.down();
   await expect(other).not.toHaveAttribute('data-wander-kept', 'true');
   await page.mouse.up();
@@ -821,7 +806,7 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   await expect(field).toHaveAttribute('data-wander-count', '2');
   await canvas.press('Escape');
   await expect(field).toHaveAttribute('data-wander-count', String(all));
-  // Held works are still held after a reload, and the piece brought forward says so.
+  // Held works are still held after a reload.
   await page.reload();
   await expect(page.locator('[data-wander-kept-seed]')).toContainText('2');
 });

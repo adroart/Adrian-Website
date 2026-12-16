@@ -1,22 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { flushSync } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { cutoutAt, FIT_TO_MEASURE } from '../../../data/v2/cutouts';
-import { COLOUR_LABELS, WORK_COLOURS, type ColourFamily } from '../../../data/v2/workColours';
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
 import { img } from '../../../utils/media';
-import { hasAvailableOriginal, sizesOf, type PublicOriginal } from '../../../utils/originals';
+import { hasAvailableOriginal, type PublicOriginal } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
-import ArtImage from '../../ArtImage';
-import StatusLine from '../foundation/StatusLine';
-import TextSwitch from '../foundation/TextSwitch';
 import { useAtlasField } from '../foundation/useAtlasField';
 import { useHeld } from '../foundation/useHeld';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
-import { altFor, displayTitle, sizeSummary, type SizeBand } from '../workDisplay';
+import { displayTitle, type SizeBand } from '../workDisplay';
 import { bandOf, canvasBox, PX_PER_CM, SIGNATURE_BOOST } from './canvasSize';
 import { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout, type Camera } from './endlessField';
 import { groupOf } from './filters';
@@ -90,13 +87,15 @@ interface WorkProps {
   lit: boolean;
   fed: number;
   kept: boolean;
+  /** Being walked into: its picture flies to the piece page. */
+  entering: boolean;
   named: boolean;
   glide: string | undefined;
   onOpen: (id: string) => void;
 }
 
 /** One work on the canvas. Memoised: the canvas moves every frame, a work only when the grid regathers. */
-const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, h, fill, inGrid, lit, fed, kept, named, glide, onOpen }) => (
+const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, h, fill, inGrid, lit, fed, kept, entering, named, glide, onOpen }) => (
   <button
     type="button"
     className="absolute left-0 top-0 flex items-center justify-center"
@@ -121,7 +120,7 @@ const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, h, f
   >
     {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
     {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
-    <CutImage src={src} wait={wait} className={`v2-wander-art pointer-events-none ${fill ? 'w-full h-full object-fill' : 'max-w-full max-h-full object-contain'}`} />
+    <CutImage src={src} wait={wait} className={`v2-wander-art pointer-events-none ${entering ? 'v2-zoom-art ' : ''}${fill ? 'w-full h-full object-fill' : 'max-w-full max-h-full object-contain'}`} />
     {/* A work the visitor has collected carries a small tick on its corner, as in a photo library (A35). */}
     {kept && inGrid && <span aria-hidden="true" className="v2-kept" />}
     {/* Close in, every work says its name under it, never over it (D4, H14); the middle one brightest. */}
@@ -145,7 +144,8 @@ Work.displayName = 'Work';
  * ground, plus and minus, or slide the bead on the depth line; every one of
  * them glides. Closer in, pictures sharpen (100 to 1600 px), every work's
  * name appears under it (H14); spread past the closest view and you walk into the
- * work. Tapping a work brings it forward, where a size can be picked.
+ * work. One touch on a work opens its own page, the picture flying there (R21);
+ * the size is picked on that page.
  *
  * Collecting (A32, A35): Select in the dock works as in a photo library: while
  * it is on, a touch on a work collects it and a tick sits on its corner. Press
@@ -283,7 +283,13 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   /** When the canvas opened in its middle, and how long each work was told to wait for its picture. */
   const arrivedAt = useRef(-Infinity);
   const waits = useRef(new Map<string, number>());
-  const [forward, setForward] = useState<Artwork | null>(null);
+  /** The work being walked into: its picture carries the view-transition name, so it flies to the piece page. */
+  const [entering, setEntering] = useState<string | null>(null);
+  const zoomTo = useZoomNavigate();
+  const enter = useCallback((art: Artwork) => {
+    flushSync(() => setEntering(art.id));
+    zoomTo(piecePath(art), { state: { from: '/creations?view=wander' } });
+  }, [zoomTo]);
   /** Select, as in a photo library (A35): while it is on, a touch on a work collects it instead of opening it. */
   const [collecting, setCollecting] = useState(false);
   const collectingRef = useRef(false);
@@ -459,10 +465,6 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [vp, reduced, minScale, setCam]);
-  useEffect(() => {
-    paused.current = forward !== null;
-    lastTouch.current = performance.now();
-  }, [forward]);
 
   function stopCoast() {
     if (coastRaf.current) cancelAnimationFrame(coastRaf.current);
@@ -510,7 +512,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     if (beyond.current < ENTER_FACTOR || !litId.current) return;
     beyond.current = 1;
     const art = byId.get(litId.current);
-    if (art) setForward(art);
+    if (art) enter(art);
   };
 
   useEffect(() => {
@@ -649,18 +651,6 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       return p;
     }, { replace: true });
 
-  /** From a work brought forward: gather the works like it, and only those. */
-  const gather = (key: 'wg' | 'wc', value: string) => {
-    setForward(null);
-    setParams((prev) => {
-      const p = new URLSearchParams(prev);
-      ['wg', 'wb', 'wf', 'wc', 'wp'].forEach((k) => p.delete(k));
-      p.set('view', 'wander');
-      p.set(key, value);
-      return p;
-    }, { replace: true });
-  };
-
   /** Hold a work, or let it go. Sizes are chosen on the piece page; here the work itself is marked. */
   const toggleKept = (id: string) => {
     const mine = keeping.items.filter((i) => i.workId === id);
@@ -723,8 +713,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       return;
     }
     const art = byId.get(id);
-    if (art) setForward(art);
-  }, [byId]);
+    if (art) enter(art);
+  }, [byId, enter]);
 
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
   const pictureFor = (id: string, publicId: string, boxPx: number) => {
@@ -815,6 +805,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         // Fed works glow from behind, as bright as their light on the globe.
         fed={lightOf(cell.id, placements)}
         kept={keptIds.has(cell.id)}
+        entering={entering === cell.id}
         named={close}
         glide={glide}
         onOpen={open}
@@ -952,76 +943,6 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         />
       </div>
 
-      {forward && <Forward art={forward} originals={originals} loaded={loaded} onClose={() => setForward(null)} onGather={gather} kept={keptIds.has(forward.id)} onKeep={() => toggleKept(forward.id)} />}
-    </div>
-  );
-};
-
-/**
- * A work brought forward to fill the screen, with title, sizes, status, Open
- * and Back. Every size the work is made in can be picked here, not only the
- * one in stock (Adrian: "the goal is for people to pick their size"). Its
- * series and its colours sit beside it as small seeds: touch one and the
- * canvas gathers the works like it.
- */
-const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; loaded: boolean; onClose: () => void; onGather: (key: 'wg' | 'wc', value: string) => void; kept: boolean; onKeep: () => void }> = ({ art, originals, loaded, onClose, onGather, kept, onKeep }) => {
-  const backRef = useRef<HTMLButtonElement>(null);
-  const zoomTo = useZoomNavigate();
-  const sizes = sizesOf(art);
-  const [size, setSize] = useState(sizes[sizes.length - 1] ?? '');
-  useEffect(() => {
-    backRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  const href = size ? `${piecePath(art)}?size=${encodeURIComponent(size)}` : piecePath(art);
-  return (
-    <div role="dialog" aria-modal="true" aria-label={displayTitle(art)} className="fixed inset-0 z-50 bg-v2-ground flex flex-col" data-wander-forward>
-      <div className="flex-1 min-h-0 p-5 md:p-10 flex items-center justify-center">
-        <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="gallery" className="v2-zoom-art max-h-full w-auto max-w-full object-contain" />
-      </div>
-      <div className="px-5 md:px-10 pb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <p className="v2-caps text-lg text-v2-ink">{displayTitle(art)}</p>
-          {sizes.length > 1 ? (
-            <TextSwitch options={sizes.map((s) => ({ value: s, label: s }))} value={size} onChange={setSize} label="Size" className="mt-2" size="text-xs" />
-          ) : (
-            sizeSummary(art) && <p className="v2-data text-v2-ink-muted mt-2">{sizeSummary(art)}</p>
-          )}
-          {size && (
-            <p className="v2-data text-v2-ink-muted mt-2">
-              <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={sizes.length > 1 ? `${size} ` : ''} />
-            </p>
-          )}
-          <div role="group" aria-label="More like this" className="flex items-center gap-1 mt-2 -ml-2" data-wander-kin>
-            <button type="button" className="v2-pick" aria-label={`Gather ${groupOf(art)}`} title={`Gather ${groupOf(art)}`} onClick={() => onGather('wg', groupOf(art))}>
-              <CutImage className="v2-pick-cut" src={cutoutAt(art, 100) ?? img(art.coverImage, { w: 100 })} />
-            </button>
-            {(WORK_COLOURS[art.id] ?? []).map((c: ColourFamily) => (
-              <button key={c} type="button" className="v2-pick" aria-label={`Gather ${COLOUR_LABELS[c]}`} title={`Gather ${COLOUR_LABELS[c]}`} onClick={() => onGather('wc', c)}>
-                <span className="v2-swatch" data-colour={c} />
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex items-center gap-6">
-          <Link
-            to={href}
-            state={{ from: '/creations?view=wander' }}
-            onClick={(e) => {
-              // Open flies this picture into the piece page (zoomNavigate.ts).
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-              e.preventDefault();
-              zoomTo(href, { state: { from: '/creations?view=wander' } });
-            }}
-            className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">Open</Link>
-          <button type="button" className="v2-word text-sm" aria-pressed={kept} onClick={onKeep} data-wander-forward-keep>{kept ? 'Held' : 'Hold this piece'}</button>
-          <button ref={backRef} type="button" className="v2-word text-sm" onClick={onClose}>Back</button>
-        </div>
-      </div>
     </div>
   );
 };
