@@ -114,6 +114,45 @@ const TakeApartJourney: React.FC<{ set: DissectionSet; title: string; caption?: 
     if (Math.abs(v.currentTime - time) > 1 / 48) v.currentTime = time;
   }, [draw, film, progress]);
 
+  // On a phone held upright the landscape film leaves room above and below it.
+  // That room takes the film's own top and bottom colours (the dark room, then
+  // the lit wall), and the film's edges fade into it, so the film reads as
+  // filling the screen instead of sitting between black bands.
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const v = video.current;
+    const st = stageRef.current;
+    if (draw !== 'film' || !v || !st) return undefined;
+    const c = document.createElement('canvas');
+    c.width = 8;
+    c.height = 8;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return undefined;
+    const paint = () => {
+      if (v.readyState < 2) return;
+      try {
+        ctx.drawImage(v, 0, 0, 8, 8);
+        const row = (y: number) => {
+          const d = ctx.getImageData(0, y, 8, 1).data;
+          let r = 0, g = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+          return `rgb(${Math.round(r / 8)} ${Math.round(g / 8)} ${Math.round(b / 8)})`;
+        };
+        st.style.setProperty('--journey-top', row(0));
+        st.style.setProperty('--journey-bottom', row(7));
+      } catch {
+        // A film the page may not read keeps the plain ground.
+      }
+    };
+    v.addEventListener('seeked', paint);
+    v.addEventListener('loadeddata', paint);
+    paint();
+    return () => {
+      v.removeEventListener('seeked', paint);
+      v.removeEventListener('loadeddata', paint);
+    };
+  }, [draw, near]);
+
   if (draw === 'none' && !(film && reduced)) return null;
   const shown = reduced ? 1 : progress;
   const pose = journeyPose(shown);
@@ -124,7 +163,7 @@ const TakeApartJourney: React.FC<{ set: DissectionSet; title: string; caption?: 
   const frameSrc = set.baked ? `${set.baked.base}/journey-${String(journeyFrame(shown, frames)).padStart(2, '0')}.webp` : '';
 
   const stage = (
-    <div className="relative w-full h-full flex items-center justify-center bg-v2-ground">
+    <div ref={stageRef} className="v2-journey-stage relative w-full h-full flex items-center justify-center" data-journey-stage>
       {film && reduced ? (
         <img
           src={film.stills[film.stills.length - 1].src}
@@ -143,7 +182,7 @@ const TakeApartJourney: React.FC<{ set: DissectionSet; title: string; caption?: 
           disablePictureInPicture
           aria-hidden="true"
           onLoadedMetadata={(e) => { e.currentTarget.currentTime = filmMoment(progress, film.durationSec).time; }}
-          className="max-h-full max-w-full object-contain"
+          className="v2-journey-film max-h-full max-w-full object-contain"
           data-journey-film={small ? 'small' : 'full'}
         />
       ) : draw === 'model' ? (

@@ -25,6 +25,12 @@ export type GardenQuestion = {
   placeholder: boolean;
   /** true once the garden no longer asks it; old answers still resolve */
   retired?: boolean;
+  /**
+   * false when the answer stays with the piece and never shows on the public
+   * wall or dream board. Adrian, 13:03 16 December 2026, of the board: "I
+   * don't think where it hangs will be in there" (a home detail, canon G48).
+   */
+  onWall?: boolean;
 };
 
 /** The caretaker's own question: "Ask it something of your own". */
@@ -33,7 +39,7 @@ export const OWN_QUESTION_MAX = 300;
 
 export const GARDEN_QUESTIONS: readonly GardenQuestion[] = Object.freeze([
   { key: 'brought-home', text: 'Why you brought it home', placeholder: true },
-  { key: 'where-it-hangs', text: 'Where it hangs', placeholder: true },
+  { key: 'where-it-hangs', text: 'Where it hangs', placeholder: true, onWall: false },
   { key: 'living-through', text: 'What you were living through', placeholder: true },
   { key: 'holds-it-after', text: 'Who holds it after you', placeholder: true },
   { key: 'day-in-this-house', text: 'A day in this house', placeholder: true },
@@ -41,6 +47,11 @@ export const GARDEN_QUESTIONS: readonly GardenQuestion[] = Object.freeze([
   { key: 'what-it-has-seen', text: 'What it has seen', placeholder: true },
   { key: 'hope-it-outlives', text: 'What you hope it outlives', placeholder: true },
 ].map((question) => Object.freeze(question)));
+
+/** Question texts whose answers never show on the public wall or board. */
+export const OFF_WALL_QUESTIONS: ReadonlySet<string> = new Set(
+  GARDEN_QUESTIONS.filter((question) => question.onWall === false).map((question) => question.text),
+);
 
 /** The questions the garden offers today, in order. */
 export function askedGardenQuestions(): GardenQuestion[] {

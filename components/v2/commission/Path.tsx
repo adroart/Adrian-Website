@@ -4,9 +4,9 @@ import React from 'react';
 const Path: React.FC<{ steps: string[] }> = ({ steps }) => (
   <ol className="v2c-path" aria-label="The path">
     {steps.map((s, i) => (
-      <li key={s}>
-        <span className="v2-data text-v2-ink-muted" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-        <span className="v2-data text-v2-ink">{s}</span>
+      <li key={s} data-now={i === 0 ? '' : undefined} aria-current={i === 0 ? 'step' : undefined}>
+        <span className="v2-data" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+        <span className="v2-data">{s}</span>
       </li>
     ))}
   </ol>

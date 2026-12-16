@@ -120,6 +120,23 @@ const STAND_RIM = 0.78;
 /** 'standing': how far, in degrees, the piece's light sits up toward the rim, so it shows just under the piece. */
 const STAND_TILT = 66;
 
+/**
+ * The 'standing' frame (R21) at pull back `p`, 0 to 1: the planet's radius,
+ * its centre's height, how far the piece's light sits up toward the rim, in
+ * degrees, and the light's own height on screen, so the shrinking piece can
+ * land exactly on it.
+ */
+export function standingFrame(w: number, h: number, p: number): { e: number; r: number; cy: number; tilt: number; lightY: number } {
+  const e = ease(clamp01(p));
+  const R = Math.min(h * 0.34, w * 0.42);
+  const rA = Math.max(w * 0.6, h * 0.75);
+  const r = rA * Math.pow(R / rA, e);
+  const rim = h * STAND_RIM + r;
+  const cy = rim + (h * PULLBACK_CENTRE - rim) * e;
+  const tilt = STAND_TILT * (1 - e);
+  return { e, r, cy, tilt, lightY: cy - r * Math.sin((tilt * Math.PI) / 180) };
+}
+
 /** Where the planet's top edge sits while it is still rising, as a share of the stage height. */
 const RISE_EDGE = 0.07;
 /** How far the planet still has to turn, in degrees, when its edge first shows. */
@@ -479,22 +496,19 @@ export function createGlobe(
         };
       }
       case 'standing': {
+        const f = standingFrame(w, h, progress);
         // The opening (Adrian, 16 December 2026, R21, his Metamorphosis look
         // A): the piece stands above the curve of the planet, its light just
         // under the rim. As `progress` runs from 0 to 1 the planet rises and
         // draws back, without ever zooming in first, until the whole globe
         // sits with that light at PULLBACK_CENTRE, where the shrinking piece
         // lands.
-        const e = ease(clamp01(progress));
-        const R = Math.min(h * 0.34, w * 0.42);
-        const rA = Math.max(w * 0.6, h * 0.75);
-        const r = rA * Math.pow(R / rA, e);
-        const rim = h * STAND_RIM + r;
+        const e = f.e;
         return {
-          r,
+          r: f.r,
           cx: w / 2,
-          cy: rim + (h * PULLBACK_CENTRE - rim) * e,
-          lat: c.lat + look.lat - STAND_TILT * (1 - e),
+          cy: f.cy,
+          lat: c.lat + look.lat - f.tilt,
           lng: c.lng + look.lng + RISE_TURN * (1 - clamp01(arrive)),
           web: still ? 1 : clamp01((e - 0.55) / 0.4),
           others: still ? 1 : clamp01((e - 0.35) / 0.4),
