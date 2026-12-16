@@ -104,8 +104,13 @@ export const JOURNEY_PHASES = {
   wallEnd: 0.84,
   /** The wall lights up. After this it simply hangs there. */
   lightEnd: 0.96,
-  /** How far it turns while apart, in whole turns, so it lands facing you. */
-  spinTurns: 1,
+  /**
+   * Extra turn while apart, in whole turns. 0: the front stays in front and you
+   * look through the open sheets (Adrian, 05:07: "the front should be in the
+   * front ... it looks better if you kind of see the design through it, not
+   * just the side"). Any whole number still lands facing you.
+   */
+  spinTurns: 0,
 };
 
 const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));

@@ -27,8 +27,8 @@ from mathutils import Vector
 def parse():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     o = {'film': False, 'stills': False, 'web': False, 'engine': 'CYCLES', 'samples': 64, 'res': '1920x1080',
-         'seconds': 10.0, 'fps': 30, 'spin': 1.0, 'wall': '#1c1712', 'light': '#ffd8a6', 'open_depth': 0.6,
-         'turn_x': 6.0, 'turn_y': 34.0, 'bevel_mm': 0.35, 'view': 'Standard'}
+         'seconds': 10.0, 'fps': 30, 'spin': 0.0, 'wall': '#1c1712', 'light': '#ffd8a6', 'open_depth': 0.6,
+         'turn_x': 8.0, 'turn_y': 18.0, 'bevel_mm': 0.35, 'view': 'Standard'}
     i = 0
     while i < len(argv):
         k = argv[i][2:].replace('-', '_')
@@ -165,9 +165,10 @@ def area(name, loc, energy, size, color=(1, 0.93, 0.85)):
     return d
 
 
-area('key', (-width * 1.1, -width * 1.8, height * 1.0), 110 * width * width, width * 1.0)
-area('fill', (width * 1.4, -width * 1.2, -height * 0.2), 12 * width * width, width * 2)
-area('rim', (width * 0.2, width * 0.5, height * 1.6), 160 * width * width, width * 0.6)
+# Soft, broad light from just above the camera, as in the photograph; a faint rim behind.
+area('key', (-width * 0.35, -width * 2.4, height * 0.7), 100 * width * width, width * 2.2)
+area('fill', (width * 1.2, -width * 1.6, -height * 0.3), 18 * width * width, width * 2)
+area('rim', (width * 0.2, width * 0.5, height * 1.6), 50 * width * width, width * 0.6)
 spot_data = bpy.data.lights.new('wall light', 'SPOT')
 spot_data.color = hex_rgb(O['light'])
 spot_data.spot_size = math.radians(55)

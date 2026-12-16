@@ -58,8 +58,8 @@ export const DEFAULT_THEME: TakeApartTheme = {
   // the scroll journey). A frontal three-quarter view with the
   // sheets fanned along the viewing axis; change these values, not the engine.
   openDepth: 0.6,
-  turnX: 6,
-  turnY: 34,
+  turnX: 8,
+  turnY: 18,
   fov: 30,
   parallax: 4,
   skinEdge: 0.5,

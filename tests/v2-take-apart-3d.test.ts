@@ -177,10 +177,11 @@ describe('v2 take-apart: the scroll journey onto the wall (Adrian, 16 December)'
     assert.equal(z.spin % 1, 0, 'a whole number of turns, so it faces you again');
   });
 
-  it('comes apart and turns in the middle, back together before it moves to the wall', () => {
+  it('comes apart in the middle, front still in front, back together before it moves to the wall', () => {
     const mid = journey((JOURNEY_PHASES.openEnd + JOURNEY_PHASES.holdEnd) / 2);
     assert.equal(mid.spread, 1);
-    assert.ok(mid.spin > 0.2 && mid.spin < 0.8);
+    assert.equal(mid.spin, 0, 'the front stays in front: no turn by default');
+    assert.equal(journey(0.4, { ...JOURNEY_PHASES, spinTurns: 1 }).spin > 0, true, 'a turn is a setting');
     assert.equal(mid.toWall, 0);
     const closed = journey(JOURNEY_PHASES.closeEnd);
     assert.equal(closed.spread, 0);
