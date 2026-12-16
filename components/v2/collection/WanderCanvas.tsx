@@ -40,9 +40,9 @@ const DEFAULT_SCALE_STEP = 5;
  * The words are proposed, not yet his.
  */
 export const SIZE_NOTE = { lead: 'Most pieces can be made in your size.', more: 'Larger or smaller. Ask for yours.', href: '/commission/personal' } as const;
-const NOTES: readonly GridExtra[] = [{ item: { id: 'note:size', group: '', title: '', cm: null, box: { w: 400, h: 400 } }, after: 7 }];
+const NOTES: readonly GridExtra[] = [{ item: { id: 'note:size', group: '', title: '', cm: null, box: { w: 400, h: 400 } }, min: 7 }];
 /** A work's name appears under it once its cell is this wide on screen. */
-const NAME_AT_PX = 420;
+const NAME_AT_PX = 520;
 /** Press a work this long without moving and it is held. */
 const LONG_PRESS_MS = 480;
 
@@ -125,7 +125,7 @@ const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, h, i
   >
     {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
     {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
-    <CutImage src={src} wait={wait} className={`v2-wander-art pointer-events-none ${entering ? 'v2-zoom-art ' : ''}max-w-full max-h-full object-contain`} />
+    <CutImage src={src} wait={wait} className={`v2-wander-art pointer-events-none ${entering ? 'v2-zoom-art ' : ''}w-full h-full object-contain`} />
     {/* A work the visitor has collected carries a small tick on its corner, as in a photo library (A35). */}
     {kept && inGrid && <span aria-hidden="true" className="v2-kept" />}
     {/* Close in, every work says its name under it, never over it (D4, H14); the middle one brightest. */}
@@ -251,6 +251,9 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
 
   /** The resting view stands on a work: the one nearest the middle of the grid, whatever room each takes. */
   const restOn = (view: Camera): Camera => {
+    // Every work showing: the canvas opens on the lit note in the middle of the wall, works on every side of it (A46).
+    const note = layout.extras[0];
+    if (note && !filtered) return { ...view, x: note.x, y: note.y };
     // A few works (a series, the collected ones) that fit the view nearly at the resting size are shown whole, together.
     if (vp && filtered) {
       const whole = fitScale(vp, field);

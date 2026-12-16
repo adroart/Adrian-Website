@@ -75,10 +75,10 @@ export interface GridLayout {
   extras: GridCell[];
 }
 
-/** Something set into the wall among the works: it takes ground like a work, after this many works, and only when more works than that are showing. */
+/** Something set into the wall among the works: it takes ground like a work, in the middle of them, and only when more works than `min` are showing. */
 export interface GridExtra {
   item: GridItem;
-  after: number;
+  min: number;
 }
 
 const byTitle = (a: GridItem, b: GridItem) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
@@ -134,15 +134,21 @@ const spanOf = (it: GridItem) => {
  * free block of units its size needs; smaller works after it fill the holes a
  * large one leaves, so the grid stays tight.
  */
-function pack(list: readonly GridItem[], columns: number): { at: Array<{ col: number; row: number }>; rows: number } {
+function pack(list: readonly GridItem[], columns: number, kept: ReadonlyArray<{ col: number; row: number; w: number; h: number }> = []): { at: Array<{ col: number; row: number }>; rows: number } {
   const taken: Uint8Array[] = [];
   const row = (r: number) => {
     while (taken.length <= r) taken.push(new Uint8Array(columns));
     return taken[r];
   };
   let rows = 0;
+  // Ground kept free of works (the note in the middle): the works pack around it.
+  for (const k of kept) {
+    for (let dy = 0; dy < k.h; dy += 1) row(k.row + dy).fill(1, k.col, k.col + k.w);
+    rows = Math.max(rows, k.row + k.h);
+  }
   // Every unit before this one is taken, so the search for free ground starts here.
   let firstFree = 0;
+  while (row(Math.floor(firstFree / columns))[firstFree % columns]) firstFree += 1;
   const at = list.map((it) => {
     const span = spanOf(it);
     const sw = Math.min(span.w, columns);
@@ -178,13 +184,16 @@ export function arrangeGrid(items: readonly GridItem[], sort: GridSort, match: (
   const widest = (list: readonly GridItem[]) => list.reduce((n, it) => Math.max(n, spanOf(it).w), 1);
   const columns = Math.max(columnsFor(unitsOf(matching)), widest(matching), ...extras.map((e) => spanOf(e.item).w));
   const allColumns = Math.max(columnsFor(unitsOf(sorted)), widest(sorted));
-  // Extras stand among the matching works, each after its count of works.
-  const placed: GridItem[] = [...matching];
-  const set = extras.filter((e) => matching.length > e.after);
-  [...set].sort((a, b) => b.after - a.after).forEach((e) => placed.splice(e.after, 0, e.item));
-  const packed = pack(placed, columns);
+  // An extra stands in the middle of the matching works: its ground is kept and the works pack around it.
+  const set = extras.filter((e) => matching.length > e.min).slice(0, 1);
+  const midRow = Math.ceil(unitsOf(matching) / columns / 2);
+  const keptGround = set.map((e) => {
+    const span = spanOf(e.item);
+    return { col: Math.max(0, Math.floor((columns - span.w) / 2)), row: Math.max(0, midRow - Math.floor(span.h / 2)), w: Math.min(span.w, columns), h: span.h };
+  });
+  const packed = pack(matching, columns, keptGround);
   const packedAll = matching.length === sorted.length && !set.length ? packed : pack(sorted, allColumns);
-  const index = new Map(placed.map((it, k) => [it.id, k]));
+  const index = new Map(matching.map((it, k) => [it.id, k]));
   const cellFor = (it: GridItem, p: { col: number; row: number }, inGrid: boolean): GridCell => {
     const span = spanOf(it);
     const box = boxOf(it);
@@ -194,7 +203,7 @@ export function arrangeGrid(items: readonly GridItem[], sort: GridSort, match: (
     const at = index.get(it.id);
     return cellFor(it, at === undefined ? packedAll.at[k] : packed.at[at], at !== undefined);
   });
-  const extraCells = set.map((e) => cellFor(e.item, packed.at[index.get(e.item.id)!], true));
+  const extraCells = set.map((e, k) => cellFor(e.item, keptGround[k], true));
   const rows = Math.max(1, packed.rows);
   return { cells, columns, rows, tile: { w: columns * UNIT, h: rows * UNIT }, count: matching.length, extras: extraCells };
 }

@@ -546,11 +546,17 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   const scale = async () => Number(await layer.getAttribute('data-wander-scale-now'));
   const lit = async () => page.locator('[data-wander-lit]').first().getAttribute('data-wander-work');
   await expect(layer).toBeAttached();
-  // It opens in the middle of the grid at its resting depth, a work dead centre under the light (A29).
+  // It opens in the middle of the wall at its resting depth, the lit note dead centre with works on every side (A29, A46).
   // Checked here, with motion reduced, so neither the shown hand nor the drift has moved it.
   await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
-  const litBox = (await page.locator('[data-wander-lit]').boundingBox())!;
-  expect(Math.abs(litBox.x + litBox.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(40);
+  const noteBox = (await page.locator('[data-wander-note]').boundingBox())!;
+  const viewNow = page.viewportSize()!;
+  expect(Math.abs(noteBox.x + noteBox.width / 2 - viewNow.width / 2)).toBeLessThan(40);
+  const sides = await page.locator('[data-wander-work]').evaluateAll((els, mid) => {
+    const xs = els.map((e) => e.getBoundingClientRect()).map((r) => r.left + r.width / 2);
+    return [xs.some((x) => x < mid), xs.some((x) => x > mid)];
+  }, viewNow.width / 2);
+  expect(sides).toEqual([true, true]);
   const first = await lit();
   const rest = await scale();
   // Scrolling is depth (A30), on a wheel and on a trackpad alike: it zooms and never moves the canvas.
@@ -789,7 +795,8 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   await page.mouse.down();
   await expect(other).not.toHaveAttribute('data-wander-kept', 'true');
   await page.mouse.up();
-  // H holds the middle work too.
+  // H holds the middle work too. The canvas opens on the note, so the first step lands on the work beside it and the second on the next.
+  await canvas.press('ArrowRight');
   await canvas.press('ArrowRight');
   await expect.poll(() => page.locator('[data-wander-lit]').getAttribute('data-wander-work')).not.toBe(first);
   await canvas.press('h');
@@ -820,12 +827,35 @@ test('Wander shows each work at its real size: a wide signature piece stands far
   await page.goto('/creations?view=wander&wg=Signature+Pieces');
   const wide = page.locator('[data-wander-work="SIG-106"]');
   const square = page.locator('[data-wander-work="SIG-102"]');
+  // Step back until the whole series is in view.
+  await page.locator('.v2-wander').press('-');
+  await page.locator('.v2-wander').press('-');
+  await page.locator('.v2-wander').press('-');
   await expect(wide).toBeAttached();
   await expect(square).toBeAttached();
   const a = (await wide.boundingBox())!;
   const b = (await square.boundingBox())!;
   expect(a.width).toBeGreaterThan(a.height * 2);
   expect(a.width).toBeGreaterThan(b.width * 3);
+});
+
+test('every zoom in has a zoom out: scrolling up at the head of a piece page pulls back to the canvas (A46)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations');
+  await expect(page.locator('[data-wander-work]').first()).toBeAttached();
+  await page.locator('[data-wander-lit]').first().click();
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  // The scroll that carried the visitor in runs out first; a fresh pull back then zooms out.
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { for (let i = 0; i < 4; i += 1) window.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 })); });
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
+  // Scrolling down the page reads the piece and never leaves it.
+  await page.locator('[data-wander-lit]').first().click();
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { for (let i = 0; i < 4; i += 1) window.dispatchEvent(new WheelEvent('wheel', { deltaY: 120 })); });
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
 });
 
 test('Wander never skews the art, and a lit note in the wall says pieces can be made in your size (A43, A45)', async ({ page }) => {
