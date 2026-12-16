@@ -4,6 +4,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { it } from 'node:test';
 
 import { loadPaidInvoiceReview, reviewPaidInvoice } from '../functions/api/_lib/paidInvoiceSale.js';
+import { createArtworkInvitation, saleInvitationKey } from '../functions/api/_lib/artworkInvitations.js';
 
 const administrator = { userId: 'artist-fixture', email: 'artist@example.test' };
 const now = '2026-11-17T08:00:00.000Z';
@@ -37,6 +38,7 @@ function fixture() {
       bind(...values: SQLInputValue[]) { args = values; return statement; },
       async first() { return db.prepare(sql).get(...args) ?? null; },
       async all() { return { results: db.prepare(sql).all(...args) }; },
+      async run() { return statement.runSync(); },
       runSync() { return { success: true, meta: { changes: Number(db.prepare(sql).run(...args).changes) } }; },
     };
     return statement;
@@ -134,4 +136,83 @@ it('rolls back the sale if the paid invoice changes before its link commits', as
     assert.equal(db.prepare('SELECT count(*) AS n FROM artist_verified_sales').get()?.n, 0);
     assert.equal(db.prepare('SELECT count(*) AS n FROM artist_artwork_records').get()?.n, 0);
   } finally { db.close(); }
+});
+
+it('makes the buyer\'s invitation with the sale, tied to it, once, and never returns its token on a retry', async () => {
+  const { db, env } = fixture();
+  try {
+    const { invoice } = await loadPaidInvoiceReview(env, 1);
+    const payload = { ...sale, revision: invoice.revision };
+    const first: any = await reviewPaidInvoice(env, 1, payload, administrator, now);
+    assert.equal(first.invitation.created, true);
+    assert.equal(typeof first.invitation.token, 'string');
+    const row: any = db.prepare('SELECT * FROM artwork_invitations').get();
+    assert.equal(row.keeper_piece_id, 'fixture-keeper');
+    assert.equal(row.intended_recipient_email, 'buyer@example.test');
+    assert.equal(row.idempotency_key, saleInvitationKey(first.saleId));
+    assert.equal(row.created_by_user_id, administrator.userId);
+    assert.equal(row.expires_at, '2026-12-17T08:00:00.000Z');
+    const retry: any = await reviewPaidInvoice(env, 1, payload, administrator, '2026-11-18T08:00:00.000Z');
+    assert.equal(retry.saleId, first.saleId);
+    assert.equal(retry.invitation.created, false);
+    assert.equal(retry.invitation.reason, 'invitation_exists');
+    assert.equal(retry.invitation.invitationId, first.invitation.invitationId);
+    assert.equal('token' in retry.invitation, false);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM artwork_invitations').get()?.n, 1);
+  } finally { db.close(); }
+});
+
+it('makes no invitation, and says why, when the piece is held, already invited or not registered; the sale still records', async () => {
+  const held = fixture();
+  try {
+    held.db.exec("UPDATE keeper_pieces SET keeper_user_id='artist-fixture', claimed_at='2026-11-01T00:00:00.000Z'");
+    const { invoice } = await loadPaidInvoiceReview(held.env, 1);
+    const result: any = await reviewPaidInvoice(held.env, 1, { ...sale, revision: invoice.revision }, administrator, now);
+    assert.deepEqual({ ...result.invitation }, { created: false, reason: 'piece_already_held' });
+    assert.equal(held.db.prepare('SELECT COUNT(*) AS n FROM artist_verified_sales').get()?.n, 1);
+    assert.equal(held.db.prepare('SELECT COUNT(*) AS n FROM artwork_invitations').get()?.n, 0);
+  } finally { held.db.close(); }
+
+  const invited = fixture();
+  try {
+    await createArtworkInvitation(invited.env, {
+      keeperPieceId: 'fixture-keeper', intendedRecipientEmail: 'someone@example.test', createdBy: 'artist-fixture',
+      expiresAt: '2026-12-30T00:00:00.000Z', idempotencyKey: 'by-hand', createdAt: now, exclusive: true,
+    });
+    const { invoice } = await loadPaidInvoiceReview(invited.env, 1);
+    const result: any = await reviewPaidInvoice(invited.env, 1, { ...sale, revision: invoice.revision }, administrator, now);
+    assert.equal(result.invitation.created, false);
+    assert.equal(result.invitation.reason, 'open_invitation_exists');
+    assert.equal(invited.db.prepare('SELECT COUNT(*) AS n FROM artist_verified_sales').get()?.n, 1);
+    assert.equal(invited.db.prepare('SELECT COUNT(*) AS n FROM artwork_invitations').get()?.n, 1);
+  } finally { invited.db.close(); }
+
+  const unregistered = fixture();
+  try {
+    const { invoice } = await loadPaidInvoiceReview(unregistered.env, 1);
+    const result: any = await reviewPaidInvoice(unregistered.env, 1,
+      { ...sale, revision: invoice.revision, edition: { kind: 'numbered', number: 3 } }, administrator, now);
+    assert.equal(result.invitation.created, false);
+    assert.equal(result.invitation.reason, 'no_registered_piece');
+  } finally { unregistered.db.close(); }
+});
+
+it('refuses a typed artwork that contradicts the invoice\'s own artwork reference, and reports when there is none', async () => {
+  const { db, env } = fixture();
+  try {
+    db.exec(`UPDATE invoices SET source_quote_json='{"artworkId":"UL-100"}' WHERE id=1`);
+    const { invoice } = await loadPaidInvoiceReview(env, 1);
+    await assert.rejects(reviewPaidInvoice(env, 1, { ...sale, revision: invoice.revision }, administrator, now),
+      { code: 'invoice_artwork_mismatch' });
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM artist_verified_sales').get()?.n, 0);
+    db.exec(`UPDATE invoices SET source_quote_json='{"artworkId":"ul-102"}' WHERE id=1`);
+    const named: any = await reviewPaidInvoice(env, 1, { ...sale, revision: invoice.revision }, administrator, now);
+    assert.equal(named.invoiceArtworkReference, 'named');
+  } finally { db.close(); }
+  const plain = fixture();
+  try {
+    const { invoice } = await loadPaidInvoiceReview(plain.env, 1);
+    const result: any = await reviewPaidInvoice(plain.env, 1, { ...sale, revision: invoice.revision }, administrator, now);
+    assert.equal(result.invoiceArtworkReference, 'none');
+  } finally { plain.db.close(); }
 });

@@ -290,7 +290,10 @@ export async function setCertificateOverride(env, input) {
     administrator.userId, administrator.email, updatedAt);
   try {
     const results = await db.batch([mutation]);
-    if (current && Number(results?.[0]?.meta?.changes ?? 0) !== 1) {
+    // The versioned UPDATE changes one row and its history trigger writes another.
+    // A database that counts trigger writes (the local D1 does) reports 2, so only
+    // "changed nothing" means the version guard refused it.
+    if (current && Number(results?.[0]?.meta?.changes ?? 0) < 1) {
       throw codedError('version_conflict');
     }
   } catch (error) {

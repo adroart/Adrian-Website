@@ -361,7 +361,12 @@ describe('private collector route security matrix', () => {
     let r2Calls = 0;
     return {
       DB: {
-        prepare() { dbCalls += 1; throw new Error('business DB must not run'); },
+        prepare(sql: string) {
+          // The admin check may read the staff list (fails closed); nothing else.
+          if (/FROM staff_members WHERE email = \?1 AND removed_at IS NULL/.test(sql)) throw new Error('staff table unavailable');
+          dbCalls += 1;
+          throw new Error('business DB must not run');
+        },
       },
       ARTWORK_REGISTRY_BACKUP: new Proxy({}, {
         get() { r2Calls += 1; throw new Error('R2 must not run'); },

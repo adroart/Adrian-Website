@@ -28,13 +28,19 @@ the artwork registry.
 ## 2. Database preparation
 
 - [ ] A dated encrypted pre-migration D1 export exists outside the repository.
-- [ ] All migrations through `042_collector_dream_tiers.sql` pass on a
-  disposable local database.
+- [x] All migrations through `042_collector_dream_tiers.sql` pass on a
+  disposable local database. 2026-12-15, commit `fc1688f`: all migrations
+  through `052_living_record.sql` applied cleanly to a fresh local D1
+  (`wrangler d1 migrations apply --local`, throwaway state folder).
 - [ ] Migration 042 has been applied to production before private export.
 - [ ] Old dormant fulfillment source IDs, if any, are now opaque `legacy:`
   references without order-table foreign keys.
-- [ ] Focused registry tests, complete unit tests, typecheck, and production
-  build pass against the exact code to deploy.
+- [x] Focused registry tests, complete unit tests, typecheck, and production
+  build pass against the exact code to deploy. 2026-12-15, commit `fc1688f`:
+  1,408 of 1,408 unit tests pass (registry suites need the `sqlite3` command
+  line tool installed), typecheck clean after the build generates
+  `data/generatedStories`, production build succeeds. Repeat this on the
+  commit that is actually deployed if `main` has moved.
 
 ## 3. Administrator recovery
 

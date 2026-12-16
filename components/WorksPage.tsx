@@ -6,6 +6,7 @@ import { FULL_ARCHIVE } from '../data/mockData';
 import { img as cldImg } from '../utils/media';
 import { ulAltText, ulCardNumber } from '../utils/universalLanguage';
 import { useMetaTags } from '../hooks/useMetaTags';
+import PieceLightSwatches, { lightDateLabel } from './PieceLightSwatches';
 import { LAUNCH_FLAGS } from '../launchFlags';
 import ArrivalGate from './legacy/ArrivalGate';
 import PieceConstellation from './legacy/PieceConstellation';
@@ -670,10 +671,24 @@ function CatalogArtworkRecord({
     );
 }
 
+type PublicPieceLight = { name: string; colors: string[]; updatedAt: number };
+
+/** The light is untrusted text: re-validated here even though the server already did. */
+function parsePublicLight(value: unknown): PublicPieceLight | null {
+    if (!value || typeof value !== 'object') return null;
+    const { name, colors, updatedAt } = value as Record<string, unknown>;
+    if (typeof name !== 'string' || !name.trim() || name.length > 80) return null;
+    if (typeof updatedAt !== 'number' || !Number.isFinite(updatedAt) || updatedAt <= 0) return null;
+    const safe = Array.isArray(colors)
+        ? colors.filter((c): c is string => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6)
+        : [];
+    return { name: name.trim(), colors: safe, updatedAt };
+}
+
 type PublicIdentityState =
     | { status: 'idle' }
     | { status: 'loading'; publicCode: string }
-    | { status: 'ready'; publicCode: string; identity: PublicPlateIdentity }
+    | { status: 'ready'; publicCode: string; identity: PublicPlateIdentity; light: PublicPieceLight | null }
     | { status: 'not-found' | 'unavailable'; publicCode: string };
 
 function usePublicRegistryIdentity(
@@ -715,11 +730,11 @@ function usePublicRegistryIdentity(
                 ) {
                     throw new Error('registry identity mismatch');
                 }
-                return data.identity as PublicPlateIdentity;
+                return { identity: data.identity as PublicPlateIdentity, light: parsePublicLight(data.light) };
             })
-            .then(identity => {
-                if (identity && !controller.signal.aborted) {
-                    setState({ status: 'ready', publicCode, identity });
+            .then(result => {
+                if (result && !controller.signal.aborted) {
+                    setState({ status: 'ready', publicCode, identity: result.identity, light: result.light });
                 }
             })
             .catch(error => {
@@ -843,7 +858,7 @@ function PublicIdentityRecord({
     }
 
     if (identityState.status !== 'ready') return null;
-    const { identity } = identityState;
+    const { identity, light } = identityState;
     return (
         <section data-testid="public-registry-identity" className="pt-28 px-6 print:pt-8">
             <div className="max-w-2xl mx-auto border border-bronze-300 p-6 sm:p-8 md:p-12 print:p-6">
@@ -883,6 +898,23 @@ function PublicIdentityRecord({
                             value={formatPlateStatus(identity.plateStatus)}
                         />
                     </div>
+
+                    {light && (
+                        <div data-testid="public-piece-light" className="max-w-md mx-auto mb-10 min-w-0 text-center">
+                            <p className="font-label text-micro uppercase tracking-[0.2em] text-wood-400 font-semibold mb-3">
+                                Light
+                            </p>
+                            <p className="font-serif text-lg text-wood-900 break-words">{light.name}</p>
+                            <div className="flex justify-center">
+                                <PieceLightSwatches colors={light.colors} />
+                            </div>
+                            {lightDateLabel(light.updatedAt) && (
+                                <p className="font-sans text-caption text-wood-600 mt-3">
+                                    Last set {lightDateLabel(light.updatedAt)}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     <div className="max-w-md mx-auto min-w-0">
                         <p className="font-label text-micro uppercase tracking-[0.2em] text-wood-400 font-semibold mb-5 text-center">

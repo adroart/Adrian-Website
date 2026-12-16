@@ -6,6 +6,7 @@ import {
   acceptCaretakerPassing,
   cancelCaretakerPassing,
   createCaretakerPassing,
+  declineCaretakerPassing,
   getCaretakerPassingForSender,
   inspectCaretakerPassing,
   resendCaretakerPassing,
@@ -373,5 +374,167 @@ describe('recipient-verified caretaker passing', () => {
         ...createInput, keeperPieceId: 'keeper-unclaimed', idempotencyKey: 'unclaimed-create',
       }), (error: any) => error.code === 'not_your_piece');
     } finally { fx.database.close(); }
+  });
+
+  describe('the receiver declining', () => {
+    const recipient = (token: string, extra: Record<string, unknown> = {}) => ({
+      token, accountEmail: 'recipient@example.com', emailVerified: true,
+      now: '2026-09-22T05:00:00.000Z', ...extra,
+    });
+
+    it('ends the passing, leaves custody alone, lets the sender read it and start again', async () => {
+      const fx = fixture();
+      try {
+        const created = await createCaretakerPassing(fx.env, createInput);
+        const token = await tokenFor(fx.env, created.passing.id);
+        const declined = await declineCaretakerPassing(fx.env, recipient(token));
+        assert.equal(declined.passing.status, 'declined');
+        assert.equal(declined.replayed, false);
+        const owner: any = fx.database.prepare("SELECT keeper_user_id, steward_version FROM keeper_pieces WHERE id='keeper-pass'").get();
+        assert.equal(owner.keeper_user_id, 'sender');
+        assert.equal(fx.database.prepare('SELECT count(*) AS count FROM artwork_transfer_intents').get().count, 0);
+        const seen = await getCaretakerPassingForSender(fx.env, {
+          keeperPieceId: 'keeper-pass', senderUserId: 'sender', now: '2026-09-22T06:00:00.000Z',
+        });
+        assert.equal(seen?.status, 'declined');
+        const second = await createCaretakerPassing(fx.env, {
+          ...createInput, idempotencyKey: 'passing-create-2', now: '2026-09-22T07:00:00.000Z',
+        });
+        assert.equal(second.passing.status, 'pending');
+        assert.notEqual(second.passing.id, created.passing.id);
+      } finally { fx.database.close(); }
+    });
+
+    it('is idempotent on replay and refuses accept and sender cancel afterwards', async () => {
+      const fx = fixture();
+      try {
+        const created = await createCaretakerPassing(fx.env, createInput);
+        const token = await tokenFor(fx.env, created.passing.id);
+        await declineCaretakerPassing(fx.env, recipient(token));
+        const before = fx.database.prepare('SELECT updated_at, cancelled_at FROM caretaker_passing_requests').get();
+        const replay = await declineCaretakerPassing(fx.env, recipient(token, { now: '2026-09-22T09:00:00.000Z' }));
+        assert.equal(replay.replayed, true);
+        assert.equal(replay.passing.status, 'declined');
+        assert.deepEqual(fx.database.prepare('SELECT updated_at, cancelled_at FROM caretaker_passing_requests').get(), before);
+        await assert.rejects(() => acceptCaretakerPassing(fx.env, {
+          token, userId: 'recipient', accountEmail: 'recipient@example.com', emailVerified: true,
+          now: '2026-09-22T10:00:00.000Z',
+        }), (error: any) => error.code === 'passing_not_pending');
+        await assert.rejects(() => cancelCaretakerPassing(fx.env, {
+          passingId: created.passing.id, senderUserId: 'sender', now: '2026-09-22T10:00:00.000Z',
+        }), (error: any) => error.code === 'passing_not_pending');
+        assert.equal(fx.database.prepare("SELECT keeper_user_id FROM keeper_pieces WHERE id='keeper-pass'").get().keeper_user_id, 'sender');
+      } finally { fx.database.close(); }
+    });
+
+    it('refuses anyone but the named, verified receiver, and refuses a decided or expired passing', async () => {
+      const fx = fixture();
+      try {
+        const created = await createCaretakerPassing(fx.env, createInput);
+        const token = await tokenFor(fx.env, created.passing.id);
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { accountEmail: 'stranger@example.com' })),
+          (error: any) => error.code === 'recipient_mismatch');
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { accountEmail: 'sender@example.com' })),
+          (error: any) => error.code === 'recipient_mismatch');
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { emailVerified: false })),
+          (error: any) => error.code === 'recipient_mismatch');
+        assert.equal(fx.database.prepare('SELECT status FROM caretaker_passing_requests').get().status, 'pending');
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { now: '2026-11-30T00:00:00.000Z' })),
+          (error: any) => error.code === 'passing_expired');
+        await cancelCaretakerPassing(fx.env, { passingId: created.passing.id, senderUserId: 'sender', now: '2026-09-22T02:00:00.000Z' });
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token)),
+          (error: any) => error.code === 'passing_not_pending');
+      } finally { fx.database.close(); }
+    });
+
+    it('cannot decline an accepted passing', async () => {
+      const fx = fixture();
+      try {
+        const created = await createCaretakerPassing(fx.env, createInput);
+        const token = await tokenFor(fx.env, created.passing.id);
+        await acceptCaretakerPassing(fx.env, {
+          token, userId: 'recipient', accountEmail: 'recipient@example.com', emailVerified: true,
+          now: '2026-09-23T01:00:00.000Z',
+        });
+        await assert.rejects(() => declineCaretakerPassing(fx.env, recipient(token, { now: '2026-09-23T02:00:00.000Z' })),
+          (error: any) => error.code === 'passing_not_pending');
+        assert.equal(fx.database.prepare("SELECT keeper_user_id FROM keeper_pieces WHERE id='keeper-pass'").get().keeper_user_id, 'recipient');
+      } finally { fx.database.close(); }
+    });
+  });
+});
+
+describe('the sender is told once that a passing was not accepted', () => {
+  const decliner = (token: string, now = '2026-09-22T05:00:00.000Z') => ({
+    token, accountEmail: 'recipient@example.com', emailVerified: true, now,
+  });
+
+  it('sends one email with the proposed wording, then none on a replayed decline', async () => {
+    const fx = fixture();
+    const originalFetch = globalThis.fetch;
+    const sent: { to: string[]; subject: string; html: string; from: string; key: string }[] = [];
+    try {
+      const created = await createCaretakerPassing(fx.env, createInput);
+      const token = await tokenFor(fx.env, created.passing.id);
+      (fx.env as any).RESEND_API_KEY = 're_test_stub';
+      globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body));
+        sent.push({ ...body, key: new Headers(init?.headers).get('Idempotency-Key') || '' });
+        return new Response('{}', { status: 200 });
+      }) as typeof fetch;
+      const first = await declineCaretakerPassing(fx.env, decliner(token));
+      assert.equal(first.replayed, false);
+      assert.equal(sent.length, 1);
+      assert.deepEqual(sent[0].to, ['sender@example.com']);
+      assert.equal(sent[0].subject, 'It was not accepted');
+      assert.equal(sent[0].from, 'Adrian Rasmussen Art <noreply@adrianrasmussen.com>');
+      assert.match(sent[0].html, /Nothing moved\. It is still yours to carry, and you can begin again whenever you choose\./);
+      assert.match(sent[0].html, /UL-100/);
+      assert.match(sent[0].html, /\/works\/UL-100\?instance=AR-7KQ9M2WX/);
+      assert.equal(sent[0].key, `caretaker-passing-declined:${created.passing.id}`);
+      const row: any = fx.database.prepare('SELECT sender_notice_status, sender_notice_attempts FROM caretaker_passing_requests').get();
+      assert.equal(row.sender_notice_status, 'sent');
+      assert.equal(row.sender_notice_attempts, 1);
+      const replay = await declineCaretakerPassing(fx.env, decliner(token, '2026-09-22T09:00:00.000Z'));
+      assert.equal(replay.replayed, true);
+      assert.equal(sent.length, 1);
+    } finally {
+      globalThis.fetch = originalFetch;
+      fx.database.close();
+    }
+  });
+
+  it('records a failed or unconfigured email softly and the decline still stands', async () => {
+    const fx = fixture();
+    const originalFetch = globalThis.fetch;
+    try {
+      const created = await createCaretakerPassing(fx.env, createInput);
+      const token = await tokenFor(fx.env, created.passing.id);
+      const declined = await declineCaretakerPassing(fx.env, decliner(token));
+      assert.equal(declined.passing.status, 'declined');
+      let row: any = fx.database.prepare('SELECT sender_notice_status, sender_notice_error FROM caretaker_passing_requests').get();
+      assert.equal(row.sender_notice_status, 'failed');
+      assert.equal(row.sender_notice_error, 'email_not_configured');
+
+      const second = await createCaretakerPassing(fx.env, { ...createInput, idempotencyKey: 'passing-create-2', now: '2026-09-22T07:00:00.000Z' });
+      const secondToken = await tokenFor(fx.env, second.passing.id);
+      (fx.env as any).RESEND_API_KEY = 're_test_stub';
+      globalThis.fetch = (async () => { throw new Error('network down'); }) as typeof fetch;
+      const again = await declineCaretakerPassing(fx.env, decliner(secondToken, '2026-09-22T08:00:00.000Z'));
+      assert.equal(again.passing.status, 'declined');
+      row = fx.database.prepare('SELECT sender_notice_status, sender_notice_error FROM caretaker_passing_requests WHERE id = ?').get(second.passing.id);
+      assert.equal(row.sender_notice_status, 'failed');
+      assert.match(row.sender_notice_error, /network down/);
+      assert.equal(fx.database.prepare("SELECT keeper_user_id FROM keeper_pieces WHERE id='keeper-pass'").get().keeper_user_id, 'sender');
+    } finally {
+      globalThis.fetch = originalFetch;
+      fx.database.close();
+    }
+  });
+
+  it('keeps the email words in step with the on-screen proposal', () => {
+    const copy = readFileSync(new URL('../components/collector/copy.ts', import.meta.url), 'utf8');
+    assert.ok(copy.includes("declinedSenderHead: ph('It was not accepted')"));
+    assert.ok(copy.includes('Nothing moved. It is still yours to carry, and you can begin again whenever you choose.'));
   });
 });

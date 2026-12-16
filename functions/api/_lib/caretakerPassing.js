@@ -3,6 +3,7 @@ import { prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 import { legacyEnabled } from './keeper.js';
+import { showLightAfterPassing } from './pieceLight.js';
 
 const DAY_MS = 86_400_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,6 +45,17 @@ async function invitationToken(env, passingId) {
     new TextEncoder().encode(`caretaker-passing:v1:${passingId}`));
   return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+/**
+ * A declined passing is stored as a cancelled one carrying this marker in
+ * delivery_error (no schema change: the status column's CHECK does not allow a
+ * 'declined' value). delivery_error is only ever written while a passing is
+ * pending, so the marker cannot be overwritten. view() reads it back as
+ * status 'declined'.
+ */
+const DECLINED_MARKER = 'declined_by_recipient';
+function isDeclined(row) {
+  return row.status === 'cancelled' && row.delivery_error === DECLINED_MARKER;
+}
 function view(row) {
   return {
     id: row.id, keeperPieceId: row.keeper_piece_id, pieceId: row.piece_id,
@@ -51,7 +63,7 @@ function view(row) {
     recipientEmail: row.recipient_email, transferKind: row.transfer_kind,
     declaredValueRaw: row.declared_value_raw || null,
     declaredValueMethod: row.declared_value_method || null,
-    status: row.status, deliveryStatus: row.delivery_status,
+    status: isDeclined(row) ? 'declined' : row.status, deliveryStatus: row.delivery_status,
     senderNoticeStatus: row.sender_notice_status || null,
     createdAt: row.created_at, expiresAt: row.expires_at,
   };
@@ -103,6 +115,65 @@ async function sendSenderAcceptanceNotice(env, passingId) {
             updated_at = ?4
       WHERE id = ?1 AND status = 'accepted' AND (sender_notice_status IS NULL OR sender_notice_status <> 'sent')`,
   ).bind(passingId, ok ? 'sent' : 'failed', detail || null, now).run();
+  return ok;
+}
+
+/**
+ * Tells the sender once that their passing was not accepted. Same Resend call,
+ * from-address and soft-failure columns as the acceptance notice. It never
+ * throws and never undoes the decline: a failed or unconfigured mail is only
+ * recorded. The wording is a PROPOSAL (copy.ts passing.declinedSenderHead and
+ * declinedSenderBody) until Adrian rules on it.
+ */
+export const DECLINED_SENDER_HEAD = 'It was not accepted';
+export const DECLINED_SENDER_BODY = 'Nothing moved. It is still yours to carry, and you can begin again whenever you choose.';
+async function sendSenderDeclineNotice(env, passingId) {
+  const row = await env.DB.prepare(
+    `SELECT passing.*, piece.piece_id, piece.public_code, piece.piece_id AS title,
+            sender.email AS sender_email
+       FROM caretaker_passing_requests passing
+       JOIN keeper_pieces piece ON piece.id = passing.keeper_piece_id
+       JOIN user sender ON sender.id = passing.sender_user_id
+      WHERE passing.id = ?1 AND passing.status = 'cancelled'
+        AND passing.delivery_error = ?2 LIMIT 1`,
+  ).bind(passingId, DECLINED_MARKER).first();
+  if (!row || row.sender_notice_status === 'sent') return Boolean(row);
+  let ok = false;
+  let detail = 'email_not_configured';
+  if (env.RESEND_API_KEY) {
+    const origin = env.PUBLIC_SITE_URL || 'https://adrianrasmussen.com';
+    const link = `${origin}/works/${encodeURIComponent(row.piece_id)}?instance=${encodeURIComponent(row.public_code)}`;
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `caretaker-passing-declined:${passingId}`,
+        },
+        body: JSON.stringify({
+          from: `Adrian Rasmussen Art <${env.RESEND_FROM_EMAIL || 'noreply@adrianrasmussen.com'}>`,
+          to: [row.sender_email],
+          subject: DECLINED_SENDER_HEAD,
+          html: `<p>${html(DECLINED_SENDER_BODY)}</p><p>${html(row.title || row.piece_id)}</p><p><a href="${html(link)}">Open the piece</a></p>`,
+        }),
+      });
+      ok = response.ok;
+      detail = ok ? '' : `provider_${response.status}`;
+    } catch (error) {
+      detail = String(error?.message || 'provider_failed').slice(0, 500);
+    }
+  }
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `UPDATE caretaker_passing_requests
+        SET sender_notice_status = ?2,
+            sender_notice_attempts = sender_notice_attempts + 1,
+            sender_notice_error = ?3,
+            sender_notice_sent_at = CASE WHEN ?2 = 'sent' THEN ?4 ELSE NULL END
+      WHERE id = ?1 AND status = 'cancelled' AND delivery_error = ?5
+        AND (sender_notice_status IS NULL OR sender_notice_status <> 'sent')`,
+  ).bind(passingId, ok ? 'sent' : 'failed', detail || null, now, DECLINED_MARKER).run();
   return ok;
 }
 
@@ -290,9 +361,40 @@ export async function cancelCaretakerPassing(env, input) {
       WHERE id = ?1 AND sender_user_id = ?2 AND status = 'pending'`,
   ).bind(passingId, senderUserId, now).run();
   if (result?.meta?.changes === 1) return { status: 'cancelled' };
-  const row = await env.DB.prepare('SELECT sender_user_id, status FROM caretaker_passing_requests WHERE id = ?1').bind(passingId).first();
+  const row = await env.DB.prepare('SELECT sender_user_id, status, delivery_error FROM caretaker_passing_requests WHERE id = ?1').bind(passingId).first();
   if (!row || row.sender_user_id !== senderUserId) throw coded('passing_not_found');
-  if (row.status === 'cancelled') return { status: 'cancelled', replayed: true };
+  if (row.status === 'cancelled' && row.delivery_error !== DECLINED_MARKER) return { status: 'cancelled', replayed: true };
+  throw coded('passing_not_pending');
+}
+
+/**
+ * The named, verified receiver turns a pending passing down. The passing ends,
+ * custody is untouched (nothing here writes to keeper_pieces), the sender reads
+ * 'declined' and may begin a new passing. Replaying the same decline is
+ * idempotent; accepting afterwards is refused because the passing is no longer
+ * pending.
+ */
+export async function declineCaretakerPassing(env, input) {
+  const row = await loadByToken(env, input.token);
+  const accountEmail = email(input.accountEmail);
+  if (input.emailVerified !== true || accountEmail !== row.recipient_email) throw coded('recipient_mismatch');
+  if (isDeclined(row)) return { passing: view(row), replayed: true };
+  if (row.status !== 'pending') throw coded('passing_not_pending');
+  const now = input.now || new Date().toISOString();
+  if (Date.parse(row.expires_at) <= Date.parse(now)) throw coded('passing_expired');
+  const written = await env.DB.prepare(
+    `UPDATE caretaker_passing_requests
+        SET status = 'cancelled', cancelled_at = ?2, delivery_error = ?3, updated_at = ?2
+      WHERE id = ?1 AND status = 'pending' AND julianday(expires_at) > julianday(?2)`,
+  ).bind(row.id, now, DECLINED_MARKER).run();
+  // Re-read instead of trusting a change count: the other writer may have won.
+  const latest = await loadByToken(env, input.token);
+  if (isDeclined(latest)) {
+    // Only the writer whose own update changed the row tells the sender;
+    // a replayed decline, or the loser of a race, never does.
+    if (written?.meta?.changes === 1) await sendSenderDeclineNotice(env, row.id).catch(() => {});
+    return { passing: view(await loadByToken(env, input.token)), replayed: written?.meta?.changes !== 1 };
+  }
   throw coded('passing_not_pending');
 }
 
@@ -385,6 +487,7 @@ export async function acceptCaretakerPassing(env, input) {
     if (replay.status === 'accepted' && replay.transfer_intent_id) return { passing: view(replay), replayed: true };
     throw coded(result.error || 'passing_accept_failed');
   }
+  if (!result.replayed) await showLightAfterPassing(env, { transferIntentId: intentId });
   await syncTransferCollectorLetters(env, { transferIntentId: intentId }).catch(() => {});
   await sendSenderAcceptanceNotice(env, row.id).catch(() => {});
   await refreshPieceRecord(env, { publicCode: piece.public_code, trigger: 'transfer', generatedAt: now,

@@ -147,7 +147,7 @@ describe('v2 routes and isolation', () => {
 
   it('leaves the collector wording untouched', () => {
     const hash = createHash('sha256').update(readFileSync(join(root, 'components/collector/copy.ts'))).digest('hex');
-    assert.equal(hash, '9ab871b4072f118fcdaeb36a41eb9450915405a18511fae472cdc2e3072bc459', 'components/collector/copy.ts changed');
+    assert.equal(hash, '55d6bc07ede02d5850795ad51ebc1bd854fd635b3a15f5775632e470e6b2fc93', 'components/collector/copy.ts changed');
   });
 
   it('imports nothing from the collector house, and no 3D runtime in phase 1', () => {

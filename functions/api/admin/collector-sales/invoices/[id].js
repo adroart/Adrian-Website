@@ -5,7 +5,7 @@ import { exactKeys, readStrictJson, requireZeroSearchParams } from '../../collec
 const errorStatus = {
   invalid_request: 400, invalid_json: 400, invalid_edition: 400, invalid_money: 400,
   invoice_not_found: 404, artwork_not_found: 404,
-  invoice_not_paid: 409, invoice_changed: 409, invoice_sale_conflict: 409, artwork_record_ambiguous: 409, existing_invoice_reference: 409,
+  invoice_not_paid: 409, invoice_changed: 409, invoice_sale_conflict: 409, invoice_artwork_mismatch: 409, artwork_record_ambiguous: 409, existing_invoice_reference: 409,
 };
 
 export async function onRequest({ request, env, params }) {

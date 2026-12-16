@@ -144,3 +144,65 @@ export async function revealForKeeper(db, keeperPieceId, at) {
   if (!row) throw codedError('artist_message_conflict');
   return rowShape(row);
 }
+
+function isMissingTableMessage(error) {
+  return error instanceof Error && /no such table/i.test(error.message);
+}
+
+/**
+ * The message met by one particular keeper. Each keeper has their own first
+ * reveal: the message keeps its permanent reveal stamp (set once, never
+ * cleared, the earlier keeper's record stays), and migration 055's
+ * artist_message_reveals table remembers which keepers have opened it.
+ * Nothing is hidden or re-sealed for anyone.
+ *
+ * `claimedAt` is the current keeper's custody start. It lets a reveal that
+ * happened before the table existed count as this keeper's own when it falls
+ * inside their custody, so nobody is shown a "first" they already had.
+ *
+ * While the table is absent this behaves exactly like the old once-per-piece
+ * rule (firstReveal only while the stamp was empty).
+ *
+ * Returns { row, firstReveal, revealedAt } or null when no active message.
+ */
+export async function revealForKeeperUser(db, keeperPieceId, keeperUserId, at, { claimedAt } = {}) {
+  if (!db) throw codedError('db_not_configured');
+  if (typeof keeperUserId !== 'string' || !keeperUserId.trim()) {
+    throw codedError('invalid_keeper_user_id');
+  }
+  const current = await activeRow(db, keeperPieceId);
+  if (!current) return null;
+  const priorStamp = current.revealed_at ?? null;
+  const row = await revealForKeeper(db, keeperPieceId, at);
+  if (!row) return null;
+  const legacy = { row, firstReveal: priorStamp === null, revealedAt: row.revealedAt };
+
+  let existing;
+  try {
+    existing = await db.prepare(
+      `SELECT revealed_at FROM artist_message_reveals
+        WHERE message_id = ?1 AND keeper_user_id = ?2`,
+    ).bind(current.id, keeperUserId).first();
+  } catch (error) {
+    if (isMissingTableMessage(error)) return legacy;
+    throw error;
+  }
+  if (existing) return { row, firstReveal: false, revealedAt: existing.revealed_at };
+
+  const stampMs = priorStamp === null ? NaN : Date.parse(priorStamp);
+  const claimedMs = typeof claimedAt === 'string' ? Date.parse(claimedAt) : NaN;
+  const openedInThisCustody = Number.isFinite(stampMs) && Number.isFinite(claimedMs)
+    && stampMs >= claimedMs;
+  const revealedAt = openedInThisCustody ? priorStamp : (row.revealedAt ?? at);
+  try {
+    await db.prepare(
+      `INSERT OR IGNORE INTO artist_message_reveals (message_id, keeper_user_id, revealed_at)
+       VALUES (?1, ?2, ?3)`,
+    ).bind(current.id, keeperUserId, revealedAt).run();
+  } catch (error) {
+    // The record is a courtesy on top of the stamp; fall back, never fail the read.
+    if (isMissingTableMessage(error)) return legacy;
+    throw error;
+  }
+  return { row, firstReveal: !openedInThisCustody, revealedAt };
+}

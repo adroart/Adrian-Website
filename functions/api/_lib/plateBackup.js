@@ -138,7 +138,10 @@ export async function recordPlateBackupResult(db, row, result) {
     row.ownership_code_ciphertext, row.ownership_code_nonce,
     row.ownership_code_key_version, row.recovery_code_hash,
   ).run();
-  if (saved?.meta?.changes !== 1) throw new Error('stale backup attempt');
+  // The guarded UPDATE changes the one keeper row. A database that counts the
+  // rows its triggers write (the local D1 does: the record_version trigger adds
+  // one) reports more than 1, so only "changed nothing" means the guard refused it.
+  if (!(Number(saved?.meta?.changes) >= 1)) throw new Error('stale backup attempt');
   return at;
 }
 
