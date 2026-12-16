@@ -103,7 +103,7 @@ Q runs on every ticket, and as a block before rehearsal
 
 First, because it needs only photographs, so the day Adrian shoots (C11, C12) a page becomes real.
 
-- **2A.1 Mood switch.** Four words under the work: Morning · Raking · Evening · Gallery (F4). Aligned images stacked, cross faded on opacity. Raking is ring frame `10:30`. URL `?light=`.
+- **2A.1 Light switch.** Three words under the work: Day · Evening · Lit (the framework's names; Lit only where the work has a lit photograph). Old values `morning`, `raking` and `gallery` read as `day`. Aligned images stacked, cross faded on opacity. The raking frame is ring frame `10:30` and lives in the lamp (2A.2). URL `?light=`.
 - **2A.2 The lamp.** "Move the light": eight detents round the clock, quick dissolve between ring frames so there are never two shadows. Drag on phone, pointer on desktop, eight tap positions with reduced motion. Label `PHOTOGRAPH · 8 LIGHT POSITIONS`. Ring loads on first touch.
 - **2A.3 Close ups.** Native scroll snap strip of five macros (grain, edge, detail, back, signature), one line each, tap opens `ZoomableImage`.
 - **2A.4 `build-light-set`.** `scripts/v2/build-light-set.ts`: reads the eleven frames of the capture recipe, colour balances from the grey card frame, aligns all frames to the Gallery frame (feature match, then crop), writes WebP at 900, 1600, 2400 and the R2 keys in the framework's naming, and prints the `light` block for `experience.ts`. Runs on Creation, where the RAW files are.
@@ -269,7 +269,10 @@ The full list, with timings and why each matters, is the framework's [creation l
 
 ## Morning list (only what truly needs Adrian)
 
-1. **Cloudflare token.** Add `CLOUDFLARE_API_TOKEN` (Pages and D1 edit) to the project's cloud environment and allow `api.cloudflare.com`, so the private v2 preview with its own database can be made (P1). Everything else builds without it.
-2. **The framework's four questions**, answered once ([creation list, end](framework/creation-list.md)): what program your layer files are in and whether each layer exports as its own SVG in millimetres; whether the 90 cm Doorways Of The Unknown is in the studio to photograph; whether any Light Codes have more than one layer; and whether a simplified 3D version in the browser is fine for every piece or some should be pre-made film only.
+Answered by Adrian on 16 December 2026 (morning):
 
-Everything else has a default and goes ahead.
+- **Layer files** are made in Illustrator. Each layer is usually 5 mm thick. He is sending one piece's vector files. 2C.4 reads one SVG per layer exported from Illustrator in millimetres from one shared artboard; `layers.csv` defaults thickness to 5 mm.
+- **Light Codes** are engravings today, but some can be made with more than one layer. So 2A.5 (engraving mode) stays the default, and a Light Code gets a take-apart the day it has layer files.
+- **Pictures from the Mac**: push approved, rounds 2 to 5 and the renders.
+
+Still open, with a default that goes ahead if he does not answer: see the decisions page linked from the project thread.
