@@ -8,6 +8,16 @@ Adrian asked for "a detailed list of all the things we're going to have to build
 
 Claude starts at **ticket 0.1** and works down. Each ticket says what to build, where, what it waits on, and how we know it is done.
 
+## Decision · 16 December 2026 · the pull apart is a showcase, not on every piece
+
+Adrian: "I don't know if I want every single piece to be doing this. It makes it more gimmicky rather than a cool feature on the site where they understand how these things are made."
+
+- The 3D pull apart (S2) appears on **three pieces at most to start**, chosen by Adrian: one per family is the default (Doorways Of The Unknown, Blue Sun, Path of the Ordinary). Its home is **The Making** and the opening, where it explains how the works are made. On those few piece pages it is one quiet option, not the first thing you see.
+- Every other piece shows the photograph, the four lights and the close ups. No Drawing · Layers · Finished control appears where there is no model.
+- On a chosen piece, Adrian also picks how it is shown: live 3D, or a short pre-made film of the same pull apart (his earlier pick was film only for some). `shipMesh: false` gives film only.
+- Adding a piece is Adrian's choice, one at a time. No batches. Supersedes the framework's "batches of eight Universal Language pieces, aim for all 64" and ticket 3.2.
+- Morning question 4 (simplified 3D in the browser for every piece) is answered by this: it never runs on every piece.
+
 ## Rules every ticket follows
 
 1. **Version 2 only.** Branch from `v2`, merge into `v2`. `main` and the live site are never touched. Commits carry `[CF-Pages-Skip]` until the preview database exists (P1).
@@ -201,7 +211,7 @@ Under `/admin`, using the existing admin session. Phone first, one task per scre
 From the framework's Phase 3, ticketed:
 
 - **3.1** Light sets and close ups for every newly photographed piece, through `build-light-set`. No code per piece.
-- **3.2** Layer models in batches of eight Universal Language pieces, through `build-layer-model`. Target all 64.
+- **3.2** More layer models only when Adrian picks a piece for it. The pull apart is a showcase on a few chosen pieces, never a feature on every piece (see the decision below).
 - **3.3** Four series stories (C24), one per series, shared by every piece.
 - **3.4** Camera AR in the room view with `<model-viewer>`, GLB and a USDZ copy.
 - **3.5** Surface map lamp for engraved plates: a continuous lamp computed from the eight ring frames.
@@ -270,6 +280,6 @@ The full list, with timings and why each matters, is the framework's [creation l
 ## Morning list (only what truly needs Adrian)
 
 1. **Cloudflare token.** Add `CLOUDFLARE_API_TOKEN` (Pages and D1 edit) to the project's cloud environment and allow `api.cloudflare.com`, so the private v2 preview with its own database can be made (P1). Everything else builds without it.
-2. **The framework's four questions**, answered once ([creation list, end](framework/creation-list.md)): what program your layer files are in and whether each layer exports as its own SVG in millimetres; whether the 90 cm Doorways Of The Unknown is in the studio to photograph; whether any Light Codes have more than one layer; and whether a simplified 3D version in the browser is fine for every piece or some should be pre-made film only.
+2. **The framework's four questions**, answered once ([creation list, end](framework/creation-list.md)): what program your layer files are in and whether each layer exports as its own SVG in millimetres; whether the 90 cm Doorways Of The Unknown is in the studio to photograph; whether any Light Codes have more than one layer. (The fourth question, 3D on every piece, is answered: no, see the decision above.)
 
 Everything else has a default and goes ahead.
