@@ -1345,7 +1345,16 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   backdrop-filter: blur(6px);
 }
 @media (min-width: 48rem) { .v2-tag { padding: 1.5rem 1.75rem 1.75rem; } }
-/* A41: after the pull back, every work around the one piece, a door into the endless canvas. */
+/* R21: the tag shorter and wider. Wide screens set the title and its line side by side. */
+.v2-tag-wide { gap: 0.4rem; padding: 0.9rem 1.2rem 1rem; }
+.v2-tag-wide .v2-tag-title { display: flex; flex-direction: column; gap: 0.3rem; }
+@media (min-width: 48rem) {
+  .v2-tag-wide { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 2rem; padding: 1.1rem 1.6rem 1.2rem; }
+  .v2-tag-wide .v2-tag-title { white-space: nowrap; }
+}
+/* R21: beside the forming piece, its name and the one way into its own page (no buying on the opening). */
+.v2-opening-enter { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+/* A41, R21: after the pull back, every work around the one piece; each opens its own page, the dark between them opens the endless canvas. */
 .v2-opening-field { position: relative; height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .v2-opening-field-door { display: block; width: min(96vw, 140svh); cursor: zoom-in; }
 @media (max-width: 47.99rem) { .v2-opening-field-door { width: min(100vw, 56svh); } }
@@ -1359,7 +1368,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 }
 .v2-opening-field-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
 .v2-opening-field-cell img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 300ms ease; }
-.v2-opening-field-door:hover .v2-opening-field-cell img { transform: scale(1.04); }
+a.v2-opening-field-cell { cursor: pointer; }
+a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { transform: scale(1.08); opacity: 1 !important; }
 .v2-opening-field-cell[data-centre] img { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--color-v2-title) 25%, transparent)); }
 @media (prefers-reduced-motion: reduce) { .v2-opening-field-cell img { transition: none; } }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }

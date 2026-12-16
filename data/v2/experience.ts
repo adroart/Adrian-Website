@@ -94,8 +94,12 @@ export const EXPERIENCES: WorkExperience[] = [
 
 export const HERO_WORK_IDS = EXPERIENCES.map((e) => e.workId);
 
-/** The work that opens the site (creation list C04 asks Adrian to confirm it). */
-export const OPENING_WORK = 'UL-102';
+/**
+ * The work that opens the site: Metamorphosis, shown, not sold there (Adrian,
+ * 16 December 2026, R21: "not to buy here on main", and his 12:26 note that it
+ * forms from particles). Its sizes and buying live on its own piece page.
+ */
+export const OPENING_WORK = 'SIG-112';
 
 export function experienceFor(workId: string): WorkExperience | undefined {
   return EXPERIENCES.find((e) => e.workId === workId);

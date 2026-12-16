@@ -9,6 +9,7 @@ import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor, displayTitle, metaLine } from '../workDisplay';
+import FormingParticles, { type FormingHandle } from './FormingParticles';
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
@@ -29,7 +30,9 @@ const PullBack: React.FC<{
   left?: React.ReactNode;
   /** H14: buy it now or begin yours, beside it on the first frame (wide screens). */
   right?: React.ReactNode;
-}> = ({ work, heightCm, left, right }) => {
+  /** R21: a same-origin picture of the piece (its cut-out); when given, the piece forms out of particles as the section scrolls in. */
+  forming?: string | null;
+}> = ({ work, heightCm, left, right, forming }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -43,6 +46,9 @@ const PullBack: React.FC<{
   const captionRef = useRef<HTMLDivElement>(null);
   const sides = useRef<HTMLDivElement[]>([]);
   const handle = useRef<GlobeHandle | null>(null);
+  const grains = useRef<FormingHandle | null>(null);
+  const grainsCanvas = useRef<HTMLDivElement>(null);
+  const pieceInner = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (reduced) return undefined;
@@ -65,6 +71,14 @@ const PullBack: React.FC<{
       const approach = clamp01((vh - top) / Math.max(1, vh - stickyTop));
       const flow = 0.3 * approach + 0.7 * progress;
       const e = ease(ramp(progress, 0.36, 0.9));
+      // R21: formless into form. The piece gathers out of particles while the
+      // section arrives, then its photograph takes over, before anything shrinks.
+      const formed = forming ? ramp(flow, 0.08, 0.34) : 1;
+      if (forming) {
+        grains.current?.set(formed);
+        if (grainsCanvas.current) grainsCanvas.current.style.opacity = String(1 - ramp(formed, 0.9, 1));
+        if (pieceInner.current) pieceInner.current.style.opacity = String(ramp(formed, 0.78, 1));
+      }
       if (piece.current) {
         piece.current.style.transform = `translate(-50%, -50%) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
         piece.current.style.opacity = String(1 - ramp(progress, 0.86, 0.97));
@@ -82,8 +96,8 @@ const PullBack: React.FC<{
       if (captionRef.current) captionRef.current.style.opacity = fade;
       for (const side of sides.current) {
         if (!side) continue;
-        side.style.opacity = fade;
-        side.style.pointerEvents = progress > 0.2 ? 'none' : '';
+        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.6, 1)));
+        side.style.pointerEvents = progress > 0.2 || formed < 0.9 ? 'none' : '';
       }
       if (after.current) {
         after.current.style.opacity = String(ramp(progress, 0.88, 1));
@@ -104,7 +118,7 @@ const PullBack: React.FC<{
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [reduced]);
+  }, [reduced, forming]);
 
   const caption = (
     <p className="v2-data text-v2-ink-muted text-center">
@@ -147,11 +161,18 @@ const PullBack: React.FC<{
         <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5">
           <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
         </div>
+        {forming && (
+          <div ref={grainsCanvas} className="absolute inset-0 pointer-events-none">
+            <FormingParticles ref={grains} src={forming} target={pieceInner} className="w-full h-full" />
+          </div>
+        )}
         <div ref={piece} className="v2-pullback-piece" data-pullback-piece>
-          <MeasuredRule cm={heightCm} className="absolute right-full mr-3 md:mr-5 inset-y-0 py-4" />
-          <Link to={piecePath(work)} className="block">
-            <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
-          </Link>
+          <div ref={pieceInner} className="relative">
+            <MeasuredRule cm={heightCm} className="absolute right-full mr-3 md:mr-5 inset-y-0 py-4" />
+            <Link to={piecePath(work)} className="block">
+              <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
+            </Link>
+          </div>
         </div>
         {left && (
           <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
