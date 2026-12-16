@@ -915,6 +915,13 @@ test('after the pull back the planet is already rising, and a field of every wor
   const door = page.locator('[data-opening-field] a');
   await expect(door).toHaveAttribute('href', /\/creations\?view=wander&wo=UL-102/);
   await expect(page.locator('[data-opening-field] [data-centre] img')).toHaveCount(1);
+  // The one piece sits in the true middle of the field, on a phone too.
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    const door = await page.locator('[data-opening-field] a').boundingBox();
+    const centre = await page.locator('[data-opening-field] [data-centre]').boundingBox();
+    expect(Math.abs(centre!.x + centre!.width / 2 - (door!.x + door!.width / 2))).toBeLessThan(door!.width * 0.05);
+  }
 });
 
 test('with reduced motion the globe is a still and there is no pull back', async ({ page }) => {
