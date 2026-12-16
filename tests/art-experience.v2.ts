@@ -144,6 +144,8 @@ test('opening: the tag card sits on the right with no text links under it, and t
   const tag = await page.locator('[data-v2-tag]').boundingBox();
   expect(tag!.x + tag!.width).toBeGreaterThan(1200);
   expect(tag!.width).toBeGreaterThan(tag!.height * 3.5);
+  // The whole tag is on the first screen.
+  expect(tag!.y + tag!.height).toBeLessThanOrEqual(900);
   await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
   await expect(page.locator('[data-pullback-side="left"] [data-feature="made"]')).toBeVisible();
   await expect(page.locator('[data-pullback-side="right"] [data-opening-enter] a')).toHaveAttribute('href', /metamorphosis/i);
