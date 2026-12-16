@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The blueprint</title>
+<meta name="claude:search" content="A visual checklist of every space on a rebuilt artist website: each card shows where it sits, what it is for, its current screenshot, its build status, and alternative looks to pick from. Dark espresso ground, warm ivory capitals, pick buttons and check-off boxes that save.">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#110d0a;--raise:#1c1510;--line:#3a2c1f;--ink:#f3e7cf;--mid:#c8b89e;--dim:#9a8a74;--gold:#d6ab5e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Lora,Georgia,serif;overflow-x:clip}
+a{color:inherit}
+.cap{font-family:Jost,sans-serif;font-weight:300;text-transform:uppercase;letter-spacing:.2em;line-height:1.15}
+header{padding:40px 20px 24px;max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,5vw,50px);margin:0 0 12px}
+header p{color:var(--mid);max-width:66ch;margin:0 0 6px}
+.tally{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font:400 14px Jost,sans-serif;color:var(--mid)}
+.tally b{color:var(--ink);font-weight:500}
+.map{max-width:1240px;margin:0 auto;padding:0 20px 30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.col{border-top:1px solid var(--gold);padding-top:10px}
+.col h3{font-size:14px;margin:0 0 4px}
+.col p{font-size:13px;color:var(--dim);margin:0 0 8px;font-style:italic}
+.col a{display:flex;justify-content:space-between;gap:8px;text-decoration:none;padding:7px 0;border-bottom:1px solid var(--line);font:400 15px Jost,sans-serif}
+.col a span{color:var(--dim);font-size:12px;white-space:nowrap}
+.col a.ok span{color:var(--gold)}
+main{max-width:1240px;margin:auto;padding:0 20px 80px}
+.gh{margin:46px 0 8px;font-size:clamp(20px,3vw,28px)}
+.card{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;padding:28px 0;border-top:1px solid var(--line)}
+@media(max-width:820px){.card{grid-template-columns:1fr}}
+.shot{background:var(--raise);border-radius:6px;overflow:hidden;cursor:zoom-in;aspect-ratio:16/10;display:grid;place-items:center;color:var(--dim);font:14px Jost,sans-serif;text-align:center;padding:0}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shots{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start}.shots>div:first-child{grid-column:1/-1}.shots>div:not(:first-child) .shot{aspect-ratio:4/3}.shots>div:not(:first-child) .label{font-size:11px}
+.label{font:400 12px Jost,sans-serif;color:var(--dim);letter-spacing:.06em;margin-top:6px}
+h2{font-size:clamp(20px,2.6vw,26px);margin:0 0 6px}
+.where{font:400 13px Jost,sans-serif;color:var(--dim);margin-bottom:12px}
+.st{display:inline-block;font:500 12px Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mid);margin-bottom:12px}
+.st.built{border-color:#6f8a5a;color:#b9d29f}.st.look-open{border-color:var(--gold);color:var(--gold)}.st.placeholder{border-color:#8a7a5a;color:#d8c49a}.st.not-started{color:var(--dim)}
+.intent{font-size:17px;margin:0 0 10px}
+.words{font-style:italic;color:var(--mid);margin:0 0 12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 14px;font-size:14px}
+dt{font:400 12px Jost,sans-serif;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;padding-top:3px}
+dd{margin:0;color:var(--mid)}
+.looks{grid-column:1/-1}
+.looks h4{font:400 13px Jost,sans-serif;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin:4px 0 10px}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.lk{flex:0 0 min(300px,78vw);scroll-snap-align:start;background:var(--raise);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.lk.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.lk img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;cursor:zoom-in}
+.lk div{padding:10px 12px;display:grid;gap:8px}
+.lk p{margin:0;font-size:14px;color:var(--mid)}
+button{font:400 14px Jost,sans-serif;color:var(--ink);background:#2a2017;border:1px solid #5a4630;border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lk.on button{background:var(--gold);color:#110d0a;border-color:var(--gold)}
+.act{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.act label{display:flex;gap:10px;align-items:center;font:400 15px Jost,sans-serif;min-height:44px;cursor:pointer}
+.act input{width:22px;height:22px;accent-color:var(--gold)}
+textarea{width:100%;font:16px Lora,serif;background:var(--raise);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:64px;margin-top:10px}
+.saved{font:12px Jost,sans-serif;color:var(--dim)}
+#lb{position:fixed;inset:0;background:rgba(8,6,4,.94);display:none;place-items:center;z-index:9;cursor:zoom-out;padding:16px}
+#lb.on{display:grid}#lb img{max-width:100%;max-height:92vh;border-radius:4px}
+footer{max-width:1240px;margin:auto;padding:20px;color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){.lk,.st{transition:border-color .2s}}
+</style></head><body>
+<header>
+<h1 class="cap">The blueprint</h1>
+<p>Every space of the new site on one page: where it sits, what it's for, how it looks today, and what's next. Tap a look you like, tick a card off when it's right, and leave a note. Your picks save here and go straight to the builders.</p>
+<p class="label">Screenshots come from the version 2 preview. Looks are ChatGPT renders to choose a direction, never shipped.</p>
+<div class="tally" id="tally"></div>
+</header>
+<nav class="map" id="map" aria-label="The structure"></nav>
+<main id="main"></main>
+<footer>Same cards for every agent: <code>canon/blueprint.md</code> in the Adrian-Website repo. <span id="dbnote"></span> <button id="copy">Copy my picks</button></footer>
+<div id="lb" role="dialog" aria-label="Larger picture"><img alt=""></div>
+<script id="d" type="application/json">__DATA__</script>
+<script>{
+const D=JSON.parse(document.getElementById('d').textContent);
+const P={};let db=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function tally(){const n={built:0,'look-open':0,placeholder:0,'not-started':0};D.cards.forEach(c=>n[c.status]++);const ok=D.cards.filter(c=>P[c.id]?.ok).length;
+document.getElementById('tally').innerHTML=`<span><b>${D.cards.length}</b> spaces</span><span><b>${n.built}</b> built</span><span><b>${n['look-open']}</b> built, look to pick</span><span><b>${n.placeholder}</b> with stand-ins</span><span><b>${n['not-started']}</b> not started</span><span><b>${ok}</b> checked off by you</span>`}
+function map(){document.getElementById('map').innerHTML=D.groups.map(g=>`<div class="col"><h3 class="cap">${esc(g.name)}</h3><p>${esc(g.line)}</p>${D.cards.filter(c=>c.group===g.id).map(c=>`<a href="#${c.id}" class="${P[c.id]?.ok?'ok':''}">${esc(c.title)}<span>${P[c.id]?.ok?'Checked':esc(c.status_label)}</span></a>`).join('')}</div>`).join('')}
+function card(c){const p=P[c.id]||{};const shots=c.screens.length?c.screens.map(s=>`<div><div class="shot"><img src="${s}" alt="${esc(c.title)} in the preview" loading="lazy"></div><div class="label">${s.includes('if-repaired')?'Target, once the fix lands':(s.includes('phone')?'Phone':'Desktop')+' · preview now'}</div></div>`).join(''):`<div><div class="shot">${c.looks[0]?`<img src="${c.looks[0].file}" alt="${esc(c.looks[0].cap)}" loading="lazy">`:'No screenshot yet'}</div><div class="label">${c.looks[0]?'Closest render, until the preview screenshot lands':'Screenshot coming'}</div></div>`;
+return `<section class="card" id="${c.id}" aria-labelledby="h-${c.id}"><div class="shots">${shots}</div><div><h2 id="h-${c.id}" class="cap">${esc(c.title)}</h2><div class="where">${esc(c.where)}</div><span class="st ${c.status}">${esc(c.status_label)}</span><p class="intent">${esc(c.intent)}</p>${c.words?`<p class="words">${esc(c.words)}</p>`:''}<dl><dt>Next</dt><dd>${esc(c.next)}</dd><dt>Connects</dt><dd>${esc(c.connects)}</dd><dt>Rulings</dt><dd>${esc(c.rulings)}</dd><dt>Builder</dt><dd>${esc(c.owner)}</dd></dl>
+<div class="act"><label><input type="checkbox" data-ok="${c.id}" ${p.ok?'checked':''}> Looks right, check it off</label><span class="saved" data-saved="${c.id}">${p.look?'Picked look '+esc(p.look):''}</span></div>
+<textarea data-note="${c.id}" placeholder="A note for the builders (optional)" aria-label="Note on ${esc(c.title)}">${esc(p.note||'')}</textarea></div>
+${c.looks.length?`<div class="looks"><h4>Looks to pick from</h4><div class="row">${c.looks.map(l=>`<div class="lk ${p.look===l.id?'on':''}" data-card="${c.id}" data-look="${l.id}"><img src="${l.file}" alt="${esc(l.cap)}" loading="lazy"><div><p>${esc(l.cap)}</p><button data-pick="${c.id}|${l.id}">${p.look===l.id?'Picked':'Pick this look'}</button></div></div>`).join('')}<div class="lk ${p.look==='none'?'on':''}" data-card="${c.id}" data-look="none"><div><p>None of these yet. Say why in the note and new looks get made.</p><button data-pick="${c.id}|none">${p.look==='none'?'Picked':'None of these'}</button></div></div></div></div>`:''}</section>`}
+function render(){tally();map();document.getElementById('main').innerHTML=D.groups.map(g=>`<h2 class="gh cap">${esc(g.name)}</h2>`+D.cards.filter(c=>c.group===g.id).map(card).join('')).join('')}
+function refresh(id){const c=D.cards.find(x=>x.id===id);const p=P[id]||{};document.querySelectorAll(`.lk[data-card="${id}"]`).forEach(el=>{const on=el.dataset.look===p.look;el.classList.toggle('on',on);el.querySelector('button').textContent=on?'Picked':(el.dataset.look==='none'?'None of these':'Pick this look')});const s=document.querySelector(`[data-saved="${id}"]`);if(s)s.textContent=p.look?'Picked look '+p.look:'';const cb=document.querySelector(`[data-ok="${id}"]`);if(cb)cb.checked=!!p.ok;tally();map()}
+async function save(id,patch){P[id]={...(P[id]||{}),...patch,at:new Date().toString()};refresh(id);try{localStorage.setItem('bp-picks',JSON.stringify(P))}catch(e){}if(db){try{await db.doc('picks/'+id).set(P[id])}catch(e){document.getElementById('dbnote').textContent='Could not save to the shared copy; use Copy my picks.'}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){const [id,l]=b.dataset.pick.split('|');save(id,{look:(P[id]?.look===l)?'':l});return}const im=e.target.closest('.shot img,.lk img');if(im){const lb=document.getElementById('lb');lb.querySelector('img').src=im.src;lb.querySelector('img').alt=im.alt;lb.classList.add('on');return}if(e.target.closest('#lb'))document.getElementById('lb').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('lb').classList.remove('on')});
+document.addEventListener('change',e=>{const ok=e.target.dataset.ok;if(ok)save(ok,{ok:e.target.checked})});
+document.addEventListener('focusout',e=>{const n=e.target.dataset?.note;if(n&&(P[n]?.note||'')!==e.target.value)save(n,{note:e.target.value})});
+document.getElementById('copy').addEventListener('click',async e=>{const t=D.cards.map(c=>{const p=P[c.id]||{};return `${c.title}: ${p.ok?'checked off':'open'}${p.look?', look '+p.look:''}${p.note?', note: '+p.note:''}`}).join('\n');try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch(_){e.target.textContent='Copy failed'}});
+try{Object.assign(P,JSON.parse(localStorage.getItem('bp-picks')||'{}'))}catch(e){}
+render();
+(async()=>{if(!window.claude?.use)return;db=await window.claude.use('db');if(!db){document.getElementById('dbnote').textContent='Picks are saved on this device only.';return}
+db.collection('picks').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;s.docs.forEach(d=>{P[d.id]={...d.data()};refresh(d.id)});document.querySelectorAll('textarea[data-note]').forEach(t=>{if(document.activeElement!==t)t.value=P[t.dataset.note]?.note||''})},()=>{})})();
+}</script></body></html>

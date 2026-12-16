@@ -1,0 +1,242 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: todo/plans/rebuild/blueprint (15 December page)
+superseded_by: none
+---
+
+# The blueprint · version 2 on one page
+
+> Front door for anyone building version 2. One card per space: where it sits, what it is for, how it connects, what it looks like now, its status and the next step. Above this file: `canon/why/` and `canon/rulings.md` (they win). Below it: `todo/plans/rebuild/backlog.md` for tickets and `canon/why/totality.md` for the full concept. Edit `canon/blueprint/cards.py` and run `python3 canon/blueprint/build.py`; never edit this file by hand.
+
+Adrian's page with the same cards, where he picks looks and checks cards off: see `canon/blueprint/README.md`.
+
+## The structure
+
+Every page is a door onto one living work, the Resonant Grid. A visitor meets it from outside as a planet slowly being lit; a caretaker meets it from inside as the page of their own piece.
+
+```
+Opening ──▶ All works (infinite grid) ──▶ Piece page ──▶ Room view
+   │              │  ▲                      │  │           Take-apart
+   ▼              ▼  │                      ▼  ▼
+Atlas globe ◀── switch ──▶ grid       Commission (installations · artworks)
+   │
+   ├─ Dream board ── Spreading a dream
+   ├─ Garden (a caretaker feeds their piece) ── glow on the globe
+   └─ Embers at the studio ── Ignition ── Past caretakers door
+Studio: The Making · Spaces · Adrian
+```
+
+## Arrive
+
+The artist first, then the art.
+
+### Opening
+
+- **Where:** `/` · **Connects to:** Works, Atlas globe, Take-apart
+- **Intention:** The studio film first, with nothing laid over it. Then straight into the actual art, and one pull back until the piece is a light on the globe.
+- **Adrian:** "The opening should be the video, then it should move into what the actual art is."
+- **Rulings:** R1, R10, D4
+- **Status:** Built, look to pick · **Next:** Adrian picks the layout. Film runs across the top today (PR 209). · **Owner:** Design thread
+
+![Opening desktop](blueprint/screens/opening-desktop.jpg) ![Opening phone](blueprint/screens/opening-phone.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Film across the top, words centred below](blueprint/looks/E8-A.jpg) ![Film with a narrower words band](blueprint/looks/E8-B.jpg) ![Phone](blueprint/looks/E8-phone.jpg)
+
+## Find the art
+
+Every work, at its true size, one of a kind.
+
+### All works: the infinite grid
+
+- **Where:** `/creations` · **Connects to:** Piece page, Atlas (switch to the globe)
+- **Intention:** Every work in rows and columns at true relative size. Drag, zoom without end, sort and filter; pick a series and the rest drop away while the matches gather. People are shown how.
+- **Adrian:** "I like the artworks as a grid... if you click on something and you want to see all mandalas, the other ones animate and drop away, and they come together."
+- **Rulings:** A17, R5
+- **Status:** Built · **Next:** Real thumbnails at every zoom; a filter folds the others away. Hint fixed for phones (PR 216). Adrian checks the feel. · **Owner:** Core mechanics
+
+![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Calm grid at true sizes](blueprint/looks/E2-A.jpg) ![Loose salon hang](blueprint/looks/E2-B.jpg)
+
+### Piece page
+
+- **Where:** `/creations/:piece` · **Connects to:** Room view, Take-apart, Atlas light, Commission
+- **Intention:** One piece, rich with one photograph: look closer, its story, its true size, its light in the grid. Visitors pick their size; ready pieces are the exact object, made-to-order ones are their own.
+- **Adrian:** "The goal is for people to pick their size... These can be made custom, painted custom."
+- **Rulings:** P1, P13, P14, P15, S2, S6
+- **Status:** Built · **Next:** Adrian reads the two ways to own one (ready now, made for you). · **Owner:** Remaining sections
+
+![Piece page desktop](blueprint/screens/piece-desktop.jpg) ![Piece page phone](blueprint/screens/piece-phone.jpg) ![Piece page desktop](blueprint/screens/piece-story-desktop.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Earlier mockup of the piece page](blueprint/looks/M5-work-page-desktop.jpg)
+
+### Room view
+
+- **Where:** `/room/:piece` · **Connects to:** Piece page
+- **Intention:** See the piece at true scale on a wall: six rooms, by day and by evening lamplight.
+- **Rulings:** P2 (renders preview only)
+- **Status:** Built with stand-ins · **Next:** Stand-in rooms are in; real room photos later if Adrian wants them. · **Owner:** Remaining sections
+
+![Room view desktop](blueprint/screens/room-desktop.jpg) ![Room view phone](blueprint/screens/room-phone.jpg) ![Room view desktop](blueprint/screens/room-true-size-desktop.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![A 90 cm piece in a quiet lobby](blueprint/looks/E9-A.jpg) ![Stand-in living room, evening](blueprint/looks/R-living-evening.jpg)
+
+### Take-apart
+
+- **Where:** `/ (opening) and /making#take-apart` · **Connects to:** Opening, The Making, Piece page
+- **Intention:** Creation Unfolding comes apart layer by layer, turns once and comes back together. One piece only, never gimmicky, leading to the art.
+- **Adrian:** "The layers and the stacks, them folding and unfolding. I do like them. We just have to pick one way of doing it."
+- **Rulings:** P3, P12, P16, P17, P18
+- **Status:** Built, look to pick · **Next:** A 3D journey on the opening, skinned from Adrian's own photograph; the front always stays in front (P18, no full turn). Adrian picks one way of folding and unfolding. · **Owner:** Core mechanics
+
+![Take-apart desktop](blueprint/screens/opening-take-apart-1-desktop.jpg) ![Take-apart desktop](blueprint/screens/opening-take-apart-3-desktop.jpg) ![Take-apart desktop](blueprint/screens/making-take-apart-desktop.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Front three-quarter, layers floating](blueprint/looks/E1-A.jpg) ![Side view showing depth](blueprint/looks/E1-B.jpg) ![Phone](blueprint/looks/E1-phone.jpg)
+
+## The Resonant Grid
+
+Every piece is a light. Each caretaker feeds it.
+
+### Atlas globe
+
+- **Where:** `/atlas` · **Connects to:** Opening pull back, Piece page, Dream board
+- **Intention:** The planet slowly being lit. Every work is a soft glow: the fade is the piece, the brightness is how its caretaker feeds it. Many lights in one place orbit that one point; zoom in and they part.
+- **Adrian:** "The dots should be more glows... brightest at the center and then fading off."
+- **Rulings:** G1, G2, G30, G31, G37, A15
+- **Status:** Built, look to pick · **Next:** Metal skin now (glass rejected), turning like his Mandala Codes globe. Pending Adrian's look. · **Owner:** Core mechanics
+
+![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Bali spiral, gold lines](blueprint/looks/E3-A.jpg) ![Wider spiral](blueprint/looks/E3-B.jpg) ![Zoomed into Bali](blueprint/looks/E4-A.jpg) ![Phone](blueprint/looks/E3-phone.jpg)
+
+### Dream board
+
+- **Where:** `/atlas (below the globe)` · **Connects to:** Globe, Piece page, Garden
+- **Intention:** All the dreams beside the pieces they live in, as rich as the board Adrian built: many kinds of information, and an inviting way to put a dream in.
+- **Adrian:** "I already built a dream board... the level of information and data, as well as how people put in their dreams, is very important to me."
+- **Rulings:** G32, G34
+- **Status:** Built, look to pick · **Next:** Art was hidden by a layout bug in these shots (fixed in PR 218; the repaired shot shows the target). Adrian looks at it in the preview: his Mandala Codes board grown further, with connected pieces (each with its reason) and word threads (touch a word, every piece that carries it gathers). He says what to change. Merged in PRs 213 and 215. · **Owner:** Dreams wall and garden
+
+![Dream board desktop](blueprint/screens/atlas-dreams-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dreams-if-repaired-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-desktop.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Wall of dreams beside the pieces](blueprint/looks/E5-A.jpg) ![Dreams as a column on a phone](blueprint/looks/E5-B.jpg)
+
+### Spreading a dream
+
+- **Where:** `Dream board and piece page` · **Connects to:** Dream board, Globe
+- **Intention:** When a dream is shared, its words burst apart and come back together, so people understand what it is.
+- **Adrian:** "Like Web 3.0 words kind of exploding and coming back together."
+- **Rulings:** G35
+- **Status:** Built, look to pick · **Next:** Words gather when a dream opens on the board (GatherWords). The look of a dream travelling outward is still to come; Adrian judges the motion. · **Owner:** Dreams wall and garden
+
+_Screenshot of the preview: not yet taken._
+
+### The garden
+
+- **Where:** `A caretaker's own piece page` · **Connects to:** Piece page, Globe glow
+- **Intention:** Where a caretaker feeds their piece: their answers, their love. The pieces are visibly joined to each other, never random tendrils.
+- **Adrian:** "The pieces are interconnected to each other."
+- **Rulings:** G34, G36, G2
+- **Status:** Built, look to pick · **Next:** Answers are kept and shown on the board (PR 205). The connected look inside the garden is still to come. Adrian picks a look and writes the garden's questions. · **Owner:** Dreams wall and garden
+
+_Screenshot of the preview: not yet taken._
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Answers as small lights linked to pieces](blueprint/looks/E6-A.jpg) ![Answers as a garden](blueprint/looks/E6-B.jpg)
+
+### Ignition and embers
+
+- **Where:** `Globe, caretaker's page` · **Connects to:** Globe, Past caretakers door
+- **Intention:** Unregistered works rest as dim embers at the studio in Bali. When a caretaker registers a piece it lights, and a line runs into the grid.
+- **Adrian:** "The moment that piece is created... it should be on the map somewhere."
+- **Rulings:** G-rules, A-rules
+- **Status:** Built · **Next:** The core mechanics thread folds the studio embers into its orbit spiral (utils/studioEmbers.ts is ready); then Adrian sees ignition in the preview. · **Owner:** Past caretakers
+
+_Screenshot of the preview: not yet taken._
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Before and after a light is lit](blueprint/looks/E7-A.jpg) ![The piece warming with its light](blueprint/looks/E7-B.jpg)
+
+### Past caretakers: the letter and the door
+
+- **Where:** `/door` · **Connects to:** Ignition, Garden, Verified sales (reconnection)
+- **Intention:** People who bought long ago are invited back: a letter from the studio with a personal link, and a public door for pieces whose owners are lost.
+- **Adrian:** "I need to onboard people onto those to make this grid really cool."
+- **Rulings:** G28, W1
+- **Status:** Built with stand-ins · **Next:** Machinery built (letter with personal link, /door, studio list at /admin/door); only the words are stand-ins. Adrian writes the letter, the door's lines and the sealed message, and picks the address for 'someone wrote' notes. · **Owner:** Past caretakers
+
+![Past caretakers: the letter and the door desktop](blueprint/screens/door-desktop.jpg) ![Past caretakers: the letter and the door phone](blueprint/screens/door-phone.jpg)
+
+## The studio
+
+How the work comes into form, and where it lives.
+
+### The Making
+
+- **Where:** `/making` · **Connects to:** Take-apart, Opening, Atlas
+- **Intention:** Drawn, cut, painted, assembled, lit: how one piece comes into form, ending where the works are now.
+- **Rulings:** P1, P6
+- **Status:** Built with stand-ins · **Next:** Stand-in frames now; Adrian's real film frames replace them as he sends them. · **Owner:** Remaining sections
+
+![The Making desktop](blueprint/screens/making-desktop.jpg) ![The Making phone](blueprint/screens/making-phone.jpg) ![The Making desktop](blueprint/screens/making-stages-desktop.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Studio band: film, take-apart, bench](blueprint/looks/E10-A.jpg) ![Stand-in station frame](blueprint/looks/M-assembled.jpg)
+
+### Spaces
+
+- **Where:** `/gallery, /gallery/built` · **Connects to:** Piece page, Room view, Atlas
+- **Intention:** Halls to walk through, and the built spaces where his work lives.
+- **Rulings:** R4
+- **Status:** Built · **Next:** A shared link to /gallery opens All works today (fix with the sections builder). Adrian names which venues to show. · **Owner:** Remaining sections
+
+![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
+
+### Adrian
+
+- **Where:** `/about` · **Connects to:** Opening, Atlas
+- **Intention:** His story in his words. History stays general.
+- **Adrian:** "The more specific you get, the more inaccurate."
+- **Rulings:** W15
+- **Status:** Built · **Next:** Fold in his own account of Metamorphosis. · **Owner:** Design thread
+
+![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
+
+## Commission
+
+Where a new piece begins.
+
+### Commission
+
+- **Where:** `/commission` · **Connects to:** Piece page (made for you), Studio ember
+- **Intention:** Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).
+- **Adrian:** "It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary."
+- **Rulings:** R9, P14, P15
+- **Status:** Built · **Next:** Adrian reads the two doors; a real installed piece replaces the invented room. · **Owner:** Remaining sections
+
+![Commission desktop](blueprint/screens/commission-desktop.jpg) ![Commission phone](blueprint/screens/commission-phone.jpg) ![Commission desktop](blueprint/screens/commission-spaces-desktop.jpg) ![Commission phone](blueprint/screens/commission-spaces-phone.jpg) ![Commission desktop](blueprint/screens/commission-personal-desktop.jpg) ![Commission phone](blueprint/screens/commission-personal-phone.jpg)
+
+Looks to pick from (renders, preview only, never shipped):
+
+![Two lit doors (labels are the old ones; R9 renames them)](blueprint/looks/E11-A.jpg) ![Two doors, daylight (old labels)](blueprint/looks/E11-B.jpg)
