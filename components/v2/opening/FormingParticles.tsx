@@ -85,10 +85,13 @@ const FormingParticles = forwardRef<FormingHandle, {
       const sy = cy + p.sy * reach;
       const x = sx + (tx - sx) * e;
       const y = sy + (ty - sy) * e;
-      const size = Math.max(1, cell * (0.45 + 0.75 * e));
-      ctx.globalAlpha = 0.18 + 0.82 * e;
+      // Soft round grains, like dust in light, that close up into the surface as they land.
+      const radius = Math.max(0.6, cell * (0.3 + 0.42 * e));
+      ctx.globalAlpha = 0.16 + 0.74 * e;
       ctx.fillStyle = p.colour;
-      ctx.fillRect(x - size / 2, y - size / 2, size, size);
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
   };

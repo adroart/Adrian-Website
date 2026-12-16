@@ -1307,6 +1307,13 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-pullback-left { left: clamp(1.5rem, 4vw, 4rem); width: clamp(9rem, 13vw, 12rem); }
   .v2-pullback-right { right: clamp(1.5rem, 4vw, 4rem); width: clamp(17rem, 22vw, 21rem); }
 }
+/* R21: on narrower screens the piece's name and its way in stay with the piece, at the foot of the frame, in place of the caption. */
+@media (max-width: 63.99rem) {
+  .v2-pullback-right { display: block; position: absolute; inset-inline: 0; bottom: 1.25rem; padding: 0.75rem 1.25rem; text-align: center; will-change: opacity; }
+  .v2-pullback-right .v2-opening-enter { align-items: center; gap: 0.25rem; }
+  .v2-pullback-right .v2-heading { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.9); }
+  .v2-pullback-caption-wide { display: none; }
+}
 [data-pullback-sides-narrow] { display: flex; flex-direction: column; gap: 2.5rem; }
 @media (min-width: 64rem) { [data-pullback-sides-narrow] { display: none; } }
 .v2-features { display: flex; flex-direction: column; gap: 0.9rem; }

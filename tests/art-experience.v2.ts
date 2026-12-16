@@ -132,7 +132,9 @@ test('opening: the tag card sits on the right with no text links under it, and t
   await expect(page.locator('[data-v2-tag]')).toBeInViewport();
   await expect(page.getByRole('navigation', { name: 'Ways in' })).toHaveCount(0);
   await expect(page.locator('[data-pullback-sides-narrow] [data-piece-features]')).toBeVisible();
-  await expect(page.locator('[data-pullback-sides-narrow] [data-opening-enter]')).toBeVisible();
+  await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
+  await expect(page.locator('[data-pullback-side="right"] [data-opening-enter]')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('#opening-heading')).toHaveText('Formless into form');
@@ -933,6 +935,13 @@ test('after the pull back the planet is already rising, and a field of every wor
   // R21: every work in the field opens its own page, where it is bought.
   await expect(page.locator('[data-opening-field] [data-centre]')).toHaveAttribute('href', /metamorphosis/i);
   await expect(page.locator('[data-field-work="UL-102"]')).toHaveAttribute('href', /doorways/i);
+  // Back from a piece returns to the field, not to the top of the page.
+  await page.locator('[data-opening-field]').scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await page.locator('[data-opening-field] [data-centre]').click();
+  await expect(page).toHaveURL(/metamorphosis/i);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 40);
   // The one piece sits in the true middle of the field, on a phone too.
   for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(size);
@@ -951,7 +960,7 @@ test('the opening piece forms out of particles as it scrolls in, then its photog
   await expect.poll(async () => Number(await photo.evaluate((el) => (el as HTMLElement).style.opacity))).toBeLessThan(0.1);
   const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const travel = await page.locator('[data-pullback="scroll"]').evaluate((el) => (el as HTMLElement).offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight);
-  await page.evaluate((y) => window.scrollTo(0, y), top - 56 + travel * 0.12);
+  await page.evaluate((y) => window.scrollTo(0, y), top - 56 + travel * 0.16);
   await expect.poll(async () => Number(await photo.evaluate((el) => (el as HTMLElement).style.opacity))).toBe(1);
 });
 

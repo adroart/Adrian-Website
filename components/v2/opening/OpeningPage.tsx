@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { HERO_WORK_IDS, OPENING_WORK, physicalFor } from '../../../data/v2/experience';
@@ -27,6 +27,43 @@ const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
 const HERO_POSTER = '/v2/film/opening/studio-adrian.jpg';
 
 /**
+ * Coming back (R21: in and out of pieces "flowing and effortless"): pressing
+ * Back from a piece opened on the opening returns to the same place on the
+ * page, not to the top. Each history entry keeps its own place.
+ */
+function useReturnToPlace() {
+  const navType = useNavigationType();
+  const { key } = useLocation();
+  useEffect(() => {
+    const store = `v2-opening-y:${key}`;
+    let raf = 0;
+    if (navType === 'POP') {
+      let y = 0;
+      try {
+        y = Number(sessionStorage.getItem(store)) || 0;
+      } catch {
+        y = 0;
+      }
+      let tries = 0;
+      // The site scrolls to the top on every new page after this runs, so wait a frame, then hold the place until the page is tall enough.
+      const go = () => {
+        window.scrollTo(0, y);
+        if (Math.abs(window.scrollY - y) > 2 && tries++ < 30) raf = requestAnimationFrame(go);
+      };
+      if (y > 0) raf = requestAnimationFrame(go);
+    }
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      try {
+        sessionStorage.setItem(store, String(window.scrollY));
+      } catch {
+        // Private mode: Back lands at the top.
+      }
+    };
+  }, [key, navType]);
+}
+
+/**
  * The Opening (spaces.md section 1). Adrian, 16 December 2026: the opening is
  * about the artist, so it starts with the studio film from today's site (R10),
  * with no words laid on the picture (D4). His title sits on a small tag card,
@@ -36,6 +73,7 @@ const HERO_POSTER = '/v2/film/opening/studio-adrian.jpg';
  */
 const OpeningPage: React.FC = () => {
   const { originals, loaded } = useOriginals();
+  useReturnToPlace();
   const reduced = useReducedMotion();
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
@@ -60,7 +98,7 @@ const OpeningPage: React.FC = () => {
       <section aria-labelledby="opening-heading" className="flex flex-col">
         {/* The studio film from today's site, with nothing laid over it (Adrian, 16 Dec: words on top of the art are hard to read). */}
         {/* R21: the film at its own shape (16:9), never cropped. */}
-        <div className="relative bg-v2-raised mx-auto w-full aspect-video max-w-[calc(80svh*16/9)] overflow-hidden" data-opening-film>
+        <div className="relative bg-v2-raised mx-auto w-full aspect-video max-w-[calc(92svh*16/9)] overflow-hidden" data-opening-film>
           <video
             className="absolute inset-0 w-full h-full object-cover"
             autoPlay={!reduced}
@@ -74,7 +112,7 @@ const OpeningPage: React.FC = () => {
             <source src={HERO_VIDEO} type="video/mp4" />
           </video>
         </div>
-        <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 mx-auto w-full max-w-[calc(80svh*16/9)] flex justify-end">
+        <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 mx-auto w-full max-w-[calc(92svh*16/9)] flex justify-end">
           {/* The tag card (R11, H14): an artwork label on the right, reaching well up into the film. No links below it (H14). */}
           {/* R21: shorter and wider than before; on wide screens the title and its line sit side by side. */}
           <div data-v2-tag className="v2-tag v2-tag-wide relative z-10 -mt-6 md:-mt-16 w-full max-w-[26rem] md:max-w-[46rem]">
@@ -93,7 +131,6 @@ const OpeningPage: React.FC = () => {
       {!reduced && (
         <section aria-label="This piece" className="px-5 py-10" data-pullback-sides-narrow>
           {features}
-          {enter}
         </section>
       )}
 
