@@ -147,3 +147,24 @@ describe('v2 true size (backlog 2F.2)', () => {
     assert.equal(trueSizeCrop({ widthCm: 5, heightCm: 5 }, 80, c).isDetail, false);
   });
 });
+
+describe('several pieces on one wall (R16)', () => {
+  it('hangs the first in the middle, the next right, then left, on one centre line, each at its own size', async () => {
+    const { hangGroup, GROUP_GAP_CM } = await import('../utils/v2/roomScale');
+    const room = ROOMS.find((r) => r.type === 'living')!;
+    const works = [{ widthCm: 90, heightCm: 90 }, { widthCm: 58, heightCm: 58 }, { widthCm: 29, heightCm: 29 }];
+    const [a, b, c] = hangGroup(room, works);
+    assert.ok(b.xCm > a.xCm && c.xCm < a.xCm);
+    assert.equal(Math.round(b.xCm - 58 / 2 - (a.xCm + 90 / 2)), GROUP_GAP_CM);
+    assert.equal(a.centreCm, b.centreCm);
+    assert.equal(b.centreCm, c.centreCm);
+    assert.ok(a.bottomCm >= 82 + 20, 'clears the sofa');
+    assert.ok([a, b, c].every((h) => h.fits));
+  });
+  it('keeps a lone piece where hangWork puts it', async () => {
+    const { hangGroup, hangWork } = await import('../utils/v2/roomScale');
+    const room = ROOMS.find((r) => r.type === 'hallway')!;
+    const [one] = hangGroup(room, [{ widthCm: 58, heightCm: 58 }]);
+    assert.deepEqual(one, hangWork(room, { widthCm: 58, heightCm: 58 }));
+  });
+});

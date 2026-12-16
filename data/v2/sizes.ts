@@ -2,7 +2,7 @@
  * Sizes a visitor can choose (Adrian, 16 December 2026: "the goal is for
  * people to pick their size"). Stock is only what is on hand. Every piece
  * offers its own sizes, then every size its series has been made in, made to
- * order, then the visitor's own size. Pieces can be made and painted custom.
+ * order, then one Custom choice (S8) for a piece made significantly bigger.
  *
  * Prices: a piece's own catalogue sizes keep their published price (ruling
  * S1). A series size the piece has no price for reads price on request, never
@@ -13,8 +13,11 @@ import { physicalFor } from './experience';
 import type { Artwork } from '../../types';
 import { ONE_SIZE, sizesOf } from '../../utils/originals';
 
-/** The visitor's own size: made to their measure, by conversation. */
-export const CUSTOM_SIZE = 'your size';
+/**
+ * Custom: one choice after the real sizes, for a piece made significantly
+ * bigger, by commission (ruling S8, refining S6).
+ */
+export const CUSTOM_SIZE = 'custom';
 
 /** Series whose pieces are square or round, so "44 cm" is 44 by 44. */
 export const SQUARE_SERIES = ['Universal Language', 'Mandala', 'Light Codes'] as const;
@@ -54,7 +57,7 @@ export function seriesSizes(series: string, works: Work[] = FULL_ARCHIVE): numbe
   return [...all].sort((a, b) => a - b);
 }
 
-/** The size choices for one piece, smallest first, the visitor's own size last. */
+/** The size choices for one piece: the real sizes smallest first, then Custom (S8). */
 export function sizeChoicesFor(art: Work, works: Work[] = FULL_ARCHIVE): SizeChoice[] {
   const own: SizeChoice[] = sizesOf(art).map((s) => {
     const cm = ownCm(art, s);
@@ -65,9 +68,29 @@ export function sizeChoicesFor(art: Work, works: Work[] = FULL_ARCHIVE): SizeCho
     ? seriesSizes(art.series, works).filter((cm) => !taken.has(cm)).map((cm) => ({ size: cmLabel(cm), label: cmLabel(cm), origin: 'series', cm }))
     : [];
   const sorted = [...own, ...series].sort((a, b) => (a.cm ?? 0) - (b.cm ?? 0));
-  return [...sorted, { size: CUSTOM_SIZE, label: 'Your size', origin: 'custom', cm: null }];
+  return [...sorted, { size: CUSTOM_SIZE, label: 'Custom', origin: 'custom', cm: null }];
 }
 
 export function choiceFor(art: Work, size: string, works: Work[] = FULL_ARCHIVE): SizeChoice | undefined {
   return sizeChoicesFor(art, works).find((c) => c.size === size);
+}
+
+/**
+ * The size the catalogue states for this very piece (its dimensions line),
+ * as one of its own choices. Rooms and Spaces hang a piece at this size by
+ * default, never at its smallest (Adrian, 16 December: pieces hung "too
+ * small"). Null when the catalogue gives no size: then say "Size not on
+ * record" rather than draw the piece at a guess.
+ */
+export function catalogueSize(art: Work, works: Work[] = FULL_ARCHIVE): string | null {
+  const stated = physicalFor(art, ONE_SIZE);
+  const own = sizeChoicesFor(art, works).filter((c) => c.origin === 'own');
+  if (stated) {
+    const cm = Math.round(Math.max(stated.widthCm, stated.heightCm));
+    const match = own.find((c) => c.cm !== null && Math.round(c.cm) === cm);
+    if (match) return match.size;
+    if (own.length === 1) return own[0].size;
+  }
+  const known = own.filter((c) => c.cm !== null);
+  return known.length ? known[known.length - 1].size : null;
 }

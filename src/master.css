@@ -938,7 +938,26 @@
 .v2-room-pick[aria-pressed='true'] { opacity: 1; outline-color: var(--color-v2-brass); }
 .v2-room-chip { background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); backdrop-filter: blur(6px); }
 /* Room view look B (R15): picture first, Piece and Place over it, and a clear swap. */
-.v2-room-bar { background: linear-gradient(to top, color-mix(in srgb, black 55%, transparent), transparent); }
+/* Text-only controls over the room picture (R16): thin underline, clear hover and tap, no bars. */
+.v2-room-text {
+  font-family: var(--font-display);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font-size: 0.72rem;
+  color: color-mix(in srgb, #f3e7cf 78%, transparent);
+  min-height: var(--control-h-touch);
+  padding: 0 0.15rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.5em;
+  text-decoration-color: color-mix(in srgb, #f3e7cf 35%, transparent);
+  text-shadow: 0 1px 8px color-mix(in srgb, black 75%, transparent);
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+.v2-room-text:hover, .v2-room-text:focus-visible { color: #f3e7cf; text-decoration-color: #f3e7cf; }
+.v2-room-text:active { color: var(--color-v2-brass); }
+.v2-room-text[aria-pressed='true'] { color: #f3e7cf; text-decoration-color: var(--color-v2-brass); text-decoration-thickness: 2px; }
 .v2-room-tab {
   font-family: var(--font-display);
   font-weight: 300;
@@ -948,16 +967,22 @@
   color: #f3e7cf;
   min-height: var(--control-h-touch);
   padding: 0 0.5rem;
-  border-bottom: 1px solid transparent;
-  text-shadow: 0 1px 6px color-mix(in srgb, black 60%, transparent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.5em;
+  text-decoration-color: color-mix(in srgb, #f3e7cf 35%, transparent);
+  text-shadow: 0 1px 8px color-mix(in srgb, black 75%, transparent);
 }
-.v2-room-tab[aria-expanded='true'] { border-bottom-color: var(--color-v2-brass); }
-.v2-room-tray { background: color-mix(in srgb, var(--color-v2-ground) 72%, transparent); backdrop-filter: blur(10px); }
+.v2-room-tab:hover, .v2-room-tab:focus-visible { text-decoration-color: #f3e7cf; }
+.v2-room-tab[aria-expanded='true'], .v2-room-tab[aria-selected='true'] { text-decoration-color: var(--color-v2-brass); text-decoration-thickness: 2px; }
 .v2-swap-note { color: #f3e7cf; background: color-mix(in srgb, black 55%, transparent); backdrop-filter: blur(6px); animation: v2-note 2.6s ease both; }
 @keyframes v2-note { 0% { opacity: 0; transform: translateY(-6px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .v2-swap-in { animation: v2-swap 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes v2-swap { from { opacity: 0; transform: scale(1.025); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .v2-swap-in, .v2-swap-note { animation: none; } }
+.v2-mood-layer { transition: opacity 0.9s ease; }
+.v2-room-work { transition: filter 0.9s ease; }
+@media (prefers-reduced-motion: reduce) { .v2-mood-layer, .v2-room-work { transition: none; } }
 /* A hung work takes the room's light, so it sits in the picture instead of on top of it. */
 .v2-room-work::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 40% 0%, transparent 40%, color-mix(in srgb, black 22%, transparent)); mix-blend-mode: multiply; }
 .v2-room-evening .v2-room-work::after { background: radial-gradient(120% 90% at 50% 10%, color-mix(in srgb, #f2c27a 18%, transparent), color-mix(in srgb, black 45%, transparent)); }
