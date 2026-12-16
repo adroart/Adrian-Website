@@ -22,9 +22,9 @@ import TwoPaths from '../piece/TwoPaths';
 import { useSelectedSize } from '../piece/usePiece';
 import PieceFeatures from './PieceFeatures';
 
-/** The studio film from the current site's Hero (same files, same poster). */
-const HERO_VIDEO = '/media/video/adrian-website/site/hero/studio-creation-process.mp4';
-const HERO_POSTER = '/media/image/video-posters/adrian-website/site/hero/studio-creation-process';
+/** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
+const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
+const HERO_POSTER = '/v2/film/opening/studio-adrian.jpg';
 
 /**
  * The Opening (spaces.md section 1). Adrian, 16 December 2026: the opening is
