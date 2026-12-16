@@ -827,6 +827,35 @@
   --color-v2-paper-muted: #574b3d;
 }
 
+/* The drawn rooms of "In your room" (components/v2/room/RoomScene.tsx). The
+   scene reads only these names, so the look of every drawn wall changes here
+   and the placement engine never does. Day is a pale plaster wall; evening is
+   the same room by lamplight. */
+.v2-room-day {
+  --room-wall-a: #d9cfbf;
+  --room-wall-b: #e9e1d4;
+  --room-wall-c: #cfc3b0;
+  --room-pool: #ffffff;
+  --room-pool-opacity: 0.18;
+  --room-floor: #b7a88f;
+  --room-furniture: #a8977d;
+  --room-furniture-line: #8d7b61;
+  --room-scale: #211c16;
+}
+.v2-room-evening {
+  --room-wall-a: #2a2119;
+  --room-wall-b: #3a2d20;
+  --room-wall-c: #1e1812;
+  --room-pool: #f2c27a;
+  --room-pool-opacity: 0.28;
+  --room-floor: #120e0a;
+  --room-furniture: #0f0c09;
+  --room-furniture-line: #5a4633;
+  --room-scale: #efe6d8;
+}
+.v2-room-work { box-shadow: 0 6px 18px color-mix(in srgb, black 35%, transparent); }
+.v2-room-evening .v2-room-work { filter: brightness(0.8); }
+
 /* Inside a v2 room the display role is thin, widely spaced capitals (Adrian's
    pick 7). Jost 300 is the face; body and label roles are unchanged. The site
    still has three roles: display, body, label. */

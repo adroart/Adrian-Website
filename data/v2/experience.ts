@@ -121,7 +121,7 @@ export function physicalFor(
   if (measured) return { widthCm: measured.widthCm, heightCm: measured.heightCm, measured: true };
 
   const label = size.match(/^(\d+(?:\.\d+)?)\s*cm$/i);
-  const squareSeries = art.series === 'Universal Language' || art.series === 'Mandala';
+  const squareSeries = art.series === 'Universal Language' || art.series === 'Mandala' || art.series === 'Light Codes';
   if (label && squareSeries) {
     const cm = Number(label[1]);
     return { widthCm: cm, heightCm: cm, measured: false };

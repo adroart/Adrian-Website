@@ -26,8 +26,8 @@ const STATIC: V2RouteMeta[] = [
   { path: 'gallery', title: `Spaces${SUFFIX}`, description: 'Walk past the works of Adrian Rasmussen at their relative sizes, one after another, in a quiet modelled hall.', priority: '0.8' },
   { path: 'making', title: `Coming into form${SUFFIX}`, description: 'How Adrian Rasmussen makes a piece by hand: drawn, cut, painted, assembled and lit, in the studio in Bali.', priority: '0.8' },
   { path: 'commission', title: `Commission a piece${SUFFIX}`, description: 'Commission Adrian Rasmussen: a piece for your space, for homes and spaces, or a piece for you, of your own. Every piece begins with a conversation.', priority: '0.9' },
-  { path: 'commission/spaces', title: `For your space · homes and spaces${SUFFIX}`, description: 'Adrian Rasmussen makes art for homes and spaces: installations, tea houses and stages. Tell him about the space.', priority: '0.8' },
-  { path: 'commission/personal', title: `A piece for you${SUFFIX}`, description: 'Ask Adrian Rasmussen for a piece of your own, made by hand from a conversation about what it should hold.', priority: '0.8' },
+  { path: 'commission/spaces', title: `Installations · commissions${SUFFIX}`, description: 'Adrian Rasmussen makes installations, sculptural and structural work for businesses and public places: tea houses, stages, immersive spaces. Tell him about the place.', priority: '0.8' },
+  { path: 'commission/personal', title: `Artworks · commissions${SUFFIX}`, description: 'Commission a visionary piece from Adrian Rasmussen in the size you choose, made and painted by hand from a conversation about what it should hold.', priority: '0.8' },
 ];
 
 /** One "in your room" page per piece that has a measured size to hang. */

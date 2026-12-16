@@ -59,3 +59,11 @@ Some migrations are applied to production by hand, on purpose, after review:
   Applied to adrian-website-preview on 16 December 2026 (with Adrian's yes); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/057_caretaker_letters_and_door.sql`
+- `058_inquiries.sql` (version 2, backlog P4: every commission and purchase
+  request kept as a private row before the studio email is sent, with
+  availability rechecked from `physical_originals` at the moment of sending).
+  Safe to run twice. Until it is applied `/api/inquire` sends the email exactly
+  as before and simply stores nothing. Applied to adrian-website-preview on
+  16 December 2026; not yet to production.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/058_inquiries.sql`

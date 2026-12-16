@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { FULL_ARCHIVE } from '../../../data/mockData';
+import { heldForInquiry } from '../../../utils/v2/held';
+import { useHeld } from '../foundation/useHeld';
+
 export interface Question {
   key: string;
   prompt: string;
@@ -26,7 +30,9 @@ const Conversation: React.FC<{
   compose: (answers: Record<string, string>) => string;
   location?: (answers: Record<string, string>) => string;
   timeline?: (answers: Record<string, string>) => string;
-}> = ({ questions, commissionType, door, reference, compose, location, timeline }) => {
+  /** Answers already known, for example the size picked on the piece page. */
+  initial?: Record<string, string>;
+}> = ({ questions, commissionType, door, reference, compose, location, timeline, initial }) => {
   const all: Question[] = useMemo(
     () => [
       ...questions,
@@ -36,7 +42,7 @@ const Conversation: React.FC<{
     [questions],
   );
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(() => ({ ...initial }));
   const [state, setState] = useState<'asking' | 'review' | 'sending' | 'sent' | 'error'>('asking');
   const [error, setError] = useState('');
 
@@ -45,7 +51,14 @@ const Conversation: React.FC<{
   const valid = (question: Question, v: string) =>
     question.optional || (question.type === 'email' ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) : v.trim().length > 0);
 
-  const vision = compose(answers);
+  const { items: heldItems } = useHeld();
+  const held = heldForInquiry(heldItems);
+  const heldTitles = heldItems.map((i) => {
+    const art = FULL_ARCHIVE.find((a) => a.id === i.workId);
+    return `${art?.title ?? i.workId}${i.size ? ` · ${i.size}` : ''}`;
+  });
+  const message = compose(answers);
+  const vision = message + (heldTitles.length ? `\n\nHeld: ${heldTitles.join(', ')}` : '');
   const body = {
     name: (answers.name ?? '').trim(),
     email: (answers.email ?? '').trim(),
@@ -56,6 +69,7 @@ const Conversation: React.FC<{
     location: location?.(answers) ?? '',
     timeline: timeline?.(answers) ?? '',
     ...(reference ? { pieceId: reference.id, pieceTitle: reference.title } : {}),
+    ...(held.length ? { held } : {}),
   };
 
   const mailto = `mailto:hello@adrianrasmussen.com?subject=${encodeURIComponent(`Commission Inquiry: ${commissionType === 'spatial' ? 'Spatial' : 'Personal'}`)}&body=${encodeURIComponent(
@@ -98,7 +112,8 @@ const Conversation: React.FC<{
         <dl className="font-body text-base text-v2-ink flex flex-col gap-3">
           <div><dt className="v2-data text-v2-ink-muted">From</dt><dd>{body.name} · {body.email}</dd></div>
           {reference && <div><dt className="v2-data text-v2-ink-muted">About</dt><dd>{reference.title}</dd></div>}
-          <div><dt className="v2-data text-v2-ink-muted">Message</dt><dd className="whitespace-pre-wrap">{vision}</dd></div>
+          {heldTitles.length > 0 && <div data-held-sent><dt className="v2-data text-v2-ink-muted">Held</dt><dd>{heldTitles.join(' · ')}</dd></div>}
+          <div><dt className="v2-data text-v2-ink-muted">Message</dt><dd className="whitespace-pre-wrap">{message}</dd></div>
         </dl>
         <p className="font-body text-sm text-v2-ink-muted">A request is not a reservation. It starts a conversation.</p>
         {state === 'error' && (

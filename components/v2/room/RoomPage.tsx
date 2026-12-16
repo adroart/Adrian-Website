@@ -1,39 +1,43 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { physicalFor } from '../../../data/v2/experience';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { useOriginals } from '../../../hooks/useOriginals';
 import { inquiryHref } from '../../../utils/inquiryLink';
 import { availabilityFor, ONE_SIZE } from '../../../utils/originals';
+import { clampX, hangWork, pxPerCm, validSizes, workBoxPx } from '../../../utils/v2/roomScale';
+import { roomByType, ROOMS, roomsFor, type RoomType } from '../../../data/v2/rooms';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import NotFound from '../../NotFound';
 import GlobeFoot from '../foundation/GlobeFoot';
 import HonestLabel from '../foundation/HonestLabel';
+import { isPreview } from '../foundation/isPreview';
 import Placeholder from '../foundation/Placeholder';
 import TextSwitch from '../foundation/TextSwitch';
 import { usePieceFromParams, useSelectedSize } from '../piece/usePiece';
 import { altFor, displayTitle } from '../workDisplay';
-
-/** The drawn placeholder wall, until Adrian photographs three real ones (C26). */
-const WALL_CM = 320;
-const WALL_H_CM = 260;
-const HANG_CENTRE_CM = 150;
+import RoomScene from './RoomScene';
+import TrueSize from './TrueSize';
 
 /**
- * In your room (spaces.md section 5), phase 1: the work at its true size on a
- * drawn wall 3.2 m wide, with a measured scale and the distance to the floor.
- * The wall is drawn, so it is labelled RENDER · PLACED TO SCALE. Drag the work
- * along the wall. The six real walls (C26) and the cut-out (C16) replace the
- * drawing in phase 2, and then the label reads PHOTOGRAPH · PLACED TO SCALE.
+ * In your room (spaces.md section 5, backlog 2F). The work at its true size
+ * on one of six walls (data/v2/rooms.ts), placed by the engine in
+ * utils/v2/roomScale.ts: gallery height, raised over furniture, kept off the
+ * ceiling, and only in sizes that fit. Drawn walls are labelled RENDER; a
+ * photographed wall (C26) drops in as data and the label reads PHOTOGRAPH.
+ * Below it, an 8 cm window at true size after a bank card match (2F.2).
  */
 const RoomPage: React.FC = () => {
   const art = usePieceFromParams('/room');
+  const preview = isPreview();
+  const [params, setParams] = useSearchParams();
   const { originals, loaded } = useOriginals();
-  const { size, sizes, chooseSize } = useSelectedSize(art, loaded ? originals : null);
+  const { size, sizes, choices, chooseSize } = useSelectedSize(art, loaded ? originals : null);
   const [mood, setMood] = useState<'day' | 'evening'>('day');
-  const [xCm, setXCm] = useState(WALL_CM / 2);
+  const room = roomByType(params.get('room'), preview);
+  const [xCm, setXCm] = useState<number | null>(null);
   const wallRef = useRef<HTMLDivElement>(null);
   const [wallPx, setWallPx] = useState(360);
   const drag = useRef<{ x: number; xCm: number } | null>(null);
@@ -49,6 +53,8 @@ const RoomPage: React.FC = () => {
     return () => ro.disconnect();
   }, [art?.id]);
 
+  useEffect(() => setXCm(null), [room.type]);
+
   useMetaTags({
     title: art ? `${displayTitle(art)} in your room` : undefined,
     description: art ? `${displayTitle(art)} by Adrian Rasmussen at its true size on a wall, placed to scale.` : undefined,
@@ -56,26 +62,44 @@ const RoomPage: React.FC = () => {
 
   if (!art) return <NotFound />;
 
-  const physical = physicalFor(art, size) ?? physicalFor(art, ONE_SIZE);
-  const pxPerCm = wallPx / WALL_CM;
-  const sizeLabel = size === ONE_SIZE ? (physical ? `${physical.widthCm} cm` : '') : size;
+  const sizeOf = (s: string) => physicalFor(art, s) ?? physicalFor(art, ONE_SIZE);
+  const fitting = validSizes(sizes, sizeOf, room);
+  const physical = sizeOf(size);
   const status = availabilityFor(art, size, loaded ? originals : null);
-  const half = physical ? physical.widthCm / 2 : 0;
-  const clampX = (v: number) => Math.min(WALL_CM - half, Math.max(half, v));
+  const sizeText = size === ONE_SIZE ? (physical ? `${physical.widthCm} by ${physical.heightCm} cm` : '') : size;
+  const work = physical ? { widthCm: physical.widthCm, heightCm: physical.heightCm } : null;
+  const hang = work ? hangWork(room, work, xCm ?? room.wallWidthCm / 2) : null;
+  const box = work && hang ? workBoxPx(room, wallPx, work, hang) : null;
+  const s = pxPerCm(room, wallPx);
+
+  const setRoom = (t: RoomType) =>
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (t === ROOMS[0].type) p.delete('room');
+      else p.set('room', t);
+      return p;
+    }, { replace: true });
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (!hang) return;
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-    drag.current = { x: e.clientX, xCm: clampX(xCm) };
+    drag.current = { x: e.clientX, xCm: hang.xCm };
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!drag.current) return;
-    setXCm(clampX(drag.current.xCm + (e.clientX - drag.current.x) / pxPerCm));
+    if (!drag.current || !work) return;
+    setXCm(clampX(room, work, drag.current.xCm + (e.clientX - drag.current.x) / s));
   };
   const onPointerUp = () => {
     drag.current = null;
   };
-  const x = clampX(xCm);
-  const toFloor = physical ? Math.round(HANG_CENTRE_CM - physical.heightCm / 2) : 0;
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!hang || !work) return;
+    const step = e.shiftKey ? 50 : 10;
+    if (e.key === 'ArrowLeft') setXCm(clampX(room, work, hang.xCm - step));
+    else if (e.key === 'ArrowRight') setXCm(clampX(room, work, hang.xCm + step));
+    else return;
+    e.preventDefault();
+  };
 
   return (
     <div data-v2="room">
@@ -87,51 +111,52 @@ const RoomPage: React.FC = () => {
           </p>
         </header>
 
-        {physical ? (
+        <TextSwitch<RoomType>
+          options={roomsFor(preview).map((r) => ({ value: r.type, label: r.name }))}
+          value={room.type}
+          onChange={setRoom}
+          label="Room"
+        />
+
+        {work && hang && box ? (
           <>
-            <HonestLabel kind="render">Placed to scale · {sizeLabel} on a {WALL_CM / 100} m drawn wall</HonestLabel>
-            <div
-              ref={wallRef}
-              className="relative w-full overflow-hidden bg-v2-raised border border-v2-line"
-              style={{ height: WALL_H_CM * pxPerCm }}
-              data-room-wall
-            >
-              <div className="absolute inset-x-0 bottom-0 bg-v2-line" style={{ height: 8 * pxPerCm }} aria-hidden="true" />
-              <div
-                className="absolute cursor-grab active:cursor-grabbing touch-none"
-                style={{
-                  width: physical.widthCm * pxPerCm,
-                  height: physical.heightCm * pxPerCm,
-                  left: (x - physical.widthCm / 2) * pxPerCm,
-                  bottom: toFloor * pxPerCm,
-                }}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                data-room-work
-                data-width-cm={physical.widthCm}
-              >
-                <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="object-contain pointer-events-none" draggable={false} />
-              </div>
-              <div
-                className="absolute w-px bg-v2-brass"
-                style={{ left: x * pxPerCm, bottom: 0, height: toFloor * pxPerCm }}
-                aria-hidden="true"
-              />
-              <p className="absolute v2-data text-v2-brass" style={{ left: x * pxPerCm + 6, bottom: 10 * pxPerCm }}>{toFloor} cm to the floor</p>
-              {mood === 'evening' && <div className="absolute inset-0 bg-v2-ground/55 pointer-events-none" aria-hidden="true" />}
-              <div className="absolute left-3 top-3 flex flex-col gap-1" aria-label="Scale">
-                <span className="block h-px bg-v2-ink" style={{ width: 100 * pxPerCm }} />
-                <span className="v2-data text-v2-ink">1 m</span>
-              </div>
+            <HonestLabel kind={room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
+              {room.photo ? 'Room study' : 'Drawn room'} · placed to scale · {sizeText} on a {room.wallWidthCm / 100} m wall
+            </HonestLabel>
+            <div ref={wallRef} className="w-full">
+              <RoomScene room={room} widthPx={wallPx} mood={mood}>
+                <div
+                  className="v2-room-work absolute cursor-grab active:cursor-grabbing touch-none focus:outline-2 focus:outline-v2-brass"
+                  style={box}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                  onKeyDown={onKeyDown}
+                  tabIndex={0}
+                  role="slider"
+                  aria-label="Position on the wall"
+                  aria-valuemin={0}
+                  aria-valuemax={room.wallWidthCm}
+                  aria-valuenow={Math.round(hang.xCm)}
+                  aria-valuetext={`${Math.round(hang.xCm)} cm from the left`}
+                  data-room-work
+                  data-width-cm={work.widthCm}
+                >
+                  <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="object-contain pointer-events-none" draggable={false} />
+                </div>
+              </RoomScene>
             </div>
-            <p className="font-body text-sm text-v2-ink-muted">
-              Hung with its centre at {HANG_CENTRE_CM} cm, gallery height. {physical.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the work along the wall.
+            <p className="font-body text-sm text-v2-ink-muted" data-room-hang>
+              {hang.over
+                ? `Hung ${hang.bottomCm - hang.over.heightCm} cm above the ${hang.over.kind}, its centre at ${hang.centreCm} cm.`
+                : `Hung with its centre at ${hang.centreCm} cm, gallery height.`}{' '}
+              {physical?.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the work along the wall.
+              {!hang.fits && ' This size is too large for this wall.'}
             </p>
             <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
-              {sizes.length > 1 && (
-                <TextSwitch options={sizes.map((s) => ({ value: s, label: s }))} value={size} onChange={chooseSize} label="Size" />
+              {fitting.length > 1 && (
+                <TextSwitch options={fitting.map((v) => ({ value: v, label: choices.find((c) => c.size === v)?.label ?? v }))} value={size} onChange={chooseSize} label="Size" />
               )}
               <TextSwitch<'day' | 'evening'>
                 options={[{ value: 'day', label: 'Day' }, { value: 'evening', label: 'Evening' }]}
@@ -145,11 +170,17 @@ const RoomPage: React.FC = () => {
           <p className="font-body text-base text-v2-ink-muted">This work has no recorded size yet, so it cannot be hung at true size.</p>
         )}
 
-        <Placeholder
-          items={['C26', 'C16']}
-          what="Six real walls, one per room type: Living room · Bedroom · Dining room · Hallway · Office · Lobby. Each photographed straight on with a measured mark, by day and in the evening, and the work cut out from its background. A room type shows only when its wall exists."
-          size="min-h-28"
-        />
+        {room.photo?.kind !== 'photograph' && (
+          <Placeholder
+            items={['C26', 'C16']}
+            what={`A real ${room.name.toLowerCase()} wall, photographed straight on with a measured mark, by day and in the evening. It replaces this ${room.photo ? 'render' : 'drawing'} with no other change.`}
+            size="min-h-24"
+          />
+        )}
+
+        {work && (
+          <TrueSize coverImage={art.coverImage} alt={altFor(art)} widthCm={work.widthCm} heightCm={work.heightCm} />
+        )}
 
         <div className="flex flex-col items-start gap-4">
           {status.kind !== 'collected' && (
@@ -160,7 +191,7 @@ const RoomPage: React.FC = () => {
               Ask about this original
             </Link>
           )}
-          <Link to="/commission/spaces" className="v2-link font-body">For your space</Link>
+          <Link to="/commission/spaces" className="v2-link font-body">Commission an installation</Link>
           <Link to={`${piecePath(art)}${size !== ONE_SIZE ? `?size=${encodeURIComponent(size)}` : ''}`} className="v2-link font-body">Back to the piece</Link>
         </div>
       </div>
