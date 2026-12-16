@@ -26,8 +26,9 @@ const HERO_POSTER = '/media/image/video-posters/adrian-website/site/hero/studio-
 /**
  * The Opening (spaces.md section 1). Adrian, 16 December 2026: the opening is
  * about the artist, so it starts with the studio film from today's site, full
- * bleed with nothing laid over it, and his own two lines on a solid band beside
- * it (below it on a phone). One piece follows on the next screen.
+ * bleed with nothing laid over it, and his own two lines on a solid band below
+ * it. Round 6 pick E8-A (16 December): the film runs across the top on every
+ * screen and his words sit centred below it. One piece follows on the next screen.
  */
 const OpeningPage: React.FC = () => {
   const { originals, loaded } = useOriginals();
@@ -44,9 +45,9 @@ const OpeningPage: React.FC = () => {
 
   return (
     <div data-v2="opening">
-      <section aria-labelledby="opening-heading" className="grid md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:min-h-[calc(100svh-4rem)]">
+      <section aria-labelledby="opening-heading" className="flex flex-col">
         {/* The studio film from today's site, with nothing laid over it (Adrian, 16 Dec: words on top of the art are hard to read). */}
-        <div className="relative bg-v2-raised h-[34svh] md:h-auto overflow-hidden">
+        <div className="relative bg-v2-raised h-[34svh] md:h-[60svh] overflow-hidden">
           <video
             className="absolute inset-0 w-full h-full object-cover"
             autoPlay={!reduced}
@@ -60,12 +61,12 @@ const OpeningPage: React.FC = () => {
             <source src={HERO_VIDEO} type="video/mp4" />
           </video>
         </div>
-        <div className="bg-v2-ground flex flex-col justify-center gap-4 md:gap-6 px-5 md:px-12 py-6 md:py-16">
+        <div className="bg-v2-ground flex flex-col justify-center md:items-center md:text-center gap-4 md:gap-5 px-5 md:px-12 py-6 md:py-10">
           <h1 id="opening-heading" className="v2-title">Bringing the formless into form</h1>
-          <p className="font-body text-base md:text-lg leading-relaxed text-v2-ink-muted max-w-[34ch]">
+          <p className="font-body text-base md:text-lg leading-relaxed text-v2-ink-muted max-w-[34ch] md:max-w-[52ch]">
             From intimate talismans to immersive spaces. Woven from light, geometry, and intention.
           </p>
-          <nav aria-label="Ways in" className="flex flex-wrap md:flex-col gap-x-5 md:gap-3">
+          <nav aria-label="Ways in" className="flex flex-wrap md:justify-center gap-x-5 md:gap-x-8">
             <Link to="/creations?view=all&available=1" className="v2-word text-xs inline-flex items-center v2-tap">Available originals</Link>
             <Link to="/commission" className="v2-word text-xs inline-flex items-center v2-tap">Commission a piece</Link>
             <Link to="/atlas" className="v2-word text-xs inline-flex items-center v2-tap">Explore the Atlas</Link>
