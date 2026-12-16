@@ -94,7 +94,7 @@ Do: set `PUBLIC_SITE_URL` on the preview to the preview address, or leave the em
 
 Also in this table: nothing links an inquiry to a reservation, so two people can be told the same piece is available; there is no history of status changes; and only catalogue works can have stock, so a piece that entered through the door (PC-001 and on) cannot.
 
-Do: one additive migration that gives `physical_originals` an optional `keeper_piece_id`, and one line in the verified-sale path that sets the matching original to `collected`. Until then, the studio's sale screen should remind him. This is the most useful next build.
+Do: one additive migration that gives `physical_originals` an optional `keeper_piece_id`, and a step on the studio's sale screen where Adrian picks which counted original was sold, which then sets it to `collected`. It cannot be automatic: a verified sale records the artwork and its number, not which size left the studio, so the code cannot know which row to change (checked in `functions/api/_lib/artistSales.js` and migration 032). This is the most useful next build, and it touches the sale path, so it wants its own careful change and a preview migration with Adrian's yes.
 
 ### 7 · Mandala Codes previews use the live database
 
