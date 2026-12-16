@@ -91,7 +91,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | S2 | Nothing reads "available" without a counted original; otherwise "Confirm availability" | Q07 | 2026-12-15 | DECISIONS:37, `todo/plans/rebuild/framework/README.md`:175 | `StatusLine`, `availabilityFor`, tests/physical-originals.test.ts |
 | S3 | Adrian owns stock, media rights, prices, publishing, rollback and consent | "Adrian owns all of it" | 2026-12-15 | DECISIONS:38 | Process |
 | S4 | What was paid is recorded privately and seen only by the current caretaker | "Sale price: record it", D1 only, never public | 2026-06-10 | MC-LEGACY:565, GRID section 5 | Certificate ledger. See conflict 2 (MC `price`) |
-| S5 | The 90 cm Doorways is in the studio and counted | "Yes, it is here." | 2026-12-16 | PICKS:51 | Needs its stock row |
+| S5 | The 90 cm Doorways is at a shop in Canggu and Adrian still owns it | Corrected by Adrian, 16 December 2026, after his pick "Yes, it is here" (PICKS:51) | 2026-12-16 | PICKS:51, PR 193 | Needs its stock row |
 
 ## Words and voice
 

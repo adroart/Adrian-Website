@@ -266,4 +266,4 @@ Nothing is rewritten. No plan changes its content. The only new prose is the fro
 3. "Never bronze": confirm it as a ruling for all visitor copy, so it can enter the register.
 4. Is the "Make yours" door on Mandala Codes retired?
 5. How should an edition be named on a piece page, given "every physical artwork is an original"?
-6. Where is the 90 cm Doorways today: the studio, or the shop in Canggu?
+6. Answered: the 90 cm Doorways is at a shop in Canggu and Adrian still owns it (his correction, 16 December; rulings S5).
