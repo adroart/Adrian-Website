@@ -5,6 +5,7 @@ import { useAccount } from '../../../lib/account/useAccount';
 import GlobeCanvas, { useGlobeLights } from './globe/GlobeCanvas';
 import HonestLabel from './HonestLabel';
 import { placementSentence, useAtlasField } from './useAtlasField';
+import { atlasLightPath } from './v2Paths';
 
 /**
  * The foot of every v2 page: the horizon (Adrian, 16 December 2026, render
@@ -24,7 +25,7 @@ const GlobeFoot: React.FC<{ work?: { id: string; title: string } }> = ({ work })
   const { isSignedIn } = useAccount();
   return (
     <footer className="border-t border-v2-line flex flex-col items-center text-center" data-v2-furniture="globe-foot">
-      <Link to="/atlas" className="group block w-full pt-14" aria-describedby={describedBy} data-globe-foot-link>
+      <Link to={work ? atlasLightPath(work.id) : '/atlas'} className="group block w-full pt-14" aria-describedby={describedBy} data-globe-foot-link>
         <span className="flex flex-col items-center gap-3 px-5">
           {sentence && <span className="font-body text-sm text-v2-ink-muted">{sentence}</span>}
           <span className="v2-caps text-sm text-v2-brass group-hover:text-v2-ink">Explore the Atlas</span>

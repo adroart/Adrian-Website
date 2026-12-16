@@ -191,6 +191,38 @@ test('one menu everywhere: older public pages wear the v2 bar and end at the glo
   await expect(page.locator('[data-foot-account]')).toHaveAttribute('href', '/account');
 });
 
+test('crossings carry the piece: its card on Mandala Codes, its light on the Atlas, and the globe in the works switch (journeys J2, J4, J6)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations/UL-102');
+  const card = page.locator('[data-card-link]');
+  await expect(card).toHaveAttribute('data-card-link', 'card');
+  await expect(card).toHaveAttribute('href', 'https://mandalacodes.com/universal-language/48');
+  await expect(page.locator('[data-globe-foot-link]')).toHaveAttribute('href', '/atlas?light=UL-102');
+
+  // Someone who came from a reading gets the way back to it, and only for this piece's own card.
+  await page.goto('/creations/UL-102?from=mandalacodes&card=48');
+  await expect(page.locator('[data-card-link]')).toHaveAttribute('data-card-link', 'return');
+  await page.goto('/creations/UL-102?from=mandalacodes&card=7');
+  await expect(page.locator('[data-card-link]')).toHaveAttribute('data-card-link', 'card');
+
+  // A work outside the 64 has no card.
+  await page.goto('/creations/SIG-105');
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('[data-card-door]')).toHaveCount(0);
+
+  // The Atlas opens on the piece a link names.
+  await page.goto('/atlas?light=UL-102');
+  await expect(page.locator('[data-v2="atlas"]')).toBeVisible();
+  await expect(page).toHaveURL(/light=UL-102/);
+
+  // One switch, three words, both ways.
+  await page.goto('/creations?view=all');
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Globe' }).click();
+  await expect(page).toHaveURL(/\/atlas$/);
+  await page.locator('.v2-atlas-switch').getByRole('button', { name: 'See all' }).click();
+  await expect(page).toHaveURL(/\/creations\?view=all/);
+});
+
 test('the dissection slider pulls the six layers of Creation Unfolding apart and back', async ({ page }) => {
   await stub(page, FIXTURE_B);
   // Light tier: pictures baked from the 3D scene, scrubbed by the slider.
@@ -568,7 +600,7 @@ test('the globe: no thread line, the world behind the piece, and the horizon at 
   await expect(tag).toContainText('$3,000');
   const foot = page.locator('[data-v2-furniture="globe-foot"]');
   await expect(foot.locator('[data-globe-canvas="horizon"] canvas')).toHaveCount(2);
-  await expect(foot.locator('[data-globe-foot-link]')).toHaveAttribute('href', '/atlas');
+  await expect(foot.locator('[data-globe-foot-link]')).toHaveAttribute('href', '/atlas?light=UL-102');
   await foot.scrollIntoViewIfNeeded();
   // Lazy: the canvas is sized and drawn once it nears the screen.
   await expect.poll(() => foot.locator('canvas').last().evaluate((c) => (c as HTMLCanvasElement).width)).toBeGreaterThan(0);
