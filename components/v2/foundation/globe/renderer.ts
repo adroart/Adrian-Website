@@ -484,7 +484,7 @@ export function createGlobe(
       if (alpha < 0.01) return;
       const crowd = clusters[clusterOf[i]]?.members.length ?? 1;
       const crowded = crowd > 1;
-      // A big crowd packs tighter so it stays at its one place; its dots shrink with it.
+      // A large crowd packs tighter so it stays at its one place; its dots shrink with it.
       const packed = crowdSpacing(crowd, spacing) / spacing;
       const pulse = still ? 1 : 1 + 0.14 * Math.sin(t / 900 + i * 1.7);
       // The dot's size is the piece (size); the reach and warmth of its halo is how much it is fed (warmth).
