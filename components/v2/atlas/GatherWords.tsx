@@ -70,7 +70,7 @@ const GatherWords: React.FC<{
               data-word-thread={thread}
               onClick={() => onWord(thread)}
               title={`Every piece whose words carry "${thread}"`}
-              className="inline-block will-change-transform underline decoration-v2-line decoration-1 underline-offset-[0.2em] hover:decoration-v2-brass focus-visible:decoration-v2-brass"
+              className="inline-block will-change-transform underline decoration-dotted decoration-v2-line decoration-1 underline-offset-[0.25em] hover:decoration-solid hover:decoration-v2-brass focus-visible:decoration-v2-brass"
             >
               {part}
             </button>

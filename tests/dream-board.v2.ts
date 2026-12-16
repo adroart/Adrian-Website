@@ -129,3 +129,19 @@ test('the art shows on every card, in connected pieces, and the opened record cl
   const big = record.locator('[data-record-face="art"] img');
   await expect.poll(async () => (await big.boundingBox())?.height ?? 0).toBeGreaterThan(100);
 });
+
+test('the fire takes offered words and sends nothing anywhere', async ({ page }) => {
+  await stub(page, WALL);
+  const posts: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET') posts.push(r.url()); });
+  await page.goto('/atlas');
+  const fire = page.locator('[data-v2="dream-fire"]');
+  await expect(fire.locator('[data-fire-canvas]')).toBeVisible();
+  await fire.getByLabel('Words to offer the fire').fill('what I love most');
+  await fire.getByLabel('Words to offer the fire').press('Enter');
+  await expect(fire.getByLabel('Words to offer the fire')).toHaveValue('');
+  await fire.getByRole('button', { name: 'galaxy' }).click();
+  await expect(page).toHaveURL(/fire=galaxy/);
+  await expect(fire).toHaveAttribute('data-fire-look', 'galaxy');
+  expect(posts).toEqual([]);
+});
