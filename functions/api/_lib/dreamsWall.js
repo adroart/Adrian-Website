@@ -135,6 +135,54 @@ function answerSql({ filter }) {
        ${filter}`;
 }
 
+/*
+ * A dream that was shining when its piece passed to a new caretaker. Once it
+ * shines it stays shining (G17), so it stays readable beside the piece the
+ * way a garden answer does (canon/rulings.md G44, system audit finding 11).
+ * Never signed: the writer no longer holds the piece, so it carries no name.
+ * It is told apart from a dream closed for any other reason by three things:
+ * it is shine tier (which a writer cannot take back), it was closed at the
+ * very moment it was archived, and no yearly ritual archived it (planting a
+ * new dream is the caretaker's own choice to replace the old one). The
+ * writer must still have a profile and be an adult, and Adrian's removals
+ * leave it out (G18). It rides with the piece as words with no question.
+ */
+function pastDreamSql({ filter }) {
+  return `
+    SELECT 'answer' AS kind, dream.id, dream.body, NULL AS question,
+           dream.public_shared_at AS shared_at, NULL AS signed_name, NULL AS signer_key,
+           1 AS past,
+           ${PIECE_COLUMNS}
+      FROM collector_dreams dream
+      JOIN keeper_pieces piece ON piece.id = dream.keeper_piece_id
+      JOIN users author ON author.auth_user_id = dream.author_user_id
+      JOIN profiles author_profile ON author_profile.user_id = author.id
+      LEFT JOIN collector_shine_removals removal ON removal.content_id = dream.id
+      ${PIECE_JOINS}
+     WHERE dream.archived_at IS NOT NULL
+       AND dream.tier = 'shine'
+       AND dream.public_shared_at IS NOT NULL
+       AND dream.public_revoked_at = dream.archived_at
+       AND removal.id IS NULL
+       AND piece.keeper_user_id IS NOT dream.author_user_id
+       AND NOT EXISTS (SELECT 1 FROM collector_dream_rituals ritual
+                        WHERE ritual.prior_dream_id = dream.id AND ritual.action = 'plant-new')
+       AND piece.plate_status NOT IN ('void', 'superseded')
+       AND date(author_profile.birth_date) = author_profile.birth_date
+       AND date(author_profile.birth_date, '+18 years', '+1 day') <= date(?1)
+       ${filter}`;
+}
+
+/* Empty on a database without the tier column or the removals table. */
+async function readPastDreams(db, now, filter, binds) {
+  try {
+    return rows(await db.prepare(pastDreamSql({ filter })).bind(now, ...binds).all());
+  } catch (error) {
+    if (missing(error, /no such (column|table)/i)) return [];
+    throw error;
+  }
+}
+
 async function readDreams(db, now, filter, binds) {
   // Newest schema first, then without the tier column (pre-042), then
   // without the removals table (pre-041).
@@ -196,6 +244,7 @@ function entryFromRow(row, titles, links = new Map()) {
     light: row.registration_status === 'registered' && Number.isSafeInteger(ordinal) && ordinal > 0
       ? ordinal : null,
     city: cityFor(row.city_id),
+    ...(Number(row.past) === 1 ? { past: true } : {}),
     signedBy: row.kind === 'dream' && typeof row.signed_name === 'string' && row.signed_name.trim()
       ? { name: row.signed_name.trim(), links: links.get(row.signer_key) ?? [] }
       : null,
@@ -226,13 +275,14 @@ export async function buildDreamsWall(env, {
   if (!env?.DB) throw new Error('db_not_configured');
   const take = Math.max(1, Math.min(WALL_MAX_LIMIT, Math.floor(Number(limit)) || WALL_DEFAULT_LIMIT));
   const cursor = typeof before === 'string' && Number.isFinite(Date.parse(before)) ? before : null;
-  const [dreams, answers, titles] = await Promise.all([
+  const [dreams, answers, past, titles] = await Promise.all([
     readDreams(env.DB, now, cursor ? 'AND dream.public_shared_at < ?2' : '', cursor ? [cursor] : []),
     readAnswers(env.DB, now, cursor ? 'AND answer.shone_at < ?2' : '', cursor ? [cursor] : []),
+    readPastDreams(env.DB, now, cursor ? 'AND dream.public_shared_at < ?2' : '', cursor ? [cursor] : []),
     registryTitles(env.DB),
   ]);
   const links = await signerLinks(env.DB, dreams);
-  const all = [...dreams, ...answers].map((row) => entryFromRow(row, titles, links)).sort(byNewest);
+  const all = [...dreams, ...answers, ...past].map((row) => entryFromRow(row, titles, links)).sort(byNewest);
   const entries = all.slice(0, take);
   return {
     entries,
@@ -247,11 +297,13 @@ export async function buildDreamsWall(env, {
  */
 export async function readPieceShine(env, { publicCode, now = new Date().toISOString() }) {
   if (!env?.DB) throw new Error('db_not_configured');
-  const [dreams, answers, titles] = await Promise.all([
+  const [dreams, gardenAnswers, past, titles] = await Promise.all([
     readDreams(env.DB, now, 'AND piece.public_code = ?2', [publicCode]),
     readAnswers(env.DB, now, 'AND piece.public_code = ?2', [publicCode]),
+    readPastDreams(env.DB, now, 'AND piece.public_code = ?2', [publicCode]),
     registryTitles(env.DB),
   ]);
+  const answers = [...gardenAnswers, ...past];
   if (dreams.length === 0 && answers.length === 0) return null;
   const links = await signerLinks(env.DB, dreams.slice(0, 1));
   const dream = dreams.length ? entryFromRow(dreams[0], titles, links) : null;

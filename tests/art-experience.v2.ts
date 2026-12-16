@@ -94,6 +94,15 @@ test('no room says available for a work with no counted original', async ({ page
   }
 });
 
+test('See all shows baked cut-outs, so no white stands behind a piece (A33)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations?view=all');
+  const cut = page.locator('img[data-cutout]').first();
+  await expect(cut).toHaveAttribute('src', /^\/v2\/cutouts\//);
+  await expect(cut).toHaveAttribute('srcset', /cutouts-small/);
+  expect(await page.locator('img[data-cutout]').count()).toBeGreaterThan(100);
+});
+
 test('the old /collection address lands on See all with its filters', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/collection?available=1');
