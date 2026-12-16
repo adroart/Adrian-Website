@@ -10,6 +10,13 @@ import type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
 
 export type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
 
+/** What is at the place in the middle of the zoomed Atlas (ruling A21). */
+export interface AtlasHere {
+  label: string;
+  kind: string;
+  workIds: string[];
+}
+
 /** The lights and their description for a page, shared by the globe and the words beside it. */
 export function useGlobeLights(work?: { id: string; title: string }): ComposedLights & { focus: number; description: string } {
   const { placements } = useAtlasField();
@@ -47,7 +54,12 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   onFocusPoint?: (p: FocusPoint | null) => void;
   /** On the Atlas: a light was tapped; its work's id (journeys J5). */
   onPickWork?: (workId: string) => void;
-}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork }, ref) => {
+  /** On the Atlas, zoomed in: the works at the place in the middle of the view, or null (ruling A21). */
+  onHere?: (here: AtlasHere | null) => void;
+}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork, onHere }, ref) => {
+  const hereCb = useRef(onHere);
+  const hereKey = useRef('');
+  hereCb.current = onHere;
   const focusCb = useRef(onFocusPoint);
   focusCb.current = onFocusPoint;
   const pickCb = useRef(onPickWork);
@@ -76,6 +88,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
     onFocus: (l) => handle.current?.onFocus(l),
     onPick: (l) => handle.current?.onPick(l),
+    onHere: (l) => handle.current?.onHere(l),
     destroy: () => undefined,
   }), []);
 
@@ -107,6 +120,20 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
       made.onPick((i) => {
         const id = lightsRef.current[i]?.artworkIds[0];
         if (id) pickCb.current?.(id);
+      });
+      made.onHere((members) => {
+        if (!hereCb.current) return;
+        const ls = (members ?? []).map((i) => lightsRef.current[i]).filter(Boolean);
+        const next = ls.length === 0 ? null : {
+          label: ls[0].label,
+          kind: ls[0].kind,
+          workIds: [...new Set(ls.flatMap((l) => l.artworkIds))],
+        };
+        // Only a real change reaches the page, so the panel never rebuilds under a finger.
+        const key = next ? `${next.label}|${next.workIds.join(',')}` : '';
+        if (key === hereKey.current) return;
+        hereKey.current = key;
+        hereCb.current(next);
       });
       setLive(true);
     });

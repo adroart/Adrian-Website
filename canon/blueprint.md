@@ -117,7 +117,7 @@ Every piece is a light. Each caretaker feeds it.
 - **Intention:** The planet slowly being lit. Every work is a soft glow: the fade is the piece, the brightness is how its caretaker feeds it. Many lights in one place orbit that one point; zoom in and they part.
 - **Adrian:** "The dots should be more glows... brightest at the center and then fading off."
 - **Rulings:** G1, G2, G30, G31, G37, A15
-- **Status:** Built, look to pick · **Next:** Look E4-A (A19). Built (PR 227): the Atlas is the globe with one small tag card; straight lines between works; planetary orbits (up to four rings, inner ones faster); darker metal skin with raised coasts. Next: the zoomed island look of E4-A (fine gold coastline, lights spread around the island). · **Owner:** Core mechanics
+- **Status:** Built, look to pick · **Next:** Look E4-A (A19). A21 built (PR 252): zoomed in, a Here panel names the place in the middle and lists its works with their pictures, dreams first; each opens its record on the board below, where it turns between dream and art. Built (PR 227): the Atlas is the globe with one small tag card; straight lines between works; planetary orbits (up to four rings, inner ones faster); darker metal skin with raised coasts. Next: the zoomed island look of E4-A (fine gold coastline, lights spread around the island). · **Owner:** Core mechanics
 
 ![Atlas globe already-built](blueprint/screens/already-built/mandala-atlas-desktop.jpg) ![Atlas globe desktop](blueprint/screens/atlas-desktop.jpg) ![Atlas globe phone](blueprint/screens/atlas-phone.jpg) ![Atlas globe desktop](blueprint/screens/opening-pullback-3-desktop.jpg)
 

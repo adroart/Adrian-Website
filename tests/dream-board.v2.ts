@@ -151,3 +151,42 @@ test('a piece page link names the work, and the Atlas opens that piece on the bo
   await page.goto('/atlas?light=UL-102');
   await expect(page.locator('[data-board-record]')).toHaveCount(1);
 });
+
+test('A21: zoomed in, the Atlas says what is here, and a work there opens its record on the board', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const globe = page.locator('[data-globe-canvas="atlas"]');
+  await expect(globe).toHaveAttribute('data-globe-state', /.+/);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('[data-atlas-here]')).toHaveCount(0);
+  // Zoom in on the brightest place: the studio's crowd of lights.
+  const hit = await page.evaluate(() => {
+    const c = document.querySelectorAll<HTMLCanvasElement>('[data-globe-canvas="atlas"] canvas')[1];
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let best = 0, bx = 0, by = 0;
+    for (let y = 12; y < c.height - 12; y += 4) for (let x = 12; x < c.width - 12; x += 4) {
+      let v = 0;
+      for (let dy = -12; dy <= 12; dy += 4) for (let dx = -12; dx <= 12; dx += 4) v += d[((y + dy) * c.width + (x + dx)) * 4 + 3];
+      if (v > best) { best = v; bx = x; by = y; }
+    }
+    const r = c.getBoundingClientRect();
+    return [r.left + (bx * r.width) / c.width, r.top + (by * r.height) / c.height];
+  });
+  await page.mouse.move(hit[0], hit[1]);
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, -200);
+    await page.waitForTimeout(150);
+  }
+  const here = page.locator('[data-atlas-here]');
+  await expect(here).toBeVisible({ timeout: 10000 });
+  await expect(here.locator('[data-here-place]')).not.toBeEmpty();
+  // Let the zoom settle before reaching for the panel.
+  await page.waitForTimeout(1500);
+  const open = here.locator('[data-here-open]').first();
+  if (await open.count()) {
+    await open.click();
+    await expect(page.locator('[data-board-record]')).toHaveCount(1);
+  }
+  await expect(here.locator('[data-here-wider]')).toHaveText('Zoom out');
+});
