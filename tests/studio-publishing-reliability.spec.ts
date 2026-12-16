@@ -7,19 +7,17 @@ const poem = {
 };
 const file = { key: 'fixture.mp3', url: poem.audioUrl, size: 1000, uploaded: '2026-01-01T00:00:00Z' };
 
-test('a nonempty live poetry list keeps First Light available', async ({ page }, testInfo) => {
+test('a nonempty live poetry list shows the published poem', async ({ page }, testInfo) => {
     await page.route('/api/poems', route => route.fulfill({ json: { ok: true, poems: [poem] } }));
     await page.goto('/poetry');
     await expect(page.getByRole('link', { name: 'Open Fixture song' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Open First Light' })).toBeVisible();
     if (process.env.STUDIO_SCREENSHOTS) await page.screenshot({ path: `${process.env.STUDIO_SCREENSHOTS}/poetry-${testInfo.project.name}.png`, fullPage: true, animations: 'disabled' });
 });
 
-test('a live revision of First Light replaces its built-in track', async ({ page }) => {
-    await page.route('/api/poems', route => route.fulfill({ json: { ok: true, poems: [{ ...poem, slug: 'first-light', title: 'First Light revised' }] } }));
+test('an empty poetry list shows a quiet empty state', async ({ page }) => {
+    await page.route('/api/poems', route => route.fulfill({ json: { ok: true, poems: [] } }));
     await page.goto('/poetry');
-    await expect(page.getByRole('link', { name: 'Open First Light revised', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Open First Light', exact: true })).toHaveCount(0);
+    await expect(page.getByText('Nothing here yet.')).toBeVisible();
 });
 
 for (const target of [

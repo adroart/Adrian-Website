@@ -121,6 +121,65 @@ function buildEmailHtml(data) {
 </div>`.trim();
 }
 
+
+// Keep every inquiry in D1 as well as emailing it, so a failed email never loses
+// the request. Fails soft: no DB binding, or the table not yet migrated
+// (migrations/056_inquiries.sql), logs and carries on as before.
+async function storeInquiry(env, row) {
+  if (!env?.DB) return false;
+  try {
+    await env.DB.prepare(
+      `INSERT INTO inquiries (id, created_at, kind, name, email, message, piece_id, piece_title,
+        piece_size, piece_options, piece_price, piece_availability, details, budget, location, email_status)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 'pending')`
+    ).bind(
+      row.id, row.createdAt, row.kind, row.name, row.email, row.message, row.pieceId, row.pieceTitle,
+      row.pieceSize, row.pieceOptions, row.piecePrice, row.pieceAvailability, row.details, row.budget, row.location,
+    ).run();
+    return true;
+  } catch (error) {
+    console.error('Inquiry not stored:', error instanceof Error ? error.message : String(error));
+    return false;
+  }
+}
+
+async function markInquiryEmail(env, id, status, error) {
+  try {
+    await env.DB.prepare('UPDATE inquiries SET email_status = ?1, email_error = ?2 WHERE id = ?3')
+      .bind(status, error ? String(error).slice(0, 500) : null, id).run();
+  } catch (err) {
+    console.error('Inquiry email status not saved:', err instanceof Error ? err.message : String(err));
+  }
+}
+
+const text = (value, max = 4000) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null);
+
+function buildInquiryRow(body, delivery, isPurchase) {
+  const options = Array.isArray(body.purchaseAddOns) ? body.purchaseAddOns.filter(v => typeof v === 'string').join(', ') : null;
+  return {
+    id: crypto.randomUUID(),
+    createdAt: Date.now(),
+    kind: isPurchase ? 'purchase' : 'commission',
+    name: text(body.name, 200),
+    email: text(body.email, 320),
+    message: text(body.vision),
+    pieceId: delivery.pieceId ?? null,
+    pieceTitle: text(delivery.pieceTitle, 300),
+    pieceSize: text(body.purchaseSize, 200),
+    pieceOptions: options ? options.slice(0, 1000) : null,
+    piecePrice: text(body.purchasePrice, 100),
+    pieceAvailability: text(body.purchaseAvailability, 200),
+    details: JSON.stringify({
+      commissionType: text(body.commissionType, 200),
+      timeline: text(body.timeline, 500),
+      referral: text(body.referral, 500),
+      mandalaCard: delivery.mandalaCard ?? null,
+    }),
+    budget: text(body.budget, 200),
+    location: text(body.location, 180),
+  };
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -187,7 +246,12 @@ export async function onRequestPost(context) {
   const toEmail = env.INQUIRY_TO_EMAIL || DEFAULT_TO;
   const fromEmail = env.RESEND_FROM_EMAIL || DEFAULT_FROM;
 
-  const resendRes = await fetch('https://api.resend.com/emails', {
+  const row = buildInquiryRow(body, delivery, isPurchase);
+  const stored = await storeInquiry(env, row);
+
+  let resendRes;
+  try {
+    resendRes = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
@@ -202,16 +266,27 @@ export async function onRequestPost(context) {
         : `Commission Inquiry from ${name} (${commissionType})`,
       html: buildEmailHtml(delivery),
     }),
-  });
+    });
+  } catch (error) {
+    resendRes = null;
+    console.error('Resend request failed:', error instanceof Error ? error.message : String(error));
+  }
 
-  if (!resendRes.ok) {
-    const err = await resendRes.json().catch(() => ({}));
+  if (!resendRes || !resendRes.ok) {
+    const err = resendRes ? await resendRes.json().catch(() => ({})) : {};
     console.error('Resend error:', JSON.stringify(err));
+    if (stored) {
+      // The request is safe in the database, so the buyer gets the normal success message.
+      await markInquiryEmail(env, row.id, 'failed', JSON.stringify(err) || 'send failed');
+      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsHeaders });
+    }
     return new Response(
       JSON.stringify({ error: 'Your message could not be sent. Please try again or contact the studio directly.' }),
       { status: 502, headers: corsHeaders }
     );
   }
+
+  if (stored) await markInquiryEmail(env, row.id, 'sent', null);
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

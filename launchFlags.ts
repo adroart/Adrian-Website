@@ -14,6 +14,17 @@
 
 export const LAUNCH_FLAGS = {
   /**
+   * POETRY, the Poetry link in the footer.
+   *
+   * OFF while there are no published poems. The built-in sample poem was
+   * removed, so /poetry would open on an empty page. The /poetry route still
+   * works and shows "Nothing here yet." Flip to true once the first poem is
+   * published from /admin/poetry.
+   * Files affected: Footer.tsx (link hidden)
+   */
+  poetry: false,
+
+  /**
    * SHOP / CART — Online purchasing via Stripe
    *
    * OFF ON PURPOSE. Not a missing feature, and not a placeholder problem any more.
