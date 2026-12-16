@@ -3,8 +3,9 @@ import React from 'react';
 import { img } from '../../../utils/media';
 import GlobeFoot from '../foundation/GlobeFoot';
 import Placeholder from '../foundation/Placeholder';
+import CommissionFoot from './CommissionFoot';
 import Conversation from './Conversation';
-import { composeVision, EXPECT_STEPS, type DoorFlow } from './doors';
+import { composeVision, EXPECT_STEPS, INQUIRE_WORDS, type DoorFlow } from './doors';
 import Path from './Path';
 
 /**
@@ -64,6 +65,7 @@ const DoorPage: React.FC<{
         <Placeholder items={placeholder.items} what={placeholder.what} size="min-h-32" />
 
         <section aria-label="The conversation" className="border-t border-v2-line pt-10 max-w-3xl">
+          <h2 className="font-display text-2xl md:text-3xl text-v2-title mb-6">{reference ? reference.title : INQUIRE_WORDS.formTitle}</h2>
           {reference && <p className="v2-data text-v2-ink-muted mb-6">A piece like {reference.title}</p>}
           <Conversation
             commissionType={flow.commissionType}
@@ -76,6 +78,8 @@ const DoorPage: React.FC<{
             timeline={flow.door === 'spaces' ? (a) => a.timing?.trim() ?? '' : undefined}
           />
         </section>
+
+        <CommissionFoot />
       </div>
       <GlobeFoot />
     </div>

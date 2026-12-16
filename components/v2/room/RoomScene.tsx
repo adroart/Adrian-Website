@@ -1,6 +1,6 @@
 import React from 'react';
 
-import type { Furniture, Room } from '../../../data/v2/rooms';
+import { isOutside, type Furniture, type Room } from '../../../data/v2/rooms';
 import { imageSrc } from '../../../utils/media';
 import { frameHeightPx, pxPerCm } from '../../../utils/v2/roomScale';
 
@@ -10,13 +10,14 @@ import { frameHeightPx, pxPerCm } from '../../../utils/v2/roomScale';
  * light), so the drawn room is at the same true scale as a photographed one.
  * The look is all here; swapping the style never touches the placement.
  */
-const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'; children?: React.ReactNode }> = ({ room, widthPx, mood, children }) => {
+const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'; children?: React.ReactNode; thumb?: boolean }> = ({ room, widthPx, mood, children, thumb }) => {
   const h = frameHeightPx(room, widthPx);
+  const setting = isOutside(room) ? ' v2-room-outside' : '';
   if (room.photo) {
     const src = mood === 'evening' && room.photo.evening ? room.photo.evening : room.photo.day;
     return (
-      <div className={`relative w-full overflow-hidden v2-room-${mood}`} style={{ height: h }} data-room-wall data-room={room.type}>
-        <img src={imageSrc(src, { w: 2000 })} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      <div className={`relative w-full overflow-hidden v2-room-${mood}${setting}`} style={{ height: h }} {...(thumb ? {} : { 'data-room-wall': '', 'data-room': room.type })}>
+        <img src={imageSrc(src, { w: Math.min(2000, Math.ceil(widthPx * 2)) })} alt="" className="absolute inset-0 w-full h-full object-cover" />
         {mood === 'evening' && !room.photo.evening && <div className="absolute inset-0 bg-v2-ground/50 pointer-events-none" aria-hidden="true" />}
         {children}
       </div>
@@ -26,10 +27,10 @@ const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'
   const s = pxPerCm(room, widthPx);
   const W = room.wallWidthCm;
   const H = room.wallHeightCm;
-  const gid = `room-${room.type}-${mood}`;
+  const gid = `room-${room.type}-${mood}${thumb ? '-t' : ''}`;
 
   return (
-    <div className={`relative w-full overflow-hidden v2-room-${mood}`} style={{ height: h }} data-room-wall data-room={room.type} data-room-drawn>
+    <div className={`relative w-full overflow-hidden v2-room-${mood}${setting}`} style={{ height: h }} {...(thumb ? {} : { 'data-room-wall': '', 'data-room': room.type, 'data-room-drawn': '' })}>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={h} preserveAspectRatio="none" className="absolute inset-0" aria-hidden="true">
         <defs>
           <linearGradient id={`${gid}-wall`} x1="0" y1="0" x2="1" y2="0.4">
@@ -50,10 +51,10 @@ const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'
         ))}
       </svg>
       {children}
-      <div className="absolute left-3 top-3 flex flex-col gap-1" aria-label="Scale">
+      {!thumb && <div className="absolute left-3 top-3 flex flex-col gap-1" aria-label="Scale">
         <span className="block h-px" style={{ width: 100 * s, background: 'var(--room-scale)' }} />
         <span className="v2-data" style={{ color: 'var(--room-scale)' }}>1 m</span>
-      </div>
+      </div>}
     </div>
   );
 };

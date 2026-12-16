@@ -23,7 +23,7 @@ const BuiltSpaces: React.FC = () => {
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-12">
         <header className="flex flex-col gap-3">
           <h1 className="v2-title">Built spaces</h1>
-          <Link to="/gallery" className="v2-link font-body text-sm">Back to the halls</Link>
+          <Link to="/gallery" className="v2-link font-body text-sm">Back to Spaces</Link>
         </header>
         {BUILT_SPACES.map((space) => (
           <section key={space.slug} aria-labelledby={`built-${space.slug}`} className="flex flex-col gap-4">
