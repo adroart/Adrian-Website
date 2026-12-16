@@ -13,6 +13,7 @@ import { pieceSlug } from '../../../utils/pieceSlug';
 import { hangWork, workBoxPx } from '../../../utils/v2/roomScale';
 import type { Artwork } from '../../../types';
 import ArtImage from '../../ArtImage';
+import HungImage from '../room/HungImage';
 import GlobeFoot from '../foundation/GlobeFoot';
 import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
@@ -156,7 +157,7 @@ const Hung: React.FC<{ room: Room; art: Artwork; mood: 'day' | 'evening'; width:
     <RoomScene room={room} widthPx={width} mood={mood} thumb={thumb}>
       {box && (
         <span className="v2-room-work absolute block" style={box} data-space-work>
-          <ArtImage publicId={art.coverImage} alt={thumb ? '' : altFor(art)} variant="product" className="object-contain" />
+          <HungImage art={art} alt={thumb ? '' : altFor(art)} />
         </span>
       )}
     </RoomScene>

@@ -86,7 +86,8 @@ const DetailsLayer: React.FC<{
         </p>
       )}
       <div className="mt-6 flex flex-col items-start gap-4">
-        {custom && <Link to={commissionHref} className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">Ask for your size</Link>}
+        {custom && <p className="font-body text-sm text-v2-ink-muted max-w-[52ch]" data-custom-size>Made significantly bigger than the sizes above, by commission.</p>}
+        {custom && <Link to={commissionHref} className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">Ask for a custom size</Link>}
         {!custom && primary && <Link to={askHref} className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">{primary}</Link>}
         <button
           type="button"
