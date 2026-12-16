@@ -49,10 +49,25 @@ Production (`adrian-website`) has none of version 2's tables. The preview databa
 The hazard is the journal, not the SQL. D1 remembers applied files by name. Files applied by hand with `d1 execute` do the work but leave no journal row, so `wrangler d1 migrations apply` would run them again. The newer files are safe twice. `052_living_record.sql` and several older ones are not.
 
 - [x] A read-only check that says what a database still needs. `node scripts/migration-preflight.mjs adrian-website` reads the journal and the schema (two SELECTs, nothing written) and prints, per file: journaled, applied by hand, missing, partial, or drifted, and what to do. It exits non-zero when a blind `migrations apply` would be unsafe. `tests/migration-plan.test.mjs`.
-- [ ] Run the check against production from the Mac and paste its answer here. This is the first real fact about production's state; the documents disagree (one says 052 is unapplied, a later one says 055 is applied by hand).
-- [ ] Settle every "record in the journal" line it prints, with one reviewed `INSERT INTO d1_migrations (name) VALUES (...)` per file, so the journal tells the truth.
+- [x] The check was run against production and the preview from the Mac on 16 December 2026 (read only, with Adrian's yes, from `v2` at 0e5b6b4).
+
+  **Production** (`adrian-website`): 58 journal rows, 98 tables. Verdict: safe to apply.
+
+  | File | State | Do |
+  |---|---|---|
+  | `052_living_record.sql` | missing | apply |
+  | `053_physical_originals.sql` | missing | apply |
+  | `053_piece_lights.sql`, `054_staff_members.sql`, `055_per_keeper_passing_rules.sql` | applied by hand, not in the journal | safe twice; the apply will run them again and journal them |
+  | `056` to `059` | missing | apply |
+  | `060_personal_data_erasures.sql`, `061_original_registry_link.sql` | missing | apply |
+
+  The journal ends at `051_invoice_quote_source.sql`. So one `wrangler d1 migrations apply adrian-website --remote` brings production level, running eleven files in order. Note that 052 (the living record) goes in with them: it was held back until now and the keeper rollout flag stays off.
+
+  **Preview** (`adrian-website-preview`): 63 journal rows, 109 tables. It holds everything, but 056 to 061 were applied by hand. 060 and 061 cannot run twice, so a blind apply there is not safe until their six names are recorded in its journal.
+- [ ] Preview only: record `056` to `061` in its journal with one reviewed `INSERT INTO d1_migrations (name) VALUES (...)` per file, so the journal tells the truth. Production needs none of this.
+- [ ] From now on apply with `wrangler d1 migrations apply`, never `d1 execute --file`, so the journal stays true. `060` and `061` are not safe to run twice.
 - [ ] Back up production first: `npx wrangler d1 export adrian-website --remote --output backup-YYYY-MM-DD.sql`, kept off the repo.
-- [ ] Apply what is missing, in order, with his typed yes. Expected for version 2: `053_physical_originals`, `056_collector_garden_answers`, `057_caretaker_letters_and_door`, `058_inquiries`, `059_caretaker_door_onboarding`, plus whatever the check finds missing among 052, `053_piece_lights`, 054 and 055.
+- [ ] Apply to production with his typed yes: `npx wrangler d1 migrations apply adrian-website --remote`. Eleven files, listed above.
 - [ ] Run the check again. It must print "Safe".
 - [ ] Rehearse on a copy first: import the backup into a scratch D1, run the same commands there, run the check. Migrating a populated database has never been rehearsed (docs/rehearsal-2026-12-15.md says so).
 - [ ] Stock and the registry are two records of one object (system audit, finding 6). Settle before real stock is counted in production.
@@ -85,6 +100,8 @@ Mail goes out through Resend from `noreply@adrianrasmussen.com`: requests to the
 On version 2 these addresses still open in the old site's frame, with the old menu and footer: `/writings` (the menu calls it Journal), `/poetry`, `/inquire`, `/oracle`, `/privacy`, `/terms`, `/welcome`, the four series pages under `/creations/multidimensional-art/`, `/creations/illuminated-works`. A visitor who taps Journal lands in a different site and its menu leads back with different words. This is the largest visible gap.
 
 - [ ] Give these pages the version 2 frame (menu and globe foot) and its ground. Their words and order stay as they are (R13). The series pages matter most for search: they hold the Universal Language copy and rankings.
+- [ ] Since PR 233 the older public pages wear the version 2 bar and globe foot (`wearsV2Bar` in `components/v2/foundation/v2Paths.ts`). Recheck the list above against it.
+- [ ] Journeys gap J13 ([journeys.md](journeys.md)): the series pages are a second catalogue beside All works. Proposed: keep the Universal Language page for search, and redirect the other series pages and Illuminated Works to All works with that series chosen. This changes the sitemap and the prerendered heads, and old addresses (flagged for review by CLAUDE.md).
 - [ ] Decide the series pages' place: kept as they are in the new frame (recommended, they rank), or folded into All works with the series filter and redirected.
 - [ ] The collector house (`/works`, `/viewing`, `/account`, `/qr`, `/collector`, `/door`) stays separate on purpose (R7). No change.
 - [ ] The cart drawer is still mounted on every page with checkout off. Do not mount it while `shopEnabled` is false.
