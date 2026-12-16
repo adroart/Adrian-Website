@@ -62,7 +62,13 @@ export function createTakeApartScene(
   canvas: HTMLCanvasElement,
   model: LayerMesh,
   t: TakeApartTheme,
-  options: { preserveDrawingBuffer?: boolean; pixelRatio?: number; wall?: boolean } = {},
+  options: {
+    preserveDrawingBuffer?: boolean;
+    pixelRatio?: number;
+    wall?: boolean;
+    /** The photo skin per layer, back board first (build-photo-skin.py). The finished piece's own look. */
+    skins?: Array<ImageBitmap | HTMLImageElement | HTMLCanvasElement>;
+  } = {},
 ): TakeApartHandle {
   const renderer = new WebGLRenderer({
     canvas,
@@ -105,7 +111,16 @@ export function createTakeApartScene(
 
   // Wood grain, drawn once in code (woodGrain.ts) and multiplied by the sheet colour.
   let grainTex: Texture | null = null;
-  if (t.grain > 0 && typeof document !== 'undefined') {
+  const skins = options.skins && options.skins.length === meta.layers.length ? options.skins : null;
+  const skinTex: Texture[] = (skins ?? []).map((im) => {
+    const tex = new CanvasTexture(im as HTMLCanvasElement);
+    tex.flipY = false;
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  });
+  if (!skins && t.grain > 0 && typeof document !== 'undefined') {
     const size = 512;
     const c = document.createElement('canvas');
     c.width = size;
@@ -133,16 +148,28 @@ export function createTakeApartScene(
     const normals = model.normals.slice(vs * 3, (vs + vc) * 3);
     geo.setAttribute('normal', new BufferAttribute(normals, 3));
     // Faces take the sheet colour; the cut edges are burned.
-    const face = new Color(resolveColour(canvas, sheetColour(t, i, n, layer.fill)));
+    const face = skins ? new Color(1, 1, 1) : new Color(resolveColour(canvas, sheetColour(t, i, n, layer.fill)));
     const colours = new Float32Array(vc * 3);
+    // With the photo skin the cut edge is the sheet's own colour, darker, as a laser-cut edge reads.
+    const skinEdge = new Color(t.skinEdge, t.skinEdge, t.skinEdge);
     for (let v = 0; v < vc; v += 1) {
-      const c = Math.abs(normals[v * 3 + 2]) > 0.5 ? face : edge;
+      const c = Math.abs(normals[v * 3 + 2]) > 0.5 ? face : skins ? skinEdge : edge;
       colours[v * 3] = c.r;
       colours[v * 3 + 1] = c.g;
       colours[v * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new BufferAttribute(colours, 3));
-    if (grainTex) {
+    if (skins) {
+      // The photo is the piece seen straight on: project it onto the sheet from the front.
+      const pos = model.positions;
+      const [hx, hy] = meta.half;
+      const uv = new Float32Array(vc * 2);
+      for (let v = 0; v < vc; v += 1) {
+        uv[v * 2] = (pos[(vs + v) * 3] + hx) / (2 * hx);
+        uv[v * 2 + 1] = (hy - pos[(vs + v) * 3 + 1]) / (2 * hy);
+      }
+      geo.setAttribute('uv', new BufferAttribute(uv, 2));
+    } else if (grainTex) {
       // Faces: the grain runs across the sheet. Cut edges: the end of the grain.
       const pos = model.positions;
       const uv = new Float32Array(vc * 2);
@@ -161,7 +188,7 @@ export function createTakeApartScene(
     for (let k = 0; k < idx.length; k += 1) idx[k] -= vs;
     geo.setIndex(new BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
-    const material = new MeshStandardMaterial({ vertexColors: true, roughness: t.roughness, metalness: 0, transparent: true, map: grainTex });
+    const material = new MeshStandardMaterial({ vertexColors: true, roughness: t.roughness, metalness: 0, transparent: true, map: skins ? skinTex[i] : grainTex });
     const mesh = new Mesh(geo, material);
     mesh.castShadow = t.shadows;
     mesh.receiveShadow = t.shadows;
@@ -369,6 +396,7 @@ export function createTakeApartScene(
         e.material.dispose();
       });
       grainTex?.dispose();
+      skinTex.forEach((tx) => tx.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
     },

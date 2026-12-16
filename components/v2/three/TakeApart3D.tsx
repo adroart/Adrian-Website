@@ -8,6 +8,33 @@ export interface ModelRef {
   /** The packed model, served only to this site's pages (functions/v2/model). */
   url: string;
   key: string;
+  /** Photo skins beside it, `<hash>-skin-N.webp`, back board first. */
+  skins?: number;
+}
+
+const skinCache = new Map<string, Promise<ImageBitmap[]>>();
+
+/** The photo skins, fetched through the same locked door as the model. Empty when there are none. */
+export function loadSkins(ref: ModelRef): Promise<ImageBitmap[]> {
+  if (!ref.skins || typeof createImageBitmap === 'undefined') return Promise.resolve([]);
+  let p = skinCache.get(ref.url);
+  if (!p) {
+    const base = ref.url.replace(/\.bin$/, '');
+    p = Promise.all(
+      Array.from({ length: ref.skins }, (_, i) =>
+        fetch(`${base}-skin-${i + 1}.webp`, { credentials: 'same-origin', headers: { 'X-Layer-Model': '1' } })
+          .then((r) => {
+            if (!r.ok) throw new Error(`skin ${r.status}`);
+            return r.blob();
+          })
+          .then((b) => createImageBitmap(b)),
+      ),
+    );
+    // A missing skin falls back to the theme's wood, never to an error.
+    p = p.catch(() => []);
+    skinCache.set(ref.url, p);
+  }
+  return p;
 }
 
 const cache = new Map<string, Promise<LayerMesh>>();
@@ -56,10 +83,10 @@ const TakeApart3D: React.FC<{
   useEffect(() => {
     let cancelled = false;
     let made: TakeApartHandle | null = null;
-    Promise.all([loadLayerModel(model), import('./TakeApartScene')])
-      .then(([mesh, { createTakeApartScene }]) => {
+    Promise.all([loadLayerModel(model), loadSkins(model), import('./TakeApartScene')])
+      .then(([mesh, skins, { createTakeApartScene }]) => {
         if (cancelled || !canvasRef.current) return;
-        made = createTakeApartScene(canvasRef.current, mesh, makeTheme(JSON.parse(themeKey)), { wall });
+        made = createTakeApartScene(canvasRef.current, mesh, makeTheme(JSON.parse(themeKey)), { wall, skins });
         handle.current = made;
         if (latest.current.journey !== undefined) made.setJourney(latest.current.journey, true);
         else made.pose(latest.current.spread / 100, latest.current.active);
@@ -82,7 +109,7 @@ const TakeApart3D: React.FC<{
     };
     // onFail is stable enough; the model and theme decide a rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.url, model.key, themeKey, wall]);
+  }, [model.url, model.key, model.skins, themeKey, wall]);
 
   useEffect(() => {
     if (journey !== undefined) handle.current?.setJourney(journey);

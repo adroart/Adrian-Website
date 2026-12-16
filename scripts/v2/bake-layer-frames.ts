@@ -13,7 +13,7 @@
  * (explode.ts journey), for the tiers that cannot run the 3D scene.
  */
 import { build } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
@@ -30,6 +30,7 @@ const width = Number(opt('width', '1200'));
 const height = Number(opt('height', '900'));
 const themeJson = opt('theme', '{}')!;
 const journeyFrames = Number(opt('journey', '0'));
+const masksPx = Number(opt('masks', '0'));
 
 const bundle = await build({
   entryPoints: [new URL('./bake/entry.ts', import.meta.url).pathname],
@@ -49,8 +50,21 @@ const page = await browser.newPage({ viewport: { width, height } });
 page.on('pageerror', (e) => console.error('page error', e.message));
 await page.setContent(`<!doctype html><html><head><style>:root{${tokens}}</style></head><body style="margin:0;background:transparent"><canvas style="width:${width}px;height:${height}px;display:block"></canvas></body></html>`);
 await page.addScriptTag({ content: script });
-const layers = await page.evaluate(([b, k, th, wl]) => window.bakeInit(b, k, th, wl), [modelB64, key, themeJson, journeyFrames > 0] as const);
+// The photo skins beside the model, if build-photo-skin.py made them.
+const skinsB64: string[] = [];
+for (let i = 1; existsSync(modelPath.replace(/\.bin$/, `-skin-${i}.webp`)); i += 1) {
+  skinsB64.push(readFileSync(modelPath.replace(/\.bin$/, `-skin-${i}.webp`)).toString('base64'));
+}
+const layers = await page.evaluate(([b, k, th, wl, sk]) => window.bakeInit(b, k, th, wl, sk), [modelB64, key, themeJson, journeyFrames > 0, skinsB64] as const);
 const save = (name: string, url: string) => writeFileSync(join(out, name), Buffer.from(url.split(',')[1], 'base64'));
+if (masksPx > 0) {
+  if (out.startsWith(resolve('.'))) throw new Error('Masks trace the cut file: write them outside the repository');
+  const masks = await page.evaluate(([b, k, w]) => window.bakeMasks(b, k, w), [modelB64, key, masksPx] as const);
+  for (const m of masks) save(m.name, m.url);
+  await browser.close();
+  console.log(`Wrote ${masks.length} layer masks into ${out}`);
+  process.exit(0);
+}
 if (journeyFrames > 0) {
   for (let f = 0; f < journeyFrames; f += 1) {
     const url = await page.evaluate(([p]) => window.bakeJourney(p), [f / (journeyFrames - 1)] as const);

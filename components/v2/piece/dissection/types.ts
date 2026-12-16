@@ -22,6 +22,8 @@ export interface DissectionLayer {
 export interface DissectionModel {
   url: string;
   key: string;
+  /** How many photo skins sit beside the model (`<hash>-skin-N.webp`), back board first. */
+  skins?: number;
 }
 
 /**

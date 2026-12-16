@@ -9,6 +9,9 @@
  * typing the address into a browser sends no such header. Never cached by
  * shared caches, never indexed.
  *
+ * The photo skins (scripts/v2/build-photo-skin.py, <hash>-skin-N.webp) go
+ * through the same door.
+ *
  * Honest limit: a visitor's own browser can always read what it draws. What
  * this stops is the plain download of a file, and the file itself is a
  * simplified display mesh, not a cut file.
@@ -34,13 +37,14 @@ export function allowModelRequest(request) {
 
 export async function onRequest({ request, env, params }) {
   const name = String(params.name || '');
-  if (!/^[0-9a-f]{16}\.bin$/.test(name) || !allowModelRequest(request)) {
+  const skin = /^[0-9a-f]{16}-skin-[1-9]\.webp$/.test(name);
+  if (!(skin || /^[0-9a-f]{16}\.bin$/.test(name)) || !allowModelRequest(request)) {
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
   }
   const asset = await env.ASSETS.fetch(new Request(new URL(`/v2/model/${name}`, request.url), { method: request.method }));
   if (!asset.ok) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   const headers = new Headers(asset.headers);
-  headers.set('Content-Type', 'application/octet-stream');
+  headers.set('Content-Type', skin ? 'image/webp' : 'application/octet-stream');
   headers.set('Content-Disposition', 'inline');
   headers.set('Cache-Control', 'private, max-age=86400');
   headers.set('X-Robots-Tag', 'noindex');

@@ -32,7 +32,9 @@ export interface TakeApartTheme {
   fov: number;
   /** A slight turn toward the pointer on desktop, in degrees. */
   parallax: number;
-  /** Wood grain on every sheet, 0 none to 1 strong. */
+  /** With the photo skin, how dark the cut edges are against the face, 0 black to 1 the same. */
+  skinEdge: number;
+  /** Wood grain on every sheet, 0 none to 1 strong. Only when there is no photo skin. */
   grain: number;
   /** Spacing of the grain lines, in mm. */
   grainMm: number;
@@ -60,6 +62,7 @@ export const DEFAULT_THEME: TakeApartTheme = {
   turnY: 34,
   fov: 30,
   parallax: 4,
+  skinEdge: 0.5,
   grain: 0.55,
   grainMm: 9,
   wall: 'var(--color-v2-wall)',

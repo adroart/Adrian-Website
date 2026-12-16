@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -143,6 +143,13 @@ describe('v2 take-apart: locked down', () => {
     assert.match(ok.headers.get('Cache-Control')!, /private/);
     const no = await onRequest({ request: req({}), env, params: { name: '12ac830bb6bd168b.bin' } });
     assert.equal(no.status, 404);
+    // The photo skins go through the same door.
+    const skin = await onRequest({ request: req({ 'X-Layer-Model': '1', 'Sec-Fetch-Site': 'same-origin' }), env, params: { name: '12ac830bb6bd168b-skin-3.webp' } });
+    assert.equal(skin.status, 200);
+    assert.equal(skin.headers.get('Content-Type'), 'image/webp');
+    const bare = await onRequest({ request: req({}), env, params: { name: '12ac830bb6bd168b-skin-3.webp' } });
+    assert.equal(bare.status, 404);
+    for (let i = 1; i <= MANDALA_SIX.model!.skins!; i += 1) assert.ok(existsSync(`public/v2/model/12ac830bb6bd168b-skin-${i}.webp`));
   });
 
   it('three.js is imported only by the take-apart scene', () => {

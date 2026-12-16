@@ -24,7 +24,7 @@ import type { DissectionSet } from '../../components/v2/piece/dissection/types';
 export const MANDALA_SIX: DissectionSet = {
   viewBox: '0 0 1416 1160',
   placeholder: false,
-  model: { url: '/v2/model/12ac830bb6bd168b.bin', key: 'SIG-105-layers' },
+  model: { url: '/v2/model/12ac830bb6bd168b.bin', key: 'SIG-105-layers', skins: 6 },
   baked: { base: '/v2/take-apart/creation-unfolding', frames: 24, journeyFrames: 36 },
   layers: [
     { id: 'm6-1', name: 'Back board', thicknessMm: 5 },
