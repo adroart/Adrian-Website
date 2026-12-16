@@ -952,8 +952,15 @@ test('P23, P24: the piece in the middle, how it is made on one side and the page
   expect(side!.x).toBeGreaterThanOrEqual(centre!.x + centre!.width - 1);
   // P24: the left walks how it is made, in Adrian's order, ending with this piece on the wall.
   const steps = page.locator('[data-making-steps]');
-  await expect(steps.locator('[data-step-name]')).toHaveText(['1The sketch', '2The cutting', '3The painting', '4The gluing, crystals too', '5On the wall']);
+  // The steps are this piece's own (P27): wood and acrylic, no stones, so the gluing claims no crystals.
+  await expect(steps.locator('[data-step-name]')).toHaveText(['1The sketch', '2The cutting', '3The painting', '4The gluing', '5On the wall']);
   await expect(steps).toHaveAttribute('data-step', 'sketch');
+  await expect(steps.locator('[data-piece-sketch]')).toHaveCount(1);
+  // P26: the middle steps are real studio film, never a computer picture.
+  await steps.locator('[data-step-name="painting"]').click();
+  await expect(steps.locator('[data-chapter-film="/v2/film/making/painting.mp4"]')).toHaveCount(1);
+  await expect(steps.locator('[data-honest-label="photograph"]')).toHaveText(/^Photograph · Film · Airbrushing a cut layer, in the studio$/);
+  await expect(steps.locator('img[src*="renders/making"]')).toHaveCount(0);
   await steps.locator('[data-step-name="wall"]').click();
   await expect(steps).toHaveAttribute('data-step', 'wall');
   await expect(steps.locator('[data-step-frame="wall"] img')).toHaveCount(1);
@@ -962,4 +969,32 @@ test('P23, P24: the piece in the middle, how it is made on one side and the page
   // Further down the same world pulls back into the Atlas, on this piece.
   await expect(page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]')).toHaveCount(1);
   await expect(page.locator('[data-reveal-link]')).toHaveAttribute('href', /\/atlas\?light=/);
+});
+
+test('P25: how it is made opens as its own page, walking the elements of this piece', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  await page.locator('[data-open-making]').click();
+  await expect(page).toHaveURL(new RegExp(`${PIECE}/making$`));
+  await expect(page.locator('[data-v2="piece-making"] h1')).toHaveText(/Doorways/i);
+  await expect(page.locator('[data-element]')).toHaveCount(5);
+  await expect(page.locator('[data-element="cutting"] [data-element-material]')).toHaveText('In this piece · Laser Cut Wood');
+  await expect(page.locator('[data-element="painting"] [data-chapter-film]')).toHaveCount(1);
+  await expect(page.locator('[data-element="wall"] a')).toHaveAttribute('href', /^\/room\//);
+  // The take-apart belongs to the one piece that has it.
+  await expect(page.locator('[data-element-apart]')).toHaveCount(0);
+  await page.locator('[data-back-to-piece]').click();
+  await expect(page).toHaveURL(new RegExp(`${PIECE}$`));
+  // An engraving never claims paint or crystals.
+  await page.goto('/creations/LC-100/making');
+  await expect(page.locator('[data-element]')).toHaveCount(3);
+  await expect(page.locator('[data-element="engraving"]')).toHaveCount(1);
+  await expect(page.locator('[data-element="painting"]')).toHaveCount(0);
+});
+
+test('P25: Creation Unfolding takes its layers apart on its own making page', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations/creation-unfolding/making?tier=light');
+  await expect(page.locator('[data-element="cutting"] [data-element-apart]')).toHaveCount(1);
 });
