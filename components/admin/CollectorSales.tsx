@@ -36,6 +36,7 @@ import {
   type InvitationCreateAttempt,
 } from '../../utils/artworkInvitations';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
+import { InvitationSecret } from './InvitationSecret';
 
 type StartMode = 'records' | 'reconnection' | 'sale';
 type WithoutKey<T> = T extends unknown ? Omit<T, 'idempotencyKey'> : never;
@@ -300,6 +301,8 @@ const CollectorSales: React.FC = () => {
   const [detailAttempts, setDetailAttempts] = useState<Record<string, FrozenArtistSaleAttempt<ArtistSaleDetailMutation | ArtistLedgerMutation>>>({});
   const [ownershipSecrets, setOwnershipSecrets] = useState<Record<string, string>>({});
   const [invitationSecrets, setInvitationSecrets] = useState<Record<string, string>>({});
+  // The plate code that came back with a fresh token, so the secret can be shown as a link.
+  const [invitationPlates, setInvitationPlates] = useState<Record<string, string>>({});
   const [invitationAttempts, setInvitationAttempts] = useState<Record<string, InvitationCreateAttempt>>({});
   const [registrationAttempts, setRegistrationAttempts] = useState<Record<string, FrozenArtistSaleAttempt<RegistrationRequest>>>({});
   const [uploadAttempts, setUploadAttempts] = useState<Record<string, FrozenArtistSaleAttempt<MediaUploadRequest>>>({});
@@ -1006,7 +1009,7 @@ const CollectorSales: React.FC = () => {
                 invitations={invitations}
                 registrationAttempts={registrationAttempts} invitationAttempts={invitationAttempts}
                 uploadAttempts={uploadAttempts} pendingLinks={pendingLinks}
-                ownershipSecrets={ownershipSecrets} invitationSecrets={invitationSecrets}
+                ownershipSecrets={ownershipSecrets} invitationSecrets={invitationSecrets} invitationPlates={invitationPlates}
                 onDismissOwnership={artworkRecordId => setOwnershipSecrets(value => setScopedValue(value, saleArtworkScopeKey(detail.effectiveSale.saleId, artworkRecordId), null))}
                 onDismissInvitation={artworkRecordId => setInvitationSecrets(value => setScopedValue(value, saleArtworkScopeKey(detail.effectiveSale.saleId, artworkRecordId), null))}
                 onRefreshLedger={async artworkRecordId => {
@@ -1085,10 +1088,11 @@ const CollectorSales: React.FC = () => {
                     const value = await jsonRequest('/api/admin/invitations', {
                       method: 'POST', headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify(attempt.request),
-                    }) as { invitationId?: string; token?: string | null };
+                    }) as { invitationId?: string; token?: string | null; publicCode?: string | null };
                     if (!value.invitationId) throw new Error('invalid_response');
                     setInvitationAttempts(currentValue => setScopedValue(currentValue, scopeKey, null));
                     if (value.token) setInvitationSecrets(currentValue => setScopedValue(currentValue, scopeKey, value.token!));
+                    if (value.token && value.publicCode) setInvitationPlates(currentValue => ({ ...currentValue, [scopeKey]: value.publicCode! }));
                     const listed = await jsonRequest('/api/admin/invitations') as { invitations?: AdminInvitation[] };
                     if (activeSaleIdRef.current !== saleId) return;
                     if (Array.isArray(listed.invitations)) setInvitations(listed.invitations);
@@ -1181,6 +1185,7 @@ const SaleDetail: React.FC<{
   pendingLinks: Record<string, string>;
   ownershipSecrets: Record<string, string>;
   invitationSecrets: Record<string, string>;
+  invitationPlates: Record<string, string>;
   onDismissOwnership: (artworkRecordId: string) => void; onDismissInvitation: (artworkRecordId: string) => void;
   onRefreshLedger: (artworkRecordId: string) => Promise<void>;
   onPost: (pathId: string, draft: WithoutKey<ArtistSaleDetailMutation | ArtistLedgerMutation>, success: string) => Promise<boolean>;
@@ -1191,7 +1196,7 @@ const SaleDetail: React.FC<{
   onCancelRegistration: (artworkRecordId: string) => void;
   onCancelInvitation: (artworkRecordId: string) => void;
   onRetryLink: (item: ArtistSaleItem) => Promise<void>;
-}> = ({ detail, ledgers, invitations, targetArtworkRecordId, registrationAttempts, invitationAttempts, uploadAttempts, pendingLinks, busy, ownershipSecrets, invitationSecrets, onDismissOwnership, onDismissInvitation, onRefreshLedger, onPost, onUpload, onCancelUpload, onRegister, onInvite, onCancelRegistration, onCancelInvitation, onRetryLink }) => {
+}> = ({ detail, ledgers, invitations, targetArtworkRecordId, registrationAttempts, invitationAttempts, uploadAttempts, pendingLinks, busy, ownershipSecrets, invitationSecrets, invitationPlates, onDismissOwnership, onDismissInvitation, onRefreshLedger, onPost, onUpload, onCancelUpload, onRegister, onInvite, onCancelRegistration, onCancelInvitation, onRetryLink }) => {
   const [sharedMessage, setSharedMessage] = useState('');
   const [showCorrection, setShowCorrection] = useState(false);
   const initial = saleDraftFrom(detail);
@@ -1220,7 +1225,7 @@ const SaleDetail: React.FC<{
     <div className="border-t border-wood-200">
       {detail.items.map((item, index) => {
         const scopeKey = saleArtworkScopeKey(detail.effectiveSale.saleId, item.artworkRecordId);
-        return <ArtworkActions key={scopeKey} index={index} item={item} deepLinkScoped={Boolean(targetArtworkRecordId)} targeted={item.artworkRecordId === targetArtworkRecordId} sale={detail.effectiveSale} ledger={ledgers[item.artworkRecordId]} invitation={invitations.find(value => value.keeperPieceId === item.keeperPieceId)} registrationFrozen={Boolean(registrationAttempts[scopeKey])} invitationFrozen={Boolean(invitationAttempts[scopeKey])} uploadFrozen={Boolean(uploadAttempts[scopeKey])} linkPending={Boolean(pendingLinks[scopeKey])} busy={busy} ownershipSecret={ownershipSecrets[scopeKey] || null} invitationSecret={invitationSecrets[scopeKey] || null} onDismissOwnership={() => onDismissOwnership(item.artworkRecordId)} onDismissInvitation={() => onDismissInvitation(item.artworkRecordId)} onRefreshLedger={onRefreshLedger} onPost={onPost} onUpload={onUpload} onCancelUpload={onCancelUpload} onRegister={onRegister} onInvite={onInvite} onCancelRegistration={onCancelRegistration} onCancelInvitation={onCancelInvitation} onRetryLink={onRetryLink} />;
+        return <ArtworkActions key={scopeKey} index={index} item={item} deepLinkScoped={Boolean(targetArtworkRecordId)} targeted={item.artworkRecordId === targetArtworkRecordId} sale={detail.effectiveSale} ledger={ledgers[item.artworkRecordId]} invitation={invitations.find(value => value.keeperPieceId === item.keeperPieceId)} registrationFrozen={Boolean(registrationAttempts[scopeKey])} invitationFrozen={Boolean(invitationAttempts[scopeKey])} uploadFrozen={Boolean(uploadAttempts[scopeKey])} linkPending={Boolean(pendingLinks[scopeKey])} busy={busy} ownershipSecret={ownershipSecrets[scopeKey] || null} invitationSecret={invitationSecrets[scopeKey] || null} invitationPlate={invitationPlates[scopeKey] || null} onDismissOwnership={() => onDismissOwnership(item.artworkRecordId)} onDismissInvitation={() => onDismissInvitation(item.artworkRecordId)} onRefreshLedger={onRefreshLedger} onPost={onPost} onUpload={onUpload} onCancelUpload={onCancelUpload} onRegister={onRegister} onInvite={onInvite} onCancelRegistration={onCancelRegistration} onCancelInvitation={onCancelInvitation} onRetryLink={onRetryLink} />;
       })}
     </div>
   </div>;
@@ -1228,7 +1233,7 @@ const SaleDetail: React.FC<{
 
 const ArtworkActions: React.FC<{
   index: number; item: ArtistSaleItem; deepLinkScoped: boolean; targeted: boolean; sale: ArtistSaleDetailResponse['sale']; ledger?: ArtistLedgerDetailResponse; invitation?: AdminInvitation; registrationFrozen: boolean; invitationFrozen: boolean; uploadFrozen: boolean; linkPending: boolean; busy: string;
-  ownershipSecret: string | null; invitationSecret: string | null;
+  ownershipSecret: string | null; invitationSecret: string | null; invitationPlate: string | null;
   onDismissOwnership: () => void; onDismissInvitation: () => void; onRefreshLedger: (id: string) => Promise<void>;
   onPost: (pathId: string, draft: WithoutKey<ArtistSaleDetailMutation | ArtistLedgerMutation>, success: string) => Promise<boolean>;
   onUpload: (item: ArtistSaleItem, role: ArtistLedgerMediaRole, file: File | null) => Promise<void>;
@@ -1236,7 +1241,7 @@ const ArtworkActions: React.FC<{
   onRegister: (item: ArtistSaleItem) => Promise<void>; onInvite: (item: ArtistSaleItem, email: string, expiresAt: string) => Promise<void>;
   onCancelRegistration: (artworkRecordId: string) => void; onCancelInvitation: (artworkRecordId: string) => void;
   onRetryLink: (item: ArtistSaleItem) => Promise<void>;
-}> = ({ index, item, deepLinkScoped, targeted, sale, ledger, invitation, registrationFrozen, invitationFrozen, uploadFrozen, linkPending, busy, ownershipSecret, invitationSecret, onDismissOwnership, onDismissInvitation, onRefreshLedger, onPost, onUpload, onCancelUpload, onRegister, onInvite, onCancelRegistration, onCancelInvitation, onRetryLink }) => {
+}> = ({ index, item, deepLinkScoped, targeted, sale, ledger, invitation, registrationFrozen, invitationFrozen, uploadFrozen, linkPending, busy, ownershipSecret, invitationSecret, invitationPlate, onDismissOwnership, onDismissInvitation, onRefreshLedger, onPost, onUpload, onCancelUpload, onRegister, onInvite, onCancelRegistration, onCancelInvitation, onRetryLink }) => {
   const targetRef = useRef<HTMLFieldSetElement>(null);
   const [identifyId, setIdentifyId] = useState('');
   const [editionKind, setEditionKind] = useState<'unique' | 'numbered'>('unique');
@@ -1278,7 +1283,7 @@ const ArtworkActions: React.FC<{
     {ownershipSecret && <AdminAlert tone="warning"><p>Copy the Ownership Code now. It lives only in this screen memory and cannot be shown again here.</p><p className="mt-2 break-all font-mono text-lg select-all">{ownershipSecret}</p><button type="button" className={`${buttonSecondary} mt-3`} onClick={onDismissOwnership}>Dismiss Ownership Code</button></AdminAlert>}
     {item.identificationStatus === 'identity_linked' && <form className="space-y-4" onSubmit={event => { event.preventDefault(); void onInvite(item, invitationEmail, new Date(expiresAt).toISOString()); }}><p className="font-sans text-base text-wood-700">Creating an invitation is separate and optional. It does not redeem or claim the artwork.</p><label className={labelClass}>Invitation recipient<input className={inputClass} type="email" required disabled={invitationFrozen} value={invitationEmail} onChange={event => setInvitationEmail(event.target.value)} /></label><label className={labelClass}>Invitation expires<input className={inputClass} type="datetime-local" required disabled={invitationFrozen} value={expiresAt} onChange={event => setExpiresAt(event.target.value)} /></label><button type="submit" className={buttonPrimary} disabled={Boolean(busy)}>{invitationFrozen ? 'Retry exact invitation' : 'Create invitation'}</button>{invitationFrozen && <AdminAlert tone="warning"><p>The exact invitation request and key are frozen after an uncertain response.</p><button type="button" className={`${buttonSecondary} mt-3`} onClick={() => onCancelInvitation(item.artworkRecordId)}>Cancel frozen invitation</button></AdminAlert>}</form>}
     {invitation && <p className="font-sans text-base text-wood-700">Invitation state: <strong>{invitation.status}</strong>. The private token is not retained here.</p>}
-    {invitationSecret && <AdminAlert tone="warning"><p>Copy this invitation token now. It is memory-only and the invitation has not been redeemed.</p><p className="mt-2 break-all font-mono text-lg select-all">{invitationSecret}</p><button type="button" className={`${buttonSecondary} mt-3`} onClick={onDismissInvitation}>Dismiss invitation token</button></AdminAlert>}
+    {invitationSecret && <InvitationSecret token={invitationSecret} publicCode={invitationPlate}><p className="mt-3">It is memory-only and the invitation has not been redeemed.</p><button type="button" className={`${buttonSecondary} mt-3`} onClick={onDismissInvitation}>Dismiss invitation token</button></InvitationSecret>}
   </fieldset>;
 };
 
