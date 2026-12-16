@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
@@ -28,6 +28,15 @@ import type { BoardCard } from '../../../utils/dreamBoard';
  * the dreams from a wall and the art pieces is not just the experience of the
  * earth floating around."), built after Adrian's own board on Mandala Codes.
  * Opening a piece grows its record in place, and the globe turns to that work.
+ *
+ * H14 (Adrian, 16 December 2026, picked the trial's Atlas): the planet and the
+ * dreams are one place, and the globe never reloads between them. On a wide
+ * screen the Dreams face holds the globe on the left with the board beside
+ * it; the Planet face lets the globe take the room, with Closer, Further and
+ * Whole planet, and what is here beside it. Zooming in or "The whole planet"
+ * opens the Planet face; touching a light or "Dreams" slides the board back.
+ * The face is in the URL (?face=planet). Lights only, never art on the globe
+ * (A34). On a phone the two stack.
  */
 const AtlasPage: React.FC = () => {
   const { placements, loaded } = useAtlasField();
@@ -49,7 +58,22 @@ const AtlasPage: React.FC = () => {
   const focus = shown ? { id: shown.artworkId, title: shown.title } : undefined;
   const [here, setHere] = useState<AtlasHere | null>(null);
   const globeRef = useRef<GlobeHandle | null>(null);
+  const [params, setParams] = useSearchParams();
+  const face: 'planet' | 'dreams' = params.get('face') === 'planet' ? 'planet' : 'dreams';
+  const setFace = (f: 'planet' | 'dreams') =>
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (f === 'planet') p.set('face', 'planet');
+      else p.delete('face');
+      return p;
+    }, { replace: true });
+  // Zoomed in on a place, the planet takes the room to say what is here.
+  useEffect(() => {
+    if (here && face === 'dreams' && window.matchMedia('(min-width: 1024px)').matches) setFace('planet');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [here]);
   const openOnBoard = (key: string) => {
+    setFace('dreams');
     board.open(key);
     document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -59,6 +83,7 @@ const AtlasPage: React.FC = () => {
   };
   // And back: from the light on the globe to its words on the board.
   const backToWords = (card: BoardCard) => {
+    setFace('dreams');
     const entry = document.querySelector(`[data-dream-entry="${CSS.escape(card.key)}"]`);
     if (entry && !opened) {
       entry.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -77,6 +102,7 @@ const AtlasPage: React.FC = () => {
 
   return (
     <div data-v2="atlas">
+      <div className="v2-world" data-face={face} data-atlas-face={face}>
       {/* The globe is the page (Adrian, 16 December 2026: "too much text... it
           should be more visually impacted"). One small tag card in the corner,
           like a work's label; the places list folds away until asked for. */}
@@ -92,9 +118,19 @@ const AtlasPage: React.FC = () => {
             if (card) openOnBoard(card.key);
           }}
           onHere={setHere}
+          zoomWords={false}
         />
         {/* Zoomed in, what is here and how it joins the dreams (ruling A21). */}
         {here && <HerePanel here={here} cards={board.cards} onOpen={openOnBoard} onWider={() => globeRef.current?.zoomBy(1 / 3)} />}
+        {/* The trial's controls (H14): plain words, each plainly a button. */}
+        <div className="v2-world-ctl" role="group" aria-label="The planet">
+          <button type="button" className="v2-word text-xs" data-ctl="zoom" onClick={() => globeRef.current?.zoomBy(1.9)} data-globe-closer>Closer</button>
+          <button type="button" className="v2-word text-xs" data-ctl="zoom" onClick={() => globeRef.current?.zoomBy(1 / 1.9)} data-globe-further>Further</button>
+          <button type="button" className="v2-word text-xs" data-ctl="zoom" onClick={() => globeRef.current?.home()} data-globe-home>Whole planet</button>
+          {face === 'planet'
+            ? <button type="button" className="v2-word text-xs" data-ctl="face" onClick={() => setFace('dreams')} data-face-to="dreams">Dreams</button>
+            : <button type="button" className="v2-word text-xs" data-ctl="face" onClick={() => setFace('planet')} data-face-to="planet">The whole planet</button>}
+        </div>
         {/* The same three words as All works: the grid and the globe are one place (journeys J4). */}
         <TextSwitch
           options={WORKS_VIEWS}
@@ -119,7 +155,15 @@ const AtlasPage: React.FC = () => {
         </div>
       </section>
 
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pb-10 flex flex-wrap items-baseline gap-x-8 gap-y-3">
+      <div className="v2-world-wall" data-world-wall>
+        <div className="flex flex-col gap-24">
+          <DreamBoard board={board} onGlobe={toGlobe} />
+          <FeedYourPiece />
+        </div>
+      </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-5 md:px-8 py-10 flex flex-wrap items-baseline gap-x-8 gap-y-3">
         <details className="v2-atlas-places min-w-[16rem]">
           <summary className="v2-word text-xs cursor-pointer">Places</summary>
           {cities.length > 0 ? (
@@ -154,10 +198,6 @@ const AtlasPage: React.FC = () => {
         </p>
       </div>
       <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-16" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16 flex flex-col gap-24">
-        <DreamBoard board={board} onGlobe={toGlobe} />
-        <FeedYourPiece />
-      </div>
     </div>
   );
 };
