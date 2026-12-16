@@ -31,7 +31,7 @@ Four things were wrong enough to fix today. Five more should be done before anyo
 | 5 | A welcome pressed on the preview can email a real person a link that does not work | Open, do before inviting anyone |
 | 6 | Stock and the registry do not know about each other, so a sold piece can keep saying "available" | Open, needs a small migration |
 | 7 | Every Mandala Codes preview reads and writes the live database | Open, Mandala Codes PR for Adrian |
-| 8 | There is no studio button to remove a shining garden answer | Open, small build |
+| 8 | There was no way for the studio to remove a shining garden answer | The action is built (PR 231); its studio button is still to come |
 | 9 | Nobody can be forgotten: door requests and inquiries can never be erased | Open, small build |
 | 10 | What happens to a piece's glow when it passes to a new caretaker | Needs Adrian |
 | 11 | A shining dream goes dark at a passing, a shining garden answer does not | Needs Adrian |
@@ -106,7 +106,7 @@ Do: add an `[env.preview]` block there pointing at `adrian-website-preview`. Tha
 
 `removeShoneGardenAnswer` exists and the wall honours it, but no studio route calls it. If someone places abusive words in a garden and lets them shine, the only way to take them down is a hand-typed database command. G18 says Adrian tends after publication; for garden answers he cannot yet.
 
-Do: let `/api/admin/shine-removals` accept a garden answer id as well as a dream id, with the same audit row.
+Built 16 December: `/api/admin/shine-removals` now accepts a garden answer id as well as a dream id, with the same audit row (`tests/garden-shine-removal.test.ts`). Still to do: neither dream removals nor garden removals have a button on a studio screen yet; both are reached only through the route.
 
 ### 9 · Nobody can be forgotten
 
