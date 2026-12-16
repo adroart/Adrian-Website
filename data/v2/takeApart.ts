@@ -3,31 +3,36 @@ import type { DissectionSet } from '../../components/v2/piece/dissection/types';
 /**
  * Take-apart sets made from Adrian's own layer files.
  *
- * Each layer is a softened picture (WebP, about 1400 px wide, lightly blurred)
- * rendered from his Illustrator file by scripts outside this repo. The cut
- * file itself never enters the repo or the public bucket
- * (dissection-and-light.md, "Protecting the cut files").
- *
  * mandala-six: Creation Unfolding (SIG-105), from the six-layer file Adrian
  * sent on 16 December 2026. Sheets are 5 mm each, no spacers; the back board
- * is the full solid layer with no holes. Made to order in several sizes.
+ * is the full solid layer with no holes. Made to order in several sizes; the
+ * model is built at the catalogue size, 71 x 58 cm.
+ *
+ * What reaches the browser (backlog 2C.6, "lock it down"):
+ *   - model: a packed display mesh (scripts/v2/build-layer-model.ts), outlines
+ *     simplified past cutting accuracy (1 mm), scrambled, in no 3D format, and
+ *     served only to this site's own pages (functions/v2/model/[name].js);
+ *   - baked: pictures of the assembled stack drawn from that same scene
+ *     (scripts/v2/bake-layer-frames.ts), for phones and reduced motion.
+ * The single layer pictures that were public before are gone from public/.
+ * The cut file never enters the repo or the public bucket.
  *
  * The take-apart is a rare feature, not a template (Adrian, 16 December:
  * "I don't want every single piece to be doing this... gimmicky"). Only the
  * pieces listed in TAKE_APART_BY_PIECE get one, and for now that is one piece.
  */
-const base = '/v2/take-apart/mandala-six';
-
 export const MANDALA_SIX: DissectionSet = {
   viewBox: '0 0 1416 1160',
   placeholder: false,
+  model: { url: '/v2/model/12ac830bb6bd168b.bin', key: 'SIG-105-layers' },
+  baked: { base: '/v2/take-apart/creation-unfolding', frames: 24 },
   layers: [
-    { id: 'm6-1', name: 'Back board', url: `${base}/layer-1.webp`, thicknessMm: 5 },
-    { id: 'm6-2', name: 'Deep ground', url: `${base}/layer-2.webp`, thicknessMm: 5 },
-    { id: 'm6-3', name: 'Ground', url: `${base}/layer-3.webp`, thicknessMm: 5 },
-    { id: 'm6-4', name: 'Pattern', url: `${base}/layer-4.webp`, thicknessMm: 5 },
-    { id: 'm6-5', name: 'Lattice', url: `${base}/layer-5.webp`, thicknessMm: 5 },
-    { id: 'm6-6', name: 'Front frame', url: `${base}/layer-6.webp`, thicknessMm: 5 },
+    { id: 'm6-1', name: 'Back board', thicknessMm: 5 },
+    { id: 'm6-2', name: 'Deep ground', thicknessMm: 5 },
+    { id: 'm6-3', name: 'Ground', thicknessMm: 5 },
+    { id: 'm6-4', name: 'Pattern', thicknessMm: 5 },
+    { id: 'm6-5', name: 'Lattice', thicknessMm: 5 },
+    { id: 'm6-6', name: 'Front frame', thicknessMm: 5 },
   ],
 };
 

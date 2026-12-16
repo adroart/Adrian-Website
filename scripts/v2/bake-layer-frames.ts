@@ -1,0 +1,58 @@
+/**
+ * bake-layer-frames (backlog 2C.3): the Light and Still tiers of the
+ * take-apart, drawn from the same 3D scene the full tier runs, so every tier
+ * shows the same parting. Phones without the 3D get these pictures and never
+ * the mesh (2C.6 step 4).
+ *
+ *   npx tsx scripts/v2/bake-layer-frames.ts public/v2/model/<hash>.bin --key <key> \
+ *     --out public/v2/take-apart/<set> [--frames 24] [--width 1200] [--height 900] [--theme '{"colours":"source"}']
+ *
+ * Writes frame-00.webp ... (closed to open) and forward-1.webp ... (each sheet
+ * brought forward, back board first).
+ */
+import { build } from 'esbuild';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright';
+
+const args = process.argv.slice(2);
+const opt = (name: string, fallback?: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : fallback;
+};
+const modelPath = args[0];
+const key = opt('key')!;
+const out = resolve(opt('out')!);
+const frames = Number(opt('frames', '24'));
+const width = Number(opt('width', '1200'));
+const height = Number(opt('height', '900'));
+const themeJson = opt('theme', '{}')!;
+
+const bundle = await build({
+  entryPoints: [new URL('./bake/entry.ts', import.meta.url).pathname],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  platform: 'browser',
+});
+const script = bundle.outputFiles[0].text;
+const modelB64 = readFileSync(modelPath).toString('base64');
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width, height } });
+page.on('pageerror', (e) => console.error('page error', e.message));
+await page.setContent(`<!doctype html><html><body style="margin:0;background:transparent"><canvas style="width:${width}px;height:${height}px;display:block"></canvas></body></html>`);
+await page.addScriptTag({ content: script });
+const layers = await page.evaluate(([b, k, th]) => window.bakeInit(b, k, th), [modelB64, key, themeJson] as const);
+mkdirSync(out, { recursive: true });
+const save = (name: string, url: string) => writeFileSync(join(out, name), Buffer.from(url.split(',')[1], 'base64'));
+for (let f = 0; f < frames; f += 1) {
+  const url = await page.evaluate(([s]) => window.bakeFrame(s, null), [f / (frames - 1)] as const);
+  save(`frame-${String(f).padStart(2, '0')}.webp`, url);
+}
+for (let i = 0; i < layers; i += 1) {
+  const url = await page.evaluate(([a]) => window.bakeFrame(1, a), [i] as const);
+  save(`forward-${i + 1}.webp`, url);
+}
+await browser.close();
+console.log(`Baked ${frames} frames and ${layers} forward stills into ${out}`);

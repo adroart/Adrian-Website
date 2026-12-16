@@ -4,7 +4,8 @@
     "/api/*",
     "/qr/*",
     "/media/*",
-    "/oracle/universal-language/*"
+    "/oracle/universal-language/*",
+    "/v2/model/*"
   ],
   "exclude": []
 }

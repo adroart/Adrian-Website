@@ -18,10 +18,30 @@ export interface DissectionLayer {
   fill?: string;
 }
 
+/** The packed 3D display model for the full tier (components/v2/three). */
+export interface DissectionModel {
+  url: string;
+  key: string;
+}
+
+/**
+ * Pictures baked from the same 3D scene for the Light and Still tiers
+ * (scripts/v2/bake-layer-frames.ts): `frame-00.webp` closed to the last frame
+ * open, and `forward-1.webp` per sheet brought forward, back board first.
+ */
+export interface DissectionBaked {
+  base: string;
+  frames: number;
+}
+
 export interface DissectionSet {
   /** viewBox shared by every layer so they line up, e.g. "0 0 100 100". */
   viewBox: string;
   layers: DissectionLayer[];
   /** True for the random stand-in layers. Shows the placeholder label. */
   placeholder: boolean;
+  /** Real 3D sheets on the full tier. Absent, every tier uses the pictures. */
+  model?: DissectionModel;
+  /** Baked frames for phones, data saver and reduced motion. */
+  baked?: DissectionBaked;
 }

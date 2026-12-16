@@ -176,19 +176,40 @@ test('collector isolation: no v2 furniture inside the collector house', async ({
 
 test('the dissection slider pulls the six layers of Creation Unfolding apart and back', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  await page.goto('/making');
+  // Light tier: pictures baked from the 3D scene, scrubbed by the slider.
+  await page.goto('/making?tier=light');
   await expect(page.getByText("Render · Made from the artist's layer files")).toBeVisible();
-  const layers = page.locator('[data-layer-index]');
-  expect(await layers.count()).toBe(6);
   await expect(page.getByRole('button', { name: /^1 of 6 · Back board/ })).toBeVisible();
-  const top = layers.last();
-  const z = async () => Number((await top.evaluate((el) => (el as HTMLElement).style.transform)).match(/translateZ\((-?[\d.]+)px\)/)![1]);
-  const closed = await z();
+  const section = page.locator('[data-dissection="3d"]');
+  await expect(section).toHaveAttribute('data-draw', 'baked');
+  const frame = page.locator('[data-baked-frame]');
+  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-00.webp');
   const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
   await slider.fill('100');
-  await expect.poll(z).toBeGreaterThan(closed + 100);
+  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-23.webp');
+  await page.getByRole('button', { name: /^3 of 6 · / }).click();
+  await expect(frame).toHaveAttribute('data-baked-frame', 'forward-3.webp');
   await slider.fill('0');
-  await expect.poll(z).toBe(closed);
+  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-00.webp');
+});
+
+test('on the full tier the take-apart draws the real sheets in 3D, or falls back to the pictures without an error', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await stub(page, FIXTURE_B);
+  await page.goto('/making?tier=full');
+  const section = page.locator('[data-dissection="3d"]');
+  await expect(section).toBeVisible();
+  await section.scrollIntoViewIfNeeded();
+  await expect.poll(async () => {
+    const draw = await section.getAttribute('data-draw');
+    if (draw === 'baked') return 'fallback';
+    return page.locator('[data-take-apart-canvas="ready"]').count().then((n) => (n ? 'ready' : 'loading'));
+  }, { timeout: 15000 }).not.toBe('loading');
+  const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
+  await slider.fill('100');
+  await expect(section).toHaveAttribute('data-spread', '100');
+  expect(errors).toEqual([]);
 });
 
 test('with reduced motion the take-apart is five stills, switched without movement', async ({ page }) => {
