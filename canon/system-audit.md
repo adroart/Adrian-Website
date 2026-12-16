@@ -26,8 +26,8 @@ Four things were wrong enough to fix today. Five more should be done before anyo
 |---|---|---|
 | 1 | A dream Adrian removed for abuse still showed on the piece's own page | Fixed, PR 230 |
 | 2 | A past caretaker could make their old words public on the next caretaker's piece | Fixed, PR 230 |
-| 3 | A commission or purchase request was thrown away when the email service was not set up | Fixed, in the same change as this audit |
-| 4 | The door could be flooded with photographs from many addresses | Fixed, in the same change as this audit |
+| 3 | A commission or purchase request was thrown away when the email service was not set up | Fixed, PR 230 |
+| 4 | The door could be flooded with photographs from many addresses | Fixed, PR 230 |
 | 5 | A welcome pressed on the preview can email a real person a link that does not work | Open, do before inviting anyone |
 | 6 | Stock and the registry do not know about each other, so a sold piece can keep saying "available" | Open, needs a small migration |
 | 7 | Every Mandala Codes preview reads and writes the live database | Open, Mandala Codes PR for Adrian |
