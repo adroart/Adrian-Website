@@ -142,9 +142,8 @@ export const ROOMS: Room[] = [
     wallHeightCm: 300,
     hangCentreCm: GALLERY_CENTRE_CM,
     furniture: [
+      // As measured on the round 7 render.
       { kind: 'bench', xCm: 250, widthCm: 220, heightCm: 45 },
-      { kind: 'plant', xCm: 60, widthCm: 90, heightCm: 210 },
-      { kind: 'plant', xCm: 450, widthCm: 70, heightCm: 150 },
     ],
   },
   {
@@ -155,8 +154,9 @@ export const ROOMS: Room[] = [
     wallHeightCm: 260,
     hangCentreCm: GALLERY_CENTRE_CM,
     furniture: [
-      { kind: 'plant', xCm: 90, widthCm: 140, heightCm: 180 },
-      { kind: 'plant', xCm: 520, widthCm: 120, heightCm: 160 },
+      // As measured on the round 7 render: planting 90 wide, up to 120 high, at each end.
+      { kind: 'plant', xCm: 45, widthCm: 90, heightCm: 120 },
+      { kind: 'plant', xCm: 555, widthCm: 90, heightCm: 120 },
     ],
   },
   {
@@ -167,7 +167,6 @@ export const ROOMS: Room[] = [
     hangCentreCm: 135,
     furniture: [
       { kind: 'table', xCm: 180, widthCm: 140, heightCm: 35 },
-      { kind: 'plant', xCm: 320, widthCm: 40, heightCm: 70 },
     ],
   },
 ];

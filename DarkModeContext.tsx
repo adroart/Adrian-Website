@@ -1,6 +1,8 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
+import { LAUNCH_FLAGS } from './launchFlags';
+
 interface DarkModeContextType {
     isDarkMode: boolean;
     toggleDarkMode: () => void;
@@ -16,6 +18,8 @@ export const useDarkMode = () => useContext(DarkModeContext);
 export const DarkModeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [isDarkMode, setIsDarkMode] = useState(() => {
         if (typeof window === 'undefined') return true;
+        // Version 2 is one dark house: its older pages open dark too, whatever was stored.
+        if (LAUNCH_FLAGS.artExperience) return true;
         const stored = localStorage.getItem('dark-mode');
         if (stored !== null) return stored === 'true';
         return true; // Default to dark mode for new visitors

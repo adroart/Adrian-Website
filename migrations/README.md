@@ -77,3 +77,22 @@ Some migrations are applied to production by hand, on purpose, after review:
   adrian-website-preview on 16 December 2026; not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/059_caretaker_door_onboarding.sql`
+
+- `060_personal_data_erasures.sql` (system audit finding 9: a person who wrote
+  through the door, or sent an inquiry, can be forgotten). One new table that
+  records each erasure, and the two door triggers recreated so that only an
+  erased request's personal fields can be blanked. Safe to run twice. Until it
+  is applied the studio's "Erase what they sent" answers that it is not ready
+  and nothing changes. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/060_personal_data_erasures.sql`
+
+- `061_original_registry_link.sql` (system audit finding 6: stock meets the
+  registry). One optional column on `physical_originals` naming the registered
+  piece a counted original became, set from the studio Stock screen
+  (`/admin/stock`). NOT safe to run twice (a plain `ADD COLUMN`); a second run
+  stops with "duplicate column name" and changes nothing. Until it is applied
+  the Stock screen still counts and changes states, and "say which one went"
+  answers that it is not ready. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/061_original_registry_link.sql`
