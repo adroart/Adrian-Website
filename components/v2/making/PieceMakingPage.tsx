@@ -80,7 +80,7 @@ export const PieceExtra: React.FC<{ step: MakingElement; art: Artwork }> = ({ st
       return apart ? <div className="flex flex-col gap-3" data-element-apart><Dissection set={apart} title={displayTitle(art)} /></div> : null;
     case 'painting':
       return <PieceColours publicId={art.coverImage} />;
-    case 'room':
+    case 'wall':
       return <Link to={`/room/${pieceSlug(art)}`} className="v2-link font-body text-sm self-start" data-to-room>See it on your wall</Link>;
     default:
       return null;

@@ -416,7 +416,7 @@ test('the menu has five words, Studio opens three, Commission sits apart', async
   await nav.getByRole('link', { name: 'Coming into form' }).click();
   await expect(page).toHaveURL(/\/making$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
-  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The staining', 'The painting', 'The layers, glued together', 'On the wall', 'In a room']);
+  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The staining', 'The painting', 'The layers, glued together', 'On the wall']);
 });
 
 test('the phone bar is five line marks with no Menu step, Studio opens its three words (H14)', async ({ page }) => {
@@ -1308,7 +1308,7 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await page.goto('/making');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
   const scroll = page.locator('[data-making-scroll]');
-  await expect(scroll.locator('[data-element]')).toHaveCount(7);
+  await expect(scroll.locator('[data-element]')).toHaveCount(6);
   await expect(scroll.locator('[data-element="cutting"] [data-element-line]')).toHaveText('The laser creates the precise geometry.');
   // It opens on the outline of the actual piece, traced from its photograph and drawn in pencil on paper.
   const forming = scroll.locator('[data-forming]');
@@ -1321,12 +1321,14 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await scroll.locator('[data-step-word="assembling"]').click();
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
   await expect(forming.locator('[data-forming-together]')).toHaveCSS('opacity', '1');
-  // The piece follows the reading, to the wall and into a room.
+  // The piece follows the reading; at the wall the view draws back and it hangs in a room (P32).
   await scroll.locator('[data-step-word="painting"]').click();
   await expect(forming).toHaveAttribute('data-phase', 'painting');
-  await scroll.locator('[data-element="room"]').scrollIntoViewIfNeeded();
-  await scroll.locator('[data-step-word="room"]').click();
-  await expect(forming).toHaveAttribute('data-phase', 'room');
+  await scroll.locator('[data-element="wall"]').scrollIntoViewIfNeeded();
+  await scroll.locator('[data-step-word="wall"]').click();
+  await expect(forming).toHaveAttribute('data-phase', 'wall');
+  await expect(forming).toHaveAttribute('data-hung', 'room');
+  await expect(forming.locator('.v2-forming-room')).toHaveCSS('opacity', '1');
 });
 
 test('the making keeps the way back to the piece the visitor came from', async ({ page }) => {
@@ -1335,7 +1337,7 @@ test('the making keeps the way back to the piece the visitor came from', async (
   await page.goto(`${PIECE}/making`);
   const back = page.locator('[data-making-stage] [data-back-to-piece]');
   await expect(back).toHaveAttribute('href', PIECE);
-  await page.locator('[data-element="room"]').scrollIntoViewIfNeeded();
+  await page.locator('[data-element="wall"]').scrollIntoViewIfNeeded();
   await expect(back).toBeInViewport();
   // The studio's making page then shows the same piece, and the same way back.
   await page.goto('/making');
@@ -1453,18 +1455,18 @@ test('P25, P29: how one piece is made is its own page, the same scroll on this p
   await stub(page, FIXTURE_B);
   await page.goto(`${PIECE}/making`);
   await expect(page.locator('[data-v2="piece-making"] h1')).toHaveText(/Doorways/i);
-  await expect(page.locator('[data-element]')).toHaveCount(7);
+  await expect(page.locator('[data-element]')).toHaveCount(6);
   await expect(page.locator('[data-element="staining"]')).toHaveCount(1);
   await expect(page.locator('[data-element="cutting"] [data-element-material]')).toHaveText('In this piece · Laser Cut Wood');
   await expect(page.locator('[data-element="painting"] [data-chapter-film]')).toHaveCount(1);
-  await expect(page.locator('[data-element="room"] [data-to-room]')).toHaveAttribute('href', /^\/room\//);
+  await expect(page.locator('[data-element="wall"] [data-to-room]')).toHaveAttribute('href', /^\/room\//);
   // The take-apart belongs to the one piece that has it.
   await expect(page.locator('[data-element-apart]')).toHaveCount(0);
   await page.locator('[data-making-stage] [data-back-to-piece]').click();
   await expect(page).toHaveURL(new RegExp(`${PIECE}$`));
   // An engraving never claims paint or crystals.
   await page.goto('/creations/LC-100/making');
-  await expect(page.locator('[data-element]')).toHaveCount(4);
+  await expect(page.locator('[data-element]')).toHaveCount(3);
   await expect(page.locator('[data-element="engraving"]')).toHaveCount(1);
   await expect(page.locator('[data-element="painting"]')).toHaveCount(0);
 });

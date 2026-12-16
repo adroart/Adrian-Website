@@ -174,12 +174,13 @@ const ASSEMBLY_RENDERS: Readonly<Record<string, StationMedia>> = {
  * 2026, 12:51 UTC: the sketch on paper; the cutting (the engraving instead, on
  * an engraved piece); the staining, before any paint; the painting; the
  * layers glued together; the crystals set (gluing first, his note of 13:30
- * UTC); on the wall; in a room. The steps a
+ * UTC); on the wall, where the view draws back
+ * and the piece hangs in a beautiful place (his note of 13:56 UTC, P32). The steps a
  * piece shows come from its own material line in the catalogue, so an
  * engraving never claims paint and a piece without stones never claims
  * crystals. A piece with no material on record walks his full order.
  */
-export type ElementKey = 'sketch' | 'cutting' | 'engraving' | 'staining' | 'painting' | 'crystals' | 'assembling' | 'wall' | 'room' | 'finished';
+export type ElementKey = 'sketch' | 'cutting' | 'engraving' | 'staining' | 'painting' | 'crystals' | 'assembling' | 'wall' | 'finished';
 
 export interface MakingElement {
   key: ElementKey;
@@ -226,7 +227,6 @@ export function makingFor(art: Pick<Artwork, 'material' | 'category'> & { id?: s
     out.push({ key: 'finished', name: 'Finished', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' });
   } else {
     out.push({ key: 'wall', name: 'On the wall', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' });
-    out.push({ key: 'room', name: 'In a room', waitsFor: 'C26' });
   }
   return out;
 }

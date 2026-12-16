@@ -89,7 +89,7 @@ const PieceForming: React.FC<{
   }, [src]);
 
   return (
-    <div className={`v2-forming ${className}`} data-forming data-phase={phase} data-traced={traced ? 'true' : undefined}>
+    <div className={`v2-forming ${className}`} data-forming data-phase={phase} data-traced={traced ? 'true' : undefined} data-hung={room ? 'room' : undefined}>
       <div className="v2-forming-wall" aria-hidden="true" />
       {room && <div className="v2-forming-room" style={{ backgroundImage: `url("${room}")` }} aria-hidden="true" />}
       <div className="v2-forming-piece">

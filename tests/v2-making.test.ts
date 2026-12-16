@@ -43,22 +43,22 @@ describe('v2 Coming into form (backlog 2I)', () => {
 describe('how one piece is made (P24, P28, P30)', () => {
   const keys = (material: string | undefined, category = 'Multidimensional Art', id?: string) => makingFor({ material, category, id }).map((s) => s.key);
 
-  it("walks Adrian's order: sketch, cutting, staining, painting, the layers glued, crystals, the wall, a room", () => {
+  it("walks Adrian's order: sketch, cutting, staining, painting, the layers glued, crystals, the wall", () => {
     const steps = makingFor({ material: 'Laser Cut Wood, Acrylic, Gemstones', category: 'Multidimensional Art' });
-    assert.deepEqual(steps.map((s) => s.name), ['The sketch', 'The cutting', 'The staining', 'The painting', 'The layers, glued together', 'The crystals', 'On the wall', 'In a room']);
-    assert.deepEqual(steps.map((s) => s.material), [undefined, 'Laser Cut Wood', undefined, 'Acrylic', undefined, 'Gemstones', undefined, undefined]);
+    assert.deepEqual(steps.map((s) => s.name), ['The sketch', 'The cutting', 'The staining', 'The painting', 'The layers, glued together', 'The crystals', 'On the wall']);
+    assert.deepEqual(steps.map((s) => s.material), [undefined, 'Laser Cut Wood', undefined, 'Acrylic', undefined, 'Gemstones', undefined]);
   });
 
   it('only claims what the piece is made of', () => {
-    assert.deepEqual(keys('Laser Cut Wood, Acrylic'), ['sketch', 'cutting', 'staining', 'painting', 'assembling', 'wall', 'room']);
-    assert.deepEqual(keys('Laser Cut Wood'), ['sketch', 'cutting', 'staining', 'assembling', 'wall', 'room']);
+    assert.deepEqual(keys('Laser Cut Wood, Acrylic'), ['sketch', 'cutting', 'staining', 'painting', 'assembling', 'wall']);
+    assert.deepEqual(keys('Laser Cut Wood'), ['sketch', 'cutting', 'staining', 'assembling', 'wall']);
     // An engraving is not a multi-layer cut: no stain, paint, crystals or layers to glue.
-    assert.deepEqual(keys('Laser Etched Wood'), ['sketch', 'engraving', 'wall', 'room']);
+    assert.deepEqual(keys('Laser Etched Wood'), ['sketch', 'engraving', 'wall']);
     assert.deepEqual(keys('Laser Cut Wood', 'Objects'), ['sketch', 'cutting', 'staining', 'assembling', 'finished']);
   });
 
   it('walks the full order when the material is not on record', () => {
-    const full = ['sketch', 'cutting', 'staining', 'painting', 'assembling', 'crystals', 'wall', 'room'];
+    const full = ['sketch', 'cutting', 'staining', 'painting', 'assembling', 'crystals', 'wall'];
     assert.deepEqual(keys(undefined), full);
     assert.deepEqual(keys('Mixed Media'), full);
   });
@@ -78,7 +78,7 @@ describe('how one piece is made (P24, P28, P30)', () => {
   it('gives every piece in the catalogue a making, and never puts words in his mouth', () => {
     for (const art of FULL_ARCHIVE) {
       const steps = makingFor(art);
-      assert.ok(steps.length >= 4, art.id);
+      assert.ok(steps.length >= 3, art.id);
       assert.equal(steps[0].key, 'sketch');
       for (const s of steps) if (s.line) assert.ok(STATIONS.some((st) => st.line === s.line), `${art.id} ${s.key}`);
     }
@@ -109,7 +109,7 @@ describe('how one piece is made (P24, P28, P30)', () => {
 
   it('names what each step waits for', () => {
     const steps = makingFor({ material: 'Laser Cut Wood, Acrylic, Gemstones', category: 'Multidimensional Art' });
-    assert.deepEqual(steps.map((s) => s.waitsFor), ['C36', 'C43', 'C50', 'C45', 'C46', 'C47', 'C48', 'C26']);
+    assert.deepEqual(steps.map((s) => s.waitsFor), ['C36', 'C43', 'C50', 'C45', 'C46', 'C47', 'C48']);
     assert.equal(makingFor({ material: 'Laser Etched Wood', category: 'Multidimensional Art' })[1].waitsFor, 'C44');
   });
 });
