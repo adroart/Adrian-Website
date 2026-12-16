@@ -22,7 +22,7 @@ These are proposed because between them they cover every kind of work. Swap any 
 
 | # | Piece | Id | Why this one |
 |---|---|---|---|
-| 1 | Doorways Of The Unknown, Universal Language 48, 90 cm | UL-102 | Opens the site. The piece for session 3 |
+| 1 | Doorways Of The Unknown, Universal Language 48, 90 cm | UL-102 | Opens the site for now (Adrian, 16 December; he is also weighing Metamorphosis and Creation Unfolding). Not in the studio: it is at a shop in Canggu and Adrian still owns it, so session 3 is shot there or after it comes back |
 | 2 | Bodi, Light Codes | LC-100 | The engraving under moving light |
 | 3 | Blue Sun, Mandala | MAN-004 | Paint and stones, a round piece |
 | 4 | Path of the Ordinary, Signature Piece | SIG-107 | The deepest and most dramatic |
@@ -229,6 +229,6 @@ Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. No numb
 ## Four questions, answered once
 
 1. What program are your layer files in, and can it export each layer on its own from one shared artboard?
-2. Is the 90 cm Doorways Of The Unknown in the studio to photograph? If not, which finished Universal Language piece is?
+2. Is the 90 cm Doorways Of The Unknown in the studio to photograph? If not, which finished Universal Language piece is? **Answered 16 December:** it is at a shop in Canggu, owned by Adrian, not in the studio.
 3. Do any Light Codes have more than one layer?
 4. Which works carry their own light, and are two of them in the studio?
