@@ -1259,6 +1259,7 @@ const LiveHistoryRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ l
  */
 const LiveDreamsRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ live, onChrome }) => {
   const dream = live.dream.status === 'ready' ? live.dream.data : null;
+  const shining = live.shining?.status === 'ready' ? live.shining.data : [];
   const [reading, setReading] = useState<Reading | null>(null);
   useEffect(() => {
     onChrome?.(reading ? { backLabel: DREAMS_BACK, onBack: () => setReading(null) } : null);
@@ -1296,12 +1297,43 @@ const LiveDreamsRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ li
               </button>
             </div>
           )}
+          {/* every garden answer that shines from the piece, each under the
+              question it answered, opening into the same reading view */}
+          {shining.map((answer) => (
+            <div key={answer.id} style={{ padding: '0 0 26px' }} data-shining-answer>
+              <button
+                type="button"
+                onClick={() => setReading({ eyebrow: answer.question, paragraphs: [answer.body] })}
+                className="collector-open-entry"
+                style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
+              >
+                {answer.question && (
+                  <div style={{ paddingBottom: 6, fontFamily: F.label, fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: C.inkQuiet }}>
+                    {answer.question}
+                  </div>
+                )}
+                <p
+                  className="collector-open-entry-text"
+                  style={{
+                    margin: 0, fontFamily: F.display, fontWeight: 300, fontSize: 20,
+                    lineHeight: 1.4, color: C.inkWarm, textWrap: 'pretty',
+                    display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                  }}
+                >
+                  {answer.body}
+                </p>
+                <div style={{ paddingTop: 4, fontFamily: F.label, fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: C.brass }}>
+                  {READ_IT}
+                </div>
+              </button>
+            </div>
+          ))}
           {live.dream.status === 'failed' && (
             <div style={{ paddingBottom: 16 }}>
               <TLink onClick={live.dream.retry}>{COPY.code.tryAgain}</TLink>
             </div>
           )}
-          {dream && <Note>{COPY.rooms.dreamsFoot}</Note>}
+          {(dream || shining.length > 0) && <Note>{COPY.rooms.dreamsFoot}</Note>}
         </RoomBody>
       )}
     </>

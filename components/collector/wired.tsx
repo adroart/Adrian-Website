@@ -124,6 +124,8 @@ import type {
 } from './api';
 import type { PublicPlateIdentity } from '../../utils/publicRegistry';
 import { askedGardenQuestions } from '../../utils/gardenQuestions';
+import { fetchPieceShine } from '../../utils/dreamsWall';
+import type { ShiningAnswer } from './live';
 import { searchPlaces } from '../../lib/astrology/places';
 
 import { persistCollectorGathering, type GatheringOutcome } from './gathering';
@@ -477,6 +479,14 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       if (outcome.status === 404) return null;
       throw outcome;
     },
+    [publicCode, refreshTick],
+  );
+
+  /* every garden answer that shines from this piece, words with no name,
+     from the same public read the Atlas uses (/api/atlas/dreams?code=) */
+  const shining = useQuiet<ShiningAnswer[]>(
+    true,
+    async () => (await fetchPieceShine(publicCode))?.answers ?? [],
     [publicCode, refreshTick],
   );
 
@@ -1190,6 +1200,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         : dream.status === 'failed'
           ? dream
           : { status: 'loading' },
+      shining,
       certificate,
       lineage,
       ordinal: ordinalValue,
@@ -1206,7 +1217,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       light: isYours ? keeperStatus?.light ?? null : null,
       setLightHidden: isYours ? setLightHidden : null,
     }),
-    [identity, dream, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
+    [identity, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
   );
 
   /* ---------------- copy, dressed with the real piece ----------------
