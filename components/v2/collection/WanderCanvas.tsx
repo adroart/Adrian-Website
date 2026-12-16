@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { cutoutAt, FIT_TO_MEASURE } from '../../../data/v2/cutouts';
+import { cutoutAt } from '../../../data/v2/cutouts';
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
 import { img } from '../../../utils/media';
@@ -17,7 +17,7 @@ import { displayTitle, type SizeBand } from '../workDisplay';
 import { bandOf, canvasBox, PX_PER_CM, SIGNATURE_BOOST } from './canvasSize';
 import { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout, type Camera } from './endlessField';
 import { groupOf } from './filters';
-import { arrangeGrid, CELL, UNIT, GRID_SORTS, groupsOf, type GridItem, type GridSort } from './gridField';
+import { arrangeGrid, CELL, UNIT, GRID_SORTS, groupsOf, type GridExtra, type GridItem, type GridSort } from './gridField';
 import CutImage from './CutImage';
 import WanderDock, { type Show } from './WanderDock';
 import { colourOptions, hasColour, isPlaced, lightOf, ON_GLOBE, placeOptions, readColour } from './wanderFacets';
@@ -34,6 +34,13 @@ const ONCE = { w: 1e9, h: 1e9 };
 /** How big each work sits in its room. The last step is its true relative size (A42); the others draw every work smaller by the same share. */
 export const PIECE_SCALES = [0.6, 0.8, 1, 1.3, 1.7, 2.2] as const;
 const DEFAULT_SCALE_STEP = 5;
+/**
+ * A small lit note set into the wall among the works (A45; Adrian, 16 December 2026: "a little note inside of
+ * the whole wall that lives in a square that's illuminated"): most pieces can be made larger or smaller.
+ * The words are proposed, not yet his.
+ */
+export const SIZE_NOTE = { lead: 'Most pieces can be made in your size.', more: 'Larger or smaller. Ask for yours.', href: '/commission/personal' } as const;
+const NOTES: readonly GridExtra[] = [{ item: { id: 'note:size', group: '', title: '', cm: null, box: { w: 400, h: 400 } }, after: 7 }];
 /** A work's name appears under it once its cell is this wide on screen. */
 const NAME_AT_PX = 420;
 /** Press a work this long without moving and it is held. */
@@ -81,8 +88,6 @@ interface WorkProps {
   y: number;
   w: number;
   h: number;
-  /** The picture is fitted to the measured box, not kept to the photograph's shape (S9). */
-  fill: boolean;
   inGrid: boolean;
   lit: boolean;
   fed: number;
@@ -95,7 +100,7 @@ interface WorkProps {
 }
 
 /** One work on the canvas. Memoised: the canvas moves every frame, a work only when the grid regathers. */
-const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, h, fill, inGrid, lit, fed, kept, entering, named, glide, onOpen }) => (
+const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, h, inGrid, lit, fed, kept, entering, named, glide, onOpen }) => (
   <button
     type="button"
     className="absolute left-0 top-0 flex items-center justify-center"
@@ -120,7 +125,7 @@ const Work = React.memo<WorkProps>(({ id, title, price, src, wait, x, y, w, h, f
   >
     {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
     {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
-    <CutImage src={src} wait={wait} className={`v2-wander-art pointer-events-none ${entering ? 'v2-zoom-art ' : ''}${fill ? 'w-full h-full object-fill' : 'max-w-full max-h-full object-contain'}`} />
+    <CutImage src={src} wait={wait} className={`v2-wander-art pointer-events-none ${entering ? 'v2-zoom-art ' : ''}max-w-full max-h-full object-contain`} />
     {/* A work the visitor has collected carries a small tick on its corner, as in a photo library (A35). */}
     {kept && inGrid && <span aria-hidden="true" className="v2-kept" />}
     {/* Close in, every work says its name under it, never over it (D4, H14); the middle one brightest. */}
@@ -214,7 +219,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       if (!isPlaced(it.id, place, placements)) return false;
       return true;
     };
-    const made = arrangeGrid(items, sort, filtered ? match : undefined);
+    const made = arrangeGrid(items, sort, filtered ? match : undefined, NOTES);
     // A work named in the address (?wo=) trades places with the work at the middle of the grid,
     // so it opens with works on every side of it, never at a rim with empty ground beyond.
     const own = pinned ? made.cells.find((c) => c.id === pinned && c.in) : undefined;
@@ -799,7 +804,6 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         y={copy.y}
         w={w}
         h={h}
-        fill={FIT_TO_MEASURE.has(cell.id)}
         inGrid={inGrid}
         lit={inGrid && copy.key === litKey}
         // Fed works glow from behind, as bright as their light on the globe.
@@ -868,6 +872,23 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
                   data-wander-pool
                 />
               )}
+              {layout.extras.map((n) => (
+                <Link
+                  key={n.id}
+                  to={SIZE_NOTE.href}
+                  className="v2-wander-note absolute left-0 top-0 flex flex-col items-center justify-center text-center"
+                  style={{ width: n.w, height: n.h, transform: `translate(${n.x - n.w / 2}px, ${n.y - n.h / 2}px)`, transition: glide }}
+                  onClick={(e) => {
+                    // A drag that ends on the note moves the wall; only a plain touch follows it.
+                    if (moved.current > 6) e.preventDefault();
+                  }}
+                  draggable={false}
+                  data-wander-note
+                >
+                  <span className="v2-caps">{SIZE_NOTE.lead}</span>
+                  <span className="font-body">{SIZE_NOTE.more}</span>
+                </Link>
+              ))}
               {leaving.map((copy) => work(copy, false))}
               {visible.map((copy) => work(copy, true))}
             </div>

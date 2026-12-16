@@ -488,7 +488,8 @@ test('Wander is the art and nothing else: no words laid on it, and the dock stay
   // Nothing is written over the art until a seed is touched.
   const words = await canvas.evaluate((el) => {
     const copy = el.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('.sr-only').forEach((n) => n.remove());
+    // The one lit note set into the wall is Adrian's own ask (A45); it is a square of its own, never over a work.
+    copy.querySelectorAll('.sr-only, [data-wander-note]').forEach((n) => n.remove());
     return (copy.textContent ?? '').trim();
   });
   // The one word is Select, in the dock; nothing is written on the art.
@@ -823,6 +824,31 @@ test('Wander shows each work at its real size: a wide signature piece stands far
   const b = (await square.boundingBox())!;
   expect(a.width).toBeGreaterThan(a.height * 2);
   expect(a.width).toBeGreaterThan(b.width * 3);
+});
+
+test('Wander never skews the art, and a lit note in the wall says pieces can be made in your size (A43, A45)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations?view=wander&wg=Signature+Pieces');
+  const work = page.locator('[data-wander-work="SIG-101"]');
+  await expect(work).toBeAttached();
+  // Every picture is fitted whole inside its box at its own proportions: nothing fills or stretches.
+  const fits = await page.locator('[data-wander-work] .v2-wander-art').evaluateAll((els) => els.map((e) => getComputedStyle(e).objectFit));
+  expect(fits.length).toBeGreaterThan(0);
+  expect(fits.every((f) => f === 'contain')).toBe(true);
+  // The box itself has the shape of the picture, so the piece is not shrunk inside it either.
+  const shape = await work.locator('.v2-wander-art').evaluate(async (el) => {
+    const img = el as HTMLImageElement;
+    if (!img.complete) await new Promise((r) => img.addEventListener('load', r, { once: true }));
+    return img.naturalWidth / img.naturalHeight;
+  });
+  const box = (await work.boundingBox())!;
+  expect(Math.abs(box.width / box.height - shape)).toBeLessThan(0.02);
+  // The note lives in the wall and leads to the Artworks commission door.
+  const note = page.locator('[data-wander-note]');
+  await expect(note).toHaveCount(1);
+  await expect(note).toHaveAttribute('href', '/commission/personal');
+  await expect(page.locator('[data-v2="wander"]')).toHaveAttribute('data-wander-count', '12');
 });
 
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
