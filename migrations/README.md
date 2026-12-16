@@ -73,7 +73,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   file, more photographs, and Adrian's one-press welcome that registers the
   piece, invites them and sends his letter). Additive and safe to run twice.
   Until it is applied the door still keeps requests and shows them, without the
-  extra details, and the welcome press is refused. Not yet applied anywhere;
-  preview first.
+  extra details, and the welcome press is refused. Applied to
+  adrian-website-preview on 16 December 2026; not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/059_caretaker_door_onboarding.sql`
