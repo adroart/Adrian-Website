@@ -66,7 +66,7 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   await expect(status).toHaveText(/29 cm · Made to order/);
   await expect(page).toHaveURL(/size=29\+cm|size=29%20cm/);
   await expect(details.getByText('$295')).toBeVisible();
-  await page.getByRole('link', { name: 'Ask about this size' }).click();
+  await page.getByRole('link', { name: 'Begin yours' }).click();
   await expect(page).toHaveURL(/\/inquire\?piece=UL-102&size=29\+cm&mode=purchase/);
   await expect(page.getByText('Doorways Of The Unknown - 48')).toBeVisible();
   await expect(page.getByText('$295')).toBeVisible();
@@ -484,17 +484,18 @@ test('Wander is the art and nothing else: no words laid on it, and the dock stay
   expect(dock.width).toBeLessThanOrEqual(view.width);
 });
 
-test('Wander shows how it moves: it dives in, a shown hand drags and spreads it, then it drifts', async ({ page }) => {
+test('Wander shows how it moves: it opens in the middle, a shown hand drags and spreads it, then a touch ends the lesson', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations');
   const layer = page.locator('[data-wander-scale-now]');
-  const scale = async () => Number(await layer.getAttribute('data-wander-scale-now'));
   await expect(layer).toBeAttached();
-  const far = await scale();
-  // The dive: it opens far out and comes in.
-  await expect.poll(scale, { timeout: 6000 }).toBeGreaterThan(far * 2);
+  // It opens in the middle of the grid at its resting depth, a work dead centre under the light (A29).
+  await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
+  const view = page.viewportSize()!;
+  const lit = (await page.locator('[data-wander-lit]').boundingBox())!;
+  expect(Math.abs(lit.x + lit.width / 2 - view.width / 2)).toBeLessThan(40);
   // The shown hand, one point then two.
-  await expect(page.locator('[data-wander-ghost]')).toHaveCount(1, { timeout: 6000 });
+  await expect(page.locator('[data-wander-ghost]')).toHaveCount(1, { timeout: 8000 });
   await expect(page.locator('[data-wander-ghost]')).toHaveCount(2, { timeout: 6000 });
   // A touch ends the lesson at once.
   await page.locator('.v2-wander').dispatchEvent('wheel', { deltaX: 40, deltaY: 0 });
@@ -512,12 +513,15 @@ test('Wander moves and zooms: a wheel moves it any way, a pinch and the depth li
   await expect(layer).toBeAttached();
   const first = await lit();
   const rest = await scale();
-  // Two fingers down the trackpad, or a wheel, move the canvas; it never ends.
+  // Two fingers down the trackpad move the canvas.
   for (let i = 0; i < 12; i += 1) await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: 400 });
   await expect.poll(lit).not.toBe(first);
   expect(await scale()).toBe(rest);
   // An arrow key steps onto the next work and centres it.
   await canvas.press('ArrowRight');
+  // Every work is there once, never repeated (A28).
+  const ids = await page.locator('[data-wander-work]').evaluateAll((els) => els.map((e) => e.getAttribute('data-wander-work')));
+  expect(new Set(ids).size).toBe(ids.length);
   // A pinch arrives as a wheel with Control held.
   const mid = (await canvas.boundingBox())!;
   const pinch = { deltaX: 0, deltaY: -60, ctrlKey: true, clientX: mid.x + mid.width / 2, clientY: mid.y + mid.height / 2 };
@@ -644,6 +648,15 @@ test('two ways to have it: ready now holds the counted size, made for you holds 
   await paths.locator('[data-path="made"]').getByRole('button', { name: '29 cm' }).click();
   await expect(paths).toHaveAttribute('data-paths', 'made');
   await expect(page.locator('[data-layer="details"] [data-status]')).toHaveText(/29 cm · Made to order/);
+  // S10, S11: ready now is this very piece and where it is; made for you is the piece still to come.
+  await expect(paths.locator('[data-path="ready"] [data-path-this]')).toBeVisible();
+  await expect(paths.locator('[data-path="ready"] [data-path-where]')).toHaveText(/^In /);
+  await expect(paths.locator('[data-path="made"] [data-path-time]')).toHaveText('About two weeks');
+  await expect(paths.locator('[data-path="made"] [data-path-ghost]')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Begin yours' })).toBeVisible();
+  await paths.locator('[data-path="ready"] [data-path-size="90 cm"]').click();
+  await expect(page.getByRole('link', { name: 'Buy this one' })).toBeVisible();
+  await expect(page.locator('[data-see-in-space]')).toHaveAttribute('href', '/gallery?work=UL-102');
 });
 
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
@@ -1039,4 +1052,35 @@ test('P23, P24: the piece in the middle, how it is made on one side and the page
   // Further down the same world pulls back into the Atlas, on this piece.
   await expect(page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]')).toHaveCount(1);
   await expect(page.locator('[data-reveal-link]')).toHaveAttribute('href', /\/atlas\?light=/);
+});
+
+test('P25: the story is words under the art, the piece follows the page down and brightens over the map, then the grid in his words and claim or buy', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const words = page.locator('[data-piece-centre] [data-piece-story]');
+  await expect(words).toBeVisible();
+  await expect(words.locator('img')).toHaveCount(0);
+  const follower = page.locator('[data-piece-follower]');
+  await expect(follower).toHaveAttribute('data-phase', 'with-art');
+  // Behind the words once the art has gone.
+  await page.locator('[data-piece-story]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY - 200));
+  await expect(follower).toHaveAttribute('data-phase', 'behind');
+  // Bright over the map, saying where it is.
+  await page.locator('[data-atlas-reveal="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY));
+  await expect(follower).toHaveAttribute('data-phase', 'bright');
+  await expect(page.locator('[data-follower-place]')).toHaveText(/^(At the studio in Bali|In .+)$/);
+  const intro = page.locator('[data-grid-intro]');
+  await expect(intro).toContainText('Each piece is a light. Each caretaker feeds it.');
+  await expect(intro).toContainText('When you feed the fire, the fire grows.');
+  await expect(page.locator('[data-claim]')).toHaveAttribute('href', /\/door\?piece=/);
+  await expect(page.locator('[data-buy]')).toHaveAttribute('href', '#piece-page');
+});
+
+test('P25: with reduced motion nothing follows the page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  await expect(page.locator('[data-piece-centre]')).toBeVisible();
+  await expect(page.locator('[data-piece-follower]')).toHaveCount(0);
 });

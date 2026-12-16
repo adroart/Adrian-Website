@@ -15,7 +15,7 @@ const WALL = {
   entries: [
     { id: 'cga-1', kind: 'answer', body: 'Above the table where we eat.', question: 'Where it hangs', sharedAt: '2026-12-15T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY },
     { id: 'dream-2', kind: 'dream', body: 'That the children of this street find their way home.', question: null, sharedAt: '2026-12-13T00:00:00.000Z', artworkId: 'MAN-004', title: null, series: null, publicCode: null, light: null, city: null },
-    { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam' }, email: 'never@example.com' },
+    { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam', links: [{ kind: 'instagram', url: 'https://www.instagram.com/miriam.home' }, { kind: 'website', url: 'javascript:alert(1)' }] }, email: 'never@example.com' },
   ],
 };
 
@@ -138,6 +138,36 @@ test('dreams are read whole, tied to their piece and their place on the planet',
   await expect(entry.locator('[data-place]')).toContainText('Denpasar, Indonesia');
   await expect(entry.locator('[data-place]')).toContainText('8.65° S · 115.22° E');
   await expect(entry).not.toContainText('never@example.com');
+});
+
+test('a signed dream shows who wrote it and the links they chose to share, and nothing unsafe', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
+  const links = entry.locator('[data-signer-links] a');
+  await expect(entry.locator('[data-signer]')).toContainText('Miriam');
+  await expect(links).toHaveCount(1);
+  await expect(links.first()).toHaveText('@miriam.home');
+  await expect(links.first()).toHaveAttribute('href', 'https://www.instagram.com/miriam.home');
+  await expect(links.first()).toHaveAttribute('rel', /noopener/);
+  await expect(links.first()).toHaveAttribute('rel', /nofollow/);
+  await expect(links.first()).toHaveAttribute('target', '_blank');
+  // The unsigned dream carries no one.
+  await expect(page.locator('[data-dream-entry="MAN-004"] [data-signer]')).toHaveCount(0);
+});
+
+test('a dream goes to the globe without opening, and the globe leads back to it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
+  await entry.locator('[data-place]').getByRole('button', { name: 'on the globe' }).click();
+  const shows = page.locator('[data-globe-shows="UL-102:AR-ONE23456"]');
+  await expect(shows).toContainText('Denpasar, Indonesia');
+  await expect(page.locator('[data-board-record]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(600);
+  await shows.getByRole('button', { name: 'read its dream' }).click();
+  await expect(entry).toBeInViewport();
 });
 
 test('feeding your piece is shown as the real act: how, the questions, and where words live', async ({ page }) => {
