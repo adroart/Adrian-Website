@@ -148,7 +148,10 @@ const SiteShell: React.FC = () => {
   const isViewing = location.pathname.startsWith('/viewing/');
   // The collector journey is its own dark room: no site nav, no footer, no
   // generative background. It is drawn for a phone and reviewed at 390 wide.
-  const isCollector = import.meta.env.DEV && location.pathname.startsWith('/collector');
+  // On version 2 hosts it is open too, as Adrian's step-through flow to build
+  // on (canon/rulings.md R13): look and navigation only there, because the
+  // shell wires itself to the api only in development builds (DEV_SHELL).
+  const isCollector = (import.meta.env.DEV || V2) && location.pathname.startsWith('/collector');
   // Version 2 rooms draw their own bar and globe foot (components/v2/foundation).
   const isV2 = isV2Path(location.pathname, { enabled: V2, atlas: V2_ATLAS });
   const isChromeless = isInvoice || isViewing || isCollector || isV2;
@@ -271,7 +274,7 @@ const SiteShell: React.FC = () => {
             {/* The collector journey, as a look-and-navigation shell. Nothing
                 is wired to the registry: this is where the design is reviewed
                 before it is folded into /works/:code. */}
-            <Route path="/collector" element={import.meta.env.DEV ? <CollectorShell /> : <NotFound />} />
+            <Route path="/collector" element={import.meta.env.DEV || V2 ? <CollectorShell /> : <NotFound />} />
             <Route path="/qr" element={<QRIndex />} />
             <Route path="/viewing/:token" element={<Viewing />} />
             {!V2_ATLAS && <Route path="/atlas" element={LAUNCH_FLAGS.livingLegacy ? <CollectorFieldPage /> : <AtlasPage />} />}
