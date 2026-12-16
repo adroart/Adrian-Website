@@ -1,3 +1,13 @@
+---
+layer: plan
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # Structure · the technical skeleton
 
 [Framework](README.md) · [Pages](spaces.md) · [Features](features.md) · [Version 2 setup](../v2.md) · [Next step notes](../v2-next.md)

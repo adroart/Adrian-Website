@@ -1,6 +1,6 @@
 # Collector Hybrid Execution Design
 
-> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `todo/plans/rebuild/framework/grid-system-source.md`, "Ruled".
+> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `canon/system/grid.md`, "Ruled".
 
 **Approved:** 2026-08-09
 
@@ -32,7 +32,7 @@ No feature may collapse those concerns back into one lifecycle.
 - One canonical keeper retains transfer, recovery, claim, and invitation authority.
 - Contributors may add attributed material but cannot change ownership.
 - Contributors do not survive a transfer unless the new keeper explicitly invites them again.
-- Registered pieces have equal resting brightness. Size may change marker size, never brightness.
+- A registered light's size is the piece (physical size and catalogue price). Its glow is how much its caretaker feeds it.
 - Video begins as one optional keeper upload with export and deletion. It makes no permanence
   promise and has no paid expansion in the first release.
 - Warning delivery uses email plus an in-account record. Automatic freeing remains disabled and
@@ -107,7 +107,7 @@ owns integration.
 Three agents work concurrently against frozen contracts.
 
 - Dream plus yearly ritual.
-- Canonical Atlas projection, local claim ordinals, consent-safe cities, and equal brightness.
+- Canonical Atlas projection, local claim ordinals, consent-safe cities, and lights sized by the piece and lit by its feeding.
 - Atlas experience with series, year, and place browsing where nonmatches recede.
 
 Letters form the next bounded task because they depend on the stable consent and piece interfaces.

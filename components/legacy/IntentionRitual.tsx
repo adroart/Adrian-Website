@@ -77,7 +77,7 @@ export const IntentionRitual: React.FC<{ pieceId: string; editionNumber?: number
     <div className="space-y-12">
       {/* ── The yearly intention ── */}
       <section>
-        <SectionLabel>This Year’s Intention</SectionLabel>
+        <SectionLabel>This Year’s Dream</SectionLabel>
         {lockedThisYear ? (
           <LockedIntention intention={lockedThisYear} />
         ) : pendingMotivation ? (
@@ -173,7 +173,7 @@ function ComposeMotivation({
   if (!windowOpen) {
     return (
       <p className="font-sans text-meta text-wood-500 leading-airy text-center max-w-md mx-auto">
-        The yearly intention is set in the days around your birthday. When that window opens, this
+        The yearly dream is set in the days around your birthday. When that window opens, this
         is where you will fuse it into the piece. Your journaling stays open anytime.
       </p>
     );
@@ -192,7 +192,7 @@ function ComposeMotivation({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onError(data.message || 'That intention could not be composed right now.');
+        onError(data.message || 'That dream could not be composed right now.');
         return;
       }
       setText('');

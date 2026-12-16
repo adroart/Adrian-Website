@@ -82,7 +82,7 @@ describe('artwork contributor account and keeper UI', () => {
     const panel = source('components/legacy/KeeperPanel.tsx');
     assert.match(panel, /You are a contributor to this artwork/);
     assert.match(panel, /\/account\/contributor-access/);
-    assert.match(panel, /Contributors are not keepers/);
+    assert.match(panel, /Contributors are not caretakers/);
     assert.match(panel, /currentStatus\?\.contributor/);
     assert.match(panel, /status\?\.byYou \|\| status\?\.contributor/);
     assert.match(panel, /setInterval/);

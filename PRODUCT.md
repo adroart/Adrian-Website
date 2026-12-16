@@ -1,5 +1,7 @@
 # Product
 
+> This file describes the admin only, not the visitor site. Start at [canon/README.md](canon/README.md).
+
 ## Register
 
 product

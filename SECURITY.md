@@ -55,7 +55,7 @@ namespace or Durable Object** in `wrangler.toml` and back the limiter with it.
 ## Still requires an owner action (NOT done in code)
 
 1. **Rotate the `sk_live_` secret** flagged compromised in
-   `todo/plans/clerk-production-launch.md` (pasted in plaintext 2026-06-09).
+   `todo/plans/archive/clerk-production-launch.md` (pasted in plaintext 2026-06-09).
    Confirm it's revoked + replaced in Stripe and in Cloudflare Pages env.
 2. **Provision the account and admin variables** listed in
    `docs/account-admin-runbook.md`, including a separate high-entropy

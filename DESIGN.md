@@ -3,7 +3,7 @@ version: alpha
 name: Adrian Rasmussen
 description: >-
   Personal artist portfolio for sacred-geometry sculpture and immersive
-  installations. Wood, bronze, and stone warmth; classical serif; poetic and
+  installations. Warm wood and stone with one gold accent; classical serif; poetic and
   meditative. Bringing the formless into form.
 colors:
   primary: "#c4aa7c"          # bronze — the accent
@@ -94,6 +94,8 @@ components:
   section-gap: 32px # 24 to 48px
 ---
 
+> This file describes the live site, not version 2. Version 2 follows `todo/plans/rebuild/design/picks.md` and the rulings in [canon/rulings.md](canon/rulings.md). Start at [canon/README.md](canon/README.md).
+
 ## Change this, this changes
 
 Every value below lives in `src/master.css`. Change the one line and the site
@@ -137,18 +139,19 @@ feed SVG drawing attributes, which CSS variables do not reliably reach.
 This is Adrian Rasmussen's personal artist portfolio and shop — multidimensional
 wooden sculptures, sacred geometry, jewelry, oracle cards, and immersive
 installations. The signature line is **"Bringing the formless into form."** The
-feel is poetic and meditative: warm wood and bronze, classical serif type, and
+feel is poetic and meditative: warm wood and a gold accent, classical serif type, and
 intimate, unhurried space. The work is about presence and connection more than
 intellect — the design should make a viewer feel rather than analyze. Dark wood
 is the default hero ground; a paper-light gallery variant exists for daylight.
 
 ## Colors
 
-A warm natural range — wood, stone, bronze — pulled straight from the material of
-the sculptures.
+A warm natural range pulled from the material of the sculptures: wood and stone,
+with one gold accent. The accent's token is named `bronze`; that is a colour name
+only. The work is never bronze (canon/rulings.md W14).
 
 - **Bronze (#c4aa7c dark / #725d3d light):** The single accent. The call to
-  action and key emphasis, echoing the metal in the work.
+  action and key emphasis.
 - **Darkest wood (#262321):** The hero ground and default canvas.
 - **Cream (#f2efe9):** Primary text and headlines on the dark ground.
 - **Wood surface steps (800 to 700):** Quiet depth for raised elements.
