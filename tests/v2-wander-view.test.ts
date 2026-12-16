@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { describe, it, test } from 'node:test';
 
-import { CELL } from '../components/v2/collection/gridField';
+import { arrangeGrid, CELL, sortItems } from '../components/v2/collection/gridField';
 import { ARRIVAL_MS, arrivalWait, cellsAcross, depthOf, easeScale, fitScale, furthestScale, holdIn, MAX_SCALE, MIN_SCALE, restView, scaleAt, TEACH_MS, teachFrame } from '../components/v2/collection/wanderView';
 
 const FIELD = { w: 17 * CELL, h: 11 * CELL };
@@ -96,4 +96,30 @@ test('arrival loads from the middle outward: the centre at once, each ring a bea
   assert.equal(arrivalWait(CELL * 2, 300), arrivalWait(CELL * 2, 0) - 300);
   // A work met later, while wandering, is asked for at once.
   assert.equal(arrivalWait(CELL * 6, ARRIVAL_MS), 0);
+});
+
+describe('the grid gives some works more room and can order by price (A37, A38)', () => {
+  const items = [
+    { id: 'a', group: 'g', title: 'A', cm: 60, price: 900 },
+    { id: 'b', group: 'g', title: 'B', cm: 60, price: null },
+    { id: 'big', group: 'g', title: 'C', cm: 60, price: 300, span: 2 },
+    { id: 'd', group: 'g', title: 'D', cm: 60, price: 500 },
+    { id: 'e', group: 'g', title: 'E', cm: 60 },
+  ];
+
+  it('a work of span 2 takes four cells and nothing shares them', () => {
+    const { cells } = arrangeGrid(items, 'title');
+    const big = cells.find((c) => c.id === 'big')!;
+    assert.equal(big.span, 2);
+    for (const c of cells) {
+      if (c.id === 'big') continue;
+      const inside = Math.abs(c.x - big.x) < CELL && Math.abs(c.y - big.y) < CELL;
+      assert.equal(inside, false, c.id);
+    }
+    assert.equal(new Set(cells.map((c) => `${c.x},${c.y}`)).size, cells.length);
+  });
+
+  it('price order runs lowest first, with unpriced works last', () => {
+    assert.deepEqual(sortItems(items, 'price').map((i) => i.id), ['big', 'd', 'a', 'b', 'e']);
+  });
 });
