@@ -257,6 +257,8 @@ Adrian asked whether every file had been found. These had not. They live outside
 
 Measured on `v2` at `354f23b` by running `utils/resonantGrid.ts`.
 
+**Status, later on 16 December:** items 1, 2 and 4 are fixed (feeding counts only the dream placed, the dream shared and rituals, thresholds 0, 2, 4, 7, so a dream placed and shared reaches the second step; letters no longer count; caretaker on both Atlas pages). Items 3, 5 and 6 remain open and are tracked in `todo/plans/rulings.md`.
+
 1. **Feeding does not move the glow.** A dream placed and shared is two acts, and the first step needs three, so the glow stays at 0.6, the same as a new light.
 2. **Letters move it, and nobody placed them.** The registry writes letters itself. Three letters with no caretaker action give 0.83, ten give 1. By the ruling, only what people place should count.
 3. **The garden holds one answer.** `GardenLive.place` creates or updates the single standing dream, so "the more questions answered" cannot happen yet. Answers need their own place to be saved before the glow can follow them.
