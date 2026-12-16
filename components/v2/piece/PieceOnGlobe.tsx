@@ -107,7 +107,7 @@ const PieceOnGlobe: React.FC<{ art: Artwork; facts: StoreFacts }> = ({ art, fact
       />
       <span ref={ring} className="v2-store-ring" aria-hidden="true" />
       <div ref={tag} className="v2-store-tag" data-store-tag>
-        <p className="v2-caps text-[0.65rem] text-v2-ink">{work.title}</p>
+        <p className="v2-caps v2-micro text-v2-ink">{work.title}</p>
         <p className="font-body text-sm text-v2-ink mt-1.5" data-store-place>{place}</p>
         <p className="v2-data text-v2-ink-muted mt-1">
           {[facts.sizeLabel, facts.price != null ? formatPrice(facts.price) : 'Price on request'].filter(Boolean).join(' · ')}

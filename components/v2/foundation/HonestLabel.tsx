@@ -3,7 +3,7 @@ import React from 'react';
 /**
  * What a picture is (features.md F7). The first word is always one of three:
  * PHOTOGRAPH (a camera pointed at the real thing), RENDER (anything made by a
- * computer or an image model), MODELLED ROOM (the halls). On the v2 preview a
+ * computer or an image model), MODELLED ROOM (a modelled space). On the v2 preview a
  * fourth, PLACEHOLDER, marks stand-in content. A detail may follow after a
  * middle dot. The guard test fails when a take-apart, hall or room renders
  * without one.

@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { img } from '../../../utils/media';
 import GlobeFoot from '../foundation/GlobeFoot';
-import { DOORS } from './doors';
+import CommissionFoot from './CommissionFoot';
+import { DOORS, INQUIRE_WORDS } from './doors';
 
 /** Commission, two doors (spaces.md section 10). Hovering one brightens it and dims the other. */
 const DoorsPage: React.FC = () => {
@@ -15,7 +16,14 @@ const DoorsPage: React.FC = () => {
   return (
     <div data-v2="commission">
       <section className="max-w-7xl mx-auto px-5 md:px-8 pt-10 pb-16" aria-labelledby="doors-heading">
-        <h1 id="doors-heading" className="v2-title text-center">Every piece begins with a conversation</h1>
+        <header className="flex flex-col items-center text-center gap-5 max-w-2xl mx-auto" data-inquire-words>
+          <h1 id="doors-heading" className="v2-title">{INQUIRE_WORDS.title}</h1>
+          <p className="font-body text-lg text-v2-ink-muted">{INQUIRE_WORDS.subtitle}</p>
+          <p className="font-display text-xl md:text-2xl text-v2-ink leading-relaxed">{INQUIRE_WORDS.intro}</p>
+          <span aria-hidden className="block w-10 h-px bg-v2-brass/50" />
+          <p className="font-body text-lg text-v2-ink-muted leading-relaxed">{INQUIRE_WORDS.selective}</p>
+          <p className="font-body text-lg text-v2-ink leading-relaxed">{INQUIRE_WORDS.pull}</p>
+        </header>
         <div className="mt-10 grid md:grid-cols-2 gap-6 group/doors">
           {DOORS.map((d) => (
             <Link
@@ -32,6 +40,13 @@ const DoorsPage: React.FC = () => {
               </span>
             </Link>
           ))}
+        </div>
+        <div className="max-w-2xl mx-auto text-center py-12 flex flex-col gap-3" data-past-commissions>
+          <p className="v2-data text-v2-ink-muted">{INQUIRE_WORDS.pastLabel}</p>
+          <p className="font-body text-lg text-v2-ink">{INQUIRE_WORDS.past}</p>
+        </div>
+        <div className="flex flex-col items-center gap-16 [&>section]:w-full">
+          <CommissionFoot />
         </div>
       </section>
       <GlobeFoot />

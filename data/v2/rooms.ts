@@ -13,7 +13,7 @@
 
 import { ROOM_RENDERS } from './roomRenders';
 
-export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'hallway', 'office', 'lobby'] as const;
+export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'hallway', 'office', 'lobby', 'terrace', 'garden', 'teahouse'] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 
 export type FurnitureKind = 'sofa' | 'bed' | 'table' | 'console' | 'desk' | 'bench' | 'plant' | 'door' | 'lamp' | 'chair';
@@ -53,6 +53,8 @@ export interface Room {
   photo?: RoomPhoto;
   /** Shown on the v2 preview only (the lobby render, Adrian's pick, 16 December). */
   previewOnly?: boolean;
+  /** Indoors or outdoors (Adrian, 16 December: "including outside"). Drawn walls take their palette from it. */
+  setting?: 'inside' | 'outside';
 }
 
 /** Gallery height: the centre of a work at 150 cm. */
@@ -131,7 +133,49 @@ export const ROOMS: Room[] = [
       { kind: 'plant', xCm: 780, widthCm: 80, heightCm: 190 },
     ],
   },
+  // Outside (Adrian, 16 December 2026: pick from many rooms, "including outside").
+  {
+    type: 'terrace',
+    name: 'Terrace',
+    setting: 'outside',
+    wallWidthCm: 500,
+    wallHeightCm: 300,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: [
+      { kind: 'bench', xCm: 250, widthCm: 220, heightCm: 45 },
+      { kind: 'plant', xCm: 60, widthCm: 90, heightCm: 210 },
+      { kind: 'plant', xCm: 450, widthCm: 70, heightCm: 150 },
+    ],
+  },
+  {
+    type: 'garden',
+    name: 'Garden wall',
+    setting: 'outside',
+    wallWidthCm: 600,
+    wallHeightCm: 260,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: [
+      { kind: 'plant', xCm: 90, widthCm: 140, heightCm: 180 },
+      { kind: 'plant', xCm: 520, widthCm: 120, heightCm: 160 },
+    ],
+  },
+  {
+    type: 'teahouse',
+    name: 'Tea house',
+    wallWidthCm: 360,
+    wallHeightCm: 250,
+    hangCentreCm: 135,
+    furniture: [
+      { kind: 'table', xCm: 180, widthCm: 140, heightCm: 35 },
+      { kind: 'plant', xCm: 320, widthCm: 40, heightCm: 70 },
+    ],
+  },
 ];
+
+/** Outdoor rooms draw in garden plaster and leaf instead of interior paint. */
+export function isOutside(room: Pick<Room, 'setting'>): boolean {
+  return room.setting === 'outside';
+}
 
 /**
  * The rooms a visitor can choose. On the preview a room with no real

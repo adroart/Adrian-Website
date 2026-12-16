@@ -5,10 +5,39 @@
  */
 export const ABOUT_LEAD = 'I create art and spaces of presence and connection.';
 
-export const ABOUT_SECTIONS: Array<{ id: string; title: string; paragraphs: string[] }> = [
+/**
+ * How each section is set, after the live page's layout (Adrian, 16 December
+ * 2026: what he built before "looked really good and felt really good"; give
+ * it extra sparkle). Pictures are the live page's own.
+ */
+export type AboutLook = 'hero' | 'beside' | 'timeline' | 'dark-beside' | 'dark-centre';
+
+export interface AboutPicture { image: string; alt: string }
+
+export const ABOUT_TAG = 'Technician of the Sacred';
+
+/** Full-bleed bands between sections, as on the live page. */
+export const ABOUT_BANDS = {
+  /** The Star Dance film, after The Root. */
+  film: '/media/video/1659598159715_vc8cqr-browser.mp4',
+  /** The Earth Dance photograph, after The Team. */
+  earth: { image: 'innerearth_zxtjmw', alt: 'Immersive installation space' },
+} as const;
+
+/** The live page's pull quote after Creation as Practice. */
+export const ABOUT_PULL = 'By expressing what is true for me, perhaps others feel permission to do the same.';
+
+/** The live page's typographic dividers, keyed by the section they follow. */
+export const ABOUT_GLYPHS: Record<string, string> = { intro: '&', path: '§' };
+
+export const ABOUT_CLOSE = 'The Writings hold more. The philosophy behind the work. The glowing crystal. The geometry. The path from formless to form.';
+
+export const ABOUT_SECTIONS: Array<{ id: string; title: string; label: string; look: AboutLook; picture?: AboutPicture; pictureFirst?: boolean; link?: { to: string; label: string }; paragraphs: string[] }> = [
   {
     id: 'intro',
     title: 'Technician of the Sacred',
+    label: 'Intro',
+    look: 'hero',
     paragraphs: [
       'I create art and spaces of presence and connection. Multidimensional wooden sculptures with original paintings, light, and crystals. Jewelry. Oracle cards. Tea houses. Stages. Immersive installations you can walk into.',
       "Some pieces are intimate enough to hold. Others transform entire environments. They've found their way into homes and spaces across dozens of countries. I work globally, with each piece shaped through conversation, place, and presence.",
@@ -18,6 +47,9 @@ export const ABOUT_SECTIONS: Array<{ id: string; title: string; paragraphs: stri
   {
     id: 'root',
     title: 'The Root',
+    label: 'The Root',
+    look: 'beside',
+    picture: { image: 'path_x92l78', alt: 'Adrian Rasmussen portrait' },
     paragraphs: [
       'In my earliest years of school, I sat with the founder of Mount Madonna who had taken a vow of silence. He was from India but had decided to bring his wisdom to the West. People still flew from India to see him.',
       'I had the opportunity to ask questions. He would respond on a chalkboard. But the feeling of sitting next to him was enough. The feeling of being seen. The feeling of presence. Truth that comes through direct connection to the Divine was the only question that mattered. And there was no answer. Except to sit and enjoy the Divinity.',
@@ -28,6 +60,9 @@ export const ABOUT_SECTIONS: Array<{ id: string; title: string; paragraphs: stri
   {
     id: 'path',
     title: 'The Path',
+    label: 'The Path',
+    look: 'timeline',
+    link: { to: '/creations', label: 'See the work' },
     paragraphs: [
       "I've been creating since before I can remember. Graffiti culture shaped my eye. I painted thousands of one-of-a-kind hats, moved to canvas, and followed the work wherever it led. Then I discovered laser cutting and everything started to come together. Painting, digital design, airbrush, lapidary, jewelry, 3D printing. Many skills becoming one expression.",
       'My tea journey came early. My father introduced it when I was young, and it never left. In 2009, I began exploring Asia. China, Japan, Thailand, Taiwan. Learning from guides. Qigong, Tai Chi, meditation, tea ceremony. The tea and the art have always effortlessly intertwined in creating spaces to experience communion.',
@@ -38,6 +73,10 @@ export const ABOUT_SECTIONS: Array<{ id: string; title: string; paragraphs: stri
   {
     id: 'connection',
     title: 'Connection',
+    label: 'Connection',
+    look: 'dark-beside',
+    picture: { image: '2023-04-11_IMG_2242_tcujw8', alt: 'Gathering and connection' },
+    link: { to: '/commission', label: 'Begin a conversation' },
     paragraphs: [
       'Bringing people together in cocreation has always inspired me.',
       'In Santa Cruz, I co-founded the Hide Gallery, which won Best Art Gallery. I helped launch First Friday, which grew from a handful of galleries into something the whole city came out for. I worked with the city and ArtSpace to bring the Tannery Lofts into being, housing for artists. Burning Man festivals. The 150-foot stage for Arise. Ceremonies, parties, shows.',
@@ -47,6 +86,8 @@ export const ABOUT_SECTIONS: Array<{ id: string; title: string; paragraphs: stri
   {
     id: 'team',
     title: 'The Team',
+    label: 'The Team',
+    look: 'dark-centre',
     paragraphs: [
       "I don't work alone. Many have walked this path with me. Learning, discovering, creating. We work hand in hand to bring these arts into form and share them with the planet.",
       'A family from different origins. One mother. Earth.',
@@ -55,6 +96,10 @@ export const ABOUT_SECTIONS: Array<{ id: string; title: string; paragraphs: stri
   {
     id: 'practice',
     title: 'Creation as Practice',
+    label: 'Practice',
+    look: 'beside',
+    picture: { image: 'adriancreation_onklg1', alt: 'Adrian Rasmussen in the creation process' },
+    pictureFirst: true,
     paragraphs: [
       'Creating is how I grow. My inner journey. A celebration of creation itself.',
       'Through the process of creation I find deeper alignment with what is true to me. The more I create, the more authentic I become. And by expressing what is true for me, perhaps others feel permission to do the same.',
