@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { ARC_MAX_LIFT, GRID_LOOK, arcFed, arcLift, arcPath, arcTaper, pulseAt } from '../components/v2/foundation/globe/arcs.ts';
 import { buildNetwork, dot, greatCircle, isConnected, toVec } from '../components/v2/foundation/globe/network.ts';
 import { composeLights, describeGlobe, focusIndex } from '../components/v2/foundation/globe/lights.ts';
 import { clusterLights, places, spiralOffset, spiralRadius } from '../components/v2/foundation/globe/cluster.ts';
@@ -198,11 +199,13 @@ describe('v2 globe: many lights at one place (G30, G31)', () => {
     assert.deepEqual(spiralOffset(3, 10, 0), a);
   });
 
-  it('the renderer draws the web between places and every light at its orbit', () => {
+  it('the renderer draws the web between places and every light in its loose cloud (A25)', () => {
     const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
     assert.match(source, /clusterLights\(sceneLights, CLUSTER_PX \/ V\.r\)/);
     assert.match(source, /buildNetwork\(ps, 2\)/);
-    assert.match(source, /orbitOffset\(/);
+    assert.match(source, /swarmOffset\(/);
+    // No drawn rings any more (A25: "Right now they feel like rings").
+    assert.doesNotMatch(source, /orbitRadii\(/);
   });
 });
 
@@ -220,7 +223,44 @@ describe('v2 globe: the studio embers spiral like any crowd', () => {
   });
 });
 
-describe('v2 globe: a crowd is a planetary orbit (Adrian, 16 December 2026, E3-B)', () => {
+describe('v2 globe: a crowd is a loose cloud, not rings (ruling A25)', () => {
+  it('lights spread densest at the middle, each on its own place, and never on shared circles', async () => {
+    const { swarmOffset, swarmRadius } = await import('../components/v2/foundation/globe/cluster.ts');
+    for (const n of [2, 5, 12, 40, 120]) {
+      const pts = Array.from({ length: n }, (_, k) => swarmOffset(k, n, 0, 10));
+      for (let a = 0; a < n; a += 1) {
+        for (let b = a + 1; b < n; b += 1) {
+          assert.ok(Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]) > 0.3, `${n}: ${a} and ${b} overlap`);
+        }
+      }
+      const radii = pts.map(([x, y]) => Math.hypot(x, y));
+      assert.ok(Math.max(...radii) < swarmRadius(n, 10) * 1.4 + 20, `${n}: the cloud stays gathered round one point`);
+      if (n >= 12) {
+        // Not rings: the distances from the middle do not bunch onto a few values.
+        const distinct = new Set(radii.map((r) => Math.round(r))).size;
+        assert.ok(distinct > n * 0.5, `${n}: ${distinct} distinct radii`);
+        // Densest at the middle: the first ranks sit closer in than the last.
+        const inner = radii.slice(0, Math.floor(n / 4)).reduce((a, b) => a + b, 0) / Math.floor(n / 4);
+        const outer = radii.slice(-Math.floor(n / 4)).reduce((a, b) => a + b, 0) / Math.floor(n / 4);
+        assert.ok(inner < outer * 0.6);
+      }
+    }
+  });
+
+  it('each light drifts on its own, and nothing moves when time stands still', async () => {
+    const { swarmOffset } = await import('../components/v2/foundation/globe/cluster.ts');
+    assert.deepEqual(swarmOffset(5, 30, 0), swarmOffset(5, 30, 0));
+    const moves = Array.from({ length: 30 }, (_, k) => {
+      const a = swarmOffset(k, 30, 0);
+      const b = swarmOffset(k, 30, 1500);
+      return Math.atan2(b[1] - a[1], b[0] - a[0]);
+    });
+    // Not one wheel: the lights head off in many directions.
+    assert.ok(new Set(moves.map((m) => Math.round(m * 2))).size >= 5);
+  });
+});
+
+describe('v2 globe: the planetary orbit helpers (E3-B, now replaced on screen by the cloud, A25)', () => {
   it('lights sit on a few concentric orbits, every light on its own place', async () => {
     const { orbitOffset, orbitRadii, orbitSizes, MAX_ORBITS } = await import('../components/v2/foundation/globe/cluster.ts');
     for (const n of [2, 5, 12, 40, 120]) {
@@ -253,9 +293,50 @@ describe('v2 globe: a crowd is a planetary orbit (Adrian, 16 December 2026, E3-B
     assert.deepEqual(orbitOffset(5, 30, 0), orbitOffset(5, 30, 0));
   });
 
-  it('the grid lines are straight, never curved', () => {
+  it('the grid lines are low arcs over the planet, not straight lines (A26 replaces A19)', () => {
     const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
-    assert.doesNotMatch(source, /greatCircle\(/);
-    assert.match(source, /straightLine\(ctx, anchors\[ci\], anchors\[cj\]/);
+    assert.doesNotMatch(source, /straightLine\(/);
+    assert.match(source, /traceArc\(clusters\[ci\]\.vec, clusters\[cj\]\.vec/);
+  });
+});
+
+describe('v2 globe: the resonant grid arcs (ruling A26)', () => {
+  const bali = toVec(-8.5, 115.2);
+  const near = toVec(-6.2, 106.8);
+  const far = toVec(51.5, -0.1);
+  it('rises with distance, and never high', () => {
+    assert.ok(arcLift(bali, near) < arcLift(bali, far));
+    assert.ok(arcLift(bali, far) <= ARC_MAX_LIFT);
+    assert.ok(ARC_MAX_LIFT <= 0.1);
+  });
+  it('traces the planet: starts and ends on the surface, lifted only in between', () => {
+    const lift = arcLift(bali, far);
+    const pts = arcPath(bali, far, lift);
+    const len = (p: number[]) => Math.hypot(p[0], p[1], p[2]);
+    assert.ok(Math.abs(len(pts[0]) - 1) < 1e-9);
+    assert.ok(Math.abs(len(pts[pts.length - 1]) - 1) < 1e-9);
+    const top = Math.max(...pts.map(len));
+    assert.ok(top > 1 && top <= 1 + lift + 1e-9);
+  });
+  it('a part drawn line stops part way', () => {
+    const half = arcPath(bali, far, 0, 0.5);
+    const mid = arcPath(bali, far, 0, 1);
+    const end = half[half.length - 1];
+    const centre = mid[Math.floor(mid.length / 2)];
+    assert.ok(Math.hypot(end[0] - centre[0], end[1] - centre[1], end[2] - centre[2]) < 0.05);
+  });
+  it('is brighter where both places are fed, never dark', () => {
+    assert.ok(arcFed(1, 1) > arcFed(0.2, 0.2));
+    assert.ok(arcFed(0, 0) > 0);
+  });
+  it('thins toward the middle, and the travelling light moves slower on long lines', () => {
+    assert.ok(arcTaper(0.5) < arcTaper(0));
+    const step = (a: typeof bali, b: typeof bali) => (pulseAt(1000, a, b, 0) - pulseAt(0, a, b, 0) + 1) % 1;
+    assert.ok(step(bali, near) > step(bali, far));
+  });
+  it('every idea is a switch his picks can turn off, and no geometry overlay is one of them', () => {
+    assert.deepEqual(Object.keys(GRID_LOOK).sort(), ['breath', 'fed', 'ground', 'hover', 'lowArcs', 'pulse', 'taper']);
+    const source = readFileSync(join(root, 'components/v2/foundation/globe/arcs.ts'), 'utf8') + readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
+    assert.doesNotMatch(source, /metatron|flower of life|sacredGeometry/i);
   });
 });

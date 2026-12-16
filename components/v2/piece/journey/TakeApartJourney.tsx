@@ -17,6 +17,17 @@ export function journeyProgress(top: number, height: number, viewportH: number):
   return Math.max(0, Math.min(1, -top / run));
 }
 
+/** Where the studio film is at a scroll progress: its time in seconds, and what the piece is doing. */
+export function filmMoment(progress: number, durationSec: number): { time: number; phase: 'whole' | 'apart' | 'wall' | 'lit' } {
+  const p = Math.max(0, Math.min(1, progress));
+  // Stop a hair before the end so the last frame stays decoded.
+  const time = p * Math.max(0, durationSec - 0.05);
+  // The film's own timings (data/v2/takeApart.ts), as fractions of 14 s.
+  const at = (s: number) => (s / 14) * durationSec;
+  const phase = time >= at(12.9) ? 'lit' : time >= at(10.1) ? 'wall' : time >= at(1.5) ? 'apart' : 'whole';
+  return { time, phase };
+}
+
 /** The baked frame standing for a progress, for the tiers without the 3D scene. */
 export function journeyFrame(progress: number, count: number): number {
   return Math.round(Math.max(0, Math.min(1, progress)) * (count - 1));
@@ -41,7 +52,13 @@ const TakeApartJourney: React.FC<{ set: DissectionSet; title: string; caption?: 
   const [near, setNear] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const frames = set.baked?.journeyFrames ?? 0;
-  const draw: 'model' | 'baked' | 'none' = set.model && tier === 'full' && !failed && !reduced ? 'model' : frames > 0 ? 'baked' : 'none';
+  const film = set.film;
+  const video = useRef<HTMLVideoElement>(null);
+  // The finished studio film leads when it exists (P17); the live scene and
+  // the baked frames stay as the fallbacks.
+  const draw: 'film' | 'model' | 'baked' | 'none' = film && !reduced
+    ? 'film'
+    : set.model && tier === 'full' && !failed && !reduced ? 'model' : frames > 0 ? 'baked' : 'none';
 
   useEffect(() => {
     if (reduced) return undefined;
@@ -89,15 +106,47 @@ const TakeApartJourney: React.FC<{ set: DissectionSet; title: string; caption?: 
     }
   }, [near, draw, frames, set.baked]);
 
-  if (draw === 'none') return null;
+  // Scroll scrubs the film: its time follows the reading position.
+  useEffect(() => {
+    const v = video.current;
+    if (draw !== 'film' || !film || !v || v.readyState < 1) return;
+    const { time } = filmMoment(progress, film.durationSec);
+    if (Math.abs(v.currentTime - time) > 1 / 48) v.currentTime = time;
+  }, [draw, film, progress]);
+
+  if (draw === 'none' && !(film && reduced)) return null;
   const shown = reduced ? 1 : progress;
   const pose = journeyPose(shown);
-  const phase = pose.wallLight > 0.5 ? 'lit' : pose.toWall > 0.02 ? 'wall' : pose.spread > 0.02 ? 'apart' : 'whole';
+  const phase = film
+    ? filmMoment(shown, film.durationSec).phase
+    : pose.wallLight > 0.5 ? 'lit' : pose.toWall > 0.02 ? 'wall' : pose.spread > 0.02 ? 'apart' : 'whole';
+  const small = tier !== 'full' || (typeof window !== 'undefined' && window.innerWidth < 900);
   const frameSrc = set.baked ? `${set.baked.base}/journey-${String(journeyFrame(shown, frames)).padStart(2, '0')}.webp` : '';
 
   const stage = (
     <div className="relative w-full h-full flex items-center justify-center bg-v2-ground">
-      {draw === 'model' ? (
+      {film && reduced ? (
+        <img
+          src={film.stills[film.stills.length - 1].src}
+          alt={`${title}, on the wall`}
+          className="max-h-full max-w-full object-contain"
+          data-journey-still
+        />
+      ) : draw === 'film' && film ? (
+        <video
+          ref={video}
+          src={near ? (small ? film.small : film.src) : undefined}
+          poster={film.poster}
+          muted
+          playsInline
+          preload={near ? 'auto' : 'none'}
+          disablePictureInPicture
+          aria-hidden="true"
+          onLoadedMetadata={(e) => { e.currentTarget.currentTime = filmMoment(progress, film.durationSec).time; }}
+          className="max-h-full max-w-full object-contain"
+          data-journey-film={small ? 'small' : 'full'}
+        />
+      ) : draw === 'model' ? (
         !near ? null : <Suspense fallback={null}>
           <TakeApart3D model={set.model!} spread={0} active={null} journey={shown} onFail={() => setFailed(true)} />
         </Suspense>

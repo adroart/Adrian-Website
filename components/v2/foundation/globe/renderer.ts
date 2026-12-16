@@ -12,8 +12,9 @@
  */
 import { LAND } from '../../../../data/v2/globe/land';
 import type { IgnitionFrame } from './ignition';
-import { clusterLights, orbitCount, orbitOffset, orbitRadii, places, type Cluster } from './cluster';
+import { clusterLights, places, swarmOffset, swarmRadius, type Cluster } from './cluster';
 import { buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
+import { GRID_LOOK, arcFed, arcLift, arcPath, arcPoint, arcTaper, gridBreath, pulseAt } from './arcs';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
 export type GlobeMode = 'horizon' | 'behind' | 'piece' | 'pullback' | 'atlas' | 'ignition';
@@ -87,35 +88,14 @@ export const HERE_ZOOM = 1.8;
 /** The widest a crowd's orbits may grow on screen, so it always reads as one place (G30). Wide on purpose: Adrian picked the wider orbit (E3-B). */
 export const CROWD_MAX_PX = 46;
 
-/** Orbit spacing for a crowd of `count`: the usual spacing, packed tighter past CROWD_MAX_PX. */
+/** Spacing in a crowd of `count`: the usual spacing, packed tighter so the cloud stays within CROWD_MAX_PX (G30, A25). */
 export function crowdSpacing(count: number, spacingPx: number): number {
-  const rings = Math.max(1, orbitCount(count));
-  return Math.min(spacingPx, CROWD_MAX_PX / (rings * 1.8));
+  return count <= 1 ? spacingPx : Math.min(spacingPx, CROWD_MAX_PX / (1.15 * Math.sqrt(count)));
 }
 
 /** How close, in screen pixels, two lights may sit before they gather into one place (G30). */
 export const CLUSTER_PX = 16;
 
-/**
- * Traces a straight line from a to b on screen, `drawn` (0 to 1) of the way,
- * and returns how strongly to stroke it: 0 when either end has turned to the
- * far side, rising to 1 as both ends face the viewer. Straight, never a
- * curve: the lines are a grid between the works.
- */
-export function straightLine(
-  ctx: Pick<CanvasRenderingContext2D, 'beginPath' | 'moveTo' | 'lineTo'>,
-  a: readonly [number, number, number],
-  b: readonly [number, number, number],
-  drawn: number,
-): number {
-  const facing = Math.min(a[2], b[2]);
-  if (facing <= 0.02 || drawn <= 0) return 0;
-  const d = Math.min(1, drawn);
-  ctx.beginPath();
-  ctx.moveTo(a[0], a[1]);
-  ctx.lineTo(a[0] + (b[0] - a[0]) * d, a[1] + (b[1] - a[1]) * d);
-  return Math.min(1, (facing - 0.02) / 0.18);
-}
 /** The Atlas zoom range: 1 is the whole globe; 60 shows the cities of one island apart (G31). */
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 60;
@@ -335,6 +315,10 @@ export function createGlobe(
   let clusterKey = '';
   let offsets: Array<[number, number]> = [];
   let anyCrowd = false;
+  /** True while the grid's lines are on screen and moving (pulses, breath). */
+  let webAlive = false;
+  /** A26 hover: the place the pointer rests on, its lines awake. */
+  let hoverCluster = -1;
   let placeFirst: number[] = [];
   let lastAnchors: Array<[number, number, number]> = [];
   let lastView: { V: View; X: Vec3; Y: Vec3; Z: Vec3 } | null = null;
@@ -429,7 +413,7 @@ export function createGlobe(
       if (Math.abs(d) < 0.01) spinGoal = null;
     }
     draw(t, dt);
-    if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || (anyCrowd && !still))) kick();
+    if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || ((anyCrowd || webAlive) && !still))) kick();
   }
 
   function kick() {
@@ -496,29 +480,90 @@ export function createGlobe(
     anyCrowd = clusters.some((c) => c.members.length > 1);
     const anchors = clusters.map((c) => pr(c.vec));
     const rank = new Array<number>(points.length).fill(0);
-    clusters.forEach((c) => c.members.forEach((m, k) => {
-      rank[m] = k;
-    }));
+    // The bigger pieces sit nearer the middle of their cloud (A25).
+    clusters.forEach((c) => [...c.members]
+      .sort((x, y) => (sceneLights[y]?.size ?? 1) - (sceneLights[x]?.size ?? 1) || x - y)
+      .forEach((m, k) => {
+        rank[m] = k;
+      }));
     // Time based, so a slow device still settles in about half a second.
     const ease01 = still ? 1 : 1 - Math.exp(-dt / 110);
     points.forEach((p, i) => {
       const c = clusters[clusterOf[i]];
       const a = anchors[clusterOf[i]];
       const at = pr(p);
-      const [sx, sy] = c ? orbitOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
+      const [sx, sy] = c ? swarmOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
       const goal: [number, number] = a ? [a[0] + sx - at[0], a[1] + sy - at[1]] : [0, 0];
       const o = offsets[i] ?? goal;
       offsets[i] = [o[0] + (goal[0] - o[0]) * ease01, o[1] + (goal[1] - o[1]) * ease01];
       if (Math.abs(goal[0] - offsets[i][0]) + Math.abs(goal[1] - offsets[i][1]) > 0.3) anyCrowd = true;
     });
 
-    // The grid lines: straight lines between places, never curved ("It's a
-    // grid", Adrian, 16 December 2026). A line is drawn while both its ends
-    // face the viewer and fades as either end nears the limb.
-    // A web edge joins the clusters its two places sit in, once.
+    // The grid lines (A26): low arcs that rise a little off the planet and
+    // trace its curve, piece to piece. Each idea is a switch in GRID_LOOK.
+    // A line shows where it faces the viewer or stands clear of the disc,
+    // and only faintly where the planet is in front of it.
+    const look = GRID_LOOK;
+    const feedOf = clusters.map((c) => c.members.reduce((sum, m) => sum + lightGlow(sceneLights[m]), 0) / Math.max(1, c.members.length));
+    const breath = still ? 1 : gridBreath(t, look);
+    const shown = (q: readonly [number, number, number]) =>
+      (q[2] > 0 || Math.hypot(q[0] - V.cx, q[1] - V.cy) > V.r ? 1 : 0.08);
+    const traceArc = (pa: Vec3, pb: Vec3, drawn: number, width: number, colour: RGB, alpha: number, edge: number, fa: number, fb: number) => {
+      const lift = arcLift(pa, pb, look);
+      const pts = arcPath(pa, pb, lift, drawn).map(pr);
+      if (pts.every((q) => shown(q) < 1)) return false;
+      const fed = arcFed(fa, fb, look);
+      // The faint ground trace under the arc, on the facing side only.
+      if (look.ground && drawn >= 1) {
+        ctx.beginPath();
+        let pen = false;
+        arcPath(pa, pb, 0, 1).map(pr).forEach((q) => {
+          if (q[2] <= 0) {
+            pen = false;
+            return;
+          }
+          if (pen) ctx.lineTo(q[0], q[1]);
+          else ctx.moveTo(q[0], q[1]);
+          pen = true;
+        });
+        ctx.lineWidth = 0.6;
+        ctx.strokeStyle = rgba(colour, 0.16 * alpha * fed);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'round';
+      const n = pts.length - 1;
+      for (let k = 0; k < n; k += 1) {
+        const u = ((k + 0.5) / n) * drawn;
+        const vis = Math.min(shown(pts[k]), shown(pts[k + 1]));
+        ctx.beginPath();
+        ctx.moveTo(pts[k][0], pts[k][1]);
+        ctx.lineTo(pts[k + 1][0], pts[k + 1][1]);
+        ctx.lineWidth = width * arcTaper(u, look);
+        ctx.strokeStyle = rgba(colour, alpha * fed * vis * breath);
+        ctx.stroke();
+      }
+      // A small light travels the line, slower on the long ones.
+      if (look.pulse && !still && drawn >= 1 && edge >= 0) {
+        const q = pr(arcPoint(pa, pb, pulseAt(t, pa, pb, edge), lift));
+        const vis = shown(q);
+        if (vis >= 1) {
+          const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], 4);
+          g.addColorStop(0, rgba(light, 0.9 * alpha * fed));
+          g.addColorStop(1, rgba(light, 0));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(q[0], q[1], 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      return true;
+    };
+    webAlive = false;
     if (V.web > 0.01) {
       const seen = new Set<string>();
       const focusCluster = focusIndex >= 0 ? clusterOf[focusIndex] : -1;
+      const woken = look.hover && hoverCluster >= 0 && hoverCluster < clusters.length ? hoverCluster : -1;
+      let edge = 0;
       for (const [pi, pj] of placeEdges) {
         const ci = clusterOf[placeFirst[pi]];
         const cj = clusterOf[placeFirst[pj]];
@@ -528,12 +573,11 @@ export function createGlobe(
         const ek = ci < cj ? `${ci}-${cj}` : `${cj}-${ci}`;
         if (seen.has(ek)) continue;
         seen.add(ek);
-        const lit = ci === focusCluster || cj === focusCluster;
-        const fade = straightLine(ctx, anchors[ci], anchors[cj], 1);
-        if (fade <= 0) continue;
-        ctx.lineWidth = lit ? 1.3 : 0.8;
-        ctx.strokeStyle = rgba(arcColour, (lit ? 0.75 : 0.3) * V.web * fade);
-        ctx.stroke();
+        edge += 1;
+        const lit = ci === focusCluster || cj === focusCluster || ci === woken || cj === woken;
+        const quiet = woken >= 0 && !lit ? 0.18 : 1;
+        const alpha = (lit ? 0.75 : 0.32) * V.web * quiet * (woken >= 0 && lit ? 1.6 : 1);
+        if (traceArc(clusters[ci].vec, clusters[cj].vec, 1, lit ? 1.4 : 0.9, arcColour, Math.min(1, alpha), edge, feedOf[ci], feedOf[cj])) webAlive = true;
       }
     }
 
@@ -541,32 +585,27 @@ export function createGlobe(
     if (ignition && points[ignition.index]) {
       for (const line of ignition.frame.lines) {
         if (line.drawn <= 0 || !points[line.to]) continue;
-        const fade = straightLine(ctx, pr(points[ignition.index]), pr(points[line.to]), line.drawn);
-        if (fade <= 0) continue;
-        ctx.lineWidth = line.kin ? 1.5 : 1.1;
-        ctx.strokeStyle = line.kin ? rgba(glow, 0.85) : rgba(light, 0.6);
-        ctx.stroke();
+        traceArc(points[ignition.index], points[line.to], line.drawn, line.kin ? 1.5 : 1.1, line.kin ? glow : light, line.kin ? 0.85 : 0.6, -1, 1, 1);
       }
     }
 
-    // A gathered place draws its orbits: faint rings its lights travel on,
-    // like a planetary system, so a crowd reads as one place (G30, E3-B).
+    // A gathered place is a loose cloud (A25): no rings, only a faint warm
+    // haze where the lights gather and the one point they drift round (G30).
     clusters.forEach((c, ci) => {
       if (c.members.length < 2) return;
       const a = anchors[ci];
       if (a[2] < 0.02) return;
-      const radii = orbitRadii(c.members.length, crowdSpacing(c.members.length, spacing));
-      radii.forEach((r, k) => {
-        ctx.beginPath();
-        ctx.arc(a[0], a[1], r, 0, Math.PI * 2);
-        ctx.lineWidth = 0.6;
-        ctx.strokeStyle = rgba(arcColour, (0.34 - 0.05 * k) * V.others);
-        ctx.stroke();
-      });
-      // The one point everything circles.
+      const reach = swarmRadius(c.members.length, crowdSpacing(c.members.length, spacing)) * 1.35 + 6;
+      const haze = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], reach);
+      haze.addColorStop(0, rgba(arcColour, 0.16 * V.others));
+      haze.addColorStop(1, rgba(arcColour, 0));
+      ctx.fillStyle = haze;
       ctx.beginPath();
-      ctx.arc(a[0], a[1], 1.2, 0, Math.PI * 2);
-      ctx.fillStyle = rgba(light, 0.7 * V.others);
+      ctx.arc(a[0], a[1], reach, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(a[0], a[1], 1.1, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(light, 0.55 * V.others);
       ctx.fill();
     });
 
@@ -718,6 +757,32 @@ export function createGlobe(
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     kick();
   };
+  // A26: a mouse resting near a place wakes its lines; touch has no hover.
+  const onHover = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' || pointers.size) return;
+    const rect = overlay.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let best = -1;
+    let bestD = Math.max(18, rect.width * 0.04);
+    lastAnchors.forEach((a, ci) => {
+      if (a[2] < 0.02) return;
+      const d = Math.hypot(a[0] - x, a[1] - y);
+      if (d < bestD) {
+        bestD = d;
+        best = ci;
+      }
+    });
+    if (best !== hoverCluster) {
+      hoverCluster = best;
+      kick();
+    }
+  };
+  const onLeave = () => {
+    if (hoverCluster < 0) return;
+    hoverCluster = -1;
+    kick();
+  };
   const onUp = (e: PointerEvent) => {
     pointers.delete(e.pointerId);
     if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) pick(e);
@@ -782,6 +847,8 @@ export function createGlobe(
   if (mode === 'atlas') {
     overlay.addEventListener('pointerdown', onDown);
     overlay.addEventListener('pointermove', onMove);
+    overlay.addEventListener('pointermove', onHover);
+    overlay.addEventListener('pointerleave', onLeave);
     overlay.addEventListener('pointerup', onUp);
     overlay.addEventListener('pointercancel', onUp);
     overlay.addEventListener('wheel', onWheel, { passive: false });
@@ -864,6 +931,8 @@ export function createGlobe(
       document.removeEventListener('visibilitychange', onVisibility);
       overlay.removeEventListener('pointerdown', onDown);
       overlay.removeEventListener('pointermove', onMove);
+      overlay.removeEventListener('pointermove', onHover);
+      overlay.removeEventListener('pointerleave', onLeave);
       overlay.removeEventListener('pointerup', onUp);
       overlay.removeEventListener('pointercancel', onUp);
       overlay.removeEventListener('wheel', onWheel);

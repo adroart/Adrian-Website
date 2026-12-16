@@ -5,8 +5,8 @@ import { takeApartFor } from '../../../data/v2/takeApart';
 import { Link } from 'react-router-dom';
 import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
-import { displayTitle } from '../workDisplay';
-import PieceOnGlobe, { type StoreFacts } from './PieceOnGlobe';
+import ArtImage from '../../ArtImage';
+import { altFor, displayTitle } from '../workDisplay';
 import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
 import TextSwitch from '../foundation/TextSwitch';
@@ -35,9 +35,7 @@ const WorkLayer: React.FC<{
   light: LightMode;
   onLight: (mode: LightMode) => void;
   preview: boolean;
-  /** The store facts shown on the globe beneath the piece. */
-  facts: StoreFacts;
-}> = ({ art, exp, heightCm, view, onView, light, onLight, preview, facts }) => {
+}> = ({ art, exp, heightCm, view, onView, light, onLight, preview }) => {
   const takenApart = !!takeApartFor(art.id);
   const words = viewWords(exp, false);
   const shownView = words.some((w) => w.value === view) ? view : 'front';
@@ -46,8 +44,14 @@ const WorkLayer: React.FC<{
     <div className="flex items-stretch gap-3 md:gap-5">
       <MeasuredRule cm={heightCm} className="py-4" />
       <div className="flex-1 min-w-0">
-        {/* Number 8 (Adrian, 16 December 2026): the world beneath the piece, never over its face, and now the store: its place, size and price tied to its light. */}
-        <PieceOnGlobe art={art} facts={facts} />
+        {/* Ruling P24 (Adrian, 16 December 2026): under the art is its story, not the globe. The globe waits further down, as the Atlas. */}
+        <ArtImage
+          publicId={art.coverImage}
+          alt={altFor(art)}
+          variant="gallery"
+          className="v2-piece-art max-h-[74svh] w-full object-contain"
+          loading="eager"
+        />
       </div>
     </div>
   );
