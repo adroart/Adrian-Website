@@ -430,28 +430,117 @@ test('All works and the doors carry their new names', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Artworks/i);
 });
 
-test('Wander brings a work forward with Open and Back', async ({ page }) => {
+test('Wander brings a work forward with Open and Back, and the list is one seed away', async ({ page }) => {
   await stub(page, FIXTURE_B);
+  // Still, so a work can be tapped: no dive, no shown hand, no drift.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/creations');
-  // Arrival centres one work in the canvas; tap the middle of it.
   await expect(page.locator('[data-wander-work]').first()).toBeAttached();
-  await expect(page.locator('[data-wander-hint]')).toBeVisible();
-  await page.locator('[data-wander-work]').first().click();
+  await expect(page.locator('[data-wander-ghost]')).toHaveCount(0);
+  await page.locator('[data-wander-lit]').first().click();
   const dialog = page.locator('[data-wander-forward]');
   await expect(dialog.getByRole('link', { name: 'Open' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Back' }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('link', { name: 'See all' }).last().click();
+  await page.locator('[data-seed="arrange"]').click();
+  await page.getByRole('link', { name: 'See all' }).click();
   await expect(page.locator('[data-collection-view="all"]')).toBeVisible();
 });
 
-test('Wander filters by series: the others drop away and the matches gather', async ({ page }) => {
+test('Wander is the art and nothing else: no words laid on it, and the dock stays small on a phone', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations');
+  const canvas = page.locator('.v2-wander');
+  await expect(page.locator('[data-wander-work]').first()).toBeAttached();
+  // The canvas runs from the bar to the foot of the screen, edge to edge (A22).
+  const view = page.viewportSize()!;
+  const box = (await canvas.boundingBox())!;
+  expect(box.width).toBe(view.width);
+  expect(box.y + box.height).toBeGreaterThan(view.height - 2);
+  expect(box.height).toBeGreaterThan(view.height - 70);
+  // Nothing is written over the art until a seed is touched.
+  const words = await canvas.evaluate((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('.sr-only').forEach((n) => n.remove());
+    return (copy.textContent ?? '').trim();
+  });
+  expect(words).toBe('');
+  // Works are cut by both side edges, so it is plain the grid goes on.
+  const boxes = await page.locator('[data-wander-work]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));
+  expect(boxes.some(([l, r]) => l < 0 && r > 0)).toBe(true);
+  expect(boxes.some(([l, r]) => l < view.width && r > view.width)).toBe(true);
+  // The series stand at the left edge as their own works, each no wider than a fingertip.
+  const rail = (await page.locator('[data-wander-rail]').boundingBox())!;
+  expect(rail.width).toBeLessThan(50);
+  // An open tray is one row: the art keeps the screen.
+  await page.locator('[data-seed="colour"]').click();
+  const dock = (await page.locator('[data-wander-dock]').boundingBox())!;
+  expect(dock.height).toBeLessThan(view.height * 0.22);
+  expect(dock.width).toBeLessThanOrEqual(view.width);
+});
+
+test('Wander shows how it moves: it dives in, a shown hand drags and spreads it, then it drifts', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations');
+  const layer = page.locator('[data-wander-scale-now]');
+  const scale = async () => Number(await layer.getAttribute('data-wander-scale-now'));
+  await expect(layer).toBeAttached();
+  const far = await scale();
+  // The dive: it opens far out and comes in.
+  await expect.poll(scale, { timeout: 6000 }).toBeGreaterThan(far * 2);
+  // The shown hand, one point then two.
+  await expect(page.locator('[data-wander-ghost]')).toHaveCount(1, { timeout: 6000 });
+  await expect(page.locator('[data-wander-ghost]')).toHaveCount(2, { timeout: 6000 });
+  // A touch ends the lesson at once.
+  await page.locator('.v2-wander').dispatchEvent('wheel', { deltaX: 40, deltaY: 0 });
+  await expect(page.locator('[data-wander-ghost]')).toHaveCount(0);
+});
+
+test('Wander moves and zooms: a wheel moves it any way, a pinch and the depth line zoom it, spreading past the closest view walks in', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations');
+  const canvas = page.locator('.v2-wander');
+  const layer = page.locator('[data-wander-scale-now]');
+  const scale = async () => Number(await layer.getAttribute('data-wander-scale-now'));
+  const lit = async () => page.locator('[data-wander-lit]').first().getAttribute('data-wander-work');
+  await expect(layer).toBeAttached();
+  const first = await lit();
+  const rest = await scale();
+  // Two fingers down the trackpad, or a wheel, move the canvas; it never ends.
+  for (let i = 0; i < 12; i += 1) await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: 400 });
+  await expect.poll(lit).not.toBe(first);
+  expect(await scale()).toBe(rest);
+  // An arrow key steps onto the next work and centres it.
+  await canvas.press('ArrowRight');
+  // A pinch arrives as a wheel with Control held.
+  const mid = (await canvas.boundingBox())!;
+  const pinch = { deltaX: 0, deltaY: -60, ctrlKey: true, clientX: mid.x + mid.width / 2, clientY: mid.y + mid.height / 2 };
+  const stepped = await scale();
+  await canvas.dispatchEvent('wheel', pinch);
+  await expect.poll(scale).toBeGreaterThan(stepped * 1.5);
+  // The depth line: its top is the closest view.
+  const rail = page.locator('[data-wander-depth]');
+  const box = (await rail.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + 1);
+  await expect.poll(scale).toBeGreaterThan(2.4);
+  expect(Number(await rail.getAttribute('aria-valuenow'))).toBeGreaterThan(97);
+  // Close in, the middle work says its name under it.
+  await expect(page.locator('[data-wander-name]')).toBeVisible();
+  // Spread to the closest view, then further, and you walk into that work.
+  await canvas.dispatchEvent('wheel', pinch);
+  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await canvas.dispatchEvent('wheel', pinch);
+  await expect(page.locator('[data-wander-forward]')).toBeVisible();
+});
+
+test('Wander filters by series from a picture: the others drop away and the matches gather', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations');
   const field = page.locator('[data-v2="wander"]');
   const all = Number(await field.getAttribute('data-wander-count'));
-  // The filters open from the small dock (A18).
-  await page.locator('[data-wander-filter-toggle]').click();
+  // The series stand on the canvas as their own works (A23); the other filters are small seeds in the dock (A22).
   const series = page.getByRole('group', { name: 'Series' });
   const second = series.getByRole('button').nth(1);
   await second.click();
@@ -461,11 +550,19 @@ test('Wander filters by series: the others drop away and the matches gather', as
   expect(some).toBeGreaterThan(0);
   expect(some).toBeLessThan(all);
   await expect(page.locator('[data-wander-leaving]').first()).toBeAttached();
-  await page.getByRole('group', { name: 'Sort by' }).getByRole('button', { name: 'Size' }).click();
+  // The count stands in the dock while the grid is narrowed.
+  await expect(page.locator('[data-wander-clear]')).toHaveText(String(some));
+  await page.locator('[data-seed="arrange"]').click();
+  await page.getByRole('group', { name: 'Sort by' }).getByRole('button', { name: 'By size' }).click();
   await expect(field).toHaveAttribute('data-wander-sort', 'size');
-  await series.getByRole('button', { name: 'Everything' }).click();
+  // Touching the chosen series again lets every work back in; so does the cluster above them.
+  await second.click();
+  await expect(field).toHaveAttribute('data-wander-count', String(all));
+  await series.getByRole('button').nth(2).click();
+  await series.getByRole('button', { name: 'Every series' }).click();
   await expect(field).toHaveAttribute('data-wander-count', String(all));
   // Size and what to show narrow the same grid, and live in the address.
+  await page.locator('[data-seed="size"]').click();
   await page.getByRole('group', { name: 'Size band' }).getByRole('button', { name: 'Over 80 cm' }).click();
   await expect(page).toHaveURL(/wb=large/);
   await expect.poll(async () => Number(await field.getAttribute('data-wander-count'))).toBeLessThan(all);
@@ -473,20 +570,34 @@ test('Wander filters by series: the others drop away and the matches gather', as
   await expect(field).toHaveAttribute('data-wander-count', String(all));
 });
 
-test('Wander filters by colour, and one word shows every work again', async ({ page }) => {
+test('Wander filters by colour from a swatch, and the count shows every work again', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations');
   const field = page.locator('[data-v2="wander"]');
   const all = Number(await field.getAttribute('data-wander-count'));
-  await page.locator('[data-wander-filter-toggle]').click();
+  await page.locator('[data-seed="colour"]').click();
   const colours = page.getByRole('group', { name: 'Colour' });
   await colours.getByRole('button', { name: 'Blue' }).click();
   await expect(page).toHaveURL(/wc=blue/);
   await expect.poll(async () => Number(await field.getAttribute('data-wander-count'))).toBeLessThan(all);
-  await expect(page.locator('[data-wander-filter-toggle]')).toContainText('Blue');
+  await expect(page.locator('[data-tray-name]')).toHaveText('Blue');
+  await expect(page.locator('[data-seed="colour"]')).toHaveAttribute('data-active', 'true');
   await page.locator('[data-wander-clear]').click();
   await expect(field).toHaveAttribute('data-wander-count', String(all));
   await expect(page).not.toHaveURL(/wc=/);
+});
+
+test('a work brought forward gathers the works like it', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations');
+  const field = page.locator('[data-v2="wander"]');
+  const all = Number(await field.getAttribute('data-wander-count'));
+  await page.locator('[data-wander-lit]').first().click();
+  await page.locator('[data-wander-kin] button').first().click();
+  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page).toHaveURL(/wg=/);
+  await expect.poll(async () => Number(await field.getAttribute('data-wander-count'))).toBeLessThan(all);
 });
 
 test('a piece page zooms back out to the infinite canvas, around that piece', async ({ page }) => {
@@ -533,16 +644,18 @@ test('two ways to have it: ready now holds the counted size, made for you holds 
 
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
   await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/creations');
   const first = page.locator('[data-wander-work]').first();
   await expect(first).toBeAttached();
   const before = (await first.boundingBox())!.width;
-  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Larger' }).click();
-  await expect(page).toHaveURL(/wz=3/);
-  await expect.poll(async () => (await page.locator('[data-wander-work]').first().boundingBox())!.width).toBeGreaterThan(before * 1.1);
-  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Smaller' }).click();
-  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Smaller' }).click();
-  await expect(page).toHaveURL(/wz=1/);
+  await page.locator('[data-seed="arrange"]').click();
+  const sizes = page.getByRole('group', { name: 'Piece size' }).getByRole('button');
+  await sizes.nth(2).click();
+  await expect(page).toHaveURL(/wz=2/);
+  await expect.poll(async () => (await page.locator('[data-wander-work]').first().boundingBox())!.width).toBeLessThan(before * 0.9);
+  await sizes.nth(5).click();
+  await expect(page).not.toHaveURL(/wz=/);
   await expect(page.locator('[data-wander-pool]')).toHaveCount(1);
   await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
 });

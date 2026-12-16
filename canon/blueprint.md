@@ -55,10 +55,10 @@ Every work, at its true size, one of a kind.
 ### All works: the infinite grid
 
 - **Where:** `/creations` · **Connects to:** Piece page, Atlas (switch to the globe)
-- **Intention:** Every work in rows and columns at true relative size. Drag, zoom without end, sort and filter; pick a series and the rest drop away while the matches gather. People are shown how.
-- **Adrian:** "I like the artworks as a grid... if you click on something and you want to see all mandalas, the other ones animate and drop away, and they come together."
-- **Rulings:** A17, A18, R5
-- **Status:** Built · **Next:** CHECKED OFF by Adrian, look E2-A (A18). Built (PR 227): one small rounded dock instead of the bars (Filter, Sort, Smaller and Larger, Closer and Further); filters by series, size and ready now or lit from within; a warm light behind the middle work and soft shadows. Next (filters thread): colour and place filters, a light behind every work by its glow. · **Owner:** Core mechanics
+- **Intention:** Every work in rows and columns, filling the screen edge to edge and running off every side. Nothing is explained in words: the canvas dives in, a shown hand drags and spreads it, and left alone it drifts. Filters are small pictures; pick a series and the rest drop away while the matches gather.
+- **Adrian:** "Right now still, you're using words as your navigation and it's taking up so much room. It's not giving me infinite grid feel or look. I don't even know I can scroll and zoom in and zoom out and move all around this."
+- **Rulings:** A17, A18, A20, A22, A23, A24, R5
+- **Status:** Built · **Next:** Rebuilt after Adrian's note of 06:24 (A22): the page header, the word dock, the hint sentence and the foot bar are gone. The art runs from the bar to the foot of the screen. One dock of six small picture seeds (series as its own work, colour, size, light, place, arrange) opens a single row of choices, also on a phone. It opens far out and dives in, a shown hand drags and pinches it once, then it drifts; two fingers or a wheel move it every way, a pinch zooms, a depth line at the right edge shows how deep you are, and spreading past the closest view walks into the work. Adrian (06:58): a lot closer; drop the white behind pieces and show the series. Now the white backdrops are dropped out so those pieces stand by their own outline, and the series stand at the left edge as their own works, one touch to change. Adrian looks again on the preview. · **Owner:** Infinite grid thread
 
 ![All works: the infinite grid desktop](blueprint/screens/creations-desktop.jpg) ![All works: the infinite grid phone](blueprint/screens/creations-phone.jpg) ![All works: the infinite grid desktop](blueprint/screens/creations-see-all-desktop.jpg)
 
