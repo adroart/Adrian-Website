@@ -36,9 +36,9 @@ import type { DreamBoardState } from './useDreamBoard';
 const archiveById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
 
 const GRID: Record<BoardDensity, string> = {
-  near: 'grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3',
-  mid: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
-  far: 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8',
+  near: 'grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-10',
+  mid: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-6 gap-y-6',
+  far: 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3',
 };
 
 const RECORD_SPAN: Record<BoardDensity, string> = {
@@ -112,7 +112,7 @@ function useDroppingList(visible: BoardCard[], reduced: boolean): { shown: Board
 
 /* ─── One card ──────────────────────────────────────────────────────────── */
 
-const Card: React.FC<{ card: BoardCard; far: boolean; leaving: boolean; kin: Kin | null; onOpen: () => void }> = ({ card, far, leaving, kin, onOpen }) => {
+const Card: React.FC<{ card: BoardCard; far: boolean; near: boolean; leaving: boolean; kin: Kin | null; onOpen: () => void }> = ({ card, far, near, leaving, kin, onOpen }) => {
   const art = archiveById.get(card.artworkId);
   const words = holdsWords(card);
   return (
@@ -127,26 +127,35 @@ const Card: React.FC<{ card: BoardCard; far: boolean; leaving: boolean; kin: Kin
         type="button"
         onClick={onOpen}
         aria-label={`Open ${card.title}${words ? ', it holds a dream' : ''}`}
-        className={`group relative w-full aspect-[3/4] flex flex-col overflow-hidden border bg-v2-raised text-left transition-colors ${kin ? 'border-v2-brass' : 'border-v2-line hover:border-v2-line-strong'}`}
+        className="group relative w-full flex flex-col items-center gap-2 text-center outline-none"
       >
-        {words && (
-          /* A piece that holds words glows softly from within (the dot is a
-             glow, brightest at its centre and fading out). */
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-10"
-            style={{ background: 'radial-gradient(60% 50% at 50% 40%, rgba(212,172,104,0.22), transparent 70%)' }}
-          />
-        )}
-        <span className="relative w-full aspect-square shrink-0 bg-v2-ground">
-          {art?.coverImage && (
-            <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
+        <span className="relative w-full aspect-square">
+          {words && (
+            /* A piece that holds words has a light behind it: a glow,
+               brightest at its centre and fading out, never a badge. */
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -inset-[14%] rounded-full blur-2xl transition-opacity duration-500 opacity-80 group-hover:opacity-100"
+              style={{ background: 'radial-gradient(closest-side, rgba(212,172,104,0.42), rgba(212,172,104,0.12) 55%, transparent)' }}
+            />
           )}
+          <span
+            className={`absolute inset-0 overflow-hidden bg-v2-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1 group-focus-visible:-translate-y-1 shadow-[0_18px_30px_-18px_rgba(0,0,0,0.9)] ${kin ? 'ring-1 ring-v2-brass' : ''}`}
+          >
+            {art?.coverImage && (
+              <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
+            )}
+          </span>
         </span>
-        <span className="flex-1 min-h-0 px-3 flex flex-col justify-center text-center border-t border-v2-line">
-          <span className={`block font-body text-v2-ink truncate ${far ? 'text-xs' : 'text-sm'}`}>{card.title}</span>
-          {!far && <span className="block v2-data text-v2-ink-muted truncate">{kin ? kin.bonds[0] : statusLine(card)}</span>}
-        </span>
+        {!far && (
+          /* The title waits until it is wanted: always at "near", on hover or focus otherwise. */
+          <span
+            className={`block w-full font-body text-sm text-v2-ink truncate transition-opacity duration-300 ${near ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`}
+          >
+            {card.title}
+            {kin && <span className="block v2-data text-v2-ink-muted truncate">{kin.bonds[0]}</span>}
+          </span>
+        )}
       </button>
     </li>
   );
@@ -212,7 +221,6 @@ const Record: React.FC<{
           <div className="min-w-0">
             <h3 className="v2-heading truncate">{card.title}</h3>
             {facts && <p className="v2-data text-v2-ink-muted">{facts}</p>}
-            {details && <p className="v2-data text-v2-ink-muted" data-record-details>{details}</p>}
           </div>
           <button type="button" className="v2-word shrink-0" onClick={() => setFace(face === 'words' ? 'art' : 'words')}>
             {face === 'words' ? 'show art' : 'show words'}
@@ -221,7 +229,19 @@ const Record: React.FC<{
 
         <div className="relative flex-1 min-h-0 overflow-y-auto px-5 md:px-8 pb-6">
           {face === 'words' ? (
-            <div className="flex flex-col gap-6" data-record-face="words">
+            <div className="flex flex-col md:flex-row gap-6 md:gap-8" data-record-face="words">
+              {art?.coverImage && (
+                /* The art leads: beside the words on a wide screen, above them on a phone. */
+                <button
+                  type="button"
+                  onClick={() => setFace('art')}
+                  aria-label={`See ${card.title} larger`}
+                  className="relative shrink-0 w-2/3 max-w-60 md:w-2/5 md:max-w-none aspect-square self-start overflow-hidden bg-v2-raised shadow-[0_18px_30px_-18px_rgba(0,0,0,0.9)]"
+                >
+                  <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
+                </button>
+              )}
+              <div className="flex flex-col gap-6 min-w-0 flex-1">
               {card.dream ? (
                 <div className="flex flex-col gap-3">
                   <GatherWords
@@ -229,7 +249,7 @@ const Record: React.FC<{
                     text={card.dream}
                     onWord={onWord}
                     threadOf={threadWord}
-                    className="font-body text-2xl md:text-4xl leading-snug text-v2-title whitespace-pre-line"
+                    className="font-body text-2xl md:text-3xl leading-snug text-v2-title whitespace-pre-line"
                   />
                   {card.signedBy && <p className="font-body italic text-v2-ink-muted" data-record-signature>{card.signedBy.name}</p>}
                 </div>
@@ -246,6 +266,7 @@ const Record: React.FC<{
                   ))}
                 </ul>
               )}
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-3 h-full" data-record-face="art">
@@ -259,7 +280,7 @@ const Record: React.FC<{
           {kin.length > 0 && (
             <div className="mt-6 border-t border-v2-line pt-4 flex flex-col gap-3" data-record-kin>
               <p className="v2-data text-v2-ink-muted">Connected pieces</p>
-              <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <ul className="grid grid-cols-3 sm:grid-cols-6 gap-3">
                 {kin.map(({ card: other, bonds }) => {
                   const otherArt = archiveById.get(other.artworkId);
                   return (
@@ -268,17 +289,15 @@ const Record: React.FC<{
                         type="button"
                         onClick={() => onOpenKin(other.key)}
                         data-kin-link={other.key}
-                        className="w-full flex items-center gap-3 text-left border border-v2-line hover:border-v2-brass p-2"
+                        aria-label={`${other.title}, ${bonds.join(', ')}`}
+                        className="group/kin w-full flex flex-col gap-1.5 text-left"
                       >
-                        <span className="relative size-12 shrink-0 overflow-hidden bg-v2-raised">
+                        <span className="relative block w-full aspect-square overflow-hidden bg-v2-raised ring-1 ring-v2-line group-hover/kin:ring-v2-brass transition-shadow">
                           {otherArt?.coverImage && (
                             <ArtImage publicId={otherArt.coverImage} alt={altFor(otherArt)} variant="tile" />
                           )}
                         </span>
-                        <span className="min-w-0">
-                          <span className="block font-body text-sm text-v2-ink truncate">{other.title}</span>
-                          <span className="block v2-data text-v2-ink-muted truncate">{bonds.join(' · ')}</span>
-                        </span>
+                        <span className="block v2-data text-v2-ink-muted truncate">{bonds[0]}</span>
                       </button>
                     </li>
                   );
@@ -310,6 +329,7 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
   const { shown, leaving } = useDroppingList(board.visible, reduced);
   useGridFlip(list, reduced);
   const [typed, setTyped] = useState(board.query.search);
+  const [refining, setRefining] = useState(Boolean(board.query.search) || board.query.status !== 'all' || board.query.sort !== 'dreams');
   useEffect(() => {
     if (typed === board.query.search) return;
     const t = setTimeout(() => board.setQuery({ search: typed }), 180);
@@ -323,30 +343,48 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
 
   return (
     <section aria-labelledby="board-heading" className="flex flex-col gap-6" data-v2="dream-board">
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
         <h2 id="board-heading" className="v2-heading">The dreams</h2>
-        <p className="font-body text-base text-v2-ink-muted max-w-[62ch]">
-          Every piece in the Resonant Grid, and what its caretakers chose to let shine. Open a piece to read its dream; touch a word in it to gather every piece whose words carry it.
-        </p>
-        {board.sample && <HonestLabel kind="placeholder">Sample words on the preview, not anyone's dream</HonestLabel>}
-        {board.wordsUnavailable && !board.sample && <p className="v2-data text-v2-ink-muted">The dreams could not be read right now.</p>}
-      </header>
-
-      <div className="flex flex-col gap-4" data-board-controls>
-        <div className="flex flex-wrap gap-x-5 gap-y-2" role="group" aria-label="Kind">
-          {board.groups.map((g) => (
-            <button
-              key={g.value}
-              type="button"
-              className="v2-word text-xs"
-              aria-pressed={board.query.group === g.value}
-              onClick={() => board.setQuery({ group: g.value })}
-            >
-              {g.label} <span className="text-v2-ink-muted">{g.count}</span>
-            </button>
-          ))}
+        {/* One quiet line of choices: the kinds, how close you stand, and the rest folded under "refine". */}
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2" data-board-controls>
+          <div className="flex flex-wrap gap-x-4 gap-y-2" role="group" aria-label="Kind">
+            {board.groups.map((g) => (
+              <button
+                key={g.value}
+                type="button"
+                className="v2-word text-xs"
+                aria-pressed={board.query.group === g.value}
+                onClick={() => board.setQuery({ group: g.value })}
+              >
+                {g.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2" role="group" aria-label="How close you stand">
+            {(['near', 'mid', 'far'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-label={`Stand ${d}`}
+                aria-pressed={board.density === d}
+                onClick={() => board.setDensity(d)}
+                className="group/stand grid place-items-center size-6"
+              >
+                <span
+                  aria-hidden
+                  className={`block rounded-full bg-v2-ink transition-opacity ${board.density === d ? 'opacity-100' : 'opacity-35 group-hover/stand:opacity-70'} ${d === 'near' ? 'size-3' : d === 'mid' ? 'size-2' : 'size-1'}`}
+                />
+              </button>
+            ))}
+          </div>
+          <button type="button" className="v2-word text-xs" aria-expanded={refining} onClick={() => setRefining(!refining)}>refine</button>
         </div>
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+      </header>
+      {board.sample && <HonestLabel kind="placeholder">Sample words on the preview, not anyone's dream</HonestLabel>}
+      {board.wordsUnavailable && !board.sample && <p className="v2-data text-v2-ink-muted">The dreams could not be read right now.</p>}
+
+      {refining && (
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3" data-board-refine>
           <label className="flex flex-col gap-1">
             <span className="v2-data text-v2-ink-muted">Words</span>
             <input
@@ -377,26 +415,23 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
               {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </label>
-          <div className="flex items-center gap-3 ml-auto" role="group" aria-label="How close you stand">
-            <span className="v2-data text-v2-ink-muted">Stand</span>
-            {(['near', 'mid', 'far'] as const).map((d) => (
-              <button key={d} type="button" className="v2-word text-xs" aria-pressed={board.density === d} onClick={() => board.setDensity(d)}>{d}</button>
-            ))}
-          </div>
         </div>
+      )}
+
+      {narrowed && (
         <p className="v2-data text-v2-ink-muted" data-board-tally>
-          {board.visible.length === board.cards.length ? `${board.cards.length} pieces` : `${board.visible.length} of ${board.cards.length} pieces`}
+          {board.visible.length} of {board.cards.length}
           {board.query.word && (
             <> · <span data-board-thread={board.query.word}>carrying "{board.query.word}"</span>{' '}
               <button type="button" className="v2-link" onClick={() => board.setQuery({ word: undefined })}>let go of the word</button>
             </>
           )}
-          {narrowed && <> · <button type="button" className="v2-link" onClick={() => { setTyped(''); board.clear(); }}>show every piece</button></>}
+          {' · '}<button type="button" className="v2-link" onClick={() => { setTyped(''); board.clear(); }}>show every piece</button>
         </p>
-      </div>
+      )}
 
       {board.status === 'loading' && board.cards.length === 0 ? null : (
-        <ul ref={list} className={`grid grid-flow-dense gap-4 ${GRID[board.density]}`} data-board-list>
+        <ul ref={list} className={`grid grid-flow-dense ${GRID[board.density]}`} data-board-list>
           {shown.map((card) => (card.key === board.openKey && openIndex >= 0 ? (
             <Record
               key="__record"
@@ -413,7 +448,7 @@ const DreamBoard: React.FC<{ board: DreamBoardState; onGlobe: () => void }> = ({
               onGlobe={onGlobe}
             />
           ) : (
-            <Card key={card.key} card={card} far={far} leaving={leaving.has(card.key)} kin={kinByKey.get(card.key) ?? null} onOpen={() => board.open(card.key)} />
+            <Card key={card.key} card={card} far={far} near={board.density === 'near'} leaving={leaving.has(card.key)} kin={kinByKey.get(card.key) ?? null} onOpen={() => board.open(card.key)} />
           )))}
         </ul>
       )}
