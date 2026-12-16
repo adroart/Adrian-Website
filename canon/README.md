@@ -31,7 +31,7 @@ The Atlas connects them.
 | 1 Why | [why/](why/README.md) | What is this for |
 | 2 Rulings | [rulings.md](rulings.md) · [the locked words](../todo/plans/collector-screen-wording.md) | What is decided |
 | 3 System | [system/](system/README.md) | How the grid, the registry, the 64 and the voice work |
-| 4 Plan | [the blueprint](blueprint.md) · [the launch plan](launch-plan.md) · [the build plan](../todo/plans/art-experience.md) · [the backlog](../todo/plans/rebuild/backlog.md) | What we are building: every space as a visual card, then the order |
+| 4 Plan | [the blueprint](blueprint.md) · [the journeys](journeys.md) · [the launch plan](launch-plan.md) · [the build plan](../todo/plans/art-experience.md) · [the backlog](../todo/plans/rebuild/backlog.md) | What we are building: every space as a visual card, then the order |
 | 5 Content | [stories](../content/stories/) · [the catalogue](../data/mockData.ts) | The works and the words |
 | 6 Build | [CLAUDE.md](../CLAUDE.md) · [the file index](../INDEX.md) | Code, tests, runbooks |
 | 7 Archive | [archive](../todo/plans/archive/) | What used to be true |
