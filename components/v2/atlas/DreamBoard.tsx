@@ -140,7 +140,7 @@ const Card: React.FC<{ card: BoardCard; far: boolean; leaving: boolean; kin: Kin
         )}
         <span className="relative w-full aspect-square shrink-0 bg-v2-ground">
           {art?.coverImage && (
-            <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" className="absolute inset-0 w-full h-full object-cover" />
+            <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
           )}
         </span>
         <span className="flex-1 min-h-0 px-3 flex flex-col justify-center text-center border-t border-v2-line">
@@ -181,7 +181,8 @@ const Record: React.FC<{
   useEffect(() => setFace(hasWords ? 'words' : 'art'), [card.key, hasWords]);
 
   useLayoutEffect(() => {
-    panel.current?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    // Start at its top, held clear of the menu bar by scroll-margin (scroll-mt below).
+    panel.current?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
     panel.current?.focus({ preventScroll: true });
   }, [card.key, reduced]);
 
@@ -205,7 +206,7 @@ const Record: React.FC<{
         role="region"
         aria-label={`The record of ${card.title}`}
         data-board-record={card.key}
-        className="relative w-full h-full min-h-[28rem] flex flex-col border border-v2-line-strong bg-v2-ground outline-none"
+        className="relative w-full h-full min-h-[28rem] flex flex-col border border-v2-line-strong bg-v2-ground outline-none scroll-mt-24"
       >
         <div className="flex items-start justify-between gap-4 px-5 md:px-8 pt-5 pb-3">
           <div className="min-w-0">
@@ -249,7 +250,7 @@ const Record: React.FC<{
           ) : (
             <div className="flex flex-col gap-3 h-full" data-record-face="art">
               {art?.coverImage && (
-                <div className="flex-1 min-h-0 bg-v2-raised">
+                <div className="flex-1 min-h-0 bg-v2-raised [&>div]:h-full">
                   <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="w-full h-full object-contain" />
                 </div>
               )}
@@ -271,7 +272,7 @@ const Record: React.FC<{
                       >
                         <span className="relative size-12 shrink-0 overflow-hidden bg-v2-raised">
                           {otherArt?.coverImage && (
-                            <ArtImage publicId={otherArt.coverImage} alt={altFor(otherArt)} variant="tile" className="absolute inset-0 w-full h-full object-cover" />
+                            <ArtImage publicId={otherArt.coverImage} alt={altFor(otherArt)} variant="tile" />
                           )}
                         </span>
                         <span className="min-w-0">
