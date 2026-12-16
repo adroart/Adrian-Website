@@ -106,7 +106,7 @@ const AtlasReveal: React.FC<{ work: { id: string; title: string }; related?: Rel
   const ending = (
     <>
       <h2 id="reveal-heading" className="v2-heading">The Atlas</h2>
-      {related.length === 0 && <p className="font-body text-base md:text-lg text-v2-ink max-w-[40ch]">Every work is a light on the globe, and the grid lines join them.</p>}
+      {related.length === 0 && <p className="font-body text-base text-v2-ink max-w-[40ch]">Every work is a light on the globe, and the grid lines join them.</p>}
       <Link to={`/atlas?light=${encodeURIComponent(work.id)}`} className="v2-link font-body text-sm" data-reveal-link>Find this piece on the Atlas</Link>
     </>
   );

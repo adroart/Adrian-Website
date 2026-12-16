@@ -16,7 +16,6 @@ import { displayTitle, metaLine } from '../workDisplay';
 import CardDoor from './CardDoor';
 import DetailsLayer from './DetailsLayer';
 import { DEFAULT_LIGHT, parseLight, type LightMode } from './light/lightModes';
-import SizeCompare from './SizeCompare';
 import StoryLayer from './StoryLayer';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
@@ -27,9 +26,9 @@ import ClaimOrBuy from './ClaimOrBuy';
 import GridIntro from './GridIntro';
 import PieceFollower from './PieceFollower';
 import { useGlobeLights } from '../foundation/globe/GlobeCanvas';
-import MakingSteps from './MakingSteps';
+import MakingDoor from './MakingDoor';
 import PieceWayfinder from './PieceWayfinder';
-import TwoPaths from './TwoPaths';
+import Configurator from '../buy/Configurator';
 import { usePinchOut, useZoomOut } from './ZoomOut';
 
 /**
@@ -45,7 +44,7 @@ const PiecePage: React.FC = () => {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const { originals, loaded } = useOriginals();
-  const { size, sizes, choices, chooseSize } = useSelectedSize(art, loaded ? originals : null);
+  const { size, sizes, chooseSize } = useSelectedSize(art, loaded ? originals : null);
   const preview = isPreview();
   const workCol = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -109,8 +108,9 @@ const PiecePage: React.FC = () => {
         one column: the work, the page, then the talk.
       */}
       <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14" data-piece-stage>
-        <div ref={workCol} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-20 lg:self-start" data-piece-centre>
-          <PieceWayfinder art={art} onOut={zoomOut} />
+        {/* H14: on a phone the order is the work, the way to have it, then the story and how it is made (the centre column lets its children take their own place). */}
+        <div ref={workCol} className="max-lg:contents lg:col-start-2 lg:row-start-1 lg:sticky lg:top-20 lg:self-start" data-piece-centre>
+          <div className="max-lg:order-1">
           <WorkLayer
             art={art}
             heightCm={physical?.heightCm ?? null}
@@ -121,11 +121,12 @@ const PiecePage: React.FC = () => {
             onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
             preview={preview}
           />
+          </div>
           {/* P24: under the art is its story, not the globe. */}
           {/* P25: under the art, the story in words: its own description, then its longer story. */}
-          <div className="mt-10 flex flex-col gap-6" data-piece-story>
+          <div className="max-lg:order-3 lg:mt-10 flex flex-col gap-6" data-piece-story>
             {story.length > 0 && (
-              <section aria-label="About this work" className="space-y-4 font-body text-base md:text-lg leading-prose text-v2-ink-muted max-w-[62ch] mx-auto" data-piece-description>
+              <section aria-label="About this work" className="space-y-4 font-body text-base leading-prose text-v2-ink-muted max-w-[62ch] mx-auto" data-piece-description>
                 {story.map((p, i) => <p key={i}>{p}</p>)}
               </section>
             )}
@@ -133,34 +134,25 @@ const PiecePage: React.FC = () => {
           </div>
         </div>
 
-        <div id="piece-page" className="lg:col-start-3 lg:row-start-1 flex flex-col gap-12 scroll-mt-24" data-piece-side="page">
+        <div id="piece-page" className="max-lg:order-2 lg:col-start-3 lg:row-start-1 flex flex-col gap-12 scroll-mt-24" data-piece-side="page">
           <header>
+            <PieceWayfinder art={art} onOut={zoomOut} />
             <h1 className="v2-title">{displayTitle(art)}</h1>
             <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
             <CardDoor art={art} className="mt-3" />
           </header>
 
-          {sizes.length > 1 && (
-            <TwoPaths art={art} choices={choices} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />
-          )}
+          {/* H14: one configurator: buy this one, or begin yours and watch the price as you choose. */}
+          <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />
 
-          <DetailsLayer art={art} size={size} sizes={sizes} chooseSize={chooseSize} originals={originals} loaded={loaded} sizePicker={sizes.length <= 1} />
+          <DetailsLayer art={art} size={size} sizes={sizes} originals={originals} loaded={loaded} />
         </div>
 
-        {/* P24: on the left, how it is made, from the sketch to the wall. */}
-        <div className="lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-12" data-piece-side="talk">
-          <MakingSteps art={art} stageRef={stageRef} />
+        {/* H14: on the left, one door to how it is made, its own page. */}
+        <div className="max-lg:order-4 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-12" data-piece-side="talk">
+          <MakingDoor art={art} />
         </div>
       </div>
-
-      {physical && (
-        <div className="max-w-7xl mx-auto px-5 md:px-8 pb-16">
-          <section aria-labelledby="size-heading" className="flex flex-col gap-4 md:max-w-[50%]">
-            <h2 id="size-heading" className="v2-heading">The size</h2>
-            <SizeCompare widthCm={physical.widthCm} heightCm={physical.heightCm} measured={physical.measured} />
-          </section>
-        </div>
-      )}
 
       {/* P25: the mandala follows the page down, behind the words, and brightens over the map. */}
       <PieceFollower art={art} stageRef={stageRef} place={place} />

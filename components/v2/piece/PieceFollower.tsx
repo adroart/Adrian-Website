@@ -73,7 +73,11 @@ const PieceFollower: React.FC<{
         : 0;
       const { away, bright, sunk } = followerPhase(from.bottom / h, rt, rp);
       const hidden = away === 0;
-      art.style.visibility = hidden ? '' : 'hidden';
+      // H14: on a phone the piece does not drift behind the words (Adrian found
+      // it sloppy there); the art stays in its place, and the piece only rises
+      // again, bright, over the map of where it is.
+      const phone = w < 1024;
+      art.style.visibility = hidden || phone ? '' : 'hidden';
       if (hidden) {
         el.style.opacity = '0';
         el.dataset.phase = 'with-art';
@@ -91,12 +95,17 @@ const PieceFollower: React.FC<{
       x = mix(x, w / 2, bright);
       y = mix(y, h * PULLBACK_CENTRE, bright);
       size = mix(size, mapW, bright) * (1 - 0.92 * sunk);
-      alpha = mix(alpha, 1, bright) * (1 - sunk);
+      alpha = mix(phone ? 0 : alpha, 1, bright) * (1 - sunk);
+      if (phone) {
+        x = w / 2;
+        y = h * PULLBACK_CENTRE;
+        size = mapW * (1 - 0.92 * sunk);
+      }
       el.style.opacity = alpha.toFixed(3);
       el.style.width = `${size.toFixed(1)}px`;
       el.style.transform = `translate(${(x - size / 2).toFixed(1)}px, ${(y - size / 2).toFixed(1)}px)`;
       // Above the map, it says where it is.
-      el.style.zIndex = bright > 0.5 ? '5' : '0';
+      el.style.zIndex = phone || bright > 0.5 ? '5' : '0';
       if (label.current) label.current.style.opacity = String(ramp(bright, 0.6, 1) * (1 - ramp(sunk, 0, 0.4)));
       el.dataset.phase = sunk > 0 ? 'sunk' : bright > 0.5 ? 'bright' : 'behind';
     };

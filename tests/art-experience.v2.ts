@@ -59,13 +59,13 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   await page.goto(PIECE);
   const status = page.locator('[data-layer="details"] [data-status]');
   await expect(status).toHaveText(/90 cm · Original available now · ships from Bali/);
-  const details = page.locator('[data-layer="details"]');
-  await expect(details.getByText('$3,000')).toBeVisible();
+  const total = page.locator('[data-configurator] [data-config-price]');
+  await expect(total).toHaveText('$3,000');
 
   await page.getByRole('button', { name: '29 cm' }).click();
   await expect(status).toHaveText(/29 cm · Made to order/);
   await expect(page).toHaveURL(/size=29\+cm|size=29%20cm/);
-  await expect(details.getByText('$295')).toBeVisible();
+  await expect(total).toHaveText('$295');
   await page.getByRole('link', { name: 'Begin yours' }).click();
   await expect(page).toHaveURL(/\/inquire\?piece=UL-102&size=29\+cm&mode=purchase/);
   await expect(page.getByText('Doorways Of The Unknown - 48')).toBeVisible();
@@ -647,37 +647,49 @@ test('a piece page zooms back out to the infinite canvas, around that piece', as
 test('a piece page shows its place in the grid and steps to its neighbours', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
-  const way = page.locator('[data-piece-way]');
+  // H14: no bar above the piece; its family and place sit above the title, and the arrow keys step.
+  const way = page.locator('[data-piece-side="page"] [data-piece-way]');
   await expect(way.locator('[data-way-place]')).toContainText('Universal Language');
   await expect(way.locator('[data-way-place]')).toContainText(/\d+ of \d+/);
-  const next = way.locator('[data-way="next"]');
-  const href = await next.getAttribute('href');
-  await next.click();
-  await expect(page).toHaveURL(new RegExp(href!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
-  await expect(way.locator('[data-way="prev"]')).toHaveAttribute('href', /doorways-of-the-unknown-48/);
+  await expect(page.locator('[data-piece-centre] [data-piece-way]')).toHaveCount(0);
+  await page.locator('h1').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).not.toHaveURL(new RegExp(`${PIECE}$`));
   await page.locator('h1').click();
   await page.keyboard.press('ArrowLeft');
   await expect(page).toHaveURL(/doorways-of-the-unknown-48/);
 });
 
-test('two ways to have it: ready now holds the counted size, made for you holds the rest', async ({ page }) => {
+test('H14: one configurator: buy this very one, or begin yours and watch the price, with no text links under it', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
-  const paths = page.locator('[data-paths]');
-  await expect(paths).toHaveAttribute('data-paths', 'ready');
-  await expect(paths.locator('[data-path="ready"] [data-path-size="90 cm"]')).toBeVisible();
-  await paths.locator('[data-path="made"]').getByRole('button', { name: '29 cm' }).click();
-  await expect(paths).toHaveAttribute('data-paths', 'made');
-  await expect(page.locator('[data-layer="details"] [data-status]')).toHaveText(/29 cm · Made to order/);
-  // S10, S11: ready now is this very piece and where it is; made for you is the piece still to come.
-  await expect(paths.locator('[data-path="ready"] [data-path-this]')).toBeVisible();
-  await expect(paths.locator('[data-path="ready"] [data-path-where]')).toHaveText(/^In /);
-  await expect(paths.locator('[data-path="made"] [data-path-time]')).toHaveText('About two weeks');
-  await expect(paths.locator('[data-path="made"] [data-path-ghost]')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Begin yours' })).toBeVisible();
-  await paths.locator('[data-path="ready"] [data-path-size="90 cm"]').click();
-  await expect(page.getByRole('link', { name: 'Buy this one' })).toBeVisible();
-  await expect(page.locator('[data-see-in-space]')).toHaveAttribute('href', '/gallery?work=UL-102');
+  const cfg = page.locator('[data-configurator]');
+  await expect(cfg).toHaveAttribute('data-config-path', 'now');
+  // S10, S11: buy this one is the piece in the photograph, with its size and where it is.
+  await expect(cfg.locator('[data-config-now="90 cm"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(cfg.locator('[data-config-now="90 cm"] [data-config-where]')).toHaveText(/^90 cm, /);
+  await expect(cfg.locator('[data-config-go]')).toContainText('Buy this one');
+  await expect(cfg.locator('[data-config-price]')).toHaveText('$3,000');
+  // Begin yours: each size moves the total; the piece to come fills in.
+  await cfg.locator('[data-config-size="29 cm"]').click();
+  await expect(cfg).toHaveAttribute('data-config-path', 'make');
+  await expect(cfg.locator('[data-config-go]')).toContainText('Begin yours');
+  await expect(cfg.locator('[data-config-price]')).toHaveText('$295');
+  await expect(cfg.locator('[data-config-thumb]')).toHaveAttribute('data-config-thumb', 'coming');
+  await expect(cfg.locator('[data-config-note]')).toHaveText('29 cm · About two weeks');
+  await cfg.locator('[data-config-size="58 cm"]').click();
+  await expect(cfg.locator('[data-config-price]')).toHaveText('$1,111');
+  // Custom: how big, and the action begins the commission with that size.
+  await cfg.locator('[data-config-size="custom"]').click();
+  await expect(cfg).toHaveAttribute('data-config-path', 'custom');
+  await cfg.locator('[data-config-custom] input').fill('150');
+  await expect(cfg.locator('[data-config-cm]')).toHaveText('150 cm');
+  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm');
+  // The room is reached through the size drawing, not a line of text.
+  await expect(cfg.locator('[data-config-room]')).toHaveAttribute('href', /^\/room\//);
+  for (const words of ['Commission a piece like this', 'See it in a space', 'View in your room']) {
+    await expect(page.getByRole('link', { name: words })).toHaveCount(0);
+  }
 });
 
 test('Wander holds the works you like: a ring on the middle work, one seed for only those, Clear and Escape show every work', async ({ page }) => {
@@ -783,15 +795,18 @@ test('a personal commission asks one question at a time and sends through the in
 test('every piece offers its real sizes first, then one Custom for a much bigger piece (S8), with no guessed price', async ({ page }) => {
   await stub(page, NOTHING_COUNTED);
   await page.goto('/creations/MAN-004');
-  const sizes = page.getByRole('group', { name: 'Size' }).getByRole('button');
-  await expect(sizes).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
+  const cfg = page.locator('[data-configurator]');
+  const sizes = cfg.locator('[data-config-size]');
+  await expect(sizes.locator('span:first-child')).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
   await sizes.nth(4).click();
   await expect(page.locator('[data-layer="details"]')).toContainText('58 cm · Made to order');
-  await expect(page.locator('[data-layer="details"]')).toContainText('On request');
+  await expect(sizes.nth(4)).toContainText('On request');
+  await expect(cfg.locator('[data-config-price]')).toHaveText('');
   await sizes.last().click();
   await expect(page).toHaveURL(/size=custom/);
-  await expect(page.locator('[data-custom-size]')).toHaveText('Made significantly bigger than the sizes above, by commission.');
-  await expect(page.getByRole('link', { name: 'Ask for a custom size' })).toHaveAttribute('href', /\/commission\/personal\?piece=MAN-004&size=custom/);
+  // H14: Custom asks how big, and its action begins the commission with that size.
+  await expect(cfg.locator('[data-config-custom]')).toBeVisible();
+  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', /\/commission\/personal\?piece=MAN-004&size=\d+\+cm/);
 });
 
 test('version 2 rooms have no serious accessibility issues', async ({ page }) => {
@@ -1170,7 +1185,7 @@ test('Held: a piece is held on the device, shows in the tray, and travels with t
   expect(sent[0]).toMatchObject({ held: ['UL-102 · 58 cm'] });
 });
 
-test('P23, P24: the piece in the middle, how it is made on one side and the page on the other, the story under it, and scrolling on reveals the Atlas', async ({ page }) => {
+test('P23, H14: the piece in the middle, how it is made on one side and the page on the other, the story under it, and scrolling on reveals the Atlas', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
@@ -1179,21 +1194,10 @@ test('P23, P24: the piece in the middle, how it is made on one side and the page
   const side = await page.locator('[data-piece-side="page"]').boundingBox();
   expect(talk!.x + talk!.width).toBeLessThanOrEqual(centre!.x + 1);
   expect(side!.x).toBeGreaterThanOrEqual(centre!.x + centre!.width - 1);
-  // P24: the left walks how it is made, in Adrian's order, ending with this piece on the wall.
-  const steps = page.locator('[data-making-steps]');
-  // The steps are this piece's own (P28): wood and acrylic, no stones, so the gluing claims no crystals.
-  await expect(steps.locator('[data-step-name]')).toHaveText(['1The sketch', '2The cutting', '3The painting', '4The gluing', '5On the wall']);
-  await expect(steps).toHaveAttribute('data-step', 'sketch');
-  await expect(steps.locator('[data-piece-sketch]')).toHaveCount(1);
-  // P27: the middle steps are real studio film, never a computer picture.
-  await steps.locator('[data-step-name="painting"]').click();
-  await expect(steps.locator('[data-chapter-film="/v2/film/making/painting.mp4"]')).toHaveCount(1);
-  await expect(steps.locator('[data-honest-label="photograph"]')).toHaveText(/^Photograph · Film · Airbrushing a cut layer, in the studio$/);
-  await expect(steps.locator('img[src*="renders/making"]')).toHaveCount(0);
-  await steps.locator('[data-step-name="wall"]').click();
-  await expect(steps).toHaveAttribute('data-step', 'wall');
-  await expect(steps.locator('[data-step-frame="wall"] img')).toHaveCount(1);
-  // The page side carries the working page: the price and the way to ask.
+  // H14: the left is one door to how it is made, its own page.
+  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveAttribute('href', new RegExp(`${PIECE}/making$`));
+  // The page side carries the working page: the configurator and the plate.
+  await expect(page.locator('[data-piece-side="page"] [data-configurator]')).toBeVisible();
   await expect(page.locator('[data-piece-side="page"] [data-layer="details"]')).toBeVisible();
   // Further down the same world pulls back into the Atlas, on this piece.
   await expect(page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]')).toHaveCount(1);
@@ -1238,7 +1242,7 @@ test('P25: the story is words under the art, the piece follows the page down and
   const follower = page.locator('[data-piece-follower]');
   await expect(follower).toHaveAttribute('data-phase', 'with-art');
   // Behind the words once the art has gone.
-  await page.locator('[data-piece-story]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY - 200));
+  await page.locator('.v2-piece-art').first().evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight * 0.1));
   await expect(follower).toHaveAttribute('data-phase', 'behind');
   // Bright over the map, saying where it is.
   await page.locator('[data-atlas-reveal="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY));
