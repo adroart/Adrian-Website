@@ -43,6 +43,7 @@ const AddToPiece = lazy(() => import('./components/registry/AddToPiece'));
 const Succession = lazy(() => import('./components/admin/Succession'));
 const ScreenDevelopment = lazy(() => import('./components/admin/ScreenDevelopment'));
 const ArtworkInvitations = lazy(() => import('./components/admin/ArtworkInvitations'));
+const CaretakerDoorAdmin = lazy(() => import('./components/admin/CaretakerDoor'));
 const CollectorSales = lazy(() => import('./components/admin/CollectorSales'));
 const PaidInvoiceReview = lazy(() => import('./components/admin/PaidInvoiceReview'));
 const PeopleAndPieces = lazy(() => import('./components/admin/PeopleAndPieces'));
@@ -78,6 +79,7 @@ const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
 const SpacesDoorV2 = lazy(() => import('./components/v2/commission/SpacesDoor'));
 const PersonalDoorV2 = lazy(() => import('./components/v2/commission/PersonalDoor'));
 const AboutV2 = lazy(() => import('./components/v2/about/AboutPage'));
+const DoorV2 = lazy(() => import('./components/v2/door/DoorPage'));
 
 import { useSeoMeta } from './useSeoMeta';
 import { LAUNCH_FLAGS } from './launchFlags';
@@ -179,6 +181,7 @@ const SiteShell: React.FC = () => {
                 <Route path="/commission/spaces" element={<SpacesDoorV2 />} />
                 <Route path="/commission/personal" element={<PersonalDoorV2 />} />
                 <Route path="/about" element={<AboutV2 />} />
+                <Route path="/door" element={<DoorV2 />} />
                 {V2_ATLAS && <Route path="/atlas" element={<AtlasV2 />} />}
               </Route>
             ) : (
@@ -253,6 +256,7 @@ const SiteShell: React.FC = () => {
                   travels with the redirect. */}
               <Route path="registrations" element={<RegistrationsRedirect />} />
               <Route path="invitations" element={<ArtworkInvitations />} />
+              <Route path="door" element={<CaretakerDoorAdmin />} />
               <Route path="collector-sales" element={<CollectorSales />} />
               <Route path="collector-sales/invoices/:invoiceId" element={<PaidInvoiceReview />} />
               <Route path="atlas-sales" element={<AtlasPendingSales />} />

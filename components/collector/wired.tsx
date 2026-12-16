@@ -57,6 +57,9 @@ import { deriveAnonymousRelationship } from './anonymousRelationship';
 import type { GroundInputs } from './PiecePage';
 import { CodePage, CodeSubmitOutcome } from './CodePage';
 import { InvitationPage } from './InvitationPage';
+import { heldInvitation } from './invitationLink';
+import { IgnitionMoment } from './ignitionMoment';
+import type { IgnitionScene } from './ignitionScene';
 import { PrivacyChoices } from './PrivacyChoices';
 import { WALK, WalkScreen, Screen, SHOW_LAMPS_DEFAULT } from './walk';
 import { VaultArrival } from './vaultArrival';
@@ -73,6 +76,7 @@ import {
   completeYearlyRitual,
   createCollectorDream,
   getAtlasPlacement,
+  getIgnitionScene,
   getCertificate,
   getCollectorCuratedCities,
   getCollectorDreamState,
@@ -343,7 +347,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const signedIn = account.available && account.isLoaded && account.isSignedIn;
 
   const [step, setStep] = useState<Step>(
-    startInvitation ? { kind: 'invitation' } : beginClaim ? { kind: 'code' } : { kind: 'piece' },
+    startInvitation || heldInvitation() ? { kind: 'invitation' } : beginClaim ? { kind: 'code' } : { kind: 'piece' },
   );
   const [authOpen, setAuthOpen] = useState(false);
   const invitationSignInCompleted = useRef(false);
@@ -499,6 +503,20 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     [publicCode, refreshTick],
   );
   const ordinalValue = ordinal.status === 'ready' ? ordinal.data.ordinal : null;
+
+  /* the globe at ignition (G4): read only once the walk reaches it, played once */
+  const [ignitionScene, setIgnitionScene] = useState<IgnitionScene | null>(null);
+  const [ignitionSceneSettled, setIgnitionSceneSettled] = useState(false);
+  const ignitionPlayedRef = useRef(false);
+  const ignitionAsked = useRef(false);
+  useEffect(() => {
+    if (ignitionAsked.current || step.kind !== 'walk' || step.key !== 'light47') return;
+    ignitionAsked.current = true;
+    getIgnitionScene(publicCode)
+      .then(outcome => { if (mounted.current && outcome.ok) setIgnitionScene(outcome.data); })
+      .catch(() => { /* no globe is never a failure: the locked screen shows as before */ })
+      .finally(() => { if (mounted.current) setIgnitionSceneSettled(true); });
+  }, [step, publicCode]);
   const glowValue = ordinal.status === 'ready' ? ordinal.data.glow : null;
 
   const ritual = useQuiet<CollectorRitualEligibility | null>(
@@ -1621,8 +1639,18 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       />
     );
   } else if (step.kind === 'invitation') {
-    surface = signedIn ? (
+    /* the studio letter's personal link opens the letter before sign in;
+       accepting it asks for the account (the invitation is for one verified email) */
+    const linked = heldInvitation();
+    surface = signedIn || linked ? (
       <InvitationPage identity={identity} onBack={() => setStep({ kind: 'piece' })}
+        initialToken={linked}
+        signedIn={signedIn}
+        onNeedSignIn={() => {
+          invitationSignInCompleted.current = false;
+          onInvitationIntent(true);
+          setAuthOpen(true);
+        }}
         onRedeemed={async () => {
           try {
             const outcome = await getKeeperMessage(publicCode);
@@ -1786,6 +1814,26 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         receipt={step.receipt}
         message={step.message}
       />
+    );
+  }
+
+  /* ignition (G4): their light comes on over the real globe, once, before
+     the locked "You are Light N" screen. Only when they placed it: with
+     placement off nothing on the globe changes. */
+  if (step.kind === 'walk' && step.key === 'light47' && ordinalValue !== null
+    && !ignitionPlayedRef.current && !ignitionSceneSettled) {
+    /* a quiet hold while the globe is read, so the screen never jumps */
+    surface = <Ground light="i" wash><div style={{ flex: 1 }} /></Ground>;
+  } else if (step.kind === 'walk' && step.key === 'light47' && ordinalValue !== null
+    && !ignitionPlayedRef.current && ignitionScene?.light) {
+    surface = (
+      <IgnitionMoment
+        scene={{ ...ignitionScene, light: ignitionScene.light }}
+        label={`${identity.title} becomes Light ${ordinalValue} on the Resonant Grid.`}
+        onDone={() => { ignitionPlayedRef.current = true; }}
+      >
+        {surface}
+      </IgnitionMoment>
     );
   }
 

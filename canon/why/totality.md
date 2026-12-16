@@ -251,7 +251,7 @@ The journey file calls this door two, the invitation, and says it "is how the ma
 | Adrian | Writes to them himself, from his own email, and asks for a photograph if he is not sure which piece | Yes, by hand, on purpose |
 | Adrian | Adds their photograph privately, names the piece when he is sure, and registers that original. It needs no plate | Yes |
 | Adrian | Leaves his sealed message, if he wishes. Makes the invitation: single use, for that piece and that email | Yes |
-| The site | Sends the letter with a personal link | PROPOSED. Today he is shown the link once and passes it on himself |
+| The site | Sends the letter with a personal link | Built 16 December (8.5). The link is also shown once, to pass on himself |
 | The caretaker | Opens the letter, accepts, signs its record with that same verified email, and walks the same screens as everyone, to "You are Light 47" | Yes |
 
 One collector can be several pieces. A design that exists as several originals gets one record per physical piece, so two people with the same design are two lights. A case can stay open for years. They may register now, later or never, and the record of the sale stands either way. No reminders are sent: his own spec sets aside "Automated reminders or pressure to register". An invitation lapses quietly and he can make a new one.
@@ -317,6 +317,9 @@ Build tickets, each its own change:
 6. **G6 · The dream in the Atlas sheet and the piece page foot.** Read from the original's own public record. Public words only.
 7. **G7 · The caretaker's page in version 2 dress.** The glowing dot, the dream leading, "Add to your piece". No change to wording or behaviour.
 8. **G8 · Tests.** No invitation secret in any log or public response. The door reveals nothing about a piece's caretaker. The name field stays unread by the globe. No count of people, words or support anywhere. An ember never carries a caretaker, a sale or a dream. Banned words over every new string. A preview never writes to the production database.
+
+Built 16 December 2026, behind the same switches, on branch `claude/project-thread-kgvyc7` (G1 to G5, G8): the personal link (`components/collector/invitationLink.ts`, the letter opens before sign in, accepting asks for the account), the letter sent in the same press that makes the invitation and its state in the studio (`functions/api/_lib/invitationLetter.js`, wording still the July scaffold, marked placeholder), the door at `/door` with its studio list at `/admin/door` (`functions/api/_lib/caretakerDoor.js`, `components/v2/door/`), ignition over the real globe before "You are Light N" when placement is on (`components/v2/foundation/globe/ignition.ts`, `IgnitionGlobe.tsx`, `components/collector/ignitionScene.ts`), and the embers as one light per unlit work (`utils/studioEmbers.ts`, folded into the globe by the core mechanics thread with the G30 spiral). Migration 056 is applied by hand. Tests: `tests/caretaker-onboarding.test.ts`, `tests/v2-globe-ignition.test.ts`.
+
 
 ## 9 · Questions for Adrian
 

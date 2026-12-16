@@ -11,9 +11,11 @@
  * page/ (7, pull back; 8, in front of the world) and the horizon render G2.
  */
 import { LAND } from '../../../../data/v2/globe/land';
+import type { IgnitionFrame } from './ignition';
 import { buildNetwork, dot, greatCircle, toVec, type Edge, type Vec3 } from './network';
 
-export type GlobeMode = 'horizon' | 'behind' | 'pullback' | 'atlas';
+/** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
+export type GlobeMode = 'horizon' | 'behind' | 'pullback' | 'atlas' | 'ignition';
 
 export interface SceneLight {
   lat: number;
@@ -47,6 +49,12 @@ export interface GlobeHandle {
   setProgress(p: number): void;
   setVisible(visible: boolean): void;
   turn(degrees: number): void;
+  /**
+   * Plays one frame of ignition (ignition.ts) for the light at `index` in the
+   * current scene: its glow and presence, and its own lines drawn part way in
+   * warm ink. null ends it and the light is drawn like any other.
+   */
+  setIgnition(index: number, frame: IgnitionFrame | null): void;
   destroy(): void;
 }
 
@@ -201,6 +209,7 @@ export function createGlobe(
   let drag: { x: number } | null = null;
   let raf = 0;
   let last = 0;
+  let ignition: { index: number; frame: IgnitionFrame } | null = null;
 
   const turning = () => !still && (mode === 'behind' || mode === 'atlas');
 
@@ -224,6 +233,10 @@ export function createGlobe(
           web: still ? 1 : clamp01((e - 0.55) / 0.4),
           others: still ? 1 : clamp01((e - 0.35) / 0.4),
         };
+      }
+      case 'ignition': {
+        const at = ignition?.frame.centre ?? c;
+        return { r: Math.min(w, h) * 0.42, cx: w / 2, cy: h / 2, lat: at.lat, lng: at.lng, web: 1, others: 1 };
       }
       case 'behind':
         return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
@@ -302,6 +315,8 @@ export function createGlobe(
     // The grid lines: thin brass great circles, hidden on the far side.
     if (V.web > 0.01) {
       for (const [i, j] of edges) {
+        // During ignition the new light's own lines are drawn by the timeline below, once.
+        if (ignition && (i === ignition.index || j === ignition.index)) continue;
         const lit = i === focusIndex || j === focusIndex;
         const path = greatCircle(points[i], points[j], 40);
         ctx.beginPath();
@@ -322,18 +337,43 @@ export function createGlobe(
       }
     }
 
+    // Ignition's lines: from the new light, each drawn part way, kin warmer. Warm ink, never brass.
+    if (ignition && points[ignition.index]) {
+      for (const line of ignition.frame.lines) {
+        if (line.drawn <= 0 || !points[line.to]) continue;
+        const path = greatCircle(points[ignition.index], points[line.to], 40);
+        const upto = Math.max(1, Math.round(line.drawn * (path.length - 1)));
+        ctx.beginPath();
+        let pen = false;
+        for (let k = 0; k <= upto; k++) {
+          const c = pr(path[k]);
+          if (c[2] < 0) {
+            pen = false;
+            continue;
+          }
+          if (pen) ctx.lineTo(c[0], c[1]);
+          else ctx.moveTo(c[0], c[1]);
+          pen = true;
+        }
+        ctx.lineWidth = line.kin ? 1.5 : 1.1;
+        ctx.strokeStyle = line.kin ? rgba(glow, 0.85) : rgba(light, 0.6);
+        ctx.stroke();
+      }
+    }
+
     // The lights.
     points.forEach((p, i) => {
       const c = pr(p);
       if (c[2] < 0.02) return;
       const isFocus = i === focusIndex;
-      const alpha = isFocus ? 1 : V.others;
+      const igniting = ignition && i === ignition.index ? ignition.frame : null;
+      const alpha = igniting ? igniting.lightPresence : isFocus ? 1 : V.others;
       if (alpha < 0.01) return;
       const pulse = still ? 1 : 1 + 0.14 * Math.sin(t / 900 + i * 1.7);
       // The dot's size is the piece (size); the reach and warmth of its halo is how much it is fed (warmth).
       const s = lightSize(sceneLights[i]);
-      const warmth = lightGlow(sceneLights[i]);
-      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (turning() || mode === 'pullback' ? pulse : 1);
+      const warmth = igniting ? clamp01(igniting.lightGlow) : lightGlow(sceneLights[i]);
+      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback') ? pulse : 1);
       const reach = z * (3.6 + 3.2 * warmth);
       const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], reach);
       g.addColorStop(0, rgba(light, (0.46 + 0.4 * warmth) * alpha));
@@ -428,6 +468,10 @@ export function createGlobe(
     },
     turn(degrees) {
       spin -= degrees;
+      kick();
+    },
+    setIgnition(index, frame) {
+      ignition = frame ? { index, frame } : null;
       kick();
     },
     destroy() {

@@ -32,6 +32,8 @@
 
 import { LAUNCH_FLAGS } from '../../launchFlags';
 import { isGridGlowStep } from '../../utils/resonantGrid';
+import { parseCollectorFieldResponse } from '../../utils/collectorField';
+import { ignitionScene, type IgnitionScene } from './ignitionScene';
 import type {
   PublicCreatorHistoryEntry,
   PublicPlateIdentity,
@@ -1445,6 +1447,22 @@ export async function getAtlasPlacement(publicCode: string): Promise<ApiOutcome<
     }
   }
   return { ok: true, status, data: { ordinal: null, glow: null } };
+}
+
+/**
+ * The globe at ignition for one public code (ignitionScene.ts): the true
+ * lights of today, the embers, their own light if placed, and its kin. Read
+ * from the same public feed as everything else; nothing private.
+ */
+export async function getIgnitionScene(publicCode: string): Promise<ApiOutcome<IgnitionScene>> {
+  if (!isValidPublicCode(publicCode)) return { ok: true, status: 200, data: { lights: [], light: null, kin: [] } };
+  const { status, ok, body } = await rawRequest('/api/atlas');
+  if (!ok) return outcomeError(status, body);
+  try {
+    return { ok: true, status, data: ignitionScene(parseCollectorFieldResponse(body), publicCode) };
+  } catch {
+    return outcomeError(502, { error: 'atlas_unreadable' });
+  }
 }
 
 /**

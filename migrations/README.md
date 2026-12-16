@@ -44,3 +44,11 @@ Some migrations are applied to production by hand, on purpose, after review:
   confirm for that year; nothing breaks.
 
   `npx wrangler d1 execute adrian-website --remote --file migrations/055_per_keeper_passing_rules.sql`
+- `056_caretaker_letters_and_door.sql` (the studio letter's delivery record and the
+  public door's private requests, canon/why/totality.md 8.3). Two new tables, every
+  statement `IF NOT EXISTS`. Until it is applied the invitation list still loads
+  (no letter states), a letter send is refused after the invitation is made (the
+  link is still shown once to copy), and the door answers that it is unavailable.
+  Apply it to the preview database first.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/056_caretaker_letters_and_door.sql`
