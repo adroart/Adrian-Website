@@ -82,7 +82,7 @@ Added 16 December 2026, read on Adrian's Mac. These are private notes, so this t
 **Settled, and still open**
 
 1. Burning Man dates: settled. History stays general (ruling W15).
-2. Which piece is the Thunderbird? Not We Rise (ruling P11). The best match is Winged Spirit Wood (SIG-108), a bird with open wings. Adrian has been shown its photo and has not answered yet. Until he does, no page calls it Thunderbird.
+2. Settled (ruling P11): the catalogue names are right as verified by Adrian, We Rise included. The Thunderbird in his older notes is only a bird; do not match it to a piece or rename anything.
 
 ## Where these documents contradict the website plans
 

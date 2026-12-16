@@ -96,7 +96,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | P8 | Explain the physical work honestly; label renders and models | D05 | 2026-12-15 | DECISIONS:15 | `HonestLabel` |
 | P9 | A piece page is a treasure, in fine legacy print; pride through craft, never gamification | Ruling | 2026-07-17 | MC-ATLAS:363 | MC |
 | P10 | No plate is engraved until one marked test piece proves the whole path | Rule | 2026-07 | JOURNEY:377 | Manual |
-| P11 | Thunderbird is its own piece. "We Rise" (SIG-113) is not the Thunderbird, and Adrian does not recognise it: show no words for it and do not guess what it is until he says | "We rise. I'm not sure what we rise is. Thunderbird is Thunderbird." | 2026-12-16 | Thread answer, 16 December 2026 | `data/mockData.ts` SIG-113 has no description |
+| P11 | The catalogue names are verified by Adrian and stand as written. "We Rise" (SIG-113) is the right name. The Thunderbird in his older notes is only a bird, not a piece to rename or match | "Name: We Rise is right. Thunderbird: is only a bird. The catalog is right. I've verified the catalog." (an earlier answer, "I'm not sure what we rise is", is replaced by this) | 2026-12-16 | Thread answer, 04:05 UTC 16 December 2026 | `data/mockData.ts` titles |
 
 ## Prices and stock
 
