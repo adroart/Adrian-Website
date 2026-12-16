@@ -1113,3 +1113,4 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .v2-wander-pool { transition: none !important; } }
 .v2-dock-panel { max-height: 48svh; overflow-y: auto; }
 @media (max-width: 640px) { .v2-dock [data-wander-zoom] { display: none; } }
+.v2-micro { font-size: 0.65rem; }

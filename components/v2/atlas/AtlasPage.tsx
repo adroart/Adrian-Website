@@ -90,7 +90,7 @@ const AtlasPage: React.FC = () => {
         <Link to="/creations?view=all&available=1" className="v2-link font-body text-sm">Available originals</Link>
         <DoorInvite />
       </div>
-      <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-12" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
+      <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-16" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
       <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16">
         <DreamFire shining={shining} />
         <DreamBoard board={board} onGlobe={toGlobe} />
