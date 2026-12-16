@@ -36,6 +36,9 @@ export const DOOR_LIMITS = Object.freeze({
   photoBytes: 8 * 1024 * 1024,
   /** requests kept per sender per day; more are answered the same and not kept */
   perSenderPerDay: 5,
+  /** requests kept per day from everyone together: a flood from many addresses
+      cannot fill the private bucket (up to four 8 MB photographs each) */
+  perDayAll: 150,
 });
 
 const PHOTO_TYPES = new Map([
@@ -128,6 +131,10 @@ export async function keepDoorRequest(env, request, {
       WHERE sender_fingerprint = ?1 AND created_at > ?2`,
   ).bind(fingerprint, since).first();
   if (Number(recent?.n ?? 0) >= DOOR_LIMITS.perSenderPerDay) return { kept: false, reason: 'throttled' };
+  const everyone = await env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM caretaker_door_requests WHERE created_at > ?1',
+  ).bind(since).first();
+  if (Number(everyone?.n ?? 0) >= DOOR_LIMITS.perDayAll) return { kept: false, reason: 'throttled' };
 
   // Every photograph is checked by its bytes first, then kept in the private bucket.
   const checked = all.map((photoBytes) => {

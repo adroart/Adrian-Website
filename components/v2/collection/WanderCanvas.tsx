@@ -11,6 +11,7 @@ import ArtImage from '../../ArtImage';
 import StatusLine from '../foundation/StatusLine';
 import TextSwitch from '../foundation/TextSwitch';
 import { useReducedMotion } from '../foundation/useReducedMotion';
+import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { altFor, displayTitle, largestCm, sizeBand, sizeSummary, type SizeBand } from '../workDisplay';
 import { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout, type Camera } from './endlessField';
 import { groupOf, SIZE_LABELS } from './filters';
@@ -614,6 +615,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
  */
 const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; loaded: boolean; onClose: () => void }> = ({ art, originals, loaded, onClose }) => {
   const backRef = useRef<HTMLButtonElement>(null);
+  const zoomTo = useZoomNavigate();
   const sizes = sizesOf(art);
   const [size, setSize] = useState(sizes[sizes.length - 1] ?? '');
   useEffect(() => {
@@ -628,7 +630,7 @@ const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; load
   return (
     <div role="dialog" aria-modal="true" aria-label={displayTitle(art)} className="fixed inset-0 z-50 bg-v2-ground flex flex-col" data-wander-forward>
       <div className="flex-1 min-h-0 p-5 md:p-10 flex items-center justify-center">
-        <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="gallery" className="max-h-full w-auto max-w-full object-contain" />
+        <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="gallery" className="v2-zoom-art max-h-full w-auto max-w-full object-contain" />
       </div>
       <div className="px-5 md:px-10 pb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
@@ -645,7 +647,16 @@ const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; load
           )}
         </div>
         <div className="flex items-center gap-6">
-          <Link to={href} state={{ from: '/creations?view=wander' }} className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">Open</Link>
+          <Link
+            to={href}
+            state={{ from: '/creations?view=wander' }}
+            onClick={(e) => {
+              // Open flies this picture into the piece page (zoomNavigate.ts).
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              zoomTo(href, { state: { from: '/creations?view=wander' } });
+            }}
+            className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">Open</Link>
           <button ref={backRef} type="button" className="v2-word text-sm" onClick={onClose}>Back</button>
         </div>
       </div>

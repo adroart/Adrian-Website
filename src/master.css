@@ -1212,4 +1212,37 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-dock-panel [role='group'] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .v2-dock-panel [role='group']::-webkit-scrollbar { display: none; }
 }
+
+/* The piece page wayfinder (PieceWayfinder.tsx): one quiet line above the work.
+   Zoom out on the left, the piece's family and place in it on the right, with
+   the works either side as small pictures. */
+.v2-way { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; min-height: 2.25rem; }
+.v2-way-step { display: block; width: 2.25rem; height: 2.25rem; opacity: 0.55; transition: opacity 0.3s ease, transform 0.3s ease; }
+.v2-way-step:hover, .v2-way-step:focus-visible { opacity: 1; transform: scale(1.08); }
+.v2-way-thumb { width: 100%; height: 100%; }
+/* One picture flies between the canvas and the piece, and from piece to piece
+   (zoomNavigate.ts). Only one element per page carries the name. */
+.v2-store-art, .v2-zoom-art { view-transition-name: v2-piece; }
+::view-transition-group(v2-piece) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Two ways to have it (TwoPaths.tsx): Ready now and Made for you side by
+   side, each size a square drawn to scale. The path holding the chosen size
+   is lit; the other rests. */
+.v2-paths { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.v2-path { padding: 0.9rem 1rem 1rem; border: 1px solid var(--color-v2-line); opacity: 0.72; transition: opacity 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease; }
+.v2-path[data-on] { opacity: 1; border-color: var(--color-v2-brass); box-shadow: 0 0 32px -12px var(--color-v2-brass); }
+.v2-path:hover { opacity: 1; }
+.v2-path-sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.8rem; margin-top: 0.75rem; }
+.v2-path-size { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; color: var(--color-v2-ink-muted); cursor: pointer; }
+.v2-path-size:hover, .v2-path-size[aria-pressed='true'] { color: var(--color-v2-ink); }
+.v2-path-square { display: block; border: 1px solid currentColor; transition: background-color 0.25s ease, box-shadow 0.25s ease; }
+.v2-path-square-open { border-style: dashed; }
+.v2-path-size[aria-pressed='true'] .v2-path-square { background: color-mix(in srgb, var(--color-v2-brass) 35%, transparent); box-shadow: 0 0 18px -4px var(--color-v2-brass); border-color: var(--color-v2-brass); }
+@media (max-width: 30rem) { .v2-paths { grid-template-columns: 1fr; } }
+/* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
+.v2-data-small { font-size: 0.7rem; }
 .v2-micro { font-size: 0.65rem; }
