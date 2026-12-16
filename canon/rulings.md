@@ -212,7 +212,7 @@ Numbered as in the audit report. A = an override to fix. B = a later ruling, old
 13. C · Planting a new dream revokes the old one's public shine (`collectorDreams.js`:993) against "Once it shines it stays shining".
 14. A · Answered by G30: many lights at one place orbit that one point. v2 merging a city into one light, and MC's single growing cluster, both need to become the orbit.
 15. C · The network section of the positioning document (MC `oracle/MARKETING_POSITIONING.md` section VIII: carriers, verified badges, founding nodes, "N of 50 placed") against G3, G9, G15, G20 and A13. Which parts still stand beside the Resonant Grid? Open, waiting on Adrian.
-16. C · How an edition is named on a piece page. P13 (16 December): never so it reads as a print. The exact words, and which works are editioned and how many, are still open with Adrian.
+16. C · How an edition is named on a piece page. P13 (16 December): never so it reads as a print; the word "edition" stays off visitor screens. Proposed: "Original artwork. Cut, layered and painted by hand by Adrian Rasmussen. The third of ten at this size." awaiting his yes. Visitor places that can show the word today: `components/WorksPage.tsx` (344, 506, 894), `PiecePage.tsx` (42, 570), `PieceConfigurator.tsx` (38, 209), `Store.tsx` (334); MC `components/PiecePage.tsx` (343 to 454). Field names and admin screens keep it. The exact words, and which works are editioned and how many, are still open with Adrian.
 
 
 ## Fixed 16 December
