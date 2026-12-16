@@ -1020,6 +1020,8 @@ test('Spaces (R19): works you hold gather at the top to compare; let one go, add
   await works.nth(1).click();
   await works.nth(2).click();
   await expect(page.locator('[data-selected-work]')).toHaveCount(2);
+  // Spaces shows the selection itself, so the Held bar never covers the room.
+  await expect(page.locator('[data-held-tray]')).toHaveCount(0);
   const second = await works.nth(2).getAttribute('aria-label');
   await expect(page.locator('[data-selected-work][aria-pressed="true"]')).toHaveAttribute('aria-label', second!);
   await page.locator('[data-space-stage]').focus();
