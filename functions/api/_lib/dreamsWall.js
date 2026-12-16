@@ -15,9 +15,10 @@
  *   - its city, only where its caretaker placed it on the grid, by the very
  *     same rule /api/atlas uses (adult, placement on, trusted city, held now)
  *
- *   - links: under a signed dream only, the writer's own links when they
- *     ticked "share my links" (collectorLinks.js, migration 062). Adrian,
- *     16 December: a place people connect and share who they are.
+ *   - links, and two short lines (what they do, what they are open to):
+ *     under a signed dream only, when the writer ticked "share my links"
+ *     (collectorLinks.js, migration 062). Adrian, 16 December: a place
+ *     people connect and share who they are.
  *   - a signature: the writer's name, ONLY on a dream they chose to sign
  *     (visibility 'attributed', name opened, verified email), by the same
  *     rule as the piece page (getPublicCollectorDream). This is the "Sign
@@ -32,7 +33,7 @@
  */
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
 import { FULL_ARCHIVE } from '../../../data/mockData.ts';
-import { readSharedLinks } from './collectorLinks.js';
+import { readSharedPeople, readTags } from './collectorLinks.js';
 
 const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, place]));
 const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
@@ -246,16 +247,28 @@ function entryFromRow(row, titles, links = new Map()) {
     city: cityFor(row.city_id),
     ...(Number(row.past) === 1 ? { past: true } : {}),
     signedBy: row.kind === 'dream' && typeof row.signed_name === 'string' && row.signed_name.trim()
-      ? { name: row.signed_name.trim(), links: links.get(row.signer_key) ?? [] }
+      ? signature(row.signed_name.trim(), links.get(row.signer_key))
       : null,
   };
 }
 
-/* Links only for writers who signed (signer_key is null otherwise). */
-function signerLinks(db, dreamRows) {
-  return readSharedLinks(db, dreamRows
+/* A signature: the name, and only what the writer ticked to share. */
+function signature(name, person) {
+  const out = { name, links: person?.links ?? [] };
+  if (person?.tag) out.tag = person.tag;
+  if (person?.about) out.about = person.about;
+  if (person?.openTo) out.openTo = person.openTo;
+  return out;
+}
+
+/* Who they are, only for writers who signed (signer_key is null otherwise). */
+async function signerLinks(db, dreamRows) {
+  const ids = dreamRows
     .filter((row) => typeof row.signed_name === 'string' && row.signed_name.trim())
-    .map((row) => row.signer_key));
+    .map((row) => row.signer_key);
+  const [people, tags] = await Promise.all([readSharedPeople(db, ids), readTags(db, ids)]);
+  for (const [id, tag] of tags) people.set(id, { links: [], ...(people.get(id) ?? {}), tag });
+  return people;
 }
 
 function byNewest(a, b) {

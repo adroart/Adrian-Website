@@ -333,10 +333,22 @@ describe('the dreams wall', () => {
     const piece = await readPieceShine(env, { publicCode: 'AR-ONE23456', now: NOW });
     assert.equal(piece.dream.signedBy.links.length, 2);
 
-    // Untick: the links leave the wall at once.
+    // Two short lines of their own travel with the links, under the same tick.
+    await setCollectorLinks(env, {
+      userId: 'auth-adult', links: [{ url: 'example.com/me' }], shareLinks: true,
+      about: '  Draws books   for children. ', openTo: 'Trading drawings by post.', now: NOW,
+    });
+    const lines = (await buildDreamsWall(env, { now: NOW })).entries.find((e: { kind: string }) => e.kind === 'dream').signedBy;
+    assert.equal(lines.about, 'Draws books for children.');
+    assert.equal(lines.openTo, 'Trading drawings by post.');
+    await assert.rejects(setCollectorLinks(env, {
+      userId: 'auth-adult', links: [], shareLinks: true, about: 'x'.repeat(161), now: NOW,
+    }), /invalid_links/);
+
+    // Untick: the links and lines leave the wall at once.
     await setCollectorLinks(env, { userId: 'auth-adult', links: [{ url: 'example.com/me' }], shareLinks: false, now: NOW });
     const quiet = await buildDreamsWall(env, { now: NOW });
-    assert.deepEqual(quiet.entries.find((e: { kind: string }) => e.kind === 'dream').signedBy.links, []);
+    assert.deepEqual(quiet.entries.find((e: { kind: string }) => e.kind === 'dream').signedBy, { name: 'Private Name', links: [] });
   });
 
   it('keeps a dream that was shining readable after the piece passes on, with no name, and keeps the light (G43, G44)', async () => {

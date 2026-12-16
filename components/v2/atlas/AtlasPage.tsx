@@ -55,7 +55,11 @@ const AtlasPage: React.FC = () => {
   // "The planet needs to link into the dreams effortlessly and back and forth").
   const [sent, setSent] = useState<BoardCard | null>(null);
   const shown = opened ?? sent ?? undefined;
-  const focus = shown ? { id: shown.artworkId, title: shown.title } : undefined;
+  // The piece being read or pointed at on the board: the globe turns to it
+  // without opening anything (round 8 trial, H14).
+  const [hot, setHot] = useState<BoardCard | null>(null);
+  const turnTo = shown ?? hot ?? undefined;
+  const focus = turnTo ? { id: turnTo.artworkId, title: turnTo.title } : undefined;
   const [here, setHere] = useState<AtlasHere | null>(null);
   const globeRef = useRef<GlobeHandle | null>(null);
   const [params, setParams] = useSearchParams();
@@ -106,7 +110,7 @@ const AtlasPage: React.FC = () => {
       {/* The globe is the page (Adrian, 16 December 2026: "too much text... it
           should be more visually impacted"). One small tag card in the corner,
           like a work's label; the places list folds away until asked for. */}
-      <section id="atlas-globe" className="v2-atlas-stage" aria-labelledby="atlas-title">
+      <section id="atlas-globe" className="v2-atlas-stage" aria-labelledby="atlas-title" data-atlas-turned={focus?.id}>
         {/* Touch a light to open its work on the board below (journeys J5). */}
         <GlobeCanvas
           ref={globeRef}
@@ -157,7 +161,12 @@ const AtlasPage: React.FC = () => {
 
       <div className="v2-world-wall" data-world-wall>
         <div className="flex flex-col gap-24">
-          <DreamBoard board={board} onGlobe={toGlobe} />
+          <DreamBoard
+            board={board}
+            onGlobe={toGlobe}
+            onHot={setHot}
+            onFeed={() => document.querySelector('[data-v2="feed-your-piece"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          />
           <FeedYourPiece />
         </div>
       </div>

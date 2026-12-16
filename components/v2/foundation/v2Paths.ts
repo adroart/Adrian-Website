@@ -5,7 +5,7 @@
  * house (/works, /viewing, /account, /qr, /collector), keeps the old shell.
  */
 const EXACT = new Set(['/', '/creations', '/gallery', '/making', '/commission', '/about', '/door']);
-const PREFIXES = ['/room/', '/gallery/', '/making/', '/commission/'];
+const PREFIXES = ['/room/', '/gallery/', '/making/', '/commission/', '/wall/'];
 const NOT_A_PIECE = new Set(['multidimensional-art', 'illuminated-works', 'oracle-cards']);
 
 export function isV2Path(pathname: string, opts: { enabled: boolean; atlas: boolean }): boolean {

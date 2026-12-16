@@ -1586,6 +1586,9 @@ export async function setCollectorGardenAnswerTier(input: {
 export type CollectorLinksState = {
   links: Array<{ kind: 'website' | 'instagram' | 'x' | 'facebook' | 'tiktok' | 'youtube' | 'other'; url: string }>;
   shareLinks: boolean;
+  /** what they do, and what they are open to: short lines of their own, shown under the same tick */
+  about: string | null;
+  openTo: string | null;
 };
 
 export async function getCollectorLinks(): Promise<ApiOutcome<CollectorLinksState>> {
@@ -1597,10 +1600,17 @@ export async function saveCollectorLinks(input: {
   /** a full address, or a bare handle with its kind ("@name", kind 'instagram') */
   links: Array<{ url: string; kind?: CollectorLinksState['links'][number]['kind'] }>;
   shareLinks: boolean;
+  about?: string | null;
+  openTo?: string | null;
 }): Promise<ApiOutcome<CollectorLinksState>> {
   if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
   return jsonRequest<CollectorLinksState>('/api/collector/links', {
     method: 'POST',
-    body: JSON.stringify({ links: input.links, shareLinks: input.shareLinks }),
+    body: JSON.stringify({
+      links: input.links,
+      shareLinks: input.shareLinks,
+      ...(input.about !== undefined ? { about: input.about } : {}),
+      ...(input.openTo !== undefined ? { openTo: input.openTo } : {}),
+    }),
   });
 }
