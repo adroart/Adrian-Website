@@ -142,9 +142,17 @@ export async function keepDoorRequest(env, request, {
   return { kept: true, id };
 }
 
+/**
+ * Where the studio's "someone wrote through the door" note goes. PLACEHOLDER:
+ * Adrian has not chosen the address yet. Until he does, no note is sent and
+ * requests wait quietly at /admin/door. The environment value
+ * ARTIST_NOTIFY_EMAIL, when set, wins over this.
+ */
+export const STUDIO_NOTIFY_EMAIL_PLACEHOLDER = null;
+
 /** A short private note to Adrian that a request came in. Names nothing about the sender. */
 export async function notifyStudio(env, fetcher = fetch) {
-  const to = env?.ARTIST_NOTIFY_EMAIL;
+  const to = env?.ARTIST_NOTIFY_EMAIL || STUDIO_NOTIFY_EMAIL_PLACEHOLDER;
   if (!env?.RESEND_API_KEY || !to) return false;
   try {
     const response = await fetcher('https://api.resend.com/emails', {
