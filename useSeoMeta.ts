@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
 interface SeoConfig {
   title: string;
@@ -146,6 +146,41 @@ export function isLiveHost(hostname: string): boolean {
   return hostname === 'adrianrasmussen.com' || hostname === 'www.adrianrasmussen.com';
 }
 
+/**
+ * Addresses that are private, personal or reached only by a link someone was
+ * sent. They are never offered to search engines, on any host.
+ */
+const PRIVATE_PREFIXES = ['/admin', '/account', '/invoice', '/viewing', '/qr', '/collector', '/door', '/keystatic', '/order-confirmed', '/font-preview'];
+
+export function isPrivatePath(pathname: string): boolean {
+  return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/** How many mounted pages say "this address has nothing" (components/NotFound.tsx). */
+let notFoundMounted = 0;
+
+/**
+ * A page that stands in for a missing address calls this, so the app can tell
+ * search engines not to index it. The site answers every address with the app
+ * shell and a 200, so without this a wrong address reads as a real page.
+ * It runs as a layout effect on purpose: those run before useSeoMeta's effect
+ * in the App above, which is where robots is written.
+ */
+export function useNotFoundRobots() {
+  useLayoutEffect(() => {
+    notFoundMounted += 1;
+    setRobots('noindex, follow');
+    return () => { notFoundMounted -= 1; };
+  }, []);
+}
+
+/** What robots should say for an address: its own setting, else private and missing pages are hidden. */
+export function robotsFor(pathname: string, configured?: string, missing = false): string {
+  if (configured) return configured;
+  if (isPrivatePath(pathname)) return 'noindex, nofollow';
+  return missing ? 'noindex, follow' : 'index, follow';
+}
+
 function setRobots(content: string) {
   if (typeof window !== 'undefined' && !isLiveHost(window.location.hostname) && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     content = 'noindex, nofollow';
@@ -172,6 +207,6 @@ export function useSeoMeta(pathname: string) {
     setMeta('meta[name="twitter:description"]', config.description);
     setCanonical(canonicalUrl);
     setOgUrl(canonicalUrl);
-    setRobots(config.robots ?? 'index, follow');
+    setRobots(robotsFor(pathname, config.robots, notFoundMounted > 0));
   }, [pathname]);
 }

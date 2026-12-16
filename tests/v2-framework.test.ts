@@ -18,7 +18,7 @@ import { layerOffsets } from '../components/v2/piece/dissection/offsets.ts';
 import { randomLayers } from '../components/v2/piece/dissection/randomLayers.ts';
 import { project } from '../components/v2/foundation/projection.ts';
 import { placementSentence } from '../components/v2/foundation/useAtlasField.ts';
-import { isV2Path } from '../components/v2/foundation/v2Paths.ts';
+import { isV2Path, wearsV2Bar } from '../components/v2/foundation/v2Paths.ts';
 import { CREATION_ITEMS } from '../components/v2/foundation/creationList.ts';
 import { COMMISSION, NAV, STUDIO } from '../components/v2/foundation/V2Layout.tsx';
 import { HONEST_KINDS } from '../components/v2/foundation/HonestLabel.tsx';
@@ -143,6 +143,16 @@ describe('v2 routes and isolation', () => {
     }
     assert.equal(isV2Path('/atlas', { enabled: true, atlas: false }), false, 'livingLegacy keeps /atlas');
     assert.equal(isV2Path('/', { enabled: false, atlas: true }), false, 'flag off');
+  });
+  it('older public pages wear the v2 bar; the caretaker house and the studio never do (journeys J1, ruling R7)', () => {
+    for (const p of ['/writings', '/writings/x', '/inquire', '/privacy', '/terms', '/oracle', '/poetry', '/creations/multidimensional-art/universal-language', '/creations/illuminated-works', '/no-such-page']) {
+      assert.equal(wearsV2Bar(p, on), true, p);
+    }
+    for (const p of ['/', '/creations', '/atlas', '/works/UL-102', '/viewing/abc', '/account', '/account/orders', '/qr', '/collector', '/door', '/invoice/x', '/admin', '/admin/door', '/welcome', '/keystatic']) {
+      assert.equal(wearsV2Bar(p, on), false, p);
+    }
+    assert.equal(wearsV2Bar('/atlas', { enabled: true, atlas: false }), false, 'the collector field keeps its own room');
+    assert.equal(wearsV2Bar('/writings', { enabled: false, atlas: true }), false, 'flag off');
   });
 
   it('leaves the collector wording untouched', () => {

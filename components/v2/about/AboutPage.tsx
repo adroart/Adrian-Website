@@ -32,7 +32,7 @@ type Section = (typeof ABOUT_SECTIONS)[number];
  */
 const AboutPage: React.FC = () => {
   useMetaTags({
-    title: 'Adrian Rasmussen',
+    title: 'About',
     description: 'Adrian Rasmussen, Technician of the Sacred. Multidimensional wooden sculptures, installations and spaces, made by hand in Bali.',
   });
   const reduced = useReducedMotion();

@@ -29,10 +29,10 @@ Four things were wrong enough to fix today. Five more should be done before anyo
 | 3 | A commission or purchase request was thrown away when the email service was not set up | Fixed, PR 230 |
 | 4 | The door could be flooded with photographs from many addresses | Fixed, PR 230 |
 | 5 | A welcome pressed on the preview can email a real person a link that does not work | Open, do before inviting anyone |
-| 6 | Stock and the registry do not know about each other, so a sold piece can keep saying "available" | Open, needs a small migration |
-| 7 | Every Mandala Codes preview reads and writes the live database | Open, Mandala Codes PR for Adrian |
-| 8 | There is no studio button to remove a shining garden answer | Open, small build |
-| 9 | Nobody can be forgotten: door requests and inquiries can never be erased | Open, small build |
+| 6 | Stock and the registry do not know about each other, so a sold piece can keep saying "available" | Built (migration 061, studio Stock screen at /admin/stock); migration waits for the preview database |
+| 7 | Every Mandala Codes preview reads and writes the live database | Mandala Codes PR 467 open for Adrian's review |
+| 8 | There was no way for the studio to remove a shining garden answer | The action is built (PR 232); its studio button is still to come |
+| 9 | Nobody can be forgotten: door requests and inquiries can never be erased | Built (migration 060, studio door screen); migration waits for the preview database |
 | 10 | What happens to a piece's glow when it passes to a new caretaker | Needs Adrian |
 | 11 | A shining dream goes dark at a passing, a shining garden answer does not | Needs Adrian |
 
@@ -94,7 +94,7 @@ Do: set `PUBLIC_SITE_URL` on the preview to the preview address, or leave the em
 
 Also in this table: nothing links an inquiry to a reservation, so two people can be told the same piece is available; there is no history of status changes; and only catalogue works can have stock, so a piece that entered through the door (PC-001 and on) cannot.
 
-Do: one additive migration that gives `physical_originals` an optional `keeper_piece_id`, and one line in the verified-sale path that sets the matching original to `collected`. Until then, the studio's sale screen should remind him. This is the most useful next build.
+Do: one additive migration that gives `physical_originals` an optional `keeper_piece_id`, and a step on the studio's sale screen where Adrian picks which counted original was sold, which then sets it to `collected`. It cannot be automatic: a verified sale records the artwork and its number, not which size left the studio, so the code cannot know which row to change (checked in `functions/api/_lib/artistSales.js` and migration 032). This is the most useful next build, and it touches the sale path, so it wants its own careful change and a preview migration with Adrian's yes.
 
 ### 7 · Mandala Codes previews use the live database
 
@@ -106,7 +106,7 @@ Do: add an `[env.preview]` block there pointing at `adrian-website-preview`. Tha
 
 `removeShoneGardenAnswer` exists and the wall honours it, but no studio route calls it. If someone places abusive words in a garden and lets them shine, the only way to take them down is a hand-typed database command. G18 says Adrian tends after publication; for garden answers he cannot yet.
 
-Do: let `/api/admin/shine-removals` accept a garden answer id as well as a dream id, with the same audit row.
+Built 16 December: `/api/admin/shine-removals` now accepts a garden answer id as well as a dream id, with the same audit row (`tests/garden-shine-removal.test.ts`). Still to do: neither dream removals nor garden removals have a button on a studio screen yet; both are reached only through the route.
 
 ### 9 · Nobody can be forgotten
 

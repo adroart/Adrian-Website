@@ -1,5 +1,5 @@
 /**
- * How the Wander canvas shows itself without words (A20; Adrian, 16 December
+ * How the Wander canvas shows itself without words (A22; Adrian, 16 December
  * 2026: "I don't even know I can scroll and zoom in and zoom out and move all
  * around this"). Pure, so it is tested directly.
  *

@@ -1028,6 +1028,11 @@
   height: 2.75rem;
   line-height: 1;
 }
+/* The rule above outranks the utility that hides Menu on wide screens, so the
+   word showed beside the full row of words. Hide it there. */
+@media (min-width: 64rem) {
+  .v2-bar-item.lg\:hidden { display: none; }
+}
 .v2-word[aria-pressed='true'],
 .v2-word[aria-current='page'] {
   color: var(--color-v2-ink);
@@ -1182,7 +1187,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-detail:hover { background-size: 320%; }
 }
 
-/* Wander (A17, A18, A20): the art fills the screen edge to edge. Over it sit
+/* Wander (A17, A18, A20, A22): the art fills the screen edge to edge. Over it sit
    only one small dock of picture seeds and a depth line. A warm light stands
    behind the work in the middle of the view; every work casts a soft shadow so
    it reads as a thing on a wall. */

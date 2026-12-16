@@ -1,0 +1,87 @@
+/**
+ * The launch rehearsal (canon/launch-plan.md). Version 2 as the public will
+ * see it: the build runs with VITE_ART_EXPERIENCE=live, so nothing here is a
+ * preview. Every API answers "unavailable" on purpose: a page that only reads
+ * well while the database is up is not ready.
+ *
+ * What must hold on the day of the switch:
+ *   - no stand-in reaches the public (placeholder labels, creation list codes);
+ *   - every room has its own title, a description, a canonical address on the
+ *     live domain, and one heading;
+ *   - private and missing addresses are hidden from search engines;
+ *   - no page throws.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+const ROOMS = [
+  '/', '/creations', '/creations?view=all', '/gallery', '/making', '/commission',
+  '/commission/spaces', '/commission/personal', '/about', '/atlas',
+  '/creations/creation-unfolding', '/creations/doorways-of-the-unknown-48',
+  '/room/doorways-of-the-unknown-48', '/writings', '/poetry', '/inquire', '/privacy', '/terms',
+];
+const HIDDEN = ['/door', '/account', '/qr', '/collector', '/no-such-page', '/creations/no-such-piece'];
+
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+async function open(page: Page, path: string) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.route('**/api/**', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"unavailable"}' }));
+  await page.route('**/media/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
+  await page.goto(path);
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  return errors;
+}
+
+const head = (page: Page) => page.evaluate(() => ({
+  title: document.title,
+  description: document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content ?? '',
+  canonical: document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? '',
+  robots: document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content ?? '',
+  h1: document.querySelectorAll('h1').length,
+}));
+
+test.describe('launch rehearsal: what the public sees', () => {
+  for (const path of ROOMS) {
+    test(`${path} is ready`, async ({ page }) => {
+      const errors = await open(page, path);
+      expect(errors, 'no page error').toEqual([]);
+      await expect(page.getByText('Something went wrong')).toHaveCount(0);
+
+      // No stand-in reaches the public.
+      await expect(page.locator('[data-honest-label="placeholder"]')).toHaveCount(0);
+      await expect(page.locator('[data-placeholder]')).toHaveCount(0);
+      const text = await page.locator('body').innerText();
+      expect(text).not.toMatch(/\bplaceholder\b|\bstand-in\b|lorem ipsum|\(C\d{1,2}\)|waiting for C\d/i);
+      expect(text).not.toMatch(/[–—]/);
+      expect(text).not.toMatch(/wall art/i);
+
+      const h = await head(page);
+      expect(h.title).toMatch(/Adrian Rasmussen/);
+      expect(h.title.match(/Adrian Rasmussen/g)?.length, `name once in "${h.title}"`).toBe(1);
+      expect(h.description.length).toBeGreaterThan(30);
+      expect(h.canonical).toBe(`https://adrianrasmussen.com${path.split('?')[0] === '/' ? '/' : path.split('?')[0]}`.replace(/\/$/, path === '/' ? '/' : ''));
+      expect(h.robots).toBe('index, follow');
+      expect(h.h1, 'one main heading').toBe(1);
+    });
+  }
+
+  for (const path of HIDDEN) {
+    test(`${path} is hidden from search`, async ({ page }) => {
+      const errors = await open(page, path);
+      expect(errors).toEqual([]);
+      expect((await head(page)).robots).toMatch(/^noindex/);
+    });
+  }
+
+  test('every word in the menu opens a real room', async ({ page }) => {
+    await open(page, '/');
+    const hrefs = await page.locator('[data-v2-furniture="menu"] a[href^="/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')!))]);
+    expect(hrefs.length).toBeGreaterThan(4);
+    for (const href of hrefs) {
+      await page.goto(href);
+      await expect(page.getByRole('heading', { name: 'Page Not Found' })).toHaveCount(0);
+      await expect(page.locator('h1').first()).toBeVisible();
+    }
+  });
+});

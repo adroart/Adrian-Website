@@ -80,9 +80,8 @@ const Work = React.memo<WorkProps>(({ id, title, src, x, y, w, inGrid, lit, fed,
     style={{
       width: w,
       height: w,
-      // A work the filter leaves out folds back off the canvas, hinged at its foot, and sinks away.
-      transform: `translate(${x - w / 2}px, ${y - w / 2 + (inGrid ? 0 : CELL * 0.3)}px) perspective(900px) rotateX(${inGrid ? 0 : 78}deg) scale(${inGrid ? 1 : 0.85})`,
-      transformOrigin: '50% 100%',
+      // A work the filter leaves out zooms away out of the picture, growing small into the distance (A20). It never blurs.
+      transform: `translate(${x - w / 2}px, ${y - w / 2}px) scale(${inGrid ? 1 : 0.04})`,
       opacity: inGrid ? 1 : 0,
       transition: glide,
       pointerEvents: inGrid ? undefined : 'none',
@@ -104,7 +103,7 @@ const Work = React.memo<WorkProps>(({ id, title, src, x, y, w, inGrid, lit, fed,
 Work.displayName = 'Work';
 
 /**
- * Wander (A17, A18, A20; Adrian, 16 December 2026): every work in an infinite
+ * Wander (A17, A18, A20, A22; Adrian, 16 December 2026): every work in an infinite
  * grid of rows and columns that never ends in any direction (gridField.ts,
  * endlessField.ts), filling the screen edge to edge with nothing laid over it
  * but one small dock and a depth line.
@@ -588,7 +587,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     return () => window.clearTimeout(t);
   }, [departing, reduced]);
 
-  const glide = reduced ? undefined : 'transform 700ms cubic-bezier(.2,.7,.2,1), opacity 450ms ease-out';
+  const glide = reduced ? undefined : 'transform 700ms cubic-bezier(.2,.7,.2,1), opacity 600ms ease-in';
 
   const work = (copy: (typeof visible)[number], inGrid: boolean) => {
     const cell = copy.spot;

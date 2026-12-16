@@ -84,7 +84,7 @@ const Mark: React.FC<{ kind: 'series' | 'size' | 'title' | 'rows' | 'arrange' | 
 );
 
 /**
- * The Wander dock (A20): six small seeds at the foot of the canvas and
+ * The Wander dock (A22): six small seeds at the foot of the canvas and
  * nothing else. A seed shows what is chosen as a picture (the series' own
  * work, a colour, a circle the size of the piece, a light). Touch one and a
  * single row of choices opens above it; touch a choice and the canvas

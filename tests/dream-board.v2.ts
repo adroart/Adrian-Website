@@ -145,3 +145,9 @@ test('the fire takes offered words and sends nothing anywhere', async ({ page })
   await expect(fire).toHaveAttribute('data-fire-look', 'galaxy');
   expect(posts).toEqual([]);
 });
+
+test('a piece page link names the work, and the Atlas opens that piece on the board (J6)', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas?light=UL-102');
+  await expect(page.locator('[data-board-record]')).toHaveCount(1);
+});

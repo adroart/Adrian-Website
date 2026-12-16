@@ -3,14 +3,15 @@
  * (backlog ticket P5). The titles and descriptions are the ones each page sets
  * with useMetaTags, so a shared link shows the same words before and after the
  * page loads. Used by scripts/prerender-meta.ts and scripts/generate-sitemap.ts
- * only when version 2 is switched on for the build (VITE_ART_EXPERIENCE=1, or
- * the flag turned on at launch); until then the live build has neither the
+ * only when version 2 is switched on for the build (VITE_ART_EXPERIENCE set, or
+ * V2_LAUNCHED in utils/v2/launch.ts); until then the live build has neither the
  * pages nor their sitemap lines.
  */
 import { FULL_ARCHIVE } from '../mockData';
 import { pieceSlug } from '../../utils/pieceSlug';
 import { displayTitle } from '../../components/v2/workDisplay';
 import { EXPERIENCES } from './experience';
+import { V2_LAUNCHED, v2On } from '../../utils/v2/launch';
 
 export interface V2RouteMeta {
   /** Without a leading slash, e.g. "gallery". */
@@ -51,6 +52,6 @@ export function v2RouteMeta(): V2RouteMeta[] {
 }
 
 /** Whether a build includes the version 2 routes in its prerendered heads and sitemap. */
-export function v2RoutesInBuild(env: Record<string, string | undefined> = process.env): boolean {
-  return env.VITE_ART_EXPERIENCE === '1';
+export function v2RoutesInBuild(env: Record<string, string | undefined> = process.env, launched: boolean = V2_LAUNCHED): boolean {
+  return v2On(undefined, env.VITE_ART_EXPERIENCE, launched);
 }

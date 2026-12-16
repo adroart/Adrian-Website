@@ -20,7 +20,10 @@
  * once-shone-stays-shone). Both the removal row's UNIQUE(content_id) and its
  * idempotency key make a retried request a clean replay, never a duplicate.
  *
- * GET lists the removals recorded for one piece.
+ * POST with a garden answer id (cga-...) does the same for one shining
+ * answer of the garden (migration 056, collector_garden_shine_removals).
+ *
+ * GET lists the dream removals recorded for one piece.
  *
  * Guarded like every registry-wide admin write: admin session for reads,
  * plus the registry step-up unlock for the write (mirrors maintenance.js and
@@ -102,6 +105,94 @@ async function handleGet(request, env) {
   }
 }
 
+/**
+ * Adrian tends a shining garden answer after publication (G18). The answer is
+ * never touched: one append-only row in collector_garden_shine_removals stops
+ * it showing on the piece and on the dreams wall, and one audit row records
+ * who and why. A retry against an answer already removed is a clean replay.
+ */
+async function removeGardenAnswer(env, { contentId, keeperPieceId, idempotencyKey, reason, authorization }) {
+  try {
+    const answer = await env.DB.prepare(
+      'SELECT id, keeper_piece_id, tier FROM collector_garden_answers WHERE id = ?1',
+    ).bind(contentId).first();
+    if (!answer || answer.keeper_piece_id !== keeperPieceId) {
+      return jsonResponse({ ok: false, error: 'content_not_found' }, 404);
+    }
+    if (answer.tier !== 'shine') return jsonResponse({ ok: false, error: 'content_not_shining' }, 409);
+    const serialize = (row) => ({
+      id: row.id,
+      contentId,
+      keeperPieceId,
+      removedReason: row.removed_reason,
+      removedByUserId: row.removed_by_user_id,
+      removedAt: row.removed_at,
+    });
+    const readExisting = () => env.DB.prepare(
+      `SELECT id, removed_reason, removed_by_user_id, removed_at
+         FROM collector_garden_shine_removals WHERE answer_id = ?1`,
+    ).bind(contentId).first();
+    const existing = await readExisting();
+    if (existing) return jsonResponse({ ok: true, replayed: true, removal: serialize(existing) });
+    const usedKey = await env.DB.prepare(
+      'SELECT id FROM registry_maintenance_events WHERE idempotency_key = ?1',
+    ).bind(idempotencyKey).first();
+    if (usedKey) return jsonResponse({ ok: false, error: 'idempotency_conflict' }, 409);
+
+    const removalId = `cgr-${crypto.randomUUID().replaceAll('-', '')}`;
+    const eventId = `rme-${crypto.randomUUID()}`;
+    const removedAt = new Date().toISOString();
+    const eventType = 'garden_shine_removal';
+    const mutationFingerprint = await maintenanceMutationFingerprint({
+      operation: eventType, contentId, keeperPieceId, reason,
+    });
+    if (typeof env.DB.batch !== 'function') {
+      return jsonResponse({ ok: false, error: 'atomic_write_unavailable' }, 503);
+    }
+    try {
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO collector_garden_shine_removals
+             (id, answer_id, removed_reason, removed_by_user_id, removed_at)
+           VALUES (?1, ?2, ?3, ?4, ?5)`,
+        ).bind(removalId, contentId, reason, authorization.userId, removedAt),
+        env.DB.prepare(
+          `INSERT INTO registry_maintenance_events
+             (id, idempotency_key, event_type, keeper_piece_id, artwork_id,
+              administrator_user_id, administrator_email, reason, before_json,
+              after_json, outcome, related_record_id, mutation_fingerprint, created_at)
+           VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?6, ?7, ?8, ?9, 'succeeded', ?10, ?11, ?12)`,
+        ).bind(
+          eventId, idempotencyKey, eventType, keeperPieceId,
+          authorization.userId, authorization.email, reason,
+          canonicalMaintenanceJson({ contentId, keeperPieceId, removed: false }),
+          canonicalMaintenanceJson({
+            contentId, keeperPieceId, removedReason: reason,
+            removedByUserId: authorization.userId, removedAt,
+          }),
+          contentId, mutationFingerprint, removedAt,
+        ),
+      ]);
+    } catch {
+      const raced = await readExisting();
+      if (raced) return jsonResponse({ ok: true, replayed: true, removal: serialize(raced) });
+      return jsonResponse({ ok: false, error: 'maintenance_write_failed' }, 503);
+    }
+    return jsonResponse({
+      ok: true,
+      replayed: false,
+      eventId,
+      removal: serialize({
+        id: removalId, removed_reason: reason,
+        removed_by_user_id: authorization.userId, removed_at: removedAt,
+      }),
+    }, 201);
+  } catch (error) {
+    if (isMissingTableError(error)) return migrationNotApplied();
+    return jsonResponse({ ok: false, error: 'shine_removal_failed' }, 500);
+  }
+}
+
 async function handlePost(request, env) {
   const authorization = await requireRegistryUnlock(request, env);
   if (authorization instanceof Response) return authorization;
@@ -131,8 +222,13 @@ async function handlePost(request, env) {
   }
   const { reason } = normalizedReason;
 
+  // A garden answer (migration 056, ids cga-...) has its own removals table.
+  if (contentId.startsWith('cga-')) {
+    return removeGardenAnswer(env, { contentId, keeperPieceId, idempotencyKey, reason, authorization });
+  }
+
   try {
-    // The content must exist and belong to the named piece today it is
+    // The content must exist and belong to the named piece. Here it is
     // always a collector_dreams row id. Anything else -- unknown id, or a
     // piece mismatch -- is rejected rather than silently acting on it.
     const content = await env.DB.prepare(

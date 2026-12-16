@@ -154,9 +154,11 @@ export function useDreamBoard(): DreamBoardState {
   }), [edit]);
 
   const openParam = params.get(OPEN_PARAM);
-  // An opened piece may be named by its card key or, from a link, by its public code alone.
+  // An opened piece may be named by its card key, by its public code alone, or by its work id.
   const openKey = openParam
-    ? cards.find((c) => c.key === openParam || c.publicCode === openParam)?.key ?? null
+    ? (cards.find((c) => c.key === openParam || c.publicCode === openParam)
+      // A link from a piece page or a tapped light names the work itself (journeys J5, J6).
+      ?? cards.find((c) => c.artworkId === openParam))?.key ?? null
     : null;
 
   const kin = useMemo(() => {

@@ -52,7 +52,7 @@ const CollectionPage: React.FC = () => {
   return (
     <div className={view === 'wander' ? 'flex flex-col h-[calc(100svh-3.5rem)]' : ''} data-collection-view={view}>
       {view === 'wander' ? (
-        // Wander is the art and nothing else (A20): the title is kept for screen readers, the list is one seed away in the dock.
+        // Wander is the art and nothing else (A22): the title is kept for screen readers, the list is one seed away in the dock.
         <h1 className="sr-only">All works</h1>
       ) : (
         <div className="max-w-7xl w-full mx-auto px-5 md:px-8 pt-6 pb-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">

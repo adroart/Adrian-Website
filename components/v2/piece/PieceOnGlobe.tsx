@@ -94,7 +94,7 @@ const PieceOnGlobe: React.FC<{ art: Artwork; facts: StoreFacts }> = ({ art, fact
   return (
     <div ref={wrap} className="v2-store" data-piece-globe>
       <div ref={globeBox} className="v2-store-globe">
-        <Link to="/atlas" aria-label={`${place}. See it on the Atlas`} className="block w-full h-full">
+        <Link to={`/atlas?light=${encodeURIComponent(art.id)}`} aria-label={`${place}. See it on the Atlas`} className="block w-full h-full">
           <GlobeCanvas mode="piece" work={work} onFocusPoint={onFocusPoint} className="w-full h-full" />
         </Link>
       </div>

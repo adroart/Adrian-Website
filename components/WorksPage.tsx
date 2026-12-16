@@ -118,10 +118,10 @@ const WorksPage: React.FC = () => {
         verifiedIdentity
             ? { title: `${verifiedIdentity.title} · Adrian Rasmussen` }
             : artwork
-            ? { title: `${artwork.title} — Adrian Rasmussen`, description: artwork.description }
+            ? { title: artwork.title, description: artwork.description }
             : draft.status === 'found' && draft.artwork
-                ? { title: `${draft.artwork.title} — Adrian Rasmussen` }
-                : { title: 'Work Not Found — Adrian Rasmussen' }
+                ? { title: draft.artwork.title }
+                : { title: 'Work not found' }
     );
 
     const publicIdentityRecord = publicCode ? (
