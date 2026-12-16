@@ -652,7 +652,7 @@ test('a work brought forward gathers the works like it', async ({ page }) => {
 test('a piece page zooms back out to the infinite canvas, around that piece', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
-  await page.locator('[data-zoom-out]').click();
+  await page.locator('[data-zoom-out]:visible').click();
   await expect(page).toHaveURL(/\/creations\?view=wander/);
   const field = page.locator('[data-v2="wander"]');
   await expect(field).toBeVisible();
@@ -668,16 +668,35 @@ test('a piece page shows its place in the grid and steps to its neighbours', asy
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
   // H14: no bar above the piece; its family and place sit above the title, and the arrow keys step.
-  const way = page.locator('[data-piece-side="page"] [data-piece-way]');
+  // R21 (Adrian 12:26): the way back out is in sight as the page opens: above the title on a
+  // computer, the line just above the art on a phone (never over it).
+  const phone = (page.viewportSize()?.width ?? 1440) < 1024;
+  const way = page.locator(phone ? '[data-piece-way="phone"]' : '[data-piece-side="page"] [data-piece-way="title"]');
   await expect(way.locator('[data-way-place]')).toContainText('Universal Language');
   await expect(way.locator('[data-way-place]')).toContainText(/\d+ of \d+/);
-  await expect(page.locator('[data-piece-centre] [data-piece-way]')).toHaveCount(0);
+  await expect(way.locator('[data-way-place]')).toBeInViewport();
+  await expect(page.locator('[data-piece-way]:visible')).toHaveCount(1);
   await page.locator('h1').click();
   await page.keyboard.press('ArrowRight');
   await expect(page).not.toHaveURL(new RegExp(`${PIECE}$`));
   await page.locator('h1').click();
   await page.keyboard.press('ArrowLeft');
   await expect(page).toHaveURL(/doorways-of-the-unknown-48/);
+});
+
+test('R21: a long name never breaks inside a word on the piece page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations/metamorphosis');
+  const h1 = page.locator('h1.v2-piece-title');
+  await expect(h1).toContainText(/metamorphosis/i);
+  // Each word fits the column on one line: the title is no wider than its column.
+  const fit = await h1.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return Math.max(...[...r.getClientRects()].map((b) => b.width)) <= el.clientWidth + 1;
+  });
+  expect(fit).toBe(true);
 });
 
 test('H14: one configurator: buy this very one, or begin yours and watch the price, with no text links under it', async ({ page }) => {

@@ -1032,6 +1032,10 @@
 /* The page title, from the "Version 2 · this morning" board Adrian chose on
    16 December 2026: Jost 300, capitals, 0.2em tracking, warm ivory, sized
    with the screen. */
+/* R21: a piece's name never breaks inside a word (METAMORPHO / SIS); in the narrow
+   page column the title shrinks with the column until its longest word fits. */
+.v2-piece-head { container-type: inline-size; }
+.v2-title.v2-piece-title { font-size: min(var(--v2-text-title), 8cqi); hyphens: none; overflow-wrap: normal; word-break: keep-all; }
 .v2-title {
   font-family: var(--font-display);
   font-weight: 300;

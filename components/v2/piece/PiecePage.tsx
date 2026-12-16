@@ -112,6 +112,8 @@ const PiecePage: React.FC = () => {
         {/* H14: on a phone the order is the work, the way to have it, then the story and how it is made (the centre column lets its children take their own place). */}
         <div ref={workCol} className="max-lg:contents lg:col-start-2 lg:row-start-1 lg:sticky lg:top-20 lg:self-start" data-piece-centre>
           <div className="max-lg:order-1">
+          {/* R21 (Adrian 12:26): the way back out is in sight on a phone too, as the line just above the art, never over it. */}
+          <PieceWayfinder art={art} onOut={zoomOut} keys={false} className="lg:hidden mb-3" where="phone" />
           <WorkLayer
             art={art}
             heightCm={physical?.heightCm ?? null}
@@ -136,9 +138,9 @@ const PiecePage: React.FC = () => {
         </div>
 
         <div id="piece-page" className="max-lg:order-2 lg:col-start-3 lg:row-start-1 flex flex-col gap-12 scroll-mt-24" data-piece-side="page">
-          <header>
-            <PieceWayfinder art={art} onOut={zoomOut} />
-            <h1 className="v2-title">{displayTitle(art)}</h1>
+          <header className="v2-piece-head">
+            <PieceWayfinder art={art} onOut={zoomOut} className="max-lg:hidden" />
+            <h1 className="v2-title v2-piece-title">{displayTitle(art)}</h1>
             <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
             <CardDoor art={art} className="mt-3" />
           </header>
