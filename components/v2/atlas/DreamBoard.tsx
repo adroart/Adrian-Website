@@ -441,7 +441,7 @@ type WallLoad = { state: 'loading' } | { state: 'ready'; wall: PieceWall; sample
  * others left for this piece: their words and answers under their own name
  * and tag, newest first, read here, written on the piece's own wall page.
  */
-const VisitorsWall: React.FC<{ artworkId: string; sample: boolean }> = ({ artworkId, sample }) => {
+const PieceWallWords: React.FC<{ artworkId: string; sample: boolean }> = ({ artworkId, sample }) => {
   const [load, setLoad] = useState<WallLoad>({ state: 'loading' });
   const preview = isPreview();
   useEffect(() => {
@@ -609,7 +609,7 @@ const Record: React.FC<{
                     ))}
                   </ul>
                 )}
-                <VisitorsWall artworkId={card.artworkId} sample={sample} />
+                <PieceWallWords artworkId={card.artworkId} sample={sample} />
               </div>
             </div>
           ) : (
