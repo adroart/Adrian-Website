@@ -12,7 +12,7 @@ import {
   LETTER, letterStage, personalInvitationLink, renderInvitationLetter, sendInvitationLetter,
 } from '../functions/api/_lib/invitationLetter.js';
 import {
-  keepDoorRequest, listDoorRequests, normalizeDoorRequest, openReconnectionFromDoor,
+  DOOR_LIMITS, keepDoorRequest, listDoorRequests, normalizeDoorRequest, openReconnectionFromDoor,
   readDoorPhoto, reconnectionContext, setDoorRequestAside, sniffImageType, suggestDoorArtworkId,
   welcomeDoorRequest,
 } from '../functions/api/_lib/caretakerDoor.js';
@@ -255,6 +255,16 @@ describe('G3 · the door', () => {
       results.push(await keepDoorRequest(env, normalizeDoorRequest(valid), { address: '203.0.113.50', now: NOW }));
     }
     assert.deepEqual(results.map((r) => r.kept), [true, true, true, true, true, false, false]);
+  });
+
+  it('stops keeping after a day\'s worth from everyone together, quietly', async () => {
+    const { env } = environment();
+    let kept = 0;
+    for (let i = 0; i < DOOR_LIMITS.perDayAll + 3; i++) {
+      const result = await keepDoorRequest(env, normalizeDoorRequest(valid), { address: `198.51.${Math.floor(i / 250)}.${i % 250}`, now: NOW });
+      if (result.kept) kept += 1;
+    }
+    assert.equal(kept, DOOR_LIMITS.perDayAll);
   });
 
   it('opens a reconnection in the studio only when Adrian says so, once', async () => {

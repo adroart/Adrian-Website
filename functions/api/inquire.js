@@ -39,6 +39,15 @@ function isAllowedOrigin(origin, env) {
   return false;
 }
 
+/** Every text field the form may send, with the most it may hold. */
+const TEXT_LIMITS = [
+  ['name', 200], ['email', 254], ['vision', 4000], ['commissionType', 120],
+  ['budget', 120], ['timeline', 120], ['referral', 300], ['location', 180],
+  ['pieceId', 64], ['pieceTitle', 200], ['purchaseSize', 32],
+  ['purchaseAvailability', 60], ['purchasePrice', 60], ['inquiryType', 20],
+  ['door', 20], ['source', 40], ['size', 32],
+];
+
 const DEFAULT_TO = 'technicianofthesacred@gmail.com';
 const DEFAULT_FROM = 'noreply@adrianrasmussen.com';
 
@@ -154,11 +163,22 @@ export async function onRequestPost(context) {
     });
   }
 
-  if (!env.RESEND_API_KEY) {
-    return new Response(
-      JSON.stringify({ error: 'Email service is not configured. Please contact the studio directly.' }),
-      { status: 503, headers: corsHeaders }
-    );
+  // Only text is accepted, trimmed and capped, so a malformed request is
+  // refused here instead of failing halfway through (after it was stored).
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), { status: 400, headers: corsHeaders });
+  }
+  const textField = (value, max) => {
+    if (typeof value === 'number' && Number.isFinite(value)) return String(value).slice(0, max);
+    return typeof value === 'string' ? value.trim().slice(0, max) : '';
+  };
+  for (const [key, max] of TEXT_LIMITS) {
+    if (body[key] !== undefined) body[key] = textField(body[key], max);
+  }
+  if (body.purchaseAddOns !== undefined) {
+    body.purchaseAddOns = Array.isArray(body.purchaseAddOns)
+      ? body.purchaseAddOns.filter((item) => typeof item === 'string').slice(0, 20).map((item) => item.slice(0, 120))
+      : [];
   }
 
   // Validate required fields
@@ -199,6 +219,15 @@ export async function onRequestPost(context) {
   // Keep the request as a row first (migration 058), so it survives a failed email.
   const row = buildInquiryRow(body, { workId: artwork?.id, availability: recheck?.availability ?? null, originalId: recheck?.originalId ?? null });
   const stored = await storeInquiry(env, row);
+
+  // Checked only after the row is kept: a request is never lost because the
+  // email service is missing (a preview, or a key that lapsed).
+  if (!env.RESEND_API_KEY) {
+    return new Response(
+      JSON.stringify({ error: 'Email service is not configured. Please contact the studio directly.' }),
+      { status: 503, headers: corsHeaders }
+    );
+  }
 
   const toEmail = env.INQUIRY_TO_EMAIL || DEFAULT_TO;
   const fromEmail = env.RESEND_FROM_EMAIL || DEFAULT_FROM;

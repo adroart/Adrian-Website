@@ -118,6 +118,33 @@ describe('inquiry storage (backlog P4)', () => {
     assert.equal(ok.status, 200);
     assert.equal(send.mock.callCount(), 1);
   });
+
+  it('keeps the request when no email service is configured', async (t) => {
+    const send = t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'ok' }));
+    const { db, DB } = d1();
+    const res = await post({ DB, RESEND_API_KEY: '' }, { name: 'E', email: 'e@example.test', vision: 'x', commissionType: 'personal', door: 'personal' });
+    assert.equal(res.status, 503);
+    assert.equal(send.mock.callCount(), 0);
+    const row: any = db.prepare('SELECT name, emailed FROM inquiries').get();
+    assert.deepEqual({ ...row }, { name: 'E', emailed: 0 });
+  });
+
+  it('refuses a request whose fields are not text, and caps what it keeps', async (t) => {
+    const send = t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'ok' }));
+    const { db, DB } = d1();
+    const bad = await post({ DB }, { name: { first: 'x' }, email: ['a@b.co'], vision: 'x', commissionType: 'personal' });
+    assert.equal(bad.status, 400);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM inquiries').get()?.n, 0);
+    const ok = await post({ DB }, {
+      name: 'F', email: 'f@example.test', vision: 'v'.repeat(9000), commissionType: 'personal',
+      budget: { amount: 5 }, timeline: 12,
+    });
+    assert.equal(ok.status, 200);
+    const sent = JSON.parse(String((send.mock.calls[0].arguments as any[])[1].body));
+    assert.ok(sent.html.length < 6000, 'the vision is capped at 4000 characters');
+    assert.ok(sent.html.includes('Timeline'));
+    assert.ok(!sent.html.includes('Budget'), 'a budget that is not text is dropped');
+  });
 });
 
 describe('studio inquiries (admin)', () => {
