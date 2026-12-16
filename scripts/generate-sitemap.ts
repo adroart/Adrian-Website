@@ -10,6 +10,7 @@ import { FULL_ARCHIVE, TRACKS } from '../data/mockData';
 import { LAUNCH_FLAGS } from '../launchFlags';
 import { piecePath } from '../utils/pieceSlug';
 import { loadStories } from './story-source';
+import { v2RouteMeta, v2RoutesInBuild } from '../data/v2/routeMeta';
 
 const SITE_ORIGIN = 'https://adrianrasmussen.com';
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -23,7 +24,7 @@ function url(route: string, priority: string): UrlEntry {
   return { loc: `${SITE_ORIGIN}${route}`, priority };
 }
 
-export function sitemapEntries(shopEnabled = LAUNCH_FLAGS.shopEnabled): UrlEntry[] {
+export function sitemapEntries(shopEnabled = LAUNCH_FLAGS.shopEnabled, artExperience = v2RoutesInBuild()): UrlEntry[] {
   const staticRoutes: UrlEntry[] = [
     url('/', '1.0'),
     url('/creations', '0.9'),
@@ -48,7 +49,9 @@ export function sitemapEntries(shopEnabled = LAUNCH_FLAGS.shopEnabled): UrlEntry
     url(`/writings/${encodeURIComponent(story.slug)}`, '0.7'),
   );
   const poetryRoutes = TRACKS.map(track => url(`/poetry/${encodeURIComponent(track.slug)}`, '0.7'));
-  const entries = [...staticRoutes, ...artworkRoutes, ...storyRoutes, ...poetryRoutes];
+  // Version 2 rooms join the index only in a build with version 2 switched on (backlog P5).
+  const v2Routes = artExperience ? v2RouteMeta().map(r => url(`/${r.path}`, r.priority)) : [];
+  const entries = [...staticRoutes, ...artworkRoutes, ...storyRoutes, ...poetryRoutes, ...v2Routes];
   const locations = new Set<string>();
   for (const entry of entries) {
     if (locations.has(entry.loc)) throw new Error(`Duplicate canonical sitemap URL: ${entry.loc}`);
