@@ -481,14 +481,18 @@ test('Wander is the art and nothing else: no words laid on it, and the dock stay
     copy.querySelectorAll('.sr-only').forEach((n) => n.remove());
     return (copy.textContent ?? '').trim();
   });
-  expect(words).toBe('');
+  // The one word is Select, in the dock; nothing is written on the art.
+  expect(words).toBe('Select');
   // Works are cut by both side edges, so it is plain the grid goes on.
   const boxes = await page.locator('[data-wander-work]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));
   expect(boxes.some(([l, r]) => l < 0 && r > 0)).toBe(true);
   expect(boxes.some(([l, r]) => l < view.width && r > view.width)).toBe(true);
-  // The series stand at the left edge as their own works, each no wider than a fingertip.
+  // The series stand along the foot as their own works, one fingertip high (A36); the tools keep to the left edge.
   const rail = (await page.locator('[data-wander-rail]').boundingBox())!;
-  expect(rail.width).toBeLessThan(50);
+  expect(rail.height).toBeLessThan(50);
+  expect(rail.y).toBeGreaterThan(view.height * 0.75);
+  const tools = (await page.locator('[data-wander-tools]').boundingBox())!;
+  expect(tools.x + tools.width).toBeLessThan(60);
   // An open tray is one row: the art keeps the screen.
   await page.locator('[data-seed="colour"]').click();
   const dock = (await page.locator('[data-wander-dock]').boundingBox())!;
@@ -570,11 +574,8 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   expect(Number(await rail.getAttribute('aria-valuenow'))).toBeGreaterThan(97);
   // Close in, the middle work says its name under it.
   await expect(page.locator('[data-wander-name]')).toBeVisible();
-  // Its neighbours say theirs too, and on a wide screen how it is made shows small at the left (H14).
-  const made = page.locator('[data-wander-made]');
-  await expect(made).toHaveAttribute('href', /\/making$/);
-  if (page.viewportSize()!.width >= 1024) await expect(made).toBeVisible();
-  else await expect(made).toBeHidden();
+  // Nothing floats beside it: no making panel on the canvas (Adrian, 11:28 UTC 16 December 2026).
+  await expect(page.locator('[data-wander-made]')).toHaveCount(0);
   // Spread to the closest view, then further, and you walk into that work.
   await canvas.dispatchEvent('wheel', pinch);
   await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
@@ -711,24 +712,42 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   }
 });
 
-test('Wander holds the works you like: a ring on the middle work, one seed for only those, Clear and Escape show every work', async ({ page }) => {
+test('Wander opens on the work named in the address, once (wo)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations?view=wander&wo=UL-110');
+  await expect(page.locator('[data-wander-lit]')).toHaveAttribute('data-wander-work', 'UL-110');
+  const box = (await page.locator('[data-wander-lit]').boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(4);
+  await expect(page).not.toHaveURL(/wo=/);
+});
+
+test('Wander collects the works you like: Select as in a photo library, one seed for only those, Clear and Escape show every work', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/creations');
   const field = page.locator('[data-v2="wander"]');
   const canvas = page.locator('.v2-wander');
   const all = Number(await field.getAttribute('data-wander-count'));
-  // Nothing is held, nothing narrows the grid: no Clear, no held seed.
+  // Nothing is held, nothing narrows the grid: no Clear, no held seed, and no ring beside any work.
   await expect(page.locator('[data-wander-clear]')).toHaveCount(0);
   await expect(page.locator('[data-wander-kept-seed]')).toHaveCount(0);
-  // The ring at the middle work's corner holds it (A32).
-  const ring = page.locator('[data-wander-keep]');
-  // On a phone the works open small; one step closer and the ring is there.
-  if (!(await ring.count())) await canvas.press('+');
-  const first = await ring.getAttribute('data-wander-keep');
-  await ring.click();
-  await expect(ring).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-wander-keep]')).toHaveCount(0);
+  // Select (A35): while it is on, a touch on a work collects it instead of opening it.
+  const select = page.locator('[data-wander-select]');
+  await expect(select).toHaveText('Select');
+  await select.click();
+  await expect(select).toHaveText('Done');
+  const middle = page.locator('[data-wander-lit]');
+  const first = await middle.getAttribute('data-wander-work');
+  await middle.click();
   await expect(page.locator(`[data-wander-work="${first}"]`)).toHaveAttribute('data-wander-kept', 'true');
+  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  // Done: a touch opens the work again.
+  await select.click();
+  await middle.click();
+  await expect(page.locator('[data-wander-forward]')).toBeVisible();
+  await page.locator('[data-wander-forward]').getByRole('button', { name: 'Back' }).click();
   await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
   // A long press on any work holds it without opening it; another lets it go.
   const otherId = await page.locator('[data-wander-work]:not([data-wander-lit])').evaluateAll((els) => els.find((e) => {
@@ -747,9 +766,8 @@ test('Wander holds the works you like: a ring on the middle work, one seed for o
   await page.mouse.up();
   // H holds the middle work too.
   await canvas.press('ArrowRight');
-  await expect.poll(() => ring.getAttribute('data-wander-keep')).not.toBe(first);
+  await expect.poll(() => page.locator('[data-wander-lit]').getAttribute('data-wander-work')).not.toBe(first);
   await canvas.press('h');
-  await expect(page.locator('[data-wander-kept]')).toHaveCount(2);
   // The foot bar stays away from the canvas; the dock carries the held works.
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
   const seed = page.locator('[data-wander-kept-seed]');
@@ -884,6 +902,19 @@ test('the opening pulls the piece back until it is one light on the globe', asyn
   const scale = await piece.evaluate((el) => Number(el.style.transform.match(/scale\(([\d.e-]+)\)/)![1]));
   expect(scale).toBeLessThan(0.05);
   await expect(page.locator('[data-pullback-ending]')).toBeVisible();
+});
+
+test('after the pull back the planet is already rising, and a field of every work opens the endless canvas on this piece (A40, A41)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const globe = page.locator('[data-pullback="scroll"] .v2-pullback-globe');
+  const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y), top - 56);
+  await expect.poll(async () => Number(await globe.evaluate((el) => (el as HTMLElement).style.opacity))).toBeGreaterThan(0.3);
+  const door = page.locator('[data-opening-field] a');
+  await expect(door).toHaveAttribute('href', /\/creations\?view=wander&wo=UL-102/);
+  await expect(page.locator('[data-opening-field] [data-centre] img')).toHaveCount(1);
 });
 
 test('with reduced motion the globe is a still and there is no pull back', async ({ page }) => {
@@ -1164,6 +1195,22 @@ test('Adrian page keeps the live About order, words and pictures, with a reading
   await expect(page.locator('[data-about-index] a')).toHaveText(['Intro', 'The Root', 'The Path', 'Connection', 'The Team', 'Practice']);
   await page.locator('#about-connection').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-about-index] a[aria-current="true"]')).toHaveText('Connection');
+});
+
+// Adrian H14: "I don't see my photos... If you even look at the pictures yourself, you can tell there's problems."
+test('Adrian page opens with his photograph beside his name, no placeholder boxes, and the index never touches the words', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/about');
+  const portrait = page.locator('[data-about-portrait] img');
+  await expect(portrait).toHaveAttribute('src', /adriancreation_onklg1/);
+  expect((await page.locator('[data-about-portrait]').boundingBox())!.y).toBeLessThan(800);
+  await expect(page.locator('[data-about-hero] [data-placeholder], [data-v2="about"] [data-placeholder]')).toHaveCount(0);
+  await expect(page.locator('[data-about-index]')).toBeHidden();
+  await expect(page.locator('[data-about-spaces] img')).toHaveCount(2);
+  const pics = await page.locator('[data-v2="about"] img').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).getAttribute('src')));
+  const ids = pics.map((src) => src?.match(/image\/([^?]+)/)?.[1]).filter(Boolean);
+  expect(new Set(ids).size, 'each photograph shows once').toBe(ids.length);
 });
 
 test('Coming into form is one scroll: a piece comes into form from its own outline, one roll per step, in his words', async ({ page }) => {
