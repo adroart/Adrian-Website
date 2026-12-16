@@ -16,7 +16,7 @@ Effort is your time only. Editing, cutting out, building and publishing are Clau
 
 ---
 
-> **16 December, Adrian: existing photographs only.** "I'm not going to take thousands of pictures." C11 the lights, C12 Close and Back, C15 you beside a piece and C17 the side are dropped. No piece page waits for them: one existing photograph carries the page, with details cropped from it (Look closer), the globe behind it and the bearings beside it. Signature pieces grow only with what Adrian chooses to send. The Drawing / Layers / Finished control is gone; the take-apart lives on Creation Unfolding only, in Coming into form and the opening. See [totality.md](totality.md).
+> **16 December, Adrian: existing photographs only.** "I'm not going to take thousands of pictures." C11 the lights, C12 Close and Back, C15 you beside a piece and C17 the side are dropped. No piece page waits for them: one existing photograph carries the page, with details cropped from it (Look closer), the globe behind it and the bearings beside it. Signature pieces grow only with what Adrian chooses to send. The Drawing / Layers / Finished control is gone; the take-apart lives on Creation Unfolding only, in Coming into form and the opening. See [totality.md](../../../../canon/why/totality.md).
 
 ## The five hero pieces
 
@@ -155,7 +155,7 @@ Phone or DJI. Quiet room. Close sound matters more than picture. Imperfect is fi
 
 Voice is the cheapest way to put you on every page. A voice note on your phone is enough.
 
-- [ ] **C24 · Four series talks.** One recording each for Universal Language, Mandala, Light Codes and Signature Pieces. 90 seconds to 3 minutes. What the series is, where it came from, what you hope it carries. Record the Mandala one first, at the bench (session 2). Each one plays on every piece of its series, so four recordings cover about 150 pages. **Format** phone voice memo, quiet room, phone a hand's width from your mouth. **Effort** 15 min each. **Priority** Phase 2.
+- [ ] **C24 · Four series talks.** One recording each for Universal Language, Mandala, Light Codes and Signature Pieces. 90 seconds to 3 minutes. What the series is, where it came from, what you hope it carries. Record the Mandala one first, at the bench (session 2). Each one plays on every piece of its series, so four recordings cover about 150 pages. **Format** phone voice memo, quiet room, phone a hand's width from your mouth. **Effort** 15 min each. **Priority** Phase 2. *Note, 16 December 2026: three of the four series already have a written story by Adrian in `content/stories/` (The Universal Language, The Mandala Series, Light Codes). Those fill the series story slot first (see spaces.md, Layer two); a talk is added beside them, not instead, and Signature Pieces is the one series with no story yet.*
 - [ ] **C25 · A piece in your words.** For any piece with a story of its own: 60 to 90 seconds. **For** hero pieces 3, 4 and 5 first. **Effort** 10 min each. **Priority** Later.
 - [ ] **C28 · Layer names.** For each piece that gets a take-apart: walk through its layers from back to front and say what you call each one and one sentence about it. Spoken is fine, Claude writes it down for your approval. **For** piece 1 first. **Effort** 20 min a piece. **Priority** Phase 2.
 

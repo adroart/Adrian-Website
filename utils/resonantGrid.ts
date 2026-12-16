@@ -1,6 +1,6 @@
 /**
  * The two values that dress a light in the Resonant Grid, as Adrian ruled
- * them on 16 December 2026 (todo/plans/rebuild/framework/grid-system-source.md,
+ * them on 16 December 2026 (canon/system/grid.md,
  * "Ruled. Do not reopen"):
  *
  *   "the size of the piece and the cost of the piece determines the size of
@@ -39,7 +39,7 @@ export const GRID_NEUTRAL_SIZE = 1;
  * rituals on top of that the third. Each step holds at least two counts and
  * the last is open ended, which is the soft cap, so a step never says how
  * many were placed. Lowered from [0, 3, 6, 10] on 16 December 2026, when
- * letters stopped counting as feeding (todo/plans/rulings.md, G2 and G4).
+ * letters stopped counting as feeding (canon/rulings.md, G2 and G4).
  */
 const FEEDING_THRESHOLDS = [0, 2, 4, 7] as const;
 
@@ -82,7 +82,7 @@ export function feedingGlow(acts: number): number {
  * for the 64, so they would leave a painting dimmer, and anniversary letters
  * are years held, which deepen the GROUND, never the LIGHT
  * (collector-screen-wording.md, "Growth has no ceiling, and runs on two
- * axes"; todo/plans/rulings.md G4). Nobody is behind.
+ * axes"; canon/rulings.md G4). Nobody is behind.
  *
  * Lineage events are NOT feeding either: they are the studio's record of the
  * object (issued, activated, shipped, corrected, bound, passed on). A piece

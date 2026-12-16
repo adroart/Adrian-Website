@@ -177,7 +177,7 @@ async function loadAndVerifySourceChains(env, pieces) {
  * What has fed each piece, for its glow (utils/resonantGrid.ts, feedingActs):
  * only the caretaker's own acts, the dream placed and shared and the yearly
  * rituals. Letters are not read: the registry writes them, and years held
- * belong to the ground, not the light (todo/plans/rulings.md, G4).
+ * belong to the ground, not the light (canon/rulings.md, G4).
  * Read only, counted per piece, and never sent anywhere: the feed carries a
  * coarse glow step, not these numbers. Each table is read on its own and
  * allowed to be missing or to fail, because a glow is light, not the map:

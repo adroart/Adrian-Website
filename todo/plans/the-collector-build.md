@@ -1,6 +1,6 @@
 # The Collector Build — ordered work
 
-> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `todo/plans/rebuild/framework/grid-system-source.md`, "Ruled".
+> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `canon/system/grid.md`, "Ruled".
 
 > **2026-08-09 — THE FLOW IS NOW SETTLED IN WORDING.** Before building any screen in this
 > plan, open `collector-screen-wording.md` (the master record, locked copy in Adrian's
@@ -346,9 +346,9 @@ brief — one complete example beats three partial ones.
 
 **Superseded, kept readable so the reasoning survives:**
 
-- `living-legacy.md` — its Decision A recommended keeping the ledger on mandalacodes. Overturned
+- `archive/living-legacy.md` — its Decision A recommended keeping the ledger on mandalacodes. Overturned
   2026-08-09. Correct for what it knew; two facts changed it, both recorded in the journey.
-- `clerk-production-launch.md` — the login it describes was replaced in July. Dead.
+- `archive/clerk-production-launch.md` — the login it describes was replaced in July. Dead.
 - `mandalacodes/todo/plans/living-art-legacy.md` — the ceremony, consent, and dream design.
   Still the best thinking in either system; its *placement* is superseded, its *content* is
   being rehomed here.

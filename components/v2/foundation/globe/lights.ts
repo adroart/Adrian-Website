@@ -81,7 +81,7 @@ export function composeLights(placements: Placement[] | null, preview: boolean, 
   }
   const real = [...byCity.values()];
   const works = real.reduce((n, l) => n + l.artworkIds.length, 0);
-  // Unregistered works rest at the studio as a dim ember (rulings.md G6). The
+  // Unregistered works rest at the studio as a dim ember (canon/rulings.md G6). The
   // renderer still draws it: a 0.24 glow keeps a visible core and a short halo.
   const lights: GlobeLightPoint[] = [
     { lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [], size: GRID_NEUTRAL_SIZE, glow: GRID_EMBER_GLOW },

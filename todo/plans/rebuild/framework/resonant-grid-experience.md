@@ -9,9 +9,9 @@ People who bought a piece long ago are brought onto the grid. There they feed th
 
 ## Where the decisions come from
 
-`grid-system-source.md` in this folder is the full digest and its "Ruled" table wins over anything here. `totality.md` is the concept for the whole site; this file is only the walk you can play.
+`canon/system/grid.md` is the full digest and its "Ruled" table wins over anything here. `canon/why/totality.md` is the concept for the whole site; this file is only the walk you can play.
 
-Sources read: `todo/plans/collector-screen-wording.md`, `the-collector-journey.md`, `living-legacy.md`, `HANDOFF-COLLECTOR.md`, and on Mandala Codes `todo/plans/atlas-dim-world.md` and `living-art-legacy.md`.
+Sources read: `todo/plans/collector-screen-wording.md`, `the-collector-journey.md`, `living-legacy.md` (now in `todo/plans/archive/`), `HANDOFF-COLLECTOR.md`, and on Mandala Codes `todo/plans/atlas-dim-world.md` and `living-art-legacy.md`.
 
 ## Decisions this keeps
 
@@ -46,7 +46,7 @@ Sources read: `todo/plans/collector-screen-wording.md`, `the-collector-journey.m
 
 ## Replaces
 
-The brass thread in `framework/atlas-woven.md`: Adrian found the line into the globe strange (2026-12-16), so nothing here is joined by lines. (`totality.md` still draws thin lines between lights; the two need one answer when the Atlas is built.) That file also keeps caretakers' words off the site's Atlas; this proposal shows shared dreams there, with no name.
+The brass thread in `framework/atlas-woven.md`: Adrian found the line into the globe strange (2026-12-16), so nothing here is joined by lines. (`canon/why/totality.md` still draws thin lines between lights; the two need one answer when the Atlas is built.) That file also keeps caretakers' words off the site's Atlas; this proposal shows shared dreams there, with no name.
 
 ## Open, for Adrian
 

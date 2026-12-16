@@ -1,5 +1,5 @@
 /**
- * Guards for Adrian's rulings (todo/plans/rulings.md). Each check here fails
+ * Guards for Adrian's rulings (canon/rulings.md). Each check here fails
  * when code or a plan drifts back to text he has already overruled.
  *
  * - G7, W6: the person is a caretaker and what they place is a dream. No
@@ -12,10 +12,16 @@
  * - G6: the studio light on the v2 globe is the dim ember of unregistered works.
  * - G18: no approval step before a dream shows.
  * - Every test the register names as enforcing a ruling exists.
+ * - W14: the work is never bronze in the catalogue, the stories or the
+ *   DESIGN.md description. The palette token `bronze` is a colour name and stays.
+ * - H8: canon/ is the one home of the why, the rulings and the system. Every
+ *   file there carries the header, only canon/ may say "status: ruled", the
+ *   old addresses keep a note pointing at the new ones, archived files name
+ *   what replaced them, and the links in canon/ resolve.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { feedingActs, feedingGlow, GRID_BASE_GLOW, GRID_EMBER_GLOW } from '../utils/resonantGrid.ts';
@@ -144,7 +150,7 @@ describe('rulings guard', () => {
   });
 
   it('names only test files that exist in the Enforced column of the register', () => {
-    const register = readFileSync(join(root, 'todo/plans/rulings.md'), 'utf8');
+    const register = readFileSync(join(root, 'canon/rulings.md'), 'utf8');
     const named = new Set<string>();
     for (const line of register.split('\n')) {
       if (!line.startsWith('| ')) continue;
@@ -155,5 +161,135 @@ describe('rulings guard', () => {
     assert.ok(named.size > 3, 'the register names its tests');
     const missing = [...named].filter((path) => !existsSync(join(root, path)));
     assert.deepEqual(missing, []);
+  });
+});
+
+const HEADER_KEYS = ['layer', 'status', 'date', 'owner', 'sites', 'supersedes', 'superseded_by'];
+const LAYERS = new Set(['why', 'rulings', 'system', 'plan', 'content', 'build', 'archive']);
+const STATUSES = new Set(['ruled', 'living', 'superseded']);
+
+function markdownUnder(dir: string): string[] {
+  const out: string[] = [];
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    if (name === 'node_modules' || name.startsWith('.')) continue;
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) out.push(...markdownUnder(path));
+    else if (name.endsWith('.md')) out.push(path);
+  }
+  return out;
+}
+
+/** The front matter of a document as a map, or null when it has none. */
+function headerOf(file: string): Record<string, string> | null {
+  const text = readFileSync(file, 'utf8');
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  if (!match) return null;
+  const fields: Record<string, string> = {};
+  for (const line of match[1].split('\n')) {
+    const pair = /^(\w+):\s*(.*?)\s*(#.*)?$/.exec(line);
+    if (pair) fields[pair[1]] = pair[2];
+  }
+  return fields;
+}
+
+/* Old addresses that now hold a one line note pointing at the new home. */
+const MOVED: Record<string, string> = {
+  'todo/plans/rulings.md': 'canon/rulings.md',
+  'todo/plans/rebuild/framework/totality.md': 'canon/why/totality.md',
+  'todo/plans/rebuild/framework/grid-system-source.md': 'canon/system/grid.md',
+  'todo/plans/living-legacy.md': 'todo/plans/archive/living-legacy.md',
+  'todo/plans/photography.md': 'todo/plans/archive/photography.md',
+  'todo/plans/clerk-production-launch.md': 'todo/plans/archive/clerk-production-launch.md',
+  'docs/auth-clerk-vs-alternatives.md': 'todo/plans/archive/auth-clerk-vs-alternatives.md',
+  'docs/IMAGE-WORKFLOW-PLAN.md': 'todo/plans/archive/IMAGE-WORKFLOW-PLAN.md',
+  'docs/phase-2-mandala-split.md': 'todo/plans/archive/phase-2-mandala-split.md',
+  'docs/claude-tasks-archive-2026-05.md': 'todo/plans/archive/claude-tasks-archive-2026-05.md',
+};
+
+describe('The canon (H8)', () => {
+  const canonFiles = markdownUnder(join(root, 'canon'));
+
+  it('gives every file in canon/ the header, with an allowed layer and status', () => {
+    assert.ok(canonFiles.length >= 10, 'the canon holds its files');
+    const problems: string[] = [];
+    for (const file of canonFiles) {
+      const header = headerOf(file);
+      const name = relative(root, file);
+      if (!header) { problems.push(`${name}: no header`); continue; }
+      for (const key of HEADER_KEYS) if (!header[key]) problems.push(`${name}: no ${key}`);
+      if (!LAYERS.has(header.layer)) problems.push(`${name}: layer ${header.layer}`);
+      if (!STATUSES.has(header.status)) problems.push(`${name}: status ${header.status}`);
+      if (header.owner !== 'Adrian') problems.push(`${name}: owner ${header.owner}`);
+    }
+    assert.deepEqual(problems, []);
+    assert.equal(headerOf(join(root, 'canon/rulings.md'))?.status, 'ruled');
+  });
+
+  it('lets no document outside canon/ claim to be ruled', () => {
+    const outside = [
+      ...markdownUnder(join(root, 'todo')),
+      ...markdownUnder(join(root, 'docs')),
+      ...markdownUnder(join(root, 'content')),
+      ...readdirSync(root).filter((name) => name.endsWith('.md')).map((name) => join(root, name)),
+    ];
+    const claims = outside.filter((file) => headerOf(file)?.status === 'ruled').map((file) => relative(root, file));
+    assert.deepEqual(claims, []);
+  });
+
+  it('keeps the locked collector wording free of a header', () => {
+    assert.equal(headerOf(join(root, 'todo/plans/collector-screen-wording.md')), null);
+  });
+
+  it('leaves a note at every old address that points at the new one', () => {
+    for (const [old, now] of Object.entries(MOVED)) {
+      assert.ok(existsSync(join(root, now)), `${now} exists`);
+      const note = readFileSync(join(root, old), 'utf8');
+      assert.match(note, /^Moved to /, old);
+      assert.ok(note.includes(now), `${old} names ${now}`);
+      assert.ok(note.trim().split('\n').length === 1, `${old} is one line`);
+    }
+  });
+
+  it('marks every archived file superseded, naming a replacement that exists', () => {
+    for (const now of Object.values(MOVED).filter((path) => path.startsWith('todo/plans/archive/'))) {
+      const header = headerOf(join(root, now));
+      assert.equal(header?.status, 'superseded', now);
+      assert.ok(header?.superseded_by && existsSync(join(root, header.superseded_by)), `${now} names what replaced it`);
+    }
+  });
+
+  it('resolves every relative link in canon/', () => {
+    const broken: string[] = [];
+    for (const file of canonFiles) {
+      const text = readFileSync(file, 'utf8');
+      for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        const target = match[1].split('#')[0];
+        if (!target || /^[a-z]+:/i.test(target)) continue;
+        if (!existsSync(join(dirname(file), decodeURIComponent(target)))) broken.push(`${relative(root, file)} -> ${match[1]}`);
+      }
+    }
+    assert.deepEqual(broken, []);
+  });
+});
+
+describe('Never bronze (W14)', () => {
+  it('never calls the work bronze in the catalogue, the stories or the design description', () => {
+    const hits: string[] = [];
+    const walkAll = (d: string): string[] => readdirSync(d).flatMap((name) => {
+      const path = join(d, name);
+      return statSync(path).isDirectory() ? walkAll(path) : /\.(tsx?|json|md)$/.test(name) ? [path] : [];
+    });
+    for (const dir of ['data', 'content']) {
+      for (const file of walkAll(join(root, dir))) {
+        if (/\bbronze\b/i.test(readFileSync(file, 'utf8'))) hits.push(relative(root, file));
+      }
+    }
+    assert.deepEqual(hits, []);
+    const design = readFileSync(join(root, 'DESIGN.md'), 'utf8');
+    const description = design.slice(design.indexOf('description:'), design.indexOf('colors:'));
+    assert.ok(description.length > 0);
+    assert.doesNotMatch(description, /bronze/i);
+    assert.doesNotMatch(design, /wood, (stone, )?bronze/i);
   });
 });

@@ -1,6 +1,6 @@
 # The Collector Execution — how to build this, start to finish
 
-> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `todo/plans/rebuild/framework/grid-system-source.md`, "Ruled".
+> **Superseded on the globe's lights (16 December 2026).** Where this file says registered lights have equal brightness or a neutral marker size, Adrian's ruling replaces it: the dot's size is the piece (its size and its cost), the glow is how much its caretaker feeds it. See `canon/system/grid.md`, "Ruled".
 
 > **What this is.** The standing instructions for any session building the collector journey.
 > Read this once at the start of a session, work the current phase, stop at the phase boundary.

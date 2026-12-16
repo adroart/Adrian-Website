@@ -17,7 +17,7 @@ const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, pla
 const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
 
 /*
- * The Resonant Grid, as Adrian ruled it (grid-system-source.md): the dot's
+ * The Resonant Grid, as Adrian ruled it (canon/system/grid.md): the dot's
  * SIZE is the piece, its physical size and its public catalogue price; its
  * GLOW is how much its caretaker has fed it (the dream placed and shared,
  * the yearly rituals; never letters, which the registry writes). Both are computed in

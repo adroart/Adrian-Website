@@ -5,7 +5,7 @@ Answers Adrian gave on the "What you like" board, with the recommendation that g
 ## Settled
 
 1. **Hands and the making, up close.** Yes. Close studio views of hands at the bench are a core visual.
-2. **Drawing, then layers, then the finished piece.** Yes. A three-step control (Drawing / Layers / Finished) on the piece page. *Superseded 16 December 2026, see todo/plans/rulings.md (P1, P3): existing photographs only, and the take-apart is not for every piece.*
+2. **Drawing, then layers, then the finished piece.** Yes. A three-step control (Drawing / Layers / Finished) on the piece page. *Superseded 16 December 2026, see canon/rulings.md (P1, P3): existing photographs only, and the take-apart is not for every piece.*
 4. **Walking in, and seeing it at true size.** Both. A walk-through gallery hall, and a room view that shows a work at real size on a wall.
 5. **Every page ends at the globe.** Gold with lines. The collector atlas globe looked best; warm bronze also good. Aim between the two. One light per real placed work, so the globe grows as the art does.
 7. **Lettering.** Thin capitals (options 3 and 4). Thin, modern, widely spaced capitals for headings. This replaces the serif headings in Fable's book.

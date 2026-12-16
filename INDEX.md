@@ -3,6 +3,15 @@
 
 # Adrian-Website — file index
 
+## Start here (canon)
+
+- `canon/README.md` · the front door: the seven layers, higher wins
+- `canon/rulings.md` · Adrian's rulings (moved from `todo/plans/rulings.md`, 16 December 2026)
+- `canon/why/` · `README.md`, `charter.md` and `collector-guide.md` (plain text of the two Word files in `docs/`), `totality.md` (moved from `todo/plans/rebuild/framework/`)
+- `canon/system/` · `README.md`, `grid.md` (moved from `todo/plans/rebuild/framework/grid-system-source.md`), `identities.md`, `two-sites.md`, `voice.md`
+- `todo/plans/archive/` · superseded plans, each with a superseded header
+
+
 ## File tree
 
 ```
