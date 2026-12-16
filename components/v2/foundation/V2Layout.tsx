@@ -16,6 +16,11 @@ export const STUDIO = [
   { to: '/about', label: 'Adrian' },
 ] as const;
 
+/** Spaces and the room are one place (H14), so Spaces stays marked in the room view. */
+function spacesHere(to: string, pathname: string): { 'aria-current'?: 'page' } {
+  return to === '/gallery' && pathname.startsWith('/room/') ? { 'aria-current': 'page' } : {};
+}
+
 /** Commission sits apart from the other four, at the right. */
 export const COMMISSION = { to: '/commission', label: 'Commission' } as const;
 
@@ -57,7 +62,11 @@ export const V2Bar: React.FC = () => {
             <ul className="flex items-center gap-6">
               {NAV.map((n) => (
                 <li key={n.to}>
-                  <NavLink to={n.to} className="v2-word text-xs inline-flex items-center">{n.label}</NavLink>
+                  {spacesHere(n.to, location.pathname)['aria-current'] ? (
+                    <Link to={n.to} className="v2-word text-xs inline-flex items-center" aria-current="page">{n.label}</Link>
+                  ) : (
+                    <NavLink to={n.to} className="v2-word text-xs inline-flex items-center">{n.label}</NavLink>
+                  )}
                 </li>
               ))}
               <li ref={studioRef} className="relative">
