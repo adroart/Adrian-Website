@@ -1105,7 +1105,13 @@
 @media (min-width: 64rem) {
   .v2-bar-item.lg\:hidden { display: none; }
 }
-/* H14: the slim bar. Each area is a line mark; its word shows beneath on hover and focus. */
+/* H14: on phones the name stacks on two short lines so the five marks fit beside it. */
+@media (max-width: 63.99rem) {
+  .v2-name { flex-direction: column; align-items: flex-start; justify-content: center; font-size: var(--text-xs); line-height: 1.25; letter-spacing: 0.18em; }
+  .v2-name > span { display: block; }
+}
+@media (min-width: 64rem) { .v2-name { column-gap: 0.45em; } }
+/* H14: the phone bar. Each area is a line mark (words on wide screens). */
 .v2-menu-mark {
   position: relative;
   display: inline-flex;
@@ -1129,28 +1135,7 @@
   background: var(--color-v2-brass);
   transform: translateX(-50%);
 }
-.v2-menu-word {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 50%;
-  transform: translate(-50%, -0.2rem);
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-weight: 300;
-  font-size: var(--text-label-lg);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--color-v2-ink);
-  background: var(--color-v2-ground);
-  border: 1px solid var(--color-v2-line);
-  padding: 0.3rem 0.55rem;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 140ms ease, transform 140ms ease;
-}
-.v2-menu-mark:hover .v2-menu-word,
-.v2-menu-mark:focus-visible .v2-menu-word { opacity: 1; transform: translate(-50%, 0); }
-@media (prefers-reduced-motion: reduce) { .v2-menu-mark, .v2-menu-word { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-menu-mark { transition: none; } }
 .v2-word[aria-pressed='true'],
 .v2-word[aria-current='page'] {
   color: var(--color-v2-ink);
