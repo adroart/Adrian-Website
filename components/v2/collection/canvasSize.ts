@@ -3,12 +3,14 @@
  * 2026: "some of these pieces are significantly bigger, but they're shown to
  * be quite small... this rectangular one should be way wider. It's very big.").
  *
- * Every work is drawn from its real width and height on one shared scale, so
- * a piece twice as wide stands twice as wide, and a wide piece is wide.
+ * Every work is drawn from its real size on one shared scale, in the shape of
+ * its own picture, so a piece twice as large stands twice as large, a wide
+ * piece is wide, and nothing is ever stretched (A43).
  * A work made in several sizes stands at its largest. Signature pieces are
  * drawn larger again on top of that (A38). Pure, so it is tested directly.
  */
 import type { Artwork } from '../../../types';
+import { CUTOUT_SHAPES } from '../../../data/v2/cutoutShapes';
 import { physicalFor } from '../../../data/v2/experience';
 import { ONE_SIZE, sizesOf } from '../../../utils/originals';
 import type { SizeBand } from '../workDisplay';
@@ -20,6 +22,8 @@ export const SIGNATURE_BOOST = 1.5;
 /** A work with no size on record stands as a square of this many centimetres until Adrian gives its size. */
 export const UNMEASURED_CM = 50;
 export const UNMEASURED_OBJECT_CM = 30;
+/** Signature pieces with no size on record are large works (Adrian: "much bigger"); this stands in until he gives the numbers. */
+export const UNMEASURED_SIGNATURE_CM = 150;
 
 type Sized = Pick<Artwork, 'id' | 'series' | 'dimensions' | 'sizeVariants' | 'madeToOrderSizes'>;
 
@@ -33,12 +37,17 @@ export function realSize(art: Sized): { widthCm: number; heightCm: number } | nu
   return best;
 }
 
-/** The drawn box of a work on the canvas, in canvas pixels. */
+/**
+ * The drawn box of a work on the canvas, in canvas pixels. Its longest side is
+ * the work's real longest side on the shared scale; its shape is the shape of
+ * the work's own picture, so the art is never stretched or squeezed (A43).
+ */
 export function canvasBox(art: Sized & Pick<Artwork, 'isSignaturePiece' | 'category'>): { w: number; h: number } {
-  const fallback = art.category === 'Objects' ? UNMEASURED_OBJECT_CM : UNMEASURED_CM;
-  const real = realSize(art) ?? { widthCm: fallback, heightCm: fallback };
-  const k = PX_PER_CM * (art.isSignaturePiece ? SIGNATURE_BOOST : 1);
-  return { w: Math.round(real.widthCm * k), h: Math.round(real.heightCm * k) };
+  const fallback = art.isSignaturePiece ? UNMEASURED_SIGNATURE_CM : art.category === 'Objects' ? UNMEASURED_OBJECT_CM : UNMEASURED_CM;
+  const real = realSize(art);
+  const longest = (real ? Math.max(real.widthCm, real.heightCm) : fallback) * PX_PER_CM * (art.isSignaturePiece ? SIGNATURE_BOOST : 1);
+  const shape = CUTOUT_SHAPES[art.id] ?? (real ? real.widthCm / real.heightCm : 1);
+  return shape >= 1 ? { w: Math.round(longest), h: Math.round(longest / shape) } : { w: Math.round(longest * shape), h: Math.round(longest) };
 }
 
 /** The size filter's band from a largest side in centimetres. */

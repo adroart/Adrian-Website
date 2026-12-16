@@ -9,7 +9,7 @@ import { useReducedMotion } from './useReducedMotion';
  * one continuous move rather than a page change (Adrian, 16 December 2026:
  * "integrating it into the grid system should be easier and more
  * effortless"). Zooming back out is ZoomOut.tsx. The piece's picture carries the view-transition name `v2-piece`
- * on both sides (the piece page's art and the work brought forward on the
+ * on both sides (the piece page's art and the work being opened on the
  * canvas, or the art of the piece before and after a step to its neighbour), so the browser flies that one picture between its two
  * places while the rest crossfades. Browsers without view transitions, and
  * visitors who asked for less motion, simply navigate.

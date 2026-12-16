@@ -457,18 +457,19 @@ test('All works and the doors carry their new names', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Artworks/i);
 });
 
-test('Wander brings a work forward with Open and Back, and the list is one seed away', async ({ page }) => {
+test('Wander opens a work on its own page in one touch, and the list is one seed away (R21)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   // Still, so a work can be tapped: no dive, no shown hand, no drift.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/creations');
   await expect(page.locator('[data-wander-work]').first()).toBeAttached();
   await expect(page.locator('[data-wander-ghost]')).toHaveCount(0);
+  // One touch lands on the piece page: no screen in between (Adrian: "flowing and effortless").
   await page.locator('[data-wander-lit]').first().click();
-  const dialog = page.locator('[data-wander-forward]');
-  await expect(dialog.getByRole('link', { name: 'Open' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Back' }).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/creations\/.+/);
+  await page.goBack();
+  await expect(page.locator('[data-wander-work]').first()).toBeAttached();
   await page.locator('[data-seed="arrange"]').click();
   await page.getByRole('link', { name: 'See all' }).click();
   await expect(page.locator('[data-collection-view="all"]')).toBeVisible();
@@ -489,7 +490,8 @@ test('Wander is the art and nothing else: no words laid on it, and the dock stay
   // Nothing is written over the art until a seed is touched.
   const words = await canvas.evaluate((el) => {
     const copy = el.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('.sr-only').forEach((n) => n.remove());
+    // The one lit note set into the wall is Adrian's own ask (A45); it is a square of its own, never over a work.
+    copy.querySelectorAll('.sr-only, [data-wander-note]').forEach((n) => n.remove());
     return (copy.textContent ?? '').trim();
   });
   // The one word is Select, in the dock; nothing is written on the art.
@@ -565,7 +567,7 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   await page.mouse.move(at.x + at.width * 0.1, at.y + at.height * 0.2, { steps: 12 });
   await page.mouse.up();
   await expect.poll(lit).not.toBe(first);
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   // An arrow key steps onto the next work and centres it.
   await canvas.press('ArrowRight');
   // Every work is there once, never repeated (A28).
@@ -589,9 +591,9 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   await expect(page.locator('[data-wander-made]')).toHaveCount(0);
   // Spread to the closest view, then further, and you walk into that work.
   await canvas.dispatchEvent('wheel', pinch);
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   await canvas.dispatchEvent('wheel', pinch);
-  await expect(page.locator('[data-wander-forward]')).toBeVisible();
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
 });
 
 test('Wander filters by series from a picture: the others drop away and the matches gather', async ({ page }) => {
@@ -645,19 +647,6 @@ test('Wander filters by colour from a swatch, and the count shows every work aga
   await page.locator('[data-wander-clear]').click();
   await expect(field).toHaveAttribute('data-wander-count', String(all));
   await expect(page).not.toHaveURL(/wc=/);
-});
-
-test('a work brought forward gathers the works like it', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations');
-  const field = page.locator('[data-v2="wander"]');
-  const all = Number(await field.getAttribute('data-wander-count'));
-  await page.locator('[data-wander-lit]').first().click();
-  await page.locator('[data-wander-kin] button').first().click();
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
-  await expect(page).toHaveURL(/wg=/);
-  await expect.poll(async () => Number(await field.getAttribute('data-wander-count'))).toBeLessThan(all);
 });
 
 test('a piece page zooms back out to the infinite canvas, around that piece', async ({ page }) => {
@@ -781,13 +770,10 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   const first = await middle.getAttribute('data-wander-work');
   await middle.click();
   await expect(page.locator(`[data-wander-work="${first}"]`)).toHaveAttribute('data-wander-kept', 'true');
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   // Done: a touch opens the work again.
   await select.click();
-  await middle.click();
-  await expect(page.locator('[data-wander-forward]')).toBeVisible();
-  await page.locator('[data-wander-forward]').getByRole('button', { name: 'Back' }).click();
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(select).toHaveAttribute('aria-pressed', 'false');
   // A long press on any work holds it without opening it; another lets it go.
   const otherId = await page.locator('[data-wander-work]:not([data-wander-lit])').evaluateAll((els) => els.find((e) => {
     const r = e.getBoundingClientRect();
@@ -799,7 +785,7 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   await page.mouse.down();
   await expect(other).toHaveAttribute('data-wander-kept', 'true');
   await page.mouse.up();
-  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   await page.mouse.down();
   await expect(other).not.toHaveAttribute('data-wander-kept', 'true');
   await page.mouse.up();
@@ -823,7 +809,7 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   await expect(field).toHaveAttribute('data-wander-count', '2');
   await canvas.press('Escape');
   await expect(field).toHaveAttribute('data-wander-count', String(all));
-  // Held works are still held after a reload, and the piece brought forward says so.
+  // Held works are still held after a reload.
   await page.reload();
   await expect(page.locator('[data-wander-kept-seed]')).toContainText('2');
 });
@@ -840,6 +826,31 @@ test('Wander shows each work at its real size: a wide signature piece stands far
   const b = (await square.boundingBox())!;
   expect(a.width).toBeGreaterThan(a.height * 2);
   expect(a.width).toBeGreaterThan(b.width * 3);
+});
+
+test('Wander never skews the art, and a lit note in the wall says pieces can be made in your size (A43, A45)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations?view=wander&wg=Signature+Pieces');
+  const work = page.locator('[data-wander-work="SIG-101"]');
+  await expect(work).toBeAttached();
+  // Every picture is fitted whole inside its box at its own proportions: nothing fills or stretches.
+  const fits = await page.locator('[data-wander-work] .v2-wander-art').evaluateAll((els) => els.map((e) => getComputedStyle(e).objectFit));
+  expect(fits.length).toBeGreaterThan(0);
+  expect(fits.every((f) => f === 'contain')).toBe(true);
+  // The box itself has the shape of the picture, so the piece is not shrunk inside it either.
+  const shape = await work.locator('.v2-wander-art').evaluate(async (el) => {
+    const img = el as HTMLImageElement;
+    if (!img.complete) await new Promise((r) => img.addEventListener('load', r, { once: true }));
+    return img.naturalWidth / img.naturalHeight;
+  });
+  const box = (await work.boundingBox())!;
+  expect(Math.abs(box.width / box.height - shape)).toBeLessThan(0.02);
+  // The note lives in the wall and leads to the Artworks commission door.
+  const note = page.locator('[data-wander-note]');
+  await expect(note).toHaveCount(1);
+  await expect(note).toHaveAttribute('href', '/commission/personal');
+  await expect(page.locator('[data-v2="wander"]')).toHaveAttribute('data-wander-count', '12');
 });
 
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
