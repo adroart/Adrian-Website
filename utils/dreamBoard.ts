@@ -1,0 +1,289 @@
+/**
+ * The dream board: every piece Adrian has released, as one card each, with
+ * whatever its caretakers chose to let shine. Pure, so the rules are tested
+ * directly and any look can be laid over it.
+ *
+ * This follows Adrian's own dream board, "The wall" on the Mandala Codes
+ * Atlas (adroart/mandalacodes components/atlas/TheWall.tsx and ledgerRow.ts):
+ * pieces first, every piece a card, the dream read inside the opened piece,
+ * filtered by kind, status and words, with the signature line under a signed
+ * dream. Adrian, 16 December 2026: "the level of information and data, as
+ * well as how people put in their dreams and their information, is very
+ * important to me." Its row grammar is kept here, with two changes this site
+ * needs:
+ *   - a work no caretaker has registered reads "at the studio in Bali", never
+ *     "available" (canon/rulings.md G6 and S2: nothing reads available
+ *     without a counted original);
+ *   - the garden's shining answers ride with the dream (migration 056).
+ */
+import type { Artwork } from '../types';
+import type { CollectorFieldState } from './collectorField';
+import type { WallEntry } from './dreamsWall';
+import { ulCardNumber } from './universalLanguage';
+
+export type BoardStatus = 'anchored' | 'waiting-dream' | 'held-private' | 'at-studio';
+
+export type BoardAnswer = { id: string; question: string | null; body: string; sharedAt: string };
+
+export type BoardCard = {
+  /** `${artworkId}` for a work nobody has registered; `${artworkId}:${publicCode}` for an original */
+  key: string;
+  artworkId: string;
+  publicCode: string | null;
+  title: string;
+  /** the family a visitor filters by: its series, Signature Pieces, or its category */
+  group: string;
+  /** 1 to 64 for a Universal Language piece */
+  code: number | null;
+  coverImage: string | null;
+  year: string | null;
+  dimensions: string | null;
+  material: string | null;
+  status: BoardStatus;
+  /** "alive in {city}", only where its caretaker placed it */
+  city: string | null;
+  /** its Light number */
+  light: number | null;
+  dream: string | null;
+  signedBy: { name: string } | null;
+  answers: BoardAnswer[];
+  /** when its newest words began to shine, for the "newest words" order */
+  shoneAt: string | null;
+  /** its order in the catalogue, for "record order" */
+  order: number;
+};
+
+/* ─── Kinds, status, sort: the controls' vocabulary ─────────────────────── */
+
+export const STATUS_OPTIONS: ReadonlyArray<{ value: BoardStatus | 'all'; label: string }> = [
+  { value: 'all', label: 'any status' },
+  { value: 'anchored', label: 'holding a dream' },
+  { value: 'waiting-dream', label: 'waiting for a dream' },
+  { value: 'held-private', label: 'held, location private' },
+  { value: 'at-studio', label: 'at the studio in Bali' },
+];
+
+export type BoardSort = 'dreams' | 'record' | 'recent' | 'title' | 'place';
+
+export const SORT_OPTIONS: ReadonlyArray<{ value: BoardSort; label: string }> = [
+  { value: 'dreams', label: 'dreams first' },
+  { value: 'recent', label: 'newest words' },
+  { value: 'record', label: 'record order' },
+  { value: 'title', label: 'title, a to z' },
+  { value: 'place', label: 'place, a to z' },
+];
+
+export type BoardDensity = 'near' | 'mid' | 'far';
+
+export function isBoardStatus(value: unknown): value is BoardStatus | 'all' {
+  return STATUS_OPTIONS.some((option) => option.value === value);
+}
+
+export function isBoardSort(value: unknown): value is BoardSort {
+  return SORT_OPTIONS.some((option) => option.value === value);
+}
+
+/** The one line under a card's title. */
+export function statusLine(card: Pick<BoardCard, 'status' | 'city'>): string {
+  if (card.city) return `alive in ${card.city}`;
+  if (card.status === 'held-private') return 'held, location private';
+  if (card.status === 'at-studio') return 'at the studio in Bali';
+  return 'waiting for a dream';
+}
+
+/* ─── Building the board ────────────────────────────────────────────────── */
+
+function groupOf(art: Pick<Artwork, 'series' | 'isSignaturePiece' | 'category'>): string {
+  return art.series ?? (art.isSignaturePiece ? 'Signature Pieces' : art.category);
+}
+
+function displayTitle(title: string): string {
+  return title.replace(/\s*-\s*\d+$/, '');
+}
+
+function codeOf(art: Pick<Artwork, 'series' | 'coverImage'>): number | null {
+  if (art.series !== 'Universal Language' || !art.coverImage) return null;
+  const n = ulCardNumber(art.coverImage);
+  return n !== null && n >= 1 && n <= 64 ? n : null;
+}
+
+function statusOf(registered: boolean, city: string | null, dream: string | null, light: number | null): BoardStatus {
+  if (!registered) return 'at-studio';
+  if (!city && light !== null) return 'held-private';
+  return dream ? 'anchored' : 'waiting-dream';
+}
+
+type Words = { dream: string | null; signedBy: { name: string } | null; answers: BoardAnswer[]; shoneAt: string | null };
+
+function wordsFor(entries: readonly WallEntry[]): Words {
+  const dream = entries.find((e) => e.kind === 'dream') ?? null;
+  const answers = entries.filter((e) => e.kind === 'answer')
+    .sort((a, b) => (a.sharedAt < b.sharedAt ? -1 : 1))
+    .map((e) => ({ id: e.id, question: e.question, body: e.body, sharedAt: e.sharedAt }));
+  const shoneAt = entries.reduce<string | null>((max, e) => (!max || e.sharedAt > max ? e.sharedAt : max), null);
+  return { dream: dream?.body ?? null, signedBy: dream?.signedBy ?? null, answers, shoneAt };
+}
+
+/**
+ * Every piece as a card: each registered original of a work is its own card
+ * (two people with the same design are two lights); a work with no registered
+ * original is one card resting at the studio. Words from the wall attach by
+ * the original's public code, or by the work for an entry with no code (the
+ * preview's placeholder words).
+ */
+export function buildBoard(
+  archive: readonly Artwork[],
+  field: CollectorFieldState | null,
+  entries: readonly WallEntry[],
+): BoardCard[] {
+  const byCode = new Map<string, WallEntry[]>();
+  const byWork = new Map<string, WallEntry[]>();
+  for (const entry of entries) {
+    const map = entry.publicCode ? byCode : byWork;
+    const key = entry.publicCode ?? entry.artworkId;
+    map.set(key, [...(map.get(key) ?? []), entry]);
+  }
+  const identities = new Map<string, CollectorFieldState['lights'][number]['identity']>();
+  for (const light of field?.lights ?? []) identities.set(light.artworkId, light.identity);
+
+  const cards: BoardCard[] = [];
+  let order = 0;
+  const base = (art: Artwork) => ({
+    artworkId: art.id,
+    title: displayTitle(art.title),
+    group: groupOf(art),
+    code: codeOf(art),
+    coverImage: art.coverImage || null,
+    year: art.year || null,
+    dimensions: art.dimensions ?? null,
+    material: art.material ?? null,
+  });
+
+  for (const art of archive) {
+    if (!art.coverImage) continue;
+    const registered = (identities.get(art.id) ?? [])
+      .filter((identity) => identity.status !== 'unregistered' && identity.publicCode);
+    if (registered.length === 0) {
+      const words = wordsFor(byWork.get(art.id) ?? []);
+      const sampleCity = (byWork.get(art.id) ?? []).find((e) => e.city)?.city?.city ?? null;
+      const hasWords = Boolean(words.dream || words.answers.length);
+      cards.push({
+        ...base(art),
+        key: art.id,
+        publicCode: null,
+        // Placeholder words (preview only) stand on a work as if it were held,
+        // so the board can be judged with words on it.
+        status: hasWords ? statusOf(true, sampleCity, words.dream, null) : 'at-studio',
+        city: sampleCity,
+        light: null,
+        ...words,
+        order: order++,
+      });
+      continue;
+    }
+    for (const identity of registered) {
+      const code = identity.publicCode as string;
+      const words = wordsFor(byCode.get(code) ?? []);
+      const city = identity.city ? identity.city.label.split(',')[0].trim() : null;
+      cards.push({
+        ...base(art),
+        key: `${art.id}:${code}`,
+        publicCode: code,
+        status: statusOf(true, city, words.dream, identity.ordinal),
+        city,
+        light: identity.ordinal,
+        ...words,
+        order: order++,
+      });
+    }
+  }
+  // Words whose piece the catalogue does not know (a work registered only in
+  // the registry) still belong on the board.
+  for (const [code, list] of byCode) {
+    if (cards.some((card) => card.publicCode === code)) continue;
+    const first = list[0];
+    cards.push({
+      key: `${first.artworkId}:${code}`,
+      artworkId: first.artworkId,
+      publicCode: code,
+      title: first.title ?? first.artworkId,
+      group: first.series ?? 'Other works',
+      code: null,
+      coverImage: null,
+      year: null,
+      dimensions: null,
+      material: null,
+      ...wordsFor(list),
+      status: statusOf(true, first.city?.city ?? null, list.find((e) => e.kind === 'dream')?.body ?? null, first.light),
+      city: first.city?.city ?? null,
+      light: first.light,
+      order: order++,
+    });
+  }
+  return cards;
+}
+
+/* ─── Narrowing and ordering ────────────────────────────────────────────── */
+
+export type BoardQuery = { group: string | 'all'; status: BoardStatus | 'all'; search: string; sort: BoardSort };
+
+export function matchesSearch(card: BoardCard, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [card.title, card.group, card.city, card.dream, card.signedBy?.name, ...card.answers.map((a) => `${a.question ?? ''} ${a.body}`)]
+    .filter(Boolean).join('  ').toLowerCase().includes(q);
+}
+
+function hasWords(card: BoardCard): boolean {
+  return Boolean(card.dream) || card.answers.length > 0;
+}
+
+export function sortBoard(cards: readonly BoardCard[], sort: BoardSort): BoardCard[] {
+  const out = cards.slice();
+  const byTitle = (a: BoardCard, b: BoardCard) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+  const byRecord = (a: BoardCard, b: BoardCard) => a.order - b.order;
+  if (sort === 'record') return out.sort(byRecord);
+  if (sort === 'title') return out.sort((a, b) => byTitle(a, b) || byRecord(a, b));
+  if (sort === 'place') {
+    return out.sort((a, b) => {
+      if (!a.city && !b.city) return byRecord(a, b);
+      if (!a.city) return 1;
+      if (!b.city) return -1;
+      return a.city.localeCompare(b.city) || byTitle(a, b);
+    });
+  }
+  if (sort === 'recent') {
+    return out.sort((a, b) => {
+      if (a.shoneAt !== b.shoneAt) {
+        if (!a.shoneAt) return 1;
+        if (!b.shoneAt) return -1;
+        return b.shoneAt.localeCompare(a.shoneAt);
+      }
+      return byRecord(a, b);
+    });
+  }
+  // dreams first: pieces holding words, newest first, then lights, then the rest in record order
+  const rank = (c: BoardCard) => (hasWords(c) ? 0 : c.status === 'at-studio' ? 2 : 1);
+  return out.sort((a, b) => rank(a) - rank(b)
+    || (hasWords(a) && hasWords(b) ? (b.shoneAt ?? '').localeCompare(a.shoneAt ?? '') : 0)
+    || byRecord(a, b));
+}
+
+export function narrowBoard(cards: readonly BoardCard[], query: BoardQuery): BoardCard[] {
+  return sortBoard(cards.filter((card) => (query.group === 'all' || card.group === query.group)
+    && (query.status === 'all' || card.status === query.status)
+    && matchesSearch(card, query.search)), query.sort);
+}
+
+/** The families present, in a stable order, each with how many pieces it holds. */
+export function groupOptions(cards: readonly BoardCard[]): Array<{ value: string; label: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const card of cards) counts.set(card.group, (counts.get(card.group) ?? 0) + 1);
+  const order = ['Universal Language', 'Mandala', 'Signature Pieces', 'Light Codes'];
+  const groups = [...counts.keys()].sort((a, b) => {
+    const ia = order.indexOf(a);
+    const ib = order.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  return [{ value: 'all', label: 'every kind', count: cards.length }, ...groups.map((g) => ({ value: g, label: g, count: counts.get(g) ?? 0 }))];
+}

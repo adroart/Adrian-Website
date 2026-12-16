@@ -9,9 +9,8 @@ import HonestLabel from '../foundation/HonestLabel';
 import DoorInvite from '../door/DoorInvite';
 import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
-import DreamsWall, { entryTitle } from './DreamsWall';
-import OpenedPiece from './OpenedPiece';
-import { useDreamsWall } from './useDreamsWall';
+import DreamBoard from './DreamBoard';
+import { useDreamBoard } from './useDreamBoard';
 
 /**
  * The Atlas (spaces.md section 9): the same globe as every page foot, turning,
@@ -20,10 +19,10 @@ import { useDreamsWall } from './useDreamsWall';
  * appears only where a caretaker placed a work, at city level, from /api/atlas.
  * The studio in Bali is one ember. A light never means for sale.
  *
- * Below the globe, the dreams wall (canon/rulings.md G32: "Getting to see all
+ * Below the globe, the dream board (canon/rulings.md G32: "Getting to see all
  * the dreams from a wall and the art pieces is not just the experience of the
- * earth floating around."). Opening a dream opens its piece, and the globe
- * turns to that work's light.
+ * earth floating around."), built after Adrian's own board on Mandala Codes.
+ * Opening a piece grows its record in place, and the globe turns to that work.
  */
 const AtlasPage: React.FC = () => {
   const { placements, loaded } = useAtlasField();
@@ -35,8 +34,10 @@ const AtlasPage: React.FC = () => {
   });
 
   const globe = useGlobeLights();
-  const wall = useDreamsWall();
-  const focus = wall.opened ? { id: wall.opened.artworkId, title: entryTitle(wall.opened) } : undefined;
+  const board = useDreamBoard();
+  const opened = board.openKey ? board.cards.find((c) => c.key === board.openKey) : undefined;
+  const focus = opened ? { id: opened.artworkId, title: opened.title } : undefined;
+  const toGlobe = () => document.getElementById('atlas-globe')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   const byCity = new Map<string, Placement[]>();
   for (const p of placements ?? []) {
@@ -48,7 +49,7 @@ const AtlasPage: React.FC = () => {
   return (
     <div data-v2="atlas">
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 grid md:grid-cols-2 gap-10 md:gap-16 items-start">
-        <div className="flex flex-col items-center gap-4">
+        <div id="atlas-globe" className="flex flex-col items-center gap-4">
           <GlobeCanvas mode="atlas" className="v2-atlas-globe" work={focus} />
           <HonestLabel kind="render">Live globe · drag or use the arrow keys to turn it · the grid lines join every light</HonestLabel>
           {globe.sample && <HonestLabel kind="placeholder">Sample lights on the preview, not real placements</HonestLabel>}
@@ -100,9 +101,8 @@ const AtlasPage: React.FC = () => {
         </div>
       </div>
       <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16">
-        <DreamsWall wall={wall} />
+        <DreamBoard board={board} onGlobe={toGlobe} />
       </div>
-      {wall.opened && <OpenedPiece piece={wall.opened} onClose={wall.close} sample={wall.sample} />}
     </div>
   );
 };

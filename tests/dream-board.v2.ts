@@ -1,0 +1,88 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * The dream board on the v2 Atlas (canon/rulings.md G32), after Adrian's own
+ * board on Mandala Codes. Every API is stubbed: nothing here reads or writes
+ * a real database.
+ */
+
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89+5dPQAJBgPKZf3H0QAAAABJRU5ErkJggg==', 'base64');
+
+const CITY = { id: 'denpasar-id', city: 'Denpasar', country: 'Indonesia', lat: -8.65, lng: 115.2167 };
+const WALL = {
+  ok: true,
+  next: null,
+  entries: [
+    { id: 'cga-1', kind: 'answer', body: 'Above the table where we eat.', question: 'Where it hangs', sharedAt: '2026-12-15T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY },
+    { id: 'dream-1', kind: 'dream', body: 'That the children never doubt they were wanted.', question: null, sharedAt: '2026-12-14T00:00:00.000Z', artworkId: 'UL-102', title: null, series: null, publicCode: 'AR-ONE23456', light: 47, city: CITY, signedBy: { name: 'Miriam' }, email: 'never@example.com' },
+  ],
+};
+
+async function stub(page: Page, wall: unknown | 'down') {
+  await page.route('**/media/**', (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+  await page.route(/adrianrasmussen\.com/, (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+  await page.route('**/api/**', (r) => {
+    const url = r.request().url();
+    if (url.includes('/api/atlas/dreams')) {
+      if (wall === 'down') return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(wall) });
+    }
+    return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+  });
+}
+
+test('every piece is a card, and the pieces holding words come first', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const board = page.locator('[data-v2="dream-board"]');
+  await expect(board.getByRole('heading', { name: 'The dreams' })).toBeVisible();
+  await expect(board.locator('[data-board-card]').first()).toHaveAttribute('data-holds-words', 'true');
+  expect(await board.locator('[data-board-card]').count()).toBeGreaterThan(100);
+  await expect(board).not.toContainText('never@example.com');
+  await expect(board).not.toContainText('available');
+});
+
+test('narrowing by kind drops the others away and keeps the address', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const board = page.locator('[data-v2="dream-board"]');
+  await board.getByRole('button', { name: /^Mandala/ }).click();
+  await expect(page).toHaveURL(/lk=Mandala/);
+  await expect.poll(async () => board.locator('[data-board-card]').count()).toBeLessThan(60);
+  await board.getByRole('button', { name: 'show every piece' }).click();
+  await expect(page).not.toHaveURL(/lk=/);
+});
+
+test('opening a piece grows its record in place: the dream, its signature, its answers, its art', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const board = page.locator('[data-v2="dream-board"]');
+  await board.locator('[data-holds-words] button').first().click();
+  await expect(page).toHaveURL(/light=UL-102/);
+  const record = board.locator('[data-board-record]');
+  await expect(record.locator('[data-gather-words]')).toHaveText('That the children never doubt they were wanted.');
+  await expect(record.locator('[data-record-signature]')).toHaveText('Miriam');
+  await expect(record.locator('[data-record-answers]')).toContainText('Above the table where we eat.');
+  await expect(record).toContainText('Light 47 · alive in Denpasar');
+  await expect(record.getByRole('link', { name: 'its page' })).toHaveAttribute('href', '/works/AR-ONE23456');
+  await record.getByRole('button', { name: 'show art' }).click();
+  await expect(record.locator('[data-record-face="art"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(board.locator('[data-board-record]')).toHaveCount(0);
+});
+
+test('a public code alone opens its piece', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas?light=AR-ONE23456');
+  await expect(page.locator('[data-board-record] [data-gather-words]')).toBeVisible();
+});
+
+test('with nothing shining yet the preview lays labelled sample words on real works', async ({ page }) => {
+  await stub(page, 'down');
+  await page.goto('/atlas');
+  const board = page.locator('[data-v2="dream-board"]');
+  await expect(board.locator('[data-honest-label="placeholder"]')).toBeVisible();
+  await board.locator('[data-holds-words] button').first().click();
+  await expect(board.locator('[data-board-record]')).toBeVisible();
+  await expect(board.locator('[data-board-record]').getByRole('link', { name: 'its page' })).toHaveCount(0);
+});
