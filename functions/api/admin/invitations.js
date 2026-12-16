@@ -8,6 +8,16 @@ import {
   listArtworkInvitations,
   revokeArtworkInvitation,
 } from '../_lib/artworkInvitations.js';
+import { invitationLinkFor, letterStage, letterStates, sendInvitationLetter } from '../_lib/invitationLetter.js';
+
+/** The letter table arrives with migration 057; before it is applied the list still works. */
+async function safeLetterStates(env) {
+  try {
+    return await letterStates(env);
+  } catch {
+    return new Map();
+  }
+}
 
 function exactKeys(value, keys) {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -51,9 +61,16 @@ export async function onRequest({ request, env }) {
 
   try {
     if (request.method === 'GET') {
+      const [invitations, letters] = await Promise.all([
+        listArtworkInvitations(env),
+        safeLetterStates(env),
+      ]);
       return jsonResponse({
         ok: true,
-        invitations: await listArtworkInvitations(env),
+        invitations: invitations.map((invitation) => {
+          const letter = letters.get(invitation.invitationId) || null;
+          return { ...invitation, letter, letterStage: letterStage(invitation.status, letter) };
+        }),
       });
     }
 
@@ -71,11 +88,19 @@ export async function onRequest({ request, env }) {
       return jsonResponse({ ok: true, ...result });
     }
 
-    if (!exactKeys(parsed.value, [
+    // sendLetter is optional: with it, the studio's letter carrying the
+    // personal link goes out in this same request, the only moment the
+    // invitation's secret is known (functions/api/_lib/invitationLetter.js).
+    const sendLetter = parsed.value?.sendLetter;
+    const body = parsed.value && typeof parsed.value === 'object' && !Array.isArray(parsed.value)
+      ? Object.fromEntries(Object.entries(parsed.value).filter(([key]) => key !== 'sendLetter'))
+      : parsed.value;
+    if ((sendLetter !== undefined && typeof sendLetter !== 'boolean') || !exactKeys(body, [
       'keeperPieceId', 'intendedRecipientEmail', 'expiresAt', 'idempotencyKey',
     ])) {
       return jsonResponse({ ok: false, error: 'invalid_invitation' }, 400);
     }
+    parsed.value = body;
     const result = await createArtworkInvitation(env, {
       keeperPieceId: parsed.value.keeperPieceId,
       intendedRecipientEmail: parsed.value.intendedRecipientEmail,
@@ -85,7 +110,21 @@ export async function onRequest({ request, env }) {
       exclusive: true,
       createdAt: new Date().toISOString(),
     });
-    return jsonResponse({ ok: true, ...result }, 201);
+    const link = await invitationLinkFor(env, result.invitationId, result.token).catch(() => null);
+    if (!sendLetter) return jsonResponse({ ok: true, ...result, link }, 201);
+    let letter;
+    try {
+      letter = await sendInvitationLetter(env, {
+        invitationId: result.invitationId,
+        token: result.token,
+        createdBy: authorization.userId,
+      });
+    } catch (error) {
+      letter = { deliveryStatus: 'failed', error: typeof error?.code === 'string' ? error.code : 'letter_failed' };
+    }
+    // The token is still returned once, as before: if the letter did not go
+    // out, Adrian can pass the link on himself.
+    return jsonResponse({ ok: true, ...result, link, letter }, 201);
   } catch (error) {
     const code = typeof error?.code === 'string' ? error.code : '';
     if (code) return jsonResponse({ ok: false, error: code }, statusFor(code));

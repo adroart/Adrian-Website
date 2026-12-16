@@ -58,6 +58,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     },
     setVisible: (v) => handle.current?.setVisible(v),
     turn: (d) => handle.current?.turn(d),
+    setIgnition: (i, f) => handle.current?.setIgnition(i, f),
     destroy: () => undefined,
   }), []);
 

@@ -51,10 +51,19 @@ Some migrations are applied to production by hand, on purpose, after review:
   shows dreams only, and the glow counts no answers; nothing breaks.
 
   `npx wrangler d1 execute adrian-website --remote --file migrations/056_collector_garden_answers.sql`
+- `057_caretaker_letters_and_door.sql` (the studio letter's delivery record and the
+  public door's private requests, canon/why/totality.md 8.3). Two new tables, every
+  statement `IF NOT EXISTS`. Until it is applied the invitation list still loads
+  (no letter states), a letter send is refused after the invitation is made (the
+  link is still shown once to copy), and the door answers that it is unavailable.
+  Applied to adrian-website-preview on 16 December 2026 (with Adrian's yes); not yet to production.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/057_caretaker_letters_and_door.sql`
 - `058_inquiries.sql` (version 2, backlog P4: every commission and purchase
   request kept as a private row before the studio email is sent, with
   availability rechecked from `physical_originals` at the moment of sending).
   Safe to run twice. Until it is applied `/api/inquire` sends the email exactly
-  as before and simply stores nothing. Apply to the preview database first:
+  as before and simply stores nothing. Applied to adrian-website-preview on
+  16 December 2026; not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/058_inquiries.sql`

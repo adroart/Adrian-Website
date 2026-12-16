@@ -1084,15 +1084,19 @@ const CollectorSales: React.FC = () => {
                   try {
                     const value = await jsonRequest('/api/admin/invitations', {
                       method: 'POST', headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify(attempt.request),
-                    }) as { invitationId?: string; token?: string | null };
+                      /* the studio letter goes out in the same press, the only moment its link is known */
+                      body: JSON.stringify({ ...attempt.request, sendLetter: true }),
+                    }) as { invitationId?: string; token?: string | null; link?: string | null; letter?: { deliveryStatus?: string } | null };
                     if (!value.invitationId) throw new Error('invalid_response');
                     setInvitationAttempts(currentValue => setScopedValue(currentValue, scopeKey, null));
-                    if (value.token) setInvitationSecrets(currentValue => setScopedValue(currentValue, scopeKey, value.token!));
+                    const secret = value.link || value.token;
+                    if (secret) setInvitationSecrets(currentValue => setScopedValue(currentValue, scopeKey, secret));
                     const listed = await jsonRequest('/api/admin/invitations') as { invitations?: AdminInvitation[] };
                     if (activeSaleIdRef.current !== saleId) return;
                     if (Array.isArray(listed.invitations)) setInvitations(listed.invitations);
-                    setNotice('Invitation created but not redeemed. The token exists only in this screen memory.');
+                    setNotice(value.letter?.deliveryStatus === 'sent'
+                      ? 'The letter is on its way with the personal link. The link below exists only in this screen memory.'
+                      : 'Invitation created, but the letter did not go out. Copy the personal link below and send it yourself. It exists only in this screen memory.');
                   } catch (error) {
                     const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
                     if (status >= 400 && status < 500) setInvitationAttempts(value => setScopedValue(value, scopeKey, null));
@@ -1278,7 +1282,7 @@ const ArtworkActions: React.FC<{
     {ownershipSecret && <AdminAlert tone="warning"><p>Copy the Ownership Code now. It lives only in this screen memory and cannot be shown again here.</p><p className="mt-2 break-all font-mono text-lg select-all">{ownershipSecret}</p><button type="button" className={`${buttonSecondary} mt-3`} onClick={onDismissOwnership}>Dismiss Ownership Code</button></AdminAlert>}
     {item.identificationStatus === 'identity_linked' && <form className="space-y-4" onSubmit={event => { event.preventDefault(); void onInvite(item, invitationEmail, new Date(expiresAt).toISOString()); }}><p className="font-sans text-base text-wood-700">Creating an invitation is separate and optional. It does not redeem or claim the artwork.</p><label className={labelClass}>Invitation recipient<input className={inputClass} type="email" required disabled={invitationFrozen} value={invitationEmail} onChange={event => setInvitationEmail(event.target.value)} /></label><label className={labelClass}>Invitation expires<input className={inputClass} type="datetime-local" required disabled={invitationFrozen} value={expiresAt} onChange={event => setExpiresAt(event.target.value)} /></label><button type="submit" className={buttonPrimary} disabled={Boolean(busy)}>{invitationFrozen ? 'Retry exact invitation' : 'Create invitation'}</button>{invitationFrozen && <AdminAlert tone="warning"><p>The exact invitation request and key are frozen after an uncertain response.</p><button type="button" className={`${buttonSecondary} mt-3`} onClick={() => onCancelInvitation(item.artworkRecordId)}>Cancel frozen invitation</button></AdminAlert>}</form>}
     {invitation && <p className="font-sans text-base text-wood-700">Invitation state: <strong>{invitation.status}</strong>. The private token is not retained here.</p>}
-    {invitationSecret && <AdminAlert tone="warning"><p>Copy this invitation token now. It is memory-only and the invitation has not been redeemed.</p><p className="mt-2 break-all font-mono text-lg select-all">{invitationSecret}</p><button type="button" className={`${buttonSecondary} mt-3`} onClick={onDismissInvitation}>Dismiss invitation token</button></AdminAlert>}
+    {invitationSecret && <AdminAlert tone="warning"><p>Copy this personal link now. It is memory-only and the invitation has not been redeemed. It opens the letter straight away.</p><p className="mt-2 break-all font-mono text-lg select-all">{invitationSecret}</p><button type="button" className={`${buttonSecondary} mt-3`} onClick={onDismissInvitation}>Dismiss invitation token</button></AdminAlert>}
   </fieldset>;
 };
 

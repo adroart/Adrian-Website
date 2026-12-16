@@ -22,9 +22,18 @@ export type InvitationCreateRequest = {
   idempotencyKey: string;
 };
 
+export type LetterDelivery = 'sent' | 'failed' | 'not_configured';
+
+/** What the studio shows for an invitation's letter. Accepted and lapsed come from the invitation. */
+export type LetterStage = 'no_letter' | 'sent' | 'not_delivered' | 'not_sent' | 'accepted' | 'lapsed';
+
 export type InvitationCreateResult = {
   invitationId: string;
   token: string | null;
+  /** the personal link (secret after the #), shown once like the token */
+  link?: string | null;
+  /** present when the studio letter was asked for in the same press */
+  letter?: { deliveryStatus: LetterDelivery; sentAt?: string | null; error?: string } | null;
 };
 
 export type InvitationCreateAttempt = Readonly<{
@@ -36,6 +45,18 @@ export type AdminInvitation = InvitationInspection & {
   intendedRecipientEmail: string;
   createdAt: string;
   expiresAt: string;
+  letter?: { letterVersion: string; deliveryStatus: LetterDelivery; deliveryError: string | null; sentAt: string | null } | null;
+  letterStage?: LetterStage;
+};
+
+/** The studio's plain words for a letter's stage. */
+export const LETTER_STAGE_WORDS: Record<LetterStage, string> = {
+  no_letter: 'no letter sent',
+  sent: 'letter sent',
+  not_delivered: 'letter did not go out',
+  not_sent: 'letter not sent, email is not set up',
+  accepted: 'accepted',
+  lapsed: 'lapsed',
 };
 
 export class InvitationRequestError extends Error {
@@ -95,19 +116,28 @@ export function beginInvitationCreateAttempt(
 
 export async function createInvitation(
   request: InvitationCreateRequest,
+  { sendLetter = false }: { sendLetter?: boolean } = {},
 ): Promise<InvitationCreateResult> {
   const data = await requestJson('/api/admin/invitations', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
+    body: JSON.stringify(sendLetter ? { ...request, sendLetter: true } : request),
   });
-  return { invitationId: data.invitationId, token: data.token };
+  return {
+    invitationId: data.invitationId,
+    token: data.token,
+    link: typeof data.link === 'string' ? data.link : null,
+    letter: data.letter ?? null,
+  };
 }
 
 export function clearInvitationSecret(
   invitation: InvitationCreateResult,
 ): InvitationCreateResult {
-  return { invitationId: invitation.invitationId, token: null };
+  // The link carries the secret too, so it goes with the token. Only the delivery state stays.
+  return invitation.letter
+    ? { invitationId: invitation.invitationId, token: null, letter: invitation.letter }
+    : { invitationId: invitation.invitationId, token: null };
 }
 
 export async function listInvitations(): Promise<AdminInvitation[]> {

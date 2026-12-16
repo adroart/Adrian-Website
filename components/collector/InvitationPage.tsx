@@ -4,6 +4,8 @@ import type { PublicPlateIdentity } from '../../utils/publicRegistry';
 import { inspectFirstBindInvitation, redeemFirstBindInvitation } from './api';
 import type { FirstBindInvitationInspection } from './api';
 import { locked, placeholder } from './copy';
+import { releaseInvitation } from './invitationLink';
+import { LAUNCH_FLAGS } from '../../launchFlags';
 import { C, F } from './tokens';
 import { Brass, Eyebrow, Ground, TLink } from './ui';
 
@@ -20,11 +22,18 @@ const DIFFERENT_PIECE = placeholder('This invitation is for another piece.');
 const WRONG_ACCOUNT = placeholder('Sign in with the verified email address this invitation was sent to.');
 const ALREADY_HELD = placeholder('This piece already has a caretaker. Contact Adrian if this seems wrong.');
 const INVALID = placeholder('This invitation could not be found. Check it and try again.');
+/* the door for anyone without an invitation (canon/why/totality.md 8.3, G3); version 2 only */
+const NO_INVITATION = placeholder('No invitation? Tell Adrian about your piece.');
 
 type Props = {
   identity: PublicPlateIdentity;
   onBack: () => void;
   onRedeemed: () => Promise<void>;
+  /** the secret from the studio letter's personal link (invitationLink.ts): the letter opens at once */
+  initialToken?: string | null;
+  /** false while a personal link is open signed out: the letter reads first, accepting asks to sign in */
+  signedIn?: boolean;
+  onNeedSignIn?: () => void;
 };
 
 type Proof = { token: string; inspection: FirstBindInvitationInspection };
@@ -42,8 +51,10 @@ function refusal(error: string): string {
   return UNAVAILABLE;
 }
 
-export const InvitationPage: React.FC<Props> = ({ identity, onBack, onRedeemed }) => {
-  const [token, setToken] = useState('');
+export const InvitationPage: React.FC<Props> = ({
+  identity, onBack, onRedeemed, initialToken = null, signedIn = true, onNeedSignIn,
+}) => {
+  const [token, setToken] = useState(initialToken ?? '');
   const [proof, setProof] = useState<Proof | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,6 +73,7 @@ export const InvitationPage: React.FC<Props> = ({ identity, onBack, onRedeemed }
   }, []);
 
   const leave = () => {
+    releaseInvitation();
     attempt.current += 1;
     inFlight.current = false;
     setToken('');
@@ -72,7 +84,10 @@ export const InvitationPage: React.FC<Props> = ({ identity, onBack, onRedeemed }
 
   const inspect = async (event: React.FormEvent) => {
     event.preventDefault();
-    const submitted = token.trim();
+    await inspectToken(token.trim());
+  };
+
+  const inspectToken = async (submitted: string) => {
     if (!submitted || inFlight.current) return;
     const current = ++attempt.current;
     inFlight.current = true;
@@ -103,7 +118,20 @@ export const InvitationPage: React.FC<Props> = ({ identity, onBack, onRedeemed }
     }
   };
 
+  /* a personal link opens the letter at once, with no field to fill */
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !initialToken) return;
+    opened.current = true;
+    void inspectToken(initialToken);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialToken]);
+
   const accept = async () => {
+    if (!signedIn) {
+      onNeedSignIn?.();
+      return;
+    }
     if (inFlight.current || !proof || proof.token !== token.trim()
       || proof.inspection.status !== 'available' || !matchesPiece(proof.inspection, identity)) return;
     const current = ++attempt.current;
@@ -122,6 +150,7 @@ export const InvitationPage: React.FC<Props> = ({ identity, onBack, onRedeemed }
       } else {
         setProof(null);
         setToken('');
+        releaseInvitation();
         setCompleted(true);
         await onRedeemed();
       }
@@ -176,6 +205,12 @@ export const InvitationPage: React.FC<Props> = ({ identity, onBack, onRedeemed }
             style={{ marginTop: 23, minHeight: 44, border: `1px solid ${C.brassEdge}`, background: C.brass, color: C.ground, fontFamily: F.label, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer', opacity: busy || !token.trim() ? .5 : 1 }}>
             {busy ? 'Opening' : READ}
           </button>
+          {LAUNCH_FLAGS.artExperience && (
+            <div style={{ marginTop: 18, textAlign: 'center' }}>
+              <a href={`/door?piece=${encodeURIComponent(identity.artworkId)}`}
+                style={{ fontFamily: F.body, color: C.inkBody }}>{NO_INVITATION}</a>
+            </div>
+          )}
         </form>
       )}
     </Ground>

@@ -6,6 +6,7 @@ import { useMetaTags } from '../../../hooks/useMetaTags';
 import { piecePath } from '../../../utils/pieceSlug';
 import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import HonestLabel from '../foundation/HonestLabel';
+import DoorInvite from '../door/DoorInvite';
 import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
 import DreamsWall, { entryTitle } from './DreamsWall';
@@ -86,6 +87,7 @@ const AtlasPage: React.FC = () => {
                   : 'No work has been placed on the globe by its caretaker yet. Until then only the studio is lit.'}
               </p>
             )}
+            <DoorInvite className="mt-4" />
           </section>
 
           <Placeholder items={['C33']} what="Works Adrian placed in public venues, each with venue, city and date, drawn as their own kind of light." size="min-h-28" />
