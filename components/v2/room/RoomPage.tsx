@@ -8,7 +8,7 @@ import { inquiryHref } from '../../../utils/inquiryLink';
 import { availabilityFor, ONE_SIZE } from '../../../utils/originals';
 import { clampX, hangGroup, hangWork, pxPerCm, validSizes, workBoxPx, type Hang, type WorkSize } from '../../../utils/v2/roomScale';
 import { roomByType, ROOMS, roomsFor, type Room } from '../../../data/v2/rooms';
-import { clampCrop, clampWidth, droppedWallPhoto, forgetWall, listWalls, MAX_ZOOM, OWN_ROOM, ownRoom, photoPlacement, putWall, wallFromFile, type OwnWall } from '../../../utils/v2/ownWalls';
+import { clampCrop, clampWidth, droppedWallPhoto, droppedWork, WORK_DRAG, forgetWall, listWalls, MAX_ZOOM, OWN_ROOM, ownRoom, photoPlacement, putWall, wallFromFile, type OwnWall } from '../../../utils/v2/ownWalls';
 import { roomWorks } from '../../../data/v2/roomWorks';
 import { spaceSize } from '../../../data/v2/spaces';
 import { splitSizes } from '../../../data/v2/builtSizes';
@@ -344,14 +344,26 @@ const RoomPage: React.FC = () => {
           const on = w.id === art.id || withIds.includes(w.id);
           return (
             <li key={w.id}>
-              <button type="button" aria-pressed={on} onClick={() => toggle(w)} className="v2-room-text text-left" data-work-pick={w.id} {...(w.id === art.id ? { 'data-work-main': '' } : {})}>
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle(w)}
+                draggable={!on}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(WORK_DRAG, w.id);
+                  e.dataTransfer.effectAllowed = 'copy';
+                }}
+                className="v2-room-text text-left"
+                data-work-pick={w.id}
+                {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+              >
                 {displayTitle(w)}
               </button>
             </li>
           );
         })}
       </ul>
-      {work && <p className="font-body text-xs text-v2-ink-muted max-w-[32ch]">Tap a title to hang it beside the others, up to three. Tap it again, or pull it off the wall, to take it down.</p>}
+      {work && <p className="font-body text-xs text-v2-ink-muted max-w-[32ch]">Tap a title, or drag it onto the wall, to hang it beside the others, up to three. Tap it again, or pull it off the wall, to take it down.</p>}
     </div>
   );
   const panel = (
@@ -395,9 +407,18 @@ const RoomPage: React.FC = () => {
             className="relative w-full md:flex-1 min-w-0 overflow-hidden"
             data-room-stage
             onDragOver={(e) => {
-              if (Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
+              const types = Array.from(e.dataTransfer.types);
+              if (types.includes('Files') || types.includes(WORK_DRAG)) e.preventDefault();
             }}
             onDrop={(e) => {
+              // A title dragged from the Art list hangs its piece here; it never makes a room (R19).
+              const id = droppedWork(e.dataTransfer);
+              if (id) {
+                e.preventDefault();
+                const w = works.find((x) => x.id === id);
+                if (w && w.id !== art.id && !withIds.includes(w.id)) toggle(w);
+                return;
+              }
               // Only a photo file from the computer becomes a wall; a dragged piece only moves (R19).
               const file = droppedWallPhoto(e.dataTransfer);
               if (!file) return;

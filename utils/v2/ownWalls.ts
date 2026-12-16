@@ -135,9 +135,20 @@ export function isHeic(file: Pick<File, 'type' | 'name'>): boolean {
  * not creating a room. This is moving the art onto the wall").
  */
 export function droppedWallPhoto(dt: Pick<DataTransfer, 'types' | 'files'> | null): File | null {
-  if (!dt || !Array.from(dt.types ?? []).includes('Files')) return null;
+  const types = Array.from(dt?.types ?? []);
+  // A picture dragged out of a web page can carry a file too, but it also carries its address.
+  if (!dt || !types.includes('Files') || types.includes('text/uri-list') || types.includes('text/html')) return null;
   const file = dt.files?.[0];
   return file && isWallPhoto(file) ? file : null;
+}
+
+/** The kind of drag a title from the Art list carries: its work id. */
+export const WORK_DRAG = 'application/x-adrian-work';
+
+/** The piece dragged from the Art list, to hang on the wall. */
+export function droppedWork(dt: Pick<DataTransfer, 'types' | 'getData'> | null): string | null {
+  if (!dt || !Array.from(dt.types ?? []).includes(WORK_DRAG)) return null;
+  return dt.getData(WORK_DRAG) || null;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
