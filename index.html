@@ -35,7 +35,9 @@
          Used by the .font-chinese-serif class. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet" />
+    <!-- Not render blocking: the glyphs are few and far down the page; system Song fonts stand in until it arrives. -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
 
 <!-- Analytics: Cloudflare Web Analytics enabled via Cloudflare Dashboard (no script tag needed) -->
     <script type="application/ld+json">
