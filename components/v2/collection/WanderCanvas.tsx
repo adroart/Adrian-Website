@@ -3,12 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { cutoutAt } from '../../../data/v2/cutouts';
+import { makingFor, makingPath } from '../../../data/v2/making';
 import { COLOUR_LABELS, WORK_COLOURS, type ColourFamily } from '../../../data/v2/workColours';
 import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
 import { hasAvailableOriginal, sizesOf, type PublicOriginal } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
+import ChapterFilm from '../making/ChapterFilm';
 import StatusLine from '../foundation/StatusLine';
 import TextSwitch from '../foundation/TextSwitch';
 import { useAtlasField } from '../foundation/useAtlasField';
@@ -78,12 +80,13 @@ interface WorkProps {
   lit: boolean;
   fed: number;
   kept: boolean;
+  named: boolean;
   glide: string | undefined;
   onOpen: (id: string) => void;
 }
 
 /** One work on the canvas. Memoised: the canvas moves every frame, a work only when the grid regathers. */
-const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit, fed, kept, glide, onOpen }) => (
+const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit, fed, kept, named, glide, onOpen }) => (
   <button
     type="button"
     className="absolute left-0 top-0 flex items-center justify-center"
@@ -111,6 +114,8 @@ const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit
     <CutImage src={src} wait={wait} className="v2-wander-art max-w-full max-h-full object-contain pointer-events-none" />
     {/* A work the visitor holds keeps a small light at its corner (A32). */}
     {kept && inGrid && <span aria-hidden="true" className="v2-kept" />}
+    {/* Close in, every work says its name under it, never over it (D4, H14); the middle one brightest. */}
+    {named && inGrid && <span aria-hidden="true" className="v2-wander-label font-body text-sm" data-wander-name={lit || undefined} data-wander-label>{title}</span>}
   </button>
 ));
 Work.displayName = 'Work';
@@ -128,8 +133,9 @@ Work.displayName = 'Work';
  * Moving: click and drag, or the arrow keys (which step from work to work).
  * Depth: scroll, on a wheel or a trackpad (A30), pinch, double tap the
  * ground, plus and minus, or slide the bead on the depth line; every one of
- * them glides. Closer in, pictures sharpen (100 to 1600 px) and the middle work's
- * name appears under it; spread past the closest view and you walk into the
+ * them glides. Closer in, pictures sharpen (100 to 1600 px), every work's
+ * name appears under it and, on a wide screen, how the middle work is made
+ * shows small at the left (H14); spread past the closest view and you walk into the
  * work. Tapping a work brings it forward, where a size can be picked.
  *
  * Holding (A32): the middle work carries a small ring at its corner; touch it,
@@ -688,6 +694,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     return wait;
   };
 
+  /** Close enough that names read: the works say their names and the middle one shows how it is made. */
+  const close = !!cam && ghost.length === 0 && cam.scale * CELL >= NAME_AT_PX;
   const glide = reduced ? undefined : 'transform 700ms cubic-bezier(.2,.7,.2,1), opacity 600ms ease-in';
 
   const work = (copy: (typeof visible)[number], inGrid: boolean) => {
@@ -710,6 +718,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         // Fed works glow from behind, as bright as their light on the globe.
         fed={lightOf(cell.id, placements)}
         kept={keptIds.has(cell.id)}
+        named={close}
         glide={glide}
         onOpen={open}
       />
@@ -740,7 +749,9 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const litW = lit ? Math.min(CELL * 0.92, lit.spot.w * pieceScale) : 0;
   const litKept = lit ? keptIds.has(lit.spot.id) : false;
   const canKeep = lit && cam && ghost.length === 0 && cam.scale * Math.min(CELL * 0.92, lit.spot.w * pieceScale) >= KEEP_AT_PX;
-  const named = lit && cam && ghost.length === 0 && cam.scale * CELL >= NAME_AT_PX ? byId.get(lit.spot.id) : null;
+  const litArt = lit ? byId.get(lit.spot.id) ?? null : null;
+  // How this piece is made: the first filmed act of its own making (data/v2/making.ts).
+  const litFilm = litArt ? makingFor(litArt).find((m) => m.film)?.film ?? null : null;
 
   return (
     <div className="flex flex-col flex-1 min-h-0" data-v2="wander" data-wander-sort={sort} data-wander-group={group} data-wander-count={layout.count}>
@@ -762,7 +773,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
           <div className="v2-wander-hold absolute inset-0">
             <div
               className="absolute left-0 top-0 origin-top-left will-change-transform"
-              style={{ transform: `translate(${vp.w / 2 - cam.x * cam.scale}px, ${vp.h / 2 - cam.y * cam.scale}px) scale(${cam.scale})` }}
+              style={{ transform: `translate(${vp.w / 2 - cam.x * cam.scale}px, ${vp.h / 2 - cam.y * cam.scale}px) scale(${cam.scale})`, ['--inv' as string]: 1 / cam.scale }}
               data-wander-scale-now={cam.scale.toFixed(3)}
             >
               {lit && (
@@ -775,16 +786,6 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
               )}
               {leaving.map((copy) => work(copy, false))}
               {visible.map((copy) => work(copy, true))}
-              {named && lit && (
-                // Close in, the middle work says its name, under the piece and never over it (D4).
-                <p
-                  className="v2-wander-name v2-data v2-micro text-v2-ink-muted absolute left-0 top-0 whitespace-nowrap pointer-events-none"
-                  style={{ transform: `translate(${lit.x}px, ${lit.y + litW / 2}px) scale(${1 / cam.scale}) translate(-50%, 1rem)` }}
-                  data-wander-name
-                >
-                  {displayTitle(named)}
-                </p>
-              )}
               {canKeep && lit && (
                 // The ring at the middle work's corner: touch it and the work is held; touch again to let it go.
                 <button
@@ -810,6 +811,25 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         )}
         {/* The art runs off every edge into the dark, so it is plain there is more that way. */}
         <div aria-hidden="true" className="v2-wander-edge" />
+        {close && litArt && (
+          // On a wide screen, close in: how the middle work is made, small at the left, opening its own making page (H14, P25).
+          <Link
+            to={makingPath(piecePath(litArt))}
+            state={{ from: '/creations?view=wander' }}
+            className="v2-wander-made"
+            data-wander-made={litArt.id}
+            onPointerDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
+            <span className="v2-wander-made-frame">
+              {litFilm
+                ? <ChapterFilm film={litFilm} plain className="w-full h-full object-cover" />
+                : <CutImage src={cutoutAt(litArt, 300) ?? img(litArt.coverImage, { w: 300 })} className="w-full h-full object-contain" />}
+            </span>
+            <span className="font-body text-sm text-v2-ink leading-snug">{displayTitle(litArt)}</span>
+            <span className="v2-link font-body text-sm">How it is made</span>
+          </Link>
+        )}
         {ghost.map((d, i) => (
           // The shown hand: first one point dragging, then two spreading.
           <span key={i} aria-hidden="true" className="v2-wander-ghost" data-down={d.down || undefined} data-wander-ghost style={{ transform: `translate(${d.x}px, ${d.y}px)`, opacity: d.opacity }} />
@@ -851,6 +871,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
           show={show}
           onShow={(s) => setParam('wf', s === 'all' ? null : s)}
           kept={keptIds.size}
+          roomHref="/gallery"
           places={placeList}
           place={place}
           onPlace={(pl) => setParam('wp', pl)}
