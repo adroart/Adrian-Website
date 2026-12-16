@@ -1088,6 +1088,52 @@
 @media (min-width: 64rem) {
   .v2-bar-item.lg\:hidden { display: none; }
 }
+/* H14: the slim bar. Each area is a line mark; its word shows beneath on hover and focus. */
+.v2-menu-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-v2-ink-muted);
+  transition: color 160ms ease;
+}
+.v2-menu-mark:hover, .v2-menu-mark:focus-visible { color: var(--color-v2-ink); }
+.v2-menu-mark[aria-current='page'] { color: var(--color-v2-brass); }
+.v2-menu-mark[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.2rem;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--color-v2-brass);
+  transform: translateX(-50%);
+}
+.v2-menu-word {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  transform: translate(-50%, -0.2rem);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: var(--text-label-lg);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-v2-ink);
+  background: var(--color-v2-ground);
+  border: 1px solid var(--color-v2-line);
+  padding: 0.3rem 0.55rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.v2-menu-mark:hover .v2-menu-word,
+.v2-menu-mark:focus-visible .v2-menu-word { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .v2-menu-mark, .v2-menu-word { transition: none; } }
 .v2-word[aria-pressed='true'],
 .v2-word[aria-current='page'] {
   color: var(--color-v2-ink);
@@ -1232,6 +1278,60 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   will-change: transform, opacity;
 }
 .v2-pullback-globe { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+/* H14: the opening's piece frame. What it features on the left, buy or begin on the right. */
+.v2-pullback-side { display: none; }
+@media (min-width: 64rem) {
+  .v2-pullback-side {
+    display: block;
+    position: absolute;
+    top: 44%;
+    transform: translateY(-50%);
+    max-height: calc(100% - 6rem);
+    overflow-y: auto;
+    will-change: opacity;
+  }
+  .v2-pullback-left { left: clamp(1.5rem, 4vw, 4rem); width: clamp(9rem, 13vw, 12rem); }
+  .v2-pullback-right { right: clamp(1.5rem, 4vw, 4rem); width: clamp(17rem, 22vw, 21rem); }
+  .v2-pullback-right .v2-paths { grid-template-columns: 1fr; }
+}
+[data-pullback-sides-narrow] { display: flex; flex-direction: column; gap: 2.5rem; }
+@media (min-width: 64rem) { [data-pullback-sides-narrow] { display: none; } }
+.v2-features { display: flex; flex-direction: column; gap: 0.9rem; }
+[data-pullback-sides-narrow] .v2-features { flex-direction: row; overflow-x: auto; gap: 0.75rem; }
+[data-pullback-sides-narrow] .v2-features > li { flex: 0 0 8.5rem; }
+.v2-feature { display: flex; flex-direction: column; gap: 0.4rem; min-height: 44px; }
+.v2-feature-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--color-v2-raised);
+  border: 1px solid var(--color-v2-line);
+  transition: border-color 160ms ease;
+}
+.v2-feature:hover .v2-feature-frame, .v2-feature:focus-visible .v2-feature-frame { border-color: var(--color-v2-brass); }
+.v2-feature-name {
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-v2-ink-muted);
+}
+.v2-feature:hover .v2-feature-name { color: var(--color-v2-ink); }
+
+/* R11, H14: the opening tag card, an artwork label on the right reaching up into the film. */
+.v2-tag {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-v2-raised) 92%, transparent), var(--color-v2-ground));
+  border: 1px solid var(--color-v2-line-strong);
+  border-top: 2px solid var(--color-v2-brass);
+  box-shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(6px);
+}
+@media (min-width: 48rem) { .v2-tag { padding: 1.5rem 1.75rem 1.75rem; } }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
 
 /* v2 Look closer: a detail cropped from the piece's one photograph. */

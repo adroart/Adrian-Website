@@ -22,7 +22,14 @@ const ease = (v: number) => v * v * (3 - 2 * v);
  * is the movement. With reduced motion there is no pull back: the piece, then
  * the still globe beneath it.
  */
-const PullBack: React.FC<{ work: Artwork; heightCm: number | null }> = ({ work, heightCm }) => {
+const PullBack: React.FC<{
+  work: Artwork;
+  heightCm: number | null;
+  /** H14: what the piece features, beside it on the first frame (wide screens). */
+  left?: React.ReactNode;
+  /** H14: buy it now or begin yours, beside it on the first frame (wide screens). */
+  right?: React.ReactNode;
+}> = ({ work, heightCm, left, right }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -34,6 +41,7 @@ const PullBack: React.FC<{ work: Artwork; heightCm: number | null }> = ({ work, 
   const before = useRef<HTMLDivElement>(null);
   const after = useRef<HTMLDivElement>(null);
   const captionRef = useRef<HTMLDivElement>(null);
+  const sides = useRef<HTMLDivElement[]>([]);
   const handle = useRef<GlobeHandle | null>(null);
 
   useEffect(() => {
@@ -57,6 +65,11 @@ const PullBack: React.FC<{ work: Artwork; heightCm: number | null }> = ({ work, 
       const fade = String(1 - ramp(progress, 0.04, 0.25));
       if (before.current) before.current.style.opacity = fade;
       if (captionRef.current) captionRef.current.style.opacity = fade;
+      for (const side of sides.current) {
+        if (!side) continue;
+        side.style.opacity = fade;
+        side.style.pointerEvents = progress > 0.1 ? 'none' : '';
+      }
       if (after.current) {
         after.current.style.opacity = String(ramp(progress, 0.88, 1));
         after.current.style.visibility = progress > 0.85 ? 'visible' : 'hidden';
@@ -102,6 +115,7 @@ const PullBack: React.FC<{ work: Artwork; heightCm: number | null }> = ({ work, 
           </Link>
         </div>
         <div className="mt-4">{caption}</div>
+        {(left || right) && <div className="mt-10 flex flex-col md:flex-row md:justify-between gap-10">{left}{right}</div>}
         <GlobeCanvas mode="pullback" work={who} className="v2-still-globe mt-12" ref={(h) => { if (h) h.setProgress(1); }} />
         <div className="mt-6 flex flex-col items-center text-center gap-3">{ending}</div>
       </section>
@@ -123,6 +137,16 @@ const PullBack: React.FC<{ work: Artwork; heightCm: number | null }> = ({ work, 
             <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
           </Link>
         </div>
+        {left && (
+          <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
+            {left}
+          </div>
+        )}
+        {right && (
+          <div ref={(el) => { if (el) sides.current[1] = el; }} className="v2-pullback-side v2-pullback-right" data-pullback-side="right">
+            {right}
+          </div>
+        )}
         <div ref={captionRef} className="absolute inset-x-0 bottom-6 md:bottom-8 px-5" data-pullback-caption>
           {caption}
         </div>
