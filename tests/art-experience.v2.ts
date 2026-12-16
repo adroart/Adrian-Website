@@ -876,7 +876,7 @@ test('the globe: no thread line, the world behind the piece, and the horizon at 
   await expect(page.locator('[data-piece-centre] [data-layer="story"]')).toHaveCount(1);
   const reveal = page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]');
   await expect(reveal).toHaveCount(1);
-  await expect(reveal).toHaveAttribute('aria-label', /Doorways Of The Unknown.*studio in Bali/);
+  await expect(reveal).toHaveAttribute('aria-label', /Doorways Of The Unknown is at a shop in Canggu, Bali/);
   const foot = page.locator('[data-v2-furniture="globe-foot"]');
   await expect(foot.locator('[data-globe-canvas="horizon"] canvas')).toHaveCount(2);
   await expect(foot.locator('[data-globe-foot-link]')).toHaveAttribute('href', '/atlas?light=UL-102');
@@ -1381,7 +1381,7 @@ test('P25: the story is words under the art, the piece follows the page down and
   // Bright over the map, saying where it is.
   await page.locator('[data-atlas-reveal="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY));
   await expect(follower).toHaveAttribute('data-phase', 'bright');
-  await expect(page.locator('[data-follower-place]')).toHaveText(/^(At the studio in Bali|In .+)$/);
+  await expect(page.locator('[data-follower-place]')).toHaveText(/^(At the studio in Bali|At a shop in Canggu, Bali|In .+)$/);
   const intro = page.locator('[data-grid-intro]');
   await expect(intro).toContainText('Each piece is a light. Each caretaker feeds it.');
   await expect(intro).toContainText('When you feed the fire, the fire grows.');

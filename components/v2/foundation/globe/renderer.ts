@@ -69,6 +69,8 @@ export interface GlobeHandle {
   zoomBy(factor: number): void;
   /** Turn to a place and zoom to it, easing there. */
   flyTo(lat: number, lng: number, zoom: number): void;
+  /** Back to the whole planet: zoom out and level, easing there (trial Atlas, H14). */
+  home(): void;
   /**
    * The pull back only: turn the world to bring a place to the front, easing
    * there; null turns back to the scene's own place (A34 option D: touch a
@@ -1020,7 +1022,15 @@ export function createGlobe(
     },
     zoomBy(factor) {
       touch();
+      flight = null;
       zoomGoal = clampZoom(zoomGoal * factor);
+      kick();
+    },
+    home() {
+      touch();
+      flight = null;
+      zoomGoal = 1;
+      tiltGoal = 12;
       kick();
     },
     flyTo(lat, lng, z) {

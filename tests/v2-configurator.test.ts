@@ -52,3 +52,14 @@ describe('the globe glides (trial Atlas zoom)', () => {
     assert.ok(peak <= 1 + 1e-6);
   });
 });
+
+it('the globe and the buying agree where a built piece is (Doorways at the shop in Canggu)', async () => {
+  const { PUBLIC_VENUES } = await import('../data/v2/globe/venues');
+  const { composeLights, focusIndex } = await import('../components/v2/foundation/globe/lights');
+  const { placeWords } = await import('../components/v2/piece/PieceOnGlobe');
+  const { WHERE_BUILT } = await import('../data/v2/builtSizes');
+  const composed = composeLights([], false, PUBLIC_VENUES);
+  const at = composed.lights[focusIndex(composed.lights, 'UL-102')];
+  assert.equal(at.kind, 'venue');
+  assert.equal(placeWords(at.kind, at.label), WHERE_BUILT['UL-102|90 cm']);
+});

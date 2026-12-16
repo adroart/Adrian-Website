@@ -5,6 +5,7 @@ import { useAtlasField } from '../useAtlasField';
 import { useReducedMotion } from '../useReducedMotion';
 import { FULL_ARCHIVE } from '../../../../data/mockData';
 import { studioEmbers } from '../../../../utils/studioEmbers';
+import { PUBLIC_VENUES } from '../../../../data/v2/globe/venues';
 import { composeLights, describeGlobe, focusIndex, type ComposedLights } from './lights';
 import type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
 
@@ -23,7 +24,7 @@ export function useGlobeLights(work?: { id: string; title: string }): ComposedLi
   const preview = isPreview();
   return useMemo(() => {
     // Every work not yet placed rests at the studio as its own dim ember (G6), spiralled there (G30).
-    const embers = studioEmbers(FULL_ARCHIVE, (placements ?? []).map((p) => p.artworkId));
+    const embers = studioEmbers(FULL_ARCHIVE, [...(placements ?? []).map((p) => p.artworkId), ...PUBLIC_VENUES.map((v) => v.workId)]);
     const composed = composeLights(placements, preview, undefined, embers);
     // Development only: ?stress=N adds N stand-in lights, to check the globe holds up at thousands (A34).
     if (import.meta.env.DEV && typeof window !== 'undefined') {
@@ -67,7 +68,9 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   onPickWork?: (workId: string) => void;
   /** On the Atlas, zoomed in: the works at the place in the middle of the view, or null (ruling A21). */
   onHere?: (here: AtlasHere | null) => void;
-}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork, onHere }, ref) => {
+  /** False when the page draws its own zoom words (the Atlas, H14). */
+  zoomWords?: boolean;
+}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork, onHere, zoomWords = true }, ref) => {
   const hereCb = useRef(onHere);
   const hereKey = useRef('');
   hereCb.current = onHere;
@@ -97,6 +100,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     setIgnition: (i, f) => handle.current?.setIgnition(i, f),
     zoomBy: (f) => handle.current?.zoomBy(f),
     flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
+    home: () => handle.current?.home(),
     lookAt: (place) => handle.current?.lookAt(place),
     onFocus: (l) => handle.current?.onFocus(l),
     onPick: (l) => handle.current?.onPick(l),
@@ -202,7 +206,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     >
       <canvas ref={glCanvas} className="v2-globe-layer" aria-hidden="true" />
       <canvas ref={overlay} className="v2-globe-layer" aria-hidden="true" />
-      {atlas && (
+      {atlas && zoomWords && (
         <div className="absolute right-3 bottom-3 flex gap-4" data-globe-zoom>
           <button type="button" className="v2-word text-xs" onClick={() => handle.current?.zoomBy(1.8)}>Closer</button>
           <button type="button" className="v2-word text-xs" onClick={() => handle.current?.zoomBy(1 / 1.8)}>Further</button>

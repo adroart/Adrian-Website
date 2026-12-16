@@ -1530,18 +1530,16 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-cfg-price { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; color: var(--color-v2-ink); }
 .v2-cfg-now { display: grid; grid-template-columns: 4rem 1fr auto; align-items: center; gap: 0.9rem; padding: 0.75rem 1rem 0.75rem 0.75rem; text-align: left; border: 1px solid var(--color-v2-line-strong); transition: background-color 0.3s ease, border-color 0.3s ease; cursor: pointer; }
 .v2-cfg-now img { width: 4rem; height: 4rem; object-fit: contain; }
-.v2-cfg-now:hover { border-color: var(--color-v2-brass); }
-.v2-cfg-now[aria-pressed='true'] { background: var(--color-v2-brass); border-color: var(--color-v2-brass); }
-.v2-cfg-now[aria-pressed='true'] .v2-cfg-name, .v2-cfg-now[aria-pressed='true'] .v2-cfg-price { color: var(--color-v2-ground); }
-.v2-cfg-now[aria-pressed='true'] .v2-cfg-sub { color: color-mix(in srgb, var(--color-v2-ground) 78%, transparent); }
+.v2-cfg-now:hover { border-color: var(--color-v2-ink-muted); }
+.v2-cfg-now[aria-pressed='true'] { background: var(--color-v2-raised); border-color: var(--color-v2-title); }
 .v2-cfg-sizes { display: flex; flex-direction: column; }
 .v2-cfg-size { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.8rem 0.1rem; border-top: 1px solid var(--color-v2-line); font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink-muted); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease; }
 .v2-cfg-size:last-child { border-bottom: 1px solid var(--color-v2-line); }
 .v2-cfg-size:hover { color: var(--color-v2-ink); }
-.v2-cfg-size[aria-pressed='true'] { color: var(--color-v2-ink); border-top-color: var(--color-v2-brass); box-shadow: inset 0 -1px 0 var(--color-v2-brass); }
+.v2-cfg-size[aria-pressed='true'] { color: var(--color-v2-title); border-top-color: var(--color-v2-title); box-shadow: inset 0 -1px 0 var(--color-v2-title); }
 .v2-cfg-custom { display: flex; flex-direction: column; gap: 0.6rem; font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink); }
 .v2-cfg-custom b { font-weight: 400; }
-.v2-cfg-custom input { accent-color: var(--color-v2-brass); width: 100%; }
+.v2-cfg-custom input { accent-color: var(--color-v2-title); width: 100%; }
 .v2-cfg-total { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.25rem; }
 .v2-cfg-chosen { display: flex; align-items: flex-end; gap: 1rem; }
 .v2-cfg-thumb { display: block; width: 5.5rem; height: 5.5rem; }
@@ -1555,9 +1553,9 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-cfg-scale svg { width: 100%; height: 100%; }
 .v2-cfg-floor { stroke: var(--color-v2-line-strong); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .v2-cfg-person { stroke: var(--color-v2-ink-muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.v2-cfg-piece { fill: color-mix(in srgb, var(--color-v2-brass) 22%, transparent); stroke: var(--color-v2-brass); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: all 0.4s ease; }
-.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; background: var(--color-v2-brass); color: var(--color-v2-ground); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.875rem; transition: background-color 0.2s ease; }
-.v2-cfg-go:hover { background: var(--color-v2-ink); }
+.v2-cfg-piece { fill: color-mix(in srgb, var(--color-v2-title) 10%, transparent); stroke: var(--color-v2-title); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: all 0.4s ease; }
+.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.875rem; transition: background-color 0.2s ease; }
+.v2-cfg-go:hover { background: color-mix(in srgb, var(--color-v2-title) 10%, transparent); }
 .v2-cfg-go [data-config-price] { letter-spacing: 0.05em; font-size: 1.125rem; }
 /* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
 .v2-data-small { font-size: var(--v2-text-label); }
@@ -1678,7 +1676,6 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-let-go { font-size: 0.62rem; }
 
 /* The dream board after Adrian's round 8 trial (one-site-picks.md, Dreams and people). */
-.v2-board-globe { width: 100%; aspect-ratio: 1; position: relative; }
 .v2-board-bar { display: flex; flex-direction: column; gap: 0.75rem; position: sticky; top: calc(3.5rem + 1px); z-index: 5; padding: 0.5rem 0 0.75rem; background: var(--color-v2-ground); border-bottom: 1px solid var(--color-v2-line); }
 @media (min-width: 768px) { .v2-board-bar { position: static; flex-direction: row; align-items: flex-end; gap: 2rem; padding: 0; background: none; border-bottom: 0; } }
 .v2-board-tab { font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink-muted); padding: 0.5rem 0.6rem; border-bottom: 1px solid transparent; min-height: 2.75rem; }
@@ -1696,7 +1693,6 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-dream-card-fade { position: absolute; inset: auto 0 0; height: 4.6rem; background: linear-gradient(color-mix(in srgb, var(--color-v2-paper) 0%, transparent), var(--color-v2-paper) 62%); }
 .v2-dream-card-more { position: absolute; left: 1.25rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--color-v2-paper-muted); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 639px) { .v2-dream-card { aspect-ratio: auto; max-height: 22rem; min-height: 14rem; } }
-.v2-board-globe [data-globe-zoom] { display: none; }
 /* One place for Spaces and the room (H14): the picture, one bar under it, pull-outs below. */
 .v2-place { background: var(--color-v2-ground); }
 .v2-place-full { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
@@ -1844,3 +1840,25 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2c-hello { display: inline-flex; align-items: center; gap: 0.9rem; min-height: var(--control-h-touch, 2.75rem); }
 .v2c-hello-line { width: 1.5rem; height: 1px; background: var(--color-v2-line-strong); transition: width 300ms, background 300ms; }
 .v2c-hello:hover .v2c-hello-line { width: 2.25rem; background: var(--color-v2-brass); }
+/* The Atlas as one place (H14, the trial Atlas Adrian picked): the planet and
+   the dreams share one globe that never reloads. Wide screens: Dreams holds the
+   globe on the left beside the board; Planet lets the globe take the room. */
+.v2-world { position: relative; }
+.v2-world-wall { max-width: 72rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.v2-world-ctl { position: absolute; right: clamp(1rem, 4vw, 3rem); bottom: 1.25rem; z-index: 3; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0.25rem 1.25rem; }
+.v2-world-ctl [data-ctl='face'] { display: none; }
+@media (max-width: 1023px) { .v2-world-ctl { bottom: auto; top: 4.5rem; } }
+@media (min-width: 1024px) {
+  .v2-world { height: calc(100svh - 3.5rem); min-height: 36rem; overflow: clip; }
+  .v2-world .v2-atlas-stage { position: absolute; inset: 0 auto 0 0; width: 100%; min-height: 0; padding: 0; transition: width 0.95s cubic-bezier(.45,.05,.2,1); }
+  .v2-world .v2-atlas-stage .v2-atlas-globe { width: min(92%, calc(100svh - 9rem), 60rem); }
+  .v2-world[data-face='dreams'] .v2-atlas-stage { width: 36%; }
+  .v2-world[data-face='dreams'] .v2-atlas-here { display: none; }
+  .v2-world[data-face='dreams'] .v2-world-ctl [data-ctl='zoom'] { display: none; }
+  .v2-world[data-face='planet'] .v2-atlas-stage .v2-atlas-globe { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+  .v2-world-ctl [data-ctl='face'] { display: inline-block; }
+  .v2-world .v2-atlas-here { max-height: calc(100% - 5.5rem); }
+  .v2-world-wall { position: absolute; inset: 0 0 0 36%; max-width: none; margin: 0; overflow-y: auto; padding: 2rem clamp(1.25rem, 3vw, 3rem) 5rem; transition: transform 0.95s cubic-bezier(.45,.05,.2,1), opacity 0.6s ease 0.2s, visibility 0s; }
+  .v2-world[data-face='planet'] .v2-world-wall { transform: translateX(60%); opacity: 0; visibility: hidden; transition: transform 0.95s cubic-bezier(.45,.05,.2,1), opacity 0.4s ease, visibility 0s 0.95s; }
+}
+@media (prefers-reduced-motion: reduce) { .v2-world .v2-atlas-stage, .v2-world-wall { transition: none; } }

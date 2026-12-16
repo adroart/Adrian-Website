@@ -3,7 +3,7 @@
  * globe). Caretaker placements never live here: they come from the registry
  * through /api/atlas. This list holds works Adrian himself placed in public
  * venues, each with his confirmation (creation list C33), and the one studio
- * ember. Empty until Adrian sends C33.
+ * ember. Grows as Adrian confirms each place (C33).
  */
 export interface PublicVenue {
   workId: string;
@@ -15,7 +15,11 @@ export interface PublicVenue {
   confirmedBy: 'Adrian';
 }
 
-export const PUBLIC_VENUES: PublicVenue[] = [];
+export const PUBLIC_VENUES: PublicVenue[] = [
+  // Adrian, 16 December 2026, 00:43: "The Doorways piece is in a shop in Canggu. I still own it."
+  // Same fact as data/v2/builtSizes.ts WHERE_BUILT, so the globe and the buying agree.
+  { workId: 'UL-102', venue: 'A shop in Canggu', city: 'Bali', lat: -8.65, lng: 115.13, placedOn: '2026-12-16', confirmedBy: 'Adrian' },
+];
 
 /** The studio in Bali, one symbolic ember labelled STUDIO. Ubud, at city level. */
 export const STUDIO_EMBER = { label: 'Studio', city: 'Bali', lat: -8.51, lng: 115.26 } as const;

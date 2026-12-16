@@ -134,11 +134,13 @@ export function focusIndex(lights: GlobeLightPoint[], artworkId: string | undefi
  */
 export function describeGlobe(composed: ComposedLights, work?: { id: string; title: string }): string {
   const { lights, sample, works } = composed;
-  const parts: string[] = ['A globe of dark bronze, with a light for each place a work lives and thin brass grid lines joining them.'];
+  const parts: string[] = ['A globe of dark metal, with a light for each place a work lives and thin grid lines joining them.'];
   if (work) {
     const at = lights[focusIndex(lights, work.id)];
     parts.push(
-      at && at.kind !== 'studio'
+      at && at.kind === 'venue'
+        ? `${work.title} is at ${at.label.charAt(0).toLowerCase()}${at.label.slice(1)}.`
+        : at && at.kind !== 'studio'
         ? `${work.title} lives in ${at.label}.`
         : `${work.title} is not placed on the globe by a caretaker yet, so its light is at the studio in Bali, where it was made.`,
     );

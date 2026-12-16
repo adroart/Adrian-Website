@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import GlobeCanvas from '../foundation/globe/GlobeCanvas';
 import {
   SORT_OPTIONS,
   kinOf,
@@ -555,8 +554,8 @@ const VIEW_LABEL: Record<BoardView, string> = { dreams: 'Dreams', art: 'Art', pe
 
 /**
  * The dream board after Adrian's round 8 trial (his pick for the desktop,
- * 16 December): the planet stands beside the board and turns to whatever you
- * are reading; Dreams, Art and People are three faces of the same pieces;
+ * 16 December): the Atlas's own planet stands beside the board and turns to
+ * whatever you are reading (through onHot); Dreams, Art and People are three faces of the same pieces;
  * the question, the place and a word narrow all three. On a phone the planet
  * steps aside, the three faces and one "filter" sit in a single bar that stays
  * under the menu, and every piece reads one per row.
@@ -566,14 +565,16 @@ const DreamBoard: React.FC<{
   onGlobe: (card: BoardCard) => void;
   /** "Put words into your piece": the way to feeding your own piece */
   onFeed?: () => void;
-}> = ({ board, onGlobe, onFeed }) => {
+  /** The piece being read or pointed at, so the planet beside the board turns to it */
+  onHot?: (card: BoardCard) => void;
+}> = ({ board, onGlobe, onFeed, onHot }) => {
   const reduced = useReducedMotion();
   const list = useRef<HTMLUListElement>(null);
   const { shown, leaving } = useDroppingList(board.visible, reduced);
   useGridFlip(list, reduced);
   const wordsList = useRef<HTMLUListElement>(null);
   useGridFlip(wordsList, reduced);
-  const [hot, setHot] = useState<BoardCard | null>(null);
+  const setHot = (card: BoardCard) => onHot?.(card);
   const [picking, setPicking] = useState(false);
   const view = board.view;
   const wordsShown = shown.filter(holdsWords);
@@ -623,7 +624,6 @@ const DreamBoard: React.FC<{
       .map((card) => ({ card, bond: null }));
   })();
 
-  const hotPlace = hot?.place ?? null;
   const openCard = openIndex >= 0 ? board.visible[openIndex] : null;
   const openListed = Boolean(openCard) && (view === 'art'
     ? shown.some((c) => c.key === openCard!.key)
@@ -671,34 +671,7 @@ const DreamBoard: React.FC<{
   );
 
   return (
-    <section aria-labelledby="board-heading" className="lg:grid lg:grid-cols-[minmax(15rem,18rem)_1fr] lg:gap-14 xl:gap-20" data-v2="dream-board">
-      {/* The planet beside the board, desktop only: it turns to what you read. */}
-      <aside className="hidden lg:flex flex-col gap-5 sticky top-24 self-start" data-board-globe aria-label="Where these words live">
-        <GlobeCanvas
-          mode="atlas"
-          className="v2-board-globe"
-          work={hot ? { id: hot.artworkId, title: hot.title } : undefined}
-          onPickWork={(id) => {
-            const card = board.cards.find((c) => c.artworkId === id);
-            if (card) board.open(card.key);
-          }}
-        />
-        <div className="text-center flex flex-col items-center gap-1" data-board-globe-caption>
-          {hot && hotPlace ? (
-            <>
-              <p className="font-display text-xl text-v2-title">{hot.signedBy ? `${hot.signedBy.name}, ` : ''}{hotPlace.city}</p>
-              <p className="font-body text-sm text-v2-ink-muted">{hot.title}</p>
-              <button type="button" className="mt-1 v2-link font-body text-sm" onClick={() => onGlobe(hot)}>Go there on the planet</button>
-            </>
-          ) : (
-            <>
-              <p className="font-display text-xl text-v2-title">Every light is a piece someone lives with</p>
-              <p className="font-body text-sm text-v2-ink-muted">Touch a light to read what lives there.</p>
-            </>
-          )}
-        </div>
-      </aside>
-
+    <section aria-labelledby="board-heading" data-v2="dream-board">
       <div className="flex flex-col gap-6 min-w-0">
         <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <h2 id="board-heading" className="v2-heading">The dream board</h2>

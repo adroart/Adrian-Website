@@ -273,16 +273,13 @@ test('A21: zoomed in, the Atlas says what is here, and a work there opens its re
   await expect(here.locator('[data-here-wider]')).toHaveText('Zoom out');
 });
 
-test('desktop: the planet beside the board turns to the dream you read, and leads up to the big globe', async ({ page }) => {
+test('desktop: the Atlas globe beside the board turns to the dream you read, with no second globe', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, WALL);
   await page.goto('/atlas');
-  const caption = page.locator('[data-board-globe-caption]');
-  await expect(caption).toContainText('Every light is a piece someone lives with');
+  await expect(page.locator('[data-globe-canvas="atlas"]')).toHaveCount(1);
   await page.locator('[data-dream-entry="UL-102:AR-ONE23456"]').hover();
-  await expect(caption).toContainText('Miriam, Denpasar');
-  await caption.getByRole('button', { name: 'Go there on the planet' }).click();
-  await expect(page.locator('[data-globe-shows="UL-102:AR-ONE23456"]')).toBeVisible();
+  await expect(page.locator('#atlas-globe')).toHaveAttribute('data-atlas-turned', 'UL-102');
 });
 
 test('phone: one bar holds the three faces and a folded filter, and stays under the menu', async ({ page }) => {
@@ -290,7 +287,6 @@ test('phone: one bar holds the three faces and a folded filter, and stays under 
   await stub(page, WALL);
   await page.goto('/atlas');
   const bar = page.locator('[data-board-controls]');
-  await expect(page.locator('[data-board-globe]')).toBeHidden();
   await expect(page.locator('[data-board-refine]')).toBeHidden();
   await bar.locator('[data-board-filter]').click();
   await expect(page.locator('[data-board-refine]')).toBeVisible();
@@ -303,4 +299,26 @@ test('phone: one bar holds the three faces and a folded filter, and stays under 
   const menu = await page.locator('[data-v2-furniture="menu"]').boundingBox();
   await expect.poll(async () => (await bar.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual((menu?.y ?? 0) + (menu?.height ?? 0) - 1);
   expect((await bar.boundingBox())?.y ?? 999).toBeLessThan(80);
+});
+
+test('H14: the planet and the dreams are one place; the globe takes the room and the board slides back', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, WALL);
+  await page.goto('/atlas');
+  const world = page.locator('[data-atlas-face]');
+  await expect(world).toHaveAttribute('data-atlas-face', 'dreams');
+  await expect(page.locator('[data-world-wall]')).toBeVisible();
+  const before = await page.locator('#atlas-globe').boundingBox();
+  expect(before!.width).toBeLessThan(720);
+  await page.locator('[data-face-to="planet"]').click();
+  await expect(page).toHaveURL(/face=planet/);
+  await expect(page.locator('[data-world-wall]')).toBeHidden();
+  await expect.poll(async () => (await page.locator('#atlas-globe').boundingBox())!.width).toBeGreaterThan(1200);
+  // The trial's words: closer, further and the whole planet; lights only, no art on the globe (A34).
+  await page.locator('[data-globe-closer]').click();
+  await page.locator('[data-globe-home]').click();
+  await expect(page.locator('#atlas-globe img')).toHaveCount(0);
+  await page.locator('[data-face-to="dreams"]').click();
+  await expect(page).not.toHaveURL(/face=planet/);
+  await expect(page.locator('[data-world-wall]')).toBeVisible();
 });
