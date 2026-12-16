@@ -34,6 +34,7 @@
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
 import { FULL_ARCHIVE } from '../../../data/mockData.ts';
 import { readSharedPeople, readTags } from './collectorLinks.js';
+import { GARDEN_QUESTIONS } from '../../../utils/gardenQuestions.ts';
 
 const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, place]));
 const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
@@ -119,6 +120,11 @@ function dreamSql({ tier, removals, filter }) {
        ${filter}`;
 }
 
+/* Garden questions whose answers stay with the piece and never reach the
+   public wall (utils/gardenQuestions.ts onWall: false, canon G48). Keys are
+   [a-z0-9-] by the table's own check, so quoting them inline is safe. */
+const OFF_WALL_KEYS_SQL = GARDEN_QUESTIONS.filter((q) => q.onWall === false).map((q) => `'${q.key}'`).join(', ') || "''";
+
 /* A shining garden answer. Once it shines it stays shining (G17), so it
    outlives a passing of the piece; Adrian's removals leave it out (G18). */
 function answerSql({ filter }) {
@@ -132,6 +138,7 @@ function answerSql({ filter }) {
       ${PIECE_JOINS}
      WHERE answer.tier = 'shine'
        AND removal.id IS NULL
+       AND answer.question_key NOT IN (${OFF_WALL_KEYS_SQL})
        AND piece.plate_status NOT IN ('void', 'superseded')
        ${filter}`;
 }

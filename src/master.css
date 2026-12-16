@@ -1707,13 +1707,14 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-board-select { width: 100%; background: var(--color-v2-ground); color: var(--color-v2-ink); font-family: var(--font-body); font-size: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--color-v2-line); outline: none; }
 .v2-board-select:focus { border-bottom-color: var(--color-v2-brass); }
 @media (min-width: 768px) { .v2-board-select { width: 11rem; } }
-.v2-dream-card { aspect-ratio: 1; overflow: hidden; padding: 1.25rem 1.25rem 2.9rem; transition: transform 0.4s ease, box-shadow 0.4s ease; }
+.v2-dream-card { display: flex; flex-direction: column; aspect-ratio: 1; overflow: hidden; padding: 1.25rem 1.25rem 2.9rem; transition: transform 0.4s ease, box-shadow 0.4s ease; }
 .v2-dream-card:hover, .v2-dream-card:focus-visible { transform: translateY(-3px); box-shadow: 0 14px 30px -18px var(--color-v2-ground); }
 .v2-dream-card-kin { outline: 1px solid var(--color-v2-brass); outline-offset: 4px; }
 .v2-dream-card-label { display: block; font-family: var(--font-label); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-paper-muted); margin-bottom: 0.6rem; }
-.v2-dream-card-words { display: block; font-family: var(--font-body); font-size: 1rem; line-height: 1.55; white-space: pre-line; }
-.v2-dream-card-fade { position: absolute; inset: auto 0 0; height: 4.6rem; background: linear-gradient(color-mix(in srgb, var(--color-v2-paper) 0%, transparent), var(--color-v2-paper) 62%); }
-.v2-dream-card-more { position: absolute; left: 1.25rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--color-v2-paper-muted); text-decoration: underline; text-underline-offset: 4px; }
+.v2-dream-card-words { display: block; flex: 1 1 auto; min-height: 0; overflow: hidden; font-family: var(--font-body); font-size: 1rem; line-height: 1.55; white-space: pre-line; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3.2rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 3.2rem), transparent); }
+.v2-dream-card-fade { display: none; }
+.v2-dream-card-sign { position: absolute; left: 1.25rem; right: 7rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-body); font-style: italic; font-size: 0.95rem; color: var(--color-v2-paper-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-dream-card-more { position: absolute; right: 1.25rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--color-v2-paper-muted); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 639px) { .v2-dream-card { aspect-ratio: auto; max-height: 22rem; min-height: 14rem; } }
 /* One place for Spaces and the room (H14): the picture, one bar under it, pull-outs below. */
 .v2-place { background: var(--color-v2-ground); }
@@ -1884,6 +1885,47 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-world[data-face='planet'] .v2-world-wall { transform: translateX(60%); opacity: 0; visibility: hidden; transition: transform 0.95s cubic-bezier(.45,.05,.2,1), opacity 0.4s ease, visibility 0s 0.95s; }
 }
 @media (prefers-reduced-motion: reduce) { .v2-world .v2-atlas-stage, .v2-world-wall { transition: none; } }
+/* Craft paper for the dream board (Adrian, 12:47 16 December: "the white does not
+   work quite right... maybe like a craft paper"). A tan sheet with a faint grain;
+   inside it the v2 inks turn to brown so every text class reads on the paper. */
+.v2-kraft {
+  --color-v2-paper: #b39072;
+  --color-v2-paper-ink: #1f150c;
+  --color-v2-paper-muted: #3a2a1b;
+  --color-v2-title: #1f150c;
+  --color-v2-ink: #26190e;
+  --color-v2-ink-muted: #3a2a1b;
+  --color-v2-line: rgb(31 21 12 / 0.22);
+  --color-v2-line-strong: rgb(31 21 12 / 0.4);
+  --color-v2-brass: #4a2f17;
+  --color-v2-raised: #a48264;
+  background-color: var(--color-v2-paper);
+  /* A seamless photo-like sheet with random fibres (scripts/v2/make-kraft-paper.py),
+     never a drawn pattern: Adrian, 13:01, "looks computerized... more squared". */
+  background-image: url('/v2/textures/kraft-paper.jpg');
+  background-size: 400px 400px;
+  color: var(--color-v2-paper-ink);
+}
+/* A small rubber stamp on sample words (Adrian, 12:48 16 December). */
+.v2-sample-stamp {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(222 160 130 / 0.9);
+  border: 1.5px solid rgb(222 160 130 / 0.7);
+  border-radius: 3px;
+  padding: 0.15rem 0.45rem 0.1rem;
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+.v2-kraft .v2-sample-stamp { color: rgb(122 38 24 / 0.78); border-color: rgb(122 38 24 / 0.6); mix-blend-mode: multiply; }
+/* The caretaker inside a record (Adrian, 13:03 16 December): a small sheet laid on the craft paper. */
+.v2-caretaker { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.1rem 1.2rem 1.25rem; background: rgb(255 245 228 / 0.16); border: 1px solid var(--color-v2-line); box-shadow: 0 10px 24px -20px rgb(31 21 12 / 0.9); }
+.v2-caretaker-open { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--color-v2-line); }
+.v2-caretaker-action { display: inline-block; font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-title); border: 1px solid var(--color-v2-line-strong); padding: 0.55rem 0.85rem; transition: border-color 0.2s ease, background-color 0.2s ease; }
+.v2-caretaker-action:hover, .v2-caretaker-action:focus-visible { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
 
 /* The take-apart film on an upright phone: the room above and below takes the
    film's own edge colours, and the film's top and bottom fade into it. On a

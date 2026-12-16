@@ -5,7 +5,6 @@ import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { piecePath } from '../../../utils/pieceSlug';
 import GlobeCanvas, { useGlobeLights, type AtlasHere, type GlobeHandle } from '../foundation/globe/GlobeCanvas';
-import HonestLabel from '../foundation/HonestLabel';
 import DoorInvite from '../door/DoorInvite';
 import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
@@ -146,7 +145,7 @@ const AtlasPage: React.FC = () => {
         <div className="v2-atlas-tag">
           <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
           {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}
-          {globe.sample && <HonestLabel kind="placeholder">Sample lights</HonestLabel>}
+          {globe.sample && <span className="v2-sample-stamp mt-2" data-honest-label="placeholder">Sample lights</span>}
           {shown && (
             <p className="mt-3 border-t border-v2-line pt-3 flex flex-col gap-1" data-globe-shows={shown.key}>
               <span className="font-body text-v2-ink">{shown.title}</span>
