@@ -163,9 +163,9 @@ export const SPACES_FLOW: DoorFlow = {
   ],
   path: ['Conversation', 'Estimate', 'Direction', 'Making', 'Installation'],
   idea: {
-    src: '/v2/renders/commission/lobby-creation-unfolding-evening.jpg',
-    alt: 'Creation Unfolding imagined about four metres wide on the wall of a hotel lobby, above a long wooden bench',
-    label: 'An idea of scale: Creation Unfolding about 4.4 metres wide in a hotel lobby. The piece is a photograph, the room is rendered. Not a built work',
+    src: '/v2/renders/commission/lobby-timber-creation-unfolding-evening.jpg',
+    alt: 'Creation Unfolding imagined about four metres wide on the pale wall of a timber hotel lobby, above a long wooden desk, with a doorway to the garden',
+    label: 'An idea of scale: Creation Unfolding about 4.3 metres wide in a hotel lobby. The piece is a photograph, the room is rendered. Not a built work',
   },
   pictures: [
     { image: '72CAF335-30B9-412C-9FB7-6F92BA637FF8_lb9gzp', alt: 'Spatial installation by Adrian Rasmussen' },
