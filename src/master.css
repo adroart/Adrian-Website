@@ -1088,6 +1088,52 @@
 @media (min-width: 64rem) {
   .v2-bar-item.lg\:hidden { display: none; }
 }
+/* H14: the slim bar. Each area is a line mark; its word shows beneath on hover and focus. */
+.v2-menu-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-v2-ink-muted);
+  transition: color 160ms ease;
+}
+.v2-menu-mark:hover, .v2-menu-mark:focus-visible { color: var(--color-v2-ink); }
+.v2-menu-mark[aria-current='page'] { color: var(--color-v2-brass); }
+.v2-menu-mark[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.2rem;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--color-v2-brass);
+  transform: translateX(-50%);
+}
+.v2-menu-word {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  transform: translate(-50%, -0.2rem);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 0.65rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-v2-ink);
+  background: var(--color-v2-ground);
+  border: 1px solid var(--color-v2-line);
+  padding: 0.3rem 0.55rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.v2-menu-mark:hover .v2-menu-word,
+.v2-menu-mark:focus-visible .v2-menu-word { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .v2-menu-mark, .v2-menu-word { transition: none; } }
 .v2-word[aria-pressed='true'],
 .v2-word[aria-current='page'] {
   color: var(--color-v2-ink);
