@@ -400,6 +400,8 @@ test('Wander filters by series: the others drop away and the matches gather', as
   await page.goto('/creations');
   const field = page.locator('[data-v2="wander"]');
   const all = Number(await field.getAttribute('data-wander-count'));
+  // The filters open from the small dock (A18).
+  await page.locator('[data-wander-filter-toggle]').click();
   const series = page.getByRole('group', { name: 'Series' });
   const second = series.getByRole('button').nth(1);
   await second.click();
@@ -413,6 +415,28 @@ test('Wander filters by series: the others drop away and the matches gather', as
   await expect(field).toHaveAttribute('data-wander-sort', 'size');
   await series.getByRole('button', { name: 'Everything' }).click();
   await expect(field).toHaveAttribute('data-wander-count', String(all));
+  // Size and what to show narrow the same grid, and live in the address.
+  await page.getByRole('group', { name: 'Size band' }).getByRole('button', { name: 'Over 80 cm' }).click();
+  await expect(page).toHaveURL(/wb=large/);
+  await expect.poll(async () => Number(await field.getAttribute('data-wander-count'))).toBeLessThan(all);
+  await page.getByRole('group', { name: 'Size band' }).getByRole('button', { name: 'Any size' }).click();
+  await expect(field).toHaveAttribute('data-wander-count', String(all));
+});
+
+test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations');
+  const first = page.locator('[data-wander-work]').first();
+  await expect(first).toBeAttached();
+  const before = (await first.boundingBox())!.width;
+  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Larger' }).click();
+  await expect(page).toHaveURL(/wz=3/);
+  await expect.poll(async () => (await page.locator('[data-wander-work]').first().boundingBox())!.width).toBeGreaterThan(before * 1.1);
+  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Smaller' }).click();
+  await page.getByRole('group', { name: 'Piece size' }).getByRole('button', { name: 'Smaller' }).click();
+  await expect(page).toHaveURL(/wz=1/);
+  await expect(page.locator('[data-wander-pool]')).toHaveCount(1);
+  await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
 });
 
 test('a personal commission asks one question at a time and sends through the inquiry', async ({ page }) => {

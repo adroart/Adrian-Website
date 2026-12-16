@@ -1098,3 +1098,18 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-detail { transition: none; }
   .v2-detail:hover { background-size: 320%; }
 }
+
+/* Wander (A18): one small dock over the canvas, the filters opening above it;
+   a warm light behind the work in the middle of the view; every work casts a
+   soft shadow so it reads as a thing on a wall. */
+.v2-dock { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: max-content; max-width: calc(100% - 1.5rem); }
+.v2-dock-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1rem; padding: 0.55rem 1.1rem; border: 1px solid var(--color-v2-line); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+.v2-dock-sep { width: 1px; height: 0.9rem; background: var(--color-v2-line); }
+.v2-dock-panel { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem 1.2rem; max-width: min(40rem, 100%); border: 1px solid var(--color-v2-line); border-radius: 1rem; background: color-mix(in srgb, var(--color-v2-ground) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); }
+.v2-dock .v2-word:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 640px) { .v2-dock-sep { display: none; } .v2-dock-bar { border-radius: 1rem; } }
+.v2-wander-pool { background: radial-gradient(closest-side, rgb(255 196 128 / 0.22), rgb(240 160 80 / 0.08) 55%, transparent 100%); }
+.v2-wander-art { filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.6)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }
+@media (prefers-reduced-motion: reduce) { .v2-wander-pool { transition: none !important; } }
+.v2-dock-panel { max-height: 48svh; overflow-y: auto; }
+@media (max-width: 640px) { .v2-dock [data-wander-zoom] { display: none; } }
