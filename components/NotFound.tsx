@@ -2,9 +2,11 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { useMetaTags } from '../hooks/useMetaTags';
 
 const NotFound: React.FC = () => {
     const navigate = useNavigate();
+    useMetaTags({ title: 'Page not found', robots: 'noindex, nofollow' });
 
     return (
         <section className="bg-surface-page min-h-screen pt-32 pb-32 px-6 flex items-center justify-center">

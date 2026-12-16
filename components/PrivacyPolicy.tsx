@@ -9,11 +9,11 @@ const PrivacyPolicy: React.FC = () => {
         <h1 className="font-serif text-5xl text-wood-900 mb-12 font-medium">Privacy Policy</h1>
 
         <div className="prose prose-lg font-serif text-wood-800 max-w-[72ch]">
-          <p className="text-wood-500 text-sm mb-8">Last updated: March 2026</p>
+          <p className="text-wood-500 text-sm mb-8">Last updated: December 2026</p>
 
           <h2 className="font-serif text-2xl text-wood-900 mt-12 mb-4 font-medium">Information We Collect</h2>
           <p>
-            When you use this website, we may collect information you provide directly, such as your name and email address when submitting the inquiry form or subscribing to the newsletter.
+            When you use this website, we may collect information you provide directly, such as your name and email address when submitting the inquiry form or subscribing to the newsletter. Inquiries are emailed to the studio and also kept in our database, so a request is not lost if an email goes astray.
           </p>
 
           <h2 className="font-serif text-2xl text-wood-900 mt-12 mb-4 font-medium">How We Use Your Information</h2>
@@ -24,6 +24,11 @@ const PrivacyPolicy: React.FC = () => {
             <li>Process purchases through Stripe</li>
           </ul>
 
+          <h2 className="font-serif text-2xl text-wood-900 mt-12 mb-4 font-medium">Accounts</h2>
+          <p>
+            If you make an account, we keep your email address and name, and a hashed password if you choose to sign in with one. You can also sign in with Google, or with a six-digit code we send to your email through Resend. We keep a record of each sign-in session, including the IP address and browser it came from. If you save collections, those are kept with your account. All of this is held in our database on Cloudflare D1.
+          </p>
+
           <h2 className="font-serif text-2xl text-wood-900 mt-12 mb-4 font-medium">Third-Party Services</h2>
           <p>
             This site uses Resend for inquiry form delivery, Kit (ConvertKit) for newsletter subscriptions, Stripe for payment processing, and Cloudflare for hosting. Each service has its own privacy policy governing the data they process on our behalf.
@@ -31,7 +36,7 @@ const PrivacyPolicy: React.FC = () => {
 
           <h2 className="font-serif text-2xl text-wood-900 mt-12 mb-4 font-medium">Cookies</h2>
           <p>
-            This site uses minimal cookies necessary for functionality. We do not use tracking cookies or third-party analytics.
+            This site uses minimal cookies necessary for functionality, such as keeping you signed in. We do not use tracking cookies. We use Cloudflare Zaraz only to note that an inquiry was sent, along with the commission type and budget range chosen on the form. It does not receive your name, email or message.
           </p>
 
           <h2 className="font-serif text-2xl text-wood-900 mt-12 mb-4 font-medium">Your Rights</h2>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import StaffList from './StaffList';
+import InquiriesList from './InquiriesList';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 
 /**
@@ -67,6 +68,7 @@ const PeopleAndPieces: React.FC = () => {
         description="Who keeps which piece, and what light each one holds."
       />
       <StaffList />
+      <InquiriesList />
       {state === 'loading' && <p className="font-body text-sm text-[#b3aa9d]" role="status">Loading.</p>}
       {state === 'failed' && <AdminAlert tone="error">This could not be read right now.</AdminAlert>}
       {state === 'ready' && (

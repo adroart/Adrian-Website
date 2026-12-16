@@ -75,6 +75,16 @@ const SEO_BY_ROUTE: Record<string, SeoConfig> = {
     title: 'Privacy Policy | Adrian Rasmussen',
     description: 'Privacy policy for adrianrasmussen.com.',
   },
+  '/account': {
+    title: 'Your account | Adrian Rasmussen',
+    description: 'Your account at adrianrasmussen.com.',
+    robots: 'noindex, nofollow',
+  },
+  '/admin': {
+    title: 'Admin | Adrian Rasmussen',
+    description: 'Admin at adrianrasmussen.com.',
+    robots: 'noindex, nofollow',
+  },
   '/terms': {
     title: 'Terms of Service | Adrian Rasmussen',
     description: 'Terms of service for adrianrasmussen.com.',
@@ -95,8 +105,11 @@ const SUBCATEGORY_NAMES: Record<string, string> = {
   'signature-pieces': 'Signature Pieces',
 };
 
-function resolveConfig(pathname: string): SeoConfig {
+function resolveConfig(pathname: string): SeoConfig | null {
   if (SEO_BY_ROUTE[pathname]) return SEO_BY_ROUTE[pathname];
+
+  if (pathname.startsWith('/account/')) return SEO_BY_ROUTE['/account'];
+  if (pathname.startsWith('/admin/')) return SEO_BY_ROUTE['/admin'];
 
   // Dynamic: /creations/multidimensional-art/:subcategory
   if (pathname.startsWith('/creations/multidimensional-art/')) {
@@ -108,7 +121,8 @@ function resolveConfig(pathname: string): SeoConfig {
     };
   }
 
-  return SEO_BY_ROUTE['/'];
+  // No entry: the page component owns its title and description (useMetaTags).
+  return null;
 }
 
 function setCanonical(url: string) {
@@ -141,6 +155,12 @@ function resolveCanonical(pathname: string): string {
   return `${SITE_ORIGIN}${pathname === '/' ? '' : pathname}`;
 }
 
+const NOINDEX_PREFIXES = ['/admin', '/account', '/invoice'];
+
+function isNoindexPath(pathname: string): boolean {
+  return NOINDEX_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 function setRobots(content: string) {
   let meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
   if (!meta) {
@@ -151,19 +171,33 @@ function setRobots(content: string) {
   meta.content = content;
 }
 
+let robotsWasSet = false;
+
 export function useSeoMeta(pathname: string) {
   useEffect(() => {
     const config = resolveConfig(pathname);
     const canonicalUrl = resolveCanonical(pathname);
 
-    document.title = config.title;
-    setMeta('meta[name="description"]', config.description);
-    setMeta('meta[property="og:title"]', config.title);
-    setMeta('meta[property="og:description"]', config.description);
-    setMeta('meta[name="twitter:title"]', config.title);
-    setMeta('meta[name="twitter:description"]', config.description);
+    // Paths without an entry keep whatever title/description the page set itself.
+    if (config) {
+      document.title = config.title;
+      setMeta('meta[name="description"]', config.description);
+      setMeta('meta[property="og:title"]', config.title);
+      setMeta('meta[property="og:description"]', config.description);
+      setMeta('meta[name="twitter:title"]', config.title);
+      setMeta('meta[name="twitter:description"]', config.description);
+    }
     setCanonical(canonicalUrl);
     setOgUrl(canonicalUrl);
-    setRobots(config.robots ?? 'index, follow');
+    const robots = isNoindexPath(pathname) ? 'noindex, nofollow' : config?.robots;
+    if (robots) {
+      setRobots(robots);
+      robotsWasSet = true;
+    } else if (config || robotsWasSet) {
+      // Leaving a noindex path, or a known indexable one. Unknown paths otherwise leave
+      // robots alone so a page such as NotFound can set its own.
+      setRobots('index, follow');
+      robotsWasSet = false;
+    }
   }, [pathname]);
 }
