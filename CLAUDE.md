@@ -9,6 +9,10 @@ last_reviewed: 2026-08-28
 
 # Adrian Rasmussen Art Website — personal portfolio + shop
 
+## Decisions come first
+
+**Read [DECISIONS.md](DECISIONS.md) before planning or building anything.** It is the one list of what Adrian has decided, whether the code follows it, and where every plan lives. When he decides something new, change its row in the same commit. If a plan or the code disagrees with it, the plan or the code is wrong.
+
 ## Handoffs (standing rule, global)
 
 **Never give Adrian a zip file for a handoff.** A handoff is plain files saved on GitHub, given to him as links he can open. No archive as the handoff, and none as a "second copy" either. (Adrian, 2026-11-16.)

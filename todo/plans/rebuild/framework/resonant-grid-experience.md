@@ -46,7 +46,7 @@ Sources read: `todo/plans/collector-screen-wording.md`, `the-collector-journey.m
 
 ## Replaces
 
-The brass thread in `framework/atlas-woven.md`: Adrian found the line into the globe strange (2026-12-16), so nothing here is joined by lines. (`totality.md` still draws thin lines between lights; the two need one answer when the Atlas is built.) That file also keeps caretakers' words off the site's Atlas; this proposal shows shared dreams there, with no name.
+The brass thread in `framework/atlas-woven.md`: Adrian found the line into the globe strange (2026-12-16). Instead, thin grid lines join every lit piece to the others, as he asked the same day (`decisions.md`). That file also keeps caretakers' words off the site's Atlas; this proposal shows shared dreams there, with no name.
 
 ## Open, for Adrian
 

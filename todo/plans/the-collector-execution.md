@@ -333,8 +333,9 @@ revocation, transfer closure, and yearly ritual actions are request-bound, repla
 their exact database audit. There is no approval gate and no visible support count.
 
 The public collector field now includes the complete catalog without pretending that catalog rows
-are claimed identities. Unregistered pieces remain dim. Registered lights have equal resting
-brightness, permanent first-claim ordinals, neutral marker size, consent-safe place projection,
+are claimed identities. Unregistered pieces remain dim. As shipped then, registered lights had one fixed
+glow and one size (replaced 16 December 2026: size is the piece, glow is the feeding), permanent
+first-claim ordinals, consent-safe place projection,
 and browsing by series, year, or place. Filters recede nonmatches instead of emptying the field, and
 the accessible list remains equivalent to the visual field on desktop, mobile, and reduced motion.
 

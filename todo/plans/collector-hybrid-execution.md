@@ -107,7 +107,7 @@ owns integration.
 Three agents work concurrently against frozen contracts.
 
 - Dream plus yearly ritual.
-- Canonical Atlas projection, local claim ordinals, consent-safe cities, and equal brightness.
+- Canonical Atlas projection, local claim ordinals, consent-safe cities, and lights sized by the piece and lit by its feeding.
 - Atlas experience with series, year, and place browsing where nonmatches recede.
 
 Letters form the next bounded task because they depend on the stable consent and piece interfaces.
