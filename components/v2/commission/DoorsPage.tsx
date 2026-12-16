@@ -10,7 +10,7 @@ import { DOORS } from './doors';
 const DoorsPage: React.FC = () => {
   useMetaTags({
     title: 'Commission a piece',
-    description: 'Commission Adrian Rasmussen: a piece for your space, for homes and spaces, or a piece for you, of your own. Every piece begins with a conversation.',
+    description: 'Commission Adrian Rasmussen: installations, public, architectural and sculptural work for businesses and public places, or artworks, fine art and visionary pieces in the size you choose. Every piece begins with a conversation.',
   });
   return (
     <div data-v2="commission">

@@ -4,11 +4,11 @@ import { useMetaTags } from '../../../hooks/useMetaTags';
 import DoorPage from './DoorPage';
 import { SPACES_FLOW } from './doors';
 
-/** 10a · For your space, for homes and spaces (spaces.md). */
+/** 10a · Installations: public, architectural, structural and larger sculptural work (canon/rulings.md R9). */
 const SpacesDoor: React.FC = () => {
   useMetaTags({
-    title: 'For your space · homes and spaces',
-    description: 'Adrian Rasmussen makes art for homes and spaces: installations, tea houses and stages. Tell him about the space.',
+    title: 'Installations',
+    description: 'Adrian Rasmussen makes installations, sculptural and structural work for businesses and public places: tea houses, stages, immersive spaces. Tell him about the place.',
   });
   return (
     <DoorPage

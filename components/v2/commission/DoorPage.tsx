@@ -16,8 +16,9 @@ import Path from './Path';
 const DoorPage: React.FC<{
   flow: DoorFlow;
   reference?: { id: string; title: string };
+  initial?: Record<string, string>;
   placeholder: { items: Parameters<typeof Placeholder>[0]['items']; what: string };
-}> = ({ flow, reference, placeholder }) => {
+}> = ({ flow, reference, initial, placeholder }) => {
   const [hero, ...rest] = flow.pictures;
   return (
     <div data-v2={`commission-${flow.door}`}>
@@ -70,7 +71,8 @@ const DoorPage: React.FC<{
             reference={reference}
             questions={flow.questions}
             compose={(a) => composeVision(flow, a, reference)}
-            location={flow.door === 'spaces' ? (a) => a.place?.trim() ?? '' : undefined}
+            initial={initial}
+            location={(a) => a.place?.trim() ?? ''}
             timeline={flow.door === 'spaces' ? (a) => a.timing?.trim() ?? '' : undefined}
           />
         </section>

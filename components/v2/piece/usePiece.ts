@@ -3,7 +3,8 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import type { Artwork } from '../../../types';
-import { availabilityFor, sizesOf, type PublicOriginal } from '../../../utils/originals';
+import { sizeChoicesFor, type SizeChoice } from '../../../data/v2/sizes';
+import { availabilityFor, type PublicOriginal } from '../../../utils/originals';
 import { isLegacyPieceParam, pieceSlug, resolvePiece } from '../../../utils/pieceSlug';
 
 /** The piece named in the URL. Old id URLs (/creations/UL-102) move to the slug, keeping the query. */
@@ -21,21 +22,24 @@ export function usePieceFromParams(base: '/creations' | '/room'): Artwork | unde
 }
 
 /**
- * The selected size, from ?size= when it names a real size, otherwise the first
- * size with a counted original, then the first the catalogue has in stock,
- * then the first. Changing it rewrites the URL in place.
+ * The selected size, from ?size= when it names one of the piece's choices
+ * (its own sizes, its series sizes made to order, or the visitor's own size;
+ * data/v2/sizes.ts), otherwise its first own size with a counted original,
+ * then the first the catalogue has in stock, then its first own size. Changing it rewrites the URL in place.
  */
 export function useSelectedSize(art: Artwork | undefined, originals: PublicOriginal[] | null) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
-  if (!art) return { size: '', sizes: [] as string[], chooseSize: () => undefined };
-  const sizes = sizesOf(art);
+  if (!art) return { size: '', sizes: [] as string[], choices: [] as SizeChoice[], chooseSize: () => undefined };
+  const choices = sizeChoicesFor(art);
+  const sizes = choices.map((c) => c.size);
+  const own = choices.filter((c) => c.origin === 'own').map((c) => c.size);
   const variants = art.sizeVariants ?? art.madeToOrderSizes;
   const requested = searchParams.get('size');
   const fallback =
-    sizes.find((s) => availabilityFor(art, s, originals).kind === 'available')
-    ?? sizes.find((s) => variants?.find((v) => v.size === s)?.availability === 'IN_STOCK')
-    ?? sizes[0];
+    own.find((s) => availabilityFor(art, s, originals).kind === 'available')
+    ?? own.find((s) => variants?.find((v) => v.size === s)?.availability === 'IN_STOCK')
+    ?? own[0];
   const size = requested && sizes.includes(requested) ? requested : fallback;
   const chooseSize = (next: string) =>
     setSearchParams(
@@ -46,5 +50,5 @@ export function useSelectedSize(art: Artwork | undefined, originals: PublicOrigi
       },
       { replace: true, state: location.state },
     );
-  return { size, sizes, chooseSize };
+  return { size, sizes, choices, chooseSize };
 }

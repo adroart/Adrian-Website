@@ -79,6 +79,13 @@ export function availabilityFor(
 
   const variants = art.sizeVariants ?? art.madeToOrderSizes;
   const variant = variants?.find((v) => normalizeSize(v.size) === wanted);
+  // A size the piece is not catalogued in (a larger size from its series, or
+  // the visitor's own): pieces are made and painted to order, so it is made
+  // to order. Stock only says what is on hand.
+  const own = variants?.length ? variants.map((v) => normalizeSize(v.size)) : [ONE_SIZE];
+  if (wanted !== ONE_SIZE && !own.includes(wanted)) {
+    return { kind: 'made_to_order', label: 'Made to order', availableCount: 0, dispatchRegion: null };
+  }
   if (variant?.availability === 'MADE_TO_ORDER') {
     return { kind: 'made_to_order', label: 'Made to order', availableCount: 0, dispatchRegion: null };
   }

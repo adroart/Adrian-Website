@@ -1,23 +1,25 @@
 import type { Question } from './Conversation';
 
 /**
- * The two commission doors (Adrian's pick 8): For your space and A piece for
- * you. Images are existing photographs: a spatial installation for the first,
- * Adrian in the creation process for the second. Replaced by C27 and C22 when
- * they arrive. The sublines stay until Adrian answers C32.
+ * The two commission doors, split by scale and scope (Adrian, 16 December
+ * 2026, canon/rulings.md R9): installations (public, architectural,
+ * structural and larger sculptural work, often for businesses) and artworks
+ * (fine art, visionary, any size). Never "for you" against "for your space":
+ * every piece is for someone and their space. Routes keep their old addresses.
+ * Images are existing photographs, replaced by C27 and C22 when they arrive.
  */
 export const DOORS = [
   {
     to: '/commission/spaces',
-    title: 'For your space',
-    line: 'For homes and spaces.',
+    title: 'Installations',
+    line: 'Public, architectural, structural and larger sculptural work, often for businesses.',
     image: '72CAF335-30B9-412C-9FB7-6F92BA637FF8_lb9gzp',
     alt: 'Spatial installation by Adrian Rasmussen',
   },
   {
     to: '/commission/personal',
-    title: 'A piece for you',
-    line: 'For a piece of your own.',
+    title: 'Artworks',
+    line: 'Fine art and visionary pieces, made in the size you choose.',
     image: 'adriancreation_onklg1',
     alt: 'Adrian Rasmussen in the creation process',
   },
@@ -57,7 +59,7 @@ export const EXPECT_STEPS = [
 export const SPACES_FLOW: DoorFlow = {
   door: 'spaces',
   commissionType: 'spatial',
-  title: 'For your space',
+  title: 'Installations',
   lead: 'When you walk into a space, there is something you can feel. I love creating spaces that bring this through. Installations. Tea houses. Stages. The art, the ceremony, the intention. All in service of what happens between people when presence is held.',
   more: [
     'In Santa Cruz, I co-founded the Hide Gallery, which won Best Art Gallery. I helped launch First Friday, which grew from a handful of galleries into something the whole city came out for. I worked with the city and ArtSpace to bring the Tannery Lofts into being, housing for artists. Ten Burning Man festivals. The 150-foot stage for Arise. Ceremonies, parties, shows.',
@@ -70,7 +72,7 @@ export const SPACES_FLOW: DoorFlow = {
     { image: '2023-04-11_IMG_2242_tcujw8', alt: 'Gathering and connection' },
   ],
   questions: [
-    { key: 'space', prompt: 'Tell me about the space.', multiline: true },
+    { key: 'space', prompt: 'Tell me about the place and the work it needs.', multiline: true },
     { key: 'wall', prompt: 'How large is the wall or the room?', hint: 'Rough sizes are fine.', optional: true },
     { key: 'place', prompt: 'Where is it?', hint: 'A city or a region.', optional: true },
     { key: 'timing', prompt: 'Is there a timing in mind?', optional: true },
@@ -80,7 +82,7 @@ export const SPACES_FLOW: DoorFlow = {
 export const PERSONAL_FLOW: DoorFlow = {
   door: 'personal',
   commissionType: 'personal',
-  title: 'A piece for you',
+  title: 'Artworks',
   lead: 'Something for your home, your altar, your life. A centerpiece. An alternative to passive consumption. A place to sit with. To feel held. To feel connected. Created from conversation about what wants to exist.',
   more: [
     "Some pieces are intimate enough to hold. Others transform entire environments. They've found their way into homes and spaces across dozens of countries. I work globally, with each piece shaped through conversation, place, and presence.",
@@ -91,7 +93,11 @@ export const PERSONAL_FLOW: DoorFlow = {
     { image: 'Untitled_eidlbn', alt: 'Personal commission piece by Adrian Rasmussen' },
     { image: 'adriancreation_onklg1', alt: 'Adrian Rasmussen in the creation process' },
   ],
-  questions: [{ key: 'hold', prompt: 'What would you love this piece to hold for you?', multiline: true }],
+  questions: [
+    { key: 'hold', prompt: 'What would you love this piece to hold?', multiline: true },
+    { key: 'size', prompt: 'What size are you imagining?', hint: 'Any size: pieces are made and painted to order.', optional: true },
+    { key: 'place', prompt: 'Where will it live?', hint: 'A city, and the room if you like.', optional: true },
+  ],
 };
 
 /** What the studio reads, built from the answers. */
@@ -99,5 +105,8 @@ export function composeVision(flow: DoorFlow, answers: Record<string, string>, r
   if (flow.door === 'spaces') {
     return [answers.space?.trim(), answers.wall?.trim() ? `Size: ${answers.wall.trim()}` : ''].filter(Boolean).join('\n\n');
   }
-  return (reference ? `A piece like "${reference.title}". ` : '') + (answers.hold?.trim() ?? '');
+  return [
+    (reference ? `A piece like "${reference.title}". ` : '') + (answers.hold?.trim() ?? ''),
+    answers.size?.trim() ? `Size: ${answers.size.trim()}` : '',
+  ].filter(Boolean).join('\n\n');
 }

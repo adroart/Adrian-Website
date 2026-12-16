@@ -35,7 +35,7 @@ const BuiltSpaces: React.FC = () => {
             <p className="font-body text-base text-v2-ink-muted">{space.role}</p>
           </section>
         ))}
-        <Link to="/commission/spaces" className="v2-link font-body">For your space</Link>
+        <Link to="/commission/spaces" className="v2-link font-body">Commission an installation</Link>
       </div>
       <GlobeFoot />
     </div>

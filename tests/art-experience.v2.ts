@@ -291,8 +291,8 @@ test('the phone menu is one word, with Studio and Commission set apart', async (
   await page.goto('/commission');
   await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.locator('#v2-menu a')).toHaveText(['Works', 'Spaces', 'Atlas', 'Coming into form', 'Journal', 'Adrian', 'Commission']);
-  await expect(page.locator('main, #v2-main').getByRole('link', { name: /For your space/i })).toBeVisible();
-  await expect(page.locator('main, #v2-main').getByRole('link', { name: /A piece for you/i })).toBeVisible();
+  await expect(page.locator('main, #v2-main').getByRole('link', { name: /Installations/i })).toBeVisible();
+  await expect(page.locator('main, #v2-main').getByRole('link', { name: /Artworks/i })).toBeVisible();
 });
 
 test('Spaces: the hall switch names only halls with works, and hidden pages return to /gallery', async ({ page }) => {
@@ -321,9 +321,9 @@ test('All works and the doors carry their new names', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/All works/i);
   await expect(page).toHaveTitle(/All works/);
   await page.goto('/commission/spaces');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/For your space/i);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Installations/i);
   await page.goto('/commission/personal');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/A piece for you/i);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Artworks/i);
 });
 
 test('Wander brings a work forward with Open and Back', async ({ page }) => {
@@ -344,8 +344,11 @@ test('Wander brings a work forward with Open and Back', async ({ page }) => {
 test('a personal commission asks one question at a time and sends through the inquiry', async ({ page }) => {
   const sent: unknown[] = [];
   await stub(page, FIXTURE_B, sent);
-  await page.goto('/commission/personal?piece=UL-102');
-  await page.getByLabel('What would you love this piece to hold for you?').fill('A quiet place for mornings.');
+  await page.goto('/commission/personal?piece=UL-102&size=90+cm');
+  await page.getByLabel('What would you love this piece to hold?').fill('A quiet place for mornings.');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByLabel('What size are you imagining?')).toHaveValue('90 cm');
+  await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabel('And your name?').fill('Test Visitor');
   await page.getByRole('button', { name: 'Next' }).click();
@@ -356,6 +359,21 @@ test('a personal commission asks one question at a time and sends through the in
   await expect(page.getByText('Your message is on its way to the studio.')).toBeVisible();
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ name: 'Test Visitor', email: 'visitor@example.com', commissionType: 'personal', door: 'personal', pieceId: 'UL-102' });
+  expect((sent[0] as { vision: string }).vision).toContain('Size: 90 cm');
+});
+
+test('every piece offers its series sizes and the visitor’s own size, made to order, with no guessed price', async ({ page }) => {
+  await stub(page, NOTHING_COUNTED);
+  await page.goto('/creations/MAN-004');
+  const sizes = page.getByRole('group', { name: 'Size' }).getByRole('button');
+  await expect(sizes).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Your size']);
+  await sizes.nth(4).click();
+  await expect(page.locator('[data-layer="details"]')).toContainText('58 cm · Made to order');
+  await expect(page.locator('[data-layer="details"]')).toContainText('On request');
+  await sizes.last().click();
+  await expect(page).toHaveURL(/size=your\+size|size=your%20size/);
+  await expect(page.locator('[data-layer="details"]')).toContainText('Made to order');
+  await expect(page.getByRole('link', { name: 'Ask for your size' })).toHaveAttribute('href', /\/commission\/personal\?piece=MAN-004&size=your/);
 });
 
 test('version 2 rooms have no serious accessibility issues', async ({ page }) => {
@@ -478,7 +496,7 @@ test('the commission doors stand on existing photographs, say what to expect, an
   await page.goto('/commission/spaces');
   await expect(page.locator('[data-door-pictures] img')).toHaveCount(2);
   await expect(page.locator('[data-expect] li')).toHaveCount(3);
-  await page.getByLabel('Tell me about the space.').fill('A tea house.');
+  await page.getByLabel('Tell me about the place and the work it needs.').fill('A tea house.');
   for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabel('And your name?').fill('Test Visitor');
   await page.getByRole('button', { name: 'Next' }).click();
@@ -502,7 +520,9 @@ test('Held: a piece is held on the device, shows in the tray, and travels with t
   await page.getByRole('link', { name: 'Ask about these' }).click();
   await expect(page).toHaveURL(/\/commission\/personal/);
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
-  await page.getByLabel('What would you love this piece to hold for you?').fill('Calm.');
+  await page.getByLabel('What would you love this piece to hold?').fill('Calm.');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabel('And your name?').fill('Test Visitor');
   await page.getByRole('button', { name: 'Next' }).click();

@@ -30,7 +30,9 @@ const Conversation: React.FC<{
   compose: (answers: Record<string, string>) => string;
   location?: (answers: Record<string, string>) => string;
   timeline?: (answers: Record<string, string>) => string;
-}> = ({ questions, commissionType, door, reference, compose, location, timeline }) => {
+  /** Answers already known, for example the size picked on the piece page. */
+  initial?: Record<string, string>;
+}> = ({ questions, commissionType, door, reference, compose, location, timeline, initial }) => {
   const all: Question[] = useMemo(
     () => [
       ...questions,
@@ -40,7 +42,7 @@ const Conversation: React.FC<{
     [questions],
   );
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(() => ({ ...initial }));
   const [state, setState] = useState<'asking' | 'review' | 'sending' | 'sent' | 'error'>('asking');
   const [error, setError] = useState('');
 

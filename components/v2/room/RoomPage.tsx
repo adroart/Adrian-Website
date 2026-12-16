@@ -34,7 +34,7 @@ const RoomPage: React.FC = () => {
   const preview = isPreview();
   const [params, setParams] = useSearchParams();
   const { originals, loaded } = useOriginals();
-  const { size, sizes, chooseSize } = useSelectedSize(art, loaded ? originals : null);
+  const { size, sizes, choices, chooseSize } = useSelectedSize(art, loaded ? originals : null);
   const [mood, setMood] = useState<'day' | 'evening'>('day');
   const room = roomByType(params.get('room'), preview);
   const [xCm, setXCm] = useState<number | null>(null);
@@ -156,7 +156,7 @@ const RoomPage: React.FC = () => {
             </p>
             <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
               {fitting.length > 1 && (
-                <TextSwitch options={fitting.map((v) => ({ value: v, label: v }))} value={size} onChange={chooseSize} label="Size" />
+                <TextSwitch options={fitting.map((v) => ({ value: v, label: choices.find((c) => c.size === v)?.label ?? v }))} value={size} onChange={chooseSize} label="Size" />
               )}
               <TextSwitch<'day' | 'evening'>
                 options={[{ value: 'day', label: 'Day' }, { value: 'evening', label: 'Evening' }]}
@@ -191,7 +191,7 @@ const RoomPage: React.FC = () => {
               Ask about this original
             </Link>
           )}
-          <Link to="/commission/spaces" className="v2-link font-body">For your space</Link>
+          <Link to="/commission/spaces" className="v2-link font-body">Commission an installation</Link>
           <Link to={`${piecePath(art)}${size !== ONE_SIZE ? `?size=${encodeURIComponent(size)}` : ''}`} className="v2-link font-body">Back to the piece</Link>
         </div>
       </div>
