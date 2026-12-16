@@ -11,6 +11,8 @@
  * (utils/v2/roomScale.ts) hangs the work on it. No code changes per room.
  */
 
+import { ROOM_RENDERS } from './roomRenders';
+
 export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'hallway', 'office', 'lobby'] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 
@@ -131,11 +133,22 @@ export const ROOMS: Room[] = [
   },
 ];
 
-export function roomsFor(preview: boolean): Room[] {
-  return ROOMS.filter((r) => preview || !r.previewOnly);
+/**
+ * The rooms a visitor can choose. On the preview a room with no real
+ * photograph is shown on its Codex render (roomRenders.ts); off the preview it
+ * stays a drawn wall until a real photograph exists.
+ */
+export function roomsFor(preview: boolean, renders: Partial<Record<RoomType, RoomPhoto>> = ROOM_RENDERS): Room[] {
+  return ROOMS.filter((r) => preview || !r.previewOnly).map((r) => {
+    const photo = r.photo ?? (preview ? renders[r.type] : undefined);
+    if (!photo) return r;
+    // A picture may crop the wall below its ceiling: hang only within what it shows.
+    const scale = Math.hypot(photo.ref.bPx[0] - photo.ref.aPx[0], photo.ref.bPx[1] - photo.ref.aPx[1]) / photo.ref.distanceCm;
+    return { ...r, photo, wallHeightCm: Math.min(r.wallHeightCm, Math.floor(photo.floorPx / scale)) };
+  });
 }
 
-export function roomByType(type: string | null | undefined, preview: boolean): Room {
-  const list = roomsFor(preview);
+export function roomByType(type: string | null | undefined, preview: boolean, renders?: Partial<Record<RoomType, RoomPhoto>>): Room {
+  const list = roomsFor(preview, renders);
   return list.find((r) => r.type === type) ?? list[0];
 }

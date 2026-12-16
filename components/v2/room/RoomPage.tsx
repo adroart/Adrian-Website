@@ -170,10 +170,10 @@ const RoomPage: React.FC = () => {
           <p className="font-body text-base text-v2-ink-muted">This work has no recorded size yet, so it cannot be hung at true size.</p>
         )}
 
-        {!room.photo && (
+        {room.photo?.kind !== 'photograph' && (
           <Placeholder
             items={['C26', 'C16']}
-            what={`A real ${room.name.toLowerCase()} wall, photographed straight on with a measured mark, by day and in the evening. It replaces this drawing with no other change.`}
+            what={`A real ${room.name.toLowerCase()} wall, photographed straight on with a measured mark, by day and in the evening. It replaces this ${room.photo ? 'render' : 'drawing'} with no other change.`}
             size="min-h-24"
           />
         )}

@@ -32,6 +32,29 @@ describe('v2 rooms (backlog 2F.1)', () => {
     assert.equal(roomByType('nope', true).type, 'living');
   });
 
+  it('shows the Codex room renders on the preview only, and a real photograph always wins', () => {
+    assert.ok(roomsFor(true).every((r) => r.photo?.kind === 'render'));
+    assert.ok(roomsFor(false).every((r) => !r.photo));
+    const real = { ...ROOMS[0].photo, day: 'x', kind: 'photograph' as const, imageW: 10, imageH: 10, ref: { aPx: [0, 0] as [number, number], bPx: [10, 0] as [number, number], distanceCm: 1 }, floorPx: 10, wallLeftPx: 0 };
+    ROOMS[0].photo = real;
+    try {
+      assert.equal(roomsFor(true)[0].photo?.kind, 'photograph');
+    } finally {
+      delete ROOMS[0].photo;
+    }
+  });
+
+  it('measures each render to its room, and hangs only within what the picture shows', () => {
+    for (const r of roomsFor(true)) {
+      const p = r.photo!;
+      const pxPerCm = Math.hypot(p.ref.bPx[0] - p.ref.aPx[0], p.ref.bPx[1] - p.ref.aPx[1]) / p.ref.distanceCm;
+      assert.equal(p.ref.distanceCm, r.wallWidthCm, r.type);
+      assert.ok(r.wallHeightCm <= p.floorPx / pxPerCm, `${r.type}: hangs only within the picture`);
+      const h = hangWork(r, { widthCm: 58, heightCm: 58 });
+      assert.ok(h.fits && h.bottomCm + 58 <= p.floorPx / pxPerCm, `${r.type}: a 58 cm work stays in the picture`);
+    }
+  });
+
   it('hangs a small work at gallery height when nothing is below it', () => {
     const empty: Room = { ...living, furniture: [] };
     const h = hangWork(empty, { widthCm: 58, heightCm: 58 });

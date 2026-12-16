@@ -257,8 +257,8 @@ test('a piece page stands on its one photograph: no photo-set row, no Drawing wo
 test('honest labels: every label starts with Photograph, Render, Modelled room or Placeholder', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
-  // The wall is still drawn, so the room is a Render until the real walls (C26) arrive.
-  await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Render · Drawn room · placed to scale · 90 cm on a 4.2 m wall$/);
+  // On the preview the wall is a Codex render until the real walls (C26) arrive.
+  await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Render · Room study · placed to scale · 90 cm on a 4.2 m wall$/);
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '90');
   await page.goto('/gallery');
   await expect(page.locator('[data-honest-label]').first()).toHaveText(/^Modelled room · /);

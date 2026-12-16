@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { activeStation, BENCH_ENTRIES, HANDS_FILM, MAKING_LEAD, STAGES, STAGES_WORK, STATIONS, type Stage, type Station } from '../../../data/v2/making';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
-import { img, mediaUrl } from '../../../utils/media';
+import { imageSrc, img, mediaUrl } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import type { Artwork } from '../../../types';
@@ -184,11 +184,19 @@ const MakingPage: React.FC = () => {
 
 /** One station's picture: its own media, else the finished photograph at Lit, else a labelled study on the preview. */
 const StationPicture: React.FC<{ station: Station; work: Artwork; preview: boolean }> = ({ station, work, preview }) => {
-  const m = station.media;
+  const m = station.media ?? (preview ? station.previewMedia : undefined);
+  if (m?.kind === 'render') {
+    return (
+      <figure className="absolute inset-0 flex flex-col gap-2" data-placeholder="C18">
+        <img src={imageSrc(m.src, { w: 1400 })} alt="" className="flex-1 min-h-0 w-full object-contain" loading="lazy" />
+        <figcaption><HonestLabel kind="placeholder">Render · {m.label}, until the real photograph (C18)</HonestLabel></figcaption>
+      </figure>
+    );
+  }
   if (m?.kind === 'photograph') {
     return (
       <figure className="absolute inset-0 flex flex-col gap-2">
-        <img src={img(m.src, { w: 1400 })} alt={m.label} className="flex-1 min-h-0 w-full object-contain" loading="lazy" />
+        <img src={imageSrc(m.src, { w: 1400 })} alt={m.label} className="flex-1 min-h-0 w-full object-contain" loading="lazy" />
         <figcaption><HonestLabel kind="photograph">{m.label}</HonestLabel></figcaption>
       </figure>
     );

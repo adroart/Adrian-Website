@@ -40,3 +40,8 @@ export function mediaUrl(key: string): string {
   if (/^(https?:)?\//.test(key)) return key;
   return `/media/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
+
+/** An image by public id through the media Worker, or a site file ("/v2/...") as it is. */
+export function imageSrc(key: string, opts: ImgOptions = {}): string {
+  return key.startsWith('/') ? key : img(key, opts);
+}

@@ -14,7 +14,7 @@ export type Stage = (typeof STAGES)[number];
 export const STAGES_WORK = 'UL-102';
 
 export interface StationMedia {
-  kind: 'photograph' | 'film';
+  kind: 'photograph' | 'film' | 'render';
   /** Image id for a photograph, media key for a film. */
   src: string;
   poster?: string;
@@ -31,26 +31,34 @@ export interface Station {
   /** The writing the sentence comes from (content/stories slug), or 'adrian' once he writes it for the station. */
   source: string;
   media?: StationMedia;
+  /** A Codex render standing in on the v2 preview only, until `media` exists. */
+  previewMedia?: StationMedia;
 }
+
+const render = (name: string, label: string): StationMedia => ({ kind: 'render', src: `/v2/renders/making/M-${name}.jpg`, label });
 
 export const STATIONS: Station[] = [
   {
     stage: 'Drawn',
+    previewMedia: render('drawn', 'a placeholder mandala, drawn in pencil'),
     line: 'When I create a mandala, my mind often leaves as my pencil moves.',
     source: 'the-mandala-series',
   },
   {
     stage: 'Cut',
+    previewMedia: render('cut', 'the layers cut, unpainted'),
     line: 'The laser creates the precise geometry.',
     source: 'the-mandala-series',
   },
   {
     stage: 'Painted',
+    previewMedia: render('painted', 'the layers airbrushed'),
     line: 'Airbrushing allows for organic gradients that the computer cannot replicate.',
     source: 'the-practice-creation',
   },
   {
     stage: 'Assembled',
+    previewMedia: render('assembled', 'the layers stacked and sanded'),
     line: 'The patience required to wait for the kettle is the same patience required to sand a piece of walnut to a mirror finish.',
     source: 'path-tea',
   },
