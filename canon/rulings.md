@@ -56,8 +56,8 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | G27 | One account across both sites | "it makes people have an easy time ordering as well" | 2026-08-10 | WORDING:972 | Better Auth, shared D1 |
 | G28 | The registry on this site is the one ownership record; Mandala Codes reads, never writes | Ratified, reversing Decision A | 2026-08-09 | JOURNEY:48, MC-LEGACY:18 | MC writes frozen |
 | G29 | Kin, "your codes" and kin letters are for the 64 only. A painting has no trigram | "ratified permanently" | 2026-06-10 | MC-LEGACY:183 | `functions/api/_lib/collectorLetters.js` |
-| G30 | Many lights in one place orbit that one point: a slow spiral of dots around the single place, so you see many together and they are clearly at one place, never spread onto other map points and never merged into one dot | "When there are many dots in one place, You don't spread it out there... have like a spiraling orbiting dot so you could see many of them together in one place, but no, it's in one point, not in the other map points. This needs to be clear." | 2026-12-16 | Adrian in thread, 03:26 | Not built: v2 merges a city into one light (`components/v2/foundation/globe/lights.ts`); MC grows one cluster marker |
-| G31 | Zooming in deeper reveals where the lights actually sit, for example around the island | "when you zoom in, deeper you can start to see where they move around the island" (message ended mid-sentence) | 2026-12-16 | Adrian in thread, 03:26 | Not built |
+| G30 | Many lights in one place orbit that one point: a slow spiral of dots around the single place, so you see many together and they are clearly at one place, never spread onto other map points and never merged into one dot | "When there are many dots in one place, You don't spread it out there... have like a spiraling orbiting dot so you could see many of them together in one place, but no, it's in one point, not in the other map points. This needs to be clear." | 2026-12-16 | Adrian in thread, 03:26 | v2: one light per work (`globe/lights.ts`), crowds gathered at their busiest real place and spiralled (`components/v2/foundation/globe/cluster.ts`, renderer), tests/v2-globe-network.test.ts. MC still grows one cluster marker |
+| G31 | Zooming in deeper reveals where the lights actually sit, for example around the island | "when you zoom in, deeper you can start to see where they move around the island" (message ended mid-sentence) | 2026-12-16 | Adrian in thread, 03:26 | v2 Atlas: wheel, pinch, keys and Closer/Further zoom to 60 times; a tap on a gathered place flies to it; clusters are measured in screen pixels so they part into their cities as you go deeper, and a city never parts further (A2). tests/v2-globe-network.test.ts |
 | G32 | The grid is more than the floating earth: a wall of the dreams beside the art pieces is part of the experience | "Getting to see all the dreams from a wall and the art pieces is not just the experience of the earth floating around." | 2026-12-16 | Adrian in thread, 03:26 | Not built on v2 |
 | G33 | Build on the Resonant Grid work already made (Mandala Codes Atlas, collector registry, ceremony); never delete it to start over | "The resonant grid I already developed a bunch as well, so don't delete everything." | 2026-12-16 | Adrian in thread, 03:26 | Process rule |
 
@@ -89,12 +89,13 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | P1 | Existing photographs only. No front, side, close, back or scale sets | "I'm not going to take thousands of pictures." | 2026-12-16 | `todo/plans/rebuild/framework/creation-list.md`:19 | `components/v2/piece/WorkLayer.tsx` |
 | P2 | Rendered pictures are preview only; launch uses a real photograph or none | "Preview only, real photo for launch." | 2026-12-16 | PICKS:43 | HonestLabel on v2 |
 | P3 | The take-apart is not for every piece | "Film only for some." | 2026-12-16 | PICKS:45 | v2 shows it on Creation Unfolding only. See conflict 9 |
-| P4 | Do not build the 3D take-apart; keep a placeholder until he sends vector files | "don't build that anymore. Just have a placeholder" | 2026-12-15 | `todo/plans/rebuild/framework/dissection-and-light.md`:17 | `randomLayers.ts` |
+| P4 | Superseded 16 December, see P11 | | | | |
 | P5 | Light Codes are engravings at launch, never the light study, never taken apart before launch | "Engravings for launch." | 2026-12-15, 2026-12-16 | PICKS:25, PICKS:47 | Not built (the DRAWING · ENGRAVED control) |
 | P6 | Hands and the making up close are a core visual | Pick 1 | 2026-12-15 | PICKS:7 | Opening placeholder C23 |
 | P7 | Every physical artwork is an original, including editions. Never "reproduction" | D07 | 2026-12-15 | DECISIONS:17 | Not enforced |
 | P8 | Explain the physical work honestly; label renders and models | D05 | 2026-12-15 | DECISIONS:15 | `HonestLabel` |
 | P9 | A piece page is a treasure, in fine legacy print; pride through craft, never gamification | Ruling | 2026-07-17 | MC-ATLAS:363 | MC |
+| P11 | Build the take-apart machinery now, as real 3D from his own layer files (Creation Unfolding only, P3). The vector source never goes on public GitHub; once the 3D exists the single layer pictures leave `public/` and the model is locked to the site | "are you able to start building the mechanics that we'll need for the splitting apart 3D model?" and "once we create the 3D file, we remove the vector layers and lock it down so people don't just download it" | 2026-12-16 | Adrian in thread, 03:35; backlog 2C.6 | `components/v2/three/`, `functions/v2/model/[name].js`, tests/v2-take-apart-3d.test.ts |
 | P10 | No plate is engraved until one marked test piece proves the whole path | Rule | 2026-07 | JOURNEY:377 | Manual |
 
 ## Prices and stock
@@ -163,6 +164,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | H5 | Claude builds version 2; Astra (Codex) only where needed | "Astra only where we need it" | 2026-12-15 | `todo/plans/rebuild/v2-next.md`:3 | Process |
 | H6 | The note box in a walkthrough is always open | Second walk ruling | 2026-08-20 | WORDING:1138 | Walkthrough |
 | H7 | Ask Adrian design questions with a picture and a reason | "Show me visual and tell me why." | 2026-12-16 | PICKS:49 | Process |
+| H9 | Build durable machinery first (engines, data, state) behind swappable themes and placeholders; never wait on his taste or content to build it. Taste calls change settings, not code | "we shouldn't be waiting for those to build the machinery... write as much code as possible that will not be deleted or overwritten if changes to the direction happen" | 2026-12-16 | Adrian in project chat, 03:37 | Process. Take-apart look in `components/v2/three/theme.ts` |
 | H8 | Layers 1 to 3 (the why, these rulings, the system) live once, in `canon/` in this repo. The folder name is `canon`. The front door is `canon/README.md`; other repos point here and keep no copy | "yes, let's do all this", including the name | 2026-12-16 | `todo/plans/taxonomy/taxonomy.md`, What needs your word, question 1 | tests/rulings-guard.test.ts (canon headers, moved-path notes) |
 
 ## Superseded
@@ -184,6 +186,8 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | Never headline the smallest size price | S1 keep "From" | 2026-12-15 | DECISIONS:33 Q03, `todo/plans/rebuild/baseline.md`:86 |
 | Codex renders shown for a yes before any building | H2 merge as tests pass | 2026-12-16 | PICKS:31 |
 | Rotating dreams on the globe, dream hopping | A5 | 2026-11-16 | MC `components/atlas/Globe.tsx`:68 comment |
+| P4 Do not build the 3D take-apart; keep a placeholder until he sends vector files | P11 | 2026-12-16 | `todo/plans/rebuild/framework/dissection-and-light.md`:17 (marked 16 December) |
+| A city's works merged into one light on the v2 globe | G30 | 2026-12-16 | none left in code |
 
 ## Open conflicts found 16 December 2026
 

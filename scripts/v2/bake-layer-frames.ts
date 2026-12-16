@@ -37,11 +37,14 @@ const bundle = await build({
 });
 const script = bundle.outputFiles[0].text;
 const modelB64 = readFileSync(modelPath).toString('base64');
+// The sheet colours are tokens in src/master.css; give the bake page the same ones.
+const master = readFileSync(new URL('../../src/master.css', import.meta.url), 'utf8');
+const tokens = [...master.matchAll(/(--color-v2-sheet-[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}:${m[2]}`).join(';');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width, height } });
 page.on('pageerror', (e) => console.error('page error', e.message));
-await page.setContent(`<!doctype html><html><body style="margin:0;background:transparent"><canvas style="width:${width}px;height:${height}px;display:block"></canvas></body></html>`);
+await page.setContent(`<!doctype html><html><head><style>:root{${tokens}}</style></head><body style="margin:0;background:transparent"><canvas style="width:${width}px;height:${height}px;display:block"></canvas></body></html>`);
 await page.addScriptTag({ content: script });
 const layers = await page.evaluate(([b, k, th]) => window.bakeInit(b, k, th), [modelB64, key, themeJson] as const);
 mkdirSync(out, { recursive: true });

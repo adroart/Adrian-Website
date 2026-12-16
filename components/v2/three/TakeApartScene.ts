@@ -28,7 +28,7 @@ import {
 
 import { explodePose, smooth } from './explode';
 import type { LayerMesh } from './model/pack';
-import { sheetColour, type TakeApartTheme } from './theme';
+import { resolveColour, sheetColour, type TakeApartTheme } from './theme';
 
 export interface TakeApartHandle {
   /** Where the take-apart should go; it eases there. */
@@ -89,7 +89,7 @@ export function createTakeApartScene(
 
   const stack = new Group();
   scene.add(stack);
-  const edge = new Color(t.edge);
+  const edge = new Color(resolveColour(canvas, t.edge));
   const sheets: Array<{ mesh: Mesh; material: MeshStandardMaterial }> = [];
   const n = meta.layers.length;
   meta.layers.forEach((layer, i) => {
@@ -100,7 +100,7 @@ export function createTakeApartScene(
     const normals = model.normals.slice(vs * 3, (vs + vc) * 3);
     geo.setAttribute('normal', new BufferAttribute(normals, 3));
     // Faces take the sheet colour; the cut edges are burned.
-    const face = new Color(sheetColour(t, i, n, layer.fill));
+    const face = new Color(resolveColour(canvas, sheetColour(t, i, n, layer.fill)));
     const colours = new Float32Array(vc * 3);
     for (let v = 0; v < vc; v += 1) {
       const c = Math.abs(normals[v * 3 + 2]) > 0.5 ? face : edge;
@@ -144,7 +144,7 @@ export function createTakeApartScene(
     camera.aspect = w / h;
     // Distance that fits the open stack (about the width, turned) with a margin.
     const fovY = (camera.fov * Math.PI) / 180;
-    const needH = Math.max(height, width / camera.aspect) * 1.25;
+    const needH = Math.max(height, width / camera.aspect) * 1.12;
     baseDistance = needH / 2 / Math.tan(fovY / 2) + width * 0.15;
     camera.near = 10;
     camera.far = baseDistance + width * 6;
@@ -153,7 +153,7 @@ export function createTakeApartScene(
 
   function apply(s: typeof now) {
     // The camera steps back as the stack opens toward it.
-    camera.position.set(0, 0, baseDistance + smooth(s.spread) * width * 0.95);
+    camera.position.set(0, 0, baseDistance + smooth(s.spread) * width * 0.35);
     camera.lookAt(0, 0, 0);
     stack.rotation.set(s.rotX + s.py, s.rotY + s.px, 0);
     // Keep the middle of the stack at the centre as it opens.
@@ -175,7 +175,7 @@ export function createTakeApartScene(
   function frame() {
     raf = 0;
     if (destroyed) return;
-    const goal = explodePose({ z0, widthMm: width, spread: target.spread, active: target.active, openDepth: t.openDepth });
+    const goal = explodePose({ z0, widthMm: width, spread: target.spread, active: target.active, openDepth: t.openDepth, turnX: t.turnX, turnY: t.turnY });
     const k = 0.16;
     let moving = false;
     const step = (a: number, b: number) => {
@@ -210,7 +210,7 @@ export function createTakeApartScene(
     },
     pose(spread, active) {
       target = { spread, active };
-      const p = explodePose({ z0, widthMm: width, spread, active, openDepth: t.openDepth });
+      const p = explodePose({ z0, widthMm: width, spread, active, openDepth: t.openDepth, turnX: t.turnX, turnY: t.turnY });
       Object.assign(now, { spread, dz: p.dz, presence: p.presence, rotX: p.rotX, rotY: p.rotY, px: 0, py: 0 });
       w = 0;
       draw();

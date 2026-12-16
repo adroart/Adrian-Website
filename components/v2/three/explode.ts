@@ -17,6 +17,9 @@ export interface ExplodeInput {
   active: number | null;
   /** Open depth as a share of the width. Theme setting; default 1.1. */
   openDepth?: number;
+  /** How far the open stack turns, in degrees, about x and y. Theme settings. */
+  turnX?: number;
+  turnY?: number;
 }
 
 export interface ExplodePose {
@@ -36,13 +39,13 @@ export const smooth = (v: number) => {
   return x * x * (3 - 2 * x);
 };
 
-export function explodePose({ z0, widthMm, spread, active, openDepth = 1.1 }: ExplodeInput): ExplodePose {
+export function explodePose({ z0, widthMm, spread, active, openDepth = 1.1, turnX = 12, turnY = -28 }: ExplodeInput): ExplodePose {
   const s = smooth(spread);
   const n = z0.length;
   const gap = n > 1 ? (widthMm * openDepth) / (n - 1) : 0;
   const dz = z0.map((_, i) => i * gap * s + (active === i ? widthMm * 0.2 : 0));
   const presence = z0.map((_, i) => (active === null || active === i ? 1 : 0.22));
-  return { dz, rotX: (12 * Math.PI / 180) * s, rotY: (-28 * Math.PI / 180) * s, presence };
+  return { dz, rotX: (turnX * Math.PI / 180) * s, rotY: (turnY * Math.PI / 180) * s, presence };
 }
 
 /** The frame of a baked sequence that stands for a spread, 0 to count - 1. */

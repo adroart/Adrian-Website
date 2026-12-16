@@ -978,6 +978,15 @@
   --color-v2-globe-light: #ffe9c4;
   --color-v2-globe-glow: #f0a050;
   --color-v2-globe-arc: #e2ac68;
+  /* The take-apart's sheets, back board to front, and the burned cut edge
+     (components/v2/three/theme.ts). Placeholder wood tones until Adrian picks. */
+  --color-v2-sheet-1: #4a2614;
+  --color-v2-sheet-2: #7a3f1d;
+  --color-v2-sheet-3: #a35d27;
+  --color-v2-sheet-4: #c07c3c;
+  --color-v2-sheet-5: #d39b5e;
+  --color-v2-sheet-6: #c98f62;
+  --color-v2-sheet-edge: #1a100a;
 }
 .v2-globe { overflow: hidden; }
 .v2-globe-fill { position: absolute; inset: 0; }

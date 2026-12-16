@@ -129,7 +129,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     <div
       ref={host}
       className={`v2-globe ${className}`}
-      role={decorative ? undefined : 'img'}
+      role={decorative ? undefined : atlas ? 'group' : 'img'}
       aria-label={decorative ? undefined : label}
       aria-hidden={decorative || undefined}
       tabIndex={atlas ? 0 : undefined}

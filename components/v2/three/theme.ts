@@ -9,7 +9,10 @@ export interface TakeApartTheme {
    * itself; 'palette' uses the v2 wood tones below.
    */
   colours: 'source' | 'palette';
-  /** Wood tones by depth, as #rrggbb, back to front, when colours is 'palette'. */
+  /**
+   * Wood tones by depth, back to front, when colours is 'palette'. Any CSS
+   * colour; `var(--name)` reads the page's own token (src/master.css).
+   */
   palette: string[];
   /** The cut edge: burned wood. */
   edge: string;
@@ -22,6 +25,9 @@ export interface TakeApartTheme {
   shadows: boolean;
   /** How deep the stack opens, as a share of the width. */
   openDepth: number;
+  /** How far the open stack turns, degrees: x tips it, y swings it to the side. */
+  turnX: number;
+  turnY: number;
   /** Camera field of view, degrees. */
   fov: number;
   /** A slight turn toward the pointer on desktop, in degrees. */
@@ -30,13 +36,17 @@ export interface TakeApartTheme {
 
 export const DEFAULT_THEME: TakeApartTheme = {
   colours: 'palette',
-  palette: ['#2a1d14', '#5b3a22', '#7a4e2c', '#9a6a3a', '#b9884f', '#d8b277'],
-  edge: '#1a100a',
+  palette: [1, 2, 3, 4, 5, 6].map((i) => `var(--color-v2-sheet-${i})`),
+  edge: 'var(--color-v2-sheet-edge)',
   roughness: 0.78,
-  key: 2.4,
+  key: 2.8,
   fill: 0.55,
   shadows: true,
-  openDepth: 1.1,
+  // Adrian liked the frontal three-quarter view (round 6, E1-A): sheets fanned
+  // along the viewing axis, back board to the left, soft studio light.
+  openDepth: 0.6,
+  turnX: 6,
+  turnY: 34,
   fov: 30,
   parallax: 4,
 };
@@ -52,4 +62,12 @@ export function sheetColour(t: TakeApartTheme, i: number, n: number, sourceFill?
   const p = t.palette;
   if (n <= 1) return p[p.length - 1];
   return p[Math.round((i / (n - 1)) * (p.length - 1))];
+}
+
+/** A theme colour as the page resolves it: `var(--name)` reads the token from `el`. */
+export function resolveColour(el: Element, value: string): string {
+  const m = value.match(/^var\((--[\w-]+)\)$/);
+  if (!m) return value;
+  const v = getComputedStyle(el).getPropertyValue(m[1]).trim();
+  return v || 'gray';
 }

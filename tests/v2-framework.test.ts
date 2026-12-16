@@ -302,3 +302,59 @@ describe('Spaces: the halls', () => {
     assert.deepEqual(BUILT_SPACES, []);
   });
 });
+
+describe('Wander is endless (components/v2/collection/endlessField.ts)', async () => {
+  const { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout } = await import('../components/v2/collection/endlessField.ts');
+  const spots = [{ id: 'a', x: 100, y: 100, w: 100 }, { id: 'b', x: 600, y: 100, w: 100 }];
+  const tile = { w: 1000, h: 500 };
+  const view = { w: 800, h: 400 };
+
+  it('never meets an edge: far from the hang, the works are still there', () => {
+    for (const cam of [{ x: 0, y: 0, scale: 1 }, { x: -12345, y: 6789, scale: 1 }, { x: 1e6, y: -1e6, scale: 0.5 }]) {
+      assert.ok(visibleCopies(spots, cam, view, tile).length > 0, JSON.stringify(cam));
+    }
+  });
+
+  it('mounts only the copies in view, each with its own key', () => {
+    const copies = visibleCopies(spots, { x: 100, y: 100, scale: 1 }, view, tile);
+    assert.ok(copies.length <= 6);
+    assert.equal(new Set(copies.map((c) => c.key)).size, copies.length);
+    for (const c of copies) assert.ok(Math.abs(c.x - 100) <= 400 + 50 && Math.abs(c.y - 100) <= 200 + 50);
+  });
+
+  it('folds the camera into the first tile without changing the view', () => {
+    const cam = { x: -2350, y: 1720, scale: 0.8 };
+    const n = normalise(cam, tile);
+    assert.deepEqual([n.x, n.y], [650, 220]);
+    const keyless = (cs: Array<{ x: number; y: number; spot: { id: string } }>, c: { x: number; y: number }) => cs.map((k) => `${k.spot.id}:${k.x - c.x},${k.y - c.y}`).sort();
+    assert.deepEqual(keyless(visibleCopies(spots, n, view, tile), n), keyless(visibleCopies(spots, cam, view, tile), cam));
+  });
+
+  it('zooms about the pointer and keeps that point still', () => {
+    const cam = { x: 0, y: 0, scale: 1 };
+    const z = zoomAbout(cam, view, 600, 100, 2, 0.1, 4);
+    assert.equal(z.scale, 2);
+    assert.ok(Math.abs((600 - 400) / 1 + 0 - ((600 - 400) / 2 + z.x)) < 1e-9);
+  });
+
+  it('steps by arrow to the nearest work ahead, across the seam', () => {
+    const near = visibleCopies(spots, { x: 900, y: 100, scale: 1 }, { w: 4000, h: 2000 }, tile);
+    const next = nextInDirection(near, { x: 900, y: 100, scale: 1 }, [1, 0]);
+    assert.equal(next?.spot.id, 'a');
+    assert.equal(next?.x, 1100);
+  });
+
+  it('asks for sharper pictures as you come closer', () => {
+    assert.equal(imageStep(150, 1), 200);
+    assert.equal(imageStep(150, 2), 400);
+    assert.equal(imageStep(700, 2), 1600);
+    assert.equal(imageStep(5000, 2), 1600);
+  });
+
+  it('coasts after a drag and comes to rest', () => {
+    let state = { cam: { x: 0, y: 0, scale: 1 }, v: { x: 1, y: 0 } };
+    for (let i = 0; i < 400 && state.v.x !== 0; i += 1) state = coast(state.cam, state.v, 16);
+    assert.equal(state.v.x, 0);
+    assert.ok(state.cam.x > 50 && state.cam.x < 400, `${state.cam.x}`);
+  });
+});

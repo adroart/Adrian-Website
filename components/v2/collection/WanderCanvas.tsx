@@ -6,18 +6,14 @@ import { FULL_ARCHIVE } from '../../../data/mockData';
 import type { Artwork } from '../../../types';
 import type { PublicOriginal } from '../../../utils/originals';
 import { sizesOf } from '../../../utils/originals';
+import { img } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import StatusLine from '../foundation/StatusLine';
+import { useReducedMotion } from '../foundation/useReducedMotion';
+import { coast, imageStep, nextInDirection, normalise, visibleCopies, zoomAbout, type Camera, type Copy } from './endlessField';
 import { altFor, displayTitle, largestCm, sizeSummary } from '../workDisplay';
 import { groupOf } from './filters';
-
-interface Camera {
-  /** Canvas point at the centre of the viewport. */
-  x: number;
-  y: number;
-  scale: number;
-}
 
 const PITCH = MAX_W * (1 + SPACING);
 const CAMERA_KEY = 'v2-wander-camera';
@@ -35,11 +31,15 @@ function readCamera(): Camera | null {
 }
 
 /**
- * Wander (features.md S6), phase 1: a dark floating canvas of the existing
+ * Wander (features.md S6; backlog 2D.3): a dark floating canvas of the existing
  * photographs, hung by series with the fixed spacing rule from data/v2/hang.ts.
- * Drag to move, pinch or wheel to zoom, arrow keys step to the nearest work.
- * Tapping a work brings it forward with Open and Back. Position and zoom are
- * kept for the session, so Back from a piece returns to the same place.
+ * It is endless: the hang repeats in every direction (endlessField.ts), so you
+ * can drift forever and never meet an edge. Drag to move (it coasts on when let
+ * go, except with reduced motion), pinch or wheel to zoom, arrow keys step to
+ * the nearest work. Pictures sharpen as you come closer (200, 400, 800, 1600 px)
+ * and only works near the view are mounted. Tapping a work brings it forward
+ * with Open and Back. Position and zoom are kept for the session, so Back from
+ * a piece returns to the same place.
  */
 const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean; seeAllHref: string }> = ({ originals, loaded, seeAllHref }) => {
   const works = useMemo(() => FULL_ARCHIVE.filter((a) => a.coverImage), []);
@@ -49,6 +49,14 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     [works],
   );
 
+  const tile = useMemo(() => ({ w: hang.width, h: hang.height + PITCH / 2 }), [hang]);
+  const groupSpots = useMemo(() => hang.groups.map((g) => ({ id: g.name, x: g.x, y: g.y, w: 0 })), [hang]);
+  const reduced = useReducedMotion();
+  const velocity = useRef({ x: 0, y: 0 });
+  const lastMove = useRef({ t: 0, vx: 0, vy: 0 });
+  const coastRaf = useRef(0);
+  /** The sharpest picture each work has asked for, so zooming out never reloads a smaller one. */
+  const sharpest = useRef(new Map<string, number>());
   const viewportRef = useRef<HTMLDivElement>(null);
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
   const [cam, setCam] = useState<Camera | null>(() => (typeof window === 'undefined' ? null : readCamera()));
@@ -69,7 +77,6 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
 
   const fitScale = vp ? Math.min(vp.w / hang.width, vp.h / hang.height) * 0.95 : 0.1;
   const minScale = fitScale * 0.9;
-  const clampScale = useCallback((s: number) => Math.min(MAX_SCALE, Math.max(minScale, s)), [minScale]);
 
   // Arrival: one complete work and the edges of two neighbours.
   useEffect(() => {
@@ -84,19 +91,20 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   }, [vp, cam, hang.spots]);
 
   useEffect(() => {
-    if (cam) sessionStorage.setItem(CAMERA_KEY, JSON.stringify(cam));
-  }, [cam]);
+    if (cam) sessionStorage.setItem(CAMERA_KEY, JSON.stringify(normalise(cam, tile)));
+  }, [cam, tile]);
+
+  const stopCoast = () => {
+    if (coastRaf.current) cancelAnimationFrame(coastRaf.current);
+    coastRaf.current = 0;
+    velocity.current = { x: 0, y: 0 };
+  };
+  useEffect(() => stopCoast, []);
 
   const zoomAt = useCallback((px: number, py: number, factor: number) => {
     if (!vp) return;
-    setCam((c) => {
-      if (!c) return c;
-      const cx = (px - vp.w / 2) / c.scale + c.x;
-      const cy = (py - vp.h / 2) / c.scale + c.y;
-      const scale = clampScale(c.scale * factor);
-      return { scale, x: cx - (px - vp.w / 2) / scale, y: cy - (py - vp.h / 2) / scale };
-    });
-  }, [vp, clampScale]);
+    setCam((c) => (c ? zoomAbout(c, vp, px, py, factor, minScale, MAX_SCALE) : c));
+  }, [vp, minScale]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -115,8 +123,12 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   }, [zoomAt]);
 
   const onPointerDown = (e: React.PointerEvent) => {
+    stopCoast();
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.current.size === 1) moved.current = 0;
+    if (pointers.current.size === 1) {
+      moved.current = 0;
+      lastMove.current = { t: performance.now(), vx: 0, vy: 0 };
+    }
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const prev = pointers.current.get(e.pointerId);
@@ -127,6 +139,10 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       const dy = e.clientY - prev.y;
       moved.current += Math.abs(dx) + Math.abs(dy);
       if (moved.current > 6) viewportRef.current?.setPointerCapture?.(e.pointerId);
+      const now = performance.now();
+      const dt = Math.max(1, now - lastMove.current.t);
+      // Velocity in screen pixels per ms, smoothed, for the coast after release.
+      lastMove.current = { t: now, vx: lastMove.current.vx * 0.6 + (dx / dt) * 0.4, vy: lastMove.current.vy * 0.6 + (dy / dt) * 0.4 };
       setCam((c) => (c ? { ...c, x: c.x - dx / c.scale, y: c.y - dy / c.scale } : c));
     } else if (pts.length === 2) {
       const other = pts.find(([id]) => id !== e.pointerId)![1];
@@ -139,35 +155,49 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    const wasDrag = pointers.current.size === 1 && moved.current > 6;
     pointers.current.delete(e.pointerId);
+    if (!wasDrag || reduced || performance.now() - lastMove.current.t > 80) return;
+    // Let go while moving: coast on and slow down, like something floating.
+    setCam((c) => {
+      if (c) velocity.current = { x: -lastMove.current.vx / c.scale, y: -lastMove.current.vy / c.scale };
+      return c;
+    });
+    let last = performance.now();
+    const tick = (t: number) => {
+      const dt = Math.min(48, t - last);
+      last = t;
+      let moving = false;
+      setCam((c) => {
+        if (!c) return c;
+        const step = coast(c, velocity.current, dt);
+        velocity.current = step.v;
+        moving = step.v.x !== 0 || step.v.y !== 0;
+        return step.cam;
+      });
+      coastRaf.current = moving || velocity.current.x !== 0 || velocity.current.y !== 0 ? requestAnimationFrame(tick) : 0;
+    };
+    coastRaf.current = requestAnimationFrame(tick);
   };
 
   const seeEverything = () => {
     if (!vp) return;
+    stopCoast();
     setCam({ x: hang.width / 2, y: hang.height / 2, scale: fitScale });
   };
 
-  const goTo = (spot: HangSpot) => setCam((c) => (c ? { x: spot.x, y: spot.y, scale: Math.max(c.scale, 0.5) } : c));
+  const goTo = (at: { x: number; y: number }) => {
+    stopCoast();
+    setCam((c) => (c ? { x: at.x, y: at.y, scale: Math.max(c.scale, 0.5) } : c));
+  };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!cam) return;
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!dir) return;
     e.preventDefault();
-    let best: HangSpot | null = null;
-    let bestScore = Infinity;
-    for (const s of hang.spots) {
-      const dx = s.x - cam.x;
-      const dy = s.y - cam.y;
-      const along = dx * dir[0] + dy * dir[1];
-      if (along < 20) continue;
-      const across = Math.abs(dx * dir[1] - dy * dir[0]);
-      const score = along + across * 2;
-      if (score < bestScore) {
-        bestScore = score;
-        best = s;
-      }
-    }
+    const near = vp ? visibleCopies(hang.spots, cam, vp, tile, Math.max(vp.w, vp.h) * 2) : [];
+    const best = nextInDirection(near, cam, dir as [number, number]);
     if (best) goTo(best);
   };
 
@@ -178,9 +208,13 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   };
 
   const shapes = cam ? cam.scale < SHAPES_BELOW : false;
-  const visible = cam && vp
-    ? hang.spots.filter((s) => Math.abs(s.x - cam.x) < vp.w / 2 / cam.scale + s.w && Math.abs(s.y - cam.y) < vp.h / 2 / cam.scale + s.w)
-    : [];
+  const visible: Array<Copy<HangSpot>> = cam && vp ? visibleCopies(hang.spots, cam, vp, tile, 120) : [];
+  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+  const pictureFor = (id: string, publicId: string, boxPx: number) => {
+    const step = Math.max(sharpest.current.get(id) ?? 0, imageStep(boxPx, dpr));
+    sharpest.current.set(id, step);
+    return img(publicId, { w: step });
+  };
 
   return (
     <div className="flex flex-col flex-1 min-h-0" data-v2="wander">
@@ -202,14 +236,15 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
               className="absolute left-0 top-0 origin-top-left"
               style={{ transform: `translate(${vp.w / 2 - cam.x * cam.scale}px, ${vp.h / 2 - cam.y * cam.scale}px) scale(${cam.scale})` }}
             >
-              {visible.map((s) => {
+              {visible.map((copy) => {
+                const s = copy.spot;
                 const art = byId.get(s.id)!;
                 return (
                   <button
-                    key={s.id}
+                    key={copy.key}
                     type="button"
                     className="absolute flex items-center justify-center"
-                    style={{ left: s.x - s.w / 2, top: s.y - s.w / 2, width: s.w, height: s.w }}
+                    style={{ left: copy.x - s.w / 2, top: copy.y - s.w / 2, width: s.w, height: s.w }}
                     onClick={() => open(s)}
                     aria-label={displayTitle(art)}
                     data-wander-work={s.id}
@@ -218,19 +253,26 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
                     {shapes ? (
                       <span className="block w-full h-full bg-v2-brass-deep opacity-80" aria-hidden="true" />
                     ) : (
-                      <ArtImage publicId={art.coverImage} alt="" variant="product" className="object-contain pointer-events-none" draggable={false} />
+                      <img
+                        src={pictureFor(s.id, art.coverImage, s.w * cam.scale)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        className="max-w-full max-h-full object-contain pointer-events-none"
+                      />
                     )}
                   </button>
                 );
               })}
             </div>
-            {hang.groups.map((g) => {
+            {visibleCopies(groupSpots, cam, vp, tile, 400).map((g) => {
               const x = vp.w / 2 + (g.x - cam.x) * cam.scale;
               const y = vp.h / 2 + (g.y - cam.y) * cam.scale;
               if (x < -400 || x > vp.w + 50 || y < -50 || y > vp.h + 50) return null;
               return (
-                <p key={g.name} className="absolute v2-caps text-xs text-v2-ink-muted pointer-events-none whitespace-nowrap" style={{ left: x, top: y }}>
-                  {g.name}
+                <p key={g.key} className="absolute v2-caps text-xs text-v2-ink-muted pointer-events-none whitespace-nowrap" style={{ left: x, top: y }}>
+                  {g.spot.id}
                 </p>
               );
             })}
