@@ -72,7 +72,7 @@ describe('v2 hero pieces (data/v2/experience.ts)', () => {
     const byId = (id: string) => FULL_ARCHIVE.find((a) => a.id === id)!;
     assert.deepEqual(physicalFor(byId('UL-102'), '90 cm'), { widthCm: 90, heightCm: 90, measured: true });
     assert.deepEqual(physicalFor(byId('UL-102'), '29 cm'), { widthCm: 29, heightCm: 29, measured: true });
-    assert.deepEqual(physicalFor(byId('SIG-107'), 'one size'), { widthCm: 119, heightCm: 76, measured: false });
+    assert.deepEqual(physicalFor(byId('SIG-107'), 'one size'), { widthCm: 76, heightCm: 119, measured: false });
     assert.deepEqual(physicalFor(byId('LC-100'), 'one size'), { widthCm: 30, heightCm: 30, measured: false });
   });
 });

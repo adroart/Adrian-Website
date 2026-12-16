@@ -988,6 +988,11 @@
 .v2-room-evening .v2-room-work::after { background: radial-gradient(120% 90% at 50% 10%, color-mix(in srgb, #f2c27a 18%, transparent), color-mix(in srgb, black 45%, transparent)); }
 .v2-room-work { box-shadow: 0 6px 18px color-mix(in srgb, black 35%, transparent); }
 .v2-room-evening .v2-room-work { filter: brightness(0.8); }
+/* A clean cut-out carries its own outline, so its shadow follows the piece, never a box around it. */
+.v2-room-work:has([data-cutout]) { box-shadow: none; }
+.v2-room-work:has([data-cutout])::after { content: none; }
+.v2-room-work [data-cutout] { filter: drop-shadow(0 5px 8px color-mix(in srgb, black 38%, transparent)); }
+.v2-room-evening .v2-room-work [data-cutout] { filter: brightness(0.86) sepia(0.12) drop-shadow(0 5px 9px color-mix(in srgb, black 50%, transparent)); }
 
 /* Inside a v2 room the display role is thin, widely spaced capitals (Adrian's
    pick 7). Jost 300 is the face; body and label roles are unchanged. The site
