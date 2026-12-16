@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 
+import { useAccount } from '../../../lib/account/useAccount';
 import GlobeCanvas, { useGlobeLights } from './globe/GlobeCanvas';
 import HonestLabel from './HonestLabel';
 import { placementSentence, useAtlasField } from './useAtlasField';
@@ -19,6 +20,8 @@ const GlobeFoot: React.FC<{ work?: { id: string; title: string } }> = ({ work })
   const sentence = placementSentence(placements);
   const globe = useGlobeLights(work);
   const describedBy = useId();
+  // The way in for someone who lives with a piece (canon/journeys.md, gap J7).
+  const { isSignedIn } = useAccount();
   return (
     <footer className="border-t border-v2-line flex flex-col items-center text-center" data-v2-furniture="globe-foot">
       <Link to="/atlas" className="group block w-full pt-14" aria-describedby={describedBy} data-globe-foot-link>
@@ -33,6 +36,8 @@ const GlobeFoot: React.FC<{ work?: { id: string; title: string } }> = ({ work })
         <HonestLabel kind="placeholder" className="px-5 pt-3">Sample lights on the preview, not real placements</HonestLabel>
       )}
       <p className="v2-data text-v2-ink-muted py-6">
+        <Link to="/account" className="hover:text-v2-ink" data-foot-account>{isSignedIn ? 'Your account' : 'Sign in'}</Link>
+        {' · '}
         <Link to="/privacy" className="hover:text-v2-ink">Privacy</Link>
         {' · '}
         <Link to="/terms" className="hover:text-v2-ink">Terms</Link>

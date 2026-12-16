@@ -19,13 +19,8 @@ export const STUDIO = [
 /** Commission sits apart from the other four, at the right. */
 export const COMMISSION = { to: '/commission', label: 'Commission' } as const;
 
-/**
- * The shell of every v2 room: a thin top bar with the name and the five words,
- * Works · Spaces · Atlas · Studio · Commission, with Commission set apart. On a
- * phone it is one text "Menu". Each page draws its own Globe foot, so Wander
- * can leave it to See all. Never used on collector routes.
- */
-const V2Layout: React.FC = () => {
+/** The bar itself: the name and the five words. Shared by every v2 room and by the older pages that wear it. */
+export const V2Bar: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const studioRef = useRef<HTMLLIElement>(null);
@@ -53,7 +48,7 @@ const V2Layout: React.FC = () => {
   const inStudio = STUDIO.some((s) => location.pathname === s.to || location.pathname.startsWith(`${s.to}/`));
 
   return (
-    <div className="v2 min-h-screen" data-v2-shell>
+    <>
       <a href="#v2-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 v2-link">Skip to the page</a>
       <header className="sticky top-0 z-40 bg-v2-ground border-b border-v2-line" data-v2-furniture="menu">
         <div className="max-w-7xl mx-auto px-5 md:px-8 h-14 flex items-center justify-between gap-6">
@@ -124,12 +119,24 @@ const V2Layout: React.FC = () => {
           </nav>
         )}
       </header>
-      <div id="v2-main">
-        <Outlet />
-      </div>
-      <HeldTray />
-    </div>
+    </>
   );
 };
+
+/**
+ * The shell of every v2 room: a thin top bar with the name and the five words,
+ * Works · Spaces · Atlas · Studio · Commission, with Commission set apart. On a
+ * phone it is one text "Menu". Each page draws its own Globe foot, so Wander
+ * can leave it to See all. Never used on collector routes.
+ */
+const V2Layout: React.FC = () => (
+  <div className="v2 min-h-screen" data-v2-shell>
+    <V2Bar />
+    <div id="v2-main">
+      <Outlet />
+    </div>
+    <HeldTray />
+  </div>
+);
 
 export default V2Layout;
