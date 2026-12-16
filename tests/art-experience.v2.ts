@@ -57,7 +57,7 @@ async function stub(page: Page, originals: unknown | 'down', inquiries: unknown[
 test('T01: each size of UL-102 says something true, and the inquiry carries the size', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
-  const status = page.locator('[data-layer="details"] [data-status]');
+  const status = page.locator('[data-configurator] [data-status]');
   await expect(status).toHaveText(/90 cm · Original available now · ships from Bali/);
   const total = page.locator('[data-configurator] [data-config-price]');
   await expect(total).toHaveText('$3,000');
@@ -75,7 +75,7 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
 test('never claims available when the stock record is down', async ({ page }) => {
   await stub(page, 'down');
   await page.goto(`${PIECE}?size=90%20cm`);
-  await expect(page.locator('[data-layer="details"] [data-status]')).toHaveText(/Confirm availability/);
+  await expect(page.locator('[data-configurator] [data-status]')).toHaveText(/Confirm availability/);
   await expect(page.getByText(/available now/i)).toHaveCount(0);
 
   await page.goto('/creations?view=all&available=1');
@@ -400,7 +400,8 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
     for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
-      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER)( · |$)/i);
+      // Adrian 12:48: sample lights and dreams carry a plain "Sample" stamp, no placeholder wording.
+      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER|SAMPLE)( · | lights$|$)/i);
     }
   }
 });
@@ -720,8 +721,10 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await expect(cfg).toHaveAttribute('data-config-path', 'make');
   await expect(cfg.locator('[data-config-go]')).toContainText('Begin yours');
   await expect(cfg.locator('[data-config-price]')).toHaveText('$295');
-  await expect(cfg.locator('[data-config-thumb]')).toHaveAttribute('data-config-thumb', 'coming');
-  await expect(cfg.locator('[data-config-note]')).toHaveText('29 cm · About two weeks');
+  // Adrian 15:17: the line under the button says what the choice means, never the button again.
+  await expect(cfg.locator('[data-config-note]')).toHaveText(/^29 cm · Made to order/);
+  await expect(cfg.locator('[data-config-group="now"]')).toHaveText('Here now');
+  await expect(cfg.locator('[data-config-group="make"]')).toHaveText('Or made for you');
   await cfg.locator('[data-config-size="58 cm"]').click();
   await expect(cfg.locator('[data-config-price]')).toHaveText('$1,111');
   // Custom: how big, and the action begins the commission with that size.
@@ -730,8 +733,8 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await cfg.locator('[data-config-custom] input').fill('150');
   await expect(cfg.locator('[data-config-cm]')).toHaveText('150 cm');
   await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm');
-  // The room is reached through the size drawing, not a line of text.
-  await expect(cfg.locator('[data-config-room]')).toHaveAttribute('href', /^\/room\//);
+  // One list, one button, one line: no thumbnail or drawing beside the button.
+  await expect(cfg.locator('[data-config-thumb], [data-config-room]')).toHaveCount(0);
   for (const words of ['Commission a piece like this', 'See it in a space', 'View in your room']) {
     await expect(page.getByRole('link', { name: words })).toHaveCount(0);
   }
@@ -926,7 +929,7 @@ test('every piece offers its real sizes first, then one Custom for a much bigger
   const sizes = cfg.locator('[data-config-size]');
   await expect(sizes.locator('span:first-child')).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
   await sizes.nth(4).click();
-  await expect(page.locator('[data-layer="details"]')).toContainText('58 cm · Made to order');
+  await expect(page.locator('[data-configurator] [data-status]')).toContainText('58 cm · Made to order');
   await expect(sizes.nth(4)).toContainText('On request');
   await expect(cfg.locator('[data-config-price]')).toHaveText('');
   await sizes.last().click();
