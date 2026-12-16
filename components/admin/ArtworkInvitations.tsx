@@ -5,6 +5,7 @@ import {
   beginInvitationCreateAttempt,
   clearInvitationSecret,
   createInvitation,
+  LETTER_STAGE_WORDS,
   listInvitations,
   revokeInvitation,
   type AdminInvitation,
@@ -41,6 +42,8 @@ export const ArtworkInvitations: React.FC = () => {
   const [keeperPieceId, setKeeperPieceId] = useState(linkedKeeperPieceId);
   const [email, setEmail] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
+  /* the studio letter: on by default, since a letter with its link is how a past caretaker arrives */
+  const [sendLetter, setSendLetter] = useState(true);
   const [attempt, setAttempt] = useState<InvitationCreateAttempt | null>(null);
   const [created, setCreated] = useState<InvitationCreateResult | null>(null);
   const [rows, setRows] = useState<AdminInvitation[]>([]);
@@ -85,7 +88,7 @@ export const ArtworkInvitations: React.FC = () => {
         expiresAt: expiry.toISOString(),
       });
       setAttempt(frozen);
-      setCreated(await createInvitation(frozen.request));
+      setCreated(await createInvitation(frozen.request, { sendLetter }));
       setAttempt(null);
       setKeeperPieceId('');
       setEmail('');
@@ -120,9 +123,25 @@ export const ArtworkInvitations: React.FC = () => {
       />
 
       {error && <AdminAlert tone="error" live>{error}</AdminAlert>}
+      {created?.letter && (
+        <AdminAlert tone={created.letter.deliveryStatus === 'sent' ? 'success' : 'warning'} live>
+          {created.letter.deliveryStatus === 'sent'
+            ? 'The letter is on its way with the personal link.'
+            : created.letter.deliveryStatus === 'not_configured'
+              ? 'The letter could not go out: email is not set up here. Copy the link below and send it yourself.'
+              : 'The letter did not go out. Copy the link below and send it yourself.'}
+        </AdminAlert>
+      )}
       {created?.token && (
         <AdminAlert tone="warning" live>
-          <p className="font-semibold">Copy this token now. It cannot be shown again.</p>
+          <p className="font-semibold">Copy this now. It cannot be shown again.</p>
+          {created.link && (
+            <>
+              <p className="mt-2">The personal link, which opens the letter straight away:</p>
+              <p className="font-mono break-all select-all mt-1">{created.link}</p>
+              <p className="mt-3">Or the invitation on its own, for pasting:</p>
+            </>
+          )}
           <p className="font-mono break-all select-all mt-2">{created.token}</p>
           <button
             type="button"
@@ -148,9 +167,15 @@ export const ArtworkInvitations: React.FC = () => {
             <label htmlFor="invitation-expiry" className={labelClass}>Expires</label>
             <input id="invitation-expiry" type="datetime-local" value={expiresAt} onChange={(event) => { setExpiresAt(event.target.value); setAttempt(null); }} required className={inputClass} />
           </div>
+          <div className="md:col-span-2">
+            <label className="flex items-center gap-3 font-sans text-sm text-wood-700">
+              <input type="checkbox" checked={sendLetter} onChange={(event) => setSendLetter(event.target.checked)} />
+              Send the letter with the personal link to this email
+            </label>
+          </div>
           <div className="flex items-end">
             <button type="submit" disabled={busy} className={buttonClass}>
-              {busy ? 'Creating' : 'Create invitation'}
+              {busy ? 'Creating' : sendLetter ? 'Create and send the letter' : 'Create invitation'}
             </button>
           </div>
         </form>
@@ -180,6 +205,7 @@ export const ArtworkInvitations: React.FC = () => {
                   <p className="font-serif text-xl text-wood-900">{row.artwork.title}</p>
                   <p className="font-sans text-sm text-wood-600 mt-1">
                     {row.intendedRecipientEmail} · {row.status} · expires {new Date(row.expiresAt).toLocaleDateString()}
+                    {row.letterStage && row.letterStage !== 'no_letter' && <> · {LETTER_STAGE_WORDS[row.letterStage]}</>}
                   </p>
                   {linkedInvitation?.invitationId === row.invitationId && (
                     <p className="font-label text-label uppercase tracking-[0.12em] text-bronze-700 mt-2">
