@@ -521,7 +521,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
           {panel && (
             <div className="v2-dock-panel" data-wander-filters>
               <div className="flex flex-col gap-1.5">
-                <span className="v2-data text-[0.65rem] text-v2-ink-muted">Series</span>
+                <span className="v2-data v2-micro text-v2-ink-muted">Series</span>
                 <TextSwitch
                   options={[{ value: ALL, label: 'Everything' }, ...groups.map((g) => ({ value: g.name, label: g.name }))]}
                   value={group}
@@ -531,7 +531,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="v2-data text-[0.65rem] text-v2-ink-muted">Size</span>
+                <span className="v2-data v2-micro text-v2-ink-muted">Size</span>
                 <TextSwitch
                   options={[{ value: 'any', label: 'Any size' }, ...BANDS.map((b) => ({ value: b, label: SIZE_LABELS[b] }))]}
                   value={band ?? 'any'}
@@ -541,12 +541,12 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="v2-data text-[0.65rem] text-v2-ink-muted">Show</span>
+                <span className="v2-data v2-micro text-v2-ink-muted">Show</span>
                 <TextSwitch options={SHOWS} value={show} onChange={(v) => setParam('wf', v === 'all' ? null : v)} label="Show" size="text-xs" />
               </div>
               {colours.length > 1 && (
                 <div className="flex flex-col gap-1.5" data-wander-colours>
-                  <span className="v2-data v2-dock-label text-v2-ink-muted">Colour</span>
+                  <span className="v2-data v2-micro text-v2-ink-muted">Colour</span>
                   <TextSwitch
                     options={[{ value: 'any', label: 'Every colour' }, ...colours]}
                     value={colour ?? 'any'}
@@ -558,7 +558,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
               )}
               {placeList.length > 0 && (
                 <div className="flex flex-col gap-1.5" data-wander-places>
-                  <span className="v2-data v2-dock-label text-v2-ink-muted">Place</span>
+                  <span className="v2-data v2-micro text-v2-ink-muted">Place</span>
                   <TextSwitch
                     options={[{ value: 'any', label: 'Anywhere' }, { value: ON_GLOBE, label: 'On the globe' }, ...placeList.map((c) => ({ value: c, label: c }))]}
                     value={place ?? 'any'}

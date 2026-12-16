@@ -853,6 +853,89 @@
   --room-furniture-line: #5a4633;
   --room-scale: #efe6d8;
 }
+.v2-room-day.v2-room-outside {
+  --room-wall-a: #cdbb9c;
+  --room-wall-b: #e3d6bd;
+  --room-wall-c: #b9a582;
+  --room-pool: #fff6e0;
+  --room-pool-opacity: 0.35;
+  --room-floor: #8f8a74;
+  --room-furniture: #6f7a5a;
+  --room-furniture-line: #56603f;
+}
+.v2-room-evening.v2-room-outside {
+  --room-wall-a: #1f1d18;
+  --room-wall-b: #2d2a21;
+  --room-wall-c: #161511;
+  --room-pool: #f6b766;
+  --room-pool-opacity: 0.32;
+  --room-floor: #0d0c09;
+  --room-furniture: #11140d;
+  --room-furniture-line: #3c4430;
+}
+/* Adrian page: the live About's layout with more life. */
+.v2-about-name {
+  font-family: var(--font-display);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  line-height: 1.05;
+  font-size: clamp(2.6rem, 8vw, 6.5rem);
+  color: var(--color-v2-title);
+}
+.v2-about-glyph { font-family: var(--font-display); font-size: 6rem; line-height: 1; color: var(--color-v2-line-strong); padding: 2rem 0; }
+.v2-about-dark { background: color-mix(in srgb, black 35%, var(--color-v2-ground)); }
+.v2-about-band {
+  height: clamp(320px, 55vh, 680px);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+}
+.v2-about-index { color: var(--color-v2-ink-muted); border-left: 1px solid var(--color-v2-line); padding-left: 0.75rem; transition: color 0.3s, border-color 0.3s; }
+.v2-about-index:hover, .v2-about-index[aria-current='true'] { color: var(--color-v2-ink); border-left-color: var(--color-v2-brass); }
+.v2-timeline { border-left: 1px solid var(--color-v2-line-strong); padding-left: 1.75rem; }
+.v2-timeline > li { position: relative; }
+.v2-timeline > li::before {
+  content: '';
+  position: absolute;
+  left: calc(-1.75rem - 4px);
+  top: 0.7em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-v2-brass);
+  box-shadow: 0 0 12px var(--color-v2-brass);
+}
+.v2-drop::first-letter { float: left; font-size: 3.4em; line-height: 0.85; padding: 0.06em 0.12em 0 0; color: var(--color-v2-brass); }
+/* Words rise and pictures drift as they pass, where the browser can tie motion to scroll. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .v2-rise { animation: v2-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    .v2-drift { animation: v2-drift linear both; animation-timeline: view(); }
+  }
+}
+@keyframes v2-rise { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
+@keyframes v2-drift { from { transform: translateY(-5%) scale(1.12); } to { transform: translateY(5%) scale(1.12); } }
+/* Coming into form: the drawing around a finished piece. Lines draw in turn. */
+.v2-sketch { --v2-sketch-line: color-mix(in srgb, var(--color-v2-brass) 70%, transparent); }
+.v2-sketch path {
+  fill: none;
+  stroke: var(--v2-sketch-line);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  transition: stroke-dashoffset 1.8s cubic-bezier(0.6, 0, 0.2, 1) var(--delay);
+}
+.v2-sketch path[data-kind='radial'] { stroke-width: 0.7; }
+.v2-sketch[data-drawn] path { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .v2-sketch path { transition: none; } }
+/* The Making opening band (look E10-A): side pictures dim, the piece lit. */
+.v2-band-side { filter: brightness(0.82) saturate(0.9); }
+.v2-band-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--color-v2-brass) 22%, transparent), transparent); }
+/* Room and work pickers: pictures first, the chosen one ringed in brass. */
+.v2-room-pick { outline: 1px solid transparent; outline-offset: 3px; opacity: 0.72; transition: opacity 0.2s, outline-color 0.2s; }
+.v2-room-pick:hover, .v2-room-pick:focus-visible { opacity: 1; }
+.v2-room-pick[aria-pressed='true'] { opacity: 1; outline-color: var(--color-v2-brass); }
+.v2-room-chip { background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); backdrop-filter: blur(6px); }
 .v2-room-work { box-shadow: 0 6px 18px color-mix(in srgb, black 35%, transparent); }
 .v2-room-evening .v2-room-work { filter: brightness(0.8); }
 
@@ -1129,4 +1212,4 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-dock-panel [role='group'] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .v2-dock-panel [role='group']::-webkit-scrollbar { display: none; }
 }
-.v2-dock-label { font-size: 0.65rem; }
+.v2-micro { font-size: 0.65rem; }
