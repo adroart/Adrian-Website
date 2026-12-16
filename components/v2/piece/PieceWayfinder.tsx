@@ -64,7 +64,7 @@ const PieceWayfinder: React.FC<{ art: Artwork; onOut: () => void }> = ({ art, on
       {near && (
         <div className="flex items-center gap-3">
           {step(near.prev, 'prev')}
-          <span className="v2-data text-[0.7rem] text-v2-ink-muted whitespace-nowrap" data-way-place>
+          <span className="v2-data v2-data-small text-v2-ink-muted whitespace-nowrap" data-way-place>
             {near.group}{near.count > 1 ? ` · ${near.index} of ${near.count}` : ''}
           </span>
           {step(near.next, 'next')}

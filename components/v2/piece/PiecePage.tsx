@@ -100,7 +100,7 @@ const PiecePage: React.FC = () => {
             facts={{ sizeLabel: facts.sizeLabel, statusLabel: facts.status.label, price: facts.price ?? null }}
           />
           {/* What the world under the piece is (P20: "I don't know what relation this has to the globe"). One line, no more. */}
-          <p className="v2-data text-[0.7rem] text-v2-ink-muted mt-3 text-center" data-piece-globe-line>
+          <p className="v2-data v2-data-small text-v2-ink-muted mt-3 text-center" data-piece-globe-line>
             Its light on the Atlas · touch the world to travel
           </p>
         </div>

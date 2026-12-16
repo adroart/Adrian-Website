@@ -1144,3 +1144,5 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-path-square-open { border-style: dashed; }
 .v2-path-size[aria-pressed='true'] .v2-path-square { background: color-mix(in srgb, var(--color-v2-brass) 35%, transparent); box-shadow: 0 0 18px -4px var(--color-v2-brass); border-color: var(--color-v2-brass); }
 @media (max-width: 30rem) { .v2-paths { grid-template-columns: 1fr; } }
+/* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
+.v2-data-small { font-size: 0.7rem; }

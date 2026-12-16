@@ -44,7 +44,7 @@ const TwoPaths: React.FC<{
         data-path-size={c.size}
       >
         <span aria-hidden="true" className={`v2-path-square${c.origin === 'custom' ? ' v2-path-square-open' : ''}`} style={{ width: side, height: side }} />
-        <span className="v2-data text-[0.7rem]">{c.label}</span>
+        <span className="v2-data v2-data-small">{c.label}</span>
       </button>
     );
   };
