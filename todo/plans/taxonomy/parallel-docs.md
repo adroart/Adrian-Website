@@ -2,7 +2,7 @@
 
 Written 16 December 2026 by Fable, for Adrian. Read only survey of nine repos on disk. Nothing was changed in any of them.
 
-**What this answers.** "Are there any parallel documents that would be interesting and important to integrate into this website rebuild?" Yes. Twenty four are ranked below. Seven of them contradict something in the version 2 plan or in the rulings register, and those are gathered at the end.
+**What this answers.** "Are there any parallel documents that would be interesting and important to integrate into this website rebuild?" Yes. Twenty four from the code projects are ranked below, and fourteen more from his own notes follow them. Seven of them contradict something in the version 2 plan or in the rulings register, and those are gathered at the end.
 
 **How to read the last column.**
 
@@ -54,7 +54,35 @@ Short names for repos: **AW** = Adrian-Website · **MC** = adroart/mandalacodes 
 | i64 `_archive/adrian-website-int/` and `builds/phase-1.5-adrian-website-integration.README.md` | A retired plan to connect the art site to i64os | Already marked dead in its own folder. Its only lasting value is a clean list of the art business's nouns: piece, edition, writing, inquiry, customer, order |
 | ARC `docs/WORDS.md` | The shared word library used to correct transcriptions | Useful later as the spelling list for names such as Ye Ming Zhu. Not needed for the rebuild |
 
-**Drive, Notion and the vault.** No Notion links were found in any repo. Google Drive appears only as the place where registry backups and print files are mirrored (AW `docs/registry-*.md`), not as a source of decisions. Three sources live only in Adrian's Obsidian vault on his Mac and could not be read from here: the oracle research corpus, the mandala article sources, and the mandala master plan (`4 Outputs/mandalas/`). If any of them holds decisions about the art site, they are still scattered.
+**Drive, Notion and the vault.** No Notion links were found in any repo. Google Drive appears only as the place where registry backups and print files are mirrored (AW `docs/registry-*.md`), not as a source of decisions. The art writing in Adrian's Obsidian vault was read afterwards, on his Mac; see the next section. Still not read: the oracle research corpus and the mandala article sources. The mandala master plan is no longer at `4 Outputs/mandalas/`; the vault was reorganised in September.
+
+## In his vault: what he has already said and never put on the site
+
+Added 16 December 2026, read on Adrian's Mac. These are private notes, so this table describes them and copies nothing. Addresses are inside the vault, under `Art/1 Projects/adrian-website/` unless they start with `Art/`. An agent in the cloud cannot open them: ask a session on his Mac.
+
+**His words or a draft?** Most of the website planning there was drafted by an AI from his interviews. Only his own side of the recorded conversations is his voice. The rest is a lead, not a source.
+
+| # | Where | What it is | Where it goes on the site | Do |
+|---|---|---|---|---|
+| V1 | `conversations/Conversation - Artistic Purpose.md` (September 2025) | Adrian telling the whole story of **Metamorphosis**: the moment in nature it came from, and what each symbol in it is | The Metamorphosis piece page. It is a Signature Piece and one of only two works in the catalogue with no words at all (the other is We Rise). Creation list C25 and C42 | **Fold**: cut his own words down to a short story, he approves it. No new recording needed |
+| V2 | The same file, second half | What he hopes a person feels in front of a piece, what success is, and how a room should be prepared for a work | Studio page, the opening, and the "For your space" door | **Fold** as draft lines for his yes |
+| V3 | `copy/Exhibition History.md` and the list in `copy/Bio.md` | Twenty two shows and festivals from 2004 to 2017, and a second list that runs to 2023 | Studio page as a plain exhibition list. The site names only the gallery, First Friday, the Tannery and Burning Man today. Feeds C33 (works in public places) | **Fold after he checks it**: the two lists disagree, see below |
+| V4 | `copy/Artwork Descriptions.md` | Older words he wrote for single pieces: the Flower of Life, a buffalo piece made to raise funds during Standing Rock, a Thunderbird | Rise Of The Buffalo carries the same general text as other works today. C29 | **Fold after he says which piece each belongs to**. The donation line is years old and must not be repeated as a current offer |
+| V5 | `operations/Commission Process.md` | His commission steps: plan, design, create, with four points where the client approves | The "A piece for you" door | **Fold** the order of steps. The deposit share in it needs his yes before it is shown |
+| V6 | `Art/AI plans/Commission & Legacy.md` | Three questions for someone commissioning a piece: what it honours from the past, what they are living now, what they dream for | The same door, and the first conversation | **Link**. Drafted by an AI from his interviews, so he must approve the questions. Ignore its NFT section |
+| V7 | `copy/Finished Works Catalog.md` | A walk round one venue, wall by wall: 48 entries, 44 different titles. 26 are in the site's catalogue and 18 are not, among them Heart Cathedral, Stardance, Vajra and Path Of Dimension | Counting the originals (C01) and the list of works with their own light (C35): five are marked illuminated | **Link**. Undated, so it says what existed, never what is available. Its prices stay private |
+| V8 | `web-dev/14-Origin-Story.md` | A finished first person story of where the work comes from, beginning in childhood | Writings, linked from the Studio page | **Link**. Very personal. Nothing is published from it until he says so |
+| V9 | `conversations/Conversation - Creative Vision & Brand.md` | His own account of who the work is for and why the art, not the teaching, is the centre | Voice layer, beside `canon/system/voice.md` | **Link** |
+| V10 | `copy/My Voice - Extracted Quotes.md` | Quotes taken from the two conversations above, with AI notes between them | Voice layer | **Leave**. Use the conversations themselves |
+| V11 | `web-dev/13-Living-Knowledge-Nawa-Sangha.md` | His journey to the first of the nine direction temples of Bali | A later journal story | **Leave** for after launch |
+| V12 | `copy/Sacred Space Design.md`, `Art/AI plans/Geometric Portals.md`, `Art/AI plans/Artistic Practices.md` | AI drafts about spaces and geometry | None | **Leave**. They contain visitor quotes and case studies with no source, and healing claims. Never copy them |
+| V13 | `operations/Care & Shipping.md` | An empty template with example sentences | None yet | **Leave**. It looks like a care guide and is not one. The real one is still to be written |
+| V14 | `web-dev/01` to `16`, `copy/*BUILD*`, `copy/*PROMPT*`, `copy/Web*` | The site plans from 2025 | None | **Leave**. Replaced by `canon/` and the version 2 framework |
+
+**What he needs to settle before any of it is shown**
+
+1. Burning Man: one list says 2010 to 2015, the other says ten festivals between 2008 and 2022, and the site says ten. Which is right?
+2. Which piece is the Thunderbird? It may be We Rise, the framed bird, which has no words. That is a guess.
 
 ## Where these documents contradict the website plans
 
