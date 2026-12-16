@@ -187,15 +187,24 @@ export function shineFromEntries(entries: readonly WallEntry[], key: string): Pi
  * and never on the live site. They are not anyone's dream. The artworks are
  * real catalogue works so the wall can be judged with real photographs.
  */
+const SAMPLE_CITIES: Record<string, WallCity> = {
+  denpasar: { id: 'denpasar-id', city: 'Denpasar', country: 'Indonesia', lat: -8.65, lng: 115.22 },
+  ubud: { id: 'ubud-id', city: 'Ubud', country: 'Indonesia', lat: -8.51, lng: 115.26 },
+  lisbon: { id: 'lisbon-pt', city: 'Lisbon', country: 'Portugal', lat: 38.72, lng: -9.14 },
+  kyoto: { id: 'kyoto-jp', city: 'Kyoto', country: 'Japan', lat: 35.01, lng: 135.77 },
+  bergen: { id: 'bergen-no', city: 'Bergen', country: 'Norway', lat: 60.39, lng: 5.32 },
+};
+
+// Dreams at their real length, never one line (canon/rulings.md G41).
 export const SAMPLE_WALL: readonly WallEntry[] = Object.freeze(([
-  ['UL-102', 'dream', null, 'That the children who grow up under it never doubt they were wanted.', 'denpasar', 'Miriam'],
-  ['UL-102', 'answer', 'What you hope it outlives', 'Every argument we ever had in this room.', 'denpasar', null],
-  ['UL-102', 'answer', 'Where it hangs', 'Above the table where we eat, where the evening light reaches it.', 'denpasar', null],
-  ['UL-100', 'answer', 'Why you brought it home', 'It was the first thing in the house that felt like ours.', null, null],
-  ['SIG-107', 'dream', null, 'A slower year, and enough quiet to hear what comes next.', null, null],
-  ['MAN-004', 'dream', null, 'Healing for my mother, and the courage to ask for help.', 'ubud', null],
-  ['MAN-004', 'answer', 'What you were living through', 'The year the house was full of boxes and nobody knew where to sit.', 'ubud', null],
-  ['LC-100', 'dream', null, 'That this light keeps finding the people who need it.', null, null],
+  ['UL-102', 'dream', null, 'That the children who grow up under it never doubt they were wanted. We hung it in the room where everyone ends up at the end of the day, so it sees the arguments and the making up, the homework and the birthday candles.\n\nI want it to hold that steadiness for them when we are not in the room. If they ever leave and come back, I hope it is the first thing they look for.', 'denpasar', 'Miriam'],
+  ['UL-102', 'answer', 'What you hope it outlives', 'Every argument we ever had in this room, and the habit of keeping score.', 'denpasar', null],
+  ['UL-102', 'answer', 'Where it hangs', 'Above the table where we eat. In the late afternoon the light comes across the floor and climbs the wall until it reaches the centre, and for about ten minutes the whole thing looks lit from inside.', 'denpasar', null],
+  ['UL-100', 'answer', 'Why you brought it home', 'It was the first thing in the house that felt like ours rather than something we had inherited or settled for. We stood in front of it for a long time without saying anything, which is not like us.', 'lisbon', null],
+  ['SIG-107', 'dream', null, 'A slower year, and enough quiet to hear what comes next. I have spent a long time being useful to everyone at once. I would like this piece to remind me, every morning, that the centre holds even when I step back from the edges.', 'kyoto', null],
+  ['MAN-004', 'dream', null, 'Healing for my mother, and the courage to ask for help when I need it instead of after.\n\nShe painted when she was young and stopped when we were born. This hangs where she sits now, and some days she traces the pattern with her eyes the way she used to follow a brush.', 'ubud', null],
+  ['MAN-004', 'answer', 'What you were living through', 'The year the house was full of boxes and nobody knew where to sit. We unpacked this before the kettle.', 'ubud', null],
+  ['LC-100', 'dream', null, 'That this light keeps finding the people who need it. The workshop is cold most of the year and we keep odd hours. When someone new comes in, I want the first thing they see to tell them they are allowed to make something here.', 'bergen', null],
 ] as const).map(([artworkId, kind, question, body, cityId, signer], index) => Object.freeze({
   id: `sample-${index + 1}`,
   kind,
@@ -207,10 +216,6 @@ export const SAMPLE_WALL: readonly WallEntry[] = Object.freeze(([
   series: null,
   publicCode: null,
   light: null,
-  city: cityId === 'denpasar'
-    ? { id: 'denpasar-id', city: 'Denpasar', country: 'Indonesia', lat: -8.65, lng: 115.22 }
-    : cityId === 'ubud'
-      ? { id: 'ubud-id', city: 'Ubud', country: 'Indonesia', lat: -8.51, lng: 115.26 }
-      : null,
+  city: cityId ? SAMPLE_CITIES[cityId] : null,
   signedBy: signer ? { name: signer } : null,
 } as WallEntry)));

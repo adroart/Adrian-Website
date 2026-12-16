@@ -16,6 +16,7 @@ import { onRequest as dreamsRequest } from '../functions/api/atlas/dreams.js';
 import { COPY } from '../components/collector/copy.ts';
 import {
   GARDEN_QUESTIONS,
+  GARDEN_WORDS,
   askedGardenQuestions,
   distinctQuestionsAnswered,
   resolveGardenQuestion,
@@ -118,6 +119,12 @@ const place = (env: { DB: unknown }, over: Record<string, unknown> = {}) => plac
 });
 
 describe('garden questions', () => {
+  it('version 2 shows the garden words exactly as copy.ts locks them', () => {
+    for (const [key, value] of Object.entries(GARDEN_WORDS)) {
+      assert.equal(value, (COPY.garden as Record<string, unknown>)[key], key);
+    }
+  });
+
   it('match the placeholder questions in copy.ts, in order', () => {
     assert.deepEqual(GARDEN_QUESTIONS.map((q) => q.text), [...COPY.garden.questions]);
     assert.equal(askedGardenQuestions().length, GARDEN_QUESTIONS.length);

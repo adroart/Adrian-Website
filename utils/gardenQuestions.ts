@@ -87,3 +87,21 @@ export function distinctQuestionsAnswered(keys: Iterable<string>): number {
   }
   return seen.size;
 }
+
+/**
+ * The garden's own words that version 2 shows beside the questions, copied
+ * verbatim from components/collector/copy.ts (COPY.garden, locked wording) so
+ * version 2 stays out of the collector house. A test keeps them identical:
+ * change them there, never here.
+ */
+export const GARDEN_WORDS = Object.freeze({
+  title: 'Add to your piece',
+  note: 'Nothing here is required, and nothing expires. One now, five next month, the rest across years.',
+  own: 'Ask it something of your own',
+  tierShineTitle: 'Let it shine',
+  tierShineBody: 'Anyone who meets the piece reads it, as words with no name. Once it shines it stays shining, always.',
+  tierKeepTitle: 'Keep it with the piece',
+  tierKeepBody: 'It travels with the piece and only whoever holds it can open it. They may choose to let it shine one day.',
+  tierSealTitle: 'Seal it',
+  tierSealBody: 'Nobody opens it again. Not the next caretaker, not your family, not ever. The piece still holds it.',
+});

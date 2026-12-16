@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
@@ -10,7 +10,7 @@ import DoorInvite from '../door/DoorInvite';
 import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
 import DreamBoard from './DreamBoard';
-import DreamFire from './DreamFire';
+import FeedYourPiece from './FeedYourPiece';
 import { useDreamBoard } from './useDreamBoard';
 
 /**
@@ -36,7 +36,6 @@ const AtlasPage: React.FC = () => {
 
   const globe = useGlobeLights();
   const board = useDreamBoard();
-  const shining = useMemo(() => board.cards.flatMap((c) => (c.dream ? [c.dream] : [])), [board.cards]);
   const opened = board.openKey ? board.cards.find((c) => c.key === board.openKey) : undefined;
   const focus = opened ? { id: opened.artworkId, title: opened.title } : undefined;
   const toGlobe = () => document.getElementById('atlas-globe')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -102,9 +101,9 @@ const AtlasPage: React.FC = () => {
         <DoorInvite />
       </div>
       <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-16" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16">
-        <DreamFire shining={shining} />
+      <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16 flex flex-col gap-24">
         <DreamBoard board={board} onGlobe={toGlobe} />
+        <FeedYourPiece />
       </div>
     </div>
   );
