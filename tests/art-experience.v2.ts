@@ -66,7 +66,7 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   await expect(status).toHaveText(/29 cm · Made to order/);
   await expect(page).toHaveURL(/size=29\+cm|size=29%20cm/);
   await expect(details.getByText('$295')).toBeVisible();
-  await page.getByRole('link', { name: 'Ask about this size' }).click();
+  await page.getByRole('link', { name: 'Begin yours' }).click();
   await expect(page).toHaveURL(/\/inquire\?piece=UL-102&size=29\+cm&mode=purchase/);
   await expect(page.getByText('Doorways Of The Unknown - 48')).toBeVisible();
   await expect(page.getByText('$295')).toBeVisible();
@@ -648,6 +648,15 @@ test('two ways to have it: ready now holds the counted size, made for you holds 
   await paths.locator('[data-path="made"]').getByRole('button', { name: '29 cm' }).click();
   await expect(paths).toHaveAttribute('data-paths', 'made');
   await expect(page.locator('[data-layer="details"] [data-status]')).toHaveText(/29 cm · Made to order/);
+  // S10, S11: ready now is this very piece and where it is; made for you is the piece still to come.
+  await expect(paths.locator('[data-path="ready"] [data-path-this]')).toBeVisible();
+  await expect(paths.locator('[data-path="ready"] [data-path-where]')).toHaveText(/^In /);
+  await expect(paths.locator('[data-path="made"] [data-path-time]')).toHaveText('About two weeks');
+  await expect(paths.locator('[data-path="made"] [data-path-ghost]')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Begin yours' })).toBeVisible();
+  await paths.locator('[data-path="ready"] [data-path-size="90 cm"]').click();
+  await expect(page.getByRole('link', { name: 'Buy this one' })).toBeVisible();
+  await expect(page.locator('[data-see-in-space]')).toHaveAttribute('href', '/gallery?work=UL-102');
 });
 
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
