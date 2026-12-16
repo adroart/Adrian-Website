@@ -146,6 +146,9 @@ it('makes the buyer\'s invitation with the sale, tied to it, once, and never ret
     const first: any = await reviewPaidInvoice(env, 1, payload, administrator, now);
     assert.equal(first.invitation.created, true);
     assert.equal(typeof first.invitation.token, 'string');
+    assert.equal(first.invitation.token.length, 43);
+    // the plate's public code travels with a fresh token so the admin screen can build the link
+    assert.ok(first.invitation.publicCode === null || /^AR-[A-Z0-9]{8}$/.test(first.invitation.publicCode));
     const row: any = db.prepare('SELECT * FROM artwork_invitations').get();
     assert.equal(row.keeper_piece_id, 'fixture-keeper');
     assert.equal(row.intended_recipient_email, 'buyer@example.test');
@@ -158,6 +161,7 @@ it('makes the buyer\'s invitation with the sale, tied to it, once, and never ret
     assert.equal(retry.invitation.reason, 'invitation_exists');
     assert.equal(retry.invitation.invitationId, first.invitation.invitationId);
     assert.equal('token' in retry.invitation, false);
+    assert.equal('publicCode' in retry.invitation, false);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM artwork_invitations').get()?.n, 1);
   } finally { db.close(); }
 });

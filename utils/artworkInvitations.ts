@@ -25,6 +25,8 @@ export type InvitationCreateRequest = {
 export type InvitationCreateResult = {
   invitationId: string;
   token: string | null;
+  /** the plate's public code when the piece has one; the link is built from it */
+  publicCode?: string | null;
 };
 
 export type InvitationCreateAttempt = Readonly<{
@@ -101,7 +103,7 @@ export async function createInvitation(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
   });
-  return { invitationId: data.invitationId, token: data.token };
+  return { invitationId: data.invitationId, token: data.token, publicCode: data.publicCode ?? null };
 }
 
 export function clearInvitationSecret(

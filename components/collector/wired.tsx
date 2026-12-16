@@ -57,6 +57,8 @@ import { deriveAnonymousRelationship } from './anonymousRelationship';
 import type { GroundInputs } from './PiecePage';
 import { CodePage, CodeSubmitOutcome } from './CodePage';
 import { InvitationPage } from './InvitationPage';
+import { lightsDoorUrl } from '../../utils/lightsDoor';
+import { readInvitationToken } from '../../utils/invitationLink';
 import { PrivacyChoices } from './PrivacyChoices';
 import { WALK, WalkScreen, Screen, SHOW_LAMPS_DEFAULT } from './walk';
 import { VaultArrival } from './vaultArrival';
@@ -307,7 +309,10 @@ export type WiredJourneyProps = {
 export const WiredJourney: React.FC<WiredJourneyProps> = props => {
   const account = useAccount();
   const pending = usePendingBind();
-  const [invitationIntent, setInvitationIntent] = useState(false);
+  /* a token kept from the invitation link (utils/invitationLink.ts) is the intent */
+  const [invitationIntent, setInvitationIntent] = useState(
+    () => readInvitationToken(props.identity.publicCode) !== null,
+  );
   const confirmedOwner = useRef<string | null>(null);
   if (account.isLoaded) confirmedOwner.current = account.isSignedIn ? account.userId : null;
   const owner = confirmedOwner.current;
@@ -1160,9 +1165,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       letters: isYours ? letters : null,
       setDisplayLocation: isYours ? setDisplayLocation : null,
       light: isYours ? keeperStatus?.light ?? null : null,
+      lightsHref: isYours && keeperStatus?.light && !keeperStatus.light.hidden ? lightsDoorUrl(publicCode) : null,
       setLightHidden: isYours ? setLightHidden : null,
     }),
-    [identity, dream, certificate, lineage, ordinalValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
+    [identity, publicCode, dream, certificate, lineage, ordinalValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
   );
 
   /* ---------------- copy, dressed with the real piece ----------------

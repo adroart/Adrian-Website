@@ -57,6 +57,7 @@ const ACCOUNT_KEEP_ACTION = ph('Keep it');
 /* the piece's light: its look, its colours, when it was last set, and the one
    choice the keeper has over it, whether it shows on the public record. */
 const LIGHT_LABEL = ph('Light');
+const LIGHT_DOOR = ph('Open the lights');
 const LIGHT_SET_WORD = ph('Last set');
 const LIGHT_SHOWN = ph('Shown on the public record.');
 const LIGHT_HIDDEN = ph('Kept off the public record.');
@@ -1505,7 +1506,7 @@ const LiveFamilyRoom: React.FC<{ live: PieceLive; onWalk?: (key: string) => void
  * the rows that have a real surface elsewhere link out to it: What shows
  * opens the lamps screen, Letters opens the letters room in place.
  */
-const LiveAccountRoom: React.FC<{
+export const LiveAccountRoom: React.FC<{
   live: PieceLive;
   onWalk?: (key: string) => void;
   onOpenRoom?: (room: RoomKey) => void;
@@ -1576,6 +1577,19 @@ const LiveAccountRoom: React.FC<{
             <PieceLightSwatches colors={light.colors} />
             {lightDateLabel(light.updatedAt) && (
               <Note top={10}>{LIGHT_SET_WORD} {lightDateLabel(light.updatedAt)}</Note>
+            )}
+            {live.lightsHref && !lightHidden && (
+              <div style={{ paddingTop: 8 }}>
+                <a
+                  data-testid="keeper-light-door"
+                  href={live.lightsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontFamily: F.body, fontSize: 'var(--text-body)', color: C.inkQuiet, padding: '6px 0', display: 'inline-block' }}
+                >
+                  {LIGHT_DOOR}
+                </a>
+              </div>
             )}
             {setLightHidden && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, paddingTop: 10 }}>

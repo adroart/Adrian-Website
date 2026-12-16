@@ -6,6 +6,7 @@ import {
 import {
   createArtworkInvitation,
   listArtworkInvitations,
+  readInvitationPlateCode,
   revokeArtworkInvitation,
 } from '../_lib/artworkInvitations.js';
 
@@ -85,7 +86,8 @@ export async function onRequest({ request, env }) {
       exclusive: true,
       createdAt: new Date().toISOString(),
     });
-    return jsonResponse({ ok: true, ...result }, 201);
+    const publicCode = await readInvitationPlateCode(env, String(parsed.value.keeperPieceId).trim());
+    return jsonResponse({ ok: true, ...result, publicCode }, 201);
   } catch (error) {
     const code = typeof error?.code === 'string' ? error.code : '';
     if (code) return jsonResponse({ ok: false, error: code }, statusFor(code));
