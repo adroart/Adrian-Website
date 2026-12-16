@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { describe, it } from 'node:test';
+import { after, describe, it, mock } from 'node:test';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
-import { onRequestPost } from '../functions/api/inquire.js';
+mock.module('../functions/api/_lib/auth.js', {
+  namedExports: {
+    requireAdmin: async (request: Request) => {
+      const email = request.headers.get('X-Test-Admin');
+      return email ? { email } : new Response(JSON.stringify({ ok: false, error: 'unauthorized' }), { status: 401 });
+    },
+  },
+});
+after(() => mock.reset());
+
+const { onRequestPost } = await import('../functions/api/inquire.js');
 import { buildInquiryRow, doorFor } from '../functions/api/_lib/inquiryStore.js';
 
 function d1() {
@@ -107,5 +117,35 @@ describe('inquiry storage (backlog P4)', () => {
     const ok = await post({ DB: broken }, { name: 'D', email: 'd@example.test', vision: 'x', commissionType: 'personal' });
     assert.equal(ok.status, 200);
     assert.equal(send.mock.callCount(), 1);
+  });
+});
+
+describe('studio inquiries (admin)', () => {
+  const call = (env: object, method: string, path: string, body?: unknown, admin = true) =>
+    import('../functions/api/admin/inquiries.js').then(({ onRequest }) => onRequest({
+      env,
+      request: new Request(`https://example.test${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(admin ? { 'X-Test-Admin': 'studio@example.test' } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    } as any));
+
+  it('lists requests to the studio only, and marks them replied', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'ok' }));
+    const { DB } = d1();
+    await post({ DB }, { name: 'E', email: 'e@example.test', vision: 'A wall.', commissionType: 'spatial', door: 'spaces' });
+    assert.equal((await call({ DB }, 'GET', '/api/admin/inquiries', undefined, false)).status, 401);
+    const list: any = await (await call({ DB }, 'GET', '/api/admin/inquiries?status=new')).json();
+    assert.equal(list.inquiries.length, 1);
+    assert.equal(list.inquiries[0].door, 'spaces');
+    assert.deepEqual(list.inquiries[0].answers, { vision: 'A wall.', commissionType: 'spatial' });
+    const id = list.inquiries[0].id;
+    assert.equal((await call({ DB }, 'PATCH', '/api/admin/inquiries', { id, status: 'nope' })).status, 400);
+    const done: any = await (await call({ DB }, 'PATCH', '/api/admin/inquiries', { id, status: 'replied' })).json();
+    assert.equal(done.inquiry.status, 'replied');
+    const none: any = await (await call({ DB }, 'GET', '/api/admin/inquiries?status=new')).json();
+    assert.equal(none.inquiries.length, 0);
+    assert.equal((await call({ DB }, 'PATCH', '/api/admin/inquiries', { id: 'inq_ffff', status: 'closed' })).status, 404);
   });
 });
