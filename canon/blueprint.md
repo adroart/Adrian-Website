@@ -209,7 +209,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `/gallery, /gallery/built` · **Connects to:** Piece page, Room view, Atlas
 - **Intention:** Halls to walk through, and the built spaces where his work lives.
 - **Rulings:** R4
-- **Status:** Not started · **Next:** Adrian: completely off, no pictures of spaces (R14). Recommendation: drop the walk-through 3D gallery and render his art into beautiful rooms and outdoor places, swappable at true size (folds into the room view, R12). Waiting on his word. · **Owner:** Remaining sections
+- **Status:** Not started · **Next:** Adrian decided (R14): his art rendered into beautiful rooms and outdoor places, swappable at true size, folded into the room view. No walk-through 3D gallery. Pictures for it are in ChatGPT round 7. · **Owner:** Remaining sections
 
 ![Spaces desktop](blueprint/screens/gallery-desktop.jpg) ![Spaces phone](blueprint/screens/gallery-phone.jpg)
 
