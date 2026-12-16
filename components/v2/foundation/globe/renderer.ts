@@ -378,8 +378,14 @@ export function createGlobe(
         // globe, and the world sways gently around it, so the line from the
         // store tag always finds it (Adrian, 16 December 2026: "you can see the
         // globe and you can see it connected into there").
+        // Ruling P22 (Adrian, 16 December 2026, on Metamorphosis: "Maybe
+        // there's a planet underneath it that's a half sphere"): the world is
+        // a half sphere rising from the foot of the stage, its middle on the
+        // bottom edge, and the piece's light sits up on its shoulder, facing
+        // you, under the work.
         const sway = still ? 0 : 16 * Math.sin(performance.now() / 6500);
-        return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: c.lat + 24, lng: c.lng + sway, web: 1, others: 1 };
+        const r = Math.min(w * 0.42, h * 0.95);
+        return { r, cx: w / 2, cy: h, lat: c.lat - 38, lng: c.lng + sway, web: 1, others: 1 };
       }
       case 'behind':
         return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
