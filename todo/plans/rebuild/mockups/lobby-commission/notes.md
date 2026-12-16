@@ -21,3 +21,18 @@ The metres are estimates read from furniture, and generated furniture is not exa
 **Evening light.** The wall lights leave bright pools along the top, down to about y = 260 in lobbies 1 and 2 and y = 180 in lobby 3. A piece reaching into them needs the same pools of light on it and a shadow falling downward. By day the light comes from the left.
 
 **Least like AI, by eye:** lobby 1 and lobby 3. Lobby 2 is smoother and its evening is quite orange.
+
+## Centred rooms, made after Adrian's note: use lobby 5
+
+Adrian, 16 December 2026: "my work is so big and centered, but the desk is not centered, it actually doesn't feel like the right picture." Lobby 4 and lobby 5 were drawn over a measured plan so the wall, desk and middle ceiling light share one centre line. Lobbies 1 to 3 stay here for reference only.
+
+| Picture | Hang the piece centred on | Desk centre, wall centre | Wall box | Wall size, estimated | Clear box | Clear size |
+|---|---|---|---|---|---|---|
+| `lobby-5-day.jpg`, `lobby-5-evening.jpg` | x = 767 | 766, 767 | 140, 46, 1394, 828 | 9.0 m wide, 5.6 m high | 300, 60, 1236, 690 | 6.7 x 4.5 m |
+| `lobby-4-day.jpg`, `lobby-4-evening.jpg` | x = 766 | 766, 766 | 146, 49, 1385, 821 | 8.9 m wide, 5.6 m high | 300, 60, 1236, 690 | 6.7 x 4.5 m |
+
+Scale: 139 px per metre at the wall, from a desk 1.05 m high standing just in front of it. These are estimates.
+
+- **Lobby 5** is the one to use: a hotel interior with an upper gallery, armchairs in front and old teak. A round piece up to about 4.3 m across (600 px) fits between the ceiling and the desk, centred near y = 375.
+- **Lobby 4** is plainer, with open garden sides. The two pot plants are different species.
+- The evening light pools reach down to about y = 200. They are symmetrical, with the middle one directly above the piece, so the piece needs that light on its upper part and a shadow falling straight down. By day the light comes from the left.
