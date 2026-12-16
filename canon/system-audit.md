@@ -28,7 +28,7 @@ Four things were wrong enough to fix today. Five more should be done before anyo
 | 2 | A past caretaker could make their old words public on the next caretaker's piece | Fixed, PR 230 |
 | 3 | A commission or purchase request was thrown away when the email service was not set up | Fixed, PR 230 |
 | 4 | The door could be flooded with photographs from many addresses | Fixed, PR 230 |
-| 5 | A welcome pressed on the preview can email a real person a link that does not work | Open, do before inviting anyone |
+| 5 | A welcome pressed on the preview can email a real person a link that does not work | Fixed, PR 238 |
 | 6 | Stock and the registry do not know about each other, so a sold piece can keep saying "available" | Open, needs a small migration |
 | 7 | Every Mandala Codes preview reads and writes the live database | Open, Mandala Codes PR for Adrian |
 | 8 | There was no way for the studio to remove a shining garden answer | The action is built (PR 232); its studio button is still to come |
@@ -86,7 +86,7 @@ The door kept five requests a day per address, each with up to four 8 MB photogr
 
 `letterOrigin` in `functions/api/_lib/invitationLetter.js` builds the link in the letter from the `PUBLIC_SITE_URL` setting and falls back to `https://adrianrasmussen.com`. The door and "Welcome this piece" exist only on version 2, which runs against the preview database. If the preview has an email key but no `PUBLIC_SITE_URL`, one press registers the piece in the preview database and emails the person a link to the live site, where that invitation does not exist. They would click and be told it is not found.
 
-Do: set `PUBLIC_SITE_URL` on the preview to the preview address, or leave the email key off the preview until launch. A code guard is worth adding too: refuse to send a letter from a host that is not the configured site. This needs a look at the Cloudflare settings, which the cloud session cannot see.
+Fixed in PR 238 (16 December): a code guard, so no Cloudflare setting has to be right. On a preview host (`*.pages.dev`, `v2.`, `dev.`, local) the personal link points back at that host (`letterOrigin` and `invitationLinkFor` take the request's origin), and the letter is held, with no call to the email provider, unless the address is in the optional `LETTER_TEST_RECIPIENTS` setting (comma separated). A held letter is recorded as `not_configured` with `preview_recipient_held`, and the studio's door page says it was held. It covers both `/api/admin/invitations` and the door's welcome. Live hosts behave as before. Test: `tests/caretaker-onboarding.test.ts`.
 
 ### 6 · Stock and the registry are two records of one object (S2)
 
