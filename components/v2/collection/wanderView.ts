@@ -26,9 +26,10 @@ export interface Field {
 
 /** How many cells span the width at rest. Never a whole number, so works are cut by both edges. */
 export function cellsAcross(viewW: number): number {
-  if (viewW < 640) return 2.3;
-  if (viewW < 1100) return 3.4;
-  return 4.6;
+  // A little closer in than before (Adrian, 15:17 UTC 16 December 2026: "we want to start a little closer in").
+  if (viewW < 640) return 1.7;
+  if (viewW < 1100) return 2.6;
+  return 3.4;
 }
 
 /** The scale at which the whole grid, every work, is in view at once. */

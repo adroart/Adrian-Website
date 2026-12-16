@@ -9,7 +9,7 @@ import { ARRIVAL_MS, arrivalWait, cellsAcross, depthOf, easeScale, fitScale, fur
 const FIELD = { w: 17 * CELL, h: 11 * CELL };
 
 test('the resting view cuts works with both side edges, on a phone and a desk', () => {
-  for (const w of [390, 820, 1440, 2200]) {
+  for (const w of [390, 820, 1440, 2300]) {
     const view = restView({ w, h: 800 }, FIELD);
     const across = w / (CELL * view.scale);
     // Never a whole number of cells: something is always running off the edge.

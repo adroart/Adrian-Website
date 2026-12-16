@@ -23,6 +23,45 @@ export function useZoomOut(workId: string) {
   }, [navigate, workId]);
 }
 
+/**
+ * Pulling back at the head of a piece page leaves it for the canvas (Adrian,
+ * 15:17 UTC 16 December 2026: "when I zoom all the way in, I actually can't
+ * zoom out"). Zooming into a work on the canvas lands here, where the wheel
+ * reads the page, so there was no wheel way back. Now, with the page at its
+ * very top, scrolling up again zooms out. The scroll that carried the visitor
+ * in is let run out first, so it never bounces them straight back.
+ */
+export function usePullBackOut(onOut: () => void) {
+  useEffect(() => {
+    let armed = false;
+    let last = performance.now();
+    let pull = 0;
+    const onWheel = (e: WheelEvent) => {
+      const now = performance.now();
+      const quiet = now - last;
+      last = now;
+      // A fresh gesture begins after a pause; the first pause also ends the scroll that came in from the canvas.
+      if (quiet > 220) {
+        armed = true;
+        pull = 0;
+      }
+      if (!armed || e.ctrlKey || e.metaKey) return;
+      if (window.scrollY > 0 || e.deltaY >= 0) {
+        pull = 0;
+        return;
+      }
+      pull -= e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      if (pull > 220) {
+        pull = 0;
+        armed = false;
+        onOut();
+      }
+    };
+    window.addEventListener('wheel', onWheel, { passive: true });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, [onOut]);
+}
+
 /** Listens on `target` for a pinch out or a ctrl/cmd wheel out, and zooms out to Wander. */
 export function usePinchOut(target: React.RefObject<HTMLElement | null>, onOut: () => void) {
   useEffect(() => {

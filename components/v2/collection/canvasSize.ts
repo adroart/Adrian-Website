@@ -42,10 +42,16 @@ export function realSize(art: Sized): { widthCm: number; heightCm: number } | nu
  * the work's real longest side on the shared scale; its shape is the shape of
  * the work's own picture, so the art is never stretched or squeezed (A43).
  */
+/**
+ * Works Adrian has said are much bigger than their record shows, with no number yet (A43, and 15:17 UTC 16 December
+ * 2026: "the metamorphosis is much bigger"). Longest side in centimetres, a stand-in until he gives the real size.
+ */
+export const STAND_IN_CM: Readonly<Record<string, number>> = { 'SIG-112': 300, 'SIG-113': 200 };
+
 export function canvasBox(art: Sized & Pick<Artwork, 'isSignaturePiece' | 'category'>): { w: number; h: number } {
   const fallback = art.isSignaturePiece ? UNMEASURED_SIGNATURE_CM : art.category === 'Objects' ? UNMEASURED_OBJECT_CM : UNMEASURED_CM;
   const real = realSize(art);
-  const longest = (real ? Math.max(real.widthCm, real.heightCm) : fallback) * PX_PER_CM * (art.isSignaturePiece ? SIGNATURE_BOOST : 1);
+  const longest = (STAND_IN_CM[art.id] ?? (real ? Math.max(real.widthCm, real.heightCm) : fallback)) * PX_PER_CM * (art.isSignaturePiece ? SIGNATURE_BOOST : 1);
   const shape = CUTOUT_SHAPES[art.id] ?? (real ? real.widthCm / real.heightCm : 1);
   return shape >= 1 ? { w: Math.round(longest), h: Math.round(longest / shape) } : { w: Math.round(longest * shape), h: Math.round(longest) };
 }
