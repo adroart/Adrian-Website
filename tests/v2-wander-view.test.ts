@@ -2,28 +2,50 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { CELL } from '../components/v2/collection/gridField';
-import { arrivalScale, cellsAcross, depthOf, MAX_SCALE, MIN_SCALE, restView, scaleAt, TEACH_MS, teachFrame } from '../components/v2/collection/wanderView';
+import { ARRIVAL_MS, arrivalWait, cellsAcross, depthOf, easeScale, fitScale, furthestScale, holdIn, MAX_SCALE, MIN_SCALE, restView, scaleAt, TEACH_MS, teachFrame } from '../components/v2/collection/wanderView';
+
+const FIELD = { w: 17 * CELL, h: 11 * CELL };
 
 test('the resting view cuts works with both side edges, on a phone and a desk', () => {
   for (const w of [390, 820, 1440, 2200]) {
-    const view = restView({ w, h: 800 });
+    const view = restView({ w, h: 800 }, FIELD);
     const across = w / (CELL * view.scale);
     // Never a whole number of cells: something is always running off the edge.
     assert.ok(Math.abs(across - Math.round(across)) > 0.15, `${w}: ${across}`);
     assert.equal(across.toFixed(2), Math.max(cellsAcross(w), w / CELL).toFixed(2));
-    // One work sits dead centre.
-    assert.equal(view.x, CELL / 2);
-    assert.equal(view.y, CELL / 2);
+    // The work in the middle of the grid sits dead centre.
+    assert.equal(view.x, 8.5 * CELL);
+    assert.equal(view.y, 5.5 * CELL);
   }
 });
 
 test('a regathered grid keeps the depth the visitor chose', () => {
-  assert.equal(restView({ w: 1440, h: 900 }, 1.25).scale, 1.25);
+  assert.equal(restView({ w: 1440, h: 900 }, FIELD, 1.25).scale, 1.25);
+  // A few works: still centred on one of them.
+  assert.deepEqual(restView({ w: 1440, h: 900 }, { w: 3 * CELL, h: 2 * CELL }, 1), { scale: 1, x: 1.5 * CELL, y: 0.5 * CELL });
 });
 
-test('arrival starts well out, never past the furthest view', () => {
-  assert.ok(arrivalScale(0.5) < 0.2);
-  assert.equal(arrivalScale(0.2), MIN_SCALE);
+test('every work once: the furthest view is just past all of them, and the camera stays over the grid', () => {
+  const view = { w: 1440, h: 900 };
+  const all = fitScale(view, FIELD);
+  assert.ok(FIELD.w * all <= view.w && FIELD.h * all <= view.h, 'the whole grid fits');
+  assert.ok(furthestScale(view, FIELD) < all && furthestScale(view, FIELD) > all * 0.8);
+  assert.deepEqual(holdIn({ x: -400, y: 99999, scale: 1 }, FIELD), { x: 0, y: FIELD.h, scale: 1 });
+  const inside = { x: 500, y: 500, scale: 1 };
+  assert.equal(holdIn(inside, FIELD), inside);
+});
+
+test('a zoom glides: most of the way each moment, never past, and it settles exactly', () => {
+  let s = 0.5;
+  const seen: number[] = [];
+  for (let i = 0; i < 120; i += 1) {
+    s = easeScale(s, 2, 16);
+    seen.push(s);
+  }
+  assert.ok(seen[0] > 0.5 && seen[0] < 0.7, 'the first frame is a small step, not a jump');
+  assert.ok(seen.every((v, i) => v <= 2 && (i === 0 || v >= seen[i - 1])));
+  assert.equal(s, 2);
+  assert.equal(easeScale(2, 0.5, 5000), 0.5);
 });
 
 test('the depth line runs evenly from the furthest view to the closest', () => {
@@ -62,4 +84,16 @@ test('the shown hand drags the canvas, then spreads it, and leaves the depth as 
       assert.ok(d.x > 0 && d.x < view.w && d.y > 0 && d.y < view.h);
     }
   }
+});
+
+test('arrival loads from the middle outward: the centre at once, each ring a beat later, and no wait once it is over', () => {
+  assert.equal(arrivalWait(0, 0), 0);
+  assert.equal(arrivalWait(CELL * 0.5, 0), 0);
+  const rings = [1, 2, 3, 5].map((n) => arrivalWait(CELL * n, 0));
+  assert.ok(rings.every((w, i) => w > 0 && (i === 0 || w > rings[i - 1])), String(rings));
+  assert.ok(arrivalWait(CELL * 99, 0) <= ARRIVAL_MS);
+  // Time already passed counts against the wait.
+  assert.equal(arrivalWait(CELL * 2, 300), arrivalWait(CELL * 2, 0) - 300);
+  // A work met later, while wandering, is asked for at once.
+  assert.equal(arrivalWait(CELL * 6, ARRIVAL_MS), 0);
 });

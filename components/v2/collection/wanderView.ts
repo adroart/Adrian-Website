@@ -4,8 +4,8 @@
  * around this"). Pure, so it is tested directly.
  *
  * Four things teach the gestures instead of a sentence:
- *   1. Arrival: the canvas opens far out, a field of works to every edge, and
- *      dives in to the resting view. Depth is seen before it is used.
+ *   1. Arrival: the canvas opens in its middle under a spotlight, and the
+ *      works come up ring by ring outward, so it is plain there is more. Depth is seen before it is used.
  *   2. A shown hand: on the first visit a touch point presses the canvas and
  *      drags it, then two points spread and it comes closer (`teachFrame`).
  *   3. Drift: left alone, the canvas is never quite still (`DRIFT`).
@@ -18,6 +18,12 @@ import { CELL } from './gridField';
 export const MIN_SCALE = 0.1;
 export const MAX_SCALE = 2.5;
 
+/** The size of the whole grid in canvas pixels: every work once (A28). */
+export interface Field {
+  w: number;
+  h: number;
+}
+
 /** How many cells span the width at rest. Never a whole number, so works are cut by both edges. */
 export function cellsAcross(viewW: number): number {
   if (viewW < 640) return 2.3;
@@ -25,15 +31,58 @@ export function cellsAcross(viewW: number): number {
   return 4.6;
 }
 
-/** The resting view: a few works across, one of them dead centre, the rest running off every edge. */
-export function restView(view: { w: number; h: number }, scale?: number): Camera {
-  const s = scale ?? Math.min(1, view.w / (CELL * cellsAcross(view.w)));
-  return { scale: s, x: CELL / 2, y: CELL / 2 };
+/** The scale at which the whole grid, every work, is in view at once. */
+export function fitScale(view: { w: number; h: number }, field: Field): number {
+  return Math.min(MAX_SCALE, view.w / (field.w + CELL * 0.2), view.h / (field.h + CELL * 0.2));
 }
 
-/** Arrival starts this far out, then dives to the resting scale. */
-export function arrivalScale(rest: number): number {
-  return Math.max(MIN_SCALE, rest * 0.3);
+/** The furthest view: a little past everything at once. There is nothing beyond it, so zooming out ends there. */
+export function furthestScale(view: { w: number; h: number }, field: Field): number {
+  return Math.max(0.02, Math.min(fitScale(view, field) * 0.85, restScale(view) * 0.6));
+}
+
+function restScale(view: { w: number; h: number }): number {
+  return Math.min(1, view.w / (CELL * cellsAcross(view.w)));
+}
+
+/**
+ * The resting view: a few works across, the work nearest the middle of the
+ * grid dead centre, the rest running off every edge.
+ */
+export function restView(view: { w: number; h: number }, field: Field, scale?: number): Camera {
+  const middle = (len: number) => (Math.floor((Math.max(1, Math.round(len / CELL)) - 1) / 2) + 0.5) * CELL;
+  return { scale: scale ?? restScale(view), x: middle(field.w), y: middle(field.h) };
+}
+
+/**
+ * Arrival (A29): the canvas opens in the middle, the nearest works sharp and
+ * lit as if under a spotlight, and the rest come up ring by ring outward.
+ * This is how long a work waits before its picture is asked for: nothing at
+ * the centre, a beat more for each cell further out, and nothing at all once
+ * the arrival is over, so a work met while wandering loads at once.
+ */
+export const ARRIVAL_MS = 2600;
+export function arrivalWait(distance: number, sinceArrivalMs: number): number {
+  if (sinceArrivalMs >= ARRIVAL_MS) return 0;
+  const ring = Math.max(0, distance / CELL - 0.6);
+  return Math.max(0, Math.round(Math.min(ARRIVAL_MS, ring * 260) - sinceArrivalMs));
+}
+
+/** The camera never leaves the grid: its centre stays over the works, so the view is never empty ground. */
+export function holdIn(cam: Camera, field: Field): Camera {
+  const x = Math.max(0, Math.min(field.w, cam.x));
+  const y = Math.max(0, Math.min(field.h, cam.y));
+  return x === cam.x && y === cam.y ? cam : { ...cam, x, y };
+}
+
+/**
+ * One frame of an eased zoom: the scale moves most of the way to `goal` and
+ * settles, so a wheel, a key or the depth line glide instead of jumping.
+ */
+export function easeScale(scale: number, goal: number, dtMs: number): number {
+  const k = 1 - Math.exp(-dtMs / 110);
+  const next = scale * Math.pow(goal / scale, k);
+  return Math.abs(Math.log(goal / next)) < 0.002 ? goal : next;
 }
 
 /** Where the bead sits on the depth line: 0 furthest out, 1 closest. Even steps feel even, so it is a log scale. */
