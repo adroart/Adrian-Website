@@ -8,17 +8,20 @@ import { traceOutline } from '../../../utils/v2/outline';
 import { altFor } from '../workDisplay';
 
 /**
- * One piece coming into form (P29). The actual piece, from its own photograph,
- * shown the way it stood at each step: first only its outline, drawn from the
- * centre outward; then the bare cut wood; then its colour; then finished and
- * lit; then on the wall. Nothing here is a new picture: the outline is traced
- * from the photograph in the visitor's browser (utils/v2/outline.ts) and the
- * bare wood is the same photograph without its colour. The look of each step
- * lives in master.css (.v2-forming[data-phase]).
+ * One piece coming into form (P29, P30). The actual piece, from its own
+ * photograph, shown the way it stood at each step. The sketch: its outline in
+ * pencil, drawn onto paper from the centre outward. Then a sweep crosses the
+ * page and the drawing becomes the piece: bare cut wood, stained, in colour,
+ * finished. At the wall the little sketch slides over and becomes the piece,
+ * hung; then the wall opens into a room. Nothing here is a new picture of the
+ * piece: the outline is traced from the photograph in the visitor's browser
+ * (utils/v2/outline.ts) and the bare and stained wood are the same photograph
+ * with its colour held back. The look of each step lives in master.css
+ * (.v2-forming[data-phase]).
  */
 const SIZE = 640;
 
-const PieceForming: React.FC<{ art: Artwork; phase: ElementKey; className?: string }> = ({ art, phase, className = '' }) => {
+const PieceForming: React.FC<{ art: Artwork; phase: ElementKey; className?: string; room?: string }> = ({ art, phase, className = '', room }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [traced, setTraced] = useState(false);
   const cut = cutoutFor(art);
@@ -42,11 +45,11 @@ const PieceForming: React.FC<{ art: Artwork; phase: ElementKey; className?: stri
         ctx.drawImage(image, 0, 0, w, h);
         const data = ctx.getImageData(0, 0, w, h);
         const edge = traceOutline(data.data, w, h);
-        // The line colour is the drawing's own warm pencil tone, set by its strength.
+        // Pencil on paper: a soft graphite line, as strong as the edge it follows.
         for (let i = 0; i < edge.length; i += 1) {
-          data.data[i * 4] = 236;
-          data.data[i * 4 + 1] = 208;
-          data.data[i * 4 + 2] = 160;
+          data.data[i * 4] = 58;
+          data.data[i * 4 + 1] = 50;
+          data.data[i * 4 + 2] = 44;
           data.data[i * 4 + 3] = edge[i];
         }
         ctx.putImageData(data, 0, 0);
@@ -64,9 +67,15 @@ const PieceForming: React.FC<{ art: Artwork; phase: ElementKey; className?: stri
   return (
     <div className={`v2-forming ${className}`} data-forming data-phase={phase} data-traced={traced ? 'true' : undefined}>
       <div className="v2-forming-wall" aria-hidden="true" />
+      {room && <div className="v2-forming-room" style={{ backgroundImage: `url("${room}")` }} aria-hidden="true" />}
       <div className="v2-forming-piece">
         <img src={src} alt={altFor(art)} className="v2-forming-photo" data-cutout={cut ? '' : undefined} />
-        <canvas ref={canvas} className="v2-forming-outline" aria-hidden="true" />
+      </div>
+      {/* The paper the piece is drawn on. It sweeps away after the sketch and slides back in, small, at the wall. */}
+      <div className="v2-forming-paper" aria-hidden="true">
+        <div className="v2-forming-piece">
+          <canvas ref={canvas} className="v2-forming-outline" />
+        </div>
       </div>
     </div>
   );

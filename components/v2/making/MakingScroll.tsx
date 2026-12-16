@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { activeStation, makingFor, type MakingElement } from '../../../data/v2/making';
+import { activeStation, makingFor, type ElementKey, type MakingElement } from '../../../data/v2/making';
 import type { Artwork } from '../../../types';
+import { ROOM_RENDERS } from '../../../data/v2/roomRenders';
 import HonestLabel from '../foundation/HonestLabel';
+import { isPreview } from '../foundation/isPreview';
 import Placeholder from '../foundation/Placeholder';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { displayTitle } from '../workDisplay';
@@ -19,6 +21,13 @@ import PieceForming from './PieceForming';
  * much different from the making"): only the piece changes, and with it the
  * steps its material supports (makingFor, P28).
  */
+/** What each waiting step says on the preview, where it is not simply "one roll of this step". */
+const WAITING: Partial<Record<ElementKey, string>> = {
+  sketch: 'Your drawing time lapse plays here. Until then the page draws the outline of the piece in pencil, traced from its photograph.',
+  staining: 'One roll of the staining goes here. There is no footage of it yet, so the step shows the piece alone.',
+  room: 'A photograph of a real wall in a real room takes the place of the room study.',
+};
+
 const MakingScroll: React.FC<{
   art: Artwork;
   /** More for one step, under its roll: the piece's colours, its take-apart. */
@@ -52,12 +61,14 @@ const MakingScroll: React.FC<{
 
   const goTo = (i: number) => refs.current[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   const at = steps[Math.min(active, steps.length - 1)];
+  // Room pictures are computer studies, shown on the preview only until a real wall is photographed (C26).
+  const room = isPreview() ? ROOM_RENDERS.living?.day : undefined;
 
   return (
     <section aria-label={`How ${displayTitle(art)} is made, step by step`} className="v2-making-scroll" data-making-scroll data-step={at.key}>
       <div className="v2-making-stage" data-making-stage>
         {back && <div className="pb-2">{back}</div>}
-        <PieceForming art={art} phase={at.key} className="flex-1 min-h-0" />
+        <PieceForming art={art} phase={at.key} className="flex-1 min-h-0" room={room} />
         <ol className="flex flex-wrap gap-x-5 gap-y-1 pt-3" aria-label="The steps">
           {steps.map((s, i) => (
             <li key={s.key}>
@@ -87,22 +98,26 @@ const MakingScroll: React.FC<{
           >
             <p className="v2-caps text-sm text-v2-brass">{i + 1} of {steps.length}</p>
             <h2 className="v2-heading">{s.name}</h2>
-            <p className="font-display text-2xl md:text-3xl leading-snug text-v2-title" data-element-line>{s.line}</p>
+            {s.line && <p className="font-display text-2xl md:text-3xl leading-snug text-v2-title" data-element-line>{s.line}</p>}
             {s.material && <p className="v2-data text-v2-ink-muted" data-element-material>In this piece · {s.material}</p>}
             {s.film && (
               <figure className="flex flex-col gap-2" data-roll={s.key}>
                 <ChapterFilm film={s.film} className="w-full aspect-[4/3] object-cover bg-v2-raised" />
-                <figcaption><HonestLabel kind="photograph">Film · {s.film.label}</HonestLabel></figcaption>
+                <figcaption>
+                  {s.film.rendered
+                    ? <HonestLabel kind="render">Film · {s.film.label}</HonestLabel>
+                    : <HonestLabel kind="photograph">Film · {s.film.label}</HonestLabel>}
+                </figcaption>
               </figure>
             )}
-            {s.crystals && s.key === 'gluing' && <Placeholder items={['C47']} what="Crystals being set, as their own short roll." size="min-h-16" />}
-            <Placeholder
-              items={[s.waitsFor]}
-              what={s.key === 'sketch'
-                ? 'Your drawing time lapse plays here. Until then the outline beside this is traced from the photograph.'
-                : 'One roll of this step, filmed for the site, takes the place of the short clip from the studio film.'}
-              size="min-h-16"
-            />
+            {s.key === 'room' && room && <HonestLabel kind="render">Room study, until a real wall is photographed</HonestLabel>}
+            {s.waitsFor && (
+              <Placeholder
+                items={[s.waitsFor]}
+                what={WAITING[s.key] ?? 'One roll of this step, filmed for the site, takes the place of the short clip from the studio film.'}
+                size="min-h-16"
+              />
+            )}
             {extra?.(s)}
           </li>
         ))}
