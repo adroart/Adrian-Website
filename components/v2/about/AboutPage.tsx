@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { ABOUT_BANDS, ABOUT_CLOSE, ABOUT_GLYPHS, ABOUT_PULL, ABOUT_SECTIONS, ABOUT_TAG, type AboutPicture } from '../../../data/v2/about';
+import { ABOUT_BANDS, ABOUT_CLOSE, ABOUT_GLYPHS, ABOUT_PORTRAIT, ABOUT_PULL, ABOUT_SECTIONS, ABOUT_TAG, type AboutPicture } from '../../../data/v2/about';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { img, mediaUrl } from '../../../utils/media';
 import Globe from '../foundation/Globe';
 import GlobeFoot from '../foundation/GlobeFoot';
-import Placeholder from '../foundation/Placeholder';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 
 const PERSON_SCHEMA = {
@@ -43,7 +42,7 @@ const AboutPage: React.FC = () => {
     <div data-v2="about">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON_SCHEMA) }} />
 
-      <nav aria-label="On this page" className="hidden xl:flex fixed left-6 top-1/3 z-20 flex-col gap-3" data-about-index>
+      <nav aria-label="On this page" className="v2-about-nav fixed left-6 top-1/3 z-20 flex-col gap-3" data-about-index>
         {ABOUT_SECTIONS.map((s) => (
           <a
             key={s.id}
@@ -56,17 +55,23 @@ const AboutPage: React.FC = () => {
         ))}
       </nav>
 
-      <section id={`about-${hero.id}`} aria-labelledby="about-name" className="max-w-6xl mx-auto px-5 md:px-8 pt-12 pb-20 flex flex-col gap-10">
-        <p className="v2-caps text-xs text-v2-brass v2-rise">{ABOUT_TAG}</p>
-        <h1 id="about-name" className="v2-about-name v2-rise" aria-label="Adrian Rasmussen">
-          <span aria-hidden="true">Adrian<br />Rasmussen</span>
-        </h1>
-        <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
-          {hero.paragraphs.map((p, i) => (
-            <p key={i} className="font-body text-lg md:text-xl text-v2-ink leading-relaxed v2-rise" style={{ animationDelay: `${0.12 * (i + 1)}s` }}>{p}</p>
+      {/* H14: his own photograph opens the page beside his name, never a placeholder box. */}
+      <section id={`about-${hero.id}`} aria-labelledby="about-name" className="max-w-6xl mx-auto px-5 md:px-8 pt-12 pb-20 flex flex-col gap-12" data-about-hero>
+        <div className="grid md:grid-cols-[3fr_2fr] gap-10 md:gap-16 items-end">
+          <div className="flex flex-col gap-8">
+            <p className="v2-caps text-xs text-v2-brass v2-rise">{ABOUT_TAG}</p>
+            <h1 id="about-name" className="v2-about-name v2-rise" aria-label="Adrian Rasmussen">
+              <span aria-hidden="true">Adrian<br />Rasmussen</span>
+            </h1>
+            <p className="font-body text-xl text-v2-title leading-relaxed v2-rise">{hero.paragraphs[0]}</p>
+          </div>
+          <Picture picture={ABOUT_PORTRAIT} eager data-about-portrait />
+        </div>
+        <div className="grid md:grid-cols-2 gap-8 lg:gap-16 max-w-5xl">
+          {hero.paragraphs.slice(1).map((p, i) => (
+            <p key={i} className="font-body text-lg text-v2-ink leading-relaxed v2-rise" style={{ animationDelay: `${0.12 * (i + 1)}s` }}>{p}</p>
           ))}
         </div>
-        <Placeholder items={['C20', 'C22']} what="A short film or voice of Adrian introducing himself, and a portrait at the bench." size="min-h-24" />
       </section>
       {ABOUT_GLYPHS.intro && <Glyph glyph={ABOUT_GLYPHS.intro} />}
 
@@ -87,8 +92,12 @@ const AboutPage: React.FC = () => {
             </div>
           )}
           {s.id === 'team' && (
-            <div className="v2-about-band relative overflow-hidden">
-              <img src={img(ABOUT_BANDS.earth.image, { w: 1800, h: 1000, gravity: 'center' })} alt={ABOUT_BANDS.earth.alt} loading="lazy" className="v2-drift absolute inset-0 w-full h-full object-cover" />
+            <div className="grid md:grid-cols-[2fr_3fr] gap-2 md:gap-3" data-about-spaces>
+              {ABOUT_BANDS.spaces.map((p) => (
+                <div key={p.image} className="v2-about-band relative overflow-hidden">
+                  <img src={img(p.image, { w: 1200 })} alt={p.alt} loading="lazy" className="v2-drift absolute inset-0 w-full h-full object-cover" />
+                </div>
+              ))}
             </div>
           )}
         </React.Fragment>
@@ -124,9 +133,10 @@ const Glyph: React.FC<{ glyph: string }> = ({ glyph }) => (
   <p aria-hidden="true" className="v2-about-glyph text-center select-none">{glyph}</p>
 );
 
-const Picture: React.FC<{ picture: AboutPicture; className?: string }> = ({ picture, className = '' }) => (
-  <div className={`relative overflow-hidden aspect-[3/4] ${className}`}>
-    <img src={img(picture.image, { w: 900, h: 1200 })} alt={picture.alt} loading="lazy" className="v2-drift absolute inset-0 w-full h-full object-cover" />
+/** A portrait-shaped photograph, cut by the media worker to 900 by 1100 so it arrives sharp and framed. */
+const Picture: React.FC<{ picture: AboutPicture; className?: string; eager?: boolean; 'data-about-portrait'?: boolean }> = ({ picture, className = '', eager, ...rest }) => (
+  <div className={`relative overflow-hidden aspect-[9/11] bg-v2-raised ${className}`} {...rest}>
+    <img src={img(picture.image, { w: 900, h: 1100 })} alt={picture.alt} loading={eager ? 'eager' : 'lazy'} className="v2-drift absolute inset-0 w-full h-full object-cover" />
   </div>
 );
 

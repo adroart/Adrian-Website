@@ -20,9 +20,15 @@ export const ABOUT_TAG = 'Technician of the Sacred';
 export const ABOUT_BANDS = {
   /** The Star Dance film, after The Root. */
   film: '/media/video/1659598159715_vc8cqr-browser.mp4',
-  /** The Earth Dance photograph, after The Team. */
-  earth: { image: 'innerearth_zxtjmw', alt: 'Immersive installation space' },
+  /** After The Team: two spaces built together, his existing photographs (H14). */
+  spaces: [
+    { image: '72CAF335-30B9-412C-9FB7-6F92BA637FF8_lb9gzp', alt: 'Spatial installation by Adrian Rasmussen' },
+    { image: 'innerearth_zxtjmw', alt: 'Immersive installation space' },
+  ],
 } as const;
+
+/** The photograph beside his name at the top: Adrian at the bench (H14: "I don't see my photos"). */
+export const ABOUT_PORTRAIT: AboutPicture = { image: 'adriancreation_onklg1', alt: 'Adrian Rasmussen in the creation process' };
 
 /** The live page's pull quote after Creation as Practice. */
 export const ABOUT_PULL = 'By expressing what is true for me, perhaps others feel permission to do the same.';
@@ -98,7 +104,7 @@ export const ABOUT_SECTIONS: Array<{ id: string; title: string; label: string; l
     title: 'Creation as Practice',
     label: 'Practice',
     look: 'beside',
-    picture: { image: 'adriancreation_onklg1', alt: 'Adrian Rasmussen in the creation process' },
+    picture: { image: 'Untitled_eidlbn', alt: 'Personal commission piece by Adrian Rasmussen' },
     pictureFirst: true,
     paragraphs: [
       'Creating is how I grow. My inner journey. A celebration of creation itself.',

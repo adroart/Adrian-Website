@@ -221,7 +221,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** His story in his words. History stays general.
 - **Adrian:** "The more specific you get, the more inaccurate."
 - **Rulings:** W15
-- **Status:** Built, look to pick · **Next:** Built from his live About (PR 224): same order, words and pictures, plus a reading index, timeline, pull quote, glyphs and scroll motion. Adrian checks the sparkle. · **Owner:** Design thread
+- **Status:** Built, look to pick · **Next:** Built from his live About (PR 224). H14 fixes: his photo at the bench now opens the page beside his name (the placeholder box is gone), the reading index shows only where the margin is wide enough to never touch the words, two installation photos follow The Team, Creation as Practice shows a commissioned piece so no photo repeats, and photos arrive cut to 9 by 11 by the media worker. Adrian checks the photos on the preview; any photo can be swapped in data/v2/about.ts. · **Owner:** Design thread
 
 ![Adrian already-built](blueprint/screens/already-built/live-about-whole-desktop.jpg) ![Adrian already-built](blueprint/screens/already-built/live-about-whole-phone.jpg) ![Adrian desktop](blueprint/screens/about-desktop.jpg) ![Adrian phone](blueprint/screens/about-phone.jpg)
 

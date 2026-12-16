@@ -102,7 +102,7 @@ CARDS = [
   intent="His story in his words. History stays general.",
   words="\"The more specific you get, the more inaccurate.\"",
   rulings="W15", connects="Opening, Atlas",
-  status="look-open", next="Built from his live About (PR 224): same order, words and pictures, plus a reading index, timeline, pull quote, glyphs and scroll motion. Adrian checks the sparkle.",
+  status="look-open", next="Built from his live About (PR 224). H14 fixes: his photo at the bench now opens the page beside his name (the placeholder box is gone), the reading index shows only where the margin is wide enough to never touch the words, two installation photos follow The Team, Creation as Practice shows a commissioned piece so no photo repeats, and photos arrive cut to 9 by 11 by the media worker. Adrian checks the photos on the preview; any photo can be swapped in data/v2/about.ts.",
   owner="Design thread", screens=["already-built/live-about-whole-desktop.jpg", "already-built/live-about-whole-phone.jpg", "about"], looks=[]),
  dict(id="commission", group="commission", title="Commission", where="/commission",
   intent="Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).",

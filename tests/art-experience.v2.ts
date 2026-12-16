@@ -904,6 +904,19 @@ test('the opening pulls the piece back until it is one light on the globe', asyn
   await expect(page.locator('[data-pullback-ending]')).toBeVisible();
 });
 
+test('after the pull back the planet is already rising, and a field of every work opens the endless canvas on this piece (A40, A41)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const globe = page.locator('[data-pullback="scroll"] .v2-pullback-globe');
+  const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y), top - 56);
+  await expect.poll(async () => Number(await globe.evaluate((el) => (el as HTMLElement).style.opacity))).toBeGreaterThan(0.3);
+  const door = page.locator('[data-opening-field] a');
+  await expect(door).toHaveAttribute('href', /\/creations\?view=wander&wo=UL-102/);
+  await expect(page.locator('[data-opening-field] [data-centre] img')).toHaveCount(1);
+});
+
 test('with reduced motion the globe is a still and there is no pull back', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await stub(page, FIXTURE_B);
@@ -1182,6 +1195,22 @@ test('Adrian page keeps the live About order, words and pictures, with a reading
   await expect(page.locator('[data-about-index] a')).toHaveText(['Intro', 'The Root', 'The Path', 'Connection', 'The Team', 'Practice']);
   await page.locator('#about-connection').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-about-index] a[aria-current="true"]')).toHaveText('Connection');
+});
+
+// Adrian H14: "I don't see my photos... If you even look at the pictures yourself, you can tell there's problems."
+test('Adrian page opens with his photograph beside his name, no placeholder boxes, and the index never touches the words', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/about');
+  const portrait = page.locator('[data-about-portrait] img');
+  await expect(portrait).toHaveAttribute('src', /adriancreation_onklg1/);
+  expect((await page.locator('[data-about-portrait]').boundingBox())!.y).toBeLessThan(800);
+  await expect(page.locator('[data-about-hero] [data-placeholder], [data-v2="about"] [data-placeholder]')).toHaveCount(0);
+  await expect(page.locator('[data-about-index]')).toBeHidden();
+  await expect(page.locator('[data-about-spaces] img')).toHaveCount(2);
+  const pics = await page.locator('[data-v2="about"] img').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).getAttribute('src')));
+  const ids = pics.map((src) => src?.match(/image\/([^?]+)/)?.[1]).filter(Boolean);
+  expect(new Set(ids).size, 'each photograph shows once').toBe(ids.length);
 });
 
 test('Coming into form is one scroll: a piece comes into form from its own outline, one roll per step, in his words', async ({ page }) => {
