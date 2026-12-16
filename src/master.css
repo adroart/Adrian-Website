@@ -889,6 +889,9 @@
   height: clamp(320px, 55vh, 680px);
   mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
 }
+/* The reading index sits in the left margin only where the margin is wide enough to never touch the words (H14). */
+.v2-about-nav { display: none; }
+@media (min-width: 1400px) { .v2-about-nav { display: flex; } }
 .v2-about-index { color: var(--color-v2-ink-muted); border-left: 1px solid var(--color-v2-line); padding-left: 0.75rem; transition: color 0.3s, border-color 0.3s; }
 .v2-about-index:hover, .v2-about-index[aria-current='true'] { color: var(--color-v2-ink); border-left-color: var(--color-v2-brass); }
 .v2-timeline { border-left: 1px solid var(--color-v2-line-strong); padding-left: 1.75rem; }
