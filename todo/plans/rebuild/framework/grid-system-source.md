@@ -237,3 +237,35 @@ What only the 64 can do: kin threads, kin letters and "your codes" need a code, 
 12. **I did not use his own Atlas words.** "Alive in", the community first opening lines, the treasure grammar of the certificate, the rule that the dream is the largest text wherever it appears.
 13. **I missed the physical light.** Some pieces carry a real light with a named look and colours, and it already reaches the public record and the feed. That is a true thing a globe light can take its colour from.
 14. **I wrote "the locked invitation screen" too loosely.** Its words are marked locked in the code, and the wording master still lists that screen among sketches awaiting his line by line pass. They are used here exactly, and flagged.
+
+## 9 · What the first reading missed (added 16 December 2026)
+
+Adrian asked whether every file had been found. These had not. They live outside this repo, in his own notes, so they are summarised here rather than copied.
+
+| Source | Date | What it settles or adds |
+|---|---|---|
+| Living Legacy, Vision | 23 June 2026 | **The first statement of the size rule:** a light's size reflects the investment in the piece, and everyone belongs |
+| Living Legacy, Build Handoff | 23 June 2026 | The same rule as "depth-tier lights". One source of truth, two windows |
+| Atlas experience notes | 12 July 2026 | Put size and cost into BRIGHTNESS. The Mandala Codes globe was built from this. Replaced by the 9 August and 16 December rulings |
+| The dream model | 24 June 2026 | Dream, not intention. Four scopes. Adding is never owed |
+
+### How the rule got lost
+
+23 June, size is the piece → 12 July, size and cost as brightness → 9 August, JOURNEY step 10 and WORDING ("the more questions answered, the brighter the light") → later build plans, "equal resting brightness" → the live code. The build plans are now corrected in place, not only flagged at the top.
+
+### Where the new site still misses his rulings
+
+Measured on `v2` at `354f23b` by running `utils/resonantGrid.ts`.
+
+1. **Feeding does not move the glow.** A dream placed and shared is two acts, and the first step needs three, so the glow stays at 0.6, the same as a new light.
+2. **Letters move it, and nobody placed them.** The registry writes letters itself. Three letters with no caretaker action give 0.83, ten give 1. By the ruling, only what people place should count.
+3. **The garden holds one answer.** `GardenLive.place` creates or updates the single standing dream, so "the more questions answered" cannot happen yet. Answers need their own place to be saved before the glow can follow them.
+4. **"Keeper" is on the page.** `components/v2/atlas/AtlasPage.tsx` and `components/AtlasPage.tsx` say "its keeper calls home". The word is caretaker.
+5. **The new Atlas shows no dreams.** His rule: the dream is read inside an opened piece, large.
+6. **The waiting pieces are one studio light,** not a gathering of dim ones.
+
+The Mandala Codes globe (`components/atlas/three/Markers.tsx`, `brightFor`) still turns size and price into brightness. That repo needs the same correction.
+
+### Ideas of his not carried into any current plan
+
+The voice of the grid (a few honest paragraphs on what everyone is dreaming). His yearly letter to all caretakers. One dream held across two linked pieces. A wordless, private acknowledgment with no count. A replay of the grid lighting up from Light 1. None is approved for building here; they are listed so they are not lost again.
