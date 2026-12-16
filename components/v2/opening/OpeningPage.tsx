@@ -21,6 +21,7 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import Configurator from '../buy/Configurator';
 import { useSelectedSize } from '../piece/usePiece';
 import PieceFeatures from './PieceFeatures';
+import OpeningField from './OpeningField';
 
 /** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
 const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
@@ -88,6 +89,8 @@ const OpeningPage: React.FC = () => {
           {paths}
         </section>
       )}
+
+      <OpeningField work={work} />
 
       <TakeApartJourney set={MANDALA_SIX} title="Creation Unfolding" />
       <section aria-label="How it is built" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-4">

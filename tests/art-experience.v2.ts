@@ -904,6 +904,19 @@ test('the opening pulls the piece back until it is one light on the globe', asyn
   await expect(page.locator('[data-pullback-ending]')).toBeVisible();
 });
 
+test('after the pull back the planet is already rising, and a field of every work opens the endless canvas on this piece (A40, A41)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const globe = page.locator('[data-pullback="scroll"] .v2-pullback-globe');
+  const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y), top - 56);
+  await expect.poll(async () => Number(await globe.evaluate((el) => (el as HTMLElement).style.opacity))).toBeGreaterThan(0.3);
+  const door = page.locator('[data-opening-field] a');
+  await expect(door).toHaveAttribute('href', /\/creations\?view=wander&wo=UL-102/);
+  await expect(page.locator('[data-opening-field] [data-centre] img')).toHaveCount(1);
+});
+
 test('with reduced motion the globe is a still and there is no pull back', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await stub(page, FIXTURE_B);
