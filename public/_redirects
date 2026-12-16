@@ -30,7 +30,7 @@
 /contact                        /inquire                        301
 
 # ── Portfolio / Gallery ─────────────────────────────────────
-/gallery                                        /creations                                          301
+# /gallery -> /creations 301 lives in functions/gallery.js (version 2 serves /gallery as Spaces).
 /multidimensional-art-gallery                   /creations/multidimensional-art                     301
 /multidimensional-ar                            /creations/multidimensional-art                     301
 /mandala-gallery                                /creations/multidimensional-art/mandala             301
