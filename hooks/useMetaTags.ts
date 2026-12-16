@@ -23,13 +23,19 @@ function setMeta(property: string, content: string) {
   }
 }
 
+/** A page title with the artist's name after it, once: a title that already carries the name is left as it is. */
+export function withSiteName(title?: string): string {
+  if (!title) return DEFAULT_TITLE;
+  return title.includes('Adrian Rasmussen') ? title : `${title} | Adrian Rasmussen`;
+}
+
 /**
  * Updates document title and Open Graph / Twitter meta tags.
  * Restores defaults on unmount.
  */
 export function useMetaTags({ title, description, image }: MetaTagOptions) {
   useEffect(() => {
-    const pageTitle = title ? `${title} | Adrian Rasmussen` : DEFAULT_TITLE;
+    const pageTitle = withSiteName(title);
     const pageDesc = description || DEFAULT_DESCRIPTION;
     const pageImage = image || DEFAULT_IMAGE;
 

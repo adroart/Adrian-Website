@@ -12,6 +12,8 @@
  * import from each component listed below.
  */
 
+import { v2On } from './utils/v2/launch';
+
 export const LAUNCH_FLAGS = {
   /**
    * SHOP / CART — Online purchasing via Stripe
@@ -127,18 +129,20 @@ export const LAUNCH_FLAGS = {
   livingLegacy: false,
 
   /**
-   * ART EXPERIENCE (version 2): the new opening, work page and collection grid.
-   * Off on the live site. On when either:
-   *   - the page is served from a host starting with "v2." (the v2 branch preview,
-   *     v2.adrian-website.pages.dev, or v2.adrianrasmussen.com if added), or
-   *   - the build sets VITE_ART_EXPERIENCE=1 (local work and the v2 e2e tests).
-   * Launch is replacing this expression with `true` on `main`; rollback is
-   * reverting that one line. Plan: todo/plans/rebuild/v2-next.md.
+   * ART EXPERIENCE (version 2): the new opening, rooms, piece page and Atlas.
+   * The switch itself lives in utils/v2/launch.ts, shared with the build
+   * scripts and the Pages Functions so they cannot disagree. On when:
+   *   - V2_LAUNCHED is true there (the launch: one line on `main`), or
+   *   - the page is served from a host starting with "v2." (the v2 preview), or
+   *   - the build sets VITE_ART_EXPERIENCE ("1" preview with stand-ins,
+   *     "live" the launch rehearsal without them).
+   * Plan: canon/launch-plan.md.
    * Files affected:
-   *   - App.tsx (/, /creations/:id and /collection)
+   *   - App.tsx (which routes are version 2)
    *   - components/v2/* (all new screens)
    */
-  artExperience:
-    (typeof window !== 'undefined' && window.location.hostname.startsWith('v2.'))
-    || (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ART_EXPERIENCE === '1',
+  artExperience: v2On(
+    typeof window !== 'undefined' ? window.location.hostname : undefined,
+    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ART_EXPERIENCE,
+  ),
 };
