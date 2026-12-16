@@ -15,30 +15,19 @@ import { useReducedMotion } from './useReducedMotion';
  * visitors who asked for less motion, simply navigate.
  */
 /**
- * How going down into a piece looks (Adrian 15:17 asked for a few ideas and a
- * recommendation). One machine, three looks, chosen with ?enter= and kept for
- * the visit:
- *   through: the grid keeps zooming into the work, the picture lands, then the
- *            page rises in around it. The recommendation: it is the same move
- *            as zooming in on the canvas, so the piece feels found, not opened.
- *   fly:     the picture flies to its place while everything else crossfades.
- *   settle:  the grid dims and steps back, the picture lifts off it, and the
- *            page writes itself in after it lands.
+ * Ruling R25 (Adrian, 16 December 2026, 23:46: "It zooms in and it zooms
+ * out"): every move into or out of a piece is ONE continuous move in one
+ * direction, and the picture never changes the direction of its scale. So
+ * nothing behind it is scaled: the page it leaves dims and holds still, the
+ * picture only travels to its place (growing going in, shrinking going out),
+ * and the new page's words come in around it once it has nearly landed. The
+ * three trial looks (through, fly, settle) are retired: "through" scaled the
+ * page up while the picture shrank, which is the very fault he saw.
  */
-export const ENTER_LOOKS = ['through', 'fly', 'settle'] as const;
-export type EnterLook = (typeof ENTER_LOOKS)[number];
-export const ENTER_KEY = 'v2-enter-look';
+export type ZoomWay = 'in' | 'out' | 'step';
 
-export function enterLook(search: string = typeof window === 'undefined' ? '' : window.location.search): EnterLook {
-  const asked = new URLSearchParams(search).get('enter');
-  if (asked && (ENTER_LOOKS as readonly string[]).includes(asked)) {
-    try { sessionStorage.setItem(ENTER_KEY, asked); } catch { /* private mode */ }
-    return asked as EnterLook;
-  }
-  let kept: string | null = null;
-  try { kept = sessionStorage.getItem(ENTER_KEY); } catch { /* private mode */ }
-  return kept && (ENTER_LOOKS as readonly string[]).includes(kept) ? (kept as EnterLook) : 'through';
-}
+/** Where the picture sits now, for the other side to start from (the grid reads it going out). */
+export const ZOOM_FROM_RECT_KEY = 'v2-wander-from-rect';
 
 /**
  * Wait (briefly) until the picture on the new page has its real size, so the
@@ -54,30 +43,30 @@ async function landed(maxMs = 450): Promise<void> {
   await new Promise((r) => requestAnimationFrame(() => r(undefined)));
 }
 
-export function useZoomNavigate(): (to: To, options?: NavigateOptions) => void {
+export function useZoomNavigate(): (to: To, options?: NavigateOptions & { way?: ZoomWay }) => void {
   const navigate = useNavigate();
   const reduced = useReducedMotion();
-  return useCallback((to: To, options?: NavigateOptions) => {
+  return useCallback((to: To, options?: NavigateOptions & { way?: ZoomWay }) => {
+    const { way = 'in', ...nav } = options ?? {};
     const doc = typeof document === 'undefined' ? null : (document as Document & { startViewTransition?: (cb: () => void) => unknown });
+    const from = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.v2-zoom-art, .v2-piece-art');
+    if (from && way === 'out') {
+      const r = from.getBoundingClientRect();
+      try {
+        sessionStorage.setItem(ZOOM_FROM_RECT_KEY, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height }));
+      } catch { /* private mode */ }
+    }
     if (reduced || !doc?.startViewTransition) {
-      navigate(to, options);
+      navigate(to, nav);
       return;
     }
-    // Where the move starts: the picture being walked into (the grid's tile, or the
-    // piece's own art when stepping to a neighbour). The page grows from that point.
     const root = document.documentElement;
-    const from = document.querySelector<HTMLElement>('.v2-zoom-art, .v2-piece-art');
-    if (from) {
-      const r = from.getBoundingClientRect();
-      root.style.setProperty('--zoom-x', `${Math.round(r.left + r.width / 2)}px`);
-      root.style.setProperty('--zoom-y', `${Math.round(r.top + r.height / 2)}px`);
-    }
-    root.dataset.enter = enterLook();
+    root.dataset.zoom = way;
     const t = doc.startViewTransition(async () => {
-      flushSync(() => navigate(to, options));
-      await landed();
+      flushSync(() => navigate(to, nav));
+      if (way !== 'out') await landed();
     }) as { finished?: Promise<unknown> } | undefined;
-    const done = () => { delete root.dataset.enter; };
+    const done = () => { delete root.dataset.zoom; };
     if (t?.finished) t.finished.then(done, done);
     else done();
   }, [navigate, reduced]);

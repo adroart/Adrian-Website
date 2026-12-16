@@ -1543,18 +1543,19 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-store-art, .v2-piece-art, .v2-zoom-art { view-transition-name: v2-piece; }
 ::view-transition-group(v2-piece) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; }
-/* Going down into a piece (zoomNavigate.ts ENTER_LOOKS). through: the grid keeps zooming in. */
-html[data-enter='through']::view-transition-group(v2-piece) { animation-duration: 640ms; }
-html[data-enter='through']::view-transition-old(root) { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); animation: v2-enter-through 560ms cubic-bezier(.5, 0, .3, 1) both; }
-html[data-enter='through']::view-transition-new(root) { animation: v2-enter-rise 420ms 360ms cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes v2-enter-through { to { transform: scale(2.6); opacity: 0; } }
-@keyframes v2-enter-rise { from { opacity: 0; transform: translateY(14px); } }
-/* settle: the grid steps back into the dark, the picture lifts off it, the page follows. */
-html[data-enter='settle']::view-transition-group(v2-piece) { animation-duration: 720ms; animation-delay: 120ms; }
-html[data-enter='settle']::view-transition-old(root) { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); animation: v2-enter-settle 520ms ease-in both; }
-html[data-enter='settle']::view-transition-new(root) { animation: v2-enter-write 480ms 520ms ease-out both; }
-@keyframes v2-enter-settle { to { transform: scale(0.94); opacity: 0; filter: brightness(0.35); } }
-@keyframes v2-enter-write { from { opacity: 0; clip-path: inset(0 0 0 100%); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+/* R25: into and out of a piece is one move in one direction (zoomNavigate.ts).
+   Nothing behind the picture is scaled. The page being left dims where it is;
+   the picture travels and only grows (in) or only shrinks (out); the new
+   page's words arrive around it as it lands. */
+html[data-zoom]::view-transition-group(v2-piece) { animation-duration: 560ms; animation-timing-function: cubic-bezier(.25, .8, .25, 1); }
+html[data-zoom]::view-transition-old(v2-piece), html[data-zoom]::view-transition-new(v2-piece) { animation-duration: 280ms; }
+html[data-zoom='in']::view-transition-old(root) { animation: v2-zoom-dim 360ms ease-out both; }
+html[data-zoom='in']::view-transition-new(root) { animation: v2-zoom-words 360ms 300ms ease-out both; }
+html[data-zoom='out']::view-transition-group(v2-piece) { animation-duration: 420ms; }
+html[data-zoom='out']::view-transition-old(root) { animation: v2-zoom-dim 260ms ease-in both; }
+html[data-zoom='out']::view-transition-new(root) { animation: v2-zoom-words 300ms 120ms ease-out both; }
+@keyframes v2-zoom-dim { to { opacity: 0; filter: brightness(0.4); } }
+@keyframes v2-zoom-words { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
@@ -2091,3 +2092,6 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   }
   .v2-journey-stage { overflow: hidden; }
 }
+/* R25: stepping to a neighbour keeps the art's place; the pictures cross, the words follow. */
+html[data-zoom='step']::view-transition-old(root) { animation: v2-zoom-dim 220ms ease-in both; }
+html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260ms 160ms ease-out both; }

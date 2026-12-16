@@ -32,8 +32,8 @@ const PieceWayfinder: React.FC<{ art: Artwork; onOut: () => void; keys?: boolean
       };
       if (dialogs.some(onScreen)) return;
       if (e.key === 'Escape') onOut();
-      else if (e.key === 'ArrowLeft' && near?.prev) zoom(piecePath(near.prev), { state: { from } });
-      else if (e.key === 'ArrowRight' && near?.next) zoom(piecePath(near.next), { state: { from } });
+      else if (e.key === 'ArrowLeft' && near?.prev) zoom(piecePath(near.prev), { state: { from }, way: 'step' });
+      else if (e.key === 'ArrowRight' && near?.next) zoom(piecePath(near.next), { state: { from }, way: 'step' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
