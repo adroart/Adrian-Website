@@ -1390,12 +1390,6 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 /* Close in, each work's name stands under it at reading size whatever the zoom; the middle one is the bright one. */
 .v2-wander-label { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 0) scale(var(--inv, 1)); transform-origin: 50% 0; padding-top: 0.5rem; white-space: nowrap; pointer-events: none; color: var(--color-v2-ink-muted); opacity: 0.6; animation: v2-step-in 500ms ease both; }
 [data-wander-lit] .v2-wander-label { color: var(--color-v2-ink); opacity: 1; }
-/* How the middle work is made, small at the left on a wide screen only. */
-.v2-wander-made { display: none; }
-@media (min-width: 1024px) and (min-height: 640px) {
-  .v2-wander-made { position: absolute; left: 4.25rem; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; gap: 0.6rem; width: 10.5rem; cursor: pointer; animation: v2-step-in 500ms ease both; }
-  .v2-wander-made-frame { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-v2-raised); border: 1px solid var(--color-v2-line); }
-}
 /* The shown hand: a touch point that presses, drags and spreads the canvas once, instead of a sentence. */
 .v2-wander-ghost { position: absolute; left: -1.375rem; top: -1.375rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; pointer-events: none; z-index: 4; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 80%, transparent); background: color-mix(in srgb, var(--color-v2-ink) 14%, transparent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-v2-ink) 30%, transparent); }
 .v2-wander-ghost::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--color-v2-ink) 55%, transparent); transform: scale(0.28); transition: transform 180ms ease-out; }
@@ -1417,14 +1411,23 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-rail-art { width: 1.75rem; height: 1.75rem; object-fit: contain; filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.8)) saturate(0.7) brightness(0.78); transition: transform 0.25s cubic-bezier(.2,.7,.2,1), filter 0.25s, opacity 400ms ease-out; }
 .v2-rail-item:hover .v2-rail-art, .v2-rail-item:focus-visible .v2-rail-art { transform: scale(1.18); filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.8)); }
 .v2-rail-item[aria-pressed='true'] .v2-rail-art { transform: scale(1.32); filter: drop-shadow(0 0 9px color-mix(in srgb, var(--color-v2-brass) 75%, transparent)); }
-.v2-rail-item[aria-pressed='true']::before { content: ''; position: absolute; left: 0; top: 50%; width: 0.25rem; height: 0.25rem; margin-top: -0.125rem; border-radius: 50%; background: var(--color-v2-brass); }
-.v2-rail-name { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 0.4rem; padding: 0.3rem 0.6rem; white-space: nowrap; pointer-events: none; color: var(--color-v2-ink); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.v2-rail-item[aria-pressed='true']::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 0.25rem; height: 0.25rem; margin-left: -0.125rem; border-radius: 50%; background: var(--color-v2-brass); }
+.v2-rail-name { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 0.5rem; padding: 0.3rem 0.6rem; white-space: nowrap; pointer-events: none; color: var(--color-v2-ink); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 /* Every series: all of them at once, as a small cluster of points. */
 .v2-rail-all span { width: 0.3rem; height: 0.3rem; border-radius: 50%; background: currentColor; box-shadow: 0.5rem 0 currentColor, -0.5rem 0 currentColor, 0 0.5rem currentColor, 0 -0.5rem currentColor; }
 .v2-rail-all { color: var(--color-v2-ink-muted); filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.9)); transition: color 0.2s; }
 .v2-rail-all:hover { color: var(--color-v2-ink); }
 .v2-rail-all[aria-pressed='true'] { color: var(--color-v2-brass); }
 .v2-pick-cut { width: 1.9rem; height: 1.9rem; object-fit: contain; }
+.v2-wander-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 80%; pointer-events: none; }
+/* The tools, a few seeds in a quiet column at the left edge; one row of choices opens beside them. */
+.v2-tools { position: absolute; left: 0.4rem; top: 50%; transform: translateY(-50%); z-index: 6; cursor: default; }
+.v2-tools-bar { display: flex; flex-direction: column; align-items: center; padding: 0.3rem 0.1rem; border: 1px solid var(--color-v2-line); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 62%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+.v2-tools .v2-tray { position: absolute; left: calc(100% + 0.4rem); top: 50%; margin-top: -2.4rem; width: max-content; max-width: calc(100vw - 4.5rem); align-items: flex-start; animation: v2-step-in 220ms ease both; }
+/* The series along the foot: one work of each, cut to its outline. */
+.v2-series { display: flex; align-items: center; }
+@media (max-width: 480px) { .v2-series .v2-rail-item, .v2-series .v2-rail-all { width: 2.3rem; } .v2-dock-bar { flex-wrap: wrap; justify-content: center; border-radius: 1.5rem; } }
+.v2-wander-price { margin-left: 0.6rem; color: var(--color-v2-brass); font-variant-numeric: tabular-nums; }
 /* The dock: a row of seeds, each a picture of what is chosen. One row of choices opens above it. */
 .v2-dock { position: absolute; left: 50%; bottom: max(0.75rem, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; width: max-content; max-width: calc(100% - 1rem); cursor: default; }
 .v2-dock-bar { display: flex; align-items: center; gap: 0.1rem; padding: 0.15rem 0.4rem; border: 1px solid var(--color-v2-line); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 62%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
@@ -1466,15 +1469,20 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-step[data-step='0'] { --n: 0; } .v2-step[data-step='1'] { --n: 1; } .v2-step[data-step='2'] { --n: 2; } .v2-step[data-step='3'] { --n: 3; } .v2-step[data-step='4'] { --n: 4; } .v2-step[data-step='5'] { --n: 5; }
 [data-wander-scale] .v2-pick { width: 1.9rem; }
 /* Clear (A31): the one plain button on the canvas, filled so it cannot be missed, there only while something narrows the grid. */
-.v2-clear { flex: none; display: inline-flex; align-items: center; gap: 0.45rem; height: 2.1rem; margin: 0 0.35rem 0 0.1rem; padding: 0 0.85rem; border-radius: 999px; font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-ground); background: var(--color-v2-brass); transition: background 0.2s; }
-.v2-clear:hover, .v2-clear:focus-visible { background: var(--color-v2-ink); }
-.v2-clear-count { opacity: 0.7; letter-spacing: 0.04em; }
-/* Holding (A32): a ring at the middle work's corner; held, it fills with light. A held work keeps a small light there. */
-.v2-keep { width: 2.75rem; height: 2.75rem; display: flex; align-items: center; justify-content: center; transform-origin: 0 0; cursor: pointer; z-index: 2; }
-.v2-keep span { width: 1.05rem; height: 1.05rem; border-radius: 50%; border: 1px solid var(--color-v2-ink); background: color-mix(in srgb, var(--color-v2-ground) 55%, transparent); box-shadow: 0 0 6px rgb(0 0 0 / 0.8); transition: transform 0.2s, background 0.2s, box-shadow 0.2s; }
-.v2-keep:hover span, .v2-keep:focus-visible span { transform: scale(1.25); }
-.v2-keep[aria-pressed='true'] span { border-color: var(--color-v2-brass); background: var(--color-v2-brass); box-shadow: 0 0 12px color-mix(in srgb, var(--color-v2-brass) 80%, transparent); }
-.v2-kept { position: absolute; right: 4%; top: 4%; width: 3%; height: 3%; min-width: 6px; min-height: 6px; border-radius: 50%; background: var(--color-v2-brass); box-shadow: 0 0 10px color-mix(in srgb, var(--color-v2-brass) 80%, transparent); pointer-events: none; }
+/* The outline of a pill with a cross: it reads as Clear at a glance (A31). */
+.v2-clear { position: absolute; left: 50%; top: 0.9rem; transform: translateX(-50%); z-index: 6; display: inline-flex; align-items: center; gap: 0.4rem; height: 2rem; background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 0 0.8rem 0 0.7rem; border-radius: 999px; border: 1px solid var(--color-v2-brass); font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-brass); transition: background 0.2s, color 0.2s; }
+.v2-clear:hover, .v2-clear:focus-visible { background: var(--color-v2-brass); color: var(--color-v2-ground); }
+.v2-clear-count { letter-spacing: 0.04em; }
+/* Select and Done (A35): two plain words, as in a photo library. On, the works not yet collected step back a little. */
+.v2-select { flex: none; height: 2rem; padding: 0 0.7rem; border-radius: 999px; font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-ink-muted); transition: background 0.2s, color 0.2s; }
+.v2-select:hover { color: var(--color-v2-ink); }
+.v2-select[aria-pressed='true'] { background: var(--color-v2-brass); color: var(--color-v2-ground); }
+.v2-wander[data-collecting] { cursor: copy; }
+.v2-wander[data-collecting] [data-wander-work]:not([data-wander-kept]) .v2-wander-art { filter: brightness(0.6) drop-shadow(0 10px 14px rgb(0 0 0 / 0.6)); }
+/* A collected work: a small tick on its corner, the same size at every zoom. */
+.v2-tick, .v2-kept { display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--color-v2-brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2314100b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-7'/%3E%3C/svg%3E") center / 100% no-repeat; box-shadow: 0 2px 6px rgb(0 0 0 / 0.6); }
+.v2-tick { width: 1rem; height: 1rem; box-shadow: none; }
+.v2-kept { position: absolute; right: 14%; bottom: 14%; transform: translate(50%, 50%) scale(var(--inv, 1)); pointer-events: none; }
 .v2-show-light[data-show='held'] { border-color: var(--color-v2-brass); background: var(--color-v2-brass); box-shadow: 0 0 8px color-mix(in srgb, var(--color-v2-brass) 70%, transparent); }
 .v2-seed-kept { width: auto; padding: 0 0.6rem; gap: 0.35rem; border-radius: 999px; }
 .v2-seed-kept[aria-pressed='true'] { color: var(--color-v2-brass); }
@@ -1660,6 +1668,22 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
 .v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }
+/* One place for Spaces and the room (H14): the picture, one bar under it, pull-outs below. */
+.v2-place { background: var(--color-v2-ground); }
+.v2-place-full { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
+.v2-place:fullscreen { overflow-y: auto; }
+.v2-place-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.25rem; min-height: 52px; padding: 0 1.25rem; border-bottom: 1px solid var(--color-v2-line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.v2-place-bar::-webkit-scrollbar { display: none; }
+.v2-place-bar .v2-room-tab { letter-spacing: 0.3em; font-size: var(--v2-text-label); }
+.v2-place-bar .v2-room-text { text-shadow: none; }
+.v2-place-pull { padding: 1rem 1.25rem 1.25rem; border-bottom: 1px solid var(--color-v2-line); animation: v2-pull 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes v2-pull { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-place-pull { animation: none; } }
+.v2-pull-row { scrollbar-width: thin; }
+.v2-resize { position: absolute; right: -7px; bottom: -7px; width: 22px; height: 22px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.2s; }
+.v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
+@media (hover: none) { .v2-resize { opacity: 0.85; } }
+@media (min-width: 768px) { .v2-place-bar, .v2-place-pull { padding-left: 2rem; padding-right: 2rem; } }
 .v2-let-go { font-size: var(--v2-text-label); }
 /* How it is made, as a door beside the piece (components/v2/piece/MakingDoor.tsx, H14). */
 .v2-making-door { display: flex; flex-direction: column; gap: 0.75rem; }

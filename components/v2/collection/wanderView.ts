@@ -163,6 +163,8 @@ export function teachFrame(t: number, view: { w: number; h: number }): TeachFram
 
 /**
  * Zooming in past the closest view, with a work in the middle, walks into
- * that work. This is how much further the fingers must spread to do it.
+ * that work, the same as touching it (Adrian, 16 December 2026: "once I zoom
+ * in to a certain point of the art, it should actually be similar to clicking
+ * on it"). This is how much further the zoom must push: one more nudge.
  */
-export const ENTER_FACTOR = 1.5;
+export const ENTER_FACTOR = 1.12;
