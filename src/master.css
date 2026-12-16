@@ -1430,3 +1430,10 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-piece-sketch-art { max-width: 46%; max-height: 58%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 0 18px color-mix(in srgb, #f2a650 40%, transparent)); }
 .v2-piece-sketch path[data-kind='arc'] { opacity: 0.7; }
 a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outline-offset: 3px; }
+/* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
+.v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
+.v2-follows > :not(.v2-follower) { position: relative; z-index: 1; }
+/* S10, S11: this very piece in Ready now; the piece still to come in Made for you. */
+.v2-path-this { display: block; width: 4.5rem; height: 4.5rem; object-fit: contain; margin-top: 0.75rem; background: var(--color-v2-raised); }
+.v2-path-ghost { filter: grayscale(1) contrast(0.7) brightness(1.2); opacity: 0.3; transition: opacity 0.6s ease, filter 0.6s ease; }
+.v2-path[data-on] .v2-path-ghost { opacity: 0.55; filter: grayscale(0.85) contrast(0.8) brightness(1.15); }

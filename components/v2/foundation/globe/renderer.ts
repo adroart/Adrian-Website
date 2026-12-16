@@ -195,6 +195,24 @@ const lightSize = (l: SceneLight | undefined) => Math.max(0.8, Math.min(1.6, Num
 /** A light's glow as 0 to 1 warmth; the base glow when the scene gives none. */
 const lightGlow = (l: SceneLight | undefined) => clamp01(Number.isFinite(l?.glow) ? (l?.glow as number) : 0.6);
 
+const normalise = (v: Vec3): Vec3 => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+
+/**
+ * A point on the unit sphere `east` and `north` (in radii) from `at`, along
+ * the surface's own east and north. `up` is the view's up, used only at the
+ * poles where east is undefined. Exported for the tests.
+ */
+export function seatOnSphere(at: Vec3, east: number, north: number, up: Vec3 = [0, 1, 0]): Vec3 {
+  let e: Vec3 = [at[2], 0, -at[0]];
+  if (Math.hypot(e[0], e[2]) < 1e-6) e = [up[1] * at[2] - up[2] * at[1], up[2] * at[0] - up[0] * at[2], up[0] * at[1] - up[1] * at[0]];
+  e = normalise(e);
+  const n: Vec3 = [at[1] * e[2] - at[2] * e[1], at[2] * e[0] - at[0] * e[2], at[0] * e[1] - at[1] * e[0]];
+  return normalise([at[0] + e[0] * east + n[0] * north, at[1] + e[1] * east + n[1] * north, at[2] + e[2] * east + n[2] * north]);
+}
+
 interface View {
   r: number;
   cx: number;
@@ -313,7 +331,8 @@ export function createGlobe(
   let clusters: Cluster[] = [];
   let clusterOf: number[] = [];
   let clusterKey = '';
-  let offsets: Array<[number, number]> = [];
+  /** Where each light is seated on the planet, eased, in world space (so a turn never leaves it behind). */
+  let seats: Array<Vec3 | undefined> = [];
   let anyCrowd = false;
   /** True while the grid's lines are on screen and moving (pulses, breath). */
   let webAlive = false;
@@ -490,13 +509,16 @@ export function createGlobe(
     const ease01 = still ? 1 : 1 - Math.exp(-dt / 110);
     points.forEach((p, i) => {
       const c = clusters[clusterOf[i]];
-      const a = anchors[clusterOf[i]];
-      const at = pr(p);
       const [sx, sy] = c ? swarmOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
-      const goal: [number, number] = a ? [a[0] + sx - at[0], a[1] + sy - at[1]] : [0, 0];
-      const o = offsets[i] ?? goal;
-      offsets[i] = [o[0] + (goal[0] - o[0]) * ease01, o[1] + (goal[1] - o[1]) * ease01];
-      if (Math.abs(goal[0] - offsets[i][0]) + Math.abs(goal[1] - offsets[i][1]) > 0.3) anyCrowd = true;
+      // The cloud is laid on the planet's own surface round its place (Adrian,
+      // 16 December 2026: "These things need to actually sit on the planet"):
+      // the offset in pixels becomes a step east and north on the sphere, so it
+      // turns with the world and foreshortens at the limb instead of floating off it.
+      const goal = c ? seatOnSphere(c.vec, sx / V.r, -sy / V.r, Y) : p;
+      const o = seats[i] ?? goal;
+      const q = normalise([o[0] + (goal[0] - o[0]) * ease01, o[1] + (goal[1] - o[1]) * ease01, o[2] + (goal[2] - o[2]) * ease01]);
+      seats[i] = q;
+      if (Math.abs(goal[0] - q[0]) + Math.abs(goal[1] - q[1]) + Math.abs(goal[2] - q[2]) > 0.3 / V.r) anyCrowd = true;
     });
 
     // The grid lines (A26): low arcs that rise a little off the planet and
@@ -591,6 +613,11 @@ export function createGlobe(
 
     // A gathered place is a loose cloud (A25): no rings, only a faint warm
     // haze where the lights gather and the one point they drift round (G30).
+    // Held inside the planet's disc, so near the limb it never spills into space (A27).
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(V.cx, V.cy, V.r, 0, Math.PI * 2);
+    ctx.clip();
     clusters.forEach((c, ci) => {
       if (c.members.length < 2) return;
       const a = anchors[ci];
@@ -608,16 +635,15 @@ export function createGlobe(
       ctx.fillStyle = rgba(light, 0.55 * V.others);
       ctx.fill();
     });
+    ctx.restore();
 
     lastLightPos = [];
     // The lights: each work its own dot, at its place plus its orbit offset.
     // Added as light, so a glow still shines on the bright land.
     ctx.globalCompositeOperation = 'lighter';
     points.forEach((p, i) => {
-      const a = anchors[clusterOf[i]];
-      const c0 = pr(p);
-      if ((a ? a[2] : c0[2]) < 0.02) return;
-      const c: [number, number, number] = [c0[0] + offsets[i][0], c0[1] + offsets[i][1], c0[2]];
+      const c = pr(seats[i] ?? p);
+      if (c[2] < 0.02) return;
       lastLightPos[i] = [c[0], c[1]];
       const isFocus = i === focusIndex;
       const igniting = ignition && i === ignition.index ? ignition.frame : null;
@@ -679,9 +705,8 @@ export function createGlobe(
     if (focusListener) {
       if (focusIndex < 0 || !points[focusIndex]) focusListener(null);
       else {
-        const f = pr(points[focusIndex]);
-        const o = offsets[focusIndex] ?? [0, 0];
-        focusListener({ x: f[0] + o[0], y: f[1] + o[1], front: f[2] > 0.15 });
+        const f = pr(seats[focusIndex] ?? points[focusIndex]);
+        focusListener({ x: f[0], y: f[1], front: f[2] > 0.15 });
       }
     }
   }
@@ -871,7 +896,7 @@ export function createGlobe(
       placeEdges = buildNetwork(ps, 2);
       edges = placeEdges;
       clusterKey = '';
-      offsets = [];
+      seats = [];
       kick();
     },
     setProgress(p) {

@@ -1,0 +1,122 @@
+import React, { useEffect, useRef } from 'react';
+
+import type { Artwork } from '../../../types';
+import ArtImage from '../../ArtImage';
+import { PULLBACK_CENTRE } from '../foundation/globe/renderer';
+import { useReducedMotion } from '../foundation/useReducedMotion';
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * The mandala follows you down the page (ruling P25, Adrian, 16 December
+ * 2026: "As you're scrolling down, the mandala is moving down with it,
+ * shrinking behind things, following the page until it gets bright again
+ * above the map and it shows you where it's currently located").
+ *
+ * One fixed picture of the piece, behind the page. While the piece's own
+ * stage is on screen it is hidden (the art is there). Once the stage leaves,
+ * it takes over where the art was, drifts to the middle, shrinks and dims
+ * behind the words; when the Atlas reveal arrives it brightens over the map's
+ * light and names where the piece is, then sinks into its light as the world
+ * pulls back. Reduced motion: none of this, the page reads as it is.
+ */
+export interface FollowerPhase {
+  /** 0 to 1: how far from the art's place toward the quiet middle. */
+  away: number;
+  /** 0 to 1: how far into its bright moment above the map. */
+  bright: number;
+  /** 0 to 1: how far it has sunk into its light. */
+  sunk: number;
+}
+
+/** The follower's phase from the art's bottom and the reveal's top, both as shares of the screen height. */
+export function followerPhase(artBottom: number, revealTop: number, revealProgress: number): FollowerPhase {
+  return {
+    away: ramp(1 - artBottom, 0.4, 1),
+    bright: ramp(1 - revealTop, 0.35, 1),
+    sunk: ramp(revealProgress, 0.2, 0.55),
+  };
+}
+
+const PieceFollower: React.FC<{
+  art: Pick<Artwork, 'coverImage' | 'title'>;
+  stageRef: React.RefObject<HTMLElement | null>;
+  place: string;
+}> = ({ art, stageRef, place }) => {
+  const reduced = useReducedMotion();
+  const root = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const el = root.current;
+      const stage = stageRef.current;
+      if (!el || !stage) return;
+      const h = window.innerHeight;
+      const w = window.innerWidth;
+      const art = stage.querySelector<HTMLElement>('.v2-piece-art');
+      const reveal = document.querySelector<HTMLElement>('[data-atlas-reveal="scroll"]');
+      if (!art) return;
+      // The art itself, wherever it is now (visibility keeps its place in the layout).
+      const from = art.getBoundingClientRect();
+      const rt = reveal ? reveal.getBoundingClientRect().top / h : 2;
+      const rp = reveal ? Number(reveal.dataset.progress ?? 0) : 0;
+      const { away, bright, sunk } = followerPhase(from.bottom / h, rt, rp);
+      const hidden = away === 0;
+      art.style.visibility = hidden ? '' : 'hidden';
+      if (hidden) {
+        el.style.opacity = '0';
+        el.dataset.phase = 'with-art';
+        return;
+      }
+      const quietW = Math.min(w * 0.26, h * 0.3);
+      const mapW = Math.min(w * 0.3, h * 0.3);
+      // Drift: from where the art is to the quiet middle, then over the map's light.
+      const fx = from.left + from.width / 2;
+      const fy = from.top + from.height / 2;
+      let x = mix(fx, w / 2, away);
+      let y = mix(fy, h * 0.55, away);
+      let size = mix(from.width, quietW, away);
+      let alpha = 1 - 0.88 * ramp(away, 0, 0.45);
+      x = mix(x, w / 2, bright);
+      y = mix(y, h * PULLBACK_CENTRE, bright);
+      size = mix(size, mapW, bright) * (1 - 0.92 * sunk);
+      alpha = mix(alpha, 1, bright) * (1 - sunk);
+      el.style.opacity = alpha.toFixed(3);
+      el.style.width = `${size.toFixed(1)}px`;
+      el.style.transform = `translate(${(x - size / 2).toFixed(1)}px, ${(y - size / 2).toFixed(1)}px)`;
+      // Above the map, it says where it is.
+      el.style.zIndex = bright > 0.5 ? '5' : '0';
+      if (label.current) label.current.style.opacity = String(ramp(bright, 0.6, 1) * (1 - ramp(sunk, 0, 0.4)));
+      el.dataset.phase = sunk > 0 ? 'sunk' : bright > 0.5 ? 'bright' : 'behind';
+    };
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    apply();
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('resize', on);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', on);
+      window.removeEventListener('resize', on);
+      const art = stageRef.current?.querySelector<HTMLElement>('.v2-piece-art');
+      if (art) art.style.visibility = '';
+    };
+  }, [reduced, stageRef]);
+
+  if (reduced) return null;
+  return (
+    <div ref={root} className="v2-follower" aria-hidden="true" data-piece-follower>
+      <ArtImage publicId={art.coverImage} alt="" variant="gallery" className="w-full h-auto object-contain" />
+      <p ref={label} className="v2-data text-v2-ink text-center mt-3 whitespace-nowrap" data-follower-place>{place}</p>
+    </div>
+  );
+};
+
+export default PieceFollower;

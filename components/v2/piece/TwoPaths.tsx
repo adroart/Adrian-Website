@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { PIECE_WORDS } from '../../../data/v2/pieceWords';
 import type { SizeChoice } from '../../../data/v2/sizes';
 import type { Artwork } from '../../../types';
+import { img } from '../../../utils/media';
 import { availabilityFor, type PublicOriginal } from '../../../utils/originals';
 
 /**
@@ -15,7 +16,18 @@ import { availabilityFor, type PublicOriginal } from '../../../utils/originals';
  * December 2026: "this looks like a traditional Shopify buy"; "the goal is for
  * people to pick their size"). This is the page's one size picker: picking a
  * square changes the status, price, room and inquiry together, as before.
+ *
+ * Rulings S10 and S11 (Adrian, 16 December 2026): "available right now versus
+ * available on payment", shown through the buying, not through words. Ready
+ * now carries this very piece: its photograph, its size and where it is
+ * physically. Made for you shows the chosen size as the piece still to come,
+ * a faint drawing of it that a purchase brings into being ("it should
+ * actually be seen as a gift that something is being created... Don't say it
+ * that way"), with the time it takes.
  */
+/** How long a made-to-order piece takes, as shown beside its size. */
+export const MADE_IN = 'About two weeks';
+
 const TwoPaths: React.FC<{
   art: Artwork;
   choices: SizeChoice[];
@@ -30,6 +42,7 @@ const TwoPaths: React.FC<{
   const path = readySet.has(size) ? 'ready' : 'made';
   const maxCm = Math.max(1, ...choices.map((c) => c.cm ?? 0));
 
+  const where = (c: SizeChoice) => availabilityFor(art, c.size, originals).dispatchRegion;
   const square = (c: SizeChoice) => {
     const on = c.size === size;
     // Area reads as size: the side grows with the piece, never below a touchable mark.
@@ -43,7 +56,11 @@ const TwoPaths: React.FC<{
         className="v2-path-size"
         data-path-size={c.size}
       >
-        <span aria-hidden="true" className={`v2-path-square${c.origin === 'custom' ? ' v2-path-square-open' : ''}`} style={{ width: side, height: side }} />
+        <span
+          aria-hidden="true"
+          className={`v2-path-square${c.origin === 'custom' ? ' v2-path-square-open' : ''}`}
+          style={{ width: side, height: side }}
+        />
         <span className="v2-data v2-data-small">{c.label}</span>
       </button>
     );
@@ -55,7 +72,16 @@ const TwoPaths: React.FC<{
         <div className="v2-path" data-path="ready" data-on={path === 'ready' || undefined}>
           <p className="v2-caps text-xs text-v2-ink">Ready now</p>
           {ready.length > 0 ? (
-            <div className="v2-path-sizes">{ready.map(square)}</div>
+            <>
+              {/* This very piece: its photograph, the size it is, and where it is now. */}
+              <img src={img(art.coverImage, { w: 400 })} alt="" aria-hidden="true" className="v2-path-this" data-path-this />
+              <div className="v2-path-sizes">{ready.map((c) => square(c))}</div>
+              {ready.some((c) => where(c)) && (
+                <p className="v2-data v2-data-small text-v2-ink-muted mt-2" data-path-where>
+                  {[...new Set(ready.map(where).filter(Boolean))].map((r) => `In ${r}`).join(' · ')}
+                </p>
+              )}
+            </>
           ) : (
             <p className="font-body text-sm text-v2-ink-muted mt-2" data-path-empty>
               {loaded ? 'None of this one finished and waiting.' : 'Checking the studio…'}{' '}
@@ -65,7 +91,10 @@ const TwoPaths: React.FC<{
         </div>
         <div className="v2-path" data-path="made" data-on={path === 'made' || undefined}>
           <p className="v2-caps text-xs text-v2-ink">Made for you</p>
-          <div className="v2-path-sizes">{made.map(square)}</div>
+          {/* The piece still to come: a ghost of it, not yet in colour. */}
+          <img src={img(art.coverImage, { w: 400 })} alt="" aria-hidden="true" className="v2-path-this v2-path-ghost" data-path-ghost />
+          <div className="v2-path-sizes">{made.map((c) => square(c))}</div>
+          <p className="v2-data v2-data-small text-v2-ink-muted mt-2" data-path-time>{MADE_IN}</p>
         </div>
       </div>
     </section>
