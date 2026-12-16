@@ -4,7 +4,7 @@ import { describe, it, test } from 'node:test';
 import { arrangeGrid, CELL, GROUND, sortItems, UNIT } from '../components/v2/collection/gridField';
 import { canvasBox, PX_PER_CM, realSize, SIGNATURE_BOOST } from '../components/v2/collection/canvasSize';
 import { FULL_ARCHIVE } from '../data/mockData';
-import { ARRIVAL_MS, arrivalWait, cellsAcross, depthOf, easeScale, fitScale, furthestScale, holdIn, MAX_SCALE, MIN_SCALE, restView, scaleAt, TEACH_MS, teachFrame } from '../components/v2/collection/wanderView';
+import { ARRIVAL_MS, arrivalWait, cellsAcross, depthOf, easeScale, fitScale, furthestScale, holdIn, MAX_SCALE, MIN_SCALE, pageArtScale, restView, scaleAt, TEACH_MS, teachFrame } from '../components/v2/collection/wanderView';
 
 const FIELD = { w: 17 * CELL, h: 11 * CELL };
 
@@ -167,4 +167,14 @@ describe('works stand at their real size on one scale (A42)', () => {
     const sig = canvasBox({ id: 'y', series: 'Mandala', dimensions: '58 cm', category: 'Multidimensional Art', isSignaturePiece: true });
     assert.equal(sig.w, Math.round(plain.w * SIGNATURE_BOOST));
   });
+});
+
+test('a piece opens when its tile is the size the art has on its page (R25)', () => {
+  const view = { w: 1440, h: 800 };
+  // A tall work is held by the height: 74% of the view.
+  assert.equal(pageArtScale(view, { w: 400, h: 1000 }), (800 * 0.74) / 1000);
+  // A wide work is held by the page's middle column.
+  assert.equal(pageArtScale(view, { w: 1500, h: 700 }), (1440 * 0.42) / 1500);
+  // On a phone the column is nearly the whole width.
+  assert.equal(pageArtScale({ w: 390, h: 780 }, { w: 1500, h: 700 }), (390 - 72) / 1500);
 });

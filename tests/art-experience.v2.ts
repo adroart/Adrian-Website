@@ -861,6 +861,57 @@ test('every zoom in has a zoom out: scrolling up at the head of a piece page pul
   await expect(page.locator('[data-v2="piece"]')).toBeVisible();
 });
 
+test('going into a large piece opens it at the size its art has on the page, and the way out starts there (R25)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The canvas opens with Metamorphosis, a very large work, in the middle.
+  await page.goto('/creations?view=wander&wo=SIG-112');
+  const canvas = page.locator('.v2-wander');
+  const big = page.locator('[data-wander-work="SIG-112"]');
+  await expect(big).toBeAttached();
+  const at = (await canvas.boundingBox())!;
+  // Spread on the large work until it opens: it never has to reach the canvas's closest view.
+  let last = 0;
+  for (let i = 0; i < 12 && (await page.locator('[data-v2="piece"]').count()) === 0; i += 1) {
+    const now = await page.evaluate(([x, y]) => {
+      const el = document.querySelector('.v2-wander');
+      const scale = document.querySelector('[data-wander-scale-now]')?.getAttribute('data-wander-scale-now');
+      el?.dispatchEvent(new WheelEvent('wheel', { deltaX: 0, deltaY: -60, ctrlKey: true, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      return scale ? Number(scale) : null;
+    }, [at.x + at.width / 2, at.y + at.height / 2]);
+    if (now !== null) last = now;
+    await page.waitForTimeout(80);
+  }
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  expect(last).toBeLessThan(2.4);
+  // The way out, with the art's place handed over: the tile starts where the art stood and only pulls back.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => {
+    sessionStorage.setItem('v2-wander-from', 'SIG-102');
+    sessionStorage.setItem('v2-wander-from-rect', JSON.stringify({ x: 40, y: 120, w: 300, h: 300 }));
+    sessionStorage.setItem('v2-wander-hint-seen', '1');
+  });
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    (window as unknown as { __scales: number[] }).__scales = seen;
+    const tick = () => {
+      const s = document.querySelector('[data-wander-scale-now]')?.getAttribute('data-wander-scale-now');
+      if (s) seen.push(Number(s));
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.goto('/creations?view=wander&wz=5');
+  await expect(page.locator('[data-wander-work="SIG-102"]')).toBeAttached();
+  await page.waitForTimeout(1500);
+  const scales = await page.evaluate(() => (window as unknown as { __scales: number[] }).__scales);
+  expect(scales.length).toBeGreaterThan(5);
+  // One direction only: the scale never rises on the way out.
+  for (let i = 1; i < scales.length; i += 1) expect(scales[i]).toBeLessThanOrEqual(scales[i - 1] + 0.001);
+  expect(scales[0]).toBeGreaterThan(scales[scales.length - 1]);
+  expect(await page.evaluate(() => sessionStorage.getItem('v2-wander-from-rect'))).toBeNull();
+});
+
 test('Wander never skews the art, and a lit note in the wall says pieces can be made in your size (A43, A45)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });

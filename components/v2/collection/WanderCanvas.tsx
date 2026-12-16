@@ -21,11 +21,13 @@ import { arrangeGrid, CELL, UNIT, GRID_SORTS, groupsOf, type GridExtra, type Gri
 import CutImage from './CutImage';
 import WanderDock, { type Show } from './WanderDock';
 import { colourOptions, hasColour, isPlaced, lightOf, ON_GLOBE, placeOptions, readColour } from './wanderFacets';
-import { arrivalWait, depthOf, DRIFT, DRIFT_IDLE_MS, easeScale, ENTER_FACTOR, fitScale, furthestScale, holdIn, MAX_SCALE, restView, scaleAt, teachFrame, type TeachDot } from './wanderView';
+import { arrivalWait, depthOf, DRIFT, DRIFT_IDLE_MS, easeScale, ENTER_FACTOR, fitScale, furthestScale, holdIn, MAX_SCALE, pageArtScale, restView, scaleAt, teachFrame, type TeachDot } from './wanderView';
 
 const CAMERA_KEY = 'v2-wander-camera';
 /** Set by a piece page when the visitor zooms out of it: Wander opens close on that work and pulls back. */
 export const WANDER_FROM_KEY = 'v2-wander-from';
+/** Beside it, where the art stood on the piece page, as {x, y, w, h} in window pixels: the pull back starts from exactly there (R25). */
+export const WANDER_FROM_RECT_KEY = 'v2-wander-from-rect';
 const HINT_KEY = 'v2-wander-hint-seen';
 const ALL = 'all';
 /** The engine can repeat a grid like a tiled floor. Wander shows every work once, so its one tile is larger than any view. */
@@ -292,7 +294,13 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const arrivedAt = useRef(-Infinity);
   const waits = useRef(new Map<string, number>());
   /** The work being walked into: its picture carries the view-transition name, so it flies to the piece page. */
-  const [entering, setEntering] = useState<string | null>(null);
+  // Coming back out of a piece, the same name sits on that work's tile from the first frame, so the art flies into it (R25).
+  const [entering, setEntering] = useState<string | null>(() => (typeof window === 'undefined' ? null : sessionStorage.getItem(WANDER_FROM_KEY)));
+  useEffect(() => {
+    if (!entering) return undefined;
+    const t = window.setTimeout(() => setEntering(null), 1400);
+    return () => window.clearTimeout(t);
+  }, [entering]);
   const zoomTo = useZoomNavigate();
   const enter = useCallback((art: Artwork) => {
     flushSync(() => setEntering(art.id));
@@ -342,18 +350,37 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     sessionStorage.removeItem(WANDER_FROM_KEY);
     lastTouch.current = performance.now();
     if (cell) {
-      const startScale = Math.min(MAX_SCALE, (vp.w * 0.8) / cell.w, (vp.h * 0.8) / cell.h);
+      // The way out is the way in, mirrored (R25): the tile starts at the size and place the art had on its page
+      // and the canvas only ever pulls back from there, in one direction.
+      const tileW = cell.w * pieceScale;
+      const tileH = cell.h * pieceScale;
+      let rect: { x: number; y: number; w: number; h: number } | null = null;
+      try {
+        const r = JSON.parse(sessionStorage.getItem(WANDER_FROM_RECT_KEY) ?? 'null');
+        if (r && [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0) rect = r;
+      } catch {
+        rect = null;
+      }
+      sessionStorage.removeItem(WANDER_FROM_RECT_KEY);
+      const startScale = Math.max(minScale, rect ? Math.min(rect.w / tileW, rect.h / tileH) : pageArtScale(vp, { w: tileW, h: tileH }));
+      // A very large work stands smaller on its page than at the resting view: then the canvas stays at that depth, never coming closer on the way out.
+      const endScale = Math.min(rest.scale, startScale);
+      const box = viewportRef.current?.getBoundingClientRect();
+      // Where on the screen the tile starts, measured from the middle of the canvas.
+      const off = rect && box ? { x: rect.x + rect.w / 2 - (box.left + vp.w / 2), y: rect.y + rect.h / 2 - (box.top + vp.h / 2) } : { x: 0, y: 0 };
       const target = { x: cell.x, y: cell.y };
       if (reduced) {
-        setCam({ ...target, scale: rest.scale });
+        setCam({ ...target, scale: endScale });
         return undefined;
       }
-      setCam({ ...target, scale: startScale });
+      const at = (scale: number, k: number) => ({ x: cell.x - (off.x * (1 - k)) / scale, y: cell.y - (off.y * (1 - k)) / scale, scale });
+      setCamRaw(at(startScale, 0));
       const t0 = performance.now();
       const step = (t: number) => {
         const k = Math.min(1, (t - t0) / 1100);
         const e = 1 - Math.pow(1 - k, 3);
-        setCam({ ...target, scale: startScale * Math.pow(rest.scale / startScale, e) });
+        // setCamRaw: the pull back may start with the tile off the middle, which holdIn would straighten at a rim.
+        setCamRaw(at(startScale * Math.pow(endScale / startScale, e), e));
         if (k < 1) flyRaf.current = requestAnimationFrame(step);
       };
       flyRaf.current = requestAnimationFrame(step);
@@ -509,17 +536,31 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const litId = useRef<string | null>(null);
   const camRef = useRef(cam);
   camRef.current = cam;
-  /** Spreading past the closest view walks into the work in the middle. */
-  const pushIn = (factor: number) => {
+  /**
+   * Coming in on a work opens it (R25): once its tile is about the size the art has on its own page, or the canvas
+   * is at its closest for a small work, one more spread walks in. The work is the one under the hand, else the middle one.
+   */
+  const pushIn = (factor: number, px?: number, py?: number) => {
     const c = camRef.current;
-    if (!c || factor <= 1 || (goal.current?.scale ?? c.scale) < MAX_SCALE * 0.999) {
+    if (!c || !vp || factor <= 1) {
+      beyond.current = 1;
+      return;
+    }
+    let aim = litId.current ? inCells.find((k) => k.id === litId.current) : undefined;
+    if (px !== undefined && py !== undefined) {
+      const x = c.x + (px - vp.w / 2) / c.scale;
+      const y = c.y + (py - vp.h / 2) / c.scale;
+      aim = inCells.find((k) => Math.abs(x - k.x) <= (k.w * pieceScale) / 2 && Math.abs(y - k.y) <= (k.h * pieceScale) / 2) ?? aim;
+    }
+    const openAt = aim ? Math.min(MAX_SCALE, pageArtScale(vp, { w: aim.w * pieceScale, h: aim.h * pieceScale })) : MAX_SCALE;
+    if ((goal.current?.scale ?? c.scale) < openAt * 0.999) {
       beyond.current = 1;
       return;
     }
     beyond.current *= factor;
-    if (beyond.current < ENTER_FACTOR || !litId.current) return;
+    if (beyond.current < ENTER_FACTOR || !aim) return;
     beyond.current = 1;
-    const art = byId.get(litId.current);
+    const art = byId.get(aim.id);
     if (art) enter(art);
   };
 
@@ -538,7 +579,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const factor = Math.exp(-e.deltaY * unit * (e.ctrlKey || e.metaKey ? 0.01 : 0.0026));
       beyond.current = wasBeyond;
-      pushIn(factor);
+      pushIn(factor, e.clientX - rect.left, e.clientY - rect.top);
       easeZoom(e.clientX - rect.left, e.clientY - rect.top, factor);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
