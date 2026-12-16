@@ -39,7 +39,7 @@ type WelcomeResult = {
   ownershipCode: string | null;
   publicCode: string | null;
   link: string | null;
-  letter: { deliveryStatus?: string } | null;
+  letter: { deliveryStatus?: string; held?: boolean } | null;
   replayed: boolean;
 };
 
@@ -191,7 +191,9 @@ const CaretakerDoor: React.FC = () => {
                 {welcomed?.requestId === row.requestId && (
                   <AdminAlert tone="success" live>
                     {welcomed.replayed ? 'Already welcomed.' : 'Welcomed and registered.'}{' '}
-                    {welcomed.letter?.deliveryStatus ? LETTER_WORDS[welcomed.letter.deliveryStatus] ?? '' : ''}
+                    {welcomed.letter?.held
+                      ? 'This is the preview, so the letter was held: only test addresses get mail here.'
+                      : welcomed.letter?.deliveryStatus ? LETTER_WORDS[welcomed.letter.deliveryStatus] ?? '' : ''}
                     {welcomed.ownershipCode && <> Ownership code, shown once: <strong>{welcomed.ownershipCode}</strong>.</>}
                     {welcomed.link && <> Their personal link, shown once: <span className="break-all">{welcomed.link}</span></>}
                   </AdminAlert>
