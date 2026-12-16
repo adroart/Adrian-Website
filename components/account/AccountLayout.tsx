@@ -50,7 +50,7 @@ const AccountLayout: React.FC<AccountLayoutProps> = ({ title, children }) => {
           <SignInTrigger>
             <button
               type="button"
-              className="min-h-11 rounded-full bg-wood-900 px-6 py-3 font-label text-label uppercase tracking-[0.18em] text-paper-50 transition-colors hover:bg-bronze-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-bronze-500 focus-visible:ring-offset-2"
+              className="btn btn-primary"
             >
               Sign in
             </button>
