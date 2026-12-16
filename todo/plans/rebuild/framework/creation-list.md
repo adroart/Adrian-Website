@@ -209,6 +209,7 @@ How to shoot every roll, so they sit together: phone or camera on a stand, never
 - [ ] **C48 · The hanging roll.** The finished piece lifted onto a wall and let go, then five seconds of it hanging still. If it has light, a second take with the light switching on. **For** the last step, On the wall, and the end of the making page. **Format** as above, the whole piece and some wall in frame. **Effort** 10 min. **Priority** Phase 2.
 - [ ] **C49 · The outline of each piece.** Today the site traces each piece's outline from its photograph, in the visitor's browser, and draws it from the centre outward. Two things from you. First, look at three traced outlines and say yes, or say what is wrong. Second, optional and only for pieces you care most about: export the piece's line drawing from Illustrator as one flat SVG with strokes only, no layers and no cut settings, so the site draws your real lines in place of the trace. Start with Creation Unfolding. **For** the first step, The sketch, on every piece. **Format** SVG, one file per piece, named with the piece's number. **Effort** 5 min to approve, 5 min a piece to export. **Priority** Phase 2.
 - [ ] **C50 · The staining roll.** The wood being stained, before any paint: the stain going on a cut layer and the grain coming up. **For** the step The staining, between the cutting and the painting. **Format** as above. **Effort** 10 min. **Priority** Phase 2.
+- [ ] **C51 · Kind words.** Any lines people have sent you: messages, emails, Google reviews, a note after an install. Paste them as they are, with how each person may be signed (first name or role, and city) and whether you have their yes. Words about working with you go on the commission doors, words about one piece on its page, and the rest in a short row on the Adrian page, even when the work cannot be shown. **For** canon W16. **Effort** 15 min to paste, then asking. **Priority** Phase 2.
 
 Already on this list, and part of the making:
 
@@ -277,11 +278,12 @@ Not needed any more: C18 (five photographs of one piece from one locked spot). T
 | C48 | The hanging roll | 2 | 10 min |
 | C49 | The outline of each piece | 2 | 5 min, then 5 min a piece |
 | C50 | The staining roll | 2 | 10 min |
+| C51 | Kind words | 2 | 15 min |
 | C07 | Layer photographs before glue up | Later | 2 to 5 min a piece |
 | C25 | A piece in your words | Later | 10 min each |
 | C34 | Invite earlier caretakers | Later | yours to judge |
 
-Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. C38 to C42 were added on 16 December, and C43 to C50 (the making, section K) the same day. No number has been reused or moved.
+Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. C38 to C42 were added on 16 December, and C43 to C50 (the making, section K) the same day, then C51 (kind words). No number has been reused or moved.
 
 ## Four questions, answered once
 

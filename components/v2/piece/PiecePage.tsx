@@ -20,6 +20,7 @@ import StoryLayer from './StoryLayer';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { parseView, viewWords } from './views';
 import WorkLayer from './WorkLayer';
+import { LivingWords } from '../words/KindWords';
 import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
 import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
@@ -134,6 +135,7 @@ const PiecePage: React.FC = () => {
               </section>
             )}
             <StoryLayer art={art} />
+            <LivingWords workId={art.id} />
           </div>
         </div>
 

@@ -10,6 +10,7 @@ import CommissionFoot from './CommissionFoot';
 import Conversation from './Conversation';
 import { composeVision, INQUIRE_WORDS, type DoorFlow } from './doors';
 import Path from './Path';
+import { WorkingWords } from '../words/KindWords';
 
 /**
  * One commission door (spaces.md section 10, Adrian's pick 8). Everything it
@@ -98,6 +99,8 @@ const DoorPage: React.FC<{
             </ul>
           )}
         </section>
+
+        <WorkingWords door={flow.door} />
 
         <Placeholder items={placeholder.items} what={placeholder.what} size="min-h-32" />
 
