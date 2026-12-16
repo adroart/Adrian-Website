@@ -61,7 +61,7 @@ const MakingScroll: React.FC<{
   const goTo = (i: number) => refs.current[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   const at = steps[Math.min(active, steps.length - 1)];
   // Room pictures are computer studies, shown on the preview only until a real wall is photographed (C26).
-  const room = isPreview() ? ROOM_RENDERS.living?.evening : undefined;
+  const room = isPreview() ? ROOM_RENDERS.lobby?.evening : undefined;
 
   return (
     <section aria-label={`How ${displayTitle(art)} is made, step by step`} className="v2-making-scroll" data-making-scroll data-step={at.key}>
