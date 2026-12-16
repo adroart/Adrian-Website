@@ -120,7 +120,7 @@ describe('the dream board', () => {
     assert.equal(kin[0].card.artworkId, 'MAN-004');
     assert.deepEqual(kin[0].bonds, ['shares "warm"']);
     assert.ok(kin.every((k) => k.card.key !== mine.key));
-    assert.ok(kin.slice(1).every((k) => k.bonds.includes(`also ${mine.group}`)));
+    assert.ok(kin.slice(1).every((k) => k.bonds.includes('same kind of work')));
     assert.ok(kin.length <= 6);
   });
 });

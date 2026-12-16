@@ -319,7 +319,7 @@ export function wordsOf(card: Pick<BoardCard, 'dream' | 'answers'>): Set<string>
 
 export type Kin = {
   card: BoardCard;
-  /** plain reasons, strongest first: 'shares "light"', 'also in Ubud', 'also Universal Language' */
+  /** plain reasons, strongest first: 'shares "light"', 'also in Ubud', 'same kind of work' */
   bonds: string[];
 };
 
@@ -346,11 +346,11 @@ export function kinOf(card: BoardCard, cards: readonly BoardCard[], limit = 6): 
     }
     if (other.group === card.group && other.artworkId !== card.artworkId) {
       score += 1;
-      bonds.push(`also ${card.group}`);
+      bonds.push(`same kind of work`);
     }
     if (other.artworkId === card.artworkId) {
       score += 2;
-      bonds.push('the same work, another original');
+      bonds.push('same work');
     }
     if (!bonds.length) continue;
     // A piece that holds words of its own is a living bond; weigh it a little higher.
