@@ -55,3 +55,14 @@ export function applyFilters(list: Artwork[], f: CollectionFilters, originals: P
   if (f.available) out = out.filter((a) => hasAvailableOriginal(a.id, originals));
   return out;
 }
+
+/**
+ * The third word is the globe: the catalogue and the planet are one place seen
+ * three ways (ruling R4; canon/journeys.md, gap J4). The Atlas carries the
+ * same three words, so the way back is the same switch.
+ */
+export const WORKS_VIEWS: ReadonlyArray<{ value: CollectionView | 'globe'; label: string }> = [
+  { value: 'wander', label: 'Wander' },
+  { value: 'all', label: 'See all' },
+  { value: 'globe', label: 'Globe' },
+];

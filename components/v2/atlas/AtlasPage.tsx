@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
@@ -9,6 +9,8 @@ import HonestLabel from '../foundation/HonestLabel';
 import DoorInvite from '../door/DoorInvite';
 import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
+import { WORKS_VIEWS } from '../collection/filters';
+import TextSwitch from '../foundation/TextSwitch';
 import DreamBoard from './DreamBoard';
 import DreamFire from './DreamFire';
 import { useDreamBoard } from './useDreamBoard';
@@ -34,6 +36,7 @@ const AtlasPage: React.FC = () => {
     description: 'Where the works of Adrian Rasmussen live: a globe with one light for each placed work, at city level, and the studio in Bali.',
   });
 
+  const navigate = useNavigate();
   const globe = useGlobeLights();
   const board = useDreamBoard();
   const shining = useMemo(() => board.cards.flatMap((c) => (c.dream ? [c.dream] : [])), [board.cards]);
@@ -55,6 +58,14 @@ const AtlasPage: React.FC = () => {
           like a work's label; the places list folds away until asked for. */}
       <section id="atlas-globe" className="v2-atlas-stage" aria-labelledby="atlas-title">
         <GlobeCanvas mode="atlas" className="v2-atlas-globe" work={focus} />
+        {/* The same three words as All works: the grid and the globe are one place (journeys J4). */}
+        <TextSwitch
+          options={WORKS_VIEWS}
+          value="globe"
+          onChange={(v) => { if (v !== 'globe') navigate(`/creations?view=${v}`); }}
+          label="View"
+          className="v2-atlas-switch"
+        />
         <div className="v2-atlas-tag">
           <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
           {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}

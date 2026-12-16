@@ -984,10 +984,16 @@ function PublicIdentityRecord({
                             Where it rests
                         </p>
                         <p className="font-sans text-caption leading-relaxed text-wood-600 mb-5">
-                            Every piece has a place on the Atlas, the shared map of the work, kept on Mandala Codes.
+                            {LAUNCH_FLAGS.artExperience
+                                ? 'Every piece has a place on the Atlas, the shared map of the work.'
+                                : 'Every piece has a place on the Atlas, the shared map of the work, kept on Mandala Codes.'}
                         </p>
                         <a
-                            href={`https://mandalacodes.com/atlas?piece=${encodeURIComponent(identity.artworkId)}`}
+                            // Version 2 has its own Atlas, so nobody leaves the site to see their own light (canon/journeys.md, J8).
+                            href={LAUNCH_FLAGS.artExperience
+                                ? `/atlas?light=${encodeURIComponent(identity.artworkId)}`
+                                : `https://mandalacodes.com/atlas?piece=${encodeURIComponent(identity.artworkId)}`}
+                            data-testid="public-registry-atlas"
                             className="inline-block font-label text-label uppercase tracking-[0.15em] text-bronze-600 hover:text-bronze-800 transition-colors font-semibold border-b border-bronze-300 pb-1"
                         >
                             See it on the Atlas
