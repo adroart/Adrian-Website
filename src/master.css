@@ -1266,7 +1266,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-feature:hover .v2-feature-frame, .v2-feature:focus-visible .v2-feature-frame { border-color: var(--color-v2-brass); }
 .v2-feature-name {
   font-family: var(--font-label);
-  font-size: 0.7rem;
+  font-size: var(--text-label-lg);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-v2-ink-muted);
