@@ -50,6 +50,8 @@ const LETTER_WORDS: Record<string, string> = {
 };
 
 const buttonClass = 'btn btn-outline';
+/** What an erased request carries in place of an email (functions/api/_lib/personalDataErasure.js). */
+const ERASED_EMAIL = 'erased@erased.invalid';
 const inputClass = 'border border-wood-300 bg-surface-page px-3 py-2 font-body text-sm text-wood-900';
 const STATUS_WORDS: Record<DoorRequest['status'], string> = { new: 'new', opened: 'reconnection opened', set_aside: 'set aside' };
 
@@ -67,6 +69,7 @@ const CaretakerDoor: React.FC = () => {
   const [photo, setPhoto] = useState<{ id: string; urls: string[] } | null>(null);
   const [welcoming, setWelcoming] = useState<{ requestId: string; inCatalogue: boolean; artworkId: string; title: string } | null>(null);
   const [welcomed, setWelcomed] = useState<WelcomeResult | null>(null);
+  const [erasing, setErasing] = useState<{ requestId: string; reason: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -91,6 +94,28 @@ const CaretakerDoor: React.FC = () => {
       await load();
     } catch {
       setError('That did not go through. Try again.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  // Erasing what a person sent (migration 060): asked for by them, final.
+  const erase = async () => {
+    if (!erasing || !erasing.reason.trim()) return;
+    setBusy(erasing.requestId);
+    setError('');
+    try {
+      await call('/api/admin/erasures', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'door_request', id: erasing.requestId, reason: erasing.reason.trim() }),
+      });
+      setErasing(null);
+      setPhoto(null);
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error && caught.message === 'erase_not_ready'
+        ? 'Erasing is not switched on for this database yet.'
+        : 'That did not go through. Try again.');
     } finally {
       setBusy('');
     }
@@ -231,11 +256,11 @@ const CaretakerDoor: React.FC = () => {
                       {row.photoCount > 1 ? `See their ${row.photoCount} photographs` : 'See their photograph'}
                     </button>
                   )}
-                  {!row.welcomed && welcoming?.requestId !== row.requestId && row.status !== 'opened' && (
+                  {!row.welcomed && row.email !== ERASED_EMAIL && welcoming?.requestId !== row.requestId && row.status !== 'opened' && (
                     <button type="button" className={buttonClass} disabled={busy === row.requestId}
                       onClick={() => void startWelcome(row)}>Welcome this piece</button>
                   )}
-                  {!row.welcomed && row.status !== 'opened' && row.inCatalogue && (
+                  {!row.welcomed && row.email !== ERASED_EMAIL && row.status !== 'opened' && row.inCatalogue && (
                     <button type="button" className={buttonClass} disabled={busy === row.requestId}
                       onClick={() => void act(row.requestId, { action: 'open' })}>Open a reconnection</button>
                   )}
@@ -250,7 +275,28 @@ const CaretakerDoor: React.FC = () => {
                   {row.status === 'opened' && (
                     <Link className={buttonClass} to="/admin/collector-sales">Go to the reconnection</Link>
                   )}
+                  {row.email !== ERASED_EMAIL && erasing?.requestId !== row.requestId && (
+                    <button type="button" className={buttonClass} disabled={busy === row.requestId}
+                      onClick={() => setErasing({ requestId: row.requestId, reason: '' })}>Erase what they sent</button>
+                  )}
                 </div>
+                {erasing?.requestId === row.requestId && (
+                  <div className="mt-4 flex flex-col gap-3">
+                    <p className="font-body text-sm text-wood-800">
+                      This removes their name, email, words and photographs for good. The request stays in the list as erased. Use it when they ask you to.
+                    </p>
+                    <label className="flex flex-col gap-1 font-label text-xs uppercase tracking-wide text-wood-700">
+                      Why (kept privately)
+                      <input className={inputClass} value={erasing.reason} maxLength={500}
+                        onChange={(event) => setErasing({ requestId: row.requestId, reason: event.target.value })} />
+                    </label>
+                    <div className="flex flex-wrap gap-3">
+                      <button type="button" className="btn btn-primary" disabled={busy === row.requestId || !erasing.reason.trim()}
+                        onClick={() => void erase()}>Erase for good</button>
+                      <button type="button" className={buttonClass} onClick={() => setErasing(null)}>Not now</button>
+                    </div>
+                  </div>
+                )}
               </article>
             ))}
           </div>

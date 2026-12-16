@@ -32,7 +32,7 @@ Four things were wrong enough to fix today. Five more should be done before anyo
 | 6 | Stock and the registry do not know about each other, so a sold piece can keep saying "available" | Open, needs a small migration |
 | 7 | Every Mandala Codes preview reads and writes the live database | Open, Mandala Codes PR for Adrian |
 | 8 | There was no way for the studio to remove a shining garden answer | The action is built (PR 232); its studio button is still to come |
-| 9 | Nobody can be forgotten: door requests and inquiries can never be erased | Open, small build |
+| 9 | Nobody can be forgotten: door requests and inquiries can never be erased | Built (migration 060, studio door screen); migration waits for the preview database |
 | 10 | What happens to a piece's glow when it passes to a new caretaker | Needs Adrian |
 | 11 | A shining dream goes dark at a passing, a shining garden answer does not | Needs Adrian |
 
