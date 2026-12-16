@@ -1260,7 +1260,15 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-wander-edge { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 75% at center, transparent 30%, color-mix(in srgb, var(--color-v2-ground) 45%, transparent) 68%, color-mix(in srgb, var(--color-v2-ground) 86%, transparent) 100%); }
 .v2-wander-pool { background: radial-gradient(closest-side, rgb(255 196 128 / 0.22), rgb(240 160 80 / 0.08) 55%, transparent 100%); }
 .v2-wander-art { filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.6)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }
-.v2-wander-name { transform-origin: 0 0; }
+/* Close in, each work's name stands under it at reading size whatever the zoom; the middle one is the bright one. */
+.v2-wander-label { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 0) scale(var(--inv, 1)); transform-origin: 50% 0; padding-top: 0.5rem; white-space: nowrap; pointer-events: none; color: var(--color-v2-ink-muted); opacity: 0.6; animation: v2-step-in 500ms ease both; }
+[data-wander-lit] .v2-wander-label { color: var(--color-v2-ink); opacity: 1; }
+/* How the middle work is made, small at the left on a wide screen only. */
+.v2-wander-made { display: none; }
+@media (min-width: 1024px) and (min-height: 640px) {
+  .v2-wander-made { position: absolute; left: 4.25rem; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; gap: 0.6rem; width: 10.5rem; cursor: pointer; animation: v2-step-in 500ms ease both; }
+  .v2-wander-made-frame { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-v2-raised); border: 1px solid var(--color-v2-line); }
+}
 /* The shown hand: a touch point that presses, drags and spreads the canvas once, instead of a sentence. */
 .v2-wander-ghost { position: absolute; left: -1.375rem; top: -1.375rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; pointer-events: none; z-index: 4; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 80%, transparent); background: color-mix(in srgb, var(--color-v2-ink) 14%, transparent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-v2-ink) 30%, transparent); }
 .v2-wander-ghost::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--color-v2-ink) 55%, transparent); transform: scale(0.28); transition: transform 180ms ease-out; }
