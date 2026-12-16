@@ -131,9 +131,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** All the dreams beside the pieces they live in, as rich as the board Adrian built: many kinds of information, and an inviting way to put a dream in.
 - **Adrian:** "I already built a dream board... the level of information and data, as well as how people put in their dreams, is very important to me."
 - **Rulings:** G32, G34
-- **Status:** Built, look to pick · **Next:** Now picture first (D9, PR 220): cards are the art alone with a light behind pieces that hold words, one line of controls with refine, the opened piece shows its art beside its words and its connected pieces as pictures. Adrian looks again. (Earlier screens show the text-heavy version.) · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Round 7 (G41): dreams now read whole, each beside its piece and its place on the planet (city, country, coordinates, a small light), in calm columns; pieces without words follow as art. Real UI on the v2 Atlas, sample words labelled. Adrian reads it again. · **Owner:** Dreams wall and garden
 
-![Dream board desktop](blueprint/screens/atlas-dreams-visual-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dreams-visual-phone.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-visual-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dream-open-visual-phone.jpg) ![Dream board desktop](blueprint/screens/atlas-dreams-desktop.jpg) ![Dream board desktop](blueprint/screens/atlas-dream-open-desktop.jpg)
+![Dream board desktop](blueprint/screens/atlas-dreams-full-desktop.jpg) ![Dream board phone](blueprint/screens/atlas-dreams-full-phone.jpg)
 
 Looks to pick from (renders, preview only, never shipped):
 
@@ -145,9 +145,9 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** When a dream is shared, its words burst apart and come back together, so people understand what it is.
 - **Adrian:** "Like Web 3.0 words kind of exploding and coming back together."
 - **Rulings:** G35
-- **Status:** Built, look to pick · **Next:** Feed the fire is on the v2 Atlas (PR 220): shining dreams drift in, your words burst, gather and pour into one fire, which flares. Three looks to pick: fire, galaxy, seed (?fire= on /atlas). Next: Adrian picks one; a 3D version of the pick follows over the same machinery. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Round 7 (G40): the fire picture is gone. Feed your piece is the real act: a paragraph on how (placeholder until Adrian writes it), the garden questions, and where words live (shine, keep, seal), with the way into the garden. What shines joins the dream board. Adrian writes the paragraph and the questions. · **Owner:** Dreams wall and garden
 
-![Spreading a dream desktop](blueprint/screens/spread-fire-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-fire-phone.jpg) ![Spreading a dream desktop](blueprint/screens/spread-galaxy-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-galaxy-phone.jpg) ![Spreading a dream desktop](blueprint/screens/spread-seed-desktop.jpg) ![Spreading a dream phone](blueprint/screens/spread-seed-phone.jpg)
+![Spreading a dream desktop](blueprint/screens/feed-your-piece-desktop.jpg) ![Spreading a dream phone](blueprint/screens/feed-your-piece-phone.jpg)
 
 ### The garden
 

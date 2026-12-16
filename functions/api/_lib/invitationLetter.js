@@ -53,7 +53,27 @@ function html(value) {
 }
 
 /** The site address letters point at. Never a preview host for a production letter. */
-export function letterOrigin(env) {
+/**
+ * A preview or development host: a Pages preview (*.pages.dev), the v2. and
+ * dev. hosts, or a local machine. A letter made there must never send a real
+ * caretaker to the live site, nor reach anyone who is not on the test list.
+ */
+export function isPreviewOrigin(origin) {
+  let host;
+  try { host = new URL(origin).hostname.toLowerCase(); } catch { return false; }
+  return host.endsWith('.pages.dev') || host.startsWith('v2.') || host.startsWith('dev.')
+    || host === 'localhost' || host === '127.0.0.1';
+}
+
+/** Addresses a preview may write to: LETTER_TEST_RECIPIENTS, comma separated. */
+export function previewRecipients(env) {
+  const raw = typeof env?.LETTER_TEST_RECIPIENTS === 'string' ? env.LETTER_TEST_RECIPIENTS : '';
+  return new Set(raw.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean));
+}
+
+export function letterOrigin(env, requestOrigin = null) {
+  // On a preview the link points back at that preview, never the live site.
+  if (requestOrigin && isPreviewOrigin(requestOrigin)) return new URL(requestOrigin).origin;
   const raw = typeof env?.PUBLIC_SITE_URL === 'string' ? env.PUBLIC_SITE_URL.trim() : '';
   if (/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(raw.replace(/\/+$/, ''))) return raw.replace(/\/+$/, '');
   return 'https://adrianrasmussen.com';
@@ -115,9 +135,9 @@ async function invitationPiece(env, invitationId) {
  * screen to show once beside the raw token (so Adrian can pass it on himself
  * when he writes from his own email).
  */
-export async function invitationLinkFor(env, invitationId, token) {
+export async function invitationLinkFor(env, invitationId, token, requestOrigin = null) {
   const row = await invitationPiece(env, invitationId);
-  return personalInvitationLink(letterOrigin(env), { pieceId: row.piece_id, publicCode: row.public_code }, token);
+  return personalInvitationLink(letterOrigin(env, requestOrigin), { pieceId: row.piece_id, publicCode: row.public_code }, token);
 }
 
 /**
@@ -132,6 +152,7 @@ export async function sendInvitationLetter(env, {
   createdBy,
   now = new Date().toISOString(),
   fetcher = fetch,
+  requestOrigin = null,
 }) {
   if (!env?.DB) throw coded('db_not_configured');
   const row = await invitationPiece(env, invitationId);
@@ -143,13 +164,17 @@ export async function sendInvitationLetter(env, {
 
   const artwork = await resolveArtwork(env, row.piece_id).catch(() => null);
   const title = artwork?.title || row.piece_id;
-  const link = personalInvitationLink(letterOrigin(env), { pieceId: row.piece_id, publicCode: row.public_code }, token);
+  const link = personalInvitationLink(letterOrigin(env, requestOrigin), { pieceId: row.piece_id, publicCode: row.public_code }, token);
   const letter = renderInvitationLetter({ title, link });
 
   let status = 'not_configured';
   let error = null;
   let providerId = null;
-  if (env.RESEND_API_KEY) {
+  // A preview writes only to the test list; anyone else's letter is held.
+  const held = Boolean(requestOrigin && isPreviewOrigin(requestOrigin))
+    && !previewRecipients(env).has(String(row.intended_recipient_email).toLowerCase());
+  if (held) error = 'preview_recipient_held';
+  if (env.RESEND_API_KEY && !held) {
     try {
       const response = await fetcher('https://api.resend.com/emails', {
         method: 'POST',
@@ -188,7 +213,7 @@ export async function sendInvitationLetter(env, {
      VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6, ?7, ?8)`,
   ).bind(invitationId, LETTER_VERSION, status, error, providerId, createdBy, now,
     status === 'sent' ? now : null).run();
-  return { deliveryStatus: status, sentAt: status === 'sent' ? now : null };
+  return { deliveryStatus: status, sentAt: status === 'sent' ? now : null, ...(held ? { held: true } : {}) };
 }
 
 /**
