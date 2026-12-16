@@ -49,6 +49,6 @@ Some migrations are applied to production by hand, on purpose, after review:
   statement `IF NOT EXISTS`. Until it is applied the invitation list still loads
   (no letter states), a letter send is refused after the invitation is made (the
   link is still shown once to copy), and the door answers that it is unavailable.
-  Apply it to the preview database first.
+  Applied to adrian-website-preview on 16 December 2026 (with Adrian's yes); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/057_caretaker_letters_and_door.sql`
