@@ -4,6 +4,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import type { PublicOriginal } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
+import { cutoutAt, cutoutFor, SMALL_CUTOUT_PX } from '../../../data/v2/cutouts';
 import ArtImage from '../../ArtImage';
 import type { SizeBand } from '../workDisplay';
 import { altFor, displayTitle, metaLine, sizeSummary } from '../workDisplay';
@@ -86,7 +87,21 @@ const SeeAllGrid: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean
         {works.map((a) => (
           <li key={a.id}>
             <Link to={piecePath(a)} state={{ from }} className="block group">
-              <ArtImage publicId={a.coverImage} alt={altFor(a)} variant="tile" className="object-contain" />
+              {cutoutFor(a) ? (
+                // The baked cut-out (A33): no white behind the piece. A small file for small tiles, the full one when the tile is large or the screen dense.
+                <img
+                  src={cutoutFor(a)!}
+                  srcSet={`${cutoutAt(a, SMALL_CUTOUT_PX)} ${SMALL_CUTOUT_PX}w, ${cutoutFor(a)} 780w`}
+                  sizes="(max-width: 768px) 50vw, 25vw"
+                  alt={altFor(a)}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full aspect-square object-contain"
+                  data-cutout
+                />
+              ) : (
+                <ArtImage publicId={a.coverImage} alt={altFor(a)} variant="tile" className="object-contain" />
+              )}
               <span className="block font-body text-sm text-v2-ink mt-3 leading-snug group-hover:underline underline-offset-4">{displayTitle(a)}</span>
               <span className="block v2-data text-v2-ink-muted mt-1">{[metaLine(a).split(' · ')[0], sizeSummary(a)].filter(Boolean).join(' · ')}</span>
             </Link>
