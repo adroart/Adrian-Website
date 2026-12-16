@@ -12,11 +12,19 @@
  */
 import { LAND } from '../../../../data/v2/globe/land';
 import type { IgnitionFrame } from './ignition';
-import { clusterLights, places, spiralOffset, spiralRadius, type Cluster } from './cluster';
-import { buildNetwork, dot, greatCircle, toVec, type Edge, type Vec3 } from './network';
+import { clusterLights, orbitCount, orbitOffset, orbitRadii, places, type Cluster } from './cluster';
+import { buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
-export type GlobeMode = 'horizon' | 'behind' | 'pullback' | 'atlas' | 'ignition';
+export type GlobeMode = 'horizon' | 'behind' | 'piece' | 'pullback' | 'atlas' | 'ignition';
+
+/** Where the focus light sits on screen this frame, in CSS pixels of the globe box. */
+export interface FocusPoint {
+  x: number;
+  y: number;
+  /** False while it is on the far side or near the limb. */
+  front: boolean;
+}
 
 export interface SceneLight {
   lat: number;
@@ -60,19 +68,43 @@ export interface GlobeHandle {
   zoomBy(factor: number): void;
   /** Turn to a place and zoom to it, easing there. */
   flyTo(lat: number, lng: number, zoom: number): void;
+  /** Called after every frame with the focus light's place on screen (null without one). */
+  onFocus(listener: ((p: FocusPoint | null) => void) | null): void;
   destroy(): void;
 }
 
-/** The widest a crowd's spiral may grow on screen, so it always reads as one place (G30). */
-export const CROWD_MAX_PX = 30;
+/** The widest a crowd's orbits may grow on screen, so it always reads as one place (G30). Wide on purpose: Adrian picked the wider orbit (E3-B). */
+export const CROWD_MAX_PX = 46;
 
-/** Spiral spacing for a crowd of `count`: the usual spacing, packed tighter past CROWD_MAX_PX. */
+/** Orbit spacing for a crowd of `count`: the usual spacing, packed tighter past CROWD_MAX_PX. */
 export function crowdSpacing(count: number, spacingPx: number): number {
-  return Math.min(spacingPx, CROWD_MAX_PX / Math.sqrt(Math.max(1, count - 1 + 0.6)));
+  const rings = Math.max(1, orbitCount(count));
+  return Math.min(spacingPx, CROWD_MAX_PX / (rings * 1.8));
 }
 
 /** How close, in screen pixels, two lights may sit before they gather into one place (G30). */
 export const CLUSTER_PX = 16;
+
+/**
+ * Traces a straight line from a to b on screen, `drawn` (0 to 1) of the way,
+ * and returns how strongly to stroke it: 0 when either end has turned to the
+ * far side, rising to 1 as both ends face the viewer. Straight, never a
+ * curve: the lines are a grid between the works.
+ */
+export function straightLine(
+  ctx: Pick<CanvasRenderingContext2D, 'beginPath' | 'moveTo' | 'lineTo'>,
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  drawn: number,
+): number {
+  const facing = Math.min(a[2], b[2]);
+  if (facing <= 0.02 || drawn <= 0) return 0;
+  const d = Math.min(1, drawn);
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.lineTo(a[0] + (b[0] - a[0]) * d, a[1] + (b[1] - a[1]) * d);
+  return Math.min(1, (facing - 0.02) / 0.18);
+}
 /** The Atlas zoom range: 1 is the whole globe; 60 shows the cities of one island apart (G31). */
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 60;
@@ -95,15 +127,18 @@ mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2]
 
 vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
-vec3 b=normalize(n-(e*hx+k*hy)*3.2);float land=smoothstep(.35,.65,t.r);
+vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.35,.65,t.r);
+float px=1.1/C.z;float lx=smoothstep(.35,.65,tx(normalize(n+e*px)).r)-smoothstep(.35,.65,tx(normalize(n-e*px)).r);
+float ly=smoothstep(.35,.65,tx(normalize(n+k*px)).r)-smoothstep(.35,.65,tx(normalize(n-k*px)).r);
+float coast=clamp(length(vec2(lx,ly))*.9,0.,1.);
 vec3 key=normalize(vec3(-.55,.62,.56)),eye=vec3(0,0,1),hv=normalize(key+eye);
 vec3 vb=normalize(transpose3(M)*b);
-float dk=max(dot(vb,key),0.),sp=pow(max(dot(vb,hv),0.),48.);
-float term=smoothstep(-.25,.6,dot(v,key));
-vec3 L=LND*(.1+.75*pow(dk,1.6))*(.25+.75*term)+CST*sp*.45*term;
-float so=pow(max(dot(v,hv),0.),40.);
-vec3 O=SEA*(.6+.8*term)+RIM*so*.22;
-vec3 col=mix(O,L,land);
+float dk=max(dot(vb,key),0.),sp=pow(max(dot(vb,hv),0.),40.);
+float term=smoothstep(-.35,.6,dot(v,key));
+vec3 L=LND*(.34+.72*pow(dk,1.3))*(.5+.5*term)+CST*sp*.35*term;
+float so=pow(max(dot(v,hv),0.),24.),broad=pow(max(dot(v,hv),0.),5.);
+vec3 O=SEA*(.6+.5*term)+RIM*(so*.22+broad*.06);
+vec3 col=mix(O,L,land)+CST*coast*(.16+.34*term);
 float rim=pow(1.-v.z,6.);col+=RIM*rim*(.15+1.3*smoothstep(-.2,.7,dot(v,key)));
 return col;}
 vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
@@ -275,6 +310,7 @@ export function createGlobe(
   let tiltGoal = 12;
   let spinGoal: number | null = null;
   let lastTouch = 0;
+  let focusListener: ((p: FocusPoint | null) => void) | null = null;
   // Many lights at one place (G30): the places, the web between places, the
   // clusters at the current zoom, and each light's eased offset in pixels.
   let placeEdges: Edge[] = [];
@@ -305,7 +341,7 @@ export function createGlobe(
   let ignition: { index: number; frame: IgnitionFrame } | null = null;
 
   const idle = () => performance.now() - lastTouch > 4000;
-  const turning = () => !still && (mode === 'behind' || (mode === 'atlas' && zoom < 1.4 && idle()));
+  const turning = () => !still && (mode === 'behind' || mode === 'piece' || (mode === 'atlas' && zoom < 1.4 && idle()));
   const easing = () => Math.abs(zoom - zoomGoal) > 1e-3 || Math.abs(tilt - tiltGoal) > 1e-2 || spinGoal !== null;
 
   function view(w: number, h: number): View {
@@ -332,6 +368,14 @@ export function createGlobe(
       case 'ignition': {
         const at = ignition?.frame.centre ?? c;
         return { r: Math.min(w, h) * 0.42, cx: w / 2, cy: h / 2, lat: at.lat, lng: at.lng, web: 1, others: 1 };
+      }
+      case 'piece': {
+        // The piece's own light faces the viewer just below the middle of the
+        // globe, and the world sways gently around it, so the line from the
+        // store tag always finds it (Adrian, 16 December 2026: "you can see the
+        // globe and you can see it connected into there").
+        const sway = still ? 0 : 16 * Math.sin(performance.now() / 6500);
+        return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: c.lat + 24, lng: c.lng + sway, web: 1, others: 1 };
       }
       case 'behind':
         return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
@@ -439,14 +483,16 @@ export function createGlobe(
       const c = clusters[clusterOf[i]];
       const a = anchors[clusterOf[i]];
       const at = pr(p);
-      const [sx, sy] = c ? spiralOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
+      const [sx, sy] = c ? orbitOffset(rank[i], c.members.length, clock, crowdSpacing(c.members.length, spacing)) : [0, 0];
       const goal: [number, number] = a ? [a[0] + sx - at[0], a[1] + sy - at[1]] : [0, 0];
       const o = offsets[i] ?? goal;
       offsets[i] = [o[0] + (goal[0] - o[0]) * ease01, o[1] + (goal[1] - o[1]) * ease01];
       if (Math.abs(goal[0] - offsets[i][0]) + Math.abs(goal[1] - offsets[i][1]) > 0.3) anyCrowd = true;
     });
 
-    // The grid lines: thin brass great circles between places, hidden on the far side.
+    // The grid lines: straight lines between places, never curved ("It's a
+    // grid", Adrian, 16 December 2026). A line is drawn while both its ends
+    // face the viewer and fades as either end nears the limb.
     // A web edge joins the clusters its two places sit in, once.
     if (V.web > 0.01) {
       const seen = new Set<string>();
@@ -461,21 +507,10 @@ export function createGlobe(
         if (seen.has(ek)) continue;
         seen.add(ek);
         const lit = ci === focusCluster || cj === focusCluster;
-        const path = greatCircle(clusters[ci].vec, clusters[cj].vec, 40);
-        ctx.beginPath();
-        let pen = false;
-        for (const q of path) {
-          const c = pr(q);
-          if (c[2] < 0) {
-            pen = false;
-            continue;
-          }
-          if (pen) ctx.lineTo(c[0], c[1]);
-          else ctx.moveTo(c[0], c[1]);
-          pen = true;
-        }
+        const fade = straightLine(ctx, anchors[ci], anchors[cj], 1);
+        if (fade <= 0) continue;
         ctx.lineWidth = lit ? 1.3 : 0.8;
-        ctx.strokeStyle = rgba(arcColour, (lit ? 0.75 : 0.3) * V.web);
+        ctx.strokeStyle = rgba(arcColour, (lit ? 0.75 : 0.3) * V.web * fade);
         ctx.stroke();
       }
     }
@@ -484,39 +519,38 @@ export function createGlobe(
     if (ignition && points[ignition.index]) {
       for (const line of ignition.frame.lines) {
         if (line.drawn <= 0 || !points[line.to]) continue;
-        const path = greatCircle(points[ignition.index], points[line.to], 40);
-        const upto = Math.max(1, Math.round(line.drawn * (path.length - 1)));
-        ctx.beginPath();
-        let pen = false;
-        for (let k = 0; k <= upto; k++) {
-          const c = pr(path[k]);
-          if (c[2] < 0) {
-            pen = false;
-            continue;
-          }
-          if (pen) ctx.lineTo(c[0], c[1]);
-          else ctx.moveTo(c[0], c[1]);
-          pen = true;
-        }
+        const fade = straightLine(ctx, pr(points[ignition.index]), pr(points[line.to]), line.drawn);
+        if (fade <= 0) continue;
         ctx.lineWidth = line.kin ? 1.5 : 1.1;
         ctx.strokeStyle = line.kin ? rgba(glow, 0.85) : rgba(light, 0.6);
         ctx.stroke();
       }
     }
 
-    // A faint ring around each gathered place, so a crowd reads as one place.
+    // A gathered place draws its orbits: faint rings its lights travel on,
+    // like a planetary system, so a crowd reads as one place (G30, E3-B).
     clusters.forEach((c, ci) => {
       if (c.members.length < 2) return;
       const a = anchors[ci];
       if (a[2] < 0.02) return;
+      const radii = orbitRadii(c.members.length, crowdSpacing(c.members.length, spacing));
+      radii.forEach((r, k) => {
+        ctx.beginPath();
+        ctx.arc(a[0], a[1], r, 0, Math.PI * 2);
+        ctx.lineWidth = 0.6;
+        ctx.strokeStyle = rgba(arcColour, (0.34 - 0.05 * k) * V.others);
+        ctx.stroke();
+      });
+      // The one point everything circles.
       ctx.beginPath();
-      ctx.arc(a[0], a[1], spiralRadius(c.members.length, crowdSpacing(c.members.length, spacing)) + 5, 0, Math.PI * 2);
-      ctx.lineWidth = 0.7;
-      ctx.strokeStyle = rgba(arcColour, 0.28 * V.others);
-      ctx.stroke();
+      ctx.arc(a[0], a[1], 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(light, 0.7 * V.others);
+      ctx.fill();
     });
 
     // The lights: each work its own dot, at its place plus its orbit offset.
+    // Added as light, so a glow still shines on the bright bronze land.
+    ctx.globalCompositeOperation = 'lighter';
     points.forEach((p, i) => {
       const a = anchors[clusterOf[i]];
       const c0 = pr(p);
@@ -550,7 +584,16 @@ export function createGlobe(
       ctx.arc(c[0], c[1], reach, 0, Math.PI * 2);
       ctx.fill();
     });
+    ctx.globalCompositeOperation = 'source-over';
     lastAnchors = anchors;
+    if (focusListener) {
+      if (focusIndex < 0 || !points[focusIndex]) focusListener(null);
+      else {
+        const f = pr(points[focusIndex]);
+        const o = offsets[focusIndex] ?? [0, 0];
+        focusListener({ x: f[0] + o[0], y: f[1] + o[1], front: f[2] > 0.15 });
+      }
+    }
   }
 
   function drawFallback(V: View, pr: (p: Vec3) => [number, number, number]) {
@@ -730,8 +773,13 @@ export function createGlobe(
       velocity = 0;
       kick();
     },
+    onFocus(listener) {
+      focusListener = listener;
+      kick();
+    },
     destroy() {
       destroyed = true;
+      focusListener = null;
       if (raf) cancelAnimationFrame(raf);
       resize.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);

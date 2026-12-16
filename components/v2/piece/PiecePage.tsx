@@ -16,6 +16,7 @@ import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
 import { altFor, displayTitle, metaLine } from '../workDisplay';
 import DetailsLayer from './DetailsLayer';
+import { pieceFacts } from './pieceFacts';
 import { DEFAULT_LIGHT, parseLight, type LightMode } from './light/lightModes';
 import SizeCompare from './SizeCompare';
 import StoryLayer from './StoryLayer';
@@ -67,6 +68,7 @@ const PiecePage: React.FC = () => {
   const light: LightMode = parseLight(params.get('light'));
   const physical = physicalFor(art, size === ONE_SIZE ? ONE_SIZE : size) ?? physicalFor(art, ONE_SIZE);
   const exp = experienceFor(art.id);
+  const facts = pieceFacts(art, size, originals, loaded);
   const view = parseView(params.get('view'), viewWords(exp, preview));
   const story = (art.longDescription || art.description || '').split(/\n{2,}/).filter(Boolean);
   const family = FULL_ARCHIVE
@@ -87,6 +89,7 @@ const PiecePage: React.FC = () => {
             light={light}
             onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
             preview={preview}
+            facts={{ sizeLabel: facts.sizeLabel, statusLabel: facts.status.label, price: facts.price ?? null }}
           />
         </div>
 

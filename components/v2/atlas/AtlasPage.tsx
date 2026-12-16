@@ -48,58 +48,47 @@ const AtlasPage: React.FC = () => {
 
   return (
     <div data-v2="atlas">
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 grid md:grid-cols-2 gap-10 md:gap-16 items-start">
-        <div id="atlas-globe" className="flex flex-col items-center gap-4">
-          <GlobeCanvas mode="atlas" className="v2-atlas-globe" work={focus} />
-          <HonestLabel kind="render">Live globe · drag or use the arrow keys to turn it · the grid lines join every light</HonestLabel>
-          {globe.sample && <HonestLabel kind="placeholder">Sample lights on the preview, not real placements</HonestLabel>}
+      {/* The globe is the page (Adrian, 16 December 2026: "too much text... it
+          should be more visually impacted"). One small tag card in the corner,
+          like a work's label; the places list folds away until asked for. */}
+      <section id="atlas-globe" className="v2-atlas-stage" aria-labelledby="atlas-title">
+        <GlobeCanvas mode="atlas" className="v2-atlas-globe" work={focus} />
+        <div className="v2-atlas-tag">
+          <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
+          {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}
+          {globe.sample && <HonestLabel kind="placeholder">Sample lights</HonestLabel>}
         </div>
-        <div className="flex flex-col gap-8">
-          <header className="flex flex-col gap-4">
-            <h1 className="v2-title">The Atlas</h1>
-            {sentence && <p className="font-body text-lg text-v2-ink">{sentence}</p>}
-            <p className="font-body text-base text-v2-ink-muted max-w-[52ch]">
-              Every piece is on a shared map from the day it is made. It begins at the studio in Bali, and comes to rest in the place its caretaker calls home.
+      </section>
+
+      <div className="max-w-6xl mx-auto px-5 md:px-8 pb-10 flex flex-wrap items-baseline gap-x-8 gap-y-3">
+        <details className="v2-atlas-places min-w-[16rem]">
+          <summary className="v2-word text-xs cursor-pointer">Places</summary>
+          {cities.length > 0 ? (
+            <ul className="mt-3 divide-y divide-v2-line border-y border-v2-line" data-city-list>
+              {cities.map(([city, list]) => (
+                <li key={city} className="py-3 flex flex-col gap-1">
+                  <span className="v2-data text-v2-ink-muted">{city}</span>
+                  {list.map((p, i) => {
+                    const art = FULL_ARCHIVE.find((a) => a.id === p.artworkId);
+                    return art ? (
+                      <Link key={i} to={piecePath(art)} className="v2-link font-body">{p.title}</Link>
+                    ) : (
+                      <span key={i} className="font-body text-v2-ink">{p.title}</span>
+                    );
+                  })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 font-body text-sm text-v2-ink-muted" data-city-list="empty">
+              {loaded && placements === null ? 'The places could not be read right now.' : 'Only the studio is lit so far.'}
             </p>
-          </header>
-
-          <section aria-labelledby="cities-heading" className="flex flex-col gap-3">
-            <h2 id="cities-heading" className="v2-heading">By city</h2>
-            {cities.length > 0 ? (
-              <ul className="divide-y divide-v2-line border-y border-v2-line" data-city-list>
-                {cities.map(([city, list]) => (
-                  <li key={city} className="py-3 flex flex-col gap-1">
-                    <span className="v2-data text-v2-ink-muted">{city}</span>
-                    {list.map((p, i) => {
-                      const art = FULL_ARCHIVE.find((a) => a.id === p.artworkId);
-                      return art ? (
-                        <Link key={i} to={piecePath(art)} className="v2-link font-body">{p.title}</Link>
-                      ) : (
-                        <span key={i} className="font-body text-v2-ink">{p.title}</span>
-                      );
-                    })}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="font-body text-base text-v2-ink-muted" data-city-list="empty">
-                {loaded && placements === null
-                  ? 'The list of places could not be read right now.'
-                  : 'No work has been placed on the globe by its caretaker yet. Until then only the studio is lit.'}
-              </p>
-            )}
-            <DoorInvite className="mt-4" />
-          </section>
-
-          <Placeholder items={['C33']} what="Works Adrian placed in public venues, each with venue, city and date, drawn as their own kind of light." size="min-h-28" />
-
-          <section aria-labelledby="available-heading" className="flex flex-col gap-2">
-            <h2 id="available-heading" className="v2-heading">Available originals</h2>
-            <p className="font-body text-base text-v2-ink-muted">A light on the globe never means a work is for sale. The originals that are here now are listed separately.</p>
-            <Link to="/creations?view=all&available=1" className="v2-link font-body">See the available originals</Link>
-          </section>
-        </div>
+          )}
+        </details>
+        <Link to="/creations?view=all&available=1" className="v2-link font-body text-sm">Available originals</Link>
+        <DoorInvite />
       </div>
+      <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-12" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
       <div className="max-w-6xl mx-auto px-5 md:px-8 pb-16">
         <DreamBoard board={board} onGlobe={toGlobe} />
       </div>

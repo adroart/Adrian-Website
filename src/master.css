@@ -1014,8 +1014,8 @@
      earth. Placeholder values until he picks. With 'metal', land is the lit
      metal colour, coast its highlight, sea the dark body, rim the edge light. */
   --v2-globe-skin: metal;
-  --color-v2-globe-sea: #0d0806;
-  --color-v2-globe-land: #6e4724;
+  --color-v2-globe-sea: #1b110a;
+  --color-v2-globe-land: #7a5029;
   --color-v2-globe-coast: #ffd9a0;
   --color-v2-globe-grid: #3a2e22;
   --color-v2-globe-rim: #e0a060;
@@ -1039,6 +1039,16 @@
 .v2-horizon { position: relative; width: 100%; height: clamp(15rem, 40svh, 26rem); }
 /* Number 8: the globe turning behind the piece, kept behind its face. */
 .v2-globe-behind-wrap { position: relative; isolation: isolate; }
+/* The piece on its globe (the store). The world sits low beneath the work, the
+   piece's light facing you; a straight hairline joins it to the tag. */
+.v2-store { position: relative; isolation: isolate; padding-bottom: clamp(12rem, 30vw, 17rem); }
+.v2-store-globe { position: absolute; left: -10%; right: -10%; top: 32%; bottom: 0; z-index: -1; }
+.v2-store-globe .v2-globe { width: 100%; height: 100%; }
+.v2-store-art { position: relative; filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.55)); }
+.v2-store-ring { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--color-v2-globe-arc, #e2ac68); box-shadow: 0 0 14px 2px rgb(255 200 130 / 0.35); opacity: 0; pointer-events: none; z-index: 2; transition: opacity 0.4s ease; }
+.v2-store-tag { position: absolute; left: 0; top: 0; z-index: 3; max-width: 15rem; padding: 0.75rem 0.95rem; background: color-mix(in srgb, var(--color-v2-ground) 86%, transparent); border: 1px solid var(--color-v2-line); opacity: 0; transition: opacity 0.4s ease; }
+/* Before the globe wakes, and with no light in view, the tag rests in the corner. */
+.v2-store-tag:not([style]) { top: auto; bottom: 0.5rem; opacity: 1; }
 .v2-globe-behind { position: absolute; inset: -14% -12% -2%; z-index: -1; pointer-events: none; opacity: 0.75; }
 .v2-clip-x { overflow-x: clip; }
 /* index.css hides sideways overflow on html and body, which makes body a scroll
@@ -1046,8 +1056,14 @@
    back stage) from sticking. Inside a v2 room clip instead: same edge, no
    scroll container. Only v2 rooms carry .v2, so the live site is unchanged. */
 html:has(.v2), html:has(.v2) body { overflow-x: clip; }
-/* The Atlas globe. */
+/* The Atlas globe. The globe is the page: as large as the screen allows, the
+   title a small tag card in the corner (Adrian, 16 December 2026). */
 .v2-atlas-globe { position: relative; width: 100%; max-width: 34rem; aspect-ratio: 1; }
+.v2-atlas-stage { position: relative; display: grid; place-items: center; min-height: min(88svh, 62rem); padding: 1rem 0 4.5rem; overflow: hidden; }
+.v2-atlas-stage .v2-atlas-globe { width: min(96vw, 80svh, 60rem); max-width: none; }
+.v2-atlas-tag { position: absolute; left: clamp(1rem, 4vw, 3rem); bottom: 1.25rem; max-width: 20rem; padding: 0.9rem 1.1rem; background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--color-v2-line); }
+.v2-atlas-places > summary { list-style: none; }
+.v2-atlas-places > summary::-webkit-details-marker { display: none; }
 /* Number 7: the pull back. The section is tall; the stage stays under the menu while it scrolls. */
 .v2-pullback { position: relative; height: 260svh; }
 .v2-pullback-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); overflow: hidden; }
