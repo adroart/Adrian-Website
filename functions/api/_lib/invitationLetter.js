@@ -9,7 +9,7 @@
  *
  * The secret is never stored: it exists only in the request that made the
  * invitation, and in the email. This module records only whether the letter
- * went out (migration 056, artwork_invitation_letters). Accepted or lapsed is
+ * went out (migration 057, artwork_invitation_letters). Accepted or lapsed is
  * read from the invitation itself. No reminders are ever sent: his own spec
  * sets aside "Automated reminders or pressure to register".
  *

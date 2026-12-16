@@ -10,7 +10,7 @@ import {
 } from '../_lib/artworkInvitations.js';
 import { invitationLinkFor, letterStage, letterStates, sendInvitationLetter } from '../_lib/invitationLetter.js';
 
-/** The letter table arrives with migration 056; before it is applied the list still works. */
+/** The letter table arrives with migration 057; before it is applied the list still works. */
 async function safeLetterStates(env) {
   try {
     return await letterStates(env);
