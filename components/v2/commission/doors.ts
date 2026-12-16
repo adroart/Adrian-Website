@@ -157,8 +157,8 @@ export const SPACES_FLOW: DoorFlow = {
   ],
   path: ['Conversation', 'Estimate', 'Direction', 'Making', 'Installation'],
   pictures: [
-    { image: 'innerearth_zxtjmw', alt: 'Immersive installation space' },
     { image: '72CAF335-30B9-412C-9FB7-6F92BA637FF8_lb9gzp', alt: 'Spatial installation by Adrian Rasmussen' },
+    { image: 'innerearth_zxtjmw', alt: 'Immersive installation space' },
     { image: '2023-04-11_IMG_2242_tcujw8', alt: 'Gathering and connection' },
   ],
   questions: [

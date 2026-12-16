@@ -844,19 +844,15 @@ test('Wander: works grow and shrink in their cells, and a light stands behind th
   await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
 });
 
-test('a personal commission asks one question at a time and sends through the inquiry', async ({ page }) => {
+test('a personal commission is one boxed form with his estimate and sends through the inquiry', async ({ page }) => {
   const sent: unknown[] = [];
   await stub(page, FIXTURE_B, sent);
   await page.goto('/commission/personal?piece=UL-102&size=90+cm');
   await page.getByLabel('What wants to exist?').fill('A quiet place for mornings.');
-  await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByLabel('What size are you imagining?')).toHaveValue('90 cm');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('radio', { name: '$5,000 to $15,000' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Name').fill('Test Visitor');
-  await page.getByLabel('Email').fill('visitor@example.com');
+  await page.getByLabel('Name', { exact: true }).fill('Test Visitor');
+  await page.getByLabel('Email', { exact: true }).fill('visitor@example.com');
   await expect(page.getByText('This is what will be sent')).toBeVisible();
   await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your vision for a personal piece is on its way to the studio.')).toBeVisible();
@@ -1321,9 +1317,8 @@ test('the commission doors stand on existing photographs, say what to expect, an
   await expect(page.locator('[data-door-pictures] img')).toHaveCount(2);
   await expect(page.locator('[data-expect] li')).toHaveCount(3);
   await page.getByLabel('What wants to exist?').fill('A tea house.');
-  for (let i = 0; i < 5; i += 1) await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Name').fill('Test Visitor');
-  await page.getByLabel('Email').fill('visitor@example.com');
+  await page.getByLabel('Name', { exact: true }).fill('Test Visitor');
+  await page.getByLabel('Email', { exact: true }).fill('visitor@example.com');
   await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your spatial vision is on its way to the studio.')).toBeVisible();
   await expect(page.locator('[data-sent-next]')).toHaveText("I'll be in touch within a few days by email.");
@@ -1342,24 +1337,40 @@ test('Commission starts from the live inquiry page: his words, past commissions,
   await expect(page.locator('[data-common-questions]')).toBeVisible();
 });
 
-test('Commission: the doors say Select this path, and the conversation keeps what was said, each line one touch from being changed', async ({ page }) => {
-  await stub(page, FIXTURE_B);
+test('Commission: the doors say Select this path, the conversation is a pale panel of boxes, and his estimate moves and travels with it', async ({ page }) => {
+  const sent: unknown[] = [];
+  await stub(page, FIXTURE_B, sent);
   await page.goto('/commission');
   await expect(page.locator('[data-door]')).toHaveCount(2);
   await expect(page.locator('[data-door]').first()).toContainText('Select this path');
   await page.locator('[data-door]').nth(1).click();
   await expect(page).toHaveURL(/\/commission\/personal/);
-  await expect(page.locator('[data-ask]')).toContainText('Tell me what you are imagining.');
-  await expect(page.locator('[data-ask]')).toContainText('For an artwork.');
+  const ask = page.locator('[data-ask]');
+  await expect(ask).toContainText('Tell me what you are imagining.');
+  await expect(ask).toContainText('For an artwork.');
+  await expect(ask).toContainText('Helps me prepare for our conversation.');
   await expect(page.getByLabel('What wants to exist?')).toHaveAttribute('placeholder', 'A piece for my meditation space, something that holds stillness...');
-  await page.getByRole('button', { name: 'Next' }).click();
+  // Every field is a box, not a line.
+  const box = await page.getByLabel('What wants to exist?').evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(box).toBe('1px');
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Please share your vision')).toBeVisible();
+  expect(sent).toHaveLength(0);
   await page.getByLabel('What wants to exist?').fill('Stillness.');
-  await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.locator('[data-said]')).toContainText('Stillness.');
-  await expect(page.locator('[data-ask]')).toContainText('Helps me prepare for our conversation.');
-  await page.getByRole('button', { name: 'Change: What wants to exist?' }).click();
-  await expect(page.getByLabel('What wants to exist?')).toHaveValue('Stillness.');
+  // His estimate: the range rises with the choices, and what was chosen is sent.
+  const range = page.locator('[data-estimate-range] [aria-live]');
+  const before = await range.textContent();
+  await page.getByRole('radio', { name: /^Statement/ }).click();
+  await expect(range).not.toHaveText(before!);
+  await expect(page.locator('[data-said-range]')).toContainText(await range.textContent() as string);
+  await page.getByLabel('Name', { exact: true }).fill('Test Visitor');
+  await page.getByLabel('Email', { exact: true }).fill('visitor@example.com');
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
+  await expect(page.locator('[data-sent]')).toBeVisible();
+  expect((sent[0] as { vision: string }).vision).toMatch(/Stillness\.[\s\S]*Estimate explored: Size: Statement/);
+  await page.goto('/commission/spaces');
+  await expect(page.locator('[data-estimate]')).toHaveCount(0);
   await page.locator('[data-ask]').getByRole('link', { name: 'Change' }).click();
   await expect(page).toHaveURL(/\/commission$/);
 });
@@ -1378,9 +1389,8 @@ test('Held: a piece is held on the device, shows in the tray, and travels with t
   await expect(page).toHaveURL(/\/commission\/personal/);
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
   await page.getByLabel('What wants to exist?').fill('Calm.');
-  for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Name').fill('Test Visitor');
-  await page.getByLabel('Email').fill('visitor@example.com');
+  await page.getByLabel('Name', { exact: true }).fill('Test Visitor');
+  await page.getByLabel('Email', { exact: true }).fill('visitor@example.com');
   await expect(page.locator('[data-held-sent]')).toContainText('58 cm');
   await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.getByText('Your vision for a personal piece is on its way to the studio.')).toBeVisible();

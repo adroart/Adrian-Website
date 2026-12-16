@@ -48,8 +48,8 @@ const DoorsPage: React.FC = () => {
               <img src={img(d.image, { w: 1400 })} alt={d.alt} />
             </span>
             <span className="v2c-door-words">
-              <span className="v2-data text-v2-ink-muted block">{d.line}</span>
-              <span className="font-body text-lg text-v2-ink-muted leading-relaxed block">{WORDS[d.to]}</span>
+              <span className="font-body text-lg text-v2-ink leading-relaxed block">{WORDS[d.to]}</span>
+              <span className="font-body text-sm text-v2-ink-muted block">{d.line}</span>
               <span className="v2c-door-enter v2-data">{INQUIRE_WORDS.selectPath}</span>
             </span>
           </Link>
