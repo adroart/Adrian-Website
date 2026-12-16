@@ -56,6 +56,7 @@ export function adminOriginal(row) {
   return {
     ...publicOriginal(row),
     note: row.note || '',
+    keeperPieceId: row.keeper_piece_id ?? null,
     confirmedAt: row.confirmed_at,
     confirmedBy: row.confirmed_by || '',
     updatedAt: row.updated_at,
@@ -65,4 +66,74 @@ export function adminOriginal(row) {
 export function newOriginalId() {
   const bytes = crypto.getRandomValues(new Uint8Array(9));
   return `po_${[...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** True when the error says migration 061 has not been applied here. */
+export function isMissingLinkColumn(error) {
+  return /no such column:? ?(\w+\.)?keeper_piece_id|has no column named keeper_piece_id/i.test(String(error?.message || error));
+}
+
+/**
+ * Registered pieces for the stock screen: binding id, artwork, number, and
+ * whether a caretaker holds it now. Never who. Empty when the registry tables
+ * are not there.
+ */
+export async function listRegisteredPieces(db) {
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT id, piece_id, edition_number, registered_at,
+                CASE WHEN keeper_user_id IS NOT NULL AND released_at IS NULL THEN 1 ELSE 0 END AS held
+           FROM keeper_pieces
+          ORDER BY piece_id, edition_number`,
+      )
+      .all();
+    return (results || []).map((row) => ({
+      keeperPieceId: row.id,
+      artworkId: row.piece_id,
+      number: row.edition_number,
+      registeredAt: row.registered_at || null,
+      held: row.held === 1,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Says which counted original became a registered piece, or (null) takes the
+ * link away. Linking also marks the original collected unless a status is
+ * given. Throws Error(code): not_found, piece_not_found,
+ * piece_is_another_artwork, piece_already_linked, stock_link_not_ready.
+ */
+export async function linkOriginalToPiece(db, { id, keeperPieceId, status }) {
+  const original = await db.prepare('SELECT id, artwork_id FROM physical_originals WHERE id = ?1').bind(id).first();
+  if (!original) throw new Error('not_found');
+  if (keeperPieceId !== null) {
+    const piece = await db.prepare('SELECT id, piece_id FROM keeper_pieces WHERE id = ?1').bind(keeperPieceId).first();
+    if (!piece) throw new Error('piece_not_found');
+    if (piece.piece_id !== original.artwork_id) throw new Error('piece_is_another_artwork');
+  }
+  try {
+    if (keeperPieceId !== null) {
+      const other = await db
+        .prepare('SELECT id FROM physical_originals WHERE keeper_piece_id = ?1 AND id <> ?2')
+        .bind(keeperPieceId, id)
+        .first();
+      if (other) throw new Error('piece_already_linked');
+    }
+    await db
+      .prepare(
+        `UPDATE physical_originals
+            SET keeper_piece_id = ?2,
+                status = CASE WHEN ?2 IS NULL THEN status ELSE ?3 END
+          WHERE id = ?1`,
+      )
+      .bind(id, keeperPieceId, status ?? 'collected')
+      .run();
+  } catch (error) {
+    if (isMissingLinkColumn(error)) throw new Error('stock_link_not_ready');
+    if (/UNIQUE constraint failed/i.test(String(error?.message))) throw new Error('piece_already_linked');
+    throw error;
+  }
 }

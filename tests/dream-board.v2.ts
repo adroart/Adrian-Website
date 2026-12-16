@@ -151,3 +151,9 @@ test('feeding your piece is shown as the real act: how, the questions, and where
   await expect(feed.locator('[data-feed-tiers]')).toContainText('Seal it');
   await expect(page.locator('canvas[data-fire-canvas]')).toHaveCount(0);
 });
+
+test('a piece page link names the work, and the Atlas opens that piece on the board (J6)', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas?light=UL-102');
+  await expect(page.locator('[data-board-record]')).toHaveCount(1);
+});

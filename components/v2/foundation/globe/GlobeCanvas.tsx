@@ -45,9 +45,14 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   decorative?: boolean;
   /** Called every frame with the work's light on screen, for a line drawn to it. */
   onFocusPoint?: (p: FocusPoint | null) => void;
-}>(({ mode, work, className = '', decorative = false, onFocusPoint }, ref) => {
+  /** On the Atlas: a light was tapped; its work's id (journeys J5). */
+  onPickWork?: (workId: string) => void;
+}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork }, ref) => {
   const focusCb = useRef(onFocusPoint);
   focusCb.current = onFocusPoint;
+  const pickCb = useRef(onPickWork);
+  pickCb.current = onPickWork;
+  const lightsRef = useRef<ReturnType<typeof useGlobeLights>['lights']>([]);
   const reduced = useReducedMotion();
   const data = useGlobeLights(work);
   const host = useRef<HTMLDivElement>(null);
@@ -70,6 +75,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     zoomBy: (f) => handle.current?.zoomBy(f),
     flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
     onFocus: (l) => handle.current?.onFocus(l),
+    onPick: (l) => handle.current?.onPick(l),
     destroy: () => undefined,
   }), []);
 
@@ -98,6 +104,10 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
       handle.current = made;
       made.setProgress(progress.current);
       made.onFocus((p) => focusCb.current?.(p));
+      made.onPick((i) => {
+        const id = lightsRef.current[i]?.artworkIds[0];
+        if (id) pickCb.current?.(id);
+      });
       setLive(true);
     });
     return () => {
@@ -111,6 +121,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   useEffect(() => {
     if (!live || !handle.current) return;
     const { lights, focus } = data;
+    lightsRef.current = lights;
     const centre = lights[focus] ?? lights[0];
     handle.current.setScene({
       lights: lights.map((l, i) => ({ lat: l.lat, lng: l.lng, size: l.size, glow: l.glow, focus: !!work && i === focus })),

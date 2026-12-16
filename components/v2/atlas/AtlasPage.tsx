@@ -53,7 +53,18 @@ const AtlasPage: React.FC = () => {
           should be more visually impacted"). One small tag card in the corner,
           like a work's label; the places list folds away until asked for. */}
       <section id="atlas-globe" className="v2-atlas-stage" aria-labelledby="atlas-title">
-        <GlobeCanvas mode="atlas" className="v2-atlas-globe" work={focus} />
+        {/* Touch a light to open its work on the board below (journeys J5). */}
+        <GlobeCanvas
+          mode="atlas"
+          className="v2-atlas-globe"
+          work={focus}
+          onPickWork={(id) => {
+            const card = board.cards.find((c) => c.artworkId === id);
+            if (!card) return;
+            board.open(card.key);
+            document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
         <div className="v2-atlas-tag">
           <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
           {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}
