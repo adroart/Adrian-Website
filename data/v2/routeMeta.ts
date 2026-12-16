@@ -1,0 +1,56 @@
+/**
+ * Heads for the version 2 routes that have no page on the live site yet
+ * (backlog ticket P5). The titles and descriptions are the ones each page sets
+ * with useMetaTags, so a shared link shows the same words before and after the
+ * page loads. Used by scripts/prerender-meta.ts and scripts/generate-sitemap.ts
+ * only when version 2 is switched on for the build (VITE_ART_EXPERIENCE=1, or
+ * the flag turned on at launch); until then the live build has neither the
+ * pages nor their sitemap lines.
+ */
+import { FULL_ARCHIVE } from '../mockData';
+import { pieceSlug } from '../../utils/pieceSlug';
+import { displayTitle } from '../../components/v2/workDisplay';
+import { EXPERIENCES } from './experience';
+
+export interface V2RouteMeta {
+  /** Without a leading slash, e.g. "gallery". */
+  path: string;
+  title: string;
+  description: string;
+  priority: string;
+}
+
+const SUFFIX = ' | Adrian Rasmussen';
+
+const STATIC: V2RouteMeta[] = [
+  { path: 'gallery', title: `Spaces${SUFFIX}`, description: 'Walk past the works of Adrian Rasmussen at their relative sizes, one after another, in a quiet modelled hall.', priority: '0.8' },
+  { path: 'making', title: `Coming into form${SUFFIX}`, description: 'How Adrian Rasmussen makes a piece by hand: drawn, cut, painted, assembled and lit, in the studio in Bali.', priority: '0.8' },
+  { path: 'commission', title: `Commission a piece${SUFFIX}`, description: 'Commission Adrian Rasmussen: a piece for your space, for homes and spaces, or a piece for you, of your own. Every piece begins with a conversation.', priority: '0.9' },
+  { path: 'commission/spaces', title: `For your space · homes and spaces${SUFFIX}`, description: 'Adrian Rasmussen makes art for homes and spaces: installations, tea houses and stages. Tell him about the space.', priority: '0.8' },
+  { path: 'commission/personal', title: `A piece for you${SUFFIX}`, description: 'Ask Adrian Rasmussen for a piece of your own, made by hand from a conversation about what it should hold.', priority: '0.8' },
+];
+
+/** One "in your room" page per piece that has a measured size to hang. */
+function roomRoutes(): V2RouteMeta[] {
+  return EXPERIENCES.filter((e) => e.physical)
+    .map((e) => FULL_ARCHIVE.find((a) => a.id === e.workId))
+    .filter((a): a is NonNullable<typeof a> => !!a)
+    .map((art) => {
+      const name = displayTitle(art);
+      return {
+        path: `room/${pieceSlug(art)}`,
+        title: `${name} in your room${SUFFIX}`,
+        description: `${name} by Adrian Rasmussen at its true size on a wall, placed to scale.`,
+        priority: '0.6',
+      };
+    });
+}
+
+export function v2RouteMeta(): V2RouteMeta[] {
+  return [...STATIC, ...roomRoutes()];
+}
+
+/** Whether a build includes the version 2 routes in its prerendered heads and sitemap. */
+export function v2RoutesInBuild(env: Record<string, string | undefined> = process.env): boolean {
+  return env.VITE_ART_EXPERIENCE === '1';
+}

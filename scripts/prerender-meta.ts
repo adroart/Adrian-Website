@@ -23,6 +23,7 @@ import { FULL_ARCHIVE, CREATION_CATEGORIES, MULTIDIMENSIONAL_CATEGORIES } from '
 import { STORIES } from '../data/generatedStories';
 import { pieceSlug } from '../utils/pieceSlug';
 import type { Artwork } from '../types';
+import { v2RouteMeta, v2RoutesInBuild } from '../data/v2/routeMeta';
 
 const DIST = join(process.cwd(), 'dist');
 const SITE = 'https://adrianrasmussen.com';
@@ -210,6 +211,13 @@ for (const story of STORIES) {
             },
         ],
     });
+}
+
+/* Version 2 rooms (backlog P5), only in a build with version 2 switched on. */
+if (v2RoutesInBuild()) {
+    for (const r of v2RouteMeta()) {
+        routes.push({ path: r.path, title: r.title, description: clamp(r.description), image: og(homeHero.coverImage) });
+    }
 }
 
 /* ─── Emit ───────────────────────────────────────────────────────────────── */
