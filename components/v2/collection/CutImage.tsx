@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { dropWhiteUrl } from '../../../utils/dropWhite';
+import { dropWhiteUrl, isReadableUrl } from '../../../utils/dropWhite';
 
 /**
- * A photograph of a work with any white backdrop dropped out
+ * A picture of a work with no white behind it: its baked cut-out when it
+ * has one (A33), else its photograph with any white backdrop dropped out
  * (utils/dropWhite.ts), so the piece stands on the dark canvas by its own
  * outline. It fades in once it is known whether there is white to drop, so a
  * white square never flashes first; a sharper picture swaps in under the one
@@ -16,6 +17,11 @@ const CutImage: React.FC<{ src: string; className?: string; wait?: number }> = (
   useEffect(() => {
     let current = true;
     const load = () => {
+      // A baked cut-out (data/v2/cutouts.ts) is already clean: show it as it is.
+      if (src.startsWith('/v2/cutouts')) {
+        setShown(src);
+        return;
+      }
       dropWhiteUrl(src).then((url) => {
         if (current) setShown(url);
       });
@@ -31,11 +37,12 @@ const CutImage: React.FC<{ src: string; className?: string; wait?: number }> = (
   return (
     <img
       src={shown ?? undefined}
+      crossOrigin={shown && isReadableUrl(shown) ? 'anonymous' : undefined}
       alt=""
       decoding="async"
       draggable={false}
       className={`v2-cut ${className}`}
-      data-cut={shown === null ? undefined : shown === src ? 'whole' : 'dropped'}
+      data-cut={shown === null ? undefined : shown.startsWith('/v2/cutouts') ? 'baked' : shown.startsWith('blob:') ? 'dropped' : shown === src ? 'unread' : 'whole'}
     />
   );
 };

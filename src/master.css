@@ -1330,8 +1330,20 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-step { border-radius: 50%; background: currentColor; width: calc(0.2rem + var(--n) * 0.13rem); height: calc(0.2rem + var(--n) * 0.13rem); }
 .v2-step[data-step='0'] { --n: 0; } .v2-step[data-step='1'] { --n: 1; } .v2-step[data-step='2'] { --n: 2; } .v2-step[data-step='3'] { --n: 3; } .v2-step[data-step='4'] { --n: 4; } .v2-step[data-step='5'] { --n: 5; }
 [data-wander-scale] .v2-pick { width: 1.9rem; }
-.v2-count { flex: none; min-width: 2.5rem; height: 2.75rem; padding: 0 0.5rem; font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.08em; color: var(--color-v2-brass); }
-.v2-count:hover { color: var(--color-v2-ink); }
+/* Clear (A31): the one plain button on the canvas, filled so it cannot be missed, there only while something narrows the grid. */
+.v2-clear { flex: none; display: inline-flex; align-items: center; gap: 0.45rem; height: 2.1rem; margin: 0 0.35rem 0 0.1rem; padding: 0 0.85rem; border-radius: 999px; font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-ground); background: var(--color-v2-brass); transition: background 0.2s; }
+.v2-clear:hover, .v2-clear:focus-visible { background: var(--color-v2-ink); }
+.v2-clear-count { opacity: 0.7; letter-spacing: 0.04em; }
+/* Holding (A32): a ring at the middle work's corner; held, it fills with light. A held work keeps a small light there. */
+.v2-keep { width: 2.75rem; height: 2.75rem; display: flex; align-items: center; justify-content: center; transform-origin: 0 0; cursor: pointer; z-index: 2; }
+.v2-keep span { width: 1.05rem; height: 1.05rem; border-radius: 50%; border: 1px solid var(--color-v2-ink); background: color-mix(in srgb, var(--color-v2-ground) 55%, transparent); box-shadow: 0 0 6px rgb(0 0 0 / 0.8); transition: transform 0.2s, background 0.2s, box-shadow 0.2s; }
+.v2-keep:hover span, .v2-keep:focus-visible span { transform: scale(1.25); }
+.v2-keep[aria-pressed='true'] span { border-color: var(--color-v2-brass); background: var(--color-v2-brass); box-shadow: 0 0 12px color-mix(in srgb, var(--color-v2-brass) 80%, transparent); }
+.v2-kept { position: absolute; right: 4%; top: 4%; width: 3%; height: 3%; min-width: 6px; min-height: 6px; border-radius: 50%; background: var(--color-v2-brass); box-shadow: 0 0 10px color-mix(in srgb, var(--color-v2-brass) 80%, transparent); pointer-events: none; }
+.v2-show-light[data-show='held'] { border-color: var(--color-v2-brass); background: var(--color-v2-brass); box-shadow: 0 0 8px color-mix(in srgb, var(--color-v2-brass) 70%, transparent); }
+.v2-seed-kept { width: auto; padding: 0 0.6rem; gap: 0.35rem; border-radius: 999px; }
+.v2-seed-kept[aria-pressed='true'] { color: var(--color-v2-brass); }
+.v2-kept-count { font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.06em; }
 .v2-tray { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; max-width: 100%; padding: 0.45rem 0.5rem 0.2rem; border: 1px solid var(--color-v2-line); border-radius: 1.6rem; background: color-mix(in srgb, var(--color-v2-ground) 80%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); animation: v2-tray-in 220ms cubic-bezier(.2,.7,.2,1); }
 .v2-tray-name { min-height: 1rem; text-align: center; white-space: nowrap; }
 .v2-tray-row { display: flex; align-items: center; gap: 0.1rem; max-width: 100%; overflow-x: auto; scrollbar-width: none; }

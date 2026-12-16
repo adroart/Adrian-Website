@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { piecePath } from '../../../utils/pieceSlug';
+import { readView } from '../collection/filters';
 import { displayTitle } from '../workDisplay';
 import { useHeld } from './useHeld';
 
@@ -15,7 +16,10 @@ const HeldTray: React.FC = () => {
   const { items, release } = useHeld();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  if (items.length === 0 || pathname.startsWith('/commission')) return null;
+  const [params] = useSearchParams();
+  // On the Wander canvas the dock carries the held works (A32); a bar across the foot would cover it.
+  const onWander = pathname === '/creations' && readView(params) === 'wander';
+  if (items.length === 0 || pathname.startsWith('/commission') || onWander) return null;
 
   const works = items.map((i) => ({ item: i, art: FULL_ARCHIVE.find((a) => a.id === i.workId) })).filter((w) => w.art);
 

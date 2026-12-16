@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
+import { cutoutAt } from '../../../data/v2/cutouts';
 import { COLOUR_LABELS, WORK_COLOURS, type ColourFamily } from '../../../data/v2/workColours';
 import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
@@ -11,6 +12,7 @@ import ArtImage from '../../ArtImage';
 import StatusLine from '../foundation/StatusLine';
 import TextSwitch from '../foundation/TextSwitch';
 import { useAtlasField } from '../foundation/useAtlasField';
+import { useHeld } from '../foundation/useHeld';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { altFor, displayTitle, largestCm, sizeBand, sizeSummary, type SizeBand } from '../workDisplay';
@@ -35,12 +37,16 @@ export const PIECE_SCALES = [0.6, 0.8, 1, 1.3, 1.7, 2.2] as const;
 const DEFAULT_SCALE_STEP = 5;
 /** A work's name appears under it once its cell is this wide on screen. */
 const NAME_AT_PX = 420;
+/** The ring that holds the middle work appears once its cell is this wide on screen. */
+const KEEP_AT_PX = 110;
+/** Press a work this long without moving and it is held. */
+const LONG_PRESS_MS = 480;
 
 function readBand(v: string | null): SizeBand | null {
   return v === 'small' || v === 'medium' || v === 'large' ? v : null;
 }
 function readShow(v: string | null): Show {
-  return v === 'available' || v === 'lit' ? v : 'all';
+  return v === 'available' || v === 'lit' || v === 'held' ? v : 'all';
 }
 function readScaleStep(v: string | null): number {
   const n = Number(v);
@@ -71,12 +77,13 @@ interface WorkProps {
   inGrid: boolean;
   lit: boolean;
   fed: number;
+  kept: boolean;
   glide: string | undefined;
   onOpen: (id: string) => void;
 }
 
 /** One work on the canvas. Memoised: the canvas moves every frame, a work only when the grid regathers. */
-const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit, fed, glide, onOpen }) => (
+const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit, fed, kept, glide, onOpen }) => (
   <button
     type="button"
     className="absolute left-0 top-0 flex items-center justify-center"
@@ -96,11 +103,14 @@ const Work = React.memo<WorkProps>(({ id, title, src, wait, x, y, w, inGrid, lit
     data-wander-leaving={inGrid ? undefined : id}
     data-wander-lit={lit || undefined}
     data-wander-fed={fed > 0 ? fed.toFixed(2) : undefined}
+    data-wander-kept={kept || undefined}
     tabIndex={inGrid ? 0 : -1}
   >
     {fed > 0 && <span aria-hidden="true" className="v2-wander-fed" style={{ opacity: fed }} />}
     {/* The real photograph at every zoom (A17): a small thumbnail far out, sharper steps as you come in. */}
     <CutImage src={src} wait={wait} className="v2-wander-art max-w-full max-h-full object-contain pointer-events-none" />
+    {/* A work the visitor holds keeps a small light at its corner (A32). */}
+    {kept && inGrid && <span aria-hidden="true" className="v2-kept" />}
   </button>
 ));
 Work.displayName = 'Work';
@@ -115,11 +125,18 @@ Work.displayName = 'Work';
  * hand drags it and spreads it. Left alone it drifts. Held, it gives a little
  * under the hand, and let go it coasts.
  *
- * Moving: drag, two fingers on a trackpad, or the arrow keys (which step from
- * work to work). Depth: pinch, a mouse wheel, double tap the ground, plus
- * and minus, or slide the bead on the depth line; every one of them glides. Closer in, pictures sharpen (100 to 1600 px) and the middle work's
+ * Moving: click and drag, or the arrow keys (which step from work to work).
+ * Depth: scroll, on a wheel or a trackpad (A30), pinch, double tap the
+ * ground, plus and minus, or slide the bead on the depth line; every one of
+ * them glides. Closer in, pictures sharpen (100 to 1600 px) and the middle work's
  * name appears under it; spread past the closest view and you walk into the
  * work. Tapping a work brings it forward, where a size can be picked.
+ *
+ * Holding (A32): the middle work carries a small ring at its corner; touch it,
+ * press H, or press and hold any work, and the work is held (utils/v2/held.ts, the same list the piece
+ * page and the conversation read). Held works keep a light, and one seed in
+ * the dock shows only those. Clear (A31) is one plain button while anything
+ * narrows the grid, and Escape does the same.
  *
  * Filters, sort and piece size live in the URL (?wg, wb, wf, wc, wp, ws, wz),
  * so Back and a shared link land on the same grid. Reduced motion: no dive,
@@ -136,7 +153,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const groups = useMemo(() => groupsOf(items), [items]);
   // Each series is shown by one of its own works.
   const series = useMemo(
-    () => groups.map((g) => ({ ...g, cover: works.find((a) => groupOf(a) === g.name)!.coverImage })),
+    () => groups.map((g) => ({ ...g, cover: works.find((a) => groupOf(a) === g.name)! })),
     [groups, works],
   );
   const sortParam = params.get('ws');
@@ -155,6 +172,9 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const place = placeParam === ON_GLOBE || (placeParam && placeList.includes(placeParam)) ? placeParam : null;
   const colours = useMemo(() => colourOptions(works.map((a) => a.id)), [works]);
   const filtered = group !== ALL || !!band || show !== 'all' || !!colour || !!place;
+  const keeping = useHeld();
+  const keptIds = useMemo(() => new Set(keeping.items.map((i) => i.workId)), [keeping.items]);
+  const keptKey = show === 'held' ? [...keptIds].sort().join(',') : '';
   const layout = useMemo(() => {
     const match = (it: GridItem) => {
       if (group !== ALL && it.group !== group) return false;
@@ -162,22 +182,28 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       if (band && sizeBand(art) !== band) return false;
       if (show === 'available' && !hasAvailableOriginal(it.id, loaded ? originals : null)) return false;
       if (show === 'lit' && !art.illuminated) return false;
+      if (show === 'held' && !keptIds.has(it.id)) return false;
       if (!hasColour(it.id, colour)) return false;
       if (!isPlaced(it.id, place, placements)) return false;
       return true;
     };
     return arrangeGrid(items, sort, filtered ? match : undefined);
-  }, [items, sort, group, band, show, colour, place, placements, byId, originals, loaded, filtered]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, sort, group, band, show, colour, place, placements, byId, originals, loaded, filtered, keptKey]);
   const inCells = useMemo(() => layout.cells.filter((c) => c.in), [layout]);
   // Every work once (A28): the grid is one field, never repeated.
-  const field = layout.tile;
+  // The field is only as wide as the works in it, so a handful of works (a filter, the held ones) sit in the middle of the view.
+  const field = useMemo(() => {
+    if (!inCells.length) return layout.tile;
+    return { w: Math.max(...inCells.map((c) => c.x)) + CELL / 2, h: Math.max(...inCells.map((c) => c.y)) + CELL / 2 };
+  }, [inCells, layout.tile]);
   const tile = ONCE;
 
   const reduced = useReducedMotion();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
   // The furthest view shows every work at once; there is nothing beyond it.
-  const minScale = vp ? furthestScale(vp, layout.tile) : 0.1;
+  const minScale = vp ? furthestScale(vp, field) : 0.1;
   const [cam, setCamRaw] = useState<Camera | null>(() => (typeof window === 'undefined' ? null : readCamera()));
   const fieldRef = useRef(field);
   fieldRef.current = field;
@@ -267,7 +293,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
 
   // A new sort or filter: the camera returns to the first works, so the ones
   // that glide together are the ones in view.
-  const layoutKey = `${sort}|${group}|${band}|${show}|${colour}|${place}`;
+  const layoutKey = `${sort}|${group}|${band}|${show}|${colour}|${place}|${keptKey}`;
   const lastKey = useRef(layoutKey);
   useEffect(() => {
     if (lastKey.current === layoutKey || !vp) return;
@@ -411,29 +437,36 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       touched();
       const unit = e.deltaMode === 1 ? 16 : 1;
       const rect = el.getBoundingClientRect();
-      // A mouse wheel turns in whole notches; a trackpad does not. A notched wheel zooms, as on a map.
-      const notches = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0;
-      const mouseWheel = e.deltaX === 0 && !e.shiftKey && (e.deltaMode === 1 || (notches !== 0 && notches % 120 === 0));
-      if (e.ctrlKey || e.metaKey || mouseWheel) {
-        // A pinch on a trackpad arrives as a wheel with Control held.
-        const factor = Math.exp(-e.deltaY * unit * (mouseWheel && !e.ctrlKey ? 0.0022 : 0.01));
-        beyond.current = wasBeyond;
-        pushIn(factor);
-        easeZoom(e.clientX - rect.left, e.clientY - rect.top, factor);
-      } else {
-        // Two fingers on a trackpad move the canvas the way they would move a page, in every direction.
-        goal.current = null;
-        const dx = (e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX) * unit;
-        const dy = (e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY) * unit;
-        setCam((c) => (c ? { ...c, x: c.x + dx / c.scale, y: c.y + dy / c.scale } : c));
-      }
+      // Scrolling is depth, on a wheel and on a trackpad alike; moving is a click and drag
+      // (Adrian, 16 December 2026: "Scrolling is zooming in and out. Clicking and moving is going in. That's the Infinite Canvas style.").
+      // A trackpad pinch arrives as a wheel with Control held and smaller steps.
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const factor = Math.exp(-e.deltaY * unit * (e.ctrlKey || e.metaKey ? 0.01 : 0.0026));
+      beyond.current = wasBeyond;
+      pushIn(factor);
+      easeZoom(e.clientX - rect.left, e.clientY - rect.top, factor);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   });
 
+  const pressTimer = useRef(0);
+  /** A long press just held a work, so the click that follows must not open it. */
+  const pressed = useRef(false);
+  const toggleRef = useRef<(id: string) => void>(() => {});
   const onPointerDown = (e: React.PointerEvent) => {
     stopCoast();
+    window.clearTimeout(pressTimer.current);
+    pressed.current = false;
+    const id = (e.target as HTMLElement).closest('[data-wander-work]')?.getAttribute('data-wander-work');
+    if (id && pointers.current.size === 0 && e.button === 0) {
+      pressTimer.current = window.setTimeout(() => {
+        if (moved.current > 6 || pointers.current.size !== 1) return;
+        pressed.current = true;
+        touched();
+        toggleRef.current(id);
+      }, LONG_PRESS_MS);
+    }
     lastTouch.current = performance.now();
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) {
@@ -450,6 +483,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       const dy = e.clientY - prev.y;
       moved.current += Math.abs(dx) + Math.abs(dy);
       if (moved.current > 6) {
+        window.clearTimeout(pressTimer.current);
         viewportRef.current?.setPointerCapture?.(e.pointerId);
         touched();
         setHeld(true);
@@ -465,6 +499,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
       const rect = viewportRef.current!.getBoundingClientRect();
       moved.current += 10;
+      window.clearTimeout(pressTimer.current);
       const wasBeyond = beyond.current;
       touched();
       if (before > 0) {
@@ -478,6 +513,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   };
   const onPointerUp = (e: React.PointerEvent) => {
     const wasDrag = pointers.current.size === 1 && moved.current > 6;
+    window.clearTimeout(pressTimer.current);
     pointers.current.delete(e.pointerId);
     if (pointers.current.size === 0) setHeld(false);
     lastTouch.current = performance.now();
@@ -540,8 +576,32 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     }, { replace: true });
   };
 
+  /** Hold a work, or let it go. Sizes are chosen on the piece page; here the work itself is marked. */
+  const toggleKept = (id: string) => {
+    const mine = keeping.items.filter((i) => i.workId === id);
+    if (mine.length) mine.forEach((i) => keeping.release(i.workId, i.size));
+    else keeping.hold(id);
+  };
+  toggleRef.current = toggleKept;
+  // Letting go of the last held work while looking at only those: back to every work.
+  useEffect(() => {
+    if (show === 'held' && keptIds.size === 0 && keeping.ready) setParam('wf', null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, keptIds.size, keeping.ready]);
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!cam || !vp) return;
+    if (e.key === 'Escape' && filtered) {
+      e.preventDefault();
+      clearAll();
+      return;
+    }
+    if ((e.key === 'h' || e.key === 'H') && litId.current && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      touched();
+      toggleKept(litId.current);
+      return;
+    }
     if (e.key === '+' || e.key === '=') {
       e.preventDefault();
       touched();
@@ -567,7 +627,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   };
 
   const open = useCallback((id: string) => {
-    if (moved.current > 6) return;
+    if (moved.current > 6 || pressed.current) return;
     const art = byId.get(id);
     if (art) setForward(art);
   }, [byId]);
@@ -576,7 +636,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const pictureFor = (id: string, publicId: string, boxPx: number) => {
     const step = Math.max(sharpest.current.get(id) ?? 0, imageStep(boxPx, dpr));
     sharpest.current.set(id, step);
-    return img(publicId, { w: step });
+    // A baked cut-out when the work has one (A33): its white is gone in the file. Else the photograph.
+    return cutoutAt({ id }, step) ?? img(publicId, { w: step });
   };
 
   // The matches in every repeat near the view, and the works the filter left
@@ -648,6 +709,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         lit={inGrid && copy.key === litKey}
         // Fed works glow from behind, as bright as their light on the globe.
         fed={lightOf(cell.id, placements)}
+        kept={keptIds.has(cell.id)}
         glide={glide}
         onOpen={open}
       />
@@ -676,6 +738,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   };
 
   const litW = lit ? Math.min(CELL * 0.92, lit.spot.w * pieceScale) : 0;
+  const litKept = lit ? keptIds.has(lit.spot.id) : false;
+  const canKeep = lit && cam && ghost.length === 0 && cam.scale * Math.min(CELL * 0.92, lit.spot.w * pieceScale) >= KEEP_AT_PX;
   const named = lit && cam && ghost.length === 0 && cam.scale * CELL >= NAME_AT_PX ? byId.get(lit.spot.id) : null;
 
   return (
@@ -692,7 +756,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         onKeyDown={onKeyDown}
         tabIndex={0}
         role="region"
-        aria-label="Wander, a wide grid of every work. Drag or scroll to move in any direction, pinch to zoom, arrow keys step between works, plus and minus zoom."
+        aria-label="Wander, a wide grid of every work. Drag to move in any direction, scroll or pinch to zoom, arrow keys step between works, plus and minus zoom."
       >
         {cam && vp && (
           <div className="v2-wander-hold absolute inset-0">
@@ -720,6 +784,26 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
                 >
                   {displayTitle(named)}
                 </p>
+              )}
+              {canKeep && lit && (
+                // The ring at the middle work's corner: touch it and the work is held; touch again to let it go.
+                <button
+                  type="button"
+                  className="v2-keep absolute left-0 top-0"
+                  style={{ transform: `translate(${lit.x + litW / 2}px, ${lit.y - litW / 2}px) scale(${1 / cam.scale}) translate(-100%, 0)` }}
+                  aria-label={litKept ? `Held: ${displayTitle(byId.get(lit.spot.id)!)}. Let go` : `Hold ${displayTitle(byId.get(lit.spot.id)!)}`}
+                  title={litKept ? 'Held. Touch to let go' : 'Hold this piece'}
+                  aria-pressed={litKept}
+                  data-wander-keep={lit.spot.id}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                  onClick={() => {
+                    touched();
+                    toggleKept(lit!.spot.id);
+                  }}
+                >
+                  <span aria-hidden="true" />
+                </button>
               )}
             </div>
           </div>
@@ -766,6 +850,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
           onBand={(b) => setParam('wb', b)}
           show={show}
           onShow={(s) => setParam('wf', s === 'all' ? null : s)}
+          kept={keptIds.size}
           places={placeList}
           place={place}
           onPlace={(pl) => setParam('wp', pl)}
@@ -782,7 +867,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
         />
       </div>
 
-      {forward && <Forward art={forward} originals={originals} loaded={loaded} onClose={() => setForward(null)} onGather={gather} />}
+      {forward && <Forward art={forward} originals={originals} loaded={loaded} onClose={() => setForward(null)} onGather={gather} kept={keptIds.has(forward.id)} onKeep={() => toggleKept(forward.id)} />}
     </div>
   );
 };
@@ -794,7 +879,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
  * series and its colours sit beside it as small seeds: touch one and the
  * canvas gathers the works like it.
  */
-const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; loaded: boolean; onClose: () => void; onGather: (key: 'wg' | 'wc', value: string) => void }> = ({ art, originals, loaded, onClose, onGather }) => {
+const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; loaded: boolean; onClose: () => void; onGather: (key: 'wg' | 'wc', value: string) => void; kept: boolean; onKeep: () => void }> = ({ art, originals, loaded, onClose, onGather, kept, onKeep }) => {
   const backRef = useRef<HTMLButtonElement>(null);
   const zoomTo = useZoomNavigate();
   const sizes = sizesOf(art);
@@ -828,7 +913,7 @@ const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; load
           )}
           <div role="group" aria-label="More like this" className="flex items-center gap-1 mt-2 -ml-2" data-wander-kin>
             <button type="button" className="v2-pick" aria-label={`Gather ${groupOf(art)}`} title={`Gather ${groupOf(art)}`} onClick={() => onGather('wg', groupOf(art))}>
-              <CutImage className="v2-pick-cut" src={img(art.coverImage, { w: 100 })} />
+              <CutImage className="v2-pick-cut" src={cutoutAt(art, 100) ?? img(art.coverImage, { w: 100 })} />
             </button>
             {(WORK_COLOURS[art.id] ?? []).map((c: ColourFamily) => (
               <button key={c} type="button" className="v2-pick" aria-label={`Gather ${COLOUR_LABELS[c]}`} title={`Gather ${COLOUR_LABELS[c]}`} onClick={() => onGather('wc', c)}>
@@ -848,6 +933,7 @@ const Forward: React.FC<{ art: Artwork; originals: PublicOriginal[] | null; load
               zoomTo(href, { state: { from: '/creations?view=wander' } });
             }}
             className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">Open</Link>
+          <button type="button" className="v2-word text-sm" aria-pressed={kept} onClick={onKeep} data-wander-forward-keep>{kept ? 'Held' : 'Hold this piece'}</button>
           <button ref={backRef} type="button" className="v2-word text-sm" onClick={onClose}>Back</button>
         </div>
       </div>

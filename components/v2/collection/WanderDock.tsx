@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { cutoutAt } from '../../../data/v2/cutouts';
 import { COLOUR_LABELS, type ColourFamily } from '../../../data/v2/workColours';
+import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
 import type { SizeBand } from '../workDisplay';
 import { SIZE_LABELS } from './filters';
@@ -9,8 +11,8 @@ import { GRID_SORTS, type GridSort } from './gridField';
 import CutImage from './CutImage';
 import { ON_GLOBE } from './wanderFacets';
 
-export type Show = 'all' | 'available' | 'lit';
-export const SHOW_LABELS: Record<Show, string> = { all: 'Every work', available: 'Ready now', lit: 'Lit from within' };
+export type Show = 'all' | 'available' | 'lit' | 'held';
+export const SHOW_LABELS: Record<Show, string> = { all: 'Every work', available: 'Ready now', lit: 'Lit from within', held: 'Held' };
 const BANDS: SizeBand[] = ['small', 'medium', 'large'];
 const SORT_NAMES: Record<GridSort, string> = { series: 'By series', size: 'By size', title: 'By title' };
 
@@ -27,6 +29,8 @@ export interface DockProps {
   onBand: (b: SizeBand | null) => void;
   show: Show;
   onShow: (s: Show) => void;
+  /** How many works the visitor holds. */
+  kept: number;
   places: readonly string[];
   place: string | null;
   onPlace: (p: string | null) => void;
@@ -39,7 +43,7 @@ export interface DockProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-const thumb = (publicId: string) => img(publicId, { w: 200 });
+const thumb = (art: Pick<Artwork, 'id' | 'coverImage'>) => cutoutAt(art, 200) ?? img(art.coverImage, { w: 200 });
 
 /** One choice in a tray: a picture, a swatch or a drawn mark. Its name is read aloud and shown in the tray's one line. */
 const Pick: React.FC<{
@@ -84,7 +88,7 @@ export interface Series {
   name: string;
   count: number;
   /** The work that stands for the series. */
-  cover: string;
+  cover: Pick<Artwork, 'id' | 'coverImage'>;
 }
 
 /**
@@ -214,7 +218,7 @@ const WanderDock: React.FC<DockProps> = (p) => {
           )}
           {tray === 'show' && (
             <div role="group" aria-label="Show" className="v2-tray-row">
-              {(['all', 'available', 'lit'] as Show[]).map((s) => (
+              {(['all', 'available', 'lit', ...(p.kept > 0 || p.show === 'held' ? ['held'] : [])] as Show[]).map((s) => (
                 <Pick key={s} name={SHOW_LABELS[s]} pressed={p.show === s} onPick={() => p.onShow(s)} onName={setHover}><span className="v2-show-light" data-show={s} /></Pick>
               ))}
             </div>
@@ -257,8 +261,10 @@ const WanderDock: React.FC<DockProps> = (p) => {
       )}
       <div className="v2-dock-bar">
         {p.filtered && (
-          <button type="button" className="v2-count" onClick={p.onClear} aria-label={`${p.count} ${p.count === 1 ? 'work' : 'works'}. Show every work`} title="Show every work" data-wander-clear>
-            {p.count}
+          // Clear (A31): one plain button while anything narrows the grid, with the count beside the word.
+          <button type="button" className="v2-clear" onClick={p.onClear} aria-label={`Clear. ${p.count} ${p.count === 1 ? 'work' : 'works'} shown, show every work`} title="Show every work" data-wander-clear>
+            <span>Clear</span>
+            <span className="v2-clear-count" data-wander-shown>{p.count}</span>
           </button>
         )}
         {p.colours.length > 1 && seed('colour', `Colour: ${chosenName.colour}`, !!p.colour, <span className="v2-swatch" data-colour={p.colour ?? 'all'} />)}
@@ -267,6 +273,24 @@ const WanderDock: React.FC<DockProps> = (p) => {
         {p.places.length > 0 && seed('place', `Place: ${chosenName.place}`, p.place !== null, <Mark kind="pin" />)}
         <span aria-hidden="true" className="v2-dock-sep" />
         {seed('arrange', 'Arrange', false, <Mark kind="arrange" />)}
+        {p.kept > 0 && (
+          // The works you hold (A32): one touch shows only those, another shows every work again.
+          <button
+            type="button"
+            className="v2-seed v2-seed-kept"
+            aria-label={`Held: ${p.kept} ${p.kept === 1 ? 'work' : 'works'}. ${p.show === 'held' ? 'Show every work' : 'Show only these'}`}
+            title={p.show === 'held' ? 'Show every work' : 'Show only the works you hold'}
+            aria-pressed={p.show === 'held'}
+            data-wander-kept-seed
+            onClick={() => {
+              setTray(null);
+              p.onShow(p.show === 'held' ? 'all' : 'held');
+            }}
+          >
+            <span aria-hidden="true" className="v2-show-light" data-show="held" />
+            <span className="v2-kept-count">{p.kept}</span>
+          </button>
+        )}
       </div>
       <p className="sr-only" aria-live="polite">{`${p.count} ${p.count === 1 ? 'work' : 'works'}`}</p>
     </div>

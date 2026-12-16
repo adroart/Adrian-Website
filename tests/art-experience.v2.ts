@@ -502,7 +502,7 @@ test('Wander shows how it moves: it opens in the middle, a shown hand drags and 
   await expect(page.locator('[data-wander-ghost]')).toHaveCount(0);
 });
 
-test('Wander moves and zooms: a wheel moves it any way, a pinch and the depth line zoom it, spreading past the closest view walks in', async ({ page }) => {
+test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and the depth line zoom it, spreading past the closest view walks in', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/creations');
@@ -513,10 +513,21 @@ test('Wander moves and zooms: a wheel moves it any way, a pinch and the depth li
   await expect(layer).toBeAttached();
   const first = await lit();
   const rest = await scale();
-  // Two fingers down the trackpad move the canvas.
-  for (let i = 0; i < 12; i += 1) await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: 400 });
+  // Scrolling is depth (A30), on a wheel and on a trackpad alike: it zooms and never moves the canvas.
+  const at = (await canvas.boundingBox())!;
+  const centre = { clientX: at.x + at.width / 2, clientY: at.y + at.height / 2 };
+  await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: 200, ...centre });
+  await expect.poll(scale).toBeLessThan(rest);
+  expect(await lit()).toBe(first);
+  await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: -200, ...centre });
+  await expect.poll(scale).toBeGreaterThan(rest * 0.98);
+  // Click and drag moves it.
+  await page.mouse.move(at.x + at.width * 0.9, at.y + at.height * 0.8);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width * 0.1, at.y + at.height * 0.2, { steps: 12 });
+  await page.mouse.up();
   await expect.poll(lit).not.toBe(first);
-  expect(await scale()).toBe(rest);
+  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
   // An arrow key steps onto the next work and centres it.
   await canvas.press('ArrowRight');
   // Every work is there once, never repeated (A28).
@@ -558,8 +569,9 @@ test('Wander filters by series from a picture: the others drop away and the matc
   expect(some).toBeGreaterThan(0);
   expect(some).toBeLessThan(all);
   await expect(page.locator('[data-wander-leaving]').first()).toBeAttached();
-  // The count stands in the dock while the grid is narrowed.
-  await expect(page.locator('[data-wander-clear]')).toHaveText(String(some));
+  // One plain Clear button stands in the dock while the grid is narrowed, with the count beside it (A31).
+  await expect(page.locator('[data-wander-clear]')).toContainText('Clear');
+  await expect(page.locator('[data-wander-shown]')).toHaveText(String(some));
   await page.locator('[data-seed="arrange"]').click();
   await page.getByRole('group', { name: 'Sort by' }).getByRole('button', { name: 'By size' }).click();
   await expect(field).toHaveAttribute('data-wander-sort', 'size');
@@ -657,6 +669,64 @@ test('two ways to have it: ready now holds the counted size, made for you holds 
   await paths.locator('[data-path="ready"] [data-path-size="90 cm"]').click();
   await expect(page.getByRole('link', { name: 'Buy this one' })).toBeVisible();
   await expect(page.locator('[data-see-in-space]')).toHaveAttribute('href', '/gallery?work=UL-102');
+});
+
+test('Wander holds the works you like: a ring on the middle work, one seed for only those, Clear and Escape show every work', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations');
+  const field = page.locator('[data-v2="wander"]');
+  const canvas = page.locator('.v2-wander');
+  const all = Number(await field.getAttribute('data-wander-count'));
+  // Nothing is held, nothing narrows the grid: no Clear, no held seed.
+  await expect(page.locator('[data-wander-clear]')).toHaveCount(0);
+  await expect(page.locator('[data-wander-kept-seed]')).toHaveCount(0);
+  // The ring at the middle work's corner holds it (A32).
+  const ring = page.locator('[data-wander-keep]');
+  // On a phone the works open small; one step closer and the ring is there.
+  if (!(await ring.count())) await canvas.press('+');
+  const first = await ring.getAttribute('data-wander-keep');
+  await ring.click();
+  await expect(ring).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(`[data-wander-work="${first}"]`)).toHaveAttribute('data-wander-kept', 'true');
+  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  // A long press on any work holds it without opening it; another lets it go.
+  const otherId = await page.locator('[data-wander-work]:not([data-wander-lit])').evaluateAll((els) => els.find((e) => {
+    const r = e.getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e;
+  })!.getAttribute('data-wander-work'));
+  const other = page.locator(`[data-wander-work="${otherId}"]`);
+  const ob = (await other.boundingBox())!;
+  await page.mouse.move(ob.x + ob.width / 2, ob.y + ob.height / 2);
+  await page.mouse.down();
+  await expect(other).toHaveAttribute('data-wander-kept', 'true');
+  await page.mouse.up();
+  await expect(page.locator('[data-wander-forward]')).toHaveCount(0);
+  await page.mouse.down();
+  await expect(other).not.toHaveAttribute('data-wander-kept', 'true');
+  await page.mouse.up();
+  // H holds the middle work too.
+  await canvas.press('ArrowRight');
+  await expect.poll(() => ring.getAttribute('data-wander-keep')).not.toBe(first);
+  await canvas.press('h');
+  await expect(page.locator('[data-wander-kept]')).toHaveCount(2);
+  // The foot bar stays away from the canvas; the dock carries the held works.
+  await expect(page.locator('[data-held-tray]')).toHaveCount(0);
+  const seed = page.locator('[data-wander-kept-seed]');
+  await expect(seed).toContainText('2');
+  await seed.click();
+  await expect(page).toHaveURL(/wf=held/);
+  await expect(field).toHaveAttribute('data-wander-count', '2');
+  // Clear shows every work again, and so does Escape.
+  await page.locator('[data-wander-clear]').click();
+  await expect(field).toHaveAttribute('data-wander-count', String(all));
+  await seed.click();
+  await expect(field).toHaveAttribute('data-wander-count', '2');
+  await canvas.press('Escape');
+  await expect(field).toHaveAttribute('data-wander-count', String(all));
+  // Held works are still held after a reload, and the piece brought forward says so.
+  await page.reload();
+  await expect(page.locator('[data-wander-kept-seed]')).toContainText('2');
 });
 
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
