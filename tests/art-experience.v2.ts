@@ -57,7 +57,7 @@ async function stub(page: Page, originals: unknown | 'down', inquiries: unknown[
 test('T01: each size of UL-102 says something true, and the inquiry carries the size', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
-  const status = page.locator('[data-layer="details"] [data-status]');
+  const status = page.locator('[data-configurator] [data-status]');
   await expect(status).toHaveText(/90 cm · Original available now · ships from Bali/);
   const total = page.locator('[data-configurator] [data-config-price]');
   await expect(total).toHaveText('$3,000');
@@ -75,7 +75,7 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
 test('never claims available when the stock record is down', async ({ page }) => {
   await stub(page, 'down');
   await page.goto(`${PIECE}?size=90%20cm`);
-  await expect(page.locator('[data-layer="details"] [data-status]')).toHaveText(/Confirm availability/);
+  await expect(page.locator('[data-configurator] [data-status]')).toHaveText(/Confirm availability/);
   await expect(page.getByText(/available now/i)).toHaveCount(0);
 
   await page.goto('/creations?view=all&available=1');
@@ -400,7 +400,8 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
     for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
-      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER)( · |$)/i);
+      // Adrian 12:48: sample lights and dreams carry a plain "Sample" stamp, no placeholder wording.
+      expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER|SAMPLE)( · | lights$|$)/i);
     }
   }
 });
@@ -546,11 +547,17 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   const scale = async () => Number(await layer.getAttribute('data-wander-scale-now'));
   const lit = async () => page.locator('[data-wander-lit]').first().getAttribute('data-wander-work');
   await expect(layer).toBeAttached();
-  // It opens in the middle of the grid at its resting depth, a work dead centre under the light (A29).
+  // It opens in the middle of the wall at its resting depth, the lit note dead centre with works on every side (A29, A46).
   // Checked here, with motion reduced, so neither the shown hand nor the drift has moved it.
   await expect(page.locator('[data-wander-lit]')).toHaveCount(1);
-  const litBox = (await page.locator('[data-wander-lit]').boundingBox())!;
-  expect(Math.abs(litBox.x + litBox.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(40);
+  const noteBox = (await page.locator('[data-wander-note]').boundingBox())!;
+  const viewNow = page.viewportSize()!;
+  expect(Math.abs(noteBox.x + noteBox.width / 2 - viewNow.width / 2)).toBeLessThan(40);
+  const sides = await page.locator('[data-wander-work]').evaluateAll((els, mid) => {
+    const xs = els.map((e) => e.getBoundingClientRect()).map((r) => r.left + r.width / 2);
+    return [xs.some((x) => x < mid), xs.some((x) => x > mid)];
+  }, viewNow.width / 2);
+  expect(sides).toEqual([true, true]);
   const first = await lit();
   const rest = await scale();
   // Scrolling is depth (A30), on a wheel and on a trackpad alike: it zooms and never moves the canvas.
@@ -714,8 +721,10 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await expect(cfg).toHaveAttribute('data-config-path', 'make');
   await expect(cfg.locator('[data-config-go]')).toContainText('Begin yours');
   await expect(cfg.locator('[data-config-price]')).toHaveText('$295');
-  await expect(cfg.locator('[data-config-thumb]')).toHaveAttribute('data-config-thumb', 'coming');
-  await expect(cfg.locator('[data-config-note]')).toHaveText('29 cm · About two weeks');
+  // Adrian 15:17: the line under the button says what the choice means, never the button again.
+  await expect(cfg.locator('[data-config-note]')).toHaveText(/^29 cm · Made to order/);
+  await expect(cfg.locator('[data-config-group="now"]')).toHaveText('Here now');
+  await expect(cfg.locator('[data-config-group="make"]')).toHaveText('Or made for you');
   await cfg.locator('[data-config-size="58 cm"]').click();
   await expect(cfg.locator('[data-config-price]')).toHaveText('$1,111');
   // Custom: how big, and the action begins the commission with that size.
@@ -724,8 +733,8 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await cfg.locator('[data-config-custom] input').fill('150');
   await expect(cfg.locator('[data-config-cm]')).toHaveText('150 cm');
   await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm');
-  // The room is reached through the size drawing, not a line of text.
-  await expect(cfg.locator('[data-config-room]')).toHaveAttribute('href', /^\/room\//);
+  // One list, one button, one line: no thumbnail or drawing beside the button.
+  await expect(cfg.locator('[data-config-thumb], [data-config-room]')).toHaveCount(0);
   for (const words of ['Commission a piece like this', 'See it in a space', 'View in your room']) {
     await expect(page.getByRole('link', { name: words })).toHaveCount(0);
   }
@@ -789,7 +798,8 @@ test('Wander collects the works you like: Select as in a photo library, one seed
   await page.mouse.down();
   await expect(other).not.toHaveAttribute('data-wander-kept', 'true');
   await page.mouse.up();
-  // H holds the middle work too.
+  // H holds the middle work too. The canvas opens on the note, so the first step lands on the work beside it and the second on the next.
+  await canvas.press('ArrowRight');
   await canvas.press('ArrowRight');
   await expect.poll(() => page.locator('[data-wander-lit]').getAttribute('data-wander-work')).not.toBe(first);
   await canvas.press('h');
@@ -820,12 +830,35 @@ test('Wander shows each work at its real size: a wide signature piece stands far
   await page.goto('/creations?view=wander&wg=Signature+Pieces');
   const wide = page.locator('[data-wander-work="SIG-106"]');
   const square = page.locator('[data-wander-work="SIG-102"]');
+  // Step back until the whole series is in view.
+  await page.locator('.v2-wander').press('-');
+  await page.locator('.v2-wander').press('-');
+  await page.locator('.v2-wander').press('-');
   await expect(wide).toBeAttached();
   await expect(square).toBeAttached();
   const a = (await wide.boundingBox())!;
   const b = (await square.boundingBox())!;
   expect(a.width).toBeGreaterThan(a.height * 2);
   expect(a.width).toBeGreaterThan(b.width * 3);
+});
+
+test('every zoom in has a zoom out: scrolling up at the head of a piece page pulls back to the canvas (A46)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations');
+  await expect(page.locator('[data-wander-work]').first()).toBeAttached();
+  await page.locator('[data-wander-lit]').first().click();
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  // The scroll that carried the visitor in runs out first; a fresh pull back then zooms out.
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { for (let i = 0; i < 4; i += 1) window.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 })); });
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
+  // Scrolling down the page reads the piece and never leaves it.
+  await page.locator('[data-wander-lit]').first().click();
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { for (let i = 0; i < 4; i += 1) window.dispatchEvent(new WheelEvent('wheel', { deltaY: 120 })); });
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
 });
 
 test('Wander never skews the art, and a lit note in the wall says pieces can be made in your size (A43, A45)', async ({ page }) => {
@@ -896,7 +929,7 @@ test('every piece offers its real sizes first, then one Custom for a much bigger
   const sizes = cfg.locator('[data-config-size]');
   await expect(sizes.locator('span:first-child')).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
   await sizes.nth(4).click();
-  await expect(page.locator('[data-layer="details"]')).toContainText('58 cm · Made to order');
+  await expect(page.locator('[data-configurator] [data-status]')).toContainText('58 cm · Made to order');
   await expect(sizes.nth(4)).toContainText('On request');
   await expect(cfg.locator('[data-config-price]')).toHaveText('');
   await sizes.last().click();
@@ -1371,7 +1404,7 @@ test('Commission starts from the live inquiry page: his words, past commissions,
   await expect(page.locator('[data-common-questions]')).toBeVisible();
 });
 
-test('Commission: the doors say Select this path, the conversation is a pale panel of boxes, and his estimate moves and travels with it', async ({ page }) => {
+test('Commission: the doors say Select this path, the conversation is a paper panel of boxes, and his estimate moves and travels with it', async ({ page }) => {
   const sent: unknown[] = [];
   await stub(page, FIXTURE_B, sent);
   await page.goto('/commission');

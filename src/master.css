@@ -1445,10 +1445,10 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-rail-all[aria-pressed='true'] { color: var(--color-v2-brass); }
 .v2-pick-cut { width: 1.9rem; height: 1.9rem; object-fit: contain; }
 /* A lit note set into the wall among the works (A45). It is part of the wall, so it grows and shrinks with it. */
-.v2-wander-note { gap: 1.25rem; padding: 2.5rem; border: 1px solid var(--color-v2-brass-deep); color: var(--color-v2-ink); background: radial-gradient(closest-side, rgb(255 196 128 / 0.2), rgb(240 160 80 / 0.07) 70%, transparent 100%), var(--color-v2-ground); box-shadow: 0 0 90px rgb(255 196 128 / 0.14); text-decoration: none; -webkit-user-drag: none; }
+.v2-wander-note { gap: 1.25rem; padding: 2.5rem; border: 1px solid var(--color-v2-ink-muted); color: var(--color-v2-ink); background: radial-gradient(closest-side, rgb(255 196 128 / 0.2), rgb(240 160 80 / 0.07) 70%, transparent 100%), var(--color-v2-ground); box-shadow: 0 0 90px rgb(255 196 128 / 0.14); text-decoration: none; -webkit-user-drag: none; }
 .v2-wander-note .v2-caps { font-size: 1.5rem; line-height: 1.35; }
 .v2-wander-note .font-body { font-size: 1.375rem; color: var(--color-v2-ink-muted); }
-.v2-wander-note:hover, .v2-wander-note:focus-visible { border-color: var(--color-v2-brass); }
+.v2-wander-note:hover, .v2-wander-note:focus-visible { border-color: var(--color-v2-ink); }
 .v2-wander-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 80%; pointer-events: none; }
 /* The tools, a few seeds in a quiet column at the left edge; one row of choices opens beside them. */
 .v2-tools { position: absolute; left: 0.4rem; top: 50%; transform: translateY(-50%); z-index: 6; cursor: default; }
@@ -1543,6 +1543,18 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-store-art, .v2-piece-art, .v2-zoom-art { view-transition-name: v2-piece; }
 ::view-transition-group(v2-piece) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; }
+/* Going down into a piece (zoomNavigate.ts ENTER_LOOKS). through: the grid keeps zooming in. */
+html[data-enter='through']::view-transition-group(v2-piece) { animation-duration: 640ms; }
+html[data-enter='through']::view-transition-old(root) { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); animation: v2-enter-through 560ms cubic-bezier(.5, 0, .3, 1) both; }
+html[data-enter='through']::view-transition-new(root) { animation: v2-enter-rise 420ms 360ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes v2-enter-through { to { transform: scale(2.6); opacity: 0; } }
+@keyframes v2-enter-rise { from { opacity: 0; transform: translateY(14px); } }
+/* settle: the grid steps back into the dark, the picture lifts off it, the page follows. */
+html[data-enter='settle']::view-transition-group(v2-piece) { animation-duration: 720ms; animation-delay: 120ms; }
+html[data-enter='settle']::view-transition-old(root) { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); animation: v2-enter-settle 520ms ease-in both; }
+html[data-enter='settle']::view-transition-new(root) { animation: v2-enter-write 480ms 520ms ease-out both; }
+@keyframes v2-enter-settle { to { transform: scale(0.94); opacity: 0; filter: brightness(0.35); } }
+@keyframes v2-enter-write { from { opacity: 0; clip-path: inset(0 0 0 100%); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
@@ -1551,7 +1563,9 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
    the piece page and the opening. Buy this one is a lit card with the piece
    itself; the sizes to begin are plain rows with their price; one action
    carries the running total. Type: one body size, one label size. */
-.v2-cfg { display: flex; flex-direction: column; gap: 1rem; }
+.v2-cfg { display: flex; flex-direction: column; gap: 0.75rem; }
+.v2-cfg-group { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: var(--v2-text-label); color: var(--color-v2-ink-muted); margin-top: 0.5rem; }
+.v2-cfg-group:first-child { margin-top: 0; }
 .v2-cfg-name { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.2; color: var(--color-v2-ink); }
 .v2-cfg-sub { font-family: var(--font-body); font-size: 0.875rem; line-height: 1.4; color: var(--color-v2-ink-muted); }
 .v2-cfg-price { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; color: var(--color-v2-ink); }
@@ -1568,20 +1582,8 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 .v2-cfg-custom b { font-weight: 400; }
 .v2-cfg-custom input { accent-color: var(--color-v2-title); width: 100%; }
 .v2-cfg-total { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.25rem; }
-.v2-cfg-chosen { display: flex; align-items: flex-end; gap: 1rem; }
-.v2-cfg-thumb { display: block; width: 5.5rem; height: 5.5rem; }
-.v2-cfg-thumb img { width: 100%; height: 100%; object-fit: contain; }
 /* The piece still to come: it fills in from a faint drawing, a gift being made. */
-.v2-cfg-coming img { animation: v2-cfg-born 1.6s ease-out both; }
-@keyframes v2-cfg-born { from { filter: grayscale(1) brightness(1.6) contrast(0.6); opacity: 0.35; } 55% { filter: grayscale(0.6) brightness(1.2); opacity: 0.8; } to { filter: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .v2-cfg-coming img { animation: none; } }
-.v2-cfg-scale { display: block; width: 5.5rem; height: 5.5rem; opacity: 0.8; transition: opacity 0.2s ease; }
-.v2-cfg-scale:hover, .v2-cfg-scale:focus-visible { opacity: 1; }
-.v2-cfg-scale svg { width: 100%; height: 100%; }
-.v2-cfg-floor { stroke: var(--color-v2-line-strong); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.v2-cfg-person { stroke: var(--color-v2-ink-muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.v2-cfg-piece { fill: color-mix(in srgb, var(--color-v2-title) 10%, transparent); stroke: var(--color-v2-title); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: all 0.4s ease; }
-.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.875rem; transition: background-color 0.2s ease; }
+.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.8125rem; white-space: nowrap; margin-top: 0.75rem; transition: background-color 0.2s ease; }
 .v2-cfg-go:hover { background: color-mix(in srgb, var(--color-v2-title) 10%, transparent); }
 .v2-cfg-go [data-config-price] { letter-spacing: 0.05em; font-size: 1.125rem; }
 /* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
@@ -1813,6 +1815,12 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   filter: grayscale(0.3) brightness(0.82);
   transition: filter 700ms var(--ease-standard, ease-out), transform 1200ms var(--ease-standard, ease-out);
 }
+/* A picture that shows scale is shown whole, at its own proportions (Adrian, 14:24
+   16 December 2026: cropping "loses the whole point of the scale"). */
+.v2c-door-picture[data-whole] { height: auto; aspect-ratio: 3 / 2; }
+.v2c-door-picture[data-whole] img { object-fit: contain; }
+.v2c-door:hover .v2c-door-picture[data-whole] img, .v2c-door:focus-visible .v2c-door-picture[data-whole] img { transform: none; }
+@media (min-width: 64rem) { .v2c-door-picture[data-whole] { height: 56svh; aspect-ratio: auto; } }
 .v2c-door-label { position: absolute; left: 0; bottom: 0; padding: 0.4rem 0.7rem; background: var(--color-v2-ground); color: var(--color-v2-ink-muted); }
 .v2c-door-name { display: block; padding: 1.25rem 1.25rem 1.1rem; transition: color 500ms; }
 .v2c-door-words { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem 1.25rem 2.5rem; max-width: 34rem; transition: opacity 500ms; }
@@ -1863,9 +1871,21 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2c-path { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; }
 .v2c-path > li { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.9rem; border-top: 1px solid var(--color-v2-line-strong); }
 @media (min-width: 48rem) { .v2c-path { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem; } }
-/* The conversation: a pale panel on the dark page so it cannot be missed, and
+/* The conversation: a paper panel on the dark page so it cannot be missed, and
    every field a box (Adrian, 16 December 2026: "I'm more of a box man"). */
-.v2c-ask { border-top: 3px solid var(--color-v2-brass); scroll-margin-top: 3.5rem; }
+/* Never bright white on the dark site (Adrian, 14:23 16 December 2026: "I don't want
+   bright white... tone it down... so it's not screaming at my eyes"). The panel is
+   the same brown craft paper as the dream board (G47), its boxes a lighter tan. */
+.v2c-ask {
+  --color-v2-paper: #b39072;
+  --color-v2-paper-ink: #1f150c;
+  --color-v2-paper-muted: #3a2a1b;
+  --v2c-box: #c9ad90;
+  background-color: var(--color-v2-paper);
+  background-image: url('/v2/textures/kraft-paper.jpg');
+  background-size: 400px 400px;
+  border-top: 3px solid var(--color-v2-brass); scroll-margin-top: 3.5rem;
+}
 .v2c-ask :focus-visible { outline-color: var(--color-v2-paper-ink); }
 .v2c-ask-title {
   font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; line-height: 1.15;
@@ -1897,19 +1917,19 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   border: 1px solid var(--color-v2-paper-ink); font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0;
 }
 .v2c-box {
-  width: 100%; background: #fbf8f2; color: var(--color-v2-paper-ink);
+  width: 100%; background: var(--v2c-box); color: var(--color-v2-paper-ink);
   border: 1px solid color-mix(in srgb, var(--color-v2-paper-muted) 55%, transparent);
   font-family: var(--font-body); font-size: var(--text-lg); line-height: 1.5;
   padding: 0.85rem 1rem; min-height: 3.25rem; border-radius: 0;
   transition: border-color 200ms, box-shadow 200ms;
 }
 textarea.v2c-box { resize: vertical; min-height: 9rem; }
-.v2c-box::placeholder { color: color-mix(in srgb, var(--color-v2-paper-muted) 75%, transparent); }
+.v2c-ask .v2c-box::placeholder { color: var(--color-v2-paper-muted); opacity: 1; }
 .v2c-box:hover { border-color: var(--color-v2-paper-muted); }
 .v2c-box:focus { outline: none; border-color: var(--color-v2-paper-ink); box-shadow: 0 0 0 1px var(--color-v2-paper-ink); }
 .v2c-box[aria-invalid='true'] { border-color: #8a2a1c; box-shadow: 0 0 0 1px #8a2a1c; }
 .v2c-pick {
-  background: #fbf8f2; color: var(--color-v2-paper-ink); text-align: left;
+  background: var(--v2c-box); color: var(--color-v2-paper-ink); text-align: left;
   border: 1px solid color-mix(in srgb, var(--color-v2-paper-muted) 55%, transparent);
   font-family: var(--font-body); font-size: var(--text-lg); line-height: 1.3;
   padding: 0.85rem 1rem; min-height: 3.25rem;
@@ -1919,7 +1939,7 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2c-pick[aria-checked='true'] { background: var(--color-v2-paper-ink); color: var(--color-v2-paper); border-color: var(--color-v2-paper-ink); }
 .v2c-range {
   display: flex; flex-direction: column; gap: 0.6rem; padding: 1.25rem 1.25rem 1.4rem;
-  border: 1px solid var(--color-v2-paper-ink); background: #fbf8f2;
+  border: 1px solid var(--color-v2-paper-ink); background: var(--v2c-box);
 }
 .v2c-figure {
   font-family: var(--font-display); font-weight: 300; letter-spacing: 0.04em; line-height: 1.1;

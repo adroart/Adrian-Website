@@ -57,8 +57,13 @@ def place(room_path,out,evening=False,width_cm=440,pxcm=(2294-114)/900,cx=1204,c
 M='todo/plans/rebuild/mockups/lobby-commission/'
 place('public/v2/renders/rooms/R-lobby-day.jpg','/tmp/lobby-commission-day.jpg')
 place('public/v2/renders/rooms/R-lobby-evening.jpg','/tmp/lobby-commission-evening.jpg',evening=True)
-# the grander lobbies: timber lobby with a limewash wall (1), grey clay wall (3)
-place(M+'lobby-1-day.jpg','/tmp/lobby-commission-timber-day.jpg',pxcm=1.52,cx=713,cy=432,width_cm=430)
-place(M+'lobby-1-evening.jpg','/tmp/lobby-commission-timber-evening.jpg',evening=True,pxcm=1.52,cx=713,cy=432,width_cm=430)
+# the grander lobbies: timber lobby with a limewash wall (1), grey clay wall (3).
+# In lobby 1 the piece is centred on the desk and the ceiling lights (x 756 to 771), which is also
+# the middle of the picture: Adrian, 14:25 16 December 2026, the work is centred so the desk must be too.
+place(M+'lobby-1-day.jpg','/tmp/lobby-commission-timber-day.jpg',pxcm=1.52,cx=765,cy=432,width_cm=430)
+place(M+'lobby-1-evening.jpg','/tmp/lobby-commission-timber-evening.jpg',evening=True,pxcm=1.52,cx=765,cy=432,width_cm=430)
 place(M+'lobby-3-day.jpg','/tmp/lobby-commission-clay-day.jpg',pxcm=1.39,cx=762,cy=357,width_cm=440)
 place(M+'lobby-3-evening.jpg','/tmp/lobby-commission-clay-evening.jpg',evening=True,pxcm=1.39,cx=762,cy=357,width_cm=440)
+# lobby 5: a symmetric teak lobby made around the piece; wall, desk and middle light share x=767
+place(M+'lobby-5-day.jpg','/tmp/lobby-commission-teak-day.jpg',pxcm=1.39,cx=767,cy=375,width_cm=430)
+place(M+'lobby-5-evening.jpg','/tmp/lobby-commission-teak-evening.jpg',evening=True,pxcm=1.39,cx=767,cy=375,width_cm=430)

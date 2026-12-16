@@ -50,7 +50,7 @@ const WorkLayer: React.FC<{
           px={1600}
           alt={altFor(art)}
           variant="gallery"
-          className="v2-piece-art max-h-[74svh] w-full object-contain"
+          className="v2-piece-art block mx-auto max-h-[74svh] max-w-full w-auto h-auto object-contain"
           loading="eager"
         />
       </div>
