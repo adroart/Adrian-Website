@@ -1,3 +1,13 @@
+---
+layer: system
+status: living
+date: 2026-12-16
+owner: Adrian
+sites: art
+supersedes: none
+superseded_by: none
+---
+
 # Round 8: working screens
 
 Built 16 December 2026 from Adrian's nine notes on the round 7 pictures. He asked for a real web UI, not AI pictures.
