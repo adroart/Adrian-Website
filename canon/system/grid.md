@@ -267,8 +267,8 @@ Adrian asked whether every file had been found. These had not. They live outside
 
 Kept in one place: [rulings.md](../rulings.md), under Open conflicts. Found here and also listed there:
 
-1. **The garden holds one answer.** `GardenLive.place` creates or updates the single standing dream, so "the more questions answered, the brighter the light" cannot happen yet. Answers need their own place to be saved before the glow can follow them.
-2. **The new Atlas shows no dreams.** His rule: the dream is read inside an opened piece, large.
+1. **Fixed 16 December 2026: the garden now keeps many answers (rulings.md, Fixed 12).** Was: **The garden holds one answer.** `GardenLive.place` creates or updates the single standing dream, so "the more questions answered, the brighter the light" cannot happen yet. Answers need their own place to be saved before the glow can follow them.
+2. **Fixed 16 December 2026: the dreams wall and the opened piece (rulings.md, Fixed 13).** Was: **The new Atlas shows no dreams.** His rule: the dream is read inside an opened piece, large.
 3. **The waiting pieces are one studio light,** not a gathering of dim ones.
 
 ### Ideas of his not carried into any current plan
