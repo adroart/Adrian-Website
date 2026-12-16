@@ -87,6 +87,8 @@ Adrian draws each piece as a stack of vector layers and cuts each one from a she
 
 ## Never cuttable vectors in the browser
 
+> **16 December 2026 (Adrian):** the six layer pictures of the mandala may stay public for now. Once the 3D file exists, the vector-derived pictures are removed and the model is locked down so it cannot simply be downloaded. The steps are ticket 2C.6 in [the backlog](../backlog.md).
+
 This is a rule, not a preference.
 
 - The vector files never leave the private build. They are not in the repo and not in R2.
