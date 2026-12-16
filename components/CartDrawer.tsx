@@ -196,10 +196,13 @@ const CartDrawer: React.FC = () => {
     return createPortal(
         <div
             className={`fixed inset-0 z-[3000] flex justify-end transition-all duration-500 ${isCartOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
+            // Closed, the drawer sits off screen: keep it out of the tab order and screen readers.
+            aria-hidden={isCartOpen ? undefined : true}
+            {...(isCartOpen ? {} : { inert: '' })}
         >
             {/* Overlay */}
             <div
-                className={`absolute inset-0 bg-wood-900/30 backdrop-blur-sm transition-opacity duration-500 dark-overlay ${isCartOpen ? 'opacity-100' : 'opacity-0'}`}
+                className={`absolute inset-0 bg-wood-900/30 transition-opacity duration-500 dark-overlay ${isCartOpen ? 'opacity-100 backdrop-blur-sm' : 'opacity-0'}`}
                 onClick={closeCart}
             />
 

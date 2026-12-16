@@ -36,6 +36,9 @@ const TakeApartJourney: React.FC<{ set: DissectionSet; title: string; caption?: 
   const tier = useCapability();
   const [failed, setFailed] = useState(false);
   const [progress, setProgress] = useState(0);
+  // Load the 3D scene (about 600 KB with three.js) or the baked frames only once the
+  // journey is within a screen of view, so they never compete with the opening film on a phone.
+  const [near, setNear] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const frames = set.baked?.journeyFrames ?? 0;
   const draw: 'model' | 'baked' | 'none' = set.model && tier === 'full' && !failed && !reduced ? 'model' : frames > 0 ? 'baked' : 'none';
@@ -63,14 +66,28 @@ const TakeApartJourney: React.FC<{ set: DissectionSet; title: string; caption?: 
     };
   }, [reduced]);
 
+  useEffect(() => {
+    const el = ref.current;
+    if (near || !el) return undefined;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setNear(true);
+    }, { rootMargin: '100% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near, draw]);
+
   // Warm the baked sequence once it is in use.
   useEffect(() => {
-    if (draw !== 'baked' || !set.baked) return;
+    if (!near || draw !== 'baked' || !set.baked) return;
     for (let f = 0; f < frames; f += 1) {
       const im = new Image();
       im.src = `${set.baked.base}/journey-${String(f).padStart(2, '0')}.webp`;
     }
-  }, [draw, frames, set.baked]);
+  }, [near, draw, frames, set.baked]);
 
   if (draw === 'none') return null;
   const shown = reduced ? 1 : progress;
@@ -81,13 +98,14 @@ const TakeApartJourney: React.FC<{ set: DissectionSet; title: string; caption?: 
   const stage = (
     <div className="relative w-full h-full flex items-center justify-center bg-v2-ground">
       {draw === 'model' ? (
-        <Suspense fallback={null}>
+        !near ? null : <Suspense fallback={null}>
           <TakeApart3D model={set.model!} spread={0} active={null} journey={shown} onFail={() => setFailed(true)} />
         </Suspense>
       ) : (
         <img
           src={frameSrc}
           alt=""
+          loading="lazy"
           draggable={false}
           onContextMenu={(e) => e.preventDefault()}
           className="max-h-full max-w-full object-contain select-none"
