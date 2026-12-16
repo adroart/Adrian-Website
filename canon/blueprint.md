@@ -169,7 +169,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** Unregistered works rest as dim embers at the studio in Bali. When a caretaker registers a piece it lights, and a line runs into the grid.
 - **Adrian:** "The moment that piece is created... it should be on the map somewhere."
 - **Rulings:** G-rules, A-rules
-- **Status:** Built · **Next:** Adrian sees it in the preview. · **Owner:** Past caretakers
+- **Status:** Built · **Next:** The core mechanics thread folds the studio embers into its orbit spiral (utils/studioEmbers.ts is ready); then Adrian sees ignition in the preview. · **Owner:** Past caretakers
 
 _Screenshot of the preview: not yet taken._
 
@@ -179,11 +179,11 @@ Looks to pick from (renders, preview only, never shipped):
 
 ### Past caretakers: the letter and the door
 
-- **Where:** `/door` · **Connects to:** Ignition, Garden
+- **Where:** `/door` · **Connects to:** Ignition, Garden, Verified sales (reconnection)
 - **Intention:** People who bought long ago are invited back: a letter from the studio with a personal link, and a public door for pieces whose owners are lost.
 - **Adrian:** "I need to onboard people onto those to make this grid really cool."
 - **Rulings:** G28, W1
-- **Status:** Built with stand-ins · **Next:** Adrian records the letter and the sealed message in his own words. · **Owner:** Past caretakers
+- **Status:** Built with stand-ins · **Next:** Machinery built (letter with personal link, /door, studio list at /admin/door); only the words are stand-ins. Adrian writes the letter, the door's lines and the sealed message, and picks the address for 'someone wrote' notes. · **Owner:** Past caretakers
 
 _Screenshot of the preview: not yet taken._
 
