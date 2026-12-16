@@ -2,7 +2,7 @@
  * The creation list items a placeholder can wait for, with the short name the
  * preview shows. Numbers and names follow todo/plans/rebuild/framework/creation-list.md
  * exactly. The numbers never change: C14 and C19 are not used, C36 and C37
- * were added at the end on 15 December, and C43 to C49 (the making) on 16 December.
+ * were added at the end on 15 December, and C43 to C50 (the making) on 16 December.
  */
 export const CREATION_ITEMS = {
   C01: 'Count the originals',
@@ -47,6 +47,7 @@ export const CREATION_ITEMS = {
   C47: 'The crystals roll',
   C48: 'The hanging roll',
   C49: 'The outline of each piece',
+  C50: 'The staining roll',
 } as const;
 
 export type CreationItem = keyof typeof CREATION_ITEMS;

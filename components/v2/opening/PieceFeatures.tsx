@@ -27,8 +27,8 @@ export function featuresOf(work: Artwork): PieceFeature[] {
   const out: PieceFeature[] = [{ key: 'made', name: 'How it is made', film: CHAPTERS.cutting, to: making }];
   for (const e of makingFor(work)) {
     if (e.key === 'painting') out.push({ key: e.key, name: 'Airbrushed by hand', film: CHAPTERS.painting, to: `${making}#painting` });
-    if (e.key === 'gluing') out.push({ key: e.key, name: 'Layers set by hand', film: CHAPTERS.gluing, to: `${making}#gluing` });
-    if (e.key === 'gluing' && e.crystals) out.push({ key: 'crystals', name: 'Crystals', film: CHAPTERS.crystals, to: `${making}#gluing` });
+    if (e.key === 'crystals') out.push({ key: 'crystals', name: 'Crystals', film: CHAPTERS.crystals, to: `${making}#crystals` });
+    if (e.key === 'assembling') out.push({ key: 'gluing', name: 'Layers set by hand', film: CHAPTERS.gluing, to: `${making}#assembling` });
   }
   return out;
 }

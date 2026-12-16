@@ -2,17 +2,15 @@ import React, { useEffect } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { CHAPTERS, LAST_PIECE_KEY, makingPath, type MakingElement } from '../../../data/v2/making';
+import { LAST_PIECE_KEY, makingPath, type MakingElement } from '../../../data/v2/making';
 import { takeApartFor } from '../../../data/v2/takeApart';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import type { Artwork } from '../../../types';
 import { isLegacyPieceParam, piecePath, pieceSlug, resolvePiece } from '../../../utils/pieceSlug';
 import NotFound from '../../NotFound';
 import GlobeFoot from '../foundation/GlobeFoot';
-import HonestLabel from '../foundation/HonestLabel';
 import Dissection from '../piece/dissection/Dissection';
 import { displayTitle } from '../workDisplay';
-import ChapterFilm from './ChapterFilm';
 import MakingScroll from './MakingScroll';
 import PieceColours from './PieceColours';
 
@@ -82,13 +80,6 @@ export const PieceExtra: React.FC<{ step: MakingElement; art: Artwork }> = ({ st
       return apart ? <div className="flex flex-col gap-3" data-element-apart><Dissection set={apart} title={displayTitle(art)} /></div> : null;
     case 'painting':
       return <PieceColours publicId={art.coverImage} />;
-    case 'gluing':
-      return step.crystals ? (
-        <figure className="flex flex-col gap-2">
-          <ChapterFilm film={CHAPTERS.crystals} className="w-full aspect-[4/3] object-cover bg-v2-raised" />
-          <figcaption><HonestLabel kind="photograph">Film · {CHAPTERS.crystals.label}</HonestLabel></figcaption>
-        </figure>
-      ) : null;
     case 'wall':
       return <Link to={`/room/${pieceSlug(art)}`} className="v2-link font-body text-sm self-start" data-to-room>See it on your wall</Link>;
     default:

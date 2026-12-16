@@ -26,6 +26,8 @@ export interface StationMedia {
   label: string;
   /** A short silent chapter that plays on its own and repeats, with no controls. */
   loop?: boolean;
+  /** True when the film is made by a computer from his own model, so its label says Render. */
+  rendered?: boolean;
 }
 
 /**
@@ -152,32 +154,52 @@ export function activeStation(ratios: number[], previous = 0): number {
 }
 
 /**
- * How one piece is made (rulings P24 to P28). Adrian's order: the sketch, the
- * cutting, the painting, the gluing (crystals too), then it is on the wall.
- * The steps a piece shows come from its own material line in the catalogue, so
- * an engraving never claims paint and a piece without stones never claims
+ * The layers coming together, rendered from the 3D model of the piece itself
+ * (Adrian, 16 December 2026: "taking all the layers, gluing it together which
+ * is going to be a rendering of a 3D model which I've already created"). Cut
+ * from the studio film of that model; one piece has one today (P16).
+ */
+const ASSEMBLY_RENDERS: Readonly<Record<string, StationMedia>> = {
+  'SIG-105': {
+    kind: 'film',
+    src: '/v2/film/making/assembling-SIG-105.mp4',
+    poster: '/v2/film/making/assembling-SIG-105.jpg',
+    label: 'The layers of this piece coming together, from its 3D model',
+    rendered: true,
+  },
+};
+
+/**
+ * How one piece is made (rulings P24 to P30). Adrian's order, 16 December
+ * 2026, 12:51 UTC: the sketch on paper; the cutting (the engraving instead, on
+ * an engraved piece); the staining, before any paint; the painting; the
+ * layers glued together; the crystals set (gluing first, his note of 13:30
+ * UTC); on the wall, where the view draws back
+ * and the piece hangs in a beautiful place (his note of 13:56 UTC, P32). The steps a
+ * piece shows come from its own material line in the catalogue, so an
+ * engraving never claims paint and a piece without stones never claims
  * crystals. A piece with no material on record walks his full order.
  */
-export type ElementKey = 'sketch' | 'cutting' | 'engraving' | 'painting' | 'gluing' | 'wall' | 'finished';
+export type ElementKey = 'sketch' | 'cutting' | 'engraving' | 'staining' | 'painting' | 'crystals' | 'assembling' | 'wall' | 'finished';
 
 export interface MakingElement {
   key: ElementKey;
   name: string;
-  /** Adrian's sentence for this act, word for word (from the station it stands for). */
-  line: string;
+  /** Adrian's sentence for this act, word for word, where he has written one (C30 for the rest). */
+  line?: string;
   /** The part of this piece's material line this act put there. */
   material?: string;
-  /** Real studio footage of this act. */
+  /** Footage of this act: his studio film, or a render from his own 3D model. */
   film?: StationMedia;
-  /** True when this piece carries crystals, set at the gluing. */
-  crystals?: boolean;
-  /** The creation list item whose footage takes this step's place when Adrian films it. */
-  waitsFor: 'C36' | 'C43' | 'C44' | 'C45' | 'C46' | 'C48';
+  /** What the piece beside the steps becomes during this step: a render from his own 3D model of it. */
+  stage?: StationMedia;
+  /** The creation list item that takes this step's place, or fills it, when Adrian makes it. */
+  waitsFor?: 'C36' | 'C43' | 'C44' | 'C45' | 'C46' | 'C47' | 'C48' | 'C50' | 'C26';
 }
 
 const lineOf = (stage: Stage): string => STATIONS.find((s) => s.stage === stage)!.line;
 
-export function makingFor(art: Pick<Artwork, 'material' | 'category'>): MakingElement[] {
+export function makingFor(art: Pick<Artwork, 'material' | 'category'> & { id?: string }): MakingElement[] {
   const parts = (art.material ?? '').split(',').map((p) => p.trim()).filter(Boolean);
   const part = (re: RegExp) => parts.find((p) => re.test(p));
   const known = parts.length > 0 && !/mixed/i.test(art.material ?? '');
@@ -190,15 +212,22 @@ export function makingFor(art: Pick<Artwork, 'material' | 'category'>): MakingEl
     out.push({ key: 'engraving', name: 'The engraving', line: lineOf('Cut'), material: etched, film: CHAPTERS.cutting, waitsFor: 'C44' });
   } else {
     out.push({ key: 'cutting', name: 'The cutting', line: lineOf('Cut'), material: wood, film: CHAPTERS.cutting, waitsFor: 'C43' });
+    // Stained before any paint (his order). No footage of it exists yet.
+    out.push({ key: 'staining', name: 'The staining', waitsFor: 'C50' });
   }
   if (paint || !known) out.push({ key: 'painting', name: 'The painting', line: lineOf('Painted'), material: paint, film: CHAPTERS.painting, waitsFor: 'C45' });
   if (!etched) {
-    const crystals = !!stones || !known;
-    out.push({ key: 'gluing', name: crystals ? 'The gluing, crystals too' : 'The gluing', line: lineOf('Assembled'), material: stones, film: CHAPTERS.gluing, crystals, waitsFor: 'C46' });
+    // The gluing comes first, then the stones are set (Adrian, 13:30 UTC). Where his 3D model of the
+    // piece exists, the piece beside the steps is shown split apart and coming together (stage).
+    const render = art.id ? ASSEMBLY_RENDERS[art.id] : undefined;
+    out.push({ key: 'assembling', name: 'The layers, glued together', line: lineOf('Assembled'), film: CHAPTERS.gluing, stage: render, waitsFor: 'C46' });
+    if (stones || !known) out.push({ key: 'crystals', name: 'The crystals', material: stones, film: CHAPTERS.crystals, waitsFor: 'C47' });
   }
-  out.push(art.category === 'Objects'
-    ? { key: 'finished', name: 'Finished', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' }
-    : { key: 'wall', name: 'On the wall', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' });
+  if (art.category === 'Objects') {
+    out.push({ key: 'finished', name: 'Finished', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' });
+  } else {
+    out.push({ key: 'wall', name: 'On the wall', line: lineOf('Lit'), film: CHAPTERS.finished, waitsFor: 'C48' });
+  }
   return out;
 }
 
