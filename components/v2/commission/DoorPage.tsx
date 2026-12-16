@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 
 import { img } from '../../../utils/media';
 import GlobeFoot from '../foundation/GlobeFoot';
+import HonestLabel from '../foundation/HonestLabel';
+import { isPreview } from '../foundation/isPreview';
 import Placeholder from '../foundation/Placeholder';
 import CommissionFoot from './CommissionFoot';
 import Conversation from './Conversation';
@@ -23,12 +25,26 @@ const DoorPage: React.FC<{
   initial?: Record<string, string>;
   placeholder: { items: Parameters<typeof Placeholder>[0]['items']; what: string };
 }> = ({ flow, reference, initial, placeholder }) => {
-  const [hero, ...rest] = flow.pictures;
+  // Renders are for the preview only (canon P2); the live site keeps the photograph.
+  const idea = isPreview() ? flow.idea : undefined;
+  const [hero, ...restPictures] = flow.pictures;
+  const rest = idea ? flow.pictures.slice(0, 2) : restPictures;
   return (
     <div data-v2={`commission-${flow.door}`}>
-      <div className="relative h-[40svh] lg:h-[52svh] overflow-hidden bg-v2-raised">
-        <img src={img(hero.image, { w: 2000 })} alt={hero.alt} className="absolute inset-0 w-full h-full object-cover" />
-      </div>
+      {idea ? (
+        <figure data-door-idea>
+          <div className="relative h-[56svh] lg:h-[78svh] overflow-hidden bg-v2-raised">
+            <img src={idea.src} alt={idea.alt} className="absolute inset-0 w-full h-full object-cover" />
+          </div>
+          <figcaption className="max-w-7xl mx-auto px-5 md:px-8 pt-3">
+            <HonestLabel kind="render">{idea.label}</HonestLabel>
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="relative h-[40svh] lg:h-[52svh] overflow-hidden bg-v2-raised">
+          <img src={img(hero.image, { w: 2000 })} alt={hero.alt} className="absolute inset-0 w-full h-full object-cover" />
+        </div>
+      )}
       <header className="max-w-7xl mx-auto px-5 md:px-8 py-10 md:py-14 grid lg:grid-cols-12 gap-x-8 gap-y-5">
         <div className="lg:col-span-5 flex flex-col gap-4">
           <p className="v2-data text-v2-ink-muted">

@@ -49,6 +49,12 @@ export interface DoorFlow {
   more: string[];
   path: string[];
   pictures: DoorPicture[];
+  /**
+   * A picture that gives the idea of the door's scale where no photograph of
+   * a built work exists yet. A render, shown on the preview only and always
+   * labelled as one; a real photograph (C27) replaces it.
+   */
+  idea?: { src: string; alt: string; label: string };
   questions: Question[];
 }
 
@@ -156,6 +162,11 @@ export const SPACES_FLOW: DoorFlow = {
     'Now I design tea houses and spaces where people can gather. The art, the space, the ceremony. All in service of what happens between people when presence is held.',
   ],
   path: ['Conversation', 'Estimate', 'Direction', 'Making', 'Installation'],
+  idea: {
+    src: '/v2/renders/commission/lobby-creation-unfolding-evening.jpg',
+    alt: 'Creation Unfolding imagined about four metres wide on the wall of a hotel lobby, above a long wooden bench',
+    label: 'An idea of scale: Creation Unfolding about 4.4 metres wide in a hotel lobby. The piece is a photograph, the room is rendered. Not a built work',
+  },
   pictures: [
     { image: '72CAF335-30B9-412C-9FB7-6F92BA637FF8_lb9gzp', alt: 'Spatial installation by Adrian Rasmussen' },
     { image: 'innerearth_zxtjmw', alt: 'Immersive installation space' },
