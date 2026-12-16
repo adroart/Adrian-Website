@@ -104,7 +104,7 @@ test('touching a word in a dream gathers every piece whose words carry it', asyn
   await stub(page, WALL);
   await page.goto('/atlas?light=AR-ONE23456');
   const record = page.locator('[data-board-record]');
-  await record.locator('[data-thread-word="children"]').first().click();
+  await record.locator('[data-word-thread="children"]').first().click();
   await expect(page).toHaveURL(/lw=children/);
   await expect(page).not.toHaveURL(/light=/);
   const board = page.locator('[data-v2="dream-board"]');
