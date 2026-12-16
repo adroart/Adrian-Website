@@ -226,6 +226,37 @@ test('with reduced motion the take-apart is five stills, switched without moveme
   await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^3 of 6 · /);
 });
 
+test('on the opening, scrolling takes Creation Unfolding apart, together again, onto the wall, and lights it', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/?tier=light');
+  const journey = page.locator('[data-journey]');
+  await expect(journey).toHaveAttribute('data-journey', 'baked');
+  const frame = page.locator('[data-journey-frame]');
+  const top = await journey.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const run = await journey.evaluate((el) => el.getBoundingClientRect().height - window.innerHeight);
+  const at = async (p: number) => {
+    await page.evaluate((y) => window.scrollTo(0, y), top + run * p);
+  };
+  await at(0);
+  await expect(frame).toHaveAttribute('data-journey-frame', 'journey-00.webp');
+  await at(0.42);
+  await expect(journey).toHaveAttribute('data-journey-phase', 'apart');
+  await at(0.8);
+  await expect(journey).toHaveAttribute('data-journey-phase', 'wall');
+  await at(1);
+  await expect(journey).toHaveAttribute('data-journey-phase', 'lit');
+  await expect(frame).toHaveAttribute('data-journey-frame', 'journey-35.webp');
+});
+
+test('with reduced motion the opening shows the piece lit on the wall, with no scroll run', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const journey = page.locator('[data-journey]');
+  await expect(journey).toHaveAttribute('data-journey-phase', 'lit');
+  await expect(page.locator('[data-journey-frame]')).toHaveAttribute('data-journey-frame', 'journey-35.webp');
+});
+
 test('the arrow keys step the take-apart through the moments, then layer by layer', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations/creation-unfolding');

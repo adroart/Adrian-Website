@@ -25,7 +25,7 @@ export const MANDALA_SIX: DissectionSet = {
   viewBox: '0 0 1416 1160',
   placeholder: false,
   model: { url: '/v2/model/12ac830bb6bd168b.bin', key: 'SIG-105-layers' },
-  baked: { base: '/v2/take-apart/creation-unfolding', frames: 24 },
+  baked: { base: '/v2/take-apart/creation-unfolding', frames: 24, journeyFrames: 36 },
   layers: [
     { id: 'm6-1', name: 'Back board', thicknessMm: 5 },
     { id: 'm6-2', name: 'Deep ground', thicknessMm: 5 },

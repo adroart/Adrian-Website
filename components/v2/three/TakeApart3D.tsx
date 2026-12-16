@@ -42,11 +42,14 @@ const TakeApart3D: React.FC<{
   themeOverrides?: Partial<TakeApartTheme>;
   onFail: () => void;
   className?: string;
-}> = ({ model, spread, active, themeOverrides, onFail, className = '' }) => {
+  /** The scroll journey, 0 to 1 (explode.ts): when set, spread and active are ignored and the wall is drawn. */
+  journey?: number;
+}> = ({ model, spread, active, themeOverrides, onFail, className = '', journey }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handle = useRef<TakeApartHandle | null>(null);
-  const latest = useRef({ spread, active });
-  latest.current = { spread, active };
+  const latest = useRef({ spread, active, journey });
+  latest.current = { spread, active, journey };
+  const wall = journey !== undefined;
   const [ready, setReady] = useState(false);
   const themeKey = JSON.stringify(themeOverrides ?? {});
 
@@ -56,9 +59,10 @@ const TakeApart3D: React.FC<{
     Promise.all([loadLayerModel(model), import('./TakeApartScene')])
       .then(([mesh, { createTakeApartScene }]) => {
         if (cancelled || !canvasRef.current) return;
-        made = createTakeApartScene(canvasRef.current, mesh, makeTheme(JSON.parse(themeKey)));
+        made = createTakeApartScene(canvasRef.current, mesh, makeTheme(JSON.parse(themeKey)), { wall });
         handle.current = made;
-        made.pose(latest.current.spread / 100, latest.current.active);
+        if (latest.current.journey !== undefined) made.setJourney(latest.current.journey, true);
+        else made.pose(latest.current.spread / 100, latest.current.active);
         setReady(true);
       })
       .catch(() => {
@@ -78,11 +82,12 @@ const TakeApart3D: React.FC<{
     };
     // onFail is stable enough; the model and theme decide a rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.url, model.key, themeKey]);
+  }, [model.url, model.key, themeKey, wall]);
 
   useEffect(() => {
-    handle.current?.setTarget(spread / 100, active);
-  }, [spread, active, ready]);
+    if (journey !== undefined) handle.current?.setJourney(journey);
+    else handle.current?.setTarget(spread / 100, active);
+  }, [spread, active, journey, ready]);
 
   // Pause when off screen.
   useEffect(() => {

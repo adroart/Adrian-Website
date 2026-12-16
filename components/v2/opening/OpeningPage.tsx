@@ -15,7 +15,7 @@ import StatusLine from '../foundation/StatusLine';
 import { altFor, displayTitle, openingWork, sizeSummary } from '../workDisplay';
 import { DOORS } from '../commission/doors';
 import PullBack from './PullBack';
-import Dissection from '../piece/dissection/Dissection';
+import TakeApartJourney from '../piece/journey/TakeApartJourney';
 import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 
@@ -76,8 +76,8 @@ const OpeningPage: React.FC = () => {
 
       <PullBack work={work} heightCm={physical?.heightCm ?? null} />
 
+      <TakeApartJourney set={MANDALA_SIX} title="Creation Unfolding" />
       <section aria-label="How it is built" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-4">
-        <Dissection set={MANDALA_SIX} title="Creation Unfolding" />
         <p className="font-body text-lg text-v2-ink text-center">These are not decoration. They are portals.</p>
         <p className="text-center">
           <Link to="/making#take-apart" className="v2-link font-body">See how Creation Unfolding is built</Link>

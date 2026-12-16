@@ -32,6 +32,16 @@ export interface TakeApartTheme {
   fov: number;
   /** A slight turn toward the pointer on desktop, in degrees. */
   parallax: number;
+  /** Wood grain on every sheet, 0 none to 1 strong. */
+  grain: number;
+  /** Spacing of the grain lines, in mm. */
+  grainMm: number;
+  /** The wall the piece settles onto in the scroll journey, and the light that wakes it. */
+  wall: string;
+  wallLight: string;
+  /** How bright the wall gets at the end, and the halo around the piece. */
+  wallBright: number;
+  halo: number;
 }
 
 export const DEFAULT_THEME: TakeApartTheme = {
@@ -50,6 +60,12 @@ export const DEFAULT_THEME: TakeApartTheme = {
   turnY: 34,
   fov: 30,
   parallax: 4,
+  grain: 0.55,
+  grainMm: 9,
+  wall: 'var(--color-v2-wall)',
+  wallLight: 'var(--color-v2-wall-light)',
+  wallBright: 3.2,
+  halo: 0.55,
 };
 
 /** A theme with some values changed. */

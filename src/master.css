@@ -987,6 +987,8 @@
   --color-v2-sheet-5: #d39b5e;
   --color-v2-sheet-6: #c98f62;
   --color-v2-sheet-edge: #1a100a;
+  --color-v2-wall: #2b241d;
+  --color-v2-wall-light: #ffd8a6;
 }
 .v2-globe { overflow: hidden; }
 .v2-globe-fill { position: absolute; inset: 0; }

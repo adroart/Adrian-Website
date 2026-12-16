@@ -8,7 +8,9 @@
  *     --out public/v2/take-apart/<set> [--frames 24] [--width 1200] [--height 900] [--theme '{"colours":"source"}']
  *
  * Writes frame-00.webp ... (closed to open) and forward-1.webp ... (each sheet
- * brought forward, back board first).
+ * brought forward, back board first). With --journey N it writes instead
+ * journey-00.webp ... journey-(N-1).webp: the scroll journey on the wall
+ * (explode.ts journey), for the tiers that cannot run the 3D scene.
  */
 import { build } from 'esbuild';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -27,6 +29,7 @@ const frames = Number(opt('frames', '24'));
 const width = Number(opt('width', '1200'));
 const height = Number(opt('height', '900'));
 const themeJson = opt('theme', '{}')!;
+const journeyFrames = Number(opt('journey', '0'));
 
 const bundle = await build({
   entryPoints: [new URL('./bake/entry.ts', import.meta.url).pathname],
@@ -39,16 +42,25 @@ const script = bundle.outputFiles[0].text;
 const modelB64 = readFileSync(modelPath).toString('base64');
 // The sheet colours are tokens in src/master.css; give the bake page the same ones.
 const master = readFileSync(new URL('../../src/master.css', import.meta.url), 'utf8');
-const tokens = [...master.matchAll(/(--color-v2-sheet-[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}:${m[2]}`).join(';');
+const tokens = [...master.matchAll(/(--color-v2-(?:sheet|wall)[\w-]*):\s*([^;]+);/g)].map((m) => `${m[1]}:${m[2]}`).join(';');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width, height } });
 page.on('pageerror', (e) => console.error('page error', e.message));
 await page.setContent(`<!doctype html><html><head><style>:root{${tokens}}</style></head><body style="margin:0;background:transparent"><canvas style="width:${width}px;height:${height}px;display:block"></canvas></body></html>`);
 await page.addScriptTag({ content: script });
-const layers = await page.evaluate(([b, k, th]) => window.bakeInit(b, k, th), [modelB64, key, themeJson] as const);
-mkdirSync(out, { recursive: true });
+const layers = await page.evaluate(([b, k, th, wl]) => window.bakeInit(b, k, th, wl), [modelB64, key, themeJson, journeyFrames > 0] as const);
 const save = (name: string, url: string) => writeFileSync(join(out, name), Buffer.from(url.split(',')[1], 'base64'));
+if (journeyFrames > 0) {
+  for (let f = 0; f < journeyFrames; f += 1) {
+    const url = await page.evaluate(([p]) => window.bakeJourney(p), [f / (journeyFrames - 1)] as const);
+    save(`journey-${String(f).padStart(2, '0')}.webp`, url);
+  }
+  await browser.close();
+  console.log(`Baked ${journeyFrames} journey frames into ${out}`);
+  process.exit(0);
+}
+mkdirSync(out, { recursive: true });
 for (let f = 0; f < frames; f += 1) {
   const url = await page.evaluate(([s]) => window.bakeFrame(s, null), [f / (frames - 1)] as const);
   save(`frame-${String(f).padStart(2, '0')}.webp`, url);

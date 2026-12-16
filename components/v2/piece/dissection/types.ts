@@ -32,6 +32,8 @@ export interface DissectionModel {
 export interface DissectionBaked {
   base: string;
   frames: number;
+  /** How many `journey-NN.webp` frames of the scroll journey were baked (explode.ts journey). */
+  journeyFrames?: number;
 }
 
 export interface DissectionSet {

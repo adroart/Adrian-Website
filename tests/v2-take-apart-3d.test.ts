@@ -154,3 +154,63 @@ describe('v2 take-apart: locked down', () => {
     assert.deepEqual(users.sort(), ['components/v2/three/TakeApartScene.ts', 'components/v2/three/model/buildMesh.ts']);
   });
 });
+
+describe('v2 take-apart: the scroll journey onto the wall (Adrian, 16 December)', async () => {
+  const { journey, JOURNEY_PHASES, MIN_SHEET_MM, sheetThickness } = await import('../components/v2/three/explode.ts');
+  const { grainAt, grainPixels } = await import('../components/v2/three/woodGrain.ts');
+  const { journeyFrame, journeyProgress } = await import('../components/v2/piece/journey/TakeApartJourney.tsx');
+
+  it('starts whole and facing you, ends whole on a lit wall', () => {
+    const a = journey(0);
+    assert.deepEqual([a.spread, a.toWall, a.wallLight, a.click], [0, 0, 0, 0]);
+    const z = journey(1);
+    assert.equal(z.spread, 0);
+    assert.equal(z.toWall, 1);
+    assert.equal(z.wallLight, 1);
+    assert.equal(z.spin % 1, 0, 'a whole number of turns, so it faces you again');
+  });
+
+  it('comes apart and turns in the middle, back together before it moves to the wall', () => {
+    const mid = journey((JOURNEY_PHASES.openEnd + JOURNEY_PHASES.holdEnd) / 2);
+    assert.equal(mid.spread, 1);
+    assert.ok(mid.spin > 0.2 && mid.spin < 0.8);
+    assert.equal(mid.toWall, 0);
+    const closed = journey(JOURNEY_PHASES.closeEnd);
+    assert.equal(closed.spread, 0);
+    assert.equal(closed.toWall, 0);
+  });
+
+  it('clicks in as it reaches the wall, and the light comes only after', () => {
+    const near = journey(JOURNEY_PHASES.wallEnd - 0.005);
+    assert.ok(near.click > 0);
+    assert.equal(near.wallLight, 0);
+    assert.ok(journey(JOURNEY_PHASES.lightEnd).wallLight === 1);
+  });
+
+  it('never draws a sheet under 5 mm', () => {
+    assert.equal(MIN_SHEET_MM, 5);
+    assert.equal(sheetThickness(3), 5);
+    assert.equal(sheetThickness(undefined), 5);
+    assert.equal(sheetThickness(6), 6);
+    const mesh = buildLayerMesh('T', [{ name: 'a', thicknessMm: 2, regions: [{ outer: [[0, 0], [10, 0], [10, 10], [0, 10]], holes: [] }] }]);
+    assert.equal(mesh.meta.layers[0].thicknessMm, 5);
+  });
+
+  it('wood grain darkens in lines and never past the sheet colour', () => {
+    const vals = Array.from({ length: 200 }, (_, i) => grainAt(0.3, i / 200, 0.6));
+    assert.ok(Math.min(...vals) < 0.8 && Math.max(...vals) > 0.95);
+    assert.ok(vals.every((v) => v <= 1 && v >= 0.4));
+    assert.ok(grainAt(0.3, 0.5, 0) === 1, 'no grain at strength 0');
+    assert.equal(grainPixels(8, 0.5).length, 8 * 8 * 4);
+  });
+
+  it('scroll maps to progress through the sticky section, and to a baked frame', () => {
+    assert.equal(journeyProgress(100, 3000, 800), 0);
+    assert.equal(journeyProgress(-1100, 3000, 800), 0.5);
+    assert.equal(journeyProgress(-5000, 3000, 800), 1);
+    assert.equal(journeyFrame(0, 36), 0);
+    assert.equal(journeyFrame(1, 36), 35);
+    const files = readdirSync('public/v2/take-apart/creation-unfolding').filter((f) => f.startsWith('journey-'));
+    assert.equal(files.length, MANDALA_SIX.baked!.journeyFrames);
+  });
+});

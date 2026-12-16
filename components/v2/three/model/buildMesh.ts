@@ -9,6 +9,7 @@ import { ShapeUtils, Vector2 } from 'three';
 
 import type { ModelMeta, LayerMesh, PackedLayer } from './pack';
 import type { Region } from './contours';
+import { sheetThickness } from '../explode';
 
 export interface LayerInput {
   name: string;
@@ -32,7 +33,8 @@ export function buildLayerMesh(workId: string, layers: LayerInput[]): LayerMesh 
   for (const layer of layers) {
     const vertexStart = pos.length / 3;
     const indexStart = idx.length;
-    const z1 = z0 + layer.thicknessMm;
+    const thick = sheetThickness(layer.thicknessMm);
+    const z1 = z0 + thick;
     for (const region of layer.regions) {
       const contour = region.outer.map(([x, y]) => new Vector2(x, y));
       const holes = region.holes.map((h) => h.map(([x, y]) => new Vector2(x, y)));
@@ -85,7 +87,7 @@ export function buildLayerMesh(workId: string, layers: LayerInput[]): LayerMesh 
     }
     packed.push({
       name: layer.name,
-      thicknessMm: layer.thicknessMm,
+      thicknessMm: thick,
       z0,
       fill: layer.fill,
       vertexStart,

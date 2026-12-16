@@ -62,3 +62,66 @@ export function scrollSpread(centreY: number, viewportH: number, openAt = 0.42):
   if (viewportH <= 0) return 0;
   return clamp01((viewportH - centreY) / (viewportH * (1 - openAt)));
 }
+
+/** Adrian, 16 December 2026: every sheet is at least 5 mm thick. */
+export const MIN_SHEET_MM = 5;
+
+/** A sheet's drawn thickness: its own, never under the 5 mm floor. */
+export const sheetThickness = (mm: number | undefined) => Math.max(MIN_SHEET_MM, Number.isFinite(mm) ? (mm as number) : MIN_SHEET_MM);
+
+/**
+ * The scroll journey (Adrian, 16 December 2026: "the pieces come apart and
+ * maybe kind of rotate ... coming back together ... it clicks in and moves
+ * onto the wall and the wall kind of lights up and it's there").
+ *
+ * One number, 0 to 1, from the scroll, becomes the whole sequence. Pure, so the
+ * scene, the baked frames and the tests agree. The phase edges are settings
+ * (JOURNEY_PHASES) so the pacing can change without touching the scene.
+ */
+export interface JourneyPose {
+  /** 0 closed to 1 open, as in explodePose. */
+  spread: number;
+  /** Extra turn about the vertical axis while apart, in turns (1 = 360 degrees). */
+  spin: number;
+  /** 0 in the air in front of the viewer, 1 hung flat on the wall. */
+  toWall: number;
+  /** The small press as it seats on the wall: 0, up to 1 at the click, back to 0. */
+  click: number;
+  /** 0 dark wall to 1 the wall fully lit around the piece. */
+  wallLight: number;
+}
+
+export const JOURNEY_PHASES = {
+  /** Whole and still, facing you. */
+  restEnd: 0.08,
+  /** Coming apart while it starts to turn. */
+  openEnd: 0.34,
+  /** Apart, turning. */
+  holdEnd: 0.5,
+  /** Back together, the turn finishing so it faces you again. */
+  closeEnd: 0.68,
+  /** Moving back onto the wall; it clicks in at the end. */
+  wallEnd: 0.84,
+  /** The wall lights up. After this it simply hangs there. */
+  lightEnd: 0.96,
+  /** How far it turns while apart, in whole turns, so it lands facing you. */
+  spinTurns: 1,
+};
+
+const span = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+
+export function journey(progress: number, phases = JOURNEY_PHASES): JourneyPose {
+  const p = clamp01(progress);
+  const opening = smooth(span(p, phases.restEnd, phases.openEnd));
+  const closing = smooth(span(p, phases.holdEnd, phases.closeEnd));
+  const spread = opening * (1 - closing);
+  // One continuous turn from the start of opening to the end of closing, so
+  // it faces you whole at both ends; slow at the ends, fastest while apart.
+  const spin = phases.spinTurns * smooth(span(p, phases.restEnd, phases.closeEnd));
+  const toWall = smooth(span(p, phases.closeEnd, phases.wallEnd));
+  // The click: a short press in the last tenth of the move and a release.
+  const c = span(p, phases.wallEnd - (phases.wallEnd - phases.closeEnd) * 0.12, phases.wallEnd + 0.03);
+  const click = c > 0 && c < 1 ? Math.sin(c * Math.PI) : 0;
+  const wallLight = smooth(span(p, phases.wallEnd, phases.lightEnd));
+  return { spread, spin, toWall, click, wallLight };
+}
