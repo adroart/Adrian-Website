@@ -1,6 +1,6 @@
 # Version 2 · the build backlog
 
-[Build plan](../art-experience.md) · [Framework](framework/README.md) · [Structure](framework/structure.md) · [Features](framework/features.md) · [Dissection and light](framework/dissection-and-light.md) · [Creation list](framework/creation-list.md) · [Version 2 setup](v2.md) · Written 15 December 2026.
+[Build plan](../art-experience.md) · [Framework](framework/README.md) · [Structure](framework/structure.md) · [Features](framework/features.md) · [Dissection and light](framework/dissection-and-light.md) · [Creation list](framework/creation-list.md) · [Feature sheet](feature-sheet.md) · [Version 2 setup](v2.md) · Written 15 December 2026.
 
 Adrian asked for "a detailed list of all the things we're going to have to build to make this work really well. Structures, formats, all of this. So that when I reset my usage limits, you can just start going and build it tomorrow." This is that list.
 
