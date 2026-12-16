@@ -9,7 +9,7 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 
 /** Columns and rows: wide screens see a broad field, phones a tall one. */
 const WIDE = { cols: 13, rows: 7 };
-const NARROW = { cols: 6, rows: 10 };
+const NARROW = { cols: 7, rows: 11 }; // odd both ways, so the one piece sits in the true middle
 const narrowNow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99rem)').matches;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
