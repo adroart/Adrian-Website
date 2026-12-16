@@ -9,6 +9,8 @@
  * server carries and why.
  */
 
+import { readSharedLinks, type Signature } from './sharedLinks';
+
 export type WallCity = { id: string; city: string; country: string; lat: number; lng: number };
 
 export type WallEntry = {
@@ -26,8 +28,11 @@ export type WallEntry = {
   light: number | null;
   /** only where its caretaker placed it on the grid */
   city: WallCity | null;
-  /** "Sign your dream": the writer's name, only on a dream they chose to sign */
-  signedBy?: { name: string } | null;
+  /**
+   * "Sign your dream": the writer's name, only on a dream they chose to sign,
+   * with the links they chose to share (none unless they ticked it).
+   */
+  signedBy?: Signature | null;
 };
 
 export type DreamsWallPage = { entries: WallEntry[]; next: string | null };
@@ -39,7 +44,7 @@ export type PieceShine = {
   publicCode: string | null;
   light: number | null;
   city: WallCity | null;
-  dream: { id: string; body: string; sharedAt: string; signedBy?: { name: string } | null } | null;
+  dream: { id: string; body: string; sharedAt: string; signedBy?: Signature | null } | null;
   answers: Array<{ id: string; question: string | null; body: string; sharedAt: string }>;
 };
 
@@ -63,10 +68,11 @@ function city(value: unknown): WallCity | null {
   return { id, city: name, country, lat: c.lat, lng: c.lng };
 }
 
-function signature(value: unknown): { name: string } | null {
+function signature(value: unknown): Signature | null {
   if (!value || typeof value !== 'object') return null;
-  const name = text((value as Record<string, unknown>).name, 200);
-  return name ? { name: name.trim() } : null;
+  const v = value as Record<string, unknown>;
+  const name = text(v.name, 200);
+  return name ? { name: name.trim(), links: readSharedLinks(v.links) } : null;
 }
 
 function light(value: unknown): number | null {
@@ -195,13 +201,24 @@ const SAMPLE_CITIES: Record<string, WallCity> = {
   bergen: { id: 'bergen-no', city: 'Bergen', country: 'Norway', lat: 60.39, lng: 5.32 },
 };
 
+// Placeholder links. Every one points at example.com or example.org, which
+// belong to nobody, so the preview never sends a visitor to a stranger's real
+// account. The Instagram one shows as "@miriam" the way a real one would.
+const SAMPLE_LINKS: Record<string, Signature['links']> = {
+  Miriam: [
+    { kind: 'instagram', url: 'https://example.com/@miriam' },
+    { kind: 'website', url: 'https://example.net/' },
+  ],
+  Kenji: [{ kind: 'website', url: 'https://example.org/' }],
+};
+
 // Dreams at their real length, never one line (canon/rulings.md G41).
 export const SAMPLE_WALL: readonly WallEntry[] = Object.freeze(([
   ['UL-102', 'dream', null, 'That the children who grow up under it never doubt they were wanted. We hung it in the room where everyone ends up at the end of the day, so it sees the arguments and the making up, the homework and the birthday candles.\n\nI want it to hold that steadiness for them when we are not in the room. If they ever leave and come back, I hope it is the first thing they look for.', 'denpasar', 'Miriam'],
   ['UL-102', 'answer', 'What you hope it outlives', 'Every argument we ever had in this room, and the habit of keeping score.', 'denpasar', null],
   ['UL-102', 'answer', 'Where it hangs', 'Above the table where we eat. In the late afternoon the light comes across the floor and climbs the wall until it reaches the centre, and for about ten minutes the whole thing looks lit from inside.', 'denpasar', null],
   ['UL-100', 'answer', 'Why you brought it home', 'It was the first thing in the house that felt like ours rather than something we had inherited or settled for. We stood in front of it for a long time without saying anything, which is not like us.', 'lisbon', null],
-  ['SIG-107', 'dream', null, 'A slower year, and enough quiet to hear what comes next. I have spent a long time being useful to everyone at once. I would like this piece to remind me, every morning, that the centre holds even when I step back from the edges.', 'kyoto', null],
+  ['SIG-107', 'dream', null, 'A slower year, and enough quiet to hear what comes next. I have spent a long time being useful to everyone at once. I would like this piece to remind me, every morning, that the centre holds even when I step back from the edges.', 'kyoto', 'Kenji'],
   ['MAN-004', 'dream', null, 'Healing for my mother, and the courage to ask for help when I need it instead of after.\n\nShe painted when she was young and stopped when we were born. This hangs where she sits now, and some days she traces the pattern with her eyes the way she used to follow a brush.', 'ubud', null],
   ['MAN-004', 'answer', 'What you were living through', 'The year the house was full of boxes and nobody knew where to sit. We unpacked this before the kettle.', 'ubud', null],
   ['LC-100', 'dream', null, 'That this light keeps finding the people who need it. The workshop is cold most of the year and we keep odd hours. When someone new comes in, I want the first thing they see to tell them they are allowed to make something here.', 'bergen', null],
@@ -217,5 +234,5 @@ export const SAMPLE_WALL: readonly WallEntry[] = Object.freeze(([
   publicCode: null,
   light: null,
   city: cityId ? SAMPLE_CITIES[cityId] : null,
-  signedBy: signer ? { name: signer } : null,
+  signedBy: signer ? { name: signer, links: SAMPLE_LINKS[signer] ?? [] } : null,
 } as WallEntry)));
