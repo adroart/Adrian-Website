@@ -1315,9 +1315,10 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @media (max-width: 63.99rem) {
   .v2-pullback-right { display: block; position: absolute; inset-inline: 0; bottom: 1.25rem; padding: 0.75rem 1.25rem; text-align: center; will-change: opacity; }
   .v2-pullback-right .v2-opening-enter { align-items: center; gap: 0.25rem; }
-  .v2-pullback-right .v2-heading { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.9); }
+  .v2-pullback-right .v2-heading, .v2-pullback-right a { text-shadow: 0 1px 12px #000, 0 0 3px #000; }
   .v2-pullback-caption-wide { display: none; }
 }
+[data-pullback-caption] p { text-shadow: 0 1px 12px #000, 0 0 3px #000; }
 [data-pullback-sides-narrow] { display: flex; flex-direction: column; gap: 2.5rem; }
 @media (min-width: 64rem) { [data-pullback-sides-narrow] { display: none; } }
 .v2-features { display: flex; flex-direction: column; gap: 0.9rem; }
