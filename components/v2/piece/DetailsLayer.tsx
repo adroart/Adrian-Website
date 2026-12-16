@@ -8,7 +8,6 @@ import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { pieceFacts } from './pieceFacts';
 import { pieceSlug } from '../../../utils/pieceSlug';
 import StatusLine from '../foundation/StatusLine';
-import { PIECE_WORDS } from '../../../data/v2/pieceWords';
 import { originLine } from '../../../data/v2/originLine';
 import { useHeld } from '../foundation/useHeld';
 import { isHeld } from '../../../utils/v2/held';
@@ -42,10 +41,12 @@ const DetailsLayer: React.FC<{
   const sizeParam = size === ONE_SIZE ? undefined : size;
 
   const askHref = inquiryHref({ pieceId: art.id, size: sizeParam, purchase: status.kind !== 'collected', availability: status.label });
+  // S11: the action says which kind of buying it is. This one, now; or yours, begun on payment.
   const primary =
-    status.kind === 'made_to_order' ? 'Ask about this size'
+    status.kind === 'made_to_order' ? 'Begin yours'
       : status.kind === 'collected' ? null
-        : 'Ask about this original';
+        : status.kind === 'available' ? 'Buy this one'
+          : 'Ask about this original';
   const roomHref = `/room/${pieceSlug(art)}${sizeParam ? `?size=${encodeURIComponent(sizeParam)}` : ''}`;
   const commissionHref = `/commission/personal?piece=${encodeURIComponent(art.id)}${sizeParam ? `&size=${encodeURIComponent(sizeParam)}` : ''}`;
   const held = useHeld();
@@ -79,12 +80,6 @@ const DetailsLayer: React.FC<{
         {price == null && !ownSize && <Row label="Price">On request</Row>}
       </dl>
       <p className="mt-5 font-body text-sm text-v2-ink max-w-[52ch]" data-origin-line>{originLine(art, size)}</p>
-      {(status.kind === 'available' || status.kind === 'made_to_order') && (
-        <p className="mt-5 font-body text-sm text-v2-ink-muted max-w-[52ch]" data-piece-words={status.kind === 'available' ? 'ready' : 'made-for-you'}>
-          {status.kind === 'available' ? PIECE_WORDS.ready : PIECE_WORDS.madeForYou}{' '}
-          {status.kind === 'made_to_order' && <Link to="/creations?view=all&available=1" className="v2-link">{PIECE_WORDS.seeReady}</Link>}
-        </p>
-      )}
       <div className="mt-6 flex flex-col items-start gap-4">
         {custom && <p className="font-body text-sm text-v2-ink-muted max-w-[52ch]" data-custom-size>Made significantly bigger than the sizes above, by commission.</p>}
         {custom && <Link to={commissionHref} className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3">Ask for a custom size</Link>}
@@ -99,6 +94,8 @@ const DetailsLayer: React.FC<{
           {holding ? 'Held' : 'Hold this piece'}
         </button>
         <Link to={roomHref} className="v2-link font-body">View in your room</Link>
+        {/* R18: Spaces shows this work in the rooms and places it could live. */}
+        <Link to={`/gallery?work=${encodeURIComponent(art.id)}`} className="v2-link font-body" data-see-in-space>See it in a space</Link>
         <Link to={commissionHref} className="v2-link font-body">Commission a piece like this</Link>
       </div>
     </section>
