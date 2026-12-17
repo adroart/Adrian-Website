@@ -22,7 +22,7 @@ const PIECE = '/creations/doorways-of-the-unknown-48';
 
 /** Every v2 room, and whether it ends at the Globe foot. */
 const ROUTES: Array<[string, boolean]> = [
-  ['/', true],
+  ['/', false], // R29: the opening ends on commission; its globe is told in the Atlas box above
   ['/creations', false], // Wander: the globe foot lives on See all
   ['/creations?view=all', true],
   [PIECE, true],
@@ -138,6 +138,8 @@ test('opening: the tag card sits on the right with no text links under it, and t
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('#opening-heading')).toHaveText('Formless into form');
+  // R26: the heading over the piece is its name.
+  await expect(page.locator('#featured-heading')).toHaveText(/Metamorphosis/i);
   // R24: the tag is a door.
   await expect(page.locator('a[data-v2-tag]')).toHaveAttribute('href', '/about');
   // R21: the film keeps its own shape, and the tag is wide and short.
@@ -309,38 +311,6 @@ test('with reduced motion the take-apart is five stills, switched without moveme
   await moments.nth(3).click();
   await expect(still).toHaveAttribute('data-moment', 'forward');
   await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^3 of 6 · /);
-});
-
-test('on the opening, scrolling plays the studio film of Creation Unfolding: apart, together again, onto the wall, lit', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  await page.goto('/?tier=light');
-  const journey = page.locator('[data-journey]');
-  // The finished studio film leads (P17); the light tier gets the 1280 wide copy.
-  await expect(journey).toHaveAttribute('data-journey', 'film');
-  const film = page.locator('[data-journey-film]');
-  await expect(film).toHaveAttribute('data-journey-film', 'small');
-  const top = await journey.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  const run = await journey.evaluate((el) => el.getBoundingClientRect().height - window.innerHeight);
-  const at = async (p: number) => {
-    await page.evaluate((y) => window.scrollTo(0, y), top + run * p);
-  };
-  await at(0);
-  await expect(journey).toHaveAttribute('data-journey-phase', 'whole');
-  await expect(film).toHaveAttribute('src', /film-720\.mp4$/);
-  await at(0.42);
-  await expect(journey).toHaveAttribute('data-journey-phase', 'apart');
-  await at(0.8);
-  await expect(journey).toHaveAttribute('data-journey-phase', 'wall');
-  await at(1);
-  await expect(journey).toHaveAttribute('data-journey-phase', 'lit');
-});
-
-test('with reduced motion the opening shows the piece lit on the wall, with no scroll run', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await stub(page, FIXTURE_B);
-  await page.goto('/');
-  await expect(page.locator('[data-journey-still]')).toHaveAttribute('src', /4-on-the-wall\.webp$/);
-  await expect(page.locator('[data-journey-film]')).toHaveCount(0);
 });
 
 test('the arrow keys step the take-apart through the moments, then layer by layer', async ({ page }) => {
@@ -1090,7 +1060,7 @@ test('the opening piece forms out of particles as it scrolls in, then its photog
   const overlay = page.locator('.v2-forming-overlay canvas[data-forming]');
   await expect(overlay).toHaveCount(1);
   expect(await page.locator('.v2-forming-overlay').evaluate((el) => [getComputedStyle(el).position, getComputedStyle(el).pointerEvents].join(' '))).toBe('fixed none');
-  const photo = page.locator('[data-pullback-piece] > div');
+  const photo = page.locator('[data-pullback-piece] > div.relative');
   await expect.poll(async () => Number(await photo.evaluate((el) => (el as HTMLElement).style.opacity))).toBeLessThan(0.1);
   const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const travel = await page.locator('[data-pullback="scroll"]').evaluate((el) => (el as HTMLElement).offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight);
@@ -1185,7 +1155,7 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
   const stage = (await page.locator('[data-room-stage]').boundingBox())!;
   const corner = (await page.locator('[data-place-bar]').boundingBox())!;
   expect(corner.y).toBeLessThan(stage.y + stage.height / 2);
-  await expect(page.locator('[data-place-side] [data-room-tab]')).toHaveCount(2);
+  await expect(page.locator('[data-room-tab]')).toHaveCount(2);
   await expect(page.getByRole('group', { name: 'Light in the room' })).toBeVisible();
   await page.locator('[data-room-tab="room"]').click();
   await page.getByRole('group', { name: 'Room', exact: true }).getByRole('button', { name: 'Terrace' }).click();
@@ -1420,6 +1390,37 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   await page.mouse.up();
   await expect(page.locator('[data-room-extra]')).toHaveCount(0);
   await expect(page).not.toHaveURL(/with=/);
+});
+
+// Adrian, 17 December 05:28: Room and Art as tabs you can see, Art by favorites or series, and a size slider.
+test('In your room: Room and Art are readable tabs, Art opens by favorites or series, and a slider sets the size', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('v2.held.v1', JSON.stringify([{ workId: 'SIG-102', addedAt: 2 }]));
+      sessionStorage.setItem('seeded', '1');
+    }
+  });
+  await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
+  await expect(page.locator('[data-room-tab]')).toHaveText(['Room', 'Art']);
+  await page.locator('[data-room-tab="art"]').click();
+  await expect(page.locator('[data-side-tabs] [data-room-tab]')).toHaveText(['Room', 'Art']);
+  // Favorites first when there are some, then each series and All.
+  await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-work-pick]')).toHaveCount(1);
+  await page.locator('[data-art-shelf="Mandala"]').click();
+  const mandalas = await page.locator('[data-work-pick]').count();
+  expect(mandalas).toBeGreaterThan(3);
+  await page.locator('[data-art-shelf="all"]').click();
+  expect(await page.locator('[data-work-pick]').count()).toBeGreaterThan(mandalas);
+  // The size slider steps through the real sizes and the piece follows.
+  const slider = page.locator('[data-size-slider] input[type=range]');
+  await expect(slider).toBeVisible();
+  const w0 = (await page.locator('[data-room-work]').boundingBox())!.width;
+  await slider.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page).not.toHaveURL(/size=90/);
+  await expect.poll(async () => (await page.locator('[data-room-work]').boundingBox())!.width).toBeLessThan(w0);
 });
 
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {

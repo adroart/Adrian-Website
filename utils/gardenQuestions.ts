@@ -115,4 +115,24 @@ export const GARDEN_WORDS = Object.freeze({
   tierKeepBody: 'It travels with the piece and only whoever holds it can open it. They may choose to let it shine one day.',
   tierSealTitle: 'Seal it',
   tierSealBody: 'Nobody opens it again. Not the next caretaker, not your family, not ever. The piece still holds it.',
+  tierSealWriterNote: 'You can always open your own. You can let it shine one day. Once it shines, it stays.',
+  answerHint: 'However much or little you want. You can come back to it.',
+  heirsOnTitle: 'The ones who come after may share this',
+  heirsOnNote: 'On, unless you turn it off for this one thing.',
+  heirsOffTitle: 'This one goes no further than you',
+  heirsOffNote: 'Off. It stays with the piece, unopened by anyone after you.',
+  place: 'Place it',
+  change: 'Change it',
+});
+
+/**
+ * The review page's own lines, as the caretaker's phone garden drafted them
+ * (components/collector/gardenReview.tsx). They are drafts, not Adrian's locked
+ * words yet; kept identical so both gardens say the same thing.
+ */
+export const GARDEN_REVIEW_WORDS = Object.freeze({
+  head: 'Read it back',
+  warn: 'Placing it sets these words into the record, and the record keeps them.',
+  honesty: 'The way placed words open again for changing is still being decided.',
+  commit: 'Place it, truly',
 });
