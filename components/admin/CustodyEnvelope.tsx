@@ -49,6 +49,9 @@ export type CustodyEnvelopeProps = {
    * reaches into any settings save itself.
    */
   onEnvelopeMade?: (date: string) => void;
+  /** True once an envelope has been made before: the start button then
+   *  stands back as a quiet one, since it is no longer the next step. */
+  again?: boolean;
 };
 
 type Stage = 'idle' | 'passphrase' | 'verify' | 'done';
@@ -88,7 +91,7 @@ function downloadJsonBlob(filename: string, data: unknown): void {
   URL.revokeObjectURL(objectUrl);
 }
 
-const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade }) => {
+const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade, again = false }) => {
   const [stage, setStage] = useState<Stage>('idle');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -212,66 +215,49 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade }) => 
 
   return (
     <div className="admin-ceremony">
-      <h3>The custody envelope</h3>
-      <p className="admin-quiet">
-        Lets a successor open the encrypted archive without a Cloudflare account.
-      </p>
-
       {stage === 'idle' && (
         <>
-          <p className="admin-say">
-            Generates a passphrase, shows it once so you can write it on paper, and saves
-            custody-envelope.json. Nothing is sent anywhere.
-          </p>
-          {/* Both paragraphs are true and both need saying once. Folded, they
-              stop standing between Adrian and the one act on this screen
-              every time he passes it. */}
-          <AdminAside label="The detail">
+          <AdminAside label="Before you start">
             <p className="admin-quiet">
-              Pressing the button below asks this browser for the archive's internal keys, generates a fresh
-              passphrase on the spot, and shows it to you once, the way a wallet shows a seed phrase, so you can
-              write it on paper. The browser then locks the keys behind that passphrase and saves the result as
-              custody-envelope.json. The passphrase and the keys are never sent anywhere from this screen, not in
-              the request that fetches the keys, not afterward; they exist only in this browser tab, only until
-              the file downloads.
+              Have a pen and two sheets of paper ready. The words are shown once. If the paper is lost,
+              nobody, including you, can recover them. The paper must never be kept in the same place as
+              the key file.
             </p>
             <p className="admin-quiet">
-              Tell the truth to yourself before you start: this is shown once, nobody, including you, can recover
-              it afterward if it is lost, and the paper copy must never be kept in the same place as the envelope
-              file.
+              The words are picked in this browser and never leave it. The key file is locked with them
+              here too, then saved to your Downloads folder.
             </p>
           </AdminAside>
           <div className="admin-shelf mt-6">
-            <Brass onClick={() => void begin()}>{busy ? 'Reading the keys' : 'Build the custody envelope'}</Brass>
+            {again ? (
+              <Quiet onClick={() => void begin()}>{busy ? 'Getting ready' : 'Make new words'}</Quiet>
+            ) : (
+              <Brass onClick={() => void begin()}>{busy ? 'Getting ready' : 'Show my six words'}</Brass>
+            )}
           </div>
-          {error && <p className="admin-quiet">{error}</p>}
+          {error && <p className="admin-say">{error}</p>}
         </>
       )}
 
       {stage === 'passphrase' && words && (
         <>
           <p className="admin-say">
-            This is shown once. Write the six words below on paper, in order, exactly as spelled. Once you
-            leave this screen nothing here can show them to you again.
+            This is shown once. Write these six words on paper, in order, twice. One copy for each of your
+            two places.
           </p>
           <ol className="admin-words">
             {words.map((word, index) => (
               <li key={index}>
-                <span className="admin-tag">{index + 1}</span>
+                <span className="admin-word-n">{index + 1}</span>
                 <span className="admin-word">{word}</span>
               </li>
             ))}
           </ol>
           <p className="admin-quiet">
-            {Math.round((entropyBits ?? 0) * 10) / 10} bits. That is the entire security of this envelope;
-            guessing it by chance is not a realistic risk.
-          </p>
-          <p className="admin-quiet">
-            Write it down before pressing on, twice if you intend to keep two sealed copies. Keep the paper
-            apart from custody-envelope.json once it downloads, always.
+            {Math.round((entropyBits ?? 0) * 10) / 10} bits of randomness. Nobody can guess this.
           </p>
           <div className="admin-shelf mt-6">
-            <Brass onClick={() => void proceedToVerify()}>I have written this down</Brass>
+            <Brass onClick={() => void proceedToVerify()}>I wrote them down</Brass>
             <Quiet onClick={reset}>Cancel</Quiet>
           </div>
         </>
@@ -280,8 +266,8 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade }) => 
       {stage === 'verify' && verifyIndices && (
         <>
           <p className="admin-say">
-            Type word {verifyIndices[0] + 1} and word {verifyIndices[1] + 1} exactly as you wrote them. This is
-            the one check that a passphrase nobody actually recorded cannot slip through.
+            From your paper, type word {verifyIndices[0] + 1} and word {verifyIndices[1] + 1}. This proves the
+            paper is right before the key file is made.
           </p>
           <form
             onSubmit={(event) => { event.preventDefault(); void confirmAndBuild(); }}
@@ -291,29 +277,21 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade }) => 
             <Field label={`Word ${verifyIndices[1] + 1}`} value={verifyInputB} onChange={setVerifyInputB} />
             <div className="admin-shelf mt-2">
               <Brass onClick={() => void confirmAndBuild()}>
-                {busy ? 'Encrypting' : 'Confirm and build the envelope'}
+                {busy ? 'Making the key file' : 'Make the key file'}
               </Brass>
               <Quiet onClick={backToPassphrase}>Show the words again</Quiet>
             </div>
-            {verifyError && <p className="admin-quiet">{verifyError}</p>}
-            {error && <p className="admin-quiet">{error}</p>}
+            {verifyError && <p className="admin-say">{verifyError}</p>}
+            {error && <p className="admin-say">{error}</p>}
           </form>
         </>
       )}
 
       {stage === 'done' && (
-        <>
-          <p className="admin-say">
-            custody-envelope.json has been saved by your browser, most likely to your downloads folder. Move it
-            to wherever the archive folder lives, kept apart from the paper.
-          </p>
-          <p className="admin-quiet">
-            One thing left: record today's date below, in the field that tracks when the envelope was made.
-          </p>
-          <div className="admin-shelf mt-6">
-            <Quiet onClick={reset}>Build another</Quiet>
-          </div>
-        </>
+        <p className="admin-say">
+          Done. custody-envelope.json is in your Downloads folder. Put it in your registry folder with the
+          private backup, and keep the paper somewhere else.
+        </p>
       )}
     </div>
   );
