@@ -21,7 +21,6 @@ import { MANDALA_SIX } from '../../../data/v2/takeApart';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures from './PieceFeatures';
-import { LivingLeft, LivingRight } from './LivingSides';
 import OpeningField from './OpeningField';
 
 /** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
@@ -81,7 +80,7 @@ const OpeningPage: React.FC = () => {
   const workSize = sizesOf(work).at(-1)!;
   const physical = physicalFor(work, workSize);
   const features = <PieceFeatures work={work} />;
-  // Adrian 17 Dec: three ways for the sides to hang beside the piece, tried with ?frame=altar|banners|living.
+  // Adrian 17 Dec: three ways for the sides to hang beside the piece, tried with ?frame=card|label|niche.
   const frameParam = new URLSearchParams(useLocation().search).get('frame');
   const frame = (PIECE_FRAMES as string[]).includes(frameParam ?? '') ? (frameParam as PieceFrame) : null;
   // R21: the opening shows the piece, it does not sell it ("not to buy here on main"). One touch opens its page, where it is bought.
@@ -151,8 +150,8 @@ const OpeningPage: React.FC = () => {
       <PullBack
         work={work}
         heightCm={physical?.heightCm ?? null}
-        left={frame === 'living' ? <LivingLeft work={work} /> : frame ? <PieceFeatures work={work} autoPlay /> : features}
-        right={frame === 'living' ? <LivingRight work={work} lines={OPENING_INVOCATION.lines} invite={OPENING_INVOCATION.invite} /> : enter}
+        left={frame ? <PieceFeatures work={work} autoPlay /> : features}
+        right={enter}
         forming={cutoutAt(work, 780)}
         frame={frame}
       />
