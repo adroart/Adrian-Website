@@ -138,6 +138,8 @@ test('opening: the tag card sits on the right with no text links under it, and t
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('#opening-heading')).toHaveText('Formless into form');
+  // R26: the heading over the piece is its name.
+  await expect(page.locator('#featured-heading')).toHaveText(/Metamorphosis/i);
   // R24: the tag is a door.
   await expect(page.locator('a[data-v2-tag]')).toHaveAttribute('href', '/about');
   // R21: the film keeps its own shape, and the tag is wide and short.
