@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import {
+  GARDEN_REVIEW_WORDS,
   GARDEN_WORDS,
   OWN_QUESTION_KEY,
   OWN_QUESTION_MAX,
@@ -52,6 +53,13 @@ const GardenPage: React.FC = () => {
   const [tier, setTier] = useState<GardenTier>('shine');
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The heirs' right, on unless turned off for this one thing (copy.ts heirsOnNote).
+  const [heirs, setHeirs] = useState(true);
+  // Placing always passes through the review page first (gardenReview.tsx).
+  const [step, setStep] = useState<'write' | 'review'>('write');
+  const [moving, setMoving] = useState<string | null>(null);
+  // Shining and sealing cannot be undone, so each asks a second press.
+  const [armed, setArmed] = useState<{ id: string; to: 'shine' | 'seal' } | null>(null);
 
   useMetaTags({ title: art ? `${displayTitle(art)}: its garden` : 'The garden' });
   if (!art) return <NotFound />;
@@ -67,11 +75,19 @@ const GardenPage: React.FC = () => {
   const choose = (key: string) => {
     setOpenKey(key);
     setNotice(null);
+    setStep('write');
     document.getElementById('garden-compose')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const submit = async (e: React.FormEvent) => {
+  // "Place it" opens the review; nothing is sent until "Place it, truly".
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ready || busy) return;
+    setNotice(null);
+    setStep('review');
+  };
+
+  const commit = async () => {
     if (!ready || busy) return;
     setBusy(true);
     const failed = await garden.place({
@@ -80,12 +96,24 @@ const GardenPage: React.FC = () => {
       ...(isOwn ? { ownQuestion: own.trim() } : {}),
       body: body.trim(),
       tier: chosen,
+      heirsMayShare: heirs,
     });
     setBusy(false);
     if (failed) { setNotice(failed); return; }
     setBody('');
     setOwn('');
+    setHeirs(true);
+    setStep('write');
     setNotice(garden.mode === 'sample' ? 'Placed in this sample garden. Nothing was sent.' : 'Placed in the piece.');
+  };
+
+  const moveOn = async (answerId: string, to: 'shine' | 'seal') => {
+    if (moving) return;
+    setMoving(answerId);
+    const failed = await garden.setTier(answerId, to);
+    setMoving(null);
+    setArmed(null);
+    if (failed) setNotice(failed);
   };
 
   return (
@@ -132,52 +160,98 @@ const GardenPage: React.FC = () => {
             })}
           </ol>
 
-          {/* The question, opened: the words, then where they live. */}
-          <form id="garden-compose" onSubmit={submit} className="v2-kraft flex flex-col gap-5 p-5 md:p-7 scroll-mt-24 self-start" data-garden-compose>
-            {isOwn ? (
-              <label className="flex flex-col gap-2">
-                <span className="v2-dream-card-label m-0">{GARDEN_WORDS.own}</span>
-                <input
-                  value={own}
-                  onChange={(e) => setOwn(e.target.value.slice(0, OWN_QUESTION_MAX))}
-                  className="bg-transparent border-b border-v2-line-strong py-2 font-display text-2xl text-v2-title outline-none focus:border-v2-title"
-                  placeholder="Your question"
-                  data-garden-own
+          {/* The question, opened: the words, then where they live. Placing
+              always passes through "Read it back" first. */}
+          <form id="garden-compose" onSubmit={submit} className="v2-kraft flex flex-col gap-5 p-5 md:p-7 scroll-mt-24 self-start" data-garden-compose data-garden-step={step}>
+            {step === 'write' ? (
+              <>
+                {isOwn ? (
+                  <label className="flex flex-col gap-2">
+                    <span className="v2-dream-card-label m-0">{GARDEN_WORDS.own}</span>
+                    <input
+                      value={own}
+                      onChange={(e) => setOwn(e.target.value.slice(0, OWN_QUESTION_MAX))}
+                      className="bg-transparent border-b border-v2-line-strong py-2 font-display text-2xl text-v2-title outline-none focus:border-v2-title"
+                      placeholder="Your question"
+                      data-garden-own
+                    />
+                  </label>
+                ) : (
+                  <h2 className="font-display text-2xl md:text-3xl text-v2-title" data-garden-open>{open.text}</h2>
+                )}
+                <textarea
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  rows={7}
+                  className="w-full bg-transparent border border-v2-line-strong p-4 font-body text-lg leading-relaxed text-v2-ink outline-none focus:border-v2-title resize-y"
+                  placeholder={GARDEN_WORDS.answerHint}
+                  aria-label={isOwn ? 'Your answer' : open.text}
+                  data-garden-body
                 />
-              </label>
+                <fieldset className="flex flex-col gap-3">
+                  <legend className="v2-dream-card-label mb-3">Where it lives</legend>
+                  <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+                    {TIERS.map((t) => {
+                      const off = t.tier === 'shine' && !canShine;
+                      return (
+                        <label key={t.tier} className={`v2-garden-home ${chosen === t.tier ? 'is-on' : ''} ${off ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`} data-garden-tier={t.tier}>
+                          <input type="radio" name="tier" value={t.tier} checked={chosen === t.tier} disabled={off} onChange={() => setTier(t.tier)} className="sr-only" />
+                          <span className="font-body text-v2-title">{t.title}</span>
+                          <span className="font-body text-sm text-v2-ink-muted leading-snug">{off ? 'This one stays with the piece.' : t.body}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {/* The heirs' right sits under Keep only; its words swap with the state, no switch glyph. */}
+                  {chosen === 'keep' && (
+                    <button
+                      type="button"
+                      onClick={() => setHeirs((h) => !h)}
+                      aria-pressed={heirs}
+                      className="flex flex-col gap-1 text-left border-l border-v2-line-strong pl-4 py-1 hover:border-v2-title"
+                      data-garden-heirs={heirs ? 'on' : 'off'}
+                    >
+                      <span className="font-body text-v2-title">{heirs ? GARDEN_WORDS.heirsOnTitle : GARDEN_WORDS.heirsOffTitle}</span>
+                      <span className="font-body text-sm text-v2-ink-muted">{heirs ? GARDEN_WORDS.heirsOnNote : GARDEN_WORDS.heirsOffNote}</span>
+                    </button>
+                  )}
+                </fieldset>
+                <div className="flex flex-wrap items-center gap-4">
+                  <button type="submit" disabled={!ready} className="v2-caretaker-action disabled:opacity-50" data-garden-place>
+                    {GARDEN_WORDS.place}
+                  </button>
+                  {notice && <p className="font-body text-sm text-v2-ink" role="status" data-garden-notice>{notice}</p>}
+                </div>
+              </>
             ) : (
-              <h2 className="font-display text-2xl md:text-3xl text-v2-title" data-garden-open>{open.text}</h2>
-            )}
-            <textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              rows={7}
-              className="w-full bg-transparent border border-v2-line-strong p-4 font-body text-lg leading-relaxed text-v2-ink outline-none focus:border-v2-title resize-y"
-              placeholder="In as many words as it takes."
-              aria-label={isOwn ? 'Your answer' : open.text}
-              data-garden-body
-            />
-            <fieldset className="flex flex-col gap-3">
-              <legend className="v2-dream-card-label mb-3">Where it lives</legend>
-              <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
-                {TIERS.map((t) => {
-                  const off = t.tier === 'shine' && !canShine;
-                  return (
-                    <label key={t.tier} className={`v2-garden-home ${chosen === t.tier ? 'is-on' : ''} ${off ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`} data-garden-tier={t.tier}>
-                      <input type="radio" name="tier" value={t.tier} checked={chosen === t.tier} disabled={off} onChange={() => setTier(t.tier)} className="sr-only" />
-                      <span className="font-body text-v2-title">{t.title}</span>
-                      <span className="font-body text-sm text-v2-ink-muted leading-snug">{off ? 'This one stays with the piece.' : t.body}</span>
-                    </label>
-                  );
-                })}
+              <div className="flex flex-col gap-5" data-garden-review>
+                <h2 className="font-display text-2xl md:text-3xl text-v2-title">{GARDEN_REVIEW_WORDS.head}</h2>
+                <p className="v2-dream-card-label m-0">{isOwn ? own.trim() : open.text}</p>
+                {/* The words, whole, with the writer's line breaks kept. */}
+                <p className="font-display text-2xl leading-snug text-v2-title whitespace-pre-line max-h-[50vh] overflow-y-auto" data-garden-readback>{body.trim()}</p>
+                <div className="flex flex-col gap-2 border-t border-v2-line-strong pt-4">
+                  <p className="font-body text-v2-title" data-garden-review-tier={chosen}>{TIERS.find((t) => t.tier === chosen)?.title}</p>
+                  {chosen === 'seal' ? (
+                    <>
+                      <p className="font-body text-sm text-v2-ink">{GARDEN_WORDS.tierSealBody}</p>
+                      <p className="font-body text-sm text-v2-ink">{GARDEN_WORDS.tierSealWriterNote}</p>
+                    </>
+                  ) : (
+                    <p className="font-body text-sm text-v2-ink">{chosen === 'keep' ? GARDEN_WORDS.tierKeepBody : GARDEN_WORDS.tierShineBody}</p>
+                  )}
+                  {chosen === 'keep' && <p className="font-body text-sm text-v2-ink">{heirs ? GARDEN_WORDS.heirsOnTitle : GARDEN_WORDS.heirsOffTitle}</p>}
+                </div>
+                {chosen !== 'seal' && <p className="font-body text-sm text-v2-ink-muted">{GARDEN_REVIEW_WORDS.warn}</p>}
+                <p className="font-body text-sm text-v2-ink-muted">{GARDEN_REVIEW_WORDS.honesty}</p>
+                {notice && <p className="font-body text-sm text-v2-ink" role="status" data-garden-notice>{notice}</p>}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <button type="button" onClick={() => setStep('write')} className="v2-link font-body text-sm" data-garden-change>{GARDEN_WORDS.change}</button>
+                  <button type="button" onClick={commit} disabled={busy} className="v2-caretaker-action disabled:opacity-50" data-garden-commit>
+                    {GARDEN_REVIEW_WORDS.commit}
+                  </button>
+                </div>
               </div>
-            </fieldset>
-            <div className="flex flex-wrap items-center gap-4">
-              <button type="submit" disabled={!ready || busy} className="v2-caretaker-action disabled:opacity-50" data-garden-place>
-                Place it in the piece
-              </button>
-              {notice && <p className="font-body text-sm text-v2-ink" role="status" data-garden-notice>{notice}</p>}
-            </div>
+            )}
           </form>
         </div>
 
@@ -193,6 +267,24 @@ const GardenPage: React.FC = () => {
                     <span className="font-body text-sm italic text-v2-ink-muted">{TIER_NAME[a.tier]} · {whenSaid(a.placedAt)}</span>
                   </p>
                   <p className="font-body text-lg leading-relaxed text-v2-ink whitespace-pre-line">{a.tier === 'seal' ? 'Sealed. The piece holds it.' : a.body}</p>
+                  {a.yours && a.tier === 'keep' && (
+                    armed?.id === a.id ? (
+                      <div className="flex flex-col gap-2 pt-1 border-l border-v2-line-strong pl-4" data-garden-armed={armed.to}>
+                        <p className="font-body text-sm text-v2-ink">{armed.to === 'seal' ? GARDEN_WORDS.tierSealBody : GARDEN_WORDS.tierShineBody}</p>
+                        <p className="flex flex-wrap gap-x-5 gap-y-1">
+                          <button type="button" disabled={moving === a.id} onClick={() => moveOn(a.id, armed.to)} className="v2-caretaker-action" data-garden-move-confirm>
+                            {armed.to === 'seal' ? GARDEN_WORDS.tierSealTitle : GARDEN_WORDS.tierShineTitle}
+                          </button>
+                          <button type="button" onClick={() => setArmed(null)} className="v2-link font-body text-sm">Not now</button>
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="flex flex-wrap gap-x-5 gap-y-1 pt-1" data-garden-move={a.id}>
+                        <button type="button" onClick={() => setArmed({ id: a.id, to: 'shine' })} className="v2-link font-body text-sm" data-garden-move-to="shine">{GARDEN_WORDS.tierShineTitle}</button>
+                        <button type="button" onClick={() => setArmed({ id: a.id, to: 'seal' })} className="v2-link font-body text-sm" data-garden-move-to="seal">{GARDEN_WORDS.tierSealTitle}</button>
+                      </p>
+                    )
+                  )}
                 </li>
               ))}
             </ul>

@@ -17,6 +17,7 @@ import { onRequest as dreamsRequest } from '../functions/api/atlas/dreams.js';
 import { COPY } from '../components/collector/copy.ts';
 import {
   GARDEN_QUESTIONS,
+  GARDEN_REVIEW_WORDS,
   GARDEN_WORDS,
   askedGardenQuestions,
   distinctQuestionsAnswered,
@@ -123,6 +124,13 @@ describe('garden questions', () => {
   it('version 2 shows the garden words exactly as copy.ts locks them', () => {
     for (const [key, value] of Object.entries(GARDEN_WORDS)) {
       assert.equal(value, (COPY.garden as Record<string, unknown>)[key], key);
+    }
+  });
+
+  it('version 2 reads back with the same review lines as the phone garden', () => {
+    const phone = readFileSync(new URL('../components/collector/gardenReview.tsx', import.meta.url), 'utf8');
+    for (const [key, value] of Object.entries(GARDEN_REVIEW_WORDS)) {
+      assert.ok(phone.includes(`'${value}'`), key);
     }
   });
 
