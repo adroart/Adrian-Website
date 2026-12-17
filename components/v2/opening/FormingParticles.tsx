@@ -7,6 +7,9 @@ const GRAINS_SMALL = 3800;
 /** The widest a grain may wait before it starts to travel, so the piece gathers in a wave, not all at once. */
 const SPREAD = 0.55;
 /** The gold the words turn into before each grain takes the piece's own colour. */
+// R26: the words crumble over this stretch of the gathering (slow, left to right).
+const LEAVE_FROM = 0.04;
+const LEAVE_SPAN = 0.26;
 const GOLD: [number, number, number] = [236, 196, 120];
 
 interface Grain {
@@ -110,10 +113,15 @@ const FormingParticles = forwardRef<FormingHandle, {
     const words = document.querySelector<HTMLElement>('[data-forming-source]');
     const wr = words?.getBoundingClientRect();
     if (words) {
-      words.style.opacity = String(1 - clamp01(t / 0.1));
+      // The letters crumble left to right, each fading only as its own grains leave it.
+      const sweep = clamp01((t - LEAVE_FROM) / LEAVE_SPAN) * 1.2 - 0.1;
+      const mask = t <= LEAVE_FROM ? '' : `linear-gradient(to right, transparent ${(sweep - 0.08) * 100}%, #000 ${(sweep + 0.08) * 100}%)`;
+      words.style.maskImage = mask;
+      words.style.setProperty('-webkit-mask-image', mask);
+      words.style.opacity = '1';
       // Once its words have gone, the rest of the tag lets go too (it comes back on the way up).
       const tag = words.closest<HTMLElement>('[data-v2-tag]');
-      if (tag) tag.style.opacity = String(1 - clamp01((t - 0.12) / 0.16));
+      if (tag) tag.style.opacity = String(1 - clamp01((t - LEAVE_FROM - LEAVE_SPAN * 0.9) / 0.16));
     }
     const wx = wr ? (wr.left - box.left) * dpr : cx;
     const wy = wr ? (wr.top - box.top) * dpr : cy;
@@ -130,7 +138,6 @@ const FormingParticles = forwardRef<FormingHandle, {
     const pcx = px + pw / 2;
     const pcy = py + ph / 2;
     const wheel = settle * (secs * 0.1 + 1.6);
-    const loose = 1 - Math.pow(1 - clamp01(t / 0.2), 2);
     const cw = Math.cos(wheel);
     const swh = Math.sin(wheel);
     // Words stay readable: grains thin out where an element asks to be kept clear (data-forming-clear).
@@ -143,7 +150,13 @@ const FormingParticles = forwardRef<FormingHandle, {
     for (const glow of [true, false]) {
       ctx.globalCompositeOperation = glow ? 'lighter' : 'source-over';
       for (const p of g.list) {
-        const k = clamp01((t - p.delay) / (1 - SPREAD));
+        // A grain on a letter leaves when the sweep reaches its letter, never before.
+        const onWord = !!wr && p.wu >= 0;
+        const leave = onWord ? LEAVE_FROM + LEAVE_SPAN * p.wu : 0;
+        if (onWord && t <= leave) continue; // its letter is still whole
+        // Short drift at first, so the dust is seen coming off the letter.
+        const loose = onWord ? Math.pow(clamp01((t - leave) / 0.14), 2) : 1;
+        const k = clamp01((t - Math.max(p.delay, leave)) / (1 - SPREAD));
         if ((k < 0.82) !== glow) continue;
         if (t <= 0 && wr) continue; // the words are still whole
         const e = 1 - Math.pow(1 - k, 3);
@@ -155,8 +168,8 @@ const FormingParticles = forwardRef<FormingHandle, {
         const oy = p.sy * reach * 0.45 * lift;
         // Every grain leaves its letter as soon as the words fade, so the letters never pile up
         // into a heavier word; the late ones drift in a loose cloud until their turn comes.
-        const sx0 = wr && p.wu >= 0 ? wx + p.wu * ww + p.sx * reach * 0.3 * loose : cx + p.sx * reach;
-        const sy0 = wr && p.wu >= 0 ? wy + p.wv * wh + p.sy * reach * 0.3 * loose : cy + p.sy * reach;
+        const sx0 = onWord ? wx + p.wu * ww + p.sx * reach * 0.3 * loose : cx + p.sx * reach;
+        const sy0 = onWord ? wy + p.wv * wh + p.sy * reach * 0.3 * loose : cy + p.sy * reach;
         const bx = sx0 + (tx - sx0) * e;
         const by = sy0 + (ty - sy0) * e;
         const x = bx + ox * cw - oy * swh;
@@ -166,7 +179,7 @@ const FormingParticles = forwardRef<FormingHandle, {
         const radius = Math.min(cell * p.size * (0.14 + 0.32 * e * e), dpr * p.size * (0.9 + 1.1 * e * e));
         // A grain shows on its letter as the letter fades, so the words become the dust.
         // Faint while still on the letters (thinner than the type), brighter once loose.
-        let alpha = glow ? 0.55 * clamp01(t / 0.1) * (0.2 + 0.8 * loose) : 0.45 + 0.5 * e;
+        let alpha = glow ? 0.55 * (0.3 + 0.7 * loose) : 0.45 + 0.5 * e;
         for (const q of clear) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { alpha *= 0.06; break; }
         const m = Math.min(1, e * e * 1.2);
         ctx.globalAlpha = alpha;
