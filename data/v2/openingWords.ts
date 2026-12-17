@@ -16,3 +16,46 @@ export const OPENING_INVOCATION = {
   ],
   invite: 'Step into this piece',
 };
+
+/**
+ * Adrian, 17 December 2026, 03:07: the opening is one story. You meet him (the film and
+ * "Formless into form"), then Metamorphosis, then the Atlas, then the collection, then his
+ * writings, and last, commissioning your own piece. Each part speaks from the same tag box.
+ *
+ * His own words, word for word from his live home page, unless a line says PROPOSED.
+ */
+export const OPENING_ATLAS = {
+  eyebrow: 'The Atlas',
+  title: 'Every piece, a light',
+  /** His, from the live home page (he pasted it in his 03:07 note to tie into the globe). */
+  his: 'My creations bring people together. They have a way of speaking directly through the heart.',
+  /** PROPOSED: what the Atlas is, until he writes it. */
+  what: 'Every piece lives somewhere on this globe as a light. The people who keep them leave their dreams beside it, and the lines join them all.',
+  walk: 'Walk the globe',
+  dreams: 'Read the dreams',
+};
+
+export const OPENING_COLLECTION = {
+  eyebrow: 'The collection',
+  title: 'Every work',
+  /** His, from the live home page. */
+  line: 'Some you hang on the wall. Some you wear. Some you sit with. Some you walk into. These are not decoration. They are portals.',
+  go: 'Step into the collection',
+};
+
+export const OPENING_WRITINGS = {
+  eyebrow: 'Writings',
+  /** His statement, from the live home page. */
+  quote: 'Art is the experience of listening, bringing what is felt from the whispers into form. Creating the artifacts of the future in reverence of this moment.',
+  /** His, the live home page's line under "From the Writings". */
+  line: 'Between the endless ceremony, art is our prayer.',
+  go: 'Read the writings',
+};
+
+export const OPENING_COMMISSION = {
+  eyebrow: 'Commission',
+  /** His, from the live home page. */
+  title: 'Every piece begins with a conversation',
+  line: "Whether you're drawn to a specific form or simply feel a resonance with the work, the process starts the same way. Tell me what you're feeling. We'll find the piece together.",
+  go: 'Begin a conversation',
+};
