@@ -127,7 +127,16 @@ const PullBack: React.FC<{
         grains.current?.set(formed);
         if (grainsCanvas.current) grainsCanvas.current.style.opacity = String(1 - ramp(formed, 0.9, 1));
         // 05:27: the photograph only takes over once the dust has filled the whole shape, so the rectangle shows last.
-        if (pieceInner.current) pieceInner.current.style.opacity = String(ramp(formed, 0.9, 1));
+        if (pieceInner.current) {
+          // 05:52: the photograph opens from the middle outward through a soft oval, so its
+          // rectangle is the last thing to show, not one fade of the whole box.
+          const open = ramp(formed, 0.84, 1);
+          const el = pieceInner.current;
+          el.style.opacity = String(ramp(formed, 0.84, 0.9));
+          const mask = open >= 1 ? '' : `radial-gradient(ellipse 72% 72% at 50% 47%, #000 ${(open * 120 - 20).toFixed(1)}%, transparent ${(open * 120 + 20).toFixed(1)}%)`;
+          el.style.maskImage = mask;
+          el.style.setProperty('-webkit-mask-image', mask);
+        }
       }
       // The planet draws back while the art shrinks, and the art lands on its own light (at Bali for the studio's works).
       const pull = ramp(progress, 0.36, 0.86);

@@ -58,16 +58,21 @@ const noise = (x: number, y: number) => {
  * Adrian, 17 December (05:27): the piece should come in as an organic shape, in pieces,
  * "rather than boundaries", and only at the end can you see it's a rectangle. A few
  * islands of the piece gather first, each growing outward along a soft noise field;
- * the outer border of the rectangle is the very last to fill.
+ * the outer border of the rectangle is the very last to fill. Second pass (05:52 check):
+ * the box still showed past halfway, so the blobs are larger with gaps between them and
+ * the border band is deeper and ragged.
  */
-const ISLANDS: Array<[number, number, number]> = [[0.5, 0.46, 0], [0.34, 0.22, 0.18], [0.64, 0.74, 0.3]];
+const ISLANDS: Array<[number, number, number]> = [[0.5, 0.46, 0], [0.32, 0.24, 0.12], [0.66, 0.72, 0.2]];
 const arrivalOf = (u: number, v: number, jitter: number) => {
   // Each island starts at its own moment and grows outward; its edge wanders with the noise.
-  const wobble = noise(u * 3.4, v * 3.4) * 0.65 + noise(u * 8 + 3, v * 8 + 7) * 0.35;
   const reach = Math.min(...ISLANDS.map(([iu, iv, at]) => at + Math.hypot(u - iu, (v - iv) * 0.75) * 1.25));
+  // Large slow blobs leave real gaps between the islands; a finer layer frays their edges.
+  const blobs = noise(u * 2.3 + 11, v * 2.3 + 5) * 0.7 + noise(u * 6.5 + 3, v * 6.5 + 7) * 0.3;
+  // The rectangle's edge comes last, along a ragged band (14% to 32% deep), never a ruled line.
   const toEdge = Math.min(u, 1 - u, v, 1 - v);
-  const border = Math.pow(1 - clamp01(toEdge / 0.12), 2);
-  return clamp01(0.62 * reach + 0.26 * wobble + 0.18 * border - 0.05) * 0.95 + 0.05 * jitter;
+  const depth = 0.14 + 0.18 * noise(u * 5.1 + 2, v * 5.1 + 9);
+  const border = Math.pow(1 - clamp01(toEdge / depth), 1.4);
+  return 0.42 * reach + 0.4 * blobs + 0.55 * border + 0.05 * jitter;
 };
 
 /**
@@ -186,7 +191,7 @@ const FormingParticles = forwardRef<FormingHandle, {
       range.selectNodeContents(el);
       const q = range.getBoundingClientRect();
       const pad = 10 * dpr;
-      return [(q.left - box.left) * dpr - pad, (q.top - box.top) * dpr - pad, (q.right - box.left) * dpr + pad, (q.bottom - box.top) * dpr + pad, seen];
+      return [(q.left - box.left) * dpr - pad, (q.top - box.top) * dpr - pad, (q.right - box.left) * dpr + pad, (q.bottom - box.top) * dpr + pad, seen, pad * 2];
     }).filter((q) => q[4] > 0.02 && q[2] > q[0] && q[3] > 0 && q[1] < h);
     // Two passes: grains still in flight glow (added light), grains that have landed are the piece.
     for (const glow of [true, false]) {
@@ -223,7 +228,13 @@ const FormingParticles = forwardRef<FormingHandle, {
         // A grain shows on its letter as the letter fades, so the words become the dust.
         // Faint while still on the letters (thinner than the type), brighter once loose.
         let alpha = glow ? 0.55 * (0.3 + 0.7 * loose) : 0.45 + 0.5 * e;
-        for (const q of clear) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { alpha *= 1 - 0.94 * q[4]; break; }
+        for (const q of clear) {
+          if (x <= q[0] || x >= q[2] || y <= q[1] || y >= q[3]) continue;
+          // Soft at its edges, so the cleared place never reads as a cut-out block.
+          const soft = clamp01(Math.min(x - q[0], q[2] - x, y - q[1], q[3] - y) / q[5]);
+          alpha *= 1 - 0.94 * q[4] * soft * soft * (3 - 2 * soft);
+          break;
+        }
         const m = Math.min(1, e * e * 1.2);
         ctx.globalAlpha = alpha;
         ctx.fillStyle = `rgb(${Math.round(GOLD[0] + (p.rgb[0] - GOLD[0]) * m)},${Math.round(GOLD[1] + (p.rgb[1] - GOLD[1]) * m)},${Math.round(GOLD[2] + (p.rgb[2] - GOLD[2]) * m)})`;
