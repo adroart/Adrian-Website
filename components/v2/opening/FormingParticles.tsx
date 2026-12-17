@@ -127,14 +127,14 @@ const FormingParticles = forwardRef<FormingHandle, {
     const wy = wr ? (wr.top - box.top) * dpr : cy;
     const ww = wr ? wr.width * dpr : 0;
     const wh = wr ? wr.height * dpr : 0;
-    // The piece turns about its upright axis as it gathers, slowing to face you
-    // as it forms, and the grains wheel round its centre like a slow galaxy.
+    // Adrian (17 Dec): the piece starts WIDE and draws in to its true shape as it forms,
+    // never squashed narrow. It breathes a little while still loose, and the grains
+    // wheel round its centre like a slow galaxy.
     const secs = (performance.now() - born.current) / 1000;
     const settle = Math.pow(1 - clamp01(t), 2);
-    const turn = settle * (Math.PI * 2 + secs * 0.35);
-    // Never edge on: it turns like a card but always shows at least a third of its face.
-    const c0 = Math.cos(turn);
-    const face = Math.sign(c0 || 1) * (0.6 + 0.4 * Math.abs(c0));
+    // True width by the time the photograph starts to show (formed 0.78); only the dust widens, never the photo (A43).
+    const wide = Math.pow(1 - clamp01(t / 0.78), 2);
+    const face = 1 + wide * (0.7 + 0.05 * Math.sin(secs * 0.8));
     const pcx = px + pw / 2;
     const pcy = py + ph / 2;
     const wheel = settle * (secs * 0.1 + 1.6);
