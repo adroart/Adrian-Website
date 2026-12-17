@@ -126,7 +126,8 @@ const PullBack: React.FC<{
       if (forming) {
         grains.current?.set(formed);
         if (grainsCanvas.current) grainsCanvas.current.style.opacity = String(1 - ramp(formed, 0.9, 1));
-        if (pieceInner.current) pieceInner.current.style.opacity = String(ramp(formed, 0.78, 1));
+        // 05:27: the photograph only takes over once the dust has filled the whole shape, so the rectangle shows last.
+        if (pieceInner.current) pieceInner.current.style.opacity = String(ramp(formed, 0.9, 1));
       }
       // The planet draws back while the art shrinks, and the art lands on its own light (at Bali for the studio's works).
       const pull = ramp(progress, 0.36, 0.86);

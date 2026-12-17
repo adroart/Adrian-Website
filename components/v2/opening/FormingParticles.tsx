@@ -5,7 +5,9 @@ const GRAINS = 7000;
 /** Fewer on small screens, which also spares a phone's battery while it turns. */
 const GRAINS_SMALL = 3800;
 /** The widest a grain may wait before it starts to travel, so the piece gathers in a wave, not all at once. */
-const SPREAD = 0.55;
+const SPREAD = 0.78;
+/** How long one grain takes to travel in: short, so the piece arrives in pieces while the rest still drift far out. */
+const FLIGHT = 0.22;
 /** The gold the words turn into before each grain takes the piece's own colour. */
 // R26: the words crumble over this stretch of the gathering (slow, left to right).
 const LEAVE_FROM = 0.04;
@@ -35,6 +37,38 @@ export interface FormingHandle {
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/** Smooth value noise (0 to 1) over the piece, so the dust gathers in soft islands, not rows or a box. */
+const hash = (x: number, y: number) => {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+const noise = (x: number, y: number) => {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const fx = x - xi;
+  const fy = y - yi;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const a = hash(xi, yi) + (hash(xi + 1, yi) - hash(xi, yi)) * sx;
+  const b = hash(xi, yi + 1) + (hash(xi + 1, yi + 1) - hash(xi, yi + 1)) * sx;
+  return a + (b - a) * sy;
+};
+/**
+ * Adrian, 17 December (05:27): the piece should come in as an organic shape, in pieces,
+ * "rather than boundaries", and only at the end can you see it's a rectangle. A few
+ * islands of the piece gather first, each growing outward along a soft noise field;
+ * the outer border of the rectangle is the very last to fill.
+ */
+const ISLANDS: Array<[number, number, number]> = [[0.5, 0.46, 0], [0.34, 0.22, 0.18], [0.64, 0.74, 0.3]];
+const arrivalOf = (u: number, v: number, jitter: number) => {
+  // Each island starts at its own moment and grows outward; its edge wanders with the noise.
+  const wobble = noise(u * 3.4, v * 3.4) * 0.65 + noise(u * 8 + 3, v * 8 + 7) * 0.35;
+  const reach = Math.min(...ISLANDS.map(([iu, iv, at]) => at + Math.hypot(u - iu, (v - iv) * 0.75) * 1.25));
+  const toEdge = Math.min(u, 1 - u, v, 1 - v);
+  const border = Math.pow(1 - clamp01(toEdge / 0.12), 2);
+  return clamp01(0.62 * reach + 0.26 * wobble + 0.18 * border - 0.05) * 0.95 + 0.05 * jitter;
+};
 
 /**
  * R26 (00:07, 17 December): the words "Formless into form" are what dissolves;
@@ -143,11 +177,17 @@ const FormingParticles = forwardRef<FormingHandle, {
     const cw = Math.cos(wheel);
     const swh = Math.sin(wheel);
     // Words stay readable: grains thin out where an element asks to be kept clear (data-forming-clear).
-    const clear = Array.from(document.querySelectorAll('[data-forming-clear]')).map((el) => {
-      const q = el.getBoundingClientRect();
+    // 05:27 (the "black strip"): only words that can be seen clear the dust, only as wide as the words
+    // themselves, and only as much as they are visible; a hidden title no longer cuts a dark band.
+    const clear = Array.from(document.querySelectorAll<HTMLElement>('[data-forming-clear]')).map((el) => {
+      let seen = 1;
+      for (let n: HTMLElement | null = el; n && seen > 0.02; n = n.parentElement) seen *= Number(getComputedStyle(n).opacity) || 0;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const q = range.getBoundingClientRect();
       const pad = 10 * dpr;
-      return [(q.left - box.left) * dpr - pad, (q.top - box.top) * dpr - pad, (q.right - box.left) * dpr + pad, (q.bottom - box.top) * dpr + pad];
-    }).filter((q) => q[3] > 0 && q[1] < h);
+      return [(q.left - box.left) * dpr - pad, (q.top - box.top) * dpr - pad, (q.right - box.left) * dpr + pad, (q.bottom - box.top) * dpr + pad, seen];
+    }).filter((q) => q[4] > 0.02 && q[2] > q[0] && q[3] > 0 && q[1] < h);
     // Two passes: grains still in flight glow (added light), grains that have landed are the piece.
     for (const glow of [true, false]) {
       ctx.globalCompositeOperation = glow ? 'lighter' : 'source-over';
@@ -158,7 +198,7 @@ const FormingParticles = forwardRef<FormingHandle, {
         if (onWord && t <= leave) continue; // its letter is still whole
         // Short drift at first, so the dust is seen coming off the letter.
         const loose = onWord ? Math.pow(clamp01((t - leave) / 0.14), 2) : 1;
-        const k = clamp01((t - Math.max(p.delay, leave)) / (1 - SPREAD));
+        const k = clamp01((t - Math.max(p.delay, leave)) / FLIGHT);
         if ((k < 0.82) !== glow) continue;
         if (t <= 0 && wr) continue; // the words are still whole
         const e = 1 - Math.pow(1 - k, 3);
@@ -178,11 +218,12 @@ const FormingParticles = forwardRef<FormingHandle, {
         const y = by + ox * swh + oy * cw;
         // Fine points of golden light that open into the piece's own colour as they land.
         // Fine on every screen: capped in screen pixels, not tied to the piece's width.
-        const radius = Math.min(cell * p.size * (0.14 + 0.32 * e * e), dpr * p.size * (0.9 + 1.1 * e * e));
+        // 05:27: the grains stay fine the whole way; they no longer swell into big dots as they land.
+        const radius = Math.min(cell * p.size * (0.14 + 0.2 * e * e), dpr * p.size * (0.85 + 0.3 * e * e));
         // A grain shows on its letter as the letter fades, so the words become the dust.
         // Faint while still on the letters (thinner than the type), brighter once loose.
         let alpha = glow ? 0.55 * (0.3 + 0.7 * loose) : 0.45 + 0.5 * e;
-        for (const q of clear) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { alpha *= 0.06; break; }
+        for (const q of clear) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { alpha *= 1 - 0.94 * q[4]; break; }
         const m = Math.min(1, e * e * 1.2);
         ctx.globalAlpha = alpha;
         ctx.fillStyle = `rgb(${Math.round(GOLD[0] + (p.rgb[0] - GOLD[0]) * m)},${Math.round(GOLD[1] + (p.rgb[1] - GOLD[1]) * m)},${Math.round(GOLD[2] + (p.rgb[2] - GOLD[2]) * m)})`;
@@ -276,8 +317,8 @@ const FormingParticles = forwardRef<FormingHandle, {
             v: (y + 0.5) / rows,
             sx: Math.cos(angle) * radius,
             sy: Math.sin(angle) * radius,
-            // The middle of the piece gathers first, the edges last.
-            delay: SPREAD * (0.55 * Math.hypot(x / cols - 0.5, y / rows - 0.5) / 0.71 + 0.45 * rand()),
+            // Islands of the piece gather first and grow outward organically; the border comes last.
+            delay: arrivalOf((x + 0.5) / cols, (y + 0.5) / rows, rand()),
             rgb: [data[i], data[i + 1], data[i + 2]],
             ...(() => {
               const at = wordPts.length ? wordPts[Math.floor(rand() * wordPts.length)] : null;
@@ -289,6 +330,11 @@ const FormingParticles = forwardRef<FormingHandle, {
           });
         }
       }
+      // Spread the arrivals evenly over the gathering by their order, so the islands grow steadily
+      // from the moment the words go until the last grain lands, just as the photograph takes over.
+      list.map((p, i) => [p.delay, i] as const).sort((a, b) => a[0] - b[0]).forEach(([, i], rank) => {
+        list[i].delay = SPREAD * (0.24 + 0.76 * (rank / Math.max(1, list.length - 1)));
+      });
       grains.current = { list, aspect, cols };
       paint(last.current);
       draw(last.current);
