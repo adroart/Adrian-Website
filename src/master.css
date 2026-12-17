@@ -1333,8 +1333,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-process-door:hover .v2-process-go, .v2-process-door:focus-visible .v2-process-go { transform: translateX(4px); }
 .v2-feature-n { display: inline-block; min-width: 1.4em; color: var(--color-v2-ink-muted); opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) { .v2-process-go { transition: none; } }
-[data-pullback-sides-narrow] .v2-features { flex-direction: row; overflow-x: auto; gap: 0.75rem; }
-[data-pullback-sides-narrow] .v2-features > li { flex: 0 0 8.5rem; }
+[data-pullback-sides-narrow] .v2-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.6rem; }
 .v2-feature { display: flex; flex-direction: column; gap: 0.4rem; min-height: 44px; }
 .v2-feature-frame {
   position: relative;
@@ -1385,6 +1384,38 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 }
 /* R21: beside the forming piece, its name and the one way into its own page (no buying on the opening). */
 .v2-opening-enter { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+/* Adrian 17 Dec: the talk about the piece. A few lines invoking it, each arriving as the piece forms, then the way in. */
+.v2-invocation { display: flex; flex-direction: column; gap: 0.9rem; margin-bottom: 0.75rem; }
+.v2-invocation-line { line-height: 1.6; color: var(--color-v2-ink); }
+.v2-invocation-line, .v2-invocation-go {
+  opacity: clamp(0, calc((var(--formed, 1) - 0.62 - var(--i, 0) * 0.08) * 7), 1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.62 - var(--i, 0) * 0.08) * 7), 1)) * 0.75rem));
+}
+/* While the piece is held, the two columns drift: the left rises, its thumbnails at slightly different paces; the right settles. */
+@media (min-width: 64rem) {
+  .v2-pullback-left { transform: translateY(calc(-50% - var(--hold, 0) * 6rem)); }
+  .v2-pullback-right { transform: translateY(calc(-50% + var(--hold, 0) * 4rem)); }
+  .v2-pullback-left .v2-features > li { transform: translateY(calc(var(--hold, 0) * var(--n, 0) * -1.2rem)); }
+  .v2-pullback-left .v2-features > li:nth-child(1) { --n: 0; }
+  .v2-pullback-left .v2-features > li:nth-child(2) { --n: 1; }
+  .v2-pullback-left .v2-features > li:nth-child(3) { --n: 2; }
+  .v2-pullback-left .v2-features > li:nth-child(4) { --n: 3; }
+  .v2-pullback-left .v2-features > li:nth-child(5) { --n: 4; }
+  .v2-pullback-left .v2-features > li:nth-child(6) { --n: 5; }
+}
+/* On a phone the frame keeps only the way in; the lines would crowd the piece. */
+/* On a phone the lines take turns, one at a time in the same place above the way in, as you scroll while the piece is held. */
+@media (max-width: 63.99rem) {
+  .v2-invocation { display: grid; margin-bottom: 0.5rem; min-height: 4.8em; align-items: end; }
+  .v2-invocation-line { grid-area: 1 / 1; font-size: inherit; text-shadow: 0 1px 12px #000, 0 0 3px #000;
+    opacity: clamp(0, min(calc((var(--talk, 0) * 3 - var(--i, 0)) * 5), calc((var(--i, 0) + 1 - var(--talk, 0) * 3) * 5 + var(--last, 0) * 9)), 1);
+    transform: none; }
+  .v2-invocation-line:last-child { --last: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2-invocation-line, .v2-invocation-go { opacity: 1; transform: none; }
+  .v2-pullback-left .v2-features > li { transform: none; }
+}
 /* A41, R21: after the pull back, every work around the one piece; each opens its own page, the dark between them opens the endless canvas. */
 .v2-opening-field { position: relative; height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .v2-opening-field-door { display: block; width: min(96vw, 140svh); cursor: zoom-in; }
@@ -1796,10 +1827,21 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-place-chip.v2-chip-word { color: var(--color-v2-ink); }
 .v2-scene-move { transition: left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .v2-side { position: absolute; top: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: row-reverse; overflow: hidden; background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1); border-left: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.v2-side-rail { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 2rem; padding-top: 4.5rem; }
-.v2-side-tab { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.3em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.75rem 0.4rem; border-right: 1px solid transparent; transition: color 0.25s, border-color 0.25s; }
-.v2-side-tab:hover { color: var(--color-v2-ink); }
-.v2-side-tab[aria-expanded='true'] { color: var(--color-v2-title); border-right-color: var(--color-v2-brass); }
+.v2-side:not(.v2-side-open) { border-left: 0; }
+.v2-side-rail { display: none; }
+/* Room and Art: two tabs you can read, across the top of the panel or on the picture's corner (Adrian, 17 December). */
+.v2-side-tabs { display: flex; align-items: center; gap: 1.75rem; }
+.v2-side-tabs-closed { gap: 1.5rem; }
+.v2-side-tab { font-family: var(--font-label); font-size: var(--text-sm); letter-spacing: 0.28em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.4rem 0; border-bottom: 2px solid transparent; transition: color 0.25s, border-color 0.25s; }
+.v2-side-tab:hover { color: var(--color-v2-ink); border-bottom-color: color-mix(in srgb, var(--color-v2-brass) 45%, transparent); }
+.v2-side-tab[aria-expanded='true'] { color: var(--color-v2-title); border-bottom-color: var(--color-v2-brass); }
+.v2-side-tabs-closed .v2-side-tab { color: var(--color-v2-ink); }
+/* Art shelves: favorites, each series, all. */
+.v2-shelves { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (max-width: 767px) { .v2-shelves { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -1rem; padding-right: 1rem; } .v2-shelf { flex: 0 0 auto; } }
+.v2-shelf { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.45rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 18%, transparent); transition: color 0.25s, border-color 0.25s, background 0.25s; }
+.v2-shelf:hover { color: var(--color-v2-ink); border-color: color-mix(in srgb, var(--color-v2-brass) 55%, transparent); }
+.v2-shelf[aria-pressed='true'] { color: var(--color-v2-ground); background: var(--color-v2-brass); border-color: var(--color-v2-brass); }
 .v2-side-body { flex: 1 1 auto; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 0.5rem 1.5rem 1.25rem; scrollbar-width: thin; animation: v2-side-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes v2-side-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 .v2-side-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; cursor: ew-resize; touch-action: none; }
@@ -1811,9 +1853,8 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (prefers-reduced-motion: reduce) { .v2-side, .v2-side-body, .v2-scene-move, .v2-place-tr { transition: none; animation: none; } }
 @media (max-width: 767px) {
   .v2-side { top: auto; left: 0; flex-direction: column-reverse; max-height: 62%; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
-  .v2-side-rail { flex: 0 0 auto; flex-direction: row; justify-content: center; gap: 2.5rem; padding: 0.35rem 0 0.5rem; }
-  .v2-side-tab { writing-mode: horizontal-tb; transform: none; border-right: 0; border-bottom: 1px solid transparent; }
-  .v2-side-tab[aria-expanded='true'] { border-bottom-color: var(--color-v2-brass); }
+  .v2-side-rail { display: flex; justify-content: center; padding: 0.35rem 0 0.5rem; }
+  .v2-side-rail .v2-side-tabs-closed { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; gap: 2.5rem; }
   .v2-side-body { padding: 1rem 1rem 0.5rem; animation-name: v2-side-up; }
   .v2-side-grid-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v2-side-grid-art { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2115,3 +2156,85 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2-wall-way:hover, .v2-wall-way:focus-visible { border-color: var(--color-v2-title); }
 .v2-wall-way-name { font-family: var(--font-label); font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-v2-title); }
 .v2-wall-way-line { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink-muted); }
+/* The garden's three homes for words (G50): one card each, the chosen one outlined. */
+.v2-garden-home { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem 1rem; border: 1px solid var(--color-v2-line); transition: border-color 0.2s ease, background-color 0.2s ease; }
+.v2-garden-home:hover { border-color: var(--color-v2-line-strong); }
+.v2-garden-home.is-on { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
+.v2-garden-home:focus-within { outline: 2px solid var(--color-v2-title); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------------
+ * Adrian 17 Dec, 02:59: the two sides beside the piece get "a little
+ * containment" and centring, smaller than the art, no fake frames, equally
+ * spaced from it, "just supposed to balance the page", classy. 03:07: in the
+ * tag box he liked under the film. The sides sit inside the piece's own frame of reference (PullBack),
+ * centred on the art (--art-w, --art-h measured from it), the same gap each side,
+ * so the three grow together while held and never drift out of line.
+ * ------------------------------------------------------------------------- */
+@media (min-width: 64rem) {
+  [data-frame] { --gap: 3.5rem; --side-w: 15rem; }
+  [data-frame] .v2-pullback-side {
+    top: 50%;
+    width: var(--side-w);
+    max-height: var(--art-h, 60svh);
+    overflow: visible;
+    transform: translateY(-50%);
+  }
+  [data-frame] .v2-pullback-left { left: auto; right: calc(50% + var(--art-w, 24rem) / 2 + var(--gap)); }
+  [data-frame] .v2-pullback-right { right: auto; left: calc(50% + var(--art-w, 24rem) / 2 + var(--gap)); }
+  [data-frame] .v2-pullback-side .v2-features > li { transform: none; }
+  /* the making as three quiet rows: a small moving picture, its name beside it */
+  [data-frame] .v2-features { gap: 0.6rem; }
+  [data-frame] .v2-feature { flex-direction: row; align-items: center; gap: 0.85rem; }
+  [data-frame] .v2-feature-frame { flex: none; width: 5rem; aspect-ratio: 16 / 10; }
+  [data-frame] .v2-feature-name { white-space: nowrap; }
+  /* both sides the same height, so they balance the piece between them */
+  [data-frame] .v2-hang-body { min-height: 21.5rem; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
+  [data-frame] .v2-invocation { gap: 0.8rem; }
+  [data-frame] .v2-invocation-line { font-size: var(--text-base); line-height: 1.6; }
+  [data-frame] .v2-invocation-line:first-child { font-size: var(--text-lg); }
+
+  /* Adrian 17 Dec, 03:07: the "Formless into form" box is the one look. Each side is that tag, so the
+     piece hangs between two labels of the same family, and the same box carries the Atlas, the
+     collection, the writings and the commission further down. */
+  [data-frame] .v2-hang-body.v2-tag { padding: 1.5rem 1.4rem 1.4rem; }
+  [data-frame] .v2-process-door { border: 0; padding-bottom: 0.2rem; }
+  [data-frame] .v2-feature-frame { border: 0; border-radius: 2px; }
+}
+/* Adrian 17 Dec, 03:07: the collection's tag rises in at the foot of the field as it settles. */
+.v2-field-tag { position: absolute; left: 50%; bottom: clamp(1rem, 4svh, 2.5rem); transform: translateX(-50%); z-index: 2; width: min(46rem, calc(100% - 2.5rem)); }
+/* The Atlas's story, high over the globe, as the piece becomes its light. */
+.v2-pullback-atlas { position: absolute; inset-inline: 0; top: clamp(1.25rem, 6svh, 4rem); padding-inline: 1.25rem; display: flex; justify-content: center; z-index: 2; transform: translateY(calc((1 - var(--arrive, 1)) * 1.25rem)); }
+.v2-tag-go { text-decoration: none; }
+.v2-tag-go:hover span, .v2-tag-go:focus-visible span { transform: translateX(4px); }
+/* The globe settles lower as the Atlas's story arrives over it (--settle 0 to 1), so the box only meets its upper edge. */
+.v2-pullback-globe { --drop: 12svh; transform: translateY(calc(var(--settle, 0) * var(--drop))); }
+@media (max-width: 63.99rem) { .v2-pullback-globe { --drop: 26svh; } }
+/* Boxes whose words run long keep their title at the top, not at the foot. */
+@media (min-width: 48rem) { .v2-tag-wide.v2-tag-top { align-items: start; } }
+.v2-tag-wide .v2-tag-body > :last-child { margin-bottom: 0; }
+/* Phones: the words beside Metamorphosis sit in the same box, low over the planet, readable without shadows. */
+@media (max-width: 63.99rem) {
+  .v2-pullback-right { inset-inline: 1rem; bottom: 1rem; padding: 0; }
+  .v2-pullback-right .v2-hang-body.v2-tag { padding: 0.9rem 1.1rem 1rem; }
+  .v2-pullback-right .v2-invocation-line, .v2-pullback-right .v2-heading, .v2-pullback-right a { text-shadow: none; }
+  .v2-atlas-ways { flex-direction: column; align-items: flex-start; row-gap: 0.6rem; }
+}
+/* The board lands below the menu, its heading in view. */
+[data-v2="dream-board"] { scroll-margin-top: 5.5rem; }
+/* Phones: the three steps of the making stay three across inside their box. */
+[data-pullback-sides-narrow] .v2-tag .v2-features { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-pullback-sides-narrow] .v2-tag { padding: 0.9rem 1rem 1rem; }
+/* Wide screens: the Atlas's ways in sit under its title, so the box stays short over the globe. */
+.v2-atlas-ways-title { display: none; }
+@media (min-width: 48rem) {
+  .v2-atlas-ways-title { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.9rem; }
+  .v2-atlas-ways-body { display: none !important; }
+}
+@media (max-width: 47.99rem) {
+  .v2-atlas-ways { row-gap: 0.25rem !important; }
+  .v2-tag-wide { padding-bottom: 0.85rem; }
+}
+/* Phones: each making step's name stays on one line beside its number. */
+[data-pullback-sides-narrow] .v2-tag .v2-feature-name { letter-spacing: 0.06em; white-space: nowrap; font-size: 0.68rem; }
+/* The tag's last way in sits on its own line height, with no strut below it. */
+.v2-tag-body > .v2-tag-enter:last-child { line-height: 1.2; }

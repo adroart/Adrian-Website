@@ -77,6 +77,7 @@ const BuiltSpacesV2 = lazy(() => import('./components/v2/hall/BuiltSpaces'));
 const MakingV2 = lazy(() => import('./components/v2/making/MakingPage'));
 const MakingEntryV2 = lazy(() => import('./components/v2/making/MakingEntry'));
 const PieceMakingV2 = lazy(() => import('./components/v2/making/PieceMakingPage'));
+const PieceGardenV2 = lazy(() => import('./components/v2/garden/GardenPage'));
 const AtlasV2 = lazy(() => import('./components/v2/atlas/AtlasPage'));
 const WallV2 = lazy(() => import('./components/v2/wall/WallPage'));
 const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
@@ -245,6 +246,8 @@ const SiteShell: React.FC = () => {
                 <Route path="/creations/:id" element={<PieceV2 />} />
                 {/* How this piece is made: its own page, opened from the left of the piece (P25). */}
                 <Route path="/creations/:id/making" element={<PieceMakingV2 />} />
+                {/* Its garden, on desktop and phone (Adrian, 23:48 16 December). */}
+                <Route path="/creations/:id/garden" element={<PieceGardenV2 />} />
               </Route>
             ) : (
               <Route path="/creations/:id" element={<PiecePage />} />

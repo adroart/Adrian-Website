@@ -328,3 +328,44 @@ test('H14: the planet and the dreams are one place; the globe takes the room and
   await expect(page).not.toHaveURL(/face=planet/);
   await expect(page.locator('[data-world-wall]')).toBeVisible();
 });
+
+test('G50: Walk the garden opens the real garden page, and a sample answer is placed without sending anything', async ({ page }) => {
+  await page.goto('/atlas');
+  const link = page.locator('[data-feed-garden]');
+  await expect(link).toHaveAttribute('href', /\/creations\/.+\/garden$/);
+  await link.click();
+  const garden = page.locator('[data-v2="garden"]');
+  await expect(garden).toHaveAttribute('data-garden-mode', 'sample');
+  await expect(garden.locator('[data-garden-question]')).toHaveCount(9);
+  await garden.locator('[data-garden-question="what-it-has-seen"]').click();
+  await expect(garden.locator('[data-garden-open]')).toHaveText('What it has seen');
+  await garden.locator('[data-garden-body]').fill('The first morning light.');
+  await garden.locator('[data-garden-tier="keep"]').click();
+  let posted = false;
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/api/collector/garden')) posted = true; });
+  // The heirs' right sits under Keep, on until turned off.
+  await expect(garden.locator('[data-garden-heirs]')).toHaveAttribute('data-garden-heirs', 'on');
+  await garden.locator('[data-garden-heirs]').click();
+  await expect(garden.locator('[data-garden-heirs]')).toContainText('This one goes no further than you');
+  // Placing passes through the review first; Change it goes back with everything intact.
+  await garden.locator('[data-garden-place]').click();
+  await expect(garden.locator('[data-garden-readback]')).toHaveText('The first morning light.');
+  await expect(garden.locator('[data-garden-review]')).toContainText('This one goes no further than you');
+  await garden.locator('[data-garden-change]').click();
+  await expect(garden.locator('[data-garden-body]')).toHaveValue('The first morning light.');
+  await garden.locator('[data-garden-place]').click();
+  await garden.locator('[data-garden-commit]').click();
+  await expect(garden.locator('[data-garden-notice]')).toContainText('Nothing was sent');
+  await expect(garden.locator('[data-garden-answers]')).toContainText('The first morning light.');
+  expect(posted).toBe(false);
+  // A kept answer of yours can shine or be sealed later, each on a second press.
+  const kept = garden.locator('[data-garden-answer="keep"]').first();
+  await kept.locator('[data-garden-move-to="seal"]').click();
+  await expect(kept.locator('[data-garden-armed="seal"]')).toContainText('Nobody opens it again');
+  await kept.locator('[data-garden-move-confirm]').click();
+  await expect(garden.locator('[data-garden-answers]')).toContainText('Sealed. The piece holds it.');
+  expect(posted).toBe(false);
+  // A home detail never shines (G48).
+  await garden.locator('[data-garden-question="where-it-hangs"]').click();
+  await expect(garden.locator('[data-garden-tier="shine"] input')).toBeDisabled();
+});
