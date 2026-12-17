@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../data/mockData';
 import { formatMoney, parseMoneyToCents } from '../invoices/invoiceUtils';
 import { useRegistryUnlock } from '../registry/useRegistryUnlock';
+import { SignInAgainToUnlock } from '../registry/SignInAgainToUnlock';
 import { InvitationSecret } from './InvitationSecret';
 import { AdminAlert, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 
@@ -172,6 +173,7 @@ function ReviewForm({ invoiceId }: { invoiceId: string }) {
     {loading && <p role="status">Loading paid invoice…</p>}
     {error && <AdminAlert tone="error">{error} <button type="button" className={link} disabled={busy} onClick={() => setRetry(value => value + 1)}>Reload review</button></AdminAlert>}
     {locked && <AdminSection title="Unlock the private registry">
+      {!review && <div className="mb-4"><SignInAgainToUnlock className="studio-sales-primary" /></div>}
       <form className="space-y-3" onSubmit={unlockReview}>
         {review && <p className="font-body text-sm text-wood-800">Your confirmation is still here. Unlock to continue.</p>}
         {unlockError && <AdminAlert tone="error" live>{unlockError}</AdminAlert>}

@@ -50,6 +50,7 @@ import {
   type MaintenanceTransferKind,
 } from '../utils/adminRegistryMaintenance';
 import { projectPlateDownloads, type IssuedPlatePackage } from '../utils/adminArtworkRegistry';
+import { SignInAgainToUnlock } from './registry/SignInAgainToUnlock';
 
 type SearchDraft = {
   publicCode: string;
@@ -1493,6 +1494,7 @@ const AdminMaintenance: React.FC = () => {
                 {!registryUnlocked && (
                   <AdminAlert tone="warning">
                     <p>Unlock the private registry before confirming this permanent repair.</p>
+                    <SignInAgainToUnlock className={quietButtonClass} label="Sign in again to unlock (this page reloads)" />
                     <form className="maintenance-unlock-form" onSubmit={unlockRegistry}>
                       <label htmlFor="maintenance-registry-secret">
                         <span className={labelClass}>Registry secret</span>
@@ -1661,6 +1663,7 @@ const AdminMaintenance: React.FC = () => {
                 {!registryUnlocked && (
                   <AdminAlert tone="warning">
                     <p>Unlock the private registry before confirming this consequential change.</p>
+                    <SignInAgainToUnlock className={quietButtonClass} label="Sign in again to unlock (this page reloads)" />
                     <form className="maintenance-unlock-form" onSubmit={unlockRegistry}>
                       <label htmlFor="maintenance-registry-secret">
                         <span className={labelClass}>Registry secret</span>
@@ -1771,6 +1774,7 @@ const AdminMaintenance: React.FC = () => {
                 {!registryUnlocked && (
                   <AdminAlert tone="warning">
                     <p>Unlock the private registry before confirming this creator-history change.</p>
+                    <SignInAgainToUnlock className={quietButtonClass} label="Sign in again to unlock (this page reloads)" />
                     <form className="maintenance-unlock-form" onSubmit={unlockRegistry}>
                       <label htmlFor="maintenance-registry-secret">
                         <span className={labelClass}>Registry secret</span>
@@ -1873,6 +1877,7 @@ const AdminMaintenance: React.FC = () => {
                 {!registryUnlocked && (
                   <AdminAlert tone="warning">
                     <p>Unlock the private registry before confirming this consequential change.</p>
+                    <SignInAgainToUnlock className={quietButtonClass} label="Sign in again to unlock (this page reloads)" />
                     <form className="maintenance-unlock-form" onSubmit={unlockRegistry}>
                       <label htmlFor="maintenance-registry-secret">
                         <span className={labelClass}>Registry secret</span>
