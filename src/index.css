@@ -1114,9 +1114,9 @@ html, body {
   min-height: 40px;
   color: var(--admin-accent);
   cursor: pointer;
-  font-family: var(--font-tabular);
-  font-size: var(--text-caption);
-  letter-spacing: 0.1em;
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   list-style: none;
 }
@@ -1152,9 +1152,15 @@ html, body {
 
 .admin-page .admin-word {
   color: var(--admin-ink);
-  font-family: var(--font-tabular);
-  font-size: var(--text-body-lg);
+  font-family: var(--font-body);
+  font-size: var(--text-title-sm);
   letter-spacing: 0.02em;
+}
+
+.admin-page .admin-word-n {
+  color: var(--admin-ink-dim);
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
 }
 
 /* A quotation. The rule is the whole ornament. */
@@ -1175,6 +1181,113 @@ html, body {
   align-items: center;
   gap: 1rem;
 }
+
+/* Succession (/admin/succession). One page, four steps, each a boxed card.
+   Titles in Cormorant, everything read in Lora, small labels in Karla. No
+   mono anywhere: nothing on this page is a machine reading to decode. */
+.admin-page .succ-kit {
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.5rem 0.5rem;
+  border: 1px solid var(--admin-rule-strong);
+  border-radius: 6px;
+  background: var(--admin-fill);
+}
+
+.admin-page .succ-kit h2 {
+  margin: 0 0 0.5rem;
+  color: var(--admin-ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-title);
+}
+
+.admin-page .succ-kit ol { margin: 0; padding: 0; list-style: none; }
+
+.admin-page .succ-kit a {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr auto;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--admin-rule);
+  color: var(--admin-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  text-decoration: none;
+}
+
+.admin-page .succ-kit a:hover > span:nth-child(2) { color: var(--admin-accent); }
+
+.admin-page .succ-n {
+  color: var(--admin-ink-dim);
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
+}
+
+.admin-page .succ-status {
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-page .succ-status-done { color: var(--admin-warm); }
+.admin-page .succ-status-todo { color: var(--admin-accent); }
+.admin-page .succ-status-off { color: var(--admin-wrong); }
+
+.admin-page .succ-step {
+  margin-top: 1.5rem;
+  padding: 1.5rem 1.5rem 1.75rem;
+  border: 1px solid var(--admin-rule-strong);
+  border-radius: 6px;
+  scroll-margin-top: 1.5rem;
+}
+
+.admin-page .succ-step-current { border-color: var(--admin-accent); }
+
+.admin-page .succ-step > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+}
+
+.admin-page .succ-eyebrow {
+  display: block;
+  color: var(--admin-ink-dim);
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-page .succ-step-current .succ-eyebrow { color: var(--admin-accent); }
+
+.admin-page .succ-step h2,
+.admin-page .succ-section h2 {
+  margin: 0.3rem 0 0;
+  color: var(--admin-ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+
+.admin-page .succ-section { margin-top: 3.5rem; }
+
+.admin-page .succ-rules { margin: 1rem 0 0; padding: 0; list-style: none; }
+
+.admin-page .succ-rules > li {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--admin-rule);
+  color: var(--admin-ink-quiet);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.admin-page .succ-rules strong { color: var(--admin-ink); font-weight: 600; }
 
 .admin-empty-state {
   padding: 3rem 1.5rem;
