@@ -102,7 +102,7 @@ export function useGarden(publicCode: string | null) {
   }, [publicCode, account, toSample]);
 
   /** Place one answer. Returns null when placed, or plain words for what went wrong. */
-  const place = useCallback(async (input: { questionKey: string; question: string; ownQuestion?: string; body: string; tier: GardenTier }): Promise<string | null> => {
+  const place = useCallback(async (input: { questionKey: string; question: string; ownQuestion?: string; body: string; tier: GardenTier; heirsMayShare?: boolean }): Promise<string | null> => {
     if (mode === 'sample' || !pieceId) {
       setAnswers((list) => [...list, {
         id: `sample-${Date.now()}`, questionKey: input.questionKey, question: input.ownQuestion ?? input.question,
@@ -120,6 +120,8 @@ export function useGarden(publicCode: string | null) {
         ...(input.ownQuestion !== undefined ? { ownQuestion: input.ownQuestion } : {}),
         body: input.body,
         tier: input.tier,
+        // The heirs' right travels only with a kept answer (copy.ts heirsOnTitle).
+        ...(input.tier === 'keep' && input.heirsMayShare !== undefined ? { heirsMayShare: input.heirsMayShare } : {}),
         idempotencyKey: crypto.randomUUID(),
       }),
     }).catch(() => null);
@@ -132,5 +134,29 @@ export function useGarden(publicCode: string | null) {
     return null;
   }, [mode, pieceId, account]);
 
-  return { mode, answers, place };
+  /**
+   * Move one of your own kept answers on: let it shine, or seal it. Shining
+   * never goes back, and a sealed answer never opens again (the server holds
+   * both rules; collectorGarden.js). Returns null when done, or plain words.
+   */
+  const setTier = useCallback(async (answerId: string, tier: Exclude<GardenTier, 'keep'>): Promise<string | null> => {
+    if (mode === 'sample' || !pieceId) {
+      setAnswers((list) => list.map((a) => (a.id === answerId && a.tier === 'keep' ? { ...a, tier } : a)));
+      return null;
+    }
+    const response = await account.fetchAuthed('/api/collector/garden', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ action: 'tier', answerId, tier }),
+    }).catch(() => null);
+    if (!response) return 'The garden could not be reached. Try again in a moment.';
+    if (!response.ok) {
+      const code = await response.json().then((b: { error?: string }) => b.error ?? '').catch(() => '');
+      return GARDEN_ERRORS[code] ?? 'Something went wrong. Try again in a moment.';
+    }
+    setAnswers(readAnswers(await response.json()));
+    return null;
+  }, [mode, pieceId, account]);
+
+  return { mode, answers, place, setTier };
 }
