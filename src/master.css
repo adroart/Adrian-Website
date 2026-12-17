@@ -1393,9 +1393,9 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 }
 /* While the piece is held, the two columns drift: the left rises, its thumbnails at slightly different paces; the right settles. */
 @media (min-width: 64rem) {
-  .v2-pullback-left { transform: translateY(calc(-50% - var(--hold, 0) * 3rem)); }
-  .v2-pullback-right { transform: translateY(calc(-50% + var(--hold, 0) * 2rem)); }
-  .v2-pullback-left .v2-features > li { transform: translateY(calc(var(--hold, 0) * var(--n, 0) * -0.6rem)); }
+  .v2-pullback-left { transform: translateY(calc(-50% - var(--hold, 0) * 6rem)); }
+  .v2-pullback-right { transform: translateY(calc(-50% + var(--hold, 0) * 4rem)); }
+  .v2-pullback-left .v2-features > li { transform: translateY(calc(var(--hold, 0) * var(--n, 0) * -1.2rem)); }
   .v2-pullback-left .v2-features > li:nth-child(1) { --n: 0; }
   .v2-pullback-left .v2-features > li:nth-child(2) { --n: 1; }
   .v2-pullback-left .v2-features > li:nth-child(3) { --n: 2; }
@@ -1404,7 +1404,14 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-pullback-left .v2-features > li:nth-child(6) { --n: 5; }
 }
 /* On a phone the frame keeps only the way in; the lines would crowd the piece. */
-@media (max-width: 63.99rem) { .v2-invocation { display: none; } }
+/* On a phone the lines take turns, one at a time in the same place above the way in, as you scroll while the piece is held. */
+@media (max-width: 63.99rem) {
+  .v2-invocation { display: grid; margin-bottom: 0.5rem; min-height: 4.8em; align-items: end; }
+  .v2-invocation-line { grid-area: 1 / 1; font-size: inherit; text-shadow: 0 1px 12px #000, 0 0 3px #000;
+    opacity: clamp(0, min(calc((var(--talk, 0) * 3 - var(--i, 0)) * 5), calc((var(--i, 0) + 1 - var(--talk, 0) * 3) * 5 + var(--last, 0) * 9)), 1);
+    transform: none; }
+  .v2-invocation-line:last-child { --last: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   .v2-invocation-line, .v2-invocation-go { opacity: 1; transform: none; }
   .v2-pullback-left .v2-features > li { transform: none; }
