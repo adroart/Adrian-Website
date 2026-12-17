@@ -22,7 +22,7 @@ const PIECE = '/creations/doorways-of-the-unknown-48';
 
 /** Every v2 room, and whether it ends at the Globe foot. */
 const ROUTES: Array<[string, boolean]> = [
-  ['/', true],
+  ['/', false], // R29: the opening ends on commission; its globe is told in the Atlas box above
   ['/creations', false], // Wander: the globe foot lives on See all
   ['/creations?view=all', true],
   [PIECE, true],

@@ -133,7 +133,7 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
         ref={tag}
         to={wanderOn(work.id)}
         state={{ from: '/' }}
-        className="v2-tag v2-tag-wide v2-tag-door v2-field-tag"
+        className="v2-tag v2-tag-wide v2-tag-top v2-tag-door v2-field-tag"
         style={reduced ? undefined : { opacity: 0 }}
         data-field-tag
       >
