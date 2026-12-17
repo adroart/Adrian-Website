@@ -95,11 +95,15 @@ const OpeningPage: React.FC = () => {
       <span className="v2-tag-title">
         <span className="v2-data text-v2-ink-muted">{OPENING_ATLAS.eyebrow}</span>
         <span className="v2-heading !text-lg md:!text-2xl">{OPENING_ATLAS.title}</span>
+        <span className="v2-atlas-ways-title">
+          <Link to="/atlas?face=planet" className="v2-tag-enter v2-tag-go" data-atlas-go-wide="planet">{OPENING_ATLAS.walk} <span aria-hidden="true">→</span></Link>
+          <Link to="/atlas#dreams" className="v2-tag-enter v2-tag-go" data-atlas-go-wide="dreams">{OPENING_ATLAS.dreams} <span aria-hidden="true">→</span></Link>
+        </span>
       </span>
       <span className="v2-tag-body">
         <span className="block font-body text-base md:text-lg leading-relaxed text-v2-ink">{OPENING_ATLAS.his}</span>
         <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_ATLAS.what}</span>
-        <span className="v2-atlas-ways flex flex-wrap gap-x-8 gap-y-2 pt-1">
+        <span className="v2-atlas-ways v2-atlas-ways-body flex flex-wrap gap-x-8 gap-y-2 pt-1">
           <Link to="/atlas?face=planet" className="v2-tag-enter v2-tag-go" data-atlas-go="planet">{OPENING_ATLAS.walk} <span aria-hidden="true">→</span></Link>
           <Link to="/atlas#dreams" className="v2-tag-enter v2-tag-go" data-atlas-go="dreams">{OPENING_ATLAS.dreams} <span aria-hidden="true">→</span></Link>
         </span>

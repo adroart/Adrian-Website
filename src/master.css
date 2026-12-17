@@ -2209,3 +2209,18 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   .v2-pullback-right .v2-invocation-line, .v2-pullback-right .v2-heading, .v2-pullback-right a { text-shadow: none; }
   .v2-atlas-ways { flex-direction: column; align-items: flex-start; row-gap: 0.6rem; }
 }
+/* The board lands below the menu, its heading in view. */
+[data-v2="dream-board"] { scroll-margin-top: 5.5rem; }
+/* Phones: the three steps of the making stay three across inside their box. */
+[data-pullback-sides-narrow] .v2-tag .v2-features { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-pullback-sides-narrow] .v2-tag { padding: 0.9rem 1rem 1rem; }
+/* Wide screens: the Atlas's ways in sit under its title, so the box stays short over the globe. */
+.v2-atlas-ways-title { display: none; }
+@media (min-width: 48rem) {
+  .v2-atlas-ways-title { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.9rem; }
+  .v2-atlas-ways-body { display: none !important; }
+}
+@media (max-width: 47.99rem) {
+  .v2-atlas-ways { row-gap: 0.25rem !important; }
+  .v2-tag-wide { padding-bottom: 0.85rem; }
+}
