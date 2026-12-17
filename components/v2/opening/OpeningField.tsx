@@ -9,6 +9,7 @@ import { displayTitle } from '../workDisplay';
 import { usePinchOut } from '../piece/ZoomOut';
 import { useNavigate } from 'react-router-dom';
 import { useReducedMotion } from '../foundation/useReducedMotion';
+import { OPENING_COLLECTION } from '../../../data/v2/openingWords';
 
 /** Columns and rows: wide screens see a broad field, phones a tall one. */
 const WIDE = { cols: 13, rows: 7 };
@@ -37,6 +38,7 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
   const section = useRef<HTMLElement>(null);
   const field = useRef<HTMLDivElement>(null);
   const door = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLAnchorElement>(null);
   const navigate = useNavigate();
   const toCanvas = () => navigate(wanderOn(work.id), { state: { from: '/' } });
   usePinchOut(door, toCanvas);
@@ -83,6 +85,13 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
       const e = t * t * (3 - 2 * t);
       f.style.transform = `scale(${(2.2 - 1.2 * e).toFixed(3)})`;
       f.style.opacity = String(0.35 + 0.65 * e);
+      // Adrian 17 Dec, 03:07: a button appears as the field settles, in the opening's tag box.
+      if (tag.current) {
+        const show = clamp01((t - 0.72) / 0.22);
+        tag.current.style.opacity = show.toFixed(3);
+        tag.current.style.transform = `translate(-50%, ${((1 - show) * 1.5).toFixed(2)}rem)`;
+        tag.current.style.pointerEvents = show > 0.5 ? '' : 'none';
+      }
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(apply);
@@ -120,6 +129,23 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
         </div>
         <Link to={wanderOn(work.id)} state={{ from: '/' }} className="sr-only" data-field-canvas>Every work, opening on {displayTitle(work)}</Link>
       </div>
+      <Link
+        ref={tag}
+        to={wanderOn(work.id)}
+        state={{ from: '/' }}
+        className="v2-tag v2-tag-wide v2-tag-door v2-field-tag"
+        style={reduced ? undefined : { opacity: 0 }}
+        data-field-tag
+      >
+        <span className="v2-tag-title">
+          <span className="v2-data text-v2-ink-muted">{OPENING_COLLECTION.eyebrow}</span>
+          <span className="v2-heading !text-lg md:!text-2xl">{OPENING_COLLECTION.title}</span>
+        </span>
+        <span className="v2-tag-body">
+          <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_COLLECTION.line}</span>
+          <span className="v2-tag-enter">{OPENING_COLLECTION.go} <span aria-hidden="true">→</span></span>
+        </span>
+      </Link>
     </section>
   );
 };

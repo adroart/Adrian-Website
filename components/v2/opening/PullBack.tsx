@@ -25,10 +25,6 @@ const ease = (v: number) => v * v * (3 - 2 * v);
  * is the movement. With reduced motion there is no pull back: the piece, then
  * the still globe beneath it.
  */
-/** Adrian 17 Dec: how the two sides sit beside the piece: a little containment, centred, equally spaced (02:59). */
-export type PieceFrame = 'card' | 'label' | 'niche';
-export const PIECE_FRAMES: PieceFrame[] = ['card', 'label', 'niche'];
-
 const PullBack: React.FC<{
   work: Artwork;
   heightCm: number | null;
@@ -39,11 +35,13 @@ const PullBack: React.FC<{
   /** R21: a same-origin picture of the piece (its cut-out); when given, the piece forms out of particles as the section scrolls in. */
   forming?: string | null;
   /**
-   * Adrian 17 Dec: the two sides hang beside the piece like three works on one wall.
-   * Three looks to choose from (?frame= on the opening); none = the sides float free.
+   * Adrian 17 Dec: the two sides hang beside the piece like three works on one wall,
+   * each in the tag box of the opening (03:07), equally spaced from the art (02:59).
    */
-  frame?: PieceFrame | null;
-}> = ({ work, heightCm, left, right, forming, frame = null }) => {
+  hang?: boolean;
+  /** Adrian 17 Dec, 03:07: as the piece becomes its light, the Atlas tells its story here, high over the globe. */
+  ending?: React.ReactNode;
+}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -69,7 +67,7 @@ const PullBack: React.FC<{
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
-  const hung = frame && wide ? frame : null;
+  const hung = hang && wide;
 
   // The framed sides line up with the art itself (not its box), so they hang at its height.
   useEffect(() => {
@@ -144,7 +142,13 @@ const PullBack: React.FC<{
         globeWrap.current.style.opacity = String(0.25 + 0.75 * ease(ramp(flow, 0.04, 0.4)));
       }
       const fade = String(1 - ramp(progress, 0.2, 0.36));
-      if (before.current) before.current.style.opacity = fade;
+      // Adrian 17 Dec, 03:07: the name comes at its own moment, not with the dust. The two sides arrive
+      // as the piece forms; the name settles in after them, once the photograph is whole and the page moves.
+      if (before.current) {
+        const named = Math.min(ramp(formed, 0.96, 1), ramp(progress, 0.005, 0.09));
+        before.current.style.opacity = String(Math.min(Number(fade), named));
+        before.current.style.setProperty('--named', named.toFixed(3));
+      }
       if (captionRef.current) captionRef.current.style.opacity = fade;
       for (const side of sides.current) {
         if (!side) continue;
@@ -158,8 +162,10 @@ const PullBack: React.FC<{
         side.style.pointerEvents = progress > 0.26 || formed < 0.9 ? 'none' : '';
       }
       if (after.current) {
-        after.current.style.opacity = String(ramp(progress, 0.88, 1));
-        after.current.style.visibility = progress > 0.85 ? 'visible' : 'hidden';
+        // 03:07: as the piece fades into its light, the story of the Atlas rises in over the globe.
+        after.current.style.opacity = String(ramp(progress, 0.8, 0.95));
+        after.current.style.setProperty('--arrive', ramp(progress, 0.8, 0.95).toFixed(3));
+        after.current.style.visibility = progress > 0.78 ? 'visible' : 'hidden';
       }
       s.dataset.progress = progress.toFixed(2);
       // R21: the piece stands above the curve of the planet (his Metamorphosis
@@ -198,12 +204,12 @@ const PullBack: React.FC<{
     <>
       {left && (
         <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
-          <div className="v2-hang-body">{left}</div>
+          <div className={`v2-hang-body${hung ? ' v2-tag' : ''}`}>{left}</div>
         </div>
       )}
       {right && (
         <div ref={(el) => { if (el) sides.current[1] = el; }} className="v2-pullback-side v2-pullback-right" data-pullback-side="right">
-          <div className="v2-hang-body">{right}</div>
+          <div className={`v2-hang-body${hung ? ' v2-tag' : ''}`}>{right}</div>
         </div>
       )}
     </>
@@ -222,13 +228,13 @@ const PullBack: React.FC<{
         <div className="mt-4">{caption}</div>
         {(left || right) && <div className="mt-10 flex flex-col md:flex-row md:justify-between gap-10">{left}{right}</div>}
         <GlobeCanvas mode="pullback" work={who} className="v2-still-globe mt-12" ref={(h) => { if (h) h.setProgress(1); }} />
-        <div className="mt-6 flex flex-col items-center text-center gap-3">{ending}</div>
+        <div className="mt-6 flex flex-col items-center text-center gap-3">{atlas ?? ending}</div>
       </section>
     );
   }
 
   return (
-    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll" data-frame={hung ?? undefined}>
+    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll" data-frame={hung ? 'tag' : undefined}>
       <div ref={stage} className="v2-pullback-stage">
         <div ref={globeWrap} className="v2-pullback-globe">
           <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />
@@ -239,7 +245,7 @@ const PullBack: React.FC<{
           </div>,
           document.body,
         )}
-        <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5">
+        <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5 v2-pullback-name" style={{ opacity: 0 }}>
           <h2 id="featured-heading" className="v2-heading text-center" data-forming-clear>{displayTitle(work)}</h2>
         </div>
         <div ref={piece} className="v2-pullback-piece" data-pullback-piece>
@@ -256,8 +262,8 @@ const PullBack: React.FC<{
         <div ref={captionRef} className={`absolute inset-x-0 bottom-6 md:bottom-8 px-5${right ? ' v2-pullback-caption-wide' : ''}`} data-pullback-caption>
           {caption}
         </div>
-        <div ref={after} className="absolute inset-x-0 bottom-6 md:bottom-10 px-5 flex flex-col items-center text-center gap-2 invisible opacity-0" data-pullback-ending>
-          {ending}
+        <div ref={after} className={atlas ? 'v2-pullback-atlas invisible opacity-0' : 'absolute inset-x-0 bottom-6 md:bottom-10 px-5 flex flex-col items-center text-center gap-2 invisible opacity-0'} data-pullback-ending>
+          {atlas ?? ending}
         </div>
       </div>
     </section>

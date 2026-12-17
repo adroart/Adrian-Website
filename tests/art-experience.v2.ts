@@ -313,38 +313,6 @@ test('with reduced motion the take-apart is five stills, switched without moveme
   await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^3 of 6 · /);
 });
 
-test('on the opening, scrolling plays the studio film of Creation Unfolding: apart, together again, onto the wall, lit', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  await page.goto('/?tier=light');
-  const journey = page.locator('[data-journey]');
-  // The finished studio film leads (P17); the light tier gets the 1280 wide copy.
-  await expect(journey).toHaveAttribute('data-journey', 'film');
-  const film = page.locator('[data-journey-film]');
-  await expect(film).toHaveAttribute('data-journey-film', 'small');
-  const top = await journey.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  const run = await journey.evaluate((el) => el.getBoundingClientRect().height - window.innerHeight);
-  const at = async (p: number) => {
-    await page.evaluate((y) => window.scrollTo(0, y), top + run * p);
-  };
-  await at(0);
-  await expect(journey).toHaveAttribute('data-journey-phase', 'whole');
-  await expect(film).toHaveAttribute('src', /film-720\.mp4$/);
-  await at(0.42);
-  await expect(journey).toHaveAttribute('data-journey-phase', 'apart');
-  await at(0.8);
-  await expect(journey).toHaveAttribute('data-journey-phase', 'wall');
-  await at(1);
-  await expect(journey).toHaveAttribute('data-journey-phase', 'lit');
-});
-
-test('with reduced motion the opening shows the piece lit on the wall, with no scroll run', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await stub(page, FIXTURE_B);
-  await page.goto('/');
-  await expect(page.locator('[data-journey-still]')).toHaveAttribute('src', /4-on-the-wall\.webp$/);
-  await expect(page.locator('[data-journey-film]')).toHaveCount(0);
-});
-
 test('the arrow keys step the take-apart through the moments, then layer by layer', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations/creation-unfolding');
@@ -1091,7 +1059,7 @@ test('the opening piece forms out of particles as it scrolls in, then its photog
   const overlay = page.locator('.v2-forming-overlay canvas[data-forming]');
   await expect(overlay).toHaveCount(1);
   expect(await page.locator('.v2-forming-overlay').evaluate((el) => [getComputedStyle(el).position, getComputedStyle(el).pointerEvents].join(' '))).toBe('fixed none');
-  const photo = page.locator('[data-pullback-piece] > div');
+  const photo = page.locator('[data-pullback-piece] > div.relative');
   await expect.poll(async () => Number(await photo.evaluate((el) => (el as HTMLElement).style.opacity))).toBeLessThan(0.1);
   const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const travel = await page.locator('[data-pullback="scroll"]').evaluate((el) => (el as HTMLElement).offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight);

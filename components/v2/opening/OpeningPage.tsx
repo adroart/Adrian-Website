@@ -2,22 +2,15 @@ import React, { useEffect } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { HERO_WORK_IDS, OPENING_WORK, physicalFor } from '../../../data/v2/experience';
-import { OPENING_INVOCATION } from '../../../data/v2/openingWords';
+import { OPENING_WORK, physicalFor } from '../../../data/v2/experience';
+import { OPENING_ATLAS, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
+import { STORIES } from '../../../data/generatedStories';
 import { useMetaTags } from '../../../hooks/useMetaTags';
-import { useOriginals } from '../../../hooks/useOriginals';
-import { img } from '../../../utils/media';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
-import ArtImage from '../../ArtImage';
 import GlobeFoot from '../foundation/GlobeFoot';
-import Placeholder from '../foundation/Placeholder';
-import StatusLine from '../foundation/StatusLine';
-import { altFor, displayTitle, openingWork, sizeSummary } from '../workDisplay';
-import { DOORS } from '../commission/doors';
-import PullBack, { PIECE_FRAMES, type PieceFrame } from './PullBack';
-import TakeApartJourney from '../piece/journey/TakeApartJourney';
-import { MANDALA_SIX } from '../../../data/v2/takeApart';
+import { openingWork } from '../workDisplay';
+import PullBack from './PullBack';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures from './PieceFeatures';
@@ -73,16 +66,12 @@ function useReturnToPlace() {
  * against the film. One piece follows on the next screen.
  */
 const OpeningPage: React.FC = () => {
-  const { originals, loaded } = useOriginals();
   useReturnToPlace();
   const reduced = useReducedMotion();
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
   const physical = physicalFor(work, workSize);
   const features = <PieceFeatures work={work} />;
-  // Adrian 17 Dec: three ways for the sides to hang beside the piece, tried with ?frame=card|label|niche.
-  const frameParam = new URLSearchParams(useLocation().search).get('frame');
-  const frame = (PIECE_FRAMES as string[]).includes(frameParam ?? '') ? (frameParam as PieceFrame) : null;
   // R21: the opening shows the piece, it does not sell it ("not to buy here on main"). One touch opens its page, where it is bought.
   const enter = (
     <div className="v2-opening-enter" data-opening-enter>
@@ -97,7 +86,25 @@ const OpeningPage: React.FC = () => {
       </Link>
     </div>
   );
-  const heroes = HERO_WORK_IDS.map((id) => FULL_ARCHIVE.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a);
+  // His writings: the featured ones first, then the rest, three in all.
+  const writings = [...STORIES.filter((w) => w.isFeatured), ...STORIES.filter((w) => !w.isFeatured)].slice(0, 3);
+  // 3 · The Atlas, told as the piece becomes its light: high over the globe, in the same tag box, with working ways in.
+  const atlas = (
+    <div className="v2-tag v2-tag-wide w-full max-w-[46rem] text-left" data-opening-atlas>
+      <span className="v2-tag-title">
+        <span className="v2-data text-v2-ink-muted">{OPENING_ATLAS.eyebrow}</span>
+        <span className="v2-heading !text-lg md:!text-2xl">{OPENING_ATLAS.title}</span>
+      </span>
+      <span className="v2-tag-body">
+        <span className="block font-body text-base md:text-lg leading-relaxed text-v2-ink">{OPENING_ATLAS.his}</span>
+        <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_ATLAS.what}</span>
+        <span className="flex flex-wrap gap-x-8 gap-y-2 pt-1">
+          <Link to="/atlas?face=planet" className="v2-tag-enter v2-tag-go" data-atlas-go="planet">{OPENING_ATLAS.walk} <span aria-hidden="true">→</span></Link>
+          <Link to="/atlas" className="v2-tag-enter v2-tag-go" data-atlas-go="dreams">{OPENING_ATLAS.dreams} <span aria-hidden="true">→</span></Link>
+        </span>
+      </span>
+    </div>
+  );
 
   useMetaTags({
     title: 'Adrian Rasmussen | Formless into Form',
@@ -150,73 +157,53 @@ const OpeningPage: React.FC = () => {
       <PullBack
         work={work}
         heightCm={physical?.heightCm ?? null}
-        left={frame ? <PieceFeatures work={work} autoPlay /> : features}
+        left={<PieceFeatures work={work} autoPlay />}
         right={enter}
         forming={cutoutAt(work, 780)}
-        frame={frame}
+        ending={atlas}
       />
 
+      {/* 4 · The collection: every work opens around the one piece, and its tag rises in as the field settles. */}
       <OpeningField work={work} />
 
-      <TakeApartJourney set={MANDALA_SIX} title="Creation Unfolding" />
-      <section aria-label="How it is built" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-4">
-        <p className="font-body text-lg text-v2-ink text-center">These are not decoration. They are portals.</p>
-        <p className="text-center">
-          <Link to="/making#take-apart" className="v2-link font-body">See how Creation Unfolding is built</Link>
-        </p>
-      </section>
-
-      <section aria-label="Hands" className="max-w-4xl mx-auto px-5 md:px-8 py-12 flex flex-col gap-5">
-        <Placeholder items={['C23']} what="A close film frame of Adrian's hands at the bench, with its real duration." size="min-h-64" />
-        <blockquote className="font-body text-lg md:text-xl leading-relaxed text-v2-ink text-center max-w-[48ch] mx-auto">
-          Art is the experience of listening, bringing what is felt from the whispers into form.
+      {/* 5 · His writings, led by his statement. */}
+      <section aria-labelledby="writings-heading" className="max-w-5xl mx-auto px-5 md:px-8 py-20 md:py-28 flex flex-col items-center gap-10" data-opening-writings>
+        <blockquote className="font-body text-xl md:text-2xl leading-relaxed text-v2-ink text-center max-w-[44ch] border-0 pl-0">
+          {OPENING_WRITINGS.quote}
+          <footer className="v2-data text-v2-ink-muted mt-5 not-italic">Adrian Rasmussen</footer>
         </blockquote>
-      </section>
-
-      <section aria-labelledby="originals-heading" className="max-w-7xl mx-auto px-5 md:px-8 py-12">
-        <div className="flex items-baseline justify-between gap-4 mb-8">
-          <h2 id="originals-heading" className="v2-heading">Five originals</h2>
-          <Link to="/creations?view=all" className="v2-link font-body text-sm">See all</Link>
-        </div>
-        <ul className="flex gap-10 md:gap-16 overflow-x-auto pb-4 snap-x">
-          {heroes.map((a) => {
-            const sizes = sizesOf(a);
-            const shown = sizes.at(-1)!;
-            return (
-              <li key={a.id} className="snap-start shrink-0 w-44 md:w-56">
-                <Link to={piecePath(a)} className="block group">
-                  <ArtImage publicId={a.coverImage} alt={altFor(a)} variant="tile" className="object-contain" />
-                  <span className="block font-body text-sm text-v2-ink mt-3 group-hover:underline underline-offset-4">{displayTitle(a)}</span>
-                </Link>
-                <span className="block v2-data text-v2-ink-muted mt-1">{sizeSummary(a)}</span>
-                <span className="block font-body text-xs text-v2-ink-muted mt-1">
-                  <StatusLine art={a} size={shown} originals={originals} loaded={loaded} prefix={sizes.length > 1 ? `${shown} · ` : ''} />
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section aria-labelledby="doors-heading" className="max-w-7xl mx-auto px-5 md:px-8 py-12">
-        <h2 id="doors-heading" className="font-body text-lg text-v2-ink text-center mb-8">Every piece begins with a conversation.</h2>
-        <div className="grid md:grid-cols-2 gap-6">
-          {DOORS.map((d) => (
-            <Link key={d.to} to={d.to} className="group block">
-              <span className="relative block aspect-[4/5] md:aspect-[3/4] max-h-[60svh] overflow-hidden">
-                <img src={img(d.image, { w: 900 })} alt={d.alt} className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity" loading="lazy" />
-              </span>
-              <span className="block pt-4">
-                <span className="block v2-caps text-lg text-v2-ink">{d.title}</span>
-                <span className="block font-body text-sm text-v2-ink-muted mt-1">{d.line}</span>
-              </span>
-            </Link>
-          ))}
+        <div className="v2-tag v2-tag-wide w-full max-w-[46rem]">
+          <span className="v2-tag-title">
+            <span className="v2-data text-v2-ink-muted">{OPENING_WRITINGS.eyebrow}</span>
+            <h2 id="writings-heading" className="v2-heading !text-lg md:!text-2xl">From the writings</h2>
+          </span>
+          <span className="v2-tag-body">
+            <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_WRITINGS.line}</span>
+            <ul className="flex flex-col gap-1.5">
+              {writings.map((w) => (
+                <li key={w.slug}>
+                  <Link to={`/writings/${w.slug}`} className="v2-link font-body text-sm md:text-base" data-opening-writing>{w.title}</Link>
+                </li>
+              ))}
+            </ul>
+            <Link to="/writings" className="v2-tag-enter">{OPENING_WRITINGS.go} <span aria-hidden="true">→</span></Link>
+          </span>
         </div>
       </section>
 
-      <section aria-label="From the Journal" className="max-w-4xl mx-auto px-5 md:px-8 py-12">
-        <Placeholder items={['C21']} what="From the Journal: the latest dated bench entry." size="min-h-40" />
+      {/* 6 · Last: your own piece. One door into the commission, not two (03:07). */}
+      <section aria-labelledby="commission-heading" className="max-w-5xl mx-auto px-5 md:px-8 pb-24 md:pb-32 flex justify-center" data-opening-commission>
+        <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-door w-full max-w-[46rem]">
+          <span className="v2-tag-title">
+            <span className="v2-data text-v2-ink-muted">{OPENING_COMMISSION.eyebrow}</span>
+            <h2 id="commission-heading" className="v2-heading !text-lg md:!text-2xl whitespace-normal">Your own piece</h2>
+          </span>
+          <span className="v2-tag-body">
+            <span className="block font-body text-base md:text-lg text-v2-ink">{OPENING_COMMISSION.title}</span>
+            <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_COMMISSION.line}</span>
+            <span className="v2-tag-enter">{OPENING_COMMISSION.go} <span aria-hidden="true">→</span></span>
+          </span>
+        </Link>
       </section>
 
       <GlobeFoot />

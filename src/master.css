@@ -2155,8 +2155,8 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 /* ---------------------------------------------------------------------------
  * Adrian 17 Dec, 02:59: the two sides beside the piece get "a little
  * containment" and centring, smaller than the art, no fake frames, equally
- * spaced from it, "just supposed to balance the page", classy (?frame= on the
- * opening). The sides sit inside the piece's own frame of reference (PullBack),
+ * spaced from it, "just supposed to balance the page", classy. 03:07: in the
+ * tag box he liked under the film. The sides sit inside the piece's own frame of reference (PullBack),
  * centred on the art (--art-w, --art-h measured from it), the same gap each side,
  * so the three grow together while held and never drift out of line.
  * ------------------------------------------------------------------------- */
@@ -2183,42 +2183,16 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   [data-frame] .v2-invocation-line { font-size: var(--text-base); line-height: 1.6; }
   [data-frame] .v2-invocation-line:first-child { font-size: var(--text-lg); }
 
-  /* 1 · CARD: a soft tonal card, a shade above the wall, no lines; containment by tone and space alone. */
-  [data-frame='card'] .v2-hang-body {
-    padding: 1.6rem 1.5rem;
-    background: color-mix(in srgb, var(--color-v2-ink) 5%, var(--color-v2-ground));
-    border-radius: 3px;
-    box-shadow: 0 1.75rem 3.5rem -1.5rem rgb(0 0 0 / 0.7);
-  }
-  [data-frame='card'] .v2-process-door { border: 0; padding-bottom: 0.2rem; }
-  [data-frame='card'] .v2-feature-frame { border: 0; border-radius: 2px; }
-
-  /* 2 · LABEL: a gallery wall label in warm paper, at eye level beside the work: dark type on light, small. */
-  [data-frame='label'] { --side-w: 14.5rem; }
-  [data-frame='label'] .v2-hang-body {
-    padding: 1.3rem 1.25rem 1.2rem;
-    background: #d9ccb6;
-    color: #2a2018;
-    border-radius: 2px;
-    box-shadow: 0 1.25rem 2.5rem -1.25rem rgb(0 0 0 / 0.8);
-  }
-  [data-frame='label'] .v2-process-door, [data-frame='label'] .v2-process-title { color: #2a2018; border: 0; padding-bottom: 0.1rem; }
-  [data-frame='label'] .v2-feature-name, [data-frame='label'] .v2-feature-n { color: #4a3a2c; opacity: 1; }
-  [data-frame='label'] .v2-feature-frame { border: 0; }
-  [data-frame='label'] .v2-invocation-line { color: #2a2018; text-shadow: none; }
-  [data-frame='label'] .v2-invocation-go, [data-frame='label'] .v2-invocation-go:visited { color: #5a3d22; text-shadow: none; }
-
-  /* 3 · NICHE: set into the wall, not hung on it. A shallow recess, darker than the wall, lit from above. */
-  [data-frame='niche'] .v2-hang-body {
-    padding: 1.7rem 1.5rem;
-    background:
-      radial-gradient(120% 60% at 50% 0%, rgb(255 236 205 / 0.07), transparent 70%),
-      color-mix(in srgb, #000 30%, var(--color-v2-ground));
-    border-radius: 999px 999px 3px 3px / 7.5rem 7.5rem 3px 3px;
-    box-shadow: inset 0 0.9rem 1.6rem rgb(0 0 0 / 0.65), inset 0 -1px 0 rgb(255 240 220 / 0.05);
-    padding-top: 3.2rem;
-  }
-  [data-frame='niche'] .v2-process-door { border: 0; justify-content: center; padding-bottom: 0.2rem; }
-  [data-frame='niche'] .v2-feature-frame { border: 0; }
-  [data-frame='niche'] .v2-opening-enter { align-items: center; text-align: center; }
+  /* Adrian 17 Dec, 03:07: the "Formless into form" box is the one look. Each side is that tag, so the
+     piece hangs between two labels of the same family, and the same box carries the Atlas, the
+     collection, the writings and the commission further down. */
+  [data-frame] .v2-hang-body.v2-tag { padding: 1.5rem 1.4rem 1.4rem; }
+  [data-frame] .v2-process-door { border: 0; padding-bottom: 0.2rem; }
+  [data-frame] .v2-feature-frame { border: 0; border-radius: 2px; }
 }
+/* Adrian 17 Dec, 03:07: the collection's tag rises in at the foot of the field as it settles. */
+.v2-field-tag { position: absolute; left: 50%; bottom: clamp(1rem, 4svh, 2.5rem); transform: translateX(-50%); z-index: 2; width: min(46rem, calc(100% - 2.5rem)); }
+/* The Atlas's story, high over the globe, as the piece becomes its light. */
+.v2-pullback-atlas { position: absolute; inset-inline: 0; top: clamp(1.25rem, 6svh, 4rem); padding-inline: 1.25rem; display: flex; justify-content: center; z-index: 2; transform: translateY(calc((1 - var(--arrive, 1)) * 1.25rem)); }
+.v2-tag-go { text-decoration: none; }
+.v2-tag-go:hover span, .v2-tag-go:focus-visible span { transform: translateX(4px); }
