@@ -21,6 +21,9 @@ interface Grain {
   wv: number;
   /** Size: most grains are fine points of light, a few a little larger. */
   size: number;
+  /** A small offset of its landing place, so the landed grains never sit in rows. */
+  ju: number;
+  jv: number;
 }
 
 export interface FormingHandle {
@@ -106,7 +109,12 @@ const FormingParticles = forwardRef<FormingHandle, {
     // grains leave them, so the dust is the words coming apart.
     const words = document.querySelector<HTMLElement>('[data-forming-source]');
     const wr = words?.getBoundingClientRect();
-    if (words) words.style.opacity = String(1 - clamp01(t / 0.18));
+    if (words) {
+      words.style.opacity = String(1 - clamp01(t / 0.1));
+      // Once its words have gone, the rest of the tag lets go too (it comes back on the way up).
+      const tag = words.closest<HTMLElement>('[data-v2-tag]');
+      if (tag) tag.style.opacity = String(1 - clamp01((t - 0.12) / 0.16));
+    }
     const wx = wr ? (wr.left - box.left) * dpr : cx;
     const wy = wr ? (wr.top - box.top) * dpr : cy;
     const ww = wr ? wr.width * dpr : 0;
@@ -118,7 +126,7 @@ const FormingParticles = forwardRef<FormingHandle, {
     const turn = settle * (Math.PI * 2 + secs * 0.35);
     // Never edge on: it turns like a card but always shows at least a third of its face.
     const c0 = Math.cos(turn);
-    const face = Math.sign(c0 || 1) * (0.34 + 0.66 * Math.abs(c0));
+    const face = Math.sign(c0 || 1) * (0.6 + 0.4 * Math.abs(c0));
     const pcx = px + pw / 2;
     const pcy = py + ph / 2;
     const wheel = settle * (secs * 0.1 + 1.6);
@@ -138,8 +146,8 @@ const FormingParticles = forwardRef<FormingHandle, {
         if ((k < 0.82) !== glow) continue;
         if (t <= 0 && wr) continue; // the words are still whole
         const e = 1 - Math.pow(1 - k, 3);
-        const tx = pcx + (p.u - 0.5) * pw * face;
-        const ty = py + p.v * ph;
+        const tx = pcx + ((p.u - 0.5) * pw + p.ju * cell * 0.9) * face;
+        const ty = py + p.v * ph + p.jv * cell * 0.9;
         // Each grain leaves its letter and drifts out on a slow wheel before it is drawn in.
         const lift = Math.sin(Math.PI * Math.min(1, e * 1.15));
         const ox = p.sx * reach * 0.45 * lift;
@@ -151,9 +159,10 @@ const FormingParticles = forwardRef<FormingHandle, {
         const x = bx + ox * cw - oy * swh;
         const y = by + ox * swh + oy * cw;
         // Fine points of golden light that open into the piece's own colour as they land.
-        const radius = Math.max(0.5 * dpr, cell * p.size * (0.14 + 0.32 * e * e));
+        // Fine on every screen: capped in screen pixels, not tied to the piece's width.
+        const radius = Math.min(cell * p.size * (0.14 + 0.32 * e * e), dpr * p.size * (0.9 + 1.1 * e * e));
         // A grain shows on its letter as the letter fades, so the words become the dust.
-        let alpha = glow ? 0.65 * clamp01(t / 0.12) : 0.5 + 0.5 * e;
+        let alpha = glow ? 0.55 * clamp01((t - 0.02) / 0.14) : 0.45 + 0.5 * e;
         for (const q of clear) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { alpha *= 0.06; break; }
         const m = Math.min(1, e * e * 1.2);
         ctx.globalAlpha = alpha;
@@ -235,6 +244,8 @@ const FormingParticles = forwardRef<FormingHandle, {
               return { wu: at ? at[0] : -1, wv: at ? at[1] : -1 };
             })(),
             size: rand() < 0.8 ? 0.35 + rand() * 0.35 : 0.8 + rand() * 0.4,
+            ju: rand() - 0.5,
+            jv: rand() - 0.5,
           });
         }
       }
