@@ -1141,12 +1141,12 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
   await page.locator('[data-room-tab="art"]').click();
   await expect(page.locator('[data-room-tab="art"]')).toHaveAttribute('aria-expanded', 'true');
   const works = page.locator('[data-work-pick]');
-  await expect(works.first()).toHaveAttribute('aria-pressed', 'true');
   expect(await works.count()).toBeGreaterThan(3);
-  // A title hangs beside the others; tapping the chosen piece's own title hands the wall to the next one.
-  await works.nth(1).click();
+  // A picture hangs beside the others; removing the first piece hands the wall to the next one.
+  await works.first().click();
   await expect(page.locator('[data-room-extra]')).toHaveCount(1);
-  await page.locator('[data-work-main]').click();
+  await page.locator('[data-wall-pick][data-work-main]').click();
+  await page.locator('[data-remove]').click();
   await expect(page).toHaveURL(/room=terrace/);
   await expect(page).toHaveURL(/light=evening/);
   await expect(page).not.toHaveURL(/doorways-of-the-unknown-48/);
@@ -1172,12 +1172,12 @@ test('a title dragged onto the wall hangs its piece and makes no room', async ({
   await page.mouse.move(to.x + to.width / 2 + 60, to.y + to.height / 2, { steps: 10 });
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
   await page.mouse.up();
-  await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(`[data-wall-pick="${id}"]`)).toHaveCount(1);
   expect(new URL(page.url()).searchParams.get('with')).toBe(id);
   await expect(page.locator('[data-own-wall]')).toHaveCount(0);
 });
 
-test('In your room (R16, R17): titles hang more pieces at true size and take them down again, with no button and no border', async ({ page }) => {
+test('In your room (R16, R17): pictures hang more pieces at true size; clicking one on the wall shows it with Remove, and no border', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
   await page.locator('[data-room-tab="art"]').click();
@@ -1185,7 +1185,7 @@ test('In your room (R16, R17): titles hang more pieces at true size and take the
   const pick = page.locator('[data-work-pick]:not([data-work-main])').first();
   const first = await pick.getAttribute('data-work-pick');
   await pick.click();
-  await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(`[data-wall-pick="${first}"]`)).toHaveCount(1);
   await expect(page).toHaveURL(new RegExp(`with=${first}`));
   await expect(page.locator('[data-room-extra]')).toHaveCount(1);
   await expect(page.locator('[data-swap-note]')).toHaveText(/^Added /);
@@ -1195,7 +1195,10 @@ test('In your room (R16, R17): titles hang more pieces at true size and take the
   // A pointer leaves no outline on the placed piece (R17).
   await page.locator('[data-room-work]').click();
   expect(await page.locator('[data-room-work]').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
-  await pick.click();
+  // Clicking the added piece on the wall opens the panel on it, with its sizes and Remove (Adrian, 17 December 05:53).
+  await page.locator('[data-room-extra]').click();
+  await expect(page.locator('[data-chosen]')).toHaveAttribute('data-chosen', first!);
+  await page.locator('[data-remove]').click();
   await expect(page.locator('[data-room-extra]')).toHaveCount(0);
   await expect(page).not.toHaveURL(/with=/);
   await expect(page.locator('[data-swap-note]')).toHaveText(/^Off the wall: /);
@@ -1377,14 +1380,17 @@ test('In your room: Room and Art are readable tabs, Art opens by favorites or se
   await expect(page.locator('[data-room-tab]')).toHaveText(['Room', 'Art']);
   await page.locator('[data-room-tab="art"]').click();
   await expect(page.locator('[data-side-tabs] [data-room-tab]')).toHaveText(['Room', 'Art']);
-  // Favorites first when there are some, then each series and All.
-  await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-pressed', 'true');
+  // Each choice shows its own pieces and opens or closes on a click (05:51); favorites open first.
+  await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('[data-art-shelf="favorites"] img').first()).toBeAttached();
   await expect(page.locator('[data-work-pick]')).toHaveCount(1);
   await page.locator('[data-art-shelf="Mandala"]').click();
-  const mandalas = await page.locator('[data-work-pick]').count();
-  expect(mandalas).toBeGreaterThan(3);
-  await page.locator('[data-art-shelf="all"]').click();
-  expect(await page.locator('[data-work-pick]').count()).toBeGreaterThan(mandalas);
+  await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.locator('[data-work-pick]').count()).toBeGreaterThan(3);
+  await page.locator('[data-art-shelf="Mandala"]').click();
+  await expect(page.locator('[data-work-pick]')).toHaveCount(0);
+  // Sizes are buttons too.
+  await expect(page.locator('[data-size-option="90 cm"]')).toHaveAttribute('aria-pressed', 'true');
   // The size slider steps through the real sizes and the piece follows.
   const slider = page.locator('[data-size-slider] input[type=range]');
   await expect(slider).toBeVisible();
