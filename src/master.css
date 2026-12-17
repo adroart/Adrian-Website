@@ -2224,3 +2224,7 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   .v2-atlas-ways { row-gap: 0.25rem !important; }
   .v2-tag-wide { padding-bottom: 0.85rem; }
 }
+/* Phones: each making step's name stays on one line beside its number. */
+[data-pullback-sides-narrow] .v2-tag .v2-feature-name { letter-spacing: 0.06em; white-space: nowrap; font-size: 0.68rem; }
+/* The tag's last way in sits on its own line height, with no strut below it. */
+.v2-tag-body > .v2-tag-enter:last-child { line-height: 1.2; }
