@@ -80,6 +80,11 @@ const PullBack: React.FC<{
       const w = Math.min(img.clientWidth, img.clientHeight * ar);
       host.style.setProperty('--art-w', `${w.toFixed(1)}px`);
       host.style.setProperty('--art-h', `${(w / ar).toFixed(1)}px`);
+      // The two boxes stand the same height, so their tops and feet line up.
+      const bodies = sides.current.map((el) => el?.querySelector<HTMLElement>('.v2-hang-body')).filter((el): el is HTMLElement => !!el);
+      bodies.forEach((b) => { b.style.minHeight = ''; });
+      const tallest = Math.max(...bodies.map((b) => b.offsetHeight));
+      bodies.forEach((b) => { b.style.minHeight = `${tallest}px`; });
     };
     const img = pieceInner.current?.querySelector('img');
     img?.addEventListener('load', fit);
@@ -165,6 +170,8 @@ const PullBack: React.FC<{
         // 03:07: as the piece fades into its light, the story of the Atlas rises in over the globe.
         after.current.style.opacity = String(ramp(progress, 0.8, 0.95));
         after.current.style.setProperty('--arrive', ramp(progress, 0.8, 0.95).toFixed(3));
+        // The globe settles lower as its story arrives, so the box only meets its upper edge.
+        globeWrap.current?.style.setProperty('--settle', atlas ? ease(ramp(progress, 0.78, 0.96)).toFixed(3) : '0');
         after.current.style.visibility = progress > 0.78 ? 'visible' : 'hidden';
       }
       s.dataset.progress = progress.toFixed(2);
@@ -184,7 +191,7 @@ const PullBack: React.FC<{
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [reduced, forming]);
+  }, [reduced, forming, atlas]);
 
   const caption = (
     <p className="v2-data text-v2-ink-muted text-center">
@@ -204,12 +211,12 @@ const PullBack: React.FC<{
     <>
       {left && (
         <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
-          <div className={`v2-hang-body${hung ? ' v2-tag' : ''}`}>{left}</div>
+          <div className="v2-hang-body v2-tag">{left}</div>
         </div>
       )}
       {right && (
         <div ref={(el) => { if (el) sides.current[1] = el; }} className="v2-pullback-side v2-pullback-right" data-pullback-side="right">
-          <div className={`v2-hang-body${hung ? ' v2-tag' : ''}`}>{right}</div>
+          <div className="v2-hang-body v2-tag">{right}</div>
         </div>
       )}
     </>

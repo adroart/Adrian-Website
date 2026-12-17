@@ -2196,3 +2196,16 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2-pullback-atlas { position: absolute; inset-inline: 0; top: clamp(1.25rem, 6svh, 4rem); padding-inline: 1.25rem; display: flex; justify-content: center; z-index: 2; transform: translateY(calc((1 - var(--arrive, 1)) * 1.25rem)); }
 .v2-tag-go { text-decoration: none; }
 .v2-tag-go:hover span, .v2-tag-go:focus-visible span { transform: translateX(4px); }
+/* The globe settles lower as the Atlas's story arrives over it (--settle 0 to 1), so the box only meets its upper edge. */
+.v2-pullback-globe { --drop: 12svh; transform: translateY(calc(var(--settle, 0) * var(--drop))); }
+@media (max-width: 63.99rem) { .v2-pullback-globe { --drop: 26svh; } }
+/* Boxes whose words run long keep their title at the top, not at the foot. */
+@media (min-width: 48rem) { .v2-tag-wide.v2-tag-top { align-items: start; } }
+.v2-tag-wide .v2-tag-body > :last-child { margin-bottom: 0; }
+/* Phones: the words beside Metamorphosis sit in the same box, low over the planet, readable without shadows. */
+@media (max-width: 63.99rem) {
+  .v2-pullback-right { inset-inline: 1rem; bottom: 1rem; padding: 0; }
+  .v2-pullback-right .v2-hang-body.v2-tag { padding: 0.9rem 1.1rem 1rem; }
+  .v2-pullback-right .v2-invocation-line, .v2-pullback-right .v2-heading, .v2-pullback-right a { text-shadow: none; }
+  .v2-atlas-ways { flex-direction: column; align-items: flex-start; row-gap: 0.6rem; }
+}

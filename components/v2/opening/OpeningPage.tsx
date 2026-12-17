@@ -8,7 +8,7 @@ import { STORIES } from '../../../data/generatedStories';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
-import GlobeFoot from '../foundation/GlobeFoot';
+import { useAccount } from '../../../lib/account/useAccount';
 import { openingWork } from '../workDisplay';
 import PullBack from './PullBack';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -67,6 +67,7 @@ function useReturnToPlace() {
  */
 const OpeningPage: React.FC = () => {
   useReturnToPlace();
+  const { isSignedIn } = useAccount();
   const reduced = useReducedMotion();
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
@@ -90,7 +91,7 @@ const OpeningPage: React.FC = () => {
   const writings = [...STORIES.filter((w) => w.isFeatured), ...STORIES.filter((w) => !w.isFeatured)].slice(0, 3);
   // 3 · The Atlas, told as the piece becomes its light: high over the globe, in the same tag box, with working ways in.
   const atlas = (
-    <div className="v2-tag v2-tag-wide w-full max-w-[46rem] text-left" data-opening-atlas>
+    <div className="v2-tag v2-tag-wide v2-tag-top w-full max-w-[46rem] text-left" data-opening-atlas>
       <span className="v2-tag-title">
         <span className="v2-data text-v2-ink-muted">{OPENING_ATLAS.eyebrow}</span>
         <span className="v2-heading !text-lg md:!text-2xl">{OPENING_ATLAS.title}</span>
@@ -98,9 +99,9 @@ const OpeningPage: React.FC = () => {
       <span className="v2-tag-body">
         <span className="block font-body text-base md:text-lg leading-relaxed text-v2-ink">{OPENING_ATLAS.his}</span>
         <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_ATLAS.what}</span>
-        <span className="flex flex-wrap gap-x-8 gap-y-2 pt-1">
+        <span className="v2-atlas-ways flex flex-wrap gap-x-8 gap-y-2 pt-1">
           <Link to="/atlas?face=planet" className="v2-tag-enter v2-tag-go" data-atlas-go="planet">{OPENING_ATLAS.walk} <span aria-hidden="true">→</span></Link>
-          <Link to="/atlas" className="v2-tag-enter v2-tag-go" data-atlas-go="dreams">{OPENING_ATLAS.dreams} <span aria-hidden="true">→</span></Link>
+          <Link to="/atlas#dreams" className="v2-tag-enter v2-tag-go" data-atlas-go="dreams">{OPENING_ATLAS.dreams} <span aria-hidden="true">→</span></Link>
         </span>
       </span>
     </div>
@@ -151,7 +152,7 @@ const OpeningPage: React.FC = () => {
       {/* R24, phones: the process sits just before the piece forms, not two screens after it. */}
       {!reduced && (
         <section aria-label="How it is made" className="px-5 pt-2 pb-6" data-pullback-sides-narrow>
-          {features}
+          <div className="v2-tag">{features}</div>
         </section>
       )}
       <PullBack
@@ -172,7 +173,7 @@ const OpeningPage: React.FC = () => {
           {OPENING_WRITINGS.quote}
           <footer className="v2-data text-v2-ink-muted mt-5 not-italic">Adrian Rasmussen</footer>
         </blockquote>
-        <div className="v2-tag v2-tag-wide w-full max-w-[46rem]">
+        <div className="v2-tag v2-tag-wide v2-tag-top w-full max-w-[46rem]">
           <span className="v2-tag-title">
             <span className="v2-data text-v2-ink-muted">{OPENING_WRITINGS.eyebrow}</span>
             <h2 id="writings-heading" className="v2-heading !text-lg md:!text-2xl">From the writings</h2>
@@ -193,7 +194,7 @@ const OpeningPage: React.FC = () => {
 
       {/* 6 · Last: your own piece. One door into the commission, not two (03:07). */}
       <section aria-labelledby="commission-heading" className="max-w-5xl mx-auto px-5 md:px-8 pb-24 md:pb-32 flex justify-center" data-opening-commission>
-        <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-door w-full max-w-[46rem]">
+        <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-top v2-tag-door w-full max-w-[46rem]">
           <span className="v2-tag-title">
             <span className="v2-data text-v2-ink-muted">{OPENING_COMMISSION.eyebrow}</span>
             <h2 id="commission-heading" className="v2-heading !text-lg md:!text-2xl whitespace-normal">Your own piece</h2>
@@ -206,7 +207,16 @@ const OpeningPage: React.FC = () => {
         </Link>
       </section>
 
-      <GlobeFoot />
+      {/* 03:07: the page ends on commissioning your own piece; the globe was told above, so no second globe here. */}
+      <footer className="border-t border-v2-line py-6 text-center" data-opening-foot>
+        <p className="v2-data text-v2-ink-muted">
+          <Link to="/account" className="hover:text-v2-ink" data-foot-account>{isSignedIn ? 'Your account' : 'Sign in'}</Link>
+          {' · '}
+          <Link to="/privacy" className="hover:text-v2-ink">Privacy</Link>
+          {' · '}
+          <Link to="/terms" className="hover:text-v2-ink">Terms</Link>
+        </p>
+      </footer>
     </div>
   );
 };

@@ -75,6 +75,12 @@ const AtlasPage: React.FC = () => {
     if (here && face === 'dreams' && window.matchMedia('(min-width: 1024px)').matches) setFace('planet');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here]);
+  // The opening's "Read the dreams" (R29) lands on the board itself, on a phone too, where it sits below the globe.
+  useEffect(() => {
+    if (window.location.hash !== '#dreams') return undefined;
+    const t = window.setTimeout(() => document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ block: 'start' }), 400);
+    return () => window.clearTimeout(t);
+  }, []);
   const openOnBoard = (key: string) => {
     setFace('dreams');
     board.open(key);
