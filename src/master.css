@@ -1333,8 +1333,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-process-door:hover .v2-process-go, .v2-process-door:focus-visible .v2-process-go { transform: translateX(4px); }
 .v2-feature-n { display: inline-block; min-width: 1.4em; color: var(--color-v2-ink-muted); opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) { .v2-process-go { transition: none; } }
-[data-pullback-sides-narrow] .v2-features { flex-direction: row; overflow-x: auto; gap: 0.75rem; }
-[data-pullback-sides-narrow] .v2-features > li { flex: 0 0 8.5rem; }
+[data-pullback-sides-narrow] .v2-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.6rem; }
 .v2-feature { display: flex; flex-direction: column; gap: 0.4rem; min-height: 44px; }
 .v2-feature-frame {
   position: relative;

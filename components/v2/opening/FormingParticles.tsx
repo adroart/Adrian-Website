@@ -2,8 +2,12 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react
 
 /** How many grains the piece is drawn from: enough to read as the piece, few enough for a phone. */
 const GRAINS = 7000;
+/** Fewer on small screens, which also spares a phone's battery while it turns. */
+const GRAINS_SMALL = 3800;
 /** The widest a grain may wait before it starts to travel, so the piece gathers in a wave, not all at once. */
-const SPREAD = 0.4;
+const SPREAD = 0.55;
+/** The gold the words turn into before each grain takes the piece's own colour. */
+const GOLD: [number, number, number] = [236, 196, 120];
 
 interface Grain {
   u: number;
@@ -11,7 +15,12 @@ interface Grain {
   sx: number;
   sy: number;
   delay: number;
-  colour: string;
+  rgb: [number, number, number];
+  /** Where in the dissolving words it starts, 0 to 1 of their box; -1 when there are no words. */
+  wu: number;
+  wv: number;
+  /** Size: most grains are fine points of light, a few a little larger. */
+  size: number;
 }
 
 export interface FormingHandle {
@@ -22,6 +31,9 @@ export interface FormingHandle {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /**
+ * R26 (00:07, 17 December): the words "Formless into form" are what dissolves;
+ * the grains are fine points of golden light and move slowly.
+ *
  * The piece forming out of particles (Adrian, 16 December 2026, R21: "it
  * should be like particles that starts forming into the art piece"). Grains
  * take their colour from the piece's own cut-out, start scattered across the
@@ -90,36 +102,68 @@ const FormingParticles = forwardRef<FormingHandle, {
     const cy = h / 2;
     const reach = Math.max(w, h) * 0.7;
     const cell = pw / g.cols;
+    // R26: the words "Formless into form" are what dissolves. They fade as the
+    // grains leave them, so the dust is the words coming apart.
+    const words = document.querySelector<HTMLElement>('[data-forming-source]');
+    const wr = words?.getBoundingClientRect();
+    if (words) words.style.opacity = String(1 - clamp01(t / 0.18));
+    const wx = wr ? (wr.left - box.left) * dpr : cx;
+    const wy = wr ? (wr.top - box.top) * dpr : cy;
+    const ww = wr ? wr.width * dpr : 0;
+    const wh = wr ? wr.height * dpr : 0;
     // The piece turns about its upright axis as it gathers, slowing to face you
     // as it forms, and the grains wheel round its centre like a slow galaxy.
     const secs = (performance.now() - born.current) / 1000;
     const settle = Math.pow(1 - clamp01(t), 2);
-    const turn = settle * (Math.PI * 3 + secs * 0.9);
-    const face = Math.cos(turn);
+    const turn = settle * (Math.PI * 2 + secs * 0.35);
+    // Never edge on: it turns like a card but always shows at least a third of its face.
+    const c0 = Math.cos(turn);
+    const face = Math.sign(c0 || 1) * (0.34 + 0.66 * Math.abs(c0));
     const pcx = px + pw / 2;
     const pcy = py + ph / 2;
-    const wheel = settle * (secs * 0.25 + 2.4);
+    const wheel = settle * (secs * 0.1 + 1.6);
     const cw = Math.cos(wheel);
     const swh = Math.sin(wheel);
-    for (const p of g.list) {
-      const k = clamp01((t - p.delay) / (1 - SPREAD));
-      const e = 1 - Math.pow(1 - k, 3);
-      const tx = pcx + (p.u - 0.5) * pw * face;
-      const ty = py + p.v * ph;
-      const ox = p.sx * reach;
-      const oy = p.sy * reach;
-      const sx = cx + ox * cw - oy * swh;
-      const sy = cy + ox * swh + oy * cw;
-      const x = sx + (tx - sx) * e;
-      const y = sy + (ty - sy) * e;
-      // Soft round grains, like dust in light, that close up into the surface as they land.
-      const radius = Math.max(0.6, cell * (0.3 + 0.42 * e));
-      ctx.globalAlpha = 0.16 + 0.74 * e;
-      ctx.fillStyle = p.colour;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
+    // Words stay readable: grains thin out where an element asks to be kept clear (data-forming-clear).
+    const clear = Array.from(document.querySelectorAll('[data-forming-clear]')).map((el) => {
+      const q = el.getBoundingClientRect();
+      const pad = 10 * dpr;
+      return [(q.left - box.left) * dpr - pad, (q.top - box.top) * dpr - pad, (q.right - box.left) * dpr + pad, (q.bottom - box.top) * dpr + pad];
+    }).filter((q) => q[3] > 0 && q[1] < h);
+    // Two passes: grains still in flight glow (added light), grains that have landed are the piece.
+    for (const glow of [true, false]) {
+      ctx.globalCompositeOperation = glow ? 'lighter' : 'source-over';
+      for (const p of g.list) {
+        const k = clamp01((t - p.delay) / (1 - SPREAD));
+        if ((k < 0.82) !== glow) continue;
+        if (t <= 0 && wr) continue; // the words are still whole
+        const e = 1 - Math.pow(1 - k, 3);
+        const tx = pcx + (p.u - 0.5) * pw * face;
+        const ty = py + p.v * ph;
+        // Each grain leaves its letter and drifts out on a slow wheel before it is drawn in.
+        const lift = Math.sin(Math.PI * Math.min(1, e * 1.15));
+        const ox = p.sx * reach * 0.45 * lift;
+        const oy = p.sy * reach * 0.45 * lift;
+        const sx0 = wr && p.wu >= 0 ? wx + p.wu * ww : cx + p.sx * reach;
+        const sy0 = wr && p.wu >= 0 ? wy + p.wv * wh : cy + p.sy * reach;
+        const bx = sx0 + (tx - sx0) * e;
+        const by = sy0 + (ty - sy0) * e;
+        const x = bx + ox * cw - oy * swh;
+        const y = by + ox * swh + oy * cw;
+        // Fine points of golden light that open into the piece's own colour as they land.
+        const radius = Math.max(0.5 * dpr, cell * p.size * (0.14 + 0.32 * e * e));
+        // A grain shows on its letter as the letter fades, so the words become the dust.
+        let alpha = glow ? 0.65 * clamp01(t / 0.12) : 0.5 + 0.5 * e;
+        for (const q of clear) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { alpha *= 0.06; break; }
+        const m = Math.min(1, e * e * 1.2);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = `rgb(${Math.round(GOLD[0] + (p.rgb[0] - GOLD[0]) * m)},${Math.round(GOLD[1] + (p.rgb[1] - GOLD[1]) * m)},${Math.round(GOLD[2] + (p.rgb[2] - GOLD[2]) * m)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   };
 
@@ -134,7 +178,8 @@ const FormingParticles = forwardRef<FormingHandle, {
       if (!alive) return;
       const aspect = pic.naturalWidth / pic.naturalHeight;
       // Sample the cut-out on a grid fine enough to give about GRAINS grains.
-      const step = Math.sqrt((pic.naturalWidth * pic.naturalHeight) / GRAINS);
+      const count = window.matchMedia('(max-width: 47.99rem)').matches ? GRAINS_SMALL : GRAINS;
+      const step = Math.sqrt((pic.naturalWidth * pic.naturalHeight) / count);
       const cols = Math.max(1, Math.round(pic.naturalWidth / step));
       const rows = Math.max(1, Math.round(pic.naturalHeight / step));
       const off = document.createElement('canvas');
@@ -144,6 +189,27 @@ const FormingParticles = forwardRef<FormingHandle, {
       if (!octx) return;
       octx.drawImage(pic, 0, 0, cols, rows);
       const data = octx.getImageData(0, 0, cols, rows).data;
+      // The words' own letters, drawn once in their own font, give each grain its starting place.
+      const wordPts: Array<[number, number]> = [];
+      const source = document.querySelector<HTMLElement>('[data-forming-source]');
+      if (source) {
+        const cs = getComputedStyle(source);
+        const sw = Math.max(1, Math.round(source.offsetWidth));
+        const sh = Math.max(1, Math.round(source.offsetHeight));
+        const tc = document.createElement('canvas');
+        tc.width = sw;
+        tc.height = sh;
+        const tctx = tc.getContext('2d', { willReadFrequently: true });
+        if (tctx) {
+          tctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          (tctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = cs.letterSpacing;
+          tctx.textBaseline = 'middle';
+          tctx.fillStyle = '#fff';
+          tctx.fillText((source.textContent ?? '').toUpperCase(), 0, sh / 2);
+          const td = tctx.getImageData(0, 0, sw, sh).data;
+          for (let y = 0; y < sh; y += 1) for (let x = 0; x < sw; x += 1) if (td[(y * sw + x) * 4 + 3] > 120) wordPts.push([x / sw, y / sh]);
+        }
+      }
       const list: Grain[] = [];
       let seed = 7;
       const rand = () => {
@@ -163,7 +229,12 @@ const FormingParticles = forwardRef<FormingHandle, {
             sy: Math.sin(angle) * radius,
             // The middle of the piece gathers first, the edges last.
             delay: SPREAD * (0.55 * Math.hypot(x / cols - 0.5, y / rows - 0.5) / 0.71 + 0.45 * rand()),
-            colour: `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`,
+            rgb: [data[i], data[i + 1], data[i + 2]],
+            ...(() => {
+              const at = wordPts.length ? wordPts[Math.floor(rand() * wordPts.length)] : null;
+              return { wu: at ? at[0] : -1, wv: at ? at[1] : -1 };
+            })(),
+            size: rand() < 0.8 ? 0.35 + rand() * 0.35 : 0.8 + rand() * 0.4,
           });
         }
       }

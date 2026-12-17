@@ -62,7 +62,7 @@ const Thumb: React.FC<{ f: PieceFeature; n: number }> = ({ f, n }) => {
 };
 
 const PieceFeatures: React.FC<{ work: Artwork; className?: string }> = ({ work, className = '' }) => (
-  <nav aria-label="How it is made" className={`v2-process ${className}`} data-piece-features>
+  <nav aria-label="How it is made" className={`v2-process ${className}`} data-piece-features data-forming-clear>
     <Link to={MAKING_DOOR} className="v2-process-door" data-feature="made">
       <span className="v2-process-title">How it is made</span>
       <span className="v2-process-go" aria-hidden="true">→</span>

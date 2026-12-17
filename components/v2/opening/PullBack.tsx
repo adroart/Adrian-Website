@@ -150,7 +150,7 @@ const PullBack: React.FC<{
   if (reduced) {
     return (
       <section aria-labelledby="featured-heading" className="max-w-7xl mx-auto px-5 md:px-8 pt-16 pb-10" data-pullback="still">
-        <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
+        <h2 id="featured-heading" className="v2-heading text-center">{displayTitle(work)}</h2>
         <div className="mt-8 flex items-stretch justify-center gap-4">
           <MeasuredRule cm={heightCm} className="py-6" />
           <Link to={piecePath(work)} className="block w-full max-w-[640px]">
@@ -178,7 +178,7 @@ const PullBack: React.FC<{
           document.body,
         )}
         <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5">
-          <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
+          <h2 id="featured-heading" className="v2-heading text-center" data-forming-clear>{displayTitle(work)}</h2>
         </div>
         <div ref={piece} className="v2-pullback-piece" data-pullback-piece>
           <div ref={pieceInner} className="relative">
