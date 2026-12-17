@@ -11,7 +11,7 @@ superseded_by: none
 # The Atlas and the Resonant Grid: every record of what Adrian has said it is
 
 > Kept so it is never lost (Adrian, 17 December 2026: "find all the information of the talks and everything about that. And then organize them so you never lose them again").
-> This file holds what is already written in the two public repos. His spoken words (dictations since May 2026, talk recordings, chat exports, vault notes: 359 quotes from 360 sources, checked against their originals) are kept PRIVATE, never in this repo: on his Mac at `4 Coding/private/atlas-research/mac-findings.md` and as a note in his private Obsidian vault. Lines from there come here only once he approves them.
+> This file holds what is already written in the two public repos. His spoken words (dictations since May 2026, talk recordings, chat exports, vault notes: 359 quotes from 360 sources, checked against their originals) are kept PRIVATE, never in this repo: in his private files on his Mac and in his private vault ("Atlas and Resonant Grid" note). Lines from there come here only once he approves them.
 
 Research only. Compiled 17 December 2026 from read-only searches of the local clones of
 Adrian-Website (`origin/v2`, fetched 2026-12-17 11:47 +0800), mandalacodes (`origin/main`,
