@@ -277,7 +277,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
   // The furthest view shows every work at once; there is nothing beyond it.
   const minScale = vp ? furthestScale(vp, field) : 0.1;
-  const [cam, setCamRaw] = useState<Camera | null>(() => (typeof window === 'undefined' ? null : readCamera(gathering)));
+  // Coming back from a piece (R25), the arrival below sets the first view, so the last remembered place never flashes first.
+  const [cam, setCamRaw] = useState<Camera | null>(() => (typeof window === 'undefined' || sessionStorage.getItem(WANDER_FROM_KEY) ? null : readCamera(gathering)));
   const fieldRef = useRef(field);
   fieldRef.current = field;
   /** Every move of the camera is held inside the grid, so the view is never empty ground. */
@@ -302,7 +303,11 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     return () => window.clearTimeout(t);
   }, [entering]);
   const zoomTo = useZoomNavigate();
+  /** Set once a work is opened: the canvas holds still while the piece page loads, so it never zooms on past the art. */
+  const opened = useRef(false);
   const enter = useCallback((art: Artwork) => {
+    opened.current = true;
+    goal.current = null;
     flushSync(() => setEntering(art.id));
     zoomTo(piecePath(art), { state: { from: '/creations?view=wander' } });
   }, [zoomTo]);
@@ -377,7 +382,8 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       setCamRaw(at(startScale, 0));
       const t0 = performance.now();
       const step = (t: number) => {
-        const k = Math.min(1, (t - t0) / 1100);
+        // A frame's time can fall just before t0, so k is held at 0 or above: a negative k would push the tile closer first.
+        const k = Math.max(0, Math.min(1, (t - t0) / 1100));
         const e = 1 - Math.pow(1 - k, 3);
         // setCamRaw: the pull back may start with the tile off the middle, which holdIn would straighten at a rim.
         setCamRaw(at(startScale * Math.pow(endScale / startScale, e), e));
@@ -569,6 +575,7 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     if (!el) return undefined;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (opened.current) return;
       const wasBeyond = beyond.current;
       touched();
       const unit = e.deltaMode === 1 ? 16 : 1;
