@@ -8,6 +8,17 @@
 import { useState } from 'react';
 import { signInWithGoogle } from '../../lib/account/authClient';
 
+/** Leave for Google and come back to this same page, where it opens. */
+export async function signInAgainToUnlock(): Promise<boolean> {
+  try {
+    const here = `${window.location.pathname}${window.location.search}`;
+    const result = await signInWithGoogle(here);
+    return !(result as { error?: unknown } | undefined)?.error;
+  } catch {
+    return false;
+  }
+}
+
 export function SignInAgainToUnlock({ className = 'btn btn-primary', label = 'Sign in again to unlock' }: {
   className?: string;
   label?: string;
@@ -17,11 +28,7 @@ export function SignInAgainToUnlock({ className = 'btn btn-primary', label = 'Si
   const go = async () => {
     setBusy(true);
     setFailed(false);
-    try {
-      const here = `${window.location.pathname}${window.location.search}`;
-      const result = await signInWithGoogle(here);
-      if ((result as { error?: unknown } | undefined)?.error) throw new Error('google_unavailable');
-    } catch {
+    if (!(await signInAgainToUnlock())) {
       setFailed(true);
       setBusy(false);
     }

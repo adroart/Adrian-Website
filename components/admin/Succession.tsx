@@ -35,6 +35,7 @@ import { Link } from 'react-router-dom';
 import { AdminAlert, AdminPage, AdminPageHeader, AdminSection, adminUI } from './AdminPage';
 import AdminAside from './AdminAside';
 import CustodyEnvelope from './CustodyEnvelope';
+import { SignInAgainToUnlock } from '../registry/SignInAgainToUnlock';
 import {
   emptySuccessionRecord,
   fillHandbookBlanks,
@@ -445,10 +446,15 @@ const Succession: React.FC = () => {
         ) : readiness === 'locked' ? (
           <Part number="01" title="Private registry access">
             <p className="admin-say">
-              Everything below concerns the private registry, so it stays behind the same step-up unlock as the
-              plate registry desk.
+              Everything below concerns the private registry. Sign in again with Google and you come straight
+              back here with it open. Nothing to type.
             </p>
-            <form onSubmit={unlock} className="grid gap-6 max-w-sm mt-8">
+            <div className="admin-shelf mt-8">
+              <SignInAgainToUnlock />
+            </div>
+            <details className="mt-8">
+              <summary className="admin-quiet cursor-pointer">Use the registry secret instead</summary>
+            <form onSubmit={unlock} className="grid gap-6 max-w-sm mt-6">
               <Field
                 label="Registry unlock secret"
                 type="password"
@@ -456,10 +462,11 @@ const Succession: React.FC = () => {
                 onChange={setUnlockSecret}
               />
               <div className="admin-shelf">
-                <Brass onClick={() => void unlock()}>{unlockBusy ? 'Unlocking' : 'Unlock the registry'}</Brass>
+                <Quiet onClick={() => void unlock()}>{unlockBusy ? 'Unlocking' : 'Unlock the registry'}</Quiet>
               </div>
               {unlockError && <p className="admin-quiet">{unlockError}</p>}
             </form>
+            </details>
           </Part>
         ) : (
           <>
