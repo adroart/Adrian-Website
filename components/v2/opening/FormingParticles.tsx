@@ -133,7 +133,9 @@ const FormingParticles = forwardRef<FormingHandle, {
     const secs = (performance.now() - born.current) / 1000;
     const settle = Math.pow(1 - clamp01(t), 2);
     // True width by the time the photograph starts to show (formed 0.78); only the dust widens, never the photo (A43).
-    const wide = Math.pow(1 - clamp01(t / 0.78), 2);
+    // Held wide while the dust gathers into a shape you can see, then drawn in (smoothly) from 0.45 to 0.78.
+    const inward = clamp01((t - 0.45) / 0.33);
+    const wide = 1 - inward * inward * (3 - 2 * inward);
     const face = 1 + wide * (0.7 + 0.05 * Math.sin(secs * 0.8));
     const pcx = px + pw / 2;
     const pcy = py + ph / 2;
