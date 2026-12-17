@@ -383,7 +383,8 @@ test('a piece page stands on its one photograph: no photo-set row, no Drawing wo
   await expect(page.getByRole('group', { name: 'View', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Drawing' })).toHaveCount(0);
   await expect(page.locator('[data-layer="work"] [data-placeholder]')).toHaveCount(0);
-  await expect(page.locator('[data-look-closer] [role="img"]')).toHaveCount(3);
+  // P33: the whole piece and three details from the one photograph, one choice at a time.
+  await expect(page.locator('[data-look-closer]:visible [role="radio"]')).toHaveCount(4);
   // Only Creation Unfolding leads to the take-apart.
   await expect(page.getByRole('link', { name: /taken apart/ })).toHaveCount(0);
 });
@@ -1052,14 +1053,42 @@ test('with reduced motion the globe is a still and there is no pull back', async
   await expect(page.locator('#atlas-globe [data-globe-canvas="atlas"]')).toHaveAttribute('data-globe-state', 'still');
 });
 
-test('every piece page carries a story from his writings, labelled before the tap', async ({ page }) => {
+test('every piece page carries a story from his writings; his own words come first (P33)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
   const slot = page.locator('[data-layer="story"]');
   await expect(slot).toHaveAttribute('data-story', 'the-universal-language');
-  await expect(slot.getByText(/^Read · \d+ minutes · the Universal Language series$/)).toBeVisible();
-  await expect(slot.locator('[data-story-line]')).toHaveText('There is a language that all of us speak. It exists beyond words and concepts of the mind.');
-  await expect(slot.getByRole('link', { name: /Read the story/ })).toHaveAttribute('href', '/writings/the-universal-language');
+  // A series story never shows as large type on every piece; his own lines would (data/v2/pieceLines.ts).
+  await expect(slot.locator('[data-story-line]')).toHaveCount(0);
+  await expect(slot.getByRole('link', { name: /Read the story · \d+ minutes/ })).toHaveAttribute('href', '/writings/the-universal-language');
+  // Then the card on Mandala Codes, then the globe.
+  await expect(slot.locator('[data-card-door]')).toContainText('Universal Language');
+  await expect(slot.locator('[data-piece-globe-line] a')).toHaveAttribute('href', '/atlas?light=UL-102');
+  await expect(slot.locator('[data-card-door]')).not.toContainText(/oracle/i);
+});
+
+test('P33: a close-up on the left swaps into the picture, and the whole piece is one touch back', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const rail = page.locator('[data-piece-side="talk"] [data-look-closer="rail"]');
+  await expect(rail).toBeVisible();
+  await expect(page.locator('[data-look-closer="row"]')).toBeHidden();
+  const frame = page.locator('.v2-piece-frame');
+  const before = await frame.boundingBox();
+  await rail.getByRole('radio').nth(2).click();
+  await expect(frame).toHaveAttribute('data-look-now', 'crop');
+  await expect(page).toHaveURL(/look=2/);
+  await expect(rail.getByRole('radio').nth(2)).toHaveAttribute('aria-checked', 'true');
+  // The frame never changes size: the detail moves inside it (R25).
+  const after = await frame.boundingBox();
+  expect(Math.abs(after!.width - before!.width)).toBeLessThan(2);
+  await page.keyboard.press('Home');
+  await expect(frame).toHaveAttribute('data-look-now', 'whole');
+  await expect(page).not.toHaveURL(/look=/);
+  await rail.getByRole('radio').nth(1).click();
+  await frame.click();
+  await expect(frame).toHaveAttribute('data-look-now', 'whole');
 });
 
 test('In your room: nine rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
