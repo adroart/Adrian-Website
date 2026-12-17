@@ -112,13 +112,13 @@ describe('registry unlock exchange', () => {
 
   it('rejects wrong and missing secrets without echoing them', async () => {
     const { onRequestPost } = await endpoint();
-    for (const secret of ['wrong-secret', undefined]) {
+    for (const [secret, error] of [['wrong-secret', 'unlock_failed'], [undefined, 'sign_in_again']] as const) {
       const response = await onRequestPost({
         request: request('POST', { origin: 'https://adrianrasmussen.com', secret }),
         env: environment(),
       });
       assert.equal(response.status, 401);
-      assert.deepEqual(await response.json(), { ok: false, error: 'unlock_failed' });
+      assert.deepEqual(await response.json(), { ok: false, error });
       assert.equal(response.headers.get('Set-Cookie'), null);
     }
   });
@@ -283,6 +283,108 @@ describe('registry unlock authorization', () => {
     assert.deepEqual(await cleared.json(), { ok: true, unlocked: false });
     assert.match(cleared.headers.get('Set-Cookie') || '', /^registry_unlock=;/);
     assert.match(cleared.headers.get('Set-Cookie') || '', /Max-Age=0/);
+  });
+});
+
+describe('registry unlock by a fresh sign-in', () => {
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60 * 1000).toISOString();
+  const signedIn = (createdAt: string | Date | undefined) => {
+    sessionData = {
+      session: { id: 'session-1', ...(createdAt === undefined ? {} : { createdAt }) } as { id: string },
+      user: { id: 'admin-1', email: 'artist@example.com', emailVerified: true },
+    };
+  };
+  const getRequest = (cookie?: string) => {
+    const headers = new Headers();
+    if (cookie) headers.set('Cookie', cookie);
+    return new Request('https://adrianrasmussen.com/api/admin/registry-unlock', { method: 'GET', headers });
+  };
+
+  it('opens the registry when asked within ten minutes of signing in', async () => {
+    signedIn(minutesAgo(2));
+    const { onRequestGet } = await endpoint();
+    const response = await onRequestGet({ request: getRequest(), env: environment() });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.unlocked, true);
+    assert.equal(body.via, 'fresh_sign_in');
+    const cookie = response.headers.get('Set-Cookie') || '';
+    assert.match(cookie, /^registry_unlock=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+;/);
+    assert.match(cookie, /HttpOnly/);
+    assert.match(cookie, /SameSite=Strict/);
+
+    const { readRegistryUnlockToken, requireAdminIdentity } = await helpers();
+    const followUp = getRequest(cookiePair(cookie));
+    const admin = await requireAdminIdentity(followUp, environment());
+    assert.ok(await readRegistryUnlockToken(followUp, environment(), admin));
+  });
+
+  it('accepts a Date createdAt as well as a string', async () => {
+    signedIn(new Date(Date.now() - 60 * 1000));
+    const { onRequestGet } = await endpoint();
+    const response = await onRequestGet({ request: getRequest(), env: environment() });
+    assert.equal((await response.json()).unlocked, true);
+  });
+
+  it('stays locked for an older sign-in, an unknown sign-in time, or a future one', async () => {
+    const { onRequestGet } = await endpoint();
+    for (const createdAt of [minutesAgo(11), undefined, 'not-a-date', minutesAgo(-30)]) {
+      signedIn(createdAt);
+      const response = await onRequestGet({ request: getRequest(), env: environment() });
+      assert.deepEqual(await response.json(), { ok: true, unlocked: false, expiresAt: null });
+      assert.equal(response.headers.get('Set-Cookie'), null);
+    }
+  });
+
+  it('opens by POST with no secret only while the sign-in is fresh', async () => {
+    const { onRequestPost } = await endpoint();
+    signedIn(minutesAgo(3));
+    const opened = await onRequestPost({
+      request: request('POST', { origin: 'https://adrianrasmussen.com' }),
+      env: environment(),
+    });
+    assert.equal(opened.status, 200);
+    assert.match(opened.headers.get('Set-Cookie') || '', /^registry_unlock=/);
+
+    signedIn(minutesAgo(30));
+    const refused = await onRequestPost({
+      request: request('POST', { origin: 'https://adrianrasmussen.com' }),
+      env: environment(),
+    });
+    assert.equal(refused.status, 401);
+    assert.deepEqual(await refused.json(), { ok: false, error: 'sign_in_again' });
+  });
+
+  it('a wrong secret is refused even when the sign-in is fresh', async () => {
+    signedIn(minutesAgo(1));
+    const { onRequestPost } = await endpoint();
+    const response = await onRequestPost({
+      request: request('POST', { origin: 'https://adrianrasmussen.com', secret: 'wrong' }),
+      env: environment(),
+    });
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { ok: false, error: 'unlock_failed' });
+  });
+
+  it('a fresh sign-in by someone who is not an administrator opens nothing', async () => {
+    sessionData = {
+      session: { id: 'session-9', createdAt: minutesAgo(1) } as { id: string },
+      user: { id: 'visitor-1', email: 'visitor@example.com', emailVerified: true },
+    };
+    const { onRequestGet } = await endpoint();
+    const response = await onRequestGet({ request: getRequest(), env: environment() });
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get('Set-Cookie'), null);
+  });
+
+  it('still needs the registry to be configured', async () => {
+    signedIn(minutesAgo(1));
+    const { onRequestGet } = await endpoint();
+    const response = await onRequestGet({
+      request: getRequest(),
+      env: environment({ REGISTRY_STEP_UP_SECRET: undefined }),
+    });
+    assert.equal(response.status, 503);
   });
 });
 
