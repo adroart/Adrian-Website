@@ -90,8 +90,9 @@ const PullBack: React.FC<{
       if (piece.current) {
         const sh = st.offsetHeight || 1;
         // It reaches its light while still shrinking, so it never hangs above the rim.
+        // While held it grows a touch (never stretched: one scale for both sides), so the frame is never still.
         const dy = (standingFrame(st.offsetWidth || 1, sh, pull).lightY - sh * PULLBACK_CENTRE) * clamp01(e * 2.5);
-        piece.current.style.transform = `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
+        piece.current.style.transform = `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${Math.max(0.004, Math.pow(0.012, e) * (1 + 0.05 * ramp(progress, 0, 0.36)))})`;
         piece.current.style.opacity = String(1 - ramp(progress, 0.86, 0.97));
         piece.current.style.pointerEvents = progress > 0.36 ? 'none' : '';
       }
@@ -111,6 +112,8 @@ const PullBack: React.FC<{
         // Adrian 17 Dec: while the piece is held the page must not feel stuck. The two
         // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.
         side.style.setProperty('--hold', ramp(progress, 0, 0.36).toFixed(3));
+        // On a phone the lines take turns above the way in, one at a time, while the piece is held.
+        side.style.setProperty('--talk', ramp(progress, 0.01, 0.24).toFixed(3));
         side.style.setProperty('--formed', formed.toFixed(3));
         side.style.pointerEvents = progress > 0.26 || formed < 0.9 ? 'none' : '';
       }
