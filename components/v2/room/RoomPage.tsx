@@ -11,6 +11,7 @@ import { roomByType, ROOMS, roomsFor, type Room } from '../../../data/v2/rooms';
 import { clampCrop, clampWidth, droppedWallPhoto, droppedWork, WORK_DRAG, forgetWall, listWalls, MAX_ZOOM, OWN_ROOM, ownRoom, photoPlacement, putWall, wallFromFile, type OwnWall } from '../../../utils/v2/ownWalls';
 import { roomWorks } from '../../../data/v2/roomWorks';
 import { spaceSize } from '../../../data/v2/spaces';
+import { sizeChoicesFor } from '../../../data/v2/sizes';
 import { splitSizes } from '../../../data/v2/builtSizes';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { piecePath, pieceSlug } from '../../../utils/pieceSlug';
@@ -75,6 +76,8 @@ const RoomPage: React.FC = () => {
   // The piece being dragged off the picture, which comes down when let go.
   const [leaving, setLeaving] = useState<string | null>(null);
   const [resizing, setResizing] = useState(false);
+  // The piece clicked on the wall: the panel shows it with its sizes and a Remove button (Adrian, 17 December 05:53).
+  const [chosenId, setChosenId] = useState<string | null>(null);
   const wallRef = useRef<HTMLDivElement>(null);
   // The stage's width on screen; the scene inside may be wider on a phone (it fills the height).
   const [boxW, setBoxW] = useState(360);
@@ -193,10 +196,19 @@ const RoomPage: React.FC = () => {
   const works = roomWorks(art, FULL_ARCHIVE, 1000);
   // More pieces on the same wall (ruling R16), each at its own true size, kept in the address.
   const withIds = (params.get('with') ?? '').split(',').filter((id) => id && id !== art.id).slice(0, MAX_EXTRA);
+  // Each extra piece keeps its own chosen size in the address: ws=ID:size|ID:size (Adrian, 17 December 05:53).
+  const extraSizes = new Map((params.get('ws') ?? '').split('|').filter(Boolean).map((e) => {
+    const k = e.indexOf(':');
+    return [e.slice(0, k), e.slice(k + 1)] as [string, string];
+  }));
   const extras = withIds.flatMap((id) => {
     const w = works.find((x) => x.id === id) ?? FULL_ARCHIVE.find((x) => x.id === id);
-    const p = w ? physicalFor(w, spaceSize(w)) ?? physicalFor(w, ONE_SIZE) : null;
-    return w && p ? [{ art: w, size: { widthCm: p.widthCm, heightCm: p.heightCm } as WorkSize }] : [];
+    if (!w) return [];
+    const options = sizeChoicesFor(w).map((c) => c.size);
+    const want = extraSizes.get(id);
+    const label = want && options.includes(want) ? want : spaceSize(w) ?? ONE_SIZE;
+    const p = physicalFor(w, label) ?? physicalFor(w, ONE_SIZE);
+    return p ? [{ art: w, label, options, size: { widthCm: p.widthCm, heightCm: p.heightCm } as WorkSize }] : [];
   });
   const centreX = xCm ?? room.wallWidthCm / 2;
   const placed: Hang[] = work ? (extras.length ? hangGroup(room, [work, ...extras.map((e) => e.size)], centreX) : [hangWork(room, work, centreX)]) : [];
@@ -337,12 +349,18 @@ const RoomPage: React.FC = () => {
     const out = !!r && (e.clientX < r.left + 4 || e.clientY < r.top + 4 || e.clientY > r.bottom - 4 || e.clientX > r.right - sideW - 4);
     setLeaving(out && extras.length > 0 ? d.id : null);
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e?: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
     setSnap({ x: null, y: false });
     const off = leaving;
     setLeaving(null);
+    // A click, not a drag, chooses the piece and opens the panel on it.
+    if (d && !off && e && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) {
+      setChosenId(d.id);
+      setPull('art');
+      return;
+    }
     if (!d || !off) return;
     const w = works.find((x) => x.id === off) ?? extras.find((x) => x.art.id === off)?.art ?? (off === art.id ? art : undefined);
     if (w) toggle(w as (typeof works)[number]);
@@ -473,57 +491,73 @@ const RoomPage: React.FC = () => {
   const seriesOf = (w: (typeof works)[number]) => w.series ?? (w.isSignaturePiece ? 'Signature pieces' : null);
   const shelves = ['Universal Language', 'Mandala', 'Light Codes', 'Signature pieces'].filter((n) => works.some((w) => seriesOf(w) === n));
   const heldWorks = works.filter((w) => heldIds.includes(w.id));
-  const shelfNow = shelf ?? (heldWorks.length ? 'favorites' : seriesOf(art) ?? 'all');
+  // Each choice is shown by its own pieces, and opens or closes on a click (Adrian, 17 December 05:51:
+  // "should not be name boxes... it should pull out to the example... when you click it again it should close").
+  const shelfOpen = shelf ?? (heldWorks.length ? 'favorites' : seriesOf(art) ?? shelves[0] ?? 'none');
   const onWall = (w: (typeof works)[number]) => w.id === art.id || withIds.includes(w.id);
-  const artList = shelfNow === 'favorites'
-    ? heldWorks
-    : shelfNow === 'all'
-      ? [...heldWorks, ...works.filter((w) => !heldIds.includes(w.id))]
-      : [...works.filter((w) => onWall(w) && seriesOf(w) !== shelfNow), ...works.filter((w) => seriesOf(w) === shelfNow)];
   const thumb = (w: (typeof works)[number]) => {
     const cut = cutoutFor(w);
     return cut ? imageSrc(cut, { w: 240 }) : img(w.coverImage, { w: 200, h: 200, crop: 'fill' });
   };
-  const shelfButtons: Array<[string, string]> = [['favorites', `Favorites${heldWorks.length ? ` ${heldWorks.length}` : ''}`], ...shelves.map((n): [string, string] => [n, n]), ['all', 'All']];
+  const shelfList: Array<{ id: string; name: string; items: Array<(typeof works)[number]> }> = [
+    ...(heldWorks.length ? [{ id: 'favorites', name: 'Favorites', items: heldWorks }] : []),
+    ...shelves.map((n) => ({ id: n, name: n, items: works.filter((w) => seriesOf(w) === n) })),
+  ];
+  const pick = (w: (typeof works)[number]) => {
+    const on = onWall(w);
+    return (
+      <li key={w.id} className="min-w-0">
+        <button
+          type="button"
+          aria-pressed={on}
+          aria-label={displayTitle(w)}
+          onClick={() => toggle(w)}
+          draggable={!on}
+          onDragStart={(e) => {
+            e.dataTransfer.setData(WORK_DRAG, w.id);
+            e.dataTransfer.effectAllowed = 'copy';
+          }}
+          className="v2-room-pick w-full flex flex-col gap-1 text-left"
+          data-work-pick={w.id}
+          {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+          {...(heldIds.includes(w.id) ? { 'data-work-held': '' } : {})}
+        >
+          <span className="block w-full aspect-square bg-v2-raised overflow-hidden pointer-events-none">
+            <img src={thumb(w)} alt="" loading="lazy" draggable={false} className="block w-full h-full object-contain p-1" />
+          </span>
+          <span aria-hidden className="v2-data text-v2-ink truncate">{displayTitle(w)}</span>
+        </button>
+      </li>
+    );
+  };
   const artPanel = (
-    <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Show" className="v2-shelves" data-art-shelves>
-        {shelfButtons.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={shelfNow === id} onClick={() => setShelf(id)} className="v2-shelf" data-art-shelf={id}>{label}</button>
-        ))}
-      </div>
-      {shelfNow === 'favorites' && heldWorks.length === 0 && (
-        <p className="font-body text-sm text-v2-ink-muted" data-favorites-empty>No favorites yet. Hold a piece on Works or on its page and it waits here.</p>
-      )}
-      <ul aria-label="Art" className="v2-side-grid v2-side-grid-art">
-        {artList.map((w) => {
-          const on = w.id === art.id || withIds.includes(w.id);
-          return (
-            <li key={w.id} className="min-w-0">
-              <button
-                type="button"
-                aria-pressed={on}
-                aria-label={displayTitle(w)}
-                onClick={() => toggle(w)}
-                draggable={!on}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(WORK_DRAG, w.id);
-                  e.dataTransfer.effectAllowed = 'copy';
-                }}
-                className="v2-room-pick w-full flex flex-col gap-1 text-left"
-                data-work-pick={w.id}
-                {...(w.id === art.id ? { 'data-work-main': '' } : {})}
-                {...(heldIds.includes(w.id) ? { 'data-work-held': '' } : {})}
-              >
-                <span className="block w-full aspect-square bg-v2-raised overflow-hidden pointer-events-none">
-                  <img src={thumb(w)} alt="" loading="lazy" draggable={false} className="block w-full h-full object-contain p-1" />
-                </span>
-                <span aria-hidden className="v2-data text-v2-ink truncate">{displayTitle(w)}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+    <div className="flex flex-col gap-5">
+      {shelfList.map((sh) => {
+        const open = shelfOpen === sh.id;
+        const rest = sh.items.filter((w) => !onWall(w));
+        return (
+          <div key={sh.id} className={`v2-shelf-box${open ? ' v2-shelf-open' : ''}`} data-shelf-box={sh.id}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={`shelf-${sh.id}`}
+              onClick={() => setShelf(open ? 'none' : sh.id)}
+              className="v2-shelf-head"
+              data-art-shelf={sh.id}
+            >
+              <span className="v2-shelf-peek" aria-hidden>
+                {sh.items.slice(0, 4).map((w) => <img key={w.id} src={thumb(w)} alt="" loading="lazy" draggable={false} />)}
+              </span>
+              <span className="v2-shelf-name">{sh.name}<span className="v2-shelf-count"> {sh.items.length}</span></span>
+            </button>
+            {open && (
+              <ul id={`shelf-${sh.id}`} aria-label={sh.name} className="v2-side-grid v2-side-grid-art v2-shelf-body">
+                {rest.map(pick)}
+              </ul>
+            )}
+          </div>
+        );
+      })}
       {work && <p className="font-body text-xs text-v2-ink-muted">Tap a piece, or drag it onto the wall, to hang it beside the others, up to three. Tap it again, or drag it off the picture, to take it down.</p>}
     </div>
   );
@@ -538,29 +572,83 @@ const RoomPage: React.FC = () => {
       ))}
     </div>
   );
-  // The size of the chosen piece, as a slider across its real sizes (Adrian, 17 December 05:28).
-  const sizeIndex = Math.max(0, fitting.indexOf(size));
-  const sizeSlider = work && fitting.length > 1 ? (
-    <div className="flex flex-col gap-2" data-size-slider>
+  // The chosen piece on the wall, with its sizes and Remove (Adrian, 17 December 05:28 and 05:53).
+  const hungIds = [art.id, ...extras.map((e) => e.art.id)];
+  const chosen = chosenId && hungIds.includes(chosenId) ? chosenId : art.id;
+  const chosenExtra = extras.find((e) => e.art.id === chosen);
+  const chosenArt = chosenExtra ? chosenExtra.art : art;
+  const chosenFitting = chosenExtra
+    ? validSizes(chosenExtra.options, (z) => physicalFor(chosenExtra.art, z) ?? physicalFor(chosenExtra.art, ONE_SIZE), room)
+    : fitting;
+  const chosenSize = chosenExtra ? chosenExtra.label : size;
+  const chosenText = chosenSize === ONE_SIZE ? (chosenExtra ? `${chosenExtra.size.widthCm} by ${chosenExtra.size.heightCm} cm` : sizeText) : chosenSize;
+  const setChosenSize = (z: string) => {
+    if (!chosenExtra) return chooseSize(z);
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      const m = new Map(extraSizes);
+      m.set(chosenExtra.art.id, z);
+      p.set('ws', [...m].filter(([id]) => withIds.includes(id)).map(([id, v]) => `${id}:${v}`).join('|'));
+      return p;
+    }, { replace: true });
+  };
+  const sizeIndex = Math.max(0, chosenFitting.indexOf(chosenSize));
+  const removeChosen = () => {
+    const w = chosenArt as (typeof works)[number];
+    setChosenId(null);
+    toggle(w);
+  };
+  const sizeSlider = work ? (
+    <div className="v2-chosen flex flex-col gap-4" data-chosen={chosen}>
+      <div role="group" aria-label="On the wall" className="flex gap-2" data-on-wall>
+        {[art, ...extras.map((e) => e.art)].map((w) => (
+          <button
+            key={w.id}
+            type="button"
+            aria-pressed={w.id === chosen}
+            aria-label={displayTitle(w)}
+            onClick={() => setChosenId(w.id)}
+            className="v2-wall-pick"
+            data-wall-pick={w.id}
+            {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+          >
+            <img src={thumb(w as (typeof works)[number])} alt="" draggable={false} />
+          </button>
+        ))}
+      </div>
       <div className="flex items-baseline justify-between gap-4">
-        <span className="v2-caps text-xs text-v2-brass">Size</span>
-        <span className="v2-data text-v2-ink" data-size-now-label>{sizeText}</span>
+        <Link to={piecePath(chosenArt)} className="v2-chosen-name truncate">{displayTitle(chosenArt)}</Link>
+        <span className="v2-data text-v2-ink shrink-0" data-size-now-label>{chosenText}</span>
       </div>
-      <input
-        type="range"
-        min={0}
-        max={fitting.length - 1}
-        step={1}
-        value={sizeIndex}
-        onChange={(e) => chooseSize(fitting[Number(e.target.value)])}
-        className="v2-own-range w-full"
-        aria-label={`Size of ${displayTitle(art)}`}
-        aria-valuetext={sizeText}
-      />
-      <div className="flex justify-between v2-data text-v2-ink-muted" aria-hidden>
-        <span>{fitting[0]}</span>
-        <span>{fitting[fitting.length - 1]}</span>
-      </div>
+      {chosenFitting.length > 1 && (
+        <div className="flex flex-col gap-3" data-size-slider>
+          <input
+            type="range"
+            min={0}
+            max={chosenFitting.length - 1}
+            step={1}
+            value={sizeIndex}
+            onChange={(e) => setChosenSize(chosenFitting[Number(e.target.value)])}
+            className="v2-size-range w-full"
+            style={{ '--fill': `${(sizeIndex / (chosenFitting.length - 1)) * 100}%` } as React.CSSProperties}
+            aria-label={`Size of ${displayTitle(chosenArt)}`}
+            aria-valuetext={chosenText}
+          />
+          <div className="v2-size-ticks" aria-hidden>
+            {chosenFitting.map((f, i) => <span key={f} className={i <= sizeIndex ? 'v2-tick-on' : ''} style={{ left: `${(i / (chosenFitting.length - 1)) * 100}%` }} />)}
+          </div>
+          <div role="group" aria-label="Sizes" className="flex flex-wrap gap-1.5" data-size-options>
+            {chosenFitting.map((f) => (
+              <button key={f} type="button" aria-pressed={f === chosenSize} onClick={() => setChosenSize(f)} className="v2-size-option" data-size-option={f}>{f === ONE_SIZE ? chosenText : f}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {hungIds.length > 1 ? (
+        <button type="button" onClick={removeChosen} className="v2-remove self-start" data-remove>Remove from the wall</button>
+      ) : (
+        <p className="font-body text-xs text-v2-ink-muted">The only piece on the wall. Pick another below to hang beside it or in its place.</p>
+      )}
     </div>
   ) : null;
   // Small glass controls on the picture's corners: the piece, the light, full screen.
@@ -675,7 +763,7 @@ const RoomPage: React.FC = () => {
                   onPointerDown={(e) => onPointerDown(e)}
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
-                  onPointerCancel={onPointerUp}
+                  onPointerCancel={() => onPointerUp()}
                   onKeyDown={onKeyDown}
                   tabIndex={0}
                   role="slider"
@@ -708,7 +796,7 @@ const RoomPage: React.FC = () => {
                     onPointerDown={(ev) => onPointerDown(ev, e.art.id)}
                     onPointerMove={onPointerMove}
                     onPointerUp={onPointerUp}
-                    onPointerCancel={onPointerUp}
+                    onPointerCancel={() => onPointerUp()}
                     data-room-extra={e.art.id}
                     data-width-cm={e.size.widthCm}
                   >
