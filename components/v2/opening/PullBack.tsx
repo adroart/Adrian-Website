@@ -36,7 +36,7 @@ const PullBack: React.FC<{
   forming?: string | null;
   /**
    * Adrian 17 Dec: the two sides hang beside the piece like three works on one wall,
-   * each in the tag box of the opening (03:07), equally spaced from the art (02:59).
+   * each a quiet wall plate between two hairlines level with the art's top and foot, equally spaced from it (02:59).
    */
   hang?: boolean;
   /** Adrian 17 Dec, 03:07: as the piece becomes its light, the Atlas tells its story here, high over the globe. */
@@ -211,12 +211,12 @@ const PullBack: React.FC<{
     <>
       {left && (
         <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
-          <div className="v2-hang-body v2-tag">{left}</div>
+          <div className="v2-hang-body v2-plate">{left}</div>
         </div>
       )}
       {right && (
         <div ref={(el) => { if (el) sides.current[1] = el; }} className="v2-pullback-side v2-pullback-right" data-pullback-side="right">
-          <div className="v2-hang-body v2-tag">{right}</div>
+          <div className="v2-hang-body v2-plate">{right}</div>
         </div>
       )}
     </>
