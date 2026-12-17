@@ -25,9 +25,9 @@ const ease = (v: number) => v * v * (3 - 2 * v);
  * is the movement. With reduced motion there is no pull back: the piece, then
  * the still globe beneath it.
  */
-/** Adrian 17 Dec: how the two sides hang beside the piece (three works on one wall). */
-export type PieceFrame = 'altar' | 'banners' | 'living';
-export const PIECE_FRAMES: PieceFrame[] = ['altar', 'banners', 'living'];
+/** Adrian 17 Dec: how the two sides sit beside the piece: a little containment, centred, equally spaced (02:59). */
+export type PieceFrame = 'card' | 'label' | 'niche';
+export const PIECE_FRAMES: PieceFrame[] = ['card', 'label', 'niche'];
 
 const PullBack: React.FC<{
   work: Artwork;
