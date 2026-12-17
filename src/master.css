@@ -1384,6 +1384,31 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 }
 /* R21: beside the forming piece, its name and the one way into its own page (no buying on the opening). */
 .v2-opening-enter { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+/* Adrian 17 Dec: the talk about the piece. A few lines invoking it, each arriving as the piece forms, then the way in. */
+.v2-invocation { display: flex; flex-direction: column; gap: 0.9rem; margin-bottom: 0.75rem; }
+.v2-invocation-line { line-height: 1.6; color: var(--color-v2-ink); }
+.v2-invocation-line, .v2-invocation-go {
+  opacity: clamp(0, calc((var(--formed, 1) - 0.62 - var(--i, 0) * 0.08) * 7), 1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.62 - var(--i, 0) * 0.08) * 7), 1)) * 0.75rem));
+}
+/* While the piece is held, the two columns drift: the left rises, its thumbnails at slightly different paces; the right settles. */
+@media (min-width: 64rem) {
+  .v2-pullback-left { transform: translateY(calc(-50% - var(--hold, 0) * 3rem)); }
+  .v2-pullback-right { transform: translateY(calc(-50% + var(--hold, 0) * 2rem)); }
+  .v2-pullback-left .v2-features > li { transform: translateY(calc(var(--hold, 0) * var(--n, 0) * -0.6rem)); }
+  .v2-pullback-left .v2-features > li:nth-child(1) { --n: 0; }
+  .v2-pullback-left .v2-features > li:nth-child(2) { --n: 1; }
+  .v2-pullback-left .v2-features > li:nth-child(3) { --n: 2; }
+  .v2-pullback-left .v2-features > li:nth-child(4) { --n: 3; }
+  .v2-pullback-left .v2-features > li:nth-child(5) { --n: 4; }
+  .v2-pullback-left .v2-features > li:nth-child(6) { --n: 5; }
+}
+/* On a phone the frame keeps only the way in; the lines would crowd the piece. */
+@media (max-width: 63.99rem) { .v2-invocation { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .v2-invocation-line, .v2-invocation-go { opacity: 1; transform: none; }
+  .v2-pullback-left .v2-features > li { transform: none; }
+}
 /* A41, R21: after the pull back, every work around the one piece; each opens its own page, the dark between them opens the endless canvas. */
 .v2-opening-field { position: relative; height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .v2-opening-field-door { display: block; width: min(96vw, 140svh); cursor: zoom-in; }

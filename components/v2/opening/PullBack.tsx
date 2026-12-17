@@ -107,7 +107,11 @@ const PullBack: React.FC<{
       if (captionRef.current) captionRef.current.style.opacity = fade;
       for (const side of sides.current) {
         if (!side) continue;
-        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.6, 1)));
+        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.5, 0.8)));
+        // Adrian 17 Dec: while the piece is held the page must not feel stuck. The two
+        // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.
+        side.style.setProperty('--hold', ramp(progress, 0, 0.36).toFixed(3));
+        side.style.setProperty('--formed', formed.toFixed(3));
         side.style.pointerEvents = progress > 0.26 || formed < 0.9 ? 'none' : '';
       }
       if (after.current) {

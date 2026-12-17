@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { HERO_WORK_IDS, OPENING_WORK, physicalFor } from '../../../data/v2/experience';
+import { OPENING_INVOCATION } from '../../../data/v2/openingWords';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { useOriginals } from '../../../hooks/useOriginals';
 import { img } from '../../../utils/media';
@@ -82,7 +83,15 @@ const OpeningPage: React.FC = () => {
   // R21: the opening shows the piece, it does not sell it ("not to buy here on main"). One touch opens its page, where it is bought.
   const enter = (
     <div className="v2-opening-enter" data-opening-enter>
-      <Link to={piecePath(work)} className="v2-link font-body">Step into this piece</Link>
+      {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
+      <div className="v2-invocation" data-invocation>
+        {OPENING_INVOCATION.lines.map((line, i) => (
+          <p key={line} className={`v2-invocation-line font-body ${i === 0 ? 'text-xl' : 'text-lg'}`} style={{ '--i': i } as React.CSSProperties}>{line}</p>
+        ))}
+      </div>
+      <Link to={piecePath(work)} className="v2-link v2-invocation-go font-body" style={{ '--i': OPENING_INVOCATION.lines.length } as React.CSSProperties}>
+        {OPENING_INVOCATION.invite} <span aria-hidden="true">→</span>
+      </Link>
     </div>
   );
   const heroes = HERO_WORK_IDS.map((id) => FULL_ARCHIVE.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a);
