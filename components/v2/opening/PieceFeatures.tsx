@@ -93,8 +93,16 @@ const PieceFeatures: React.FC<{ work: Artwork; steps?: PieceFeature[]; className
   useEffect(() => {
     for (const [key, video] of Object.entries(videos.current)) {
       if (!video) continue;
-      if (key === active && seen && (moving || held)) void video.play().catch(() => undefined);
-      else video.pause();
+      if (key === active && seen && (moving || held)) {
+        // Short clips play slower, once, and rest on their last frame (05:52: a clip
+        // under a second looping for six seconds flashes).
+        if (video.ended) video.currentTime = 0;
+        video.playbackRate = Number.isFinite(video.duration) && video.duration < 2 ? 0.5 : 1;
+        void video.play().catch(() => undefined);
+      } else {
+        video.pause();
+        video.currentTime = 0;
+      }
     }
   }, [active, seen, moving, held]);
 
@@ -114,8 +122,8 @@ const PieceFeatures: React.FC<{ work: Artwork; steps?: PieceFeature[]; className
   const shown = filmed.find((s) => s.key === active);
 
   return (
-    <nav ref={root} aria-label={OPENING_MAKING.title} className={`v2-made ${className}`} data-piece-features data-forming-clear>
-      <p className="v2-plate-head">{OPENING_MAKING.title}</p>
+    <nav ref={root} aria-label={OPENING_MAKING.title} className={`v2-made ${className}`} data-piece-features>
+      <p className="v2-plate-head" data-forming-clear>{OPENING_MAKING.title}</p>
       {filmed.length > 0 && (
         <div className="v2-made-film" aria-hidden="true">
           {filmed.map((s) => (
@@ -123,7 +131,6 @@ const PieceFeatures: React.FC<{ work: Artwork; steps?: PieceFeature[]; className
               key={s.key}
               ref={(el) => { videos.current[s.key] = el; }}
               muted
-              loop
               playsInline
               preload={autoPlay ? 'metadata' : 'none'}
               poster={s.film!.poster}
@@ -134,13 +141,14 @@ const PieceFeatures: React.FC<{ work: Artwork; steps?: PieceFeature[]; className
           ))}
         </div>
       )}
-      {shown && <p className="v2-made-caption" data-making-caption>{shown.film!.label}</p>}
+      {shown && <p className="v2-made-caption" data-making-caption data-forming-clear>{shown.film!.label}</p>}
       <ol className="v2-made-steps">
         {list.map((s, i) => (
           <li key={s.key}>
             <Link
               to={s.to}
               className="v2-made-step"
+              data-forming-clear
               data-feature={s.key}
               data-on={s.key === active ? '' : undefined}
               onMouseEnter={() => show(s)}
@@ -155,7 +163,7 @@ const PieceFeatures: React.FC<{ work: Artwork; steps?: PieceFeature[]; className
           </li>
         ))}
       </ol>
-      <Link to={MAKING_DOOR} className="v2-plate-go" data-feature="made">
+      <Link to={MAKING_DOOR} className="v2-plate-go" data-feature="made" data-forming-clear>
         {OPENING_MAKING.go} <span aria-hidden="true">→</span>
       </Link>
     </nav>
