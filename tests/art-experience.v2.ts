@@ -138,6 +138,8 @@ test('opening: the tag card sits on the right with no text links under it, and t
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('#opening-heading')).toHaveText('Formless into form');
+  // R24: the tag is a door.
+  await expect(page.locator('a[data-v2-tag]')).toHaveAttribute('href', '/about');
   // R21: the film keeps its own shape, and the tag is wide and short.
   const film = (await page.locator('[data-opening-film]').boundingBox())!;
   expect(Math.abs(film.width / film.height - 16 / 9)).toBeLessThan(0.02);
@@ -147,7 +149,9 @@ test('opening: the tag card sits on the right with no text links under it, and t
   // The whole tag is on the first screen.
   expect(tag!.y + tag!.height).toBeLessThanOrEqual(900);
   await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
-  await expect(page.locator('[data-pullback-side="left"] [data-feature="made"]')).toBeVisible();
+  await expect(page.locator('[data-pullback-side="left"] [data-feature="made"]')).toHaveAttribute('href', '/making');
+  // R24: the process in his order, each thumbnail a step of the making.
+  await expect(page.locator('[data-pullback-side="left"] [data-feature="cutting"]')).toHaveAttribute('href', '/making#cutting');
   await expect(page.locator('[data-pullback-side="right"] [data-opening-enter] a')).toHaveAttribute('href', /metamorphosis/i);
   await expect(page.locator('[data-pullback-sides-narrow]')).toBeHidden();
 });
@@ -862,6 +866,57 @@ test('every zoom in has a zoom out: scrolling up at the head of a piece page pul
   await expect(page.locator('[data-v2="piece"]')).toBeVisible();
 });
 
+test('going into a large piece opens it at the size its art has on the page, and the way out starts there (R25)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The canvas opens with Metamorphosis, a very large work, in the middle.
+  await page.goto('/creations?view=wander&wo=SIG-112');
+  const canvas = page.locator('.v2-wander');
+  const big = page.locator('[data-wander-work="SIG-112"]');
+  await expect(big).toBeAttached();
+  const at = (await canvas.boundingBox())!;
+  // Spread on the large work until it opens: it never has to reach the canvas's closest view.
+  let last = 0;
+  for (let i = 0; i < 12 && (await page.locator('[data-v2="piece"]').count()) === 0; i += 1) {
+    const now = await page.evaluate(([x, y]) => {
+      const el = document.querySelector('.v2-wander');
+      const scale = document.querySelector('[data-wander-scale-now]')?.getAttribute('data-wander-scale-now');
+      el?.dispatchEvent(new WheelEvent('wheel', { deltaX: 0, deltaY: -60, ctrlKey: true, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      return scale ? Number(scale) : null;
+    }, [at.x + at.width / 2, at.y + at.height / 2]);
+    if (now !== null) last = now;
+    await page.waitForTimeout(80);
+  }
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  expect(last).toBeLessThan(2.4);
+  // The way out, with the art's place handed over: the tile starts where the art stood and only pulls back.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => {
+    sessionStorage.setItem('v2-wander-from', 'SIG-102');
+    sessionStorage.setItem('v2-wander-from-rect', JSON.stringify({ x: 40, y: 120, w: 300, h: 300 }));
+    sessionStorage.setItem('v2-wander-hint-seen', '1');
+  });
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    (window as unknown as { __scales: number[] }).__scales = seen;
+    const tick = () => {
+      const s = document.querySelector('[data-wander-scale-now]')?.getAttribute('data-wander-scale-now');
+      if (s) seen.push(Number(s));
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.goto('/creations?view=wander&wz=5');
+  await expect(page.locator('[data-wander-work="SIG-102"]')).toBeAttached();
+  await page.waitForTimeout(1500);
+  const scales = await page.evaluate(() => (window as unknown as { __scales: number[] }).__scales);
+  expect(scales.length).toBeGreaterThan(5);
+  // One direction only: the scale never rises on the way out.
+  for (let i = 1; i < scales.length; i += 1) expect(scales[i]).toBeLessThanOrEqual(scales[i - 1] + 0.001);
+  expect(scales[0]).toBeGreaterThan(scales[scales.length - 1]);
+  expect(await page.evaluate(() => sessionStorage.getItem('v2-wander-from-rect'))).toBeNull();
+});
+
 test('Wander never skews the art, and a lit note in the wall says pieces can be made in your size (A43, A45)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -1031,7 +1086,10 @@ test('the opening piece forms out of particles as it scrolls in, then its photog
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto('/');
-  await expect(page.locator('[data-pullback="scroll"] canvas[data-forming]')).toHaveCount(1);
+  // R24: the grains float over the film and the whole page, above everything, and let touches through.
+  const overlay = page.locator('.v2-forming-overlay canvas[data-forming]');
+  await expect(overlay).toHaveCount(1);
+  expect(await page.locator('.v2-forming-overlay').evaluate((el) => [getComputedStyle(el).position, getComputedStyle(el).pointerEvents].join(' '))).toBe('fixed none');
   const photo = page.locator('[data-pullback-piece] > div');
   await expect.poll(async () => Number(await photo.evaluate((el) => (el as HTMLElement).style.opacity))).toBeLessThan(0.1);
   const top = await page.locator('[data-pullback="scroll"]').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);

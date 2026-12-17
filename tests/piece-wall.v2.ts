@@ -67,3 +67,23 @@ test('an opened dream leads to its piece\'s wall', async ({ page }) => {
   await page.goto('/atlas?light=UL-102');
   await expect(page.locator('[data-record-wall]')).toHaveAttribute('href', '/wall/UL-102');
 });
+
+test('a public piece\'s wall greets the person who scanned its QR: where they stand, the grid, and four ways in (Adrian, 23:41)', async ({ page }) => {
+  await page.route('**/api/wall/**', (route) => route.fulfill({ status: 503, json: { error: 'wall_unavailable' } }));
+  await page.goto('/wall/UL-102');
+  await expect(page.locator('[data-wall-venue]')).toContainText('A shop in Canggu');
+  await expect(page.locator('[data-wall-grid]')).toContainText('a resonant grid across the planet');
+  const ways = page.locator('[data-wall-way]');
+  await expect(ways).toHaveCount(4);
+  await expect(page.locator('[data-wall-way="grid"]')).toHaveAttribute('href', '/atlas?light=UL-102');
+  await expect(page.locator('[data-wall-way="follow"]')).toHaveAttribute('href', 'https://www.instagram.com/adrianrasmussen');
+  await expect(page.locator('[data-wall-way="join"]')).toBeVisible();
+});
+
+test('the wall is the public piece\'s own: a piece in someone\'s home opens on the board without one', async ({ page }) => {
+  await page.goto('/atlas?light=SIG-107');
+  const record = page.locator('[data-board-record]');
+  await expect(record).toBeVisible();
+  await expect(record.locator('[data-record-wall]')).toHaveCount(0);
+  await expect(record.locator('[data-record-visitors]')).toHaveCount(0);
+});
