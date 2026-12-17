@@ -2175,8 +2175,9 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   [data-frame='altar'] .v2-pullback-right { right: auto; left: calc(50% + var(--art-w, 24rem) / 2 + 1.25rem); }
   [data-frame='altar'] .v2-hang-body {
     box-sizing: border-box;
-    border: 10px solid #74492a;
-    border-image: linear-gradient(160deg, #8a5a33, #5e3a21 55%, #7c4e2d) 1;
+    /* the same wood as the piece's own frame: cut from its photograph (existing photo, frame only) */
+    border: 12px solid #74492a;
+    border-image: url('/v2/textures/frame-wood.jpg') 23 / 12px round;
     background: #17110c;
     box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.75), inset 0 0 0 1px rgb(0 0 0 / 0.5);
     display: flex; flex-direction: column;
@@ -2195,6 +2196,9 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   [data-frame='altar'] .v2-feature-name { padding: 0.45rem 0.75rem; background: #1f1610; color: var(--color-v2-ink); }
   /* Right wing: the words, the way in at its foot. */
   [data-frame='altar'] .v2-opening-enter { height: 100%; justify-content: space-between; padding: 1.6rem 1.4rem 1.4rem; }
+  [data-frame='altar'] .v2-invocation { flex: 1; justify-content: space-evenly; margin: 0; }
+  [data-frame='altar'] .v2-invocation-line { font-size: var(--text-lg); line-height: 1.55; }
+  [data-frame='altar'] .v2-invocation-line:first-child { font-size: var(--text-xl); }
 
   /* 2 · BANNERS: two long cloths from wooden rods, longer than the art, unrolling as the piece forms. */
   [data-frame='banners'] .v2-pullback-side { width: 15.5rem; }
