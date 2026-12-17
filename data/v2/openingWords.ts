@@ -18,6 +18,30 @@ export const OPENING_INVOCATION = {
 };
 
 /**
+ * The panel on the other side of the piece: how it is made. Adrian, 17 December 2026:
+ * "a lot of people think what I do could be AI generated, it's not physical, it's not
+ * real. So this little panel on the side is really breaking it down." The five steps
+ * and their order are his: "Design has to do with the computer setup. Drawn is hand.
+ * Airbrush is also hand. Crystal would be cutting and shaping crystals." No step for
+ * putting it on the wall.
+ *
+ * The step names are his. The few words beside each name and the link at the foot are
+ * PROPOSED, drawn from his sentences above, not yet approved by him.
+ */
+export const OPENING_MAKING = {
+  status: 'proposed' as 'proposed' | 'approved',
+  title: 'How it is made',
+  steps: {
+    designed: { name: 'Designed', note: 'on the computer' },
+    drawn: { name: 'Drawn', note: 'by hand' },
+    cutting: { name: 'Cut', note: 'layer by layer' },
+    painting: { name: 'Airbrushed', note: 'by hand' },
+    crystals: { name: 'Crystal', note: 'cut and shaped' },
+  },
+  go: 'See the making',
+};
+
+/**
  * Adrian, 17 December 2026, 03:07: the opening is one story. You meet him (the film and
  * "Formless into form"), then Metamorphosis, then the Atlas, then the collection, then his
  * writings, and last, commissioning your own piece. Each part speaks from the same tag box.

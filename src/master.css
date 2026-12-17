@@ -1321,38 +1321,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 [data-pullback-caption] p { text-shadow: 0 1px 12px #000, 0 0 3px #000; }
 [data-pullback-sides-narrow] { display: flex; flex-direction: column; gap: 2.5rem; }
 @media (min-width: 64rem) { [data-pullback-sides-narrow] { display: none; } }
-.v2-features { display: flex; flex-direction: column; gap: 0.9rem; }
 /* R24: the opening piece forms out of particles over the film and the whole page, then hands over to its photograph. */
 .v2-forming-overlay { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
-/* R24: "How it is made" is a door of its own, with the process in order under it. */
-.v2-process { display: flex; flex-direction: column; gap: 1rem; }
-.v2-process-door { display: inline-flex; align-items: baseline; gap: 0.6rem; min-height: 44px; color: var(--color-v2-title); border-bottom: 1px solid var(--color-v2-line-strong); padding-bottom: 0.6rem; transition: border-color 160ms ease, color 160ms ease; }
-.v2-process-title { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: var(--text-sm); }
-.v2-process-go { transition: transform 200ms ease; }
-.v2-process-door:hover, .v2-process-door:focus-visible { border-color: var(--color-v2-title); }
-.v2-process-door:hover .v2-process-go, .v2-process-door:focus-visible .v2-process-go { transform: translateX(4px); }
-.v2-feature-n { display: inline-block; min-width: 1.4em; color: var(--color-v2-ink-muted); opacity: 0.7; }
-@media (prefers-reduced-motion: reduce) { .v2-process-go { transition: none; } }
-[data-pullback-sides-narrow] .v2-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.6rem; }
-.v2-feature { display: flex; flex-direction: column; gap: 0.4rem; min-height: 44px; }
-.v2-feature-frame {
-  position: relative;
-  display: block;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background: var(--color-v2-raised);
-  border: 1px solid var(--color-v2-line);
-  transition: border-color 160ms ease;
-}
-.v2-feature:hover .v2-feature-frame, .v2-feature:focus-visible .v2-feature-frame { border-color: var(--color-v2-brass); }
-.v2-feature-name {
-  font-family: var(--font-label);
-  font-size: var(--text-label-lg);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-v2-ink-muted);
-}
-.v2-feature:hover .v2-feature-name { color: var(--color-v2-ink); }
 
 /* R11, H14: the opening tag card, an artwork label on the right reaching up into the film. */
 .v2-tag {
@@ -1391,17 +1361,10 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   opacity: clamp(0, calc((var(--formed, 1) - 0.62 - var(--i, 0) * 0.08) * 7), 1);
   transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.62 - var(--i, 0) * 0.08) * 7), 1)) * 0.75rem));
 }
-/* While the piece is held, the two columns drift: the left rises, its thumbnails at slightly different paces; the right settles. */
+/* While the piece is held, the two columns drift: the left rises, the right settles (not when they hang framed, see the end of the file). */
 @media (min-width: 64rem) {
   .v2-pullback-left { transform: translateY(calc(-50% - var(--hold, 0) * 6rem)); }
   .v2-pullback-right { transform: translateY(calc(-50% + var(--hold, 0) * 4rem)); }
-  .v2-pullback-left .v2-features > li { transform: translateY(calc(var(--hold, 0) * var(--n, 0) * -1.2rem)); }
-  .v2-pullback-left .v2-features > li:nth-child(1) { --n: 0; }
-  .v2-pullback-left .v2-features > li:nth-child(2) { --n: 1; }
-  .v2-pullback-left .v2-features > li:nth-child(3) { --n: 2; }
-  .v2-pullback-left .v2-features > li:nth-child(4) { --n: 3; }
-  .v2-pullback-left .v2-features > li:nth-child(5) { --n: 4; }
-  .v2-pullback-left .v2-features > li:nth-child(6) { --n: 5; }
 }
 /* On a phone the frame keeps only the way in; the lines would crowd the piece. */
 /* On a phone the lines take turns, one at a time in the same place above the way in, as you scroll while the piece is held. */
@@ -1414,7 +1377,6 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 }
 @media (prefers-reduced-motion: reduce) {
   .v2-invocation-line, .v2-invocation-go { opacity: 1; transform: none; }
-  .v2-pullback-left .v2-features > li { transform: none; }
 }
 /* A41, R21: after the pull back, every work around the one piece; each opens its own page, the dark between them opens the endless canvas. */
 .v2-opening-field { position: relative; height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
@@ -2162,44 +2124,6 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2-garden-home.is-on { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
 .v2-garden-home:focus-within { outline: 2px solid var(--color-v2-title); outline-offset: 2px; }
 
-/* ---------------------------------------------------------------------------
- * Adrian 17 Dec, 02:59: the two sides beside the piece get "a little
- * containment" and centring, smaller than the art, no fake frames, equally
- * spaced from it, "just supposed to balance the page", classy. 03:07: in the
- * tag box he liked under the film. The sides sit inside the piece's own frame of reference (PullBack),
- * centred on the art (--art-w, --art-h measured from it), the same gap each side,
- * so the three grow together while held and never drift out of line.
- * ------------------------------------------------------------------------- */
-@media (min-width: 64rem) {
-  [data-frame] { --gap: 3.5rem; --side-w: 15rem; }
-  [data-frame] .v2-pullback-side {
-    top: 50%;
-    width: var(--side-w);
-    max-height: var(--art-h, 60svh);
-    overflow: visible;
-    transform: translateY(-50%);
-  }
-  [data-frame] .v2-pullback-left { left: auto; right: calc(50% + var(--art-w, 24rem) / 2 + var(--gap)); }
-  [data-frame] .v2-pullback-right { right: auto; left: calc(50% + var(--art-w, 24rem) / 2 + var(--gap)); }
-  [data-frame] .v2-pullback-side .v2-features > li { transform: none; }
-  /* the making as three quiet rows: a small moving picture, its name beside it */
-  [data-frame] .v2-features { gap: 0.6rem; }
-  [data-frame] .v2-feature { flex-direction: row; align-items: center; gap: 0.85rem; }
-  [data-frame] .v2-feature-frame { flex: none; width: 5rem; aspect-ratio: 16 / 10; }
-  [data-frame] .v2-feature-name { white-space: nowrap; }
-  /* both sides the same height, so they balance the piece between them */
-  [data-frame] .v2-hang-body { min-height: 21.5rem; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
-  [data-frame] .v2-invocation { gap: 0.8rem; }
-  [data-frame] .v2-invocation-line { font-size: var(--text-base); line-height: 1.6; }
-  [data-frame] .v2-invocation-line:first-child { font-size: var(--text-lg); }
-
-  /* Adrian 17 Dec, 03:07: the "Formless into form" box is the one look. Each side is that tag, so the
-     piece hangs between two labels of the same family, and the same box carries the Atlas, the
-     collection, the writings and the commission further down. */
-  [data-frame] .v2-hang-body.v2-tag { padding: 1.5rem 1.4rem 1.4rem; }
-  [data-frame] .v2-process-door { border: 0; padding-bottom: 0.2rem; }
-  [data-frame] .v2-feature-frame { border: 0; border-radius: 2px; }
-}
 /* Adrian 17 Dec, 03:07: the collection's tag rises in at the foot of the field as it settles. */
 .v2-field-tag { position: absolute; left: 50%; bottom: clamp(1rem, 4svh, 2.5rem); transform: translateX(-50%); z-index: 2; width: min(46rem, calc(100% - 2.5rem)); }
 /* The Atlas's story, high over the globe, as the piece becomes its light. */
@@ -2212,18 +2136,14 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 /* Boxes whose words run long keep their title at the top, not at the foot. */
 @media (min-width: 48rem) { .v2-tag-wide.v2-tag-top { align-items: start; } }
 .v2-tag-wide .v2-tag-body > :last-child { margin-bottom: 0; }
-/* Phones: the words beside Metamorphosis sit in the same box, low over the planet, readable without shadows. */
+/* Phones: the words beside Metamorphosis sit low over the planet, readable without shadows. */
 @media (max-width: 63.99rem) {
   .v2-pullback-right { inset-inline: 1rem; bottom: 1rem; padding: 0; }
-  .v2-pullback-right .v2-hang-body.v2-tag { padding: 0.9rem 1.1rem 1rem; }
   .v2-pullback-right .v2-invocation-line, .v2-pullback-right .v2-heading, .v2-pullback-right a { text-shadow: none; }
   .v2-atlas-ways { flex-direction: column; align-items: flex-start; row-gap: 0.6rem; }
 }
 /* The board lands below the menu, its heading in view. */
 [data-v2="dream-board"] { scroll-margin-top: 5.5rem; }
-/* Phones: the three steps of the making stay three across inside their box. */
-[data-pullback-sides-narrow] .v2-tag .v2-features { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-[data-pullback-sides-narrow] .v2-tag { padding: 0.9rem 1rem 1rem; }
 /* Wide screens: the Atlas's ways in sit under its title, so the box stays short over the globe. */
 .v2-atlas-ways-title { display: none; }
 @media (min-width: 48rem) {
@@ -2234,7 +2154,147 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   .v2-atlas-ways { row-gap: 0.25rem !important; }
   .v2-tag-wide { padding-bottom: 0.85rem; }
 }
-/* Phones: each making step's name stays on one line beside its number. */
-[data-pullback-sides-narrow] .v2-tag .v2-feature-name { letter-spacing: 0.06em; white-space: nowrap; font-size: 0.68rem; }
 /* The tag's last way in sits on its own line height, with no strut below it. */
 .v2-tag-body > .v2-tag-enter:last-child { line-height: 1.2; }
+
+/* ===========================================================================
+ * THE TWO SIDES OF THE OPENING PIECE (PullBack left and right, PieceFeatures)
+ *
+ * Adrian, 17 December 2026: the boxes beside Metamorphosis were "clunky". He
+ * asked for "a little containment and centering", equally spaced from the art,
+ * smaller than the art, "just supposed to balance the page", classy; no fake
+ * frames, no brass fills.
+ *
+ * So each side is a gallery wall plate, not a card: no box and no fill, only a
+ * hairline level with the top of the art and one level with its foot. Between
+ * them the words sit on the dark of the page. Left: how it is made, one moving
+ * picture of the studio and the five steps as a list. Right: the few lines
+ * about the piece. Each ends in the same small capitals link on the same line.
+ * PullBack measures the art (--art-w, --art-h) and keeps the two plates the
+ * same height, the same distance from it.
+ * ======================================================================== */
+.v2-plate {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-block: 0.9rem 0.35rem;
+  border-block: 1px solid var(--color-v2-line-strong);
+}
+/* The containment: the dark gathers softly behind the words, with no edge to it, so they read over the planet. */
+.v2-plate::before {
+  content: '';
+  position: absolute;
+  inset: -2rem -2.25rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-v2-ground) 86%, transparent) 62%, transparent);
+}
+/* The plate's title and its way on: Jost capitals, small. */
+.v2-plate-head, .v2-plate-go {
+  font-family: var(--font-display);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--color-v2-title);
+}
+.v2-plate-go { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; align-self: flex-start; text-decoration: none; }
+.v2-plate-go span { transition: transform 200ms ease; }
+.v2-plate-go:hover span, .v2-plate-go:focus-visible span { transform: translateX(4px); }
+
+/* How it is made. */
+.v2-made { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.v2-made .v2-plate-head { margin-bottom: 0.85rem; }
+/* The moving picture: the hand, the tool, the material. One clip at a time, each fading into the next. */
+/* It takes whatever height the plate has to spare, so the list always ends on the foot of the plate. */
+.v2-made-film { position: relative; flex: 1 0 auto; aspect-ratio: 16 / 10; overflow: hidden; background: var(--color-v2-raised); }
+.v2-made-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 700ms ease; }
+.v2-made-film video[data-on] { opacity: 1; }
+/* What the picture shows, said plainly under it. */
+.v2-made-caption { margin-top: 0.5rem; font-family: var(--font-body); font-size: 0.8125rem; line-height: 1.4; color: var(--color-v2-ink-muted); }
+/* The steps in order: number, name, and a few words, a hairline between each. */
+.v2-made-steps { display: flex; flex-direction: column; margin-top: 0.7rem; }
+.v2-made-step {
+  display: grid;
+  grid-template-columns: 1.4rem auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.5rem;
+  padding-block: 0.62rem 0.58rem;
+  border-top: 1px solid var(--color-v2-line);
+  color: var(--color-v2-ink-muted);
+  text-decoration: none;
+  transition: color 240ms ease, border-color 240ms ease;
+}
+.v2-made-n { font-family: var(--font-label); font-size: var(--text-label-lg); letter-spacing: 0.08em; font-variant-numeric: tabular-nums lining-nums; }
+.v2-made-name { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.8125rem; line-height: 1.2; transition: color 240ms ease; }
+.v2-made-note { font-family: var(--font-body); font-size: 0.8125rem; line-height: 1.2; text-align: right; white-space: nowrap; }
+/* The step on the picture, or under the pointer, comes forward: brighter, with a brighter line over it. */
+.v2-made-step[data-on], .v2-made-step:hover, .v2-made-step:focus-visible { color: var(--color-v2-ink); border-top-color: var(--color-v2-line-strong); }
+.v2-made-step[data-on] .v2-made-name, .v2-made-step:hover .v2-made-name, .v2-made-step:focus-visible .v2-made-name { color: var(--color-v2-title); }
+.v2-made-steps + .v2-plate-go { border-top: 1px solid var(--color-v2-line); align-self: stretch; }
+
+/* The few lines about the piece. */
+.v2-plate .v2-opening-enter { flex: 1; gap: 0; align-items: stretch; }
+.v2-plate .v2-invocation { margin-block: auto; padding-block: 0.5rem 1rem; }
+.v2-plate .v2-invocation-go { border-top: 1px solid var(--color-v2-line); align-self: stretch; }
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-made-film video, .v2-plate-go span, .v2-made-step, .v2-made-name { transition: none; }
+}
+/* With reduced motion the piece stands still and its two sides sit under it, unframed. */
+[data-pullback="still"] .v2-made { max-width: 20rem; flex: none; }
+
+/* Wide screens: the plates hang beside the art, inside its own frame of reference. */
+@media (min-width: 64rem) {
+  [data-frame] {
+    --gap: clamp(2.25rem, 3.4vw, 3.75rem);
+    --side-w: clamp(14rem, calc((100vw - var(--art-w, 24rem)) / 2 - var(--gap) - 2.5rem), 17rem);
+  }
+  [data-frame] .v2-pullback-side {
+    top: 50%;
+    width: var(--side-w);
+    max-height: none;
+    overflow: visible;
+    transform: translateY(-50%);
+  }
+  [data-frame] .v2-pullback-left { left: auto; right: calc(50% + var(--art-w, 24rem) / 2 + var(--gap)); }
+  [data-frame] .v2-pullback-right { right: auto; left: calc(50% + var(--art-w, 24rem) / 2 + var(--gap)); }
+  /* Each plate is as tall as the art, so its two hairlines continue the art's top and foot across the page. */
+  [data-frame] .v2-hang-body { min-height: var(--art-h, 21.5rem); }
+  [data-frame] .v2-invocation { gap: 1rem; }
+  [data-frame] .v2-invocation-line { font-size: var(--text-base); line-height: 1.65; text-wrap: pretty; }
+  [data-frame] .v2-invocation-line:first-child { font-size: var(--text-xl); line-height: 1.4; color: var(--color-v2-title); }
+}
+/* Short wide screens: the picture and the rows tighten so the plate stays the height of the art. */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  [data-frame] .v2-made-film { aspect-ratio: 2 / 1; }
+  [data-frame] .v2-made-step { padding-block: 0.42rem 0.4rem; }
+  [data-frame] .v2-made .v2-plate-head { margin-bottom: 0.6rem; }
+  [data-frame] .v2-plate-go { min-height: 2.25rem; }
+}
+
+/* Phones. The making sits above the piece: the picture on the left, the five steps beside it. */
+@media (max-width: 63.99rem) {
+  .v2-plate::before { display: none; }
+  [data-pullback-sides-narrow] .v2-plate { padding-block: 0.85rem 0; }
+  [data-pullback-sides-narrow] .v2-made {
+    display: grid;
+    grid-template-columns: minmax(0, 0.5fr) minmax(0, 1fr);
+    grid-template-areas: 'head head' 'film steps' 'go go';
+    column-gap: 1rem;
+  }
+  [data-pullback-sides-narrow] .v2-plate-head { grid-area: head; }
+  [data-pullback-sides-narrow] .v2-made-film { grid-area: film; aspect-ratio: auto; }
+  [data-pullback-sides-narrow] .v2-made-caption { display: none; }
+  [data-pullback-sides-narrow] .v2-made-steps { grid-area: steps; margin-top: 0; }
+  [data-pullback-sides-narrow] .v2-made-step { min-height: 2.75rem; box-sizing: border-box; align-items: center; padding-block: 0; grid-template-columns: 1.25rem auto minmax(0, 1fr); column-gap: 0.4rem; }
+  [data-pullback-sides-narrow] .v2-made-note { font-size: var(--text-label-lg); }
+  [data-pullback-sides-narrow] .v2-made-name { letter-spacing: 0.14em; }
+  [data-pullback-sides-narrow] .v2-plate-go { grid-area: go; margin-top: 0.85rem; border-top: 0; }
+  /* The lines about the piece, at the foot of the frame: a band of the page's own dark between two hairlines. */
+  .v2-pullback-right .v2-plate { padding: 0.75rem 1.1rem 0; text-align: left; background: color-mix(in srgb, var(--color-v2-ground) 84%, transparent); backdrop-filter: blur(6px); }
+  .v2-pullback-right .v2-plate .v2-invocation { margin-block: 0; padding-block: 0 0.6rem; }
+}
