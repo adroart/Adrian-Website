@@ -178,7 +178,7 @@ const PullBack: React.FC<{
           document.body,
         )}
         <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5">
-          <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
+          <h2 id="featured-heading" className="v2-heading text-center" data-forming-clear>One piece</h2>
         </div>
         <div ref={piece} className="v2-pullback-piece" data-pullback-piece>
           <div ref={pieceInner} className="relative">

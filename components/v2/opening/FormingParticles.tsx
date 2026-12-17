@@ -2,6 +2,8 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react
 
 /** How many grains the piece is drawn from: enough to read as the piece, few enough for a phone. */
 const GRAINS = 7000;
+/** Fewer on small screens, which also spares a phone's battery while it turns. */
+const GRAINS_SMALL = 3800;
 /** The widest a grain may wait before it starts to travel, so the piece gathers in a wave, not all at once. */
 const SPREAD = 0.4;
 
@@ -95,12 +97,20 @@ const FormingParticles = forwardRef<FormingHandle, {
     const secs = (performance.now() - born.current) / 1000;
     const settle = Math.pow(1 - clamp01(t), 2);
     const turn = settle * (Math.PI * 3 + secs * 0.9);
-    const face = Math.cos(turn);
+    // Never edge on: it turns like a card but always shows at least a third of its face.
+    const c0 = Math.cos(turn);
+    const face = Math.sign(c0 || 1) * (0.34 + 0.66 * Math.abs(c0));
     const pcx = px + pw / 2;
     const pcy = py + ph / 2;
     const wheel = settle * (secs * 0.25 + 2.4);
     const cw = Math.cos(wheel);
     const swh = Math.sin(wheel);
+    // Words stay readable: grains thin out where an element asks to be kept clear (data-forming-clear).
+    const clear = Array.from(document.querySelectorAll('[data-forming-clear]')).map((el) => {
+      const q = el.getBoundingClientRect();
+      const pad = 10 * dpr;
+      return [(q.left - box.left) * dpr - pad, (q.top - box.top) * dpr - pad, (q.right - box.left) * dpr + pad, (q.bottom - box.top) * dpr + pad];
+    }).filter((q) => q[3] > 0 && q[1] < h);
     for (const p of g.list) {
       const k = clamp01((t - p.delay) / (1 - SPREAD));
       const e = 1 - Math.pow(1 - k, 3);
@@ -113,8 +123,10 @@ const FormingParticles = forwardRef<FormingHandle, {
       const x = sx + (tx - sx) * e;
       const y = sy + (ty - sy) * e;
       // Soft round grains, like dust in light, that close up into the surface as they land.
-      const radius = Math.max(0.6, cell * (0.3 + 0.42 * e));
-      ctx.globalAlpha = 0.16 + 0.74 * e;
+      const radius = Math.max(0.9, cell * (0.38 + 0.34 * e));
+      let alpha = 0.34 + 0.6 * e;
+      for (const q of clear) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { alpha *= 0.08; break; }
+      ctx.globalAlpha = alpha;
       ctx.fillStyle = p.colour;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -134,7 +146,8 @@ const FormingParticles = forwardRef<FormingHandle, {
       if (!alive) return;
       const aspect = pic.naturalWidth / pic.naturalHeight;
       // Sample the cut-out on a grid fine enough to give about GRAINS grains.
-      const step = Math.sqrt((pic.naturalWidth * pic.naturalHeight) / GRAINS);
+      const count = window.matchMedia('(max-width: 47.99rem)').matches ? GRAINS_SMALL : GRAINS;
+      const step = Math.sqrt((pic.naturalWidth * pic.naturalHeight) / count);
       const cols = Math.max(1, Math.round(pic.naturalWidth / step));
       const rows = Math.max(1, Math.round(pic.naturalHeight / step));
       const off = document.createElement('canvas');
