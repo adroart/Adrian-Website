@@ -169,3 +169,18 @@ export function teachFrame(t: number, view: { w: number; h: number }): TeachFram
  * on it"). This is how much further the zoom must push: one more nudge.
  */
 export const ENTER_FACTOR = 1.12;
+
+/**
+ * The scale at which a work's tile is about the size its art has on its own
+ * page: 74% of the view high, or the page's art column wide, whichever comes
+ * first (R25: going into a piece is one continuous move, so the piece opens
+ * when the tile has reached that size and the way out starts from it). The
+ * widths are the piece page's own, measured by its thread: about 42% of the
+ * view from 1024 wide, and the view less 72 px on a phone.
+ */
+export const PAGE_ART_HIGH = 0.74;
+export const PAGE_ART_WIDE = 0.42;
+export function pageArtScale(view: { w: number; h: number }, tile: { w: number; h: number }): number {
+  const wide = view.w >= 1024 ? view.w * PAGE_ART_WIDE : view.w - 72;
+  return Math.min((view.h * PAGE_ART_HIGH) / tile.h, wide / tile.w);
+}
