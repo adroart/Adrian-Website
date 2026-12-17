@@ -39,8 +39,7 @@ import TrueSize from './TrueSize';
 /** Pieces that can hang beside the chosen one, so three in all. */
 const MAX_EXTRA = 2;
 
-/** The side panel: a slim rail when closed, a panel the visitor can widen or narrow when open. */
-const RAIL_PX = 56;
+/** The side panel: closed, its tabs sit on the picture's corner; open, a panel the visitor can widen or narrow. */
 const PANEL_MIN = 280;
 const PANEL_MAX = 560;
 const PANEL_DEFAULT = 360;
@@ -97,6 +96,8 @@ const RoomPage: React.FC = () => {
     return v >= PANEL_MIN && v <= PANEL_MAX ? v : PANEL_DEFAULT;
   });
   const grip = useRef<{ x: number; w: number } | null>(null);
+  // Art is browsed by buttons, not one long scroll (Adrian, 17 December 05:28): favorites, a series, or all.
+  const [shelf, setShelf] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; at: number } | null>(null);
   const seen = useRef<{ room: string; art: string; mood: string } | null>(null);
 
@@ -189,7 +190,7 @@ const RoomPage: React.FC = () => {
   const sizeText = size === ONE_SIZE ? (physical ? `${physical.widthCm} by ${physical.heightCm} cm` : '') : size;
   const work = physical ? { widthCm: physical.widthCm, heightCm: physical.heightCm } : null;
   const rooms = roomsFor(preview);
-  const works = roomWorks(art, FULL_ARCHIVE);
+  const works = roomWorks(art, FULL_ARCHIVE, 1000);
   // More pieces on the same wall (ruling R16), each at its own true size, kept in the address.
   const withIds = (params.get('with') ?? '').split(',').filter((id) => id && id !== art.id).slice(0, MAX_EXTRA);
   const extras = withIds.flatMap((id) => {
@@ -210,7 +211,7 @@ const RoomPage: React.FC = () => {
   // The whole picture on a desktop, never cropped oddly; on a phone it fills the screen around the piece (H14).
   const phone = boxW < 768;
   // On a desktop the panel takes the right edge and the picture refits in the rest, never hidden under it.
-  const sideW = phone ? 0 : pull ? Math.min(panelW, Math.round(boxW * 0.45)) : RAIL_PX;
+  const sideW = phone ? 0 : pull ? Math.min(panelW, Math.round(boxW * 0.45)) : 0;
   const viewW = Math.max(240, boxW - sideW);
   const availH = Math.max(320, full ? vh : vh - 56);
   const aspect = frameHeightPx(room, 1000) / 1000;
@@ -469,13 +470,31 @@ const RoomPage: React.FC = () => {
   );
   // Your selection (the Held list, R19) first, then every work; tap to hang or take down, or drag onto the wall.
   const heldIds = held.items.map((i) => i.workId);
-  const artList = [...works.filter((w) => heldIds.includes(w.id)), ...works.filter((w) => !heldIds.includes(w.id))];
+  const seriesOf = (w: (typeof works)[number]) => w.series ?? (w.isSignaturePiece ? 'Signature pieces' : null);
+  const shelves = ['Universal Language', 'Mandala', 'Light Codes', 'Signature pieces'].filter((n) => works.some((w) => seriesOf(w) === n));
+  const heldWorks = works.filter((w) => heldIds.includes(w.id));
+  const shelfNow = shelf ?? (heldWorks.length ? 'favorites' : seriesOf(art) ?? 'all');
+  const onWall = (w: (typeof works)[number]) => w.id === art.id || withIds.includes(w.id);
+  const artList = shelfNow === 'favorites'
+    ? heldWorks
+    : shelfNow === 'all'
+      ? [...heldWorks, ...works.filter((w) => !heldIds.includes(w.id))]
+      : [...works.filter((w) => onWall(w) && seriesOf(w) !== shelfNow), ...works.filter((w) => seriesOf(w) === shelfNow)];
   const thumb = (w: (typeof works)[number]) => {
     const cut = cutoutFor(w);
     return cut ? imageSrc(cut, { w: 240 }) : img(w.coverImage, { w: 200, h: 200, crop: 'fill' });
   };
+  const shelfButtons: Array<[string, string]> = [['favorites', `Favorites${heldWorks.length ? ` ${heldWorks.length}` : ''}`], ...shelves.map((n): [string, string] => [n, n]), ['all', 'All']];
   const artPanel = (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
+      <div role="group" aria-label="Show" className="v2-shelves" data-art-shelves>
+        {shelfButtons.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={shelfNow === id} onClick={() => setShelf(id)} className="v2-shelf" data-art-shelf={id}>{label}</button>
+        ))}
+      </div>
+      {shelfNow === 'favorites' && heldWorks.length === 0 && (
+        <p className="font-body text-sm text-v2-ink-muted" data-favorites-empty>No favorites yet. Hold a piece on Works or on its page and it waits here.</p>
+      )}
       <ul aria-label="Art" className="v2-side-grid v2-side-grid-art">
         {artList.map((w) => {
           const on = w.id === art.id || withIds.includes(w.id);
@@ -505,14 +524,51 @@ const RoomPage: React.FC = () => {
           );
         })}
       </ul>
-      {work && <p className="font-body text-xs text-v2-ink-muted">Tap a piece, or drag it onto the wall, to hang it beside the others, up to three. Tap it again, or pull it off the wall, to take it down. Drag a corner to change its size.</p>}
+      {work && <p className="font-body text-xs text-v2-ink-muted">Tap a piece, or drag it onto the wall, to hang it beside the others, up to three. Tap it again, or drag it off the picture, to take it down.</p>}
     </div>
   );
+  // Room and Art as tabs you can see and read (Adrian, 17 December 05:28): on the picture's corner when closed,
+  // across the top of the panel when open.
+  const tabs = (
+    <div role="toolbar" aria-label="Choose" className={pull ? 'v2-side-tabs' : 'v2-place-chip v2-side-tabs-closed'} data-side-tabs>
+      {(['room', 'art'] as const).map((t) => (
+        <button key={t} type="button" aria-expanded={pull === t} aria-controls="place-pull" onClick={() => setPull(pull === t ? null : t)} className="v2-side-tab" data-room-tab={t}>
+          {t === 'room' ? 'Room' : 'Art'}
+        </button>
+      ))}
+    </div>
+  );
+  // The size of the chosen piece, as a slider across its real sizes (Adrian, 17 December 05:28).
+  const sizeIndex = Math.max(0, fitting.indexOf(size));
+  const sizeSlider = work && fitting.length > 1 ? (
+    <div className="flex flex-col gap-2" data-size-slider>
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="v2-caps text-xs text-v2-brass">Size</span>
+        <span className="v2-data text-v2-ink" data-size-now-label>{sizeText}</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={fitting.length - 1}
+        step={1}
+        value={sizeIndex}
+        onChange={(e) => chooseSize(fitting[Number(e.target.value)])}
+        className="v2-own-range w-full"
+        aria-label={`Size of ${displayTitle(art)}`}
+        aria-valuetext={sizeText}
+      />
+      <div className="flex justify-between v2-data text-v2-ink-muted" aria-hidden>
+        <span>{fitting[0]}</span>
+        <span>{fitting[fitting.length - 1]}</span>
+      </div>
+    </div>
+  ) : null;
   // Small glass controls on the picture's corners: the piece, the light, full screen.
   const corners = (
     <>
       <Link to={piecePath(art)} className="v2-place-chip v2-place-tl truncate max-w-[18rem]" data-place-piece>{displayTitle(art)}</Link>
       <div className="v2-place-tr" style={{ right: sideW + 16 }} data-place-bar>
+        {!pull && !phone && tabs}
         <div role="group" aria-label="Light in the room" className="v2-place-chip flex items-center gap-3">
           {(['day', 'evening'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)} className="v2-chip-word" data-mood-pick={m}>
@@ -541,19 +597,14 @@ const RoomPage: React.FC = () => {
   };
   const side = (
     <aside className={`v2-side${pull ? ' v2-side-open' : ''}`} style={phone ? undefined : { width: sideW }} aria-label="Room and art" data-place-side onKeyDown={(e) => e.key === 'Escape' && setPull(null)}>
-      <div className="v2-side-rail" role="toolbar" aria-label="Choose">
-        {(['room', 'art'] as const).map((t) => (
-          <button key={t} type="button" aria-expanded={pull === t} aria-controls="place-pull" onClick={() => setPull(pull === t ? null : t)} className="v2-side-tab" data-room-tab={t}>
-            {t === 'room' ? 'Room' : 'Art'}
-          </button>
-        ))}
-      </div>
+      {phone && !pull && <div className="v2-side-rail">{tabs}</div>}
       {pull && (
         <div id="place-pull" className="v2-side-body" data-room-tray={pull}>
           <div className="flex items-center justify-between gap-4">
-            <p className="v2-caps text-xs text-v2-brass">{pull === 'room' ? 'Rooms' : 'Art'}</p>
+            {tabs}
             <button type="button" onClick={() => setPull(null)} className="v2-chip-word" data-side-close>Close</button>
           </div>
+          {sizeSlider}
           {pull === 'room' ? roomPanel : artPanel}
         </div>
       )}
