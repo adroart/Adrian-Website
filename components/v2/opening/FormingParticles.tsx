@@ -130,6 +130,7 @@ const FormingParticles = forwardRef<FormingHandle, {
     const pcx = px + pw / 2;
     const pcy = py + ph / 2;
     const wheel = settle * (secs * 0.1 + 1.6);
+    const loose = 1 - Math.pow(1 - clamp01(t / 0.2), 2);
     const cw = Math.cos(wheel);
     const swh = Math.sin(wheel);
     // Words stay readable: grains thin out where an element asks to be kept clear (data-forming-clear).
@@ -152,8 +153,10 @@ const FormingParticles = forwardRef<FormingHandle, {
         const lift = Math.sin(Math.PI * Math.min(1, e * 1.15));
         const ox = p.sx * reach * 0.45 * lift;
         const oy = p.sy * reach * 0.45 * lift;
-        const sx0 = wr && p.wu >= 0 ? wx + p.wu * ww : cx + p.sx * reach;
-        const sy0 = wr && p.wu >= 0 ? wy + p.wv * wh : cy + p.sy * reach;
+        // Every grain leaves its letter as soon as the words fade, so the letters never pile up
+        // into a heavier word; the late ones drift in a loose cloud until their turn comes.
+        const sx0 = wr && p.wu >= 0 ? wx + p.wu * ww + p.sx * reach * 0.3 * loose : cx + p.sx * reach;
+        const sy0 = wr && p.wu >= 0 ? wy + p.wv * wh + p.sy * reach * 0.3 * loose : cy + p.sy * reach;
         const bx = sx0 + (tx - sx0) * e;
         const by = sy0 + (ty - sy0) * e;
         const x = bx + ox * cw - oy * swh;
@@ -162,7 +165,8 @@ const FormingParticles = forwardRef<FormingHandle, {
         // Fine on every screen: capped in screen pixels, not tied to the piece's width.
         const radius = Math.min(cell * p.size * (0.14 + 0.32 * e * e), dpr * p.size * (0.9 + 1.1 * e * e));
         // A grain shows on its letter as the letter fades, so the words become the dust.
-        let alpha = glow ? 0.55 * clamp01((t - 0.02) / 0.14) : 0.45 + 0.5 * e;
+        // Faint while still on the letters (thinner than the type), brighter once loose.
+        let alpha = glow ? 0.55 * clamp01(t / 0.1) * (0.2 + 0.8 * loose) : 0.45 + 0.5 * e;
         for (const q of clear) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { alpha *= 0.06; break; }
         const m = Math.min(1, e * e * 1.2);
         ctx.globalAlpha = alpha;
@@ -212,9 +216,30 @@ const FormingParticles = forwardRef<FormingHandle, {
         if (tctx) {
           tctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
           (tctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = cs.letterSpacing;
-          tctx.textBaseline = 'middle';
+          tctx.textBaseline = 'alphabetic';
           tctx.fillStyle = '#fff';
-          tctx.fillText((source.textContent ?? '').toUpperCase(), 0, sh / 2);
+          // Each word drawn where the browser set it, on its own baseline, so the grain
+          // letters sit exactly on the real ones (also when the line wraps on a phone).
+          const box = source.getBoundingClientRect();
+          const upper = cs.textTransform === 'uppercase';
+          const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const text = n.textContent ?? '';
+            const re = /\S+/g;
+            for (let m = re.exec(text); m; m = re.exec(text)) {
+              const range = document.createRange();
+              range.setStart(n, m.index);
+              range.setEnd(n, m.index + m[0].length);
+              const rr = range.getClientRects()[0];
+              if (!rr) continue;
+              const word = upper ? m[0].toUpperCase() : m[0];
+              const mt = tctx.measureText(word);
+              const asc = mt.fontBoundingBoxAscent || mt.actualBoundingBoxAscent;
+              const desc = mt.fontBoundingBoxDescent || mt.actualBoundingBoxDescent;
+              const base = rr.top - box.top + (rr.height - asc - desc) / 2 + asc;
+              tctx.fillText(word, rr.left - box.left, base);
+            }
+          }
           const td = tctx.getImageData(0, 0, sw, sh).data;
           for (let y = 0; y < sh; y += 1) for (let x = 0; x < sw; x += 1) if (td[(y * sw + x) * 4 + 3] > 120) wordPts.push([x / sw, y / sh]);
         }
