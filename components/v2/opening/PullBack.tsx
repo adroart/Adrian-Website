@@ -25,6 +25,10 @@ const ease = (v: number) => v * v * (3 - 2 * v);
  * is the movement. With reduced motion there is no pull back: the piece, then
  * the still globe beneath it.
  */
+/** Adrian 17 Dec: how the two sides hang beside the piece (three works on one wall). */
+export type PieceFrame = 'altar' | 'banners' | 'living';
+export const PIECE_FRAMES: PieceFrame[] = ['altar', 'banners', 'living'];
+
 const PullBack: React.FC<{
   work: Artwork;
   heightCm: number | null;
@@ -34,7 +38,12 @@ const PullBack: React.FC<{
   right?: React.ReactNode;
   /** R21: a same-origin picture of the piece (its cut-out); when given, the piece forms out of particles as the section scrolls in. */
   forming?: string | null;
-}> = ({ work, heightCm, left, right, forming }) => {
+  /**
+   * Adrian 17 Dec: the two sides hang beside the piece like three works on one wall.
+   * Three looks to choose from (?frame= on the opening); none = the sides float free.
+   */
+  frame?: PieceFrame | null;
+}> = ({ work, heightCm, left, right, forming, frame = null }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -51,6 +60,37 @@ const PullBack: React.FC<{
   const grains = useRef<FormingHandle | null>(null);
   const grainsCanvas = useRef<HTMLDivElement>(null);
   const pieceInner = useRef<HTMLDivElement>(null);
+
+  // Framed looks are for wide screens; a phone keeps the way in beneath the piece.
+  const [wide, setWide] = React.useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 64rem)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 64rem)');
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const hung = frame && wide ? frame : null;
+
+  // The framed sides line up with the art itself (not its box), so they hang at its height.
+  useEffect(() => {
+    if (!hung) return undefined;
+    const fit = () => {
+      const img = pieceInner.current?.querySelector('img');
+      const host = piece.current;
+      if (!img || !host || !img.naturalWidth) return;
+      const ar = img.naturalWidth / img.naturalHeight;
+      const w = Math.min(img.clientWidth, img.clientHeight * ar);
+      host.style.setProperty('--art-w', `${w.toFixed(1)}px`);
+      host.style.setProperty('--art-h', `${(w / ar).toFixed(1)}px`);
+    };
+    const img = pieceInner.current?.querySelector('img');
+    img?.addEventListener('load', fit);
+    window.addEventListener('resize', fit);
+    fit();
+    const t = window.setInterval(fit, 500);
+    const stop = window.setTimeout(() => window.clearInterval(t), 6000);
+    return () => { img?.removeEventListener('load', fit); window.removeEventListener('resize', fit); window.clearInterval(t); window.clearTimeout(stop); };
+  }, [hung]);
 
   useEffect(() => {
     if (reduced) return undefined;
@@ -154,6 +194,21 @@ const PullBack: React.FC<{
     </>
   );
 
+  const sideColumns = (
+    <>
+      {left && (
+        <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
+          <div className="v2-hang-body">{left}</div>
+        </div>
+      )}
+      {right && (
+        <div ref={(el) => { if (el) sides.current[1] = el; }} className="v2-pullback-side v2-pullback-right" data-pullback-side="right">
+          <div className="v2-hang-body">{right}</div>
+        </div>
+      )}
+    </>
+  );
+
   if (reduced) {
     return (
       <section aria-labelledby="featured-heading" className="max-w-7xl mx-auto px-5 md:px-8 pt-16 pb-10" data-pullback="still">
@@ -173,7 +228,7 @@ const PullBack: React.FC<{
   }
 
   return (
-    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll">
+    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll" data-frame={hung ?? undefined}>
       <div ref={stage} className="v2-pullback-stage">
         <div ref={globeWrap} className="v2-pullback-globe">
           <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />
@@ -194,17 +249,10 @@ const PullBack: React.FC<{
               <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
             </Link>
           </div>
+          {/* Framed: the sides hang inside the piece's own frame of reference, so the three grow together and stay level. */}
+          {hung && sideColumns}
         </div>
-        {left && (
-          <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
-            {left}
-          </div>
-        )}
-        {right && (
-          <div ref={(el) => { if (el) sides.current[1] = el; }} className="v2-pullback-side v2-pullback-right" data-pullback-side="right">
-            {right}
-          </div>
-        )}
+        {!hung && sideColumns}
         <div ref={captionRef} className={`absolute inset-x-0 bottom-6 md:bottom-8 px-5${right ? ' v2-pullback-caption-wide' : ''}`} data-pullback-caption>
           {caption}
         </div>

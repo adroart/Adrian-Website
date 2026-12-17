@@ -2151,3 +2151,102 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2-garden-home:hover { border-color: var(--color-v2-line-strong); }
 .v2-garden-home.is-on { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
 .v2-garden-home:focus-within { outline: 2px solid var(--color-v2-title); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------------
+ * Adrian 17 Dec: the two sides hang beside the piece like three works on one
+ * wall (?frame= on the opening). The sides sit inside the piece's own frame of
+ * reference (PullBack), level with the art (--art-w, --art-h measured from it),
+ * so the three grow together while held and never drift out of line.
+ * ------------------------------------------------------------------------- */
+@media (min-width: 64rem) {
+  [data-frame] .v2-pullback-side {
+    top: 50%;
+    height: var(--art-h, 60svh);
+    max-height: none;
+    overflow: visible;
+    transform: translateY(-50%);
+  }
+  [data-frame] .v2-pullback-side .v2-features > li { transform: none; }
+  [data-frame] .v2-hang-body { height: 100%; }
+
+  /* 1 · ALTAR: two wings in wooden frames, the art's height, close beside it, swinging open as the piece forms. */
+  [data-frame='altar'] .v2-pullback-side { width: max(15rem, calc(var(--art-w, 24rem) * 0.62)); perspective: 1400px; }
+  [data-frame='altar'] .v2-pullback-left { left: auto; right: calc(50% + var(--art-w, 24rem) / 2 + 1.25rem); }
+  [data-frame='altar'] .v2-pullback-right { right: auto; left: calc(50% + var(--art-w, 24rem) / 2 + 1.25rem); }
+  [data-frame='altar'] .v2-hang-body {
+    box-sizing: border-box;
+    border: 10px solid #74492a;
+    border-image: linear-gradient(160deg, #8a5a33, #5e3a21 55%, #7c4e2d) 1;
+    background: #17110c;
+    box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.75), inset 0 0 0 1px rgb(0 0 0 / 0.5);
+    display: flex; flex-direction: column;
+    --open: clamp(0, calc((var(--formed, 1) - 0.55) * 3), 1);
+    transition: none;
+  }
+  [data-frame='altar'] .v2-pullback-left .v2-hang-body { transform-origin: 100% 50%; transform: rotateY(calc((1 - var(--open)) * 80deg)); }
+  [data-frame='altar'] .v2-pullback-right .v2-hang-body { transform-origin: 0% 50%; transform: rotateY(calc((1 - var(--open)) * -80deg)); }
+  /* Left wing: the making fills it edge to edge, three clips, a dark band naming each. */
+  [data-frame='altar'] .v2-process { height: 100%; gap: 0; }
+  [data-frame='altar'] .v2-process-door { justify-content: center; padding: 0.9rem 0.75rem; border: 0; background: #1f1610; min-height: 0; }
+  [data-frame='altar'] .v2-features { flex: 1; gap: 0; display: grid; grid-auto-rows: 1fr; }
+  [data-frame='altar'] .v2-features > li, [data-frame='altar'] .v2-feature { height: 100%; min-height: 0; }
+  [data-frame='altar'] .v2-feature { position: relative; gap: 0; }
+  [data-frame='altar'] .v2-feature-frame { aspect-ratio: auto; flex: 1; border: 0; }
+  [data-frame='altar'] .v2-feature-name { padding: 0.45rem 0.75rem; background: #1f1610; color: var(--color-v2-ink); }
+  /* Right wing: the words, the way in at its foot. */
+  [data-frame='altar'] .v2-opening-enter { height: 100%; justify-content: space-between; padding: 1.6rem 1.4rem 1.4rem; }
+
+  /* 2 · BANNERS: two long cloths from wooden rods, longer than the art, unrolling as the piece forms. */
+  [data-frame='banners'] .v2-pullback-side { width: 15.5rem; }
+  [data-frame='banners'] .v2-pullback-left { left: auto; right: calc(50% + var(--art-w, 24rem) / 2 + 3rem); }
+  [data-frame='banners'] .v2-pullback-right { right: auto; left: calc(50% + var(--art-w, 24rem) / 2 + 3rem); }
+  [data-frame='banners'] .v2-pullback-side::before {
+    /* the rod, a little wider than its cloth, with turned ends */
+    content: ''; position: absolute; top: -2.4rem; left: -1.1rem; right: -1.1rem; height: 0.55rem; border-radius: 0.3rem;
+    background: linear-gradient(180deg, #8a5a33, #4e301b);
+    box-shadow: 0 0.4rem 0.8rem rgb(0 0 0 / 0.6);
+  }
+  [data-frame='banners'] .v2-hang-body {
+    --unroll: clamp(0, calc((var(--formed, 1) - 0.5) * 2.4), 1);
+    position: absolute; top: -2rem; left: 0; right: 0; height: calc(100% + 6rem);
+    padding: 2.2rem 1.5rem 4.5rem;
+    background: #3b1a12 url('/v2/textures/kraft-paper.jpg') center / 380px auto;
+    background-blend-mode: soft-light;
+    clip-path: polygon(0 0, 100% 0, 100% calc(var(--unroll) * 100%), 50% calc(var(--unroll) * (100% - 2.6rem)), 0 calc(var(--unroll) * 100%));
+    filter: drop-shadow(0 1.2rem 1.6rem rgb(0 0 0 / 0.55));
+    display: flex; flex-direction: column;
+  }
+  [data-frame='banners'] .v2-process-door { justify-content: center; border: 0; padding-bottom: 0.2rem; }
+  [data-frame='banners'] .v2-features { gap: 1.1rem; margin-top: 0.4rem; }
+  /* the clips sewn on like patches: a soft stitched edge in the cloth's own tone, never a hard line */
+  [data-frame='banners'] .v2-feature-frame { border: 0; box-shadow: 0 0 0 4px #4d2419, 0 0 0 5px rgb(239 230 216 / 0.18), 0 0.5rem 1rem rgb(0 0 0 / 0.45); }
+  [data-frame='banners'] .v2-feature-name { text-align: center; color: var(--color-v2-ink); }
+  [data-frame='banners'] .v2-opening-enter { height: 100%; justify-content: space-between; align-items: center; text-align: center; }
+  [data-frame='banners'] .v2-invocation-line { font-size: var(--text-xl); line-height: 1.45; }
+
+  /* 3 · LIVING: no frames. Two tall moving pictures the art's height, with plaques beneath. */
+  [data-frame='living'] .v2-pullback-side { width: calc(var(--art-w, 24rem) * 0.55); }
+  [data-frame='living'] .v2-pullback-left { left: auto; right: calc(50% + var(--art-w, 24rem) / 2 + 2.5rem); }
+  [data-frame='living'] .v2-pullback-right { right: auto; left: calc(50% + var(--art-w, 24rem) / 2 + 2.5rem); }
+  [data-frame='living'] .v2-hang-body { display: flex; }
+}
+.v2-living { display: flex; flex-direction: column; align-items: stretch; gap: 1rem; height: 100%; width: 100%; }
+.v2-living-picture { position: relative; display: block; flex: 1; min-height: 0; overflow: hidden; background: var(--color-v2-raised); box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.75); }
+.v2-living-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 900ms ease; }
+.v2-living-layer[data-on] { opacity: 1; }
+/* the close looks change with each line as you scroll while the piece is held (--talk from PullBack) */
+.v2-living-look, .v2-living-line { opacity: clamp(0, min(calc((var(--talk, 0) * 3 - var(--i, 0)) * 5 + (1 - min(1, var(--i, 0))) * 9), calc((var(--i, 0) + 1 - var(--talk, 0) * 3) * 5 + var(--last, 0) * 9)), 1); transition: none; }
+.v2-living-look:last-of-type, .v2-living-line:last-child { --last: 1; }
+.v2-living-look img { transform: scale(2.2); transform-origin: var(--o, 50% 50%); }
+.v2-living-plaque { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1rem; background: #1d1510; }
+.v2-living-title { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: var(--text-sm); color: var(--color-v2-title); min-height: 44px; display: flex; align-items: center; gap: 0.6rem; }
+.v2-living-steps { display: flex; flex-direction: column; }
+.v2-living-steps a { font-family: var(--font-label); font-size: var(--text-label-lg); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-ink-muted); min-height: 44px; display: inline-flex; align-items: center; }
+.v2-living-steps a[data-on] { color: var(--color-v2-ink); }
+.v2-living-words { display: grid; min-height: 5.2em; }
+.v2-living-line { grid-area: 1 / 1; color: var(--color-v2-ink); line-height: 1.5; }
+@media (max-width: 63.99rem) { .v2-living .v2-living-picture, .v2-living-words { display: none; } .v2-living-plaque { background: none; padding: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-frame] .v2-hang-body { transform: none !important; clip-path: none !important; }
+  .v2-living-layer { transition: none; }
+}
