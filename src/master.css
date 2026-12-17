@@ -1827,10 +1827,21 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-place-chip.v2-chip-word { color: var(--color-v2-ink); }
 .v2-scene-move { transition: left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .v2-side { position: absolute; top: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: row-reverse; overflow: hidden; background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1); border-left: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.v2-side-rail { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 2rem; padding-top: 4.5rem; }
-.v2-side-tab { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.3em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.75rem 0.4rem; border-right: 1px solid transparent; transition: color 0.25s, border-color 0.25s; }
-.v2-side-tab:hover { color: var(--color-v2-ink); }
-.v2-side-tab[aria-expanded='true'] { color: var(--color-v2-title); border-right-color: var(--color-v2-brass); }
+.v2-side:not(.v2-side-open) { border-left: 0; }
+.v2-side-rail { display: none; }
+/* Room and Art: two tabs you can read, across the top of the panel or on the picture's corner (Adrian, 17 December). */
+.v2-side-tabs { display: flex; align-items: center; gap: 1.75rem; }
+.v2-side-tabs-closed { gap: 1.5rem; }
+.v2-side-tab { font-family: var(--font-label); font-size: var(--text-sm); letter-spacing: 0.28em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.4rem 0; border-bottom: 2px solid transparent; transition: color 0.25s, border-color 0.25s; }
+.v2-side-tab:hover { color: var(--color-v2-ink); border-bottom-color: color-mix(in srgb, var(--color-v2-brass) 45%, transparent); }
+.v2-side-tab[aria-expanded='true'] { color: var(--color-v2-title); border-bottom-color: var(--color-v2-brass); }
+.v2-side-tabs-closed .v2-side-tab { color: var(--color-v2-ink); }
+/* Art shelves: favorites, each series, all. */
+.v2-shelves { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (max-width: 767px) { .v2-shelves { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -1rem; padding-right: 1rem; } .v2-shelf { flex: 0 0 auto; } }
+.v2-shelf { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.45rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 18%, transparent); transition: color 0.25s, border-color 0.25s, background 0.25s; }
+.v2-shelf:hover { color: var(--color-v2-ink); border-color: color-mix(in srgb, var(--color-v2-brass) 55%, transparent); }
+.v2-shelf[aria-pressed='true'] { color: var(--color-v2-ground); background: var(--color-v2-brass); border-color: var(--color-v2-brass); }
 .v2-side-body { flex: 1 1 auto; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 0.5rem 1.5rem 1.25rem; scrollbar-width: thin; animation: v2-side-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes v2-side-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 .v2-side-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; cursor: ew-resize; touch-action: none; }
@@ -1842,9 +1853,8 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (prefers-reduced-motion: reduce) { .v2-side, .v2-side-body, .v2-scene-move, .v2-place-tr { transition: none; animation: none; } }
 @media (max-width: 767px) {
   .v2-side { top: auto; left: 0; flex-direction: column-reverse; max-height: 62%; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
-  .v2-side-rail { flex: 0 0 auto; flex-direction: row; justify-content: center; gap: 2.5rem; padding: 0.35rem 0 0.5rem; }
-  .v2-side-tab { writing-mode: horizontal-tb; transform: none; border-right: 0; border-bottom: 1px solid transparent; }
-  .v2-side-tab[aria-expanded='true'] { border-bottom-color: var(--color-v2-brass); }
+  .v2-side-rail { display: flex; justify-content: center; padding: 0.35rem 0 0.5rem; }
+  .v2-side-rail .v2-side-tabs-closed { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; gap: 2.5rem; }
   .v2-side-body { padding: 1rem 1rem 0.5rem; animation-name: v2-side-up; }
   .v2-side-grid-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v2-side-grid-art { grid-template-columns: repeat(3, minmax(0, 1fr)); }

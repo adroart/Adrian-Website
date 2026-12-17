@@ -1126,7 +1126,7 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
   const stage = (await page.locator('[data-room-stage]').boundingBox())!;
   const corner = (await page.locator('[data-place-bar]').boundingBox())!;
   expect(corner.y).toBeLessThan(stage.y + stage.height / 2);
-  await expect(page.locator('[data-place-side] [data-room-tab]')).toHaveCount(2);
+  await expect(page.locator('[data-room-tab]')).toHaveCount(2);
   await expect(page.getByRole('group', { name: 'Light in the room' })).toBeVisible();
   await page.locator('[data-room-tab="room"]').click();
   await page.getByRole('group', { name: 'Room', exact: true }).getByRole('button', { name: 'Terrace' }).click();
@@ -1361,6 +1361,37 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   await page.mouse.up();
   await expect(page.locator('[data-room-extra]')).toHaveCount(0);
   await expect(page).not.toHaveURL(/with=/);
+});
+
+// Adrian, 17 December 05:28: Room and Art as tabs you can see, Art by favorites or series, and a size slider.
+test('In your room: Room and Art are readable tabs, Art opens by favorites or series, and a slider sets the size', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('v2.held.v1', JSON.stringify([{ workId: 'SIG-102', addedAt: 2 }]));
+      sessionStorage.setItem('seeded', '1');
+    }
+  });
+  await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
+  await expect(page.locator('[data-room-tab]')).toHaveText(['Room', 'Art']);
+  await page.locator('[data-room-tab="art"]').click();
+  await expect(page.locator('[data-side-tabs] [data-room-tab]')).toHaveText(['Room', 'Art']);
+  // Favorites first when there are some, then each series and All.
+  await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-work-pick]')).toHaveCount(1);
+  await page.locator('[data-art-shelf="Mandala"]').click();
+  const mandalas = await page.locator('[data-work-pick]').count();
+  expect(mandalas).toBeGreaterThan(3);
+  await page.locator('[data-art-shelf="all"]').click();
+  expect(await page.locator('[data-work-pick]').count()).toBeGreaterThan(mandalas);
+  // The size slider steps through the real sizes and the piece follows.
+  const slider = page.locator('[data-size-slider] input[type=range]');
+  await expect(slider).toBeVisible();
+  const w0 = (await page.locator('[data-room-work]').boundingBox())!.width;
+  await slider.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page).not.toHaveURL(/size=90/);
+  await expect.poll(async () => (await page.locator('[data-room-work]').boundingBox())!.width).toBeLessThan(w0);
 });
 
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
