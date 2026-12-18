@@ -1851,13 +1851,14 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-remove { padding: 0.3rem 0.1rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-ink-muted); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.35em; transition: color 0.2s, text-decoration-color 0.2s; }
 .v2-remove:hover, .v2-remove:focus-visible { color: var(--color-v2-title); text-decoration-color: var(--v2-on-line); }
 /* The size scale: Small, Medium, Large on the first half, bigger made to order on the second. */
+.v2-size-track { position: relative; padding-top: 1.9rem; }
+.v2-size-bubble { position: absolute; top: 0; padding: 0.15rem 0.45rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.06em; white-space: nowrap; color: var(--color-v2-title); background: var(--v2-on-bg); border: 1px solid var(--v2-on-line); pointer-events: none; }
+.v2-chosen-wall { padding-top: 0.75rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
 .v2-scale-heads { display: flex; align-items: flex-end; }
 .v2-presets { display: grid; align-items: end; }
 .v2-preset { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.4rem 0.1rem 0.35rem; border: 1px solid transparent; transition: background 0.2s, border-color 0.2s; }
 .v2-preset:hover { background: color-mix(in srgb, var(--color-v2-ink) 5%, transparent); }
 .v2-preset[aria-pressed='true'] { background: var(--v2-on-bg); border-color: var(--v2-on-line); }
-.v2-preset-box { display: block; min-width: 0.4rem; min-height: 0.4rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 45%, transparent); transition: border-color 0.2s, background 0.2s; }
-.v2-preset[aria-pressed='true'] .v2-preset-box { border-color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-title) 12%, transparent); }
 .v2-preset-name { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-v2-ink); }
 .v2-preset[aria-pressed='true'] .v2-preset-name { color: var(--color-v2-title); }
 .v2-preset-cm { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.04em; color: var(--color-v2-ink-muted); white-space: nowrap; }
