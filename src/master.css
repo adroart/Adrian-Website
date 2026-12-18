@@ -1358,8 +1358,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-invocation { display: flex; flex-direction: column; gap: 0.9rem; margin-bottom: 0.75rem; }
 .v2-invocation-line { line-height: 1.6; color: var(--color-v2-ink); }
 .v2-invocation-line, .v2-invocation-go {
-  opacity: clamp(0, calc((var(--formed, 1) - 0.62 - var(--i, 0) * 0.08) * 7), 1);
-  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.62 - var(--i, 0) * 0.08) * 7), 1)) * 0.75rem));
+  opacity: clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.03) * 20), 1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.03) * 20), 1)) * 0.75rem));
 }
 /* While the piece is held, the two columns drift: the left rises, the right settles (not when they hang framed, see the end of the file). */
 @media (min-width: 64rem) {
@@ -2295,7 +2295,9 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 
 /* The few lines about the piece. */
 .v2-plate .v2-opening-enter { flex: 1; gap: 0; align-items: stretch; }
-.v2-plate .v2-invocation { margin-block: auto; padding-block: 0.5rem 1rem; }
+.v2-plate .v2-opening-enter > .v2-plate-head { margin-bottom: 0.85rem; }
+/* 18 December ("how these all fit together"): both plates read the same way, title at the top, words under it, way on at the foot. */
+.v2-plate .v2-invocation { margin-block: 0 auto; padding-block: 0 1rem; }
 .v2-plate .v2-invocation-go { border-top: 1px solid var(--color-v2-line); align-self: stretch; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2354,4 +2356,20 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   /* The lines about the piece, at the foot of the frame: a band of the page's own dark between two hairlines. */
   .v2-pullback-right .v2-plate { padding: 0.75rem 1.1rem 0; text-align: left; background: color-mix(in srgb, var(--color-v2-ground) 84%, transparent); backdrop-filter: blur(6px); }
   .v2-pullback-right .v2-plate .v2-invocation { margin-block: 0; padding-block: 0 0.6rem; }
+}
+
+/* 18 December: how it all fits together. The plates' top and foot hairlines run on to the art's
+   own edges, so the making, the piece and its words read as one band across the page. */
+@media (min-width: 64rem) {
+  [data-frame] .v2-plate::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: var(--gap);
+    border-block: 1px solid var(--color-v2-line-strong);
+    pointer-events: none;
+  }
+  [data-frame] .v2-pullback-left .v2-plate::after { right: calc(-1 * var(--gap)); }
+  [data-frame] .v2-pullback-right .v2-plate::after { left: calc(-1 * var(--gap)); }
 }

@@ -227,7 +227,8 @@ const FormingParticles = forwardRef<FormingHandle, {
         const radius = Math.min(cell * p.size * (0.14 + 0.2 * e * e), dpr * p.size * (0.85 + 0.3 * e * e));
         // A grain shows on its letter as the letter fades, so the words become the dust.
         // Faint while still on the letters (thinner than the type), brighter once loose.
-        let alpha = glow ? 0.55 * (0.3 + 0.7 * loose) : 0.45 + 0.5 * e;
+        // 18 December: brighter while drifting, so the dust carries the page once the film has gone.
+        let alpha = glow ? 0.75 * (0.3 + 0.7 * loose) : 0.45 + 0.5 * e;
         for (const q of clear) {
           if (x <= q[0] || x >= q[2] || y <= q[1] || y >= q[3]) continue;
           // Soft at its edges, so the cleared place never reads as a cut-out block.
