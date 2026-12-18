@@ -67,7 +67,7 @@ const TrueSize: React.FC<{ coverImage: string; alt: string; widthCm: number; hei
           <div className="flex gap-6">
             <button
               type="button"
-              className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3"
+              className="v2-cta v2-caps text-sm px-5 py-3"
               onClick={() => {
                 setCal(saveCalibration(storage(), fromCardWidth(cardPx), currentScreen()));
                 setMatching(false);

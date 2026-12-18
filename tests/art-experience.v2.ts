@@ -1430,6 +1430,40 @@ test('In your room: Room and Art are readable tabs, Art opens by favorites or se
   await expect.poll(async () => (await page.locator('[data-room-work]').boundingBox())!.width).toBeLessThan(w0);
 });
 
+test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigger by the scale or typed, and a slim Remove', async ({ page, isMobile }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await expect(page.locator('[data-preset]')).toHaveText([/Small/, /Medium/, /Large/]);
+  await expect(page.locator('[data-preset="Large"]')).toHaveAttribute('aria-pressed', 'true');
+  // Remove is one slim word beside the pieces on the wall, not a whole line.
+  const remove = page.locator('[data-remove]');
+  await expect(remove).toHaveText('Remove');
+  expect((await remove.boundingBox())!.width).toBeLessThan(140);
+  // Past the presets the scale goes bigger, made to order; the piece keeps its own proportions.
+  const w0 = (await page.locator('[data-room-work]').boundingBox())!.width;
+  const slider = page.locator('[data-size-slider] input[type=range]');
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/cw=UL-102%3A95/);
+  await expect(page.locator('[data-preset="Large"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('[data-custom-on]')).toHaveText('made to order');
+  // Typed numbers hang it at that width.
+  await page.locator('[data-custom-width] input').fill('140');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-size-now-label]')).toHaveText('140 cm');
+  await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '140');
+  const b = (await page.locator('[data-room-work]').boundingBox())!;
+  if (!isMobile) expect(b.width).toBeGreaterThan(w0 * 1.4);
+  expect(Math.abs(b.width - b.height)).toBeLessThan(3);
+  await expect(page.locator('[data-ask-custom]')).toHaveAttribute('href', /commission\/personal\?piece=UL-102&size=140%20cm/);
+  // A preset brings it back and clears the custom width.
+  await page.locator('[data-preset="Small"]').click();
+  await expect(page).not.toHaveURL(/cw=/);
+  await expect(page.locator('[data-size-now-label]')).toHaveText('29 cm');
+});
+
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
