@@ -641,7 +641,6 @@ const RoomPage: React.FC = () => {
       : back ? [...scaleStops].reverse().find((t) => t < pos - 0.01) : scaleStops.find((t) => t > pos + 0.01);
     if (to !== undefined) apply(atPos(scale, to));
   };
-  const biggest = presets.length ? Math.max(...presets.map((p) => Math.max(p.widthCm, p.heightCm))) : 1;
   const removeChosen = () => {
     const w = chosenArt as (typeof works)[number];
     setChosenId(null);
@@ -649,27 +648,6 @@ const RoomPage: React.FC = () => {
   };
   const sizeSlider = work ? (
     <div className="v2-chosen flex flex-col gap-4" data-chosen={chosen}>
-      <div className="flex items-center gap-2">
-        <div role="group" aria-label="On the wall" className="flex gap-2" data-on-wall>
-          {[art, ...extras.map((e) => e.art)].map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              aria-pressed={w.id === chosen}
-              aria-label={displayTitle(w)}
-              onClick={() => setChosenId(w.id)}
-              className="v2-wall-pick"
-              data-wall-pick={w.id}
-              {...(w.id === art.id ? { 'data-work-main': '' } : {})}
-            >
-              <img src={thumb(w as (typeof works)[number])} alt="" draggable={false} />
-            </button>
-          ))}
-        </div>
-        {hungIds.length > 1 && (
-          <button type="button" onClick={removeChosen} className="v2-remove ml-auto" aria-label={`Remove ${displayTitle(chosenArt)} from the wall`} data-remove>Remove</button>
-        )}
-      </div>
       <div className="flex items-baseline justify-between gap-4">
         <Link to={piecePath(chosenArt)} className="v2-chosen-name truncate">{displayTitle(chosenArt)}</Link>
         <span className="v2-data text-v2-ink shrink-0" data-size-now-label>{chosenText}</span>
@@ -679,10 +657,8 @@ const RoomPage: React.FC = () => {
           <div className="v2-scale-heads">
             <div role="group" aria-label="Sizes" className="v2-presets" style={{ width: scale.custom ? '50%' : '100%', gridTemplateColumns: `repeat(${presets.length}, 1fr)` }} data-size-options>
               {presets.map((p) => {
-                const k = 2.25 / biggest;
                 return (
                   <button key={p.size} type="button" aria-pressed={!chosenCw && p.size === chosenSize} onClick={() => apply({ preset: p })} className="v2-preset" data-size-option={p.size} data-preset={p.name}>
-                    <span className="v2-preset-box" aria-hidden style={{ width: `${p.widthCm * k}rem`, height: `${p.heightCm * k}rem` }} />
                     <span className="v2-preset-name">{p.name}</span>
                     <span className="v2-preset-cm">{p.widthCm === p.heightCm ? `${p.widthCm} cm` : `${p.widthCm} by ${p.heightCm}`}</span>
                   </button>
@@ -697,7 +673,8 @@ const RoomPage: React.FC = () => {
             )}
           </div>
           {scaleStops.length > 1 && (
-            <>
+            <div className="v2-size-track">
+              <span className="v2-size-bubble" style={{ left: `${pos}%`, transform: `translateX(-${pos}%)` }} aria-hidden data-size-bubble>{chosenText}</span>
               <input
                 type="range"
                 min={0}
@@ -718,7 +695,7 @@ const RoomPage: React.FC = () => {
                 })}
                 {scale.custom && <span className="v2-tick-half" style={{ left: '50%' }} />}
               </div>
-            </>
+            </div>
           )}
           <CustomWidth
             key={`${chosen}:${chosenCw ?? ''}`}
@@ -728,6 +705,27 @@ const RoomPage: React.FC = () => {
           />
         </div>
       )}
+      <div className="v2-chosen-wall flex items-center gap-2">
+        <div role="group" aria-label="On the wall" className="flex gap-2" data-on-wall>
+          {[art, ...extras.map((e) => e.art)].map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              aria-pressed={w.id === chosen}
+              aria-label={displayTitle(w)}
+              onClick={() => setChosenId(w.id)}
+              className="v2-wall-pick"
+              data-wall-pick={w.id}
+              {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+            >
+              <img src={thumb(w as (typeof works)[number])} alt="" draggable={false} />
+            </button>
+          ))}
+        </div>
+        {hungIds.length > 1 && (
+          <button type="button" onClick={removeChosen} className="v2-remove ml-auto" aria-label={`Remove ${displayTitle(chosenArt)} from the wall`} data-remove>Remove</button>
+        )}
+      </div>
     </div>
   ) : null;
   // Small glass controls on the picture's corners: the piece, the light, full screen.
