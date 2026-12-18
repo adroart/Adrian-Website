@@ -1,8 +1,6 @@
 import React from 'react';
 
 import type { Artwork } from '../../../types';
-import type { PublicOriginal } from '../../../utils/originals';
-import CardDoor from './CardDoor';
 import { originLine } from '../../../data/v2/originLine';
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -21,9 +19,6 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
 const DetailsLayer: React.FC<{
   art: Artwork;
   size: string;
-  sizes: string[];
-  originals: PublicOriginal[] | null;
-  loaded: boolean;
 }> = ({ art, size }) => {
   return (
     <section aria-label="The details" data-layer="details">
@@ -32,7 +27,6 @@ const DetailsLayer: React.FC<{
         {art.year && <Row label="Year">{art.year}</Row>}
       </dl>
       <p className="mt-4 font-body text-sm text-v2-ink-muted max-w-[52ch]" data-origin-line>{originLine(art, size)}</p>
-      <CardDoor art={art} className="mt-4" />
     </section>
   );
 };
