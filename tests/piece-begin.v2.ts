@@ -13,5 +13,8 @@ test('G52: a piece opens his own code page under the new bar, and sixteen ones o
   await house.locator('input[maxlength="16"]').fill('1111111111111111');
   await house.getByRole('button', { name: 'Unlock' }).click();
   await expect(house).toContainText('The code is true', { timeout: 15000 });
+  // His sample piece is swapped for the real one, as the live journey does.
+  await expect(house).toContainText('Doorways Of The Unknown');
+  await expect(house).not.toContainText('Earth’s Breath');
   expect(sent).toEqual([]);
 });

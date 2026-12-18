@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
@@ -13,6 +13,7 @@ import { C } from '../../collector/tokens';
 import { WiredByCode } from '../../collector/wired';
 import NotFound from '../../NotFound';
 import { displayTitle } from '../workDisplay';
+import { swapsFor, useRealPieceWords } from './realPiece';
 
 /*
  * Adrian's own caretaker journey, inside the new site (Adrian, 18 December:
@@ -40,6 +41,12 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
   const code = params.get('instance') ?? '';
   const live = LAUNCH_FLAGS.livingLegacy && isValidPublicCode(code);
   const shell = useRef<CollectorShellHandle>(null);
+  const house = useRef<HTMLDivElement>(null);
+  // The live journey names the piece from its record; the walk-through names it here.
+  const swaps = useMemo(() => (art && !live ? swapsFor(art) : null), [art, live]);
+  useRealPieceWords(house, swaps);
+  const words = art?.longDescription || art?.description;
+  const story = useMemo(() => (words ? { lead: null, paragraphs: [words] } : null), [words]);
 
   useMetaTags({ title: art ? `${displayTitle(art)}: ${start === 'garden' ? 'its garden' : 'registering it'}` : undefined });
 
@@ -51,14 +58,18 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
   if (!art) return <NotFound />;
 
   return (
-    <div className="v2-caretaker-house" data-v2="caretaker-house" data-house-start={start} data-house-mode={live ? 'live' : 'walk'}>
+    <div ref={house} className="v2-caretaker-house" data-v2="caretaker-house" data-house-start={start} data-house-mode={live ? 'live' : 'walk'}>
       {live ? (
         <div className="collector-root" data-marks="0" style={{ background: C.void, color: C.ink }}>
           <CollectorStyles />
           <div className="collector-stage" data-frame="full">
             <CollectorDisplay />
             <div className="collector-frame" data-frame="full" data-wide="1">
-              <WiredByCode publicCode={code} />
+              <WiredByCode
+                publicCode={code}
+                story={story}
+                beginClaim={params.get('claim') === '1'}
+              />
             </div>
           </div>
         </div>
