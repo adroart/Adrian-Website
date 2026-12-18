@@ -64,7 +64,7 @@ describe('how one piece is made (P24, P28, P30)', () => {
     assert.deepEqual(keys('Mixed Media'), full);
   });
 
-  it('brings the layers together on the piece itself, with no roll beside it, then sets the stones (P34)', () => {
+  it('brings the layers together on the piece itself, with no roll beside it, then sets the stones (P36)', () => {
     const steps = makingFor({ id: 'SIG-105', material: 'Laser Cut Wood, Acrylic, Gemstones', category: 'Multidimensional Art' });
     const glue = steps.find((s) => s.key === 'assembling')!;
     assert.equal(glue.together, true);

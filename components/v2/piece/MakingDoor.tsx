@@ -7,7 +7,7 @@ import type { Artwork } from '../../../types';
 /**
  * How it is made, as a door (Adrian, 16 December 2026, H14: "how it is made
  * should go into another type of page"). One still from his studio film opens
- * the making, his process, at /making. It is not on every piece (P33: "The how
+ * the making, his process, at /making. It is not on every piece (P35: "The how
  * it is made is not supposed to be for every single piece"): only the pieces
  * named in MAKING_DOORS carry it. Real footage only (P27).
  */

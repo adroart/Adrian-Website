@@ -18,8 +18,8 @@ import PieceExtra from './PieceExtra';
  * a piece stays beside the reader and comes into form from its own outline,
  * with one roll of footage and his sentence at each step. It is his process,
  * shown once on one piece (Creation Unfolding), not a page for every piece
- * (P33). Then his voice and the Journal. No take-apart here: the layers come
- * together inside the scroll itself (P34).
+ * (P35). Then his voice and the Journal. No take-apart here: the layers come
+ * together inside the scroll itself (P36).
  */
 const MakingPage: React.FC = () => {
   const work = FULL_ARCHIVE.find((a) => a.id === SKETCH_WORK)!;

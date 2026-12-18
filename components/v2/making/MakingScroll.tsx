@@ -62,7 +62,7 @@ const MakingScroll: React.FC<{
     return () => io.disconnect();
   }, [steps]);
 
-  // The step where the layers come together follows the scroll itself (P34): how far its words have risen.
+  // The step where the layers come together follows the scroll itself (P36): how far its words have risen.
   const scrolled = steps[Math.min(active, steps.length - 1)]?.together ? active : -1;
   useEffect(() => {
     if (scrolled < 0 || reduced) return undefined;

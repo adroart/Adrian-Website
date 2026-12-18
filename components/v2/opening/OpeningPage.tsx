@@ -76,6 +76,7 @@ const OpeningPage: React.FC = () => {
   // R21: the opening shows the piece, it does not sell it ("not to buy here on main"). One touch opens its page, where it is bought.
   const enter = (
     <div className="v2-opening-enter" data-opening-enter>
+      <p className="v2-plate-head" data-forming-clear>{OPENING_INVOCATION.head}</p>
       {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
       <div className="v2-invocation" data-invocation>
         {OPENING_INVOCATION.lines.map((line, i) => (

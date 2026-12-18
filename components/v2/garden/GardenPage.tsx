@@ -16,6 +16,7 @@ import { whenSaid } from '../../../utils/pieceWall';
 import ArtImage from '../../ArtImage';
 import NotFound from '../../NotFound';
 import { altFor, displayTitle } from '../workDisplay';
+import { BEGIN_WORDS } from '../begin/words';
 import { useGarden, type GardenTier } from './useGarden';
 
 /*
@@ -134,6 +135,13 @@ const GardenPage: React.FC = () => {
           <h1 className="v2-heading">{GARDEN_WORDS.title}</h1>
           <p className="v2-reading text-v2-ink-muted">{GARDEN_WORDS.note}</p>
           {garden.mode === 'sample' && <span className="v2-sample-stamp self-start" data-sample-stamp>Sample</span>}
+          {/* Not theirs yet: the way in is registering it (G51). */}
+          {garden.mode === 'sample' && (
+            <p className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2" data-garden-begin>
+              <Link to={`${piecePath(art)}/begin${params.get('instance') ? `?${new URLSearchParams({ instance: params.get('instance') ?? '' })}` : ''}`} className="v2-caretaker-action">{BEGIN_WORDS.page.begin}</Link>
+              <span className="font-body text-sm text-v2-ink-muted">{BEGIN_WORDS.page.unclaimedNote}</span>
+            </p>
+          )}
         </header>
 
         <div className="grid gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

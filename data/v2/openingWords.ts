@@ -15,6 +15,8 @@ export const OPENING_INVOCATION = {
     'Stay with it a while. Let it ask what in you is ready to change.',
   ],
   invite: 'Step into this piece',
+  /** The plate's small title, the same place as "How it is made" on the left (18 December: how the sides fit together). */
+  head: 'About this piece',
 };
 
 /**

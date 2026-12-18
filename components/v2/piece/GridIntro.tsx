@@ -16,7 +16,6 @@ const GridIntro: React.FC<{ workId: string }> = ({ workId }) => (
     <p className="font-body text-base leading-prose text-v2-ink-muted text-left md:text-center">{GRID_WORDS.pillar}</p>
     <span className="flex flex-wrap justify-center gap-x-6 gap-y-2">
       <Link to="/atlas#board-heading" className="v2-link font-body text-sm">Read the dreams</Link>
-      <Link to={`/atlas?light=${encodeURIComponent(workId)}`} className="v2-link font-body text-sm">Find this piece on the Atlas</Link>
     </span>
   </section>
 );

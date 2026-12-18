@@ -14,7 +14,7 @@ import { altFor } from '../workDisplay';
 const TakeApart3D = lazy(() => import('../three/TakeApart3D'));
 
 /**
- * One piece coming into form (P29 to P34). It stands free on its side of the
+ * One piece coming into form (P29 to P32, P35, P36). It stands free on its side of the
  * page, with no frame around it. The sketch: a pencil render of the piece
  * (data/v2/making.ts SKETCH_RENDERS), or until one exists its outline traced
  * from the photograph in the visitor's browser. The sketch fades into the
