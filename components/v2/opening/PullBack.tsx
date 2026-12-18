@@ -167,7 +167,8 @@ const PullBack: React.FC<{
       if (captionRef.current) captionRef.current.style.opacity = fade;
       for (const side of sides.current) {
         if (!side) continue;
-        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.5, 0.8)));
+        // 18 December (how it fits together): the piece lands first, then its two sides arrive with it, not before it.
+        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.86, 1)));
         // Adrian 17 Dec: while the piece is held the page must not feel stuck. The two
         // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.
         side.style.setProperty('--hold', ramp(progress, 0, 0.36).toFixed(3));
