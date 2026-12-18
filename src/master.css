@@ -1765,8 +1765,16 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   100% { clip-path: inset(0 0 0 0); transform: translateY(var(--v2-hang-y, -4%)) scale(var(--v2-hang-s, 0.5)); opacity: 0; }
 }
 
+/* Astra's pencil sketch (data-drawn): it stands on the dark stage in place of the traced paper,
+   then the photograph comes up through it as the sketch fades, so the drawing becomes the piece. */
+.v2-forming-sketch { grid-area: 1 / 1; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; pointer-events: none; opacity: 0; transition: opacity 1.6s ease; }
+.v2-forming[data-drawn] .v2-forming-paper { display: none; }
+.v2-forming[data-drawn][data-phase='sketch'] .v2-forming-sketch { opacity: 1; }
+.v2-forming[data-drawn][data-phase='sketch'] .v2-forming-photo { opacity: 0; transition: opacity 1.6s ease, filter 1.4s ease; }
+.v2-forming[data-drawn][data-phase='wall'] .v2-forming-photo { animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .v2-forming-together, .v2-forming-wall, .v2-forming-room, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline, .v2-forming-paper { transition: none; }
+  .v2-forming-together, .v2-forming-wall, .v2-forming-room, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline, .v2-forming-paper, .v2-forming-sketch { transition: none; }
   .v2-forming[data-phase='wall'] .v2-forming-paper { animation: none; }
   .v2-forming[data-phase='wall'] .v2-forming-photo { animation: none; }
 }

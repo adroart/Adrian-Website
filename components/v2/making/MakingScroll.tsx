@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { activeStation, makingFor, type ElementKey, type MakingElement } from '../../../data/v2/making';
+import { activeStation, makingFor, MAKING_WALL, type ElementKey, type MakingElement } from '../../../data/v2/making';
 import type { Artwork } from '../../../types';
-import { ROOM_RENDERS } from '../../../data/v2/roomRenders';
 import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
 import Placeholder from '../foundation/Placeholder';
@@ -23,7 +22,7 @@ import PieceForming from './PieceForming';
  */
 /** What each waiting step says on the preview, where it is not simply "one roll of this step". */
 const WAITING: Partial<Record<ElementKey, string>> = {
-  sketch: 'Your drawing time lapse plays here. Until then the page draws the outline of the piece in pencil, traced from its photograph.',
+  sketch: 'Your drawing time lapse plays here. Until then a pencil render of the piece, made by Astra from its photograph, stands in, and pieces without one show their outline traced in pencil.',
   staining: 'One roll of the staining goes here. There is no footage of it yet, so the step shows the piece alone.',
 };
 
@@ -61,7 +60,7 @@ const MakingScroll: React.FC<{
   const goTo = (i: number) => refs.current[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   const at = steps[Math.min(active, steps.length - 1)];
   // Room pictures are computer studies, shown on the preview only until a real wall is photographed (C26).
-  const room = isPreview() ? ROOM_RENDERS.lobby?.evening : undefined;
+  const room = isPreview() ? MAKING_WALL : undefined;
 
   return (
     <section aria-label={`How ${displayTitle(art)} is made, step by step`} className="v2-making-scroll" data-making-scroll data-step={at.key}>
@@ -110,7 +109,7 @@ const MakingScroll: React.FC<{
               </figure>
             )}
             {s.stage && <HonestLabel kind="render">Beside these words · {s.stage.label}</HonestLabel>}
-            {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}
+            {s.key === 'wall' && room && <HonestLabel kind="render">Wall study, until a real wall is photographed (C26)</HonestLabel>}
             {s.waitsFor && (
               <Placeholder
                 items={[s.waitsFor]}

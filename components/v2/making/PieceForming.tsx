@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { cutoutFor } from '../../../data/v2/cutouts';
-import type { ElementKey, StationMedia } from '../../../data/v2/making';
+import { ASTRA_SKETCHES, type ElementKey, type StationMedia } from '../../../data/v2/making';
 import type { Artwork } from '../../../types';
 import { imageSrc, img } from '../../../utils/media';
 import { traceOutline } from '../../../utils/v2/outline';
@@ -49,6 +49,8 @@ const PieceForming: React.FC<{
 
   const [traced, setTraced] = useState(false);
   const cut = cutoutFor(art);
+  // Astra's pencil sketch, when the piece has one and the cutout it is framed on (preview only, like every render).
+  const drawn = cut && room !== undefined ? ASTRA_SKETCHES[art.id] : undefined;
   const src = cut ? imageSrc(cut, { w: 1200 }) : img(art.coverImage, { w: 1200 });
 
   useEffect(() => {
@@ -89,11 +91,14 @@ const PieceForming: React.FC<{
   }, [src]);
 
   return (
-    <div className={`v2-forming ${className}`} data-forming data-phase={phase} data-traced={traced ? 'true' : undefined} data-hung={room ? 'room' : undefined}>
+    <div className={`v2-forming ${className}`} data-forming data-phase={phase} data-traced={traced ? 'true' : undefined} data-hung={room ? 'room' : undefined} data-drawn={drawn ? 'astra' : undefined}>
       <div className="v2-forming-wall" aria-hidden="true" />
       {room && <div className="v2-forming-room" style={{ backgroundImage: `url("${room}")` }} aria-hidden="true" />}
       <div className="v2-forming-piece">
         <img src={src} alt={altFor(art)} className="v2-forming-photo" data-cutout={cut ? '' : undefined} />
+        {drawn && (
+          <img src={drawn.src} alt="" aria-hidden="true" className="v2-forming-sketch" style={{ transform: `scale(${1 + 2 * drawn.margin})` }} data-forming-sketch />
+        )}
       </div>
       {together && (
         <div className="v2-forming-together" aria-hidden="true" data-forming-together>
