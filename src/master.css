@@ -2043,29 +2043,27 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (min-width: 48rem) { .v2c-path { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem; } }
 /* The conversation: a paper panel on the dark page so it cannot be missed, and
    every field a box (Adrian, 16 December 2026: "I'm more of a box man"). */
-/* Never bright white on the dark site (Adrian, 14:23 16 December 2026: "I don't want
-   bright white... tone it down... so it's not screaming at my eyes"). The panel is
-   the brown of the dream board's craft paper (G47). Second look (Adrian, 05:54
-   17 December 2026): he likes the colour but the paper picture read as "almost
-   cheesy", so the panel is the plain colour with a soft fall of light, no texture.
-   Fields are light sheets laid on it, choices are outlined buttons, and what will
-   be sent is a written slip on the same paper, never a black block (D14). */
+/* The inquiry panel is espresso: a warm near-black that sits inside the dark site
+   (Adrian, 10:11 18 December 2026, picked from five tones: "Let's go with espresso,
+   but the white color is a little too intense", D15). So its light is sand, never
+   cream white: words and the slip stay soft, and the chosen choice and the send
+   button are tonal walnut like every other v2 button (D15), never a bright fill. Earlier looks it replaces: bright paper (D12), brown craft paper (D14). */
 .v2c-ask {
-  --color-v2-paper: #b39072;
-  --color-v2-paper-ink: #1f150c;
-  --color-v2-paper-muted: #3a2a1b;
-  --v2c-box: #e3d2b8;
-  --v2c-wood: #3b2716;
-  --v2c-cream: #f3e7cf;
-  --v2c-box-focus: #ecdfc9;
-  --v2c-shade: #1f150c;
-  --v2c-lift: #fff0d7;
-  --v2c-act: var(--v2c-wood);
-  --v2c-act-ink: var(--v2c-cream);
-  --v2c-act-hover: var(--color-v2-paper-ink);
-  --v2c-slip: var(--v2c-box);
+  --color-v2-paper: #1c1611;
+  --color-v2-paper-ink: #d9cdb9;
+  --color-v2-paper-muted: #ad9d88;
+  --v2c-box: #120e0a;
+  --v2c-box-focus: #0d0a07;
+  --v2c-wood: #d9cdb9;
+  --v2c-cream: #17110b;
+  --v2c-shade: #000000;
+  --v2c-lift: #d4ac68;
+  --v2c-act: color-mix(in srgb, #d9cdb9 14%, transparent);
+  --v2c-act-ink: #e6dbc8;
+  --v2c-act-hover: color-mix(in srgb, #d9cdb9 22%, transparent);
+  --v2c-slip: #26201a;
   background-color: var(--color-v2-paper);
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--v2c-lift) 10%, transparent), transparent 22rem);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--v2c-lift) 6%, transparent), transparent 22rem);
   border-top: 3px solid var(--color-v2-brass); scroll-margin-top: 3.5rem;
 }
 .v2c-ask :focus-visible { outline-color: var(--color-v2-paper-ink); }
@@ -2110,7 +2108,7 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2c-ask .v2c-box::placeholder { color: var(--color-v2-paper-muted); opacity: 1; }
 .v2c-box:hover { border-color: var(--color-v2-paper-ink); }
 .v2c-box:focus { outline: none; background: var(--v2c-box-focus); border-color: var(--color-v2-paper-ink); box-shadow: 0 0 0 2px var(--color-v2-paper-ink); }
-.v2c-box[aria-invalid='true'] { border-color: #8a2a1c; box-shadow: 0 0 0 1px #8a2a1c; }
+.v2c-box[aria-invalid='true'] { border-color: #d98a6f; box-shadow: 0 0 0 1px #d98a6f; }
 /* A choice is a button, not a field: outlined on the paper, centred words, and the
    chosen one filled in dark wood with cream words. */
 .v2c-pick {
@@ -2123,8 +2121,9 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 }
 .v2c-pick:hover { background: color-mix(in srgb, var(--v2c-lift) 22%, transparent); border-color: var(--color-v2-paper-ink); }
 .v2c-pick[aria-checked='true'] {
-  background: var(--v2c-wood); color: var(--v2c-cream); border-color: var(--v2c-wood);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--v2c-shade) 30%, transparent);
+  background: color-mix(in srgb, var(--color-v2-paper-ink) 16%, transparent); color: #e6dbc8;
+  border-color: color-mix(in srgb, var(--color-v2-paper-ink) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-v2-paper-ink) 70%, transparent);
 }
 .v2c-range {
   display: flex; flex-direction: column; gap: 0.6rem; padding: 1.25rem 1.25rem 1.4rem;
@@ -2164,42 +2163,13 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2c-send {
   font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.2em;
   font-size: var(--text-sm); line-height: 1;
-  color: var(--v2c-act-ink); background: var(--v2c-act); border-radius: 2px;
+  color: var(--v2c-act-ink); background: var(--v2c-act); border: 1px solid color-mix(in srgb, var(--color-v2-paper-ink) 55%, transparent); border-radius: 2px;
   padding: 1.35rem 2.5rem; min-height: 3.75rem;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--v2c-shade) 30%, transparent);
+  box-shadow: none;
   transition: background 200ms, box-shadow 200ms;
 }
-.v2c-send:hover { background: var(--v2c-act-hover); box-shadow: 0 6px 16px color-mix(in srgb, var(--v2c-shade) 40%, transparent); }
+.v2c-send:hover { background: var(--v2c-act-hover); box-shadow: none; }
 .v2c-send:disabled { opacity: 0.6; }
-/* Five tones to choose from (Adrian, 06:51 18 December 2026: "Give me five different
-   color options... It doesn't look classy"). On the preview only, ?tone=<name> on a
-   commission door page tries one (DoorPage.tsx). The chosen one becomes the default
-   above and the rest are deleted. */
-.v2c-ask[data-tone='espresso'] {
-  --color-v2-paper: #1c1611; --color-v2-paper-ink: #efe6d8; --color-v2-paper-muted: #c2b19c;
-  --v2c-box: #120e0a; --v2c-box-focus: #0d0a07; --v2c-wood: #efe6d8; --v2c-cream: #1c1611;
-  --v2c-shade: #000000; --v2c-lift: #d4ac68; --v2c-act: #d4ac68; --v2c-act-ink: #17110b; --v2c-act-hover: #e3c184; --v2c-slip: #26201a;
-}
-.v2c-ask[data-tone='walnut'] {
-  --color-v2-paper: #3a2a1e; --color-v2-paper-ink: #f3e7cf; --color-v2-paper-muted: #d6c3a8;
-  --v2c-box: #2a1d14; --v2c-box-focus: #22170f; --v2c-wood: #f3e7cf; --v2c-cream: #2a1d14;
-  --v2c-shade: #0c0704; --v2c-lift: #f3e7cf; --v2c-act: #d4ac68; --v2c-act-ink: #1f150c; --v2c-act-hover: #e3c184; --v2c-slip: #48362a;
-}
-.v2c-ask[data-tone='moss'] {
-  --color-v2-paper: #2b3128; --color-v2-paper-ink: #ece6d6; --color-v2-paper-muted: #c3c1ad;
-  --v2c-box: #1e231c; --v2c-box-focus: #181c16; --v2c-wood: #ece6d6; --v2c-cream: #1e231c;
-  --v2c-shade: #080a07; --v2c-lift: #ece6d6; --v2c-act: #d4ac68; --v2c-act-ink: #17190f; --v2c-act-hover: #e3c184; --v2c-slip: #363d32;
-}
-.v2c-ask[data-tone='stone'] {
-  --color-v2-paper: #8d857a; --color-v2-paper-ink: #17130f; --color-v2-paper-muted: #2b2620;
-  --v2c-box: #cfc8bc; --v2c-box-focus: #dad4c9; --v2c-wood: #1c1611; --v2c-cream: #efe6d8;
-  --v2c-shade: #17130f; --v2c-lift: #f1ebe0; --v2c-slip: #cfc8bc;
-}
-.v2c-ask[data-tone='oat'] {
-  --color-v2-paper: #cdbfa7; --color-v2-paper-ink: #1f1810; --color-v2-paper-muted: #4a3e30;
-  --v2c-box: #e2d8c5; --v2c-box-focus: #e9e0cf; --v2c-wood: #2a2018; --v2c-cream: #efe6d8;
-  --v2c-shade: #1f1810; --v2c-lift: #f5eedf; --v2c-slip: #e2d8c5;
-}
 /* The hello line: the rule between the words grows when pointed at. */
 .v2c-hello { display: inline-flex; align-items: center; gap: 0.9rem; min-height: var(--control-h-touch, 2.75rem); }
 .v2c-hello-line { width: 1.5rem; height: 1px; background: var(--color-v2-line-strong); transition: width 300ms, background 300ms; }
@@ -2292,10 +2262,6 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-wall-way-name { font-family: var(--font-label); font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-v2-title); }
 .v2-wall-way-line { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink-muted); }
 /* The garden's three homes for words (G50): one card each, the chosen one outlined. */
-.v2-garden-home { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem 1rem; border: 1px solid var(--color-v2-line); transition: border-color 0.2s ease, background-color 0.2s ease; }
-.v2-garden-home:hover { border-color: var(--color-v2-line-strong); }
-.v2-garden-home.is-on { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
-.v2-garden-home:focus-within { outline: 2px solid var(--color-v2-title); outline-offset: 2px; }
 
 /* Adrian 17 Dec, 03:07: the collection's tag rises in at the foot of the field as it settles. */
 .v2-field-tag { position: absolute; left: 50%; bottom: clamp(1rem, 4svh, 2.5rem); transform: translateX(-50%); z-index: 2; width: min(46rem, calc(100% - 2.5rem)); }
@@ -2474,29 +2440,8 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .v2-pullback-right .v2-plate .v2-invocation { margin-block: 0; padding-block: 0 0.6rem; }
 }
 
-/* Registering a piece (G51): the sixteen cells, the vault opening, the four. */
-.v2-begin-cell { display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1px solid var(--color-v2-line); font-family: var(--font-label); font-size: clamp(1rem, 2.4vw, 1.5rem); letter-spacing: 0.04em; color: var(--color-v2-title); transition: border-color 0.2s ease, background-color 0.2s ease; }
-.v2-begin-cell.is-on { border-color: var(--color-v2-line-strong); background: rgb(255 245 228 / 0.06); }
-[data-begin-cells]:focus-within .v2-begin-cell:not(.is-on) { border-color: var(--color-v2-line-strong); }
-.v2-begin-four { cursor: pointer; }
-.v2-begin-four:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: 6px; }
-.v2-vault-stage { position: relative; height: 9rem; overflow: hidden; display: grid; place-items: center; }
-.v2-vault-panel { position: absolute; inset-inline: 0; height: 50%; background: var(--color-v2-raised); border-block: 1px solid var(--color-v2-line-strong); animation: v2-vault-part 1.15s cubic-bezier(.6, 0, .2, 1) forwards; }
-.v2-vault-panel.is-top { top: 0; --part: -100%; }
-.v2-vault-panel.is-bottom { bottom: 0; --part: 100%; }
-.v2-vault-dot { width: 1.1rem; height: 1.1rem; border-radius: 9999px; background: radial-gradient(circle, #fff6e6 0%, rgb(255 236 204 / 0.85) 35%, rgb(255 236 204 / 0) 70%); box-shadow: 0 0 2.5rem 1rem rgb(255 236 204 / 0.25); opacity: 0; transform: scale(0.4); animation: v2-vault-bloom 1s ease-out 0.85s forwards; }
-.v2-vault-dot.is-waiting { animation: v2-vault-breathe 1.6s ease-in-out infinite alternate; }
-.v2-vault-dot.is-lit { animation-delay: 0.1s; width: 1.6rem; height: 1.6rem; }
-.v2-vault-rise { opacity: 0; transform: translateY(0.6rem); animation: v2-vault-rise 0.7s ease-out forwards; }
-.v2-vault .v2-vault-rise:nth-of-type(1), [data-begin-step="ignition"] > .v2-vault-rise:nth-child(2) { animation-delay: 2s; }
-.v2-vault .v2-vault-rise:nth-of-type(2), [data-begin-step="ignition"] > .v2-vault-rise:nth-child(3) { animation-delay: 2.3s; }
-.v2-vault-rise:last-child { animation-delay: 2.6s; }
-.v2-begin-art-lit { box-shadow: 0 0 4rem 0.5rem rgb(255 236 204 / 0.12); transition: box-shadow 1.2s ease; }
-@keyframes v2-vault-part { to { transform: translateY(var(--part)); } }
-@keyframes v2-vault-bloom { to { opacity: 1; transform: scale(1); } }
-@keyframes v2-vault-breathe { from { opacity: 0.35; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
-@keyframes v2-vault-rise { to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .v2-vault-panel, .v2-vault-dot, .v2-vault-rise { animation-duration: 0.01s; animation-delay: 0s; } }
+/* Adrian's caretaker journey inside the new site (G52): his full frame, under the bar. */
+.v2-caretaker-house .collector-frame[data-frame="full"] { height: calc(100dvh - 3.5rem - 1px); }
 /* 18 December: how it all fits together. The plates' top and foot hairlines run on to the art's
    own edges, so the making, the piece and its words read as one band across the page. */
 @media (min-width: 64rem) {

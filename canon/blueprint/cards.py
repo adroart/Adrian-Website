@@ -71,7 +71,7 @@ CARDS = [
   intent="Where a caretaker feeds their piece: their answers, their love. The pieces are visibly joined to each other, never random tendrils.",
   words="\"The pieces are interconnected to each other.\"",
   rulings="G34, G36, G2", connects="Piece page, Globe glow",
-  status="look-open", next="Carried into v2 in his locked words: /creations/<piece>/garden (G50: questions, three homes, heirs' choice, Read it back, shine or seal later) and /creations/<piece>/begin (G51: code, vault, the four, gathering, You are Light N). Both are stamped samples until the caretaker switch. Next: the gift and passing, the dream and the year.",
+  status="look-open", next="His own garden and registering journey now open inside v2 (G52): /creations/<piece>/garden and /creations/<piece>/begin show his built screens in their full frame under the v2 bar; live once the caretaker switch is on. Next: fit them further to the site, never rebuild.",
   owner="Dreams wall and garden", screens=["already-built/strip-3-garden.jpg", "already-built/strip-4-dreams-and-the-year.jpg"],
   looks=[("E6-A","Answers as small lights linked to pieces"),("E6-B","Answers as a garden")]),
  dict(id="ignite", group="grid", title="Ignition and embers", where="Globe, caretaker's page",
@@ -108,7 +108,7 @@ CARDS = [
   intent="Two doors split by scale and scope: installations (public, architectural, structural) and artworks (fine art, visionary).",
   words="\"It's just scale, scope, public, architectural, or artwork, more normal, fine art, visionary.\"",
   rulings="R9, R20, R22, D10, D11, P14, P15", connects="Piece page (made for you), Studio ember",
-  status="look-open", next="Second pass after Adrian's note of 12:53 (R22, D11): the conversation is now a plain brown panel (D12 never bright white; D14 no paper texture, light fields, outlined buttons, a light slip of what will be sent) straight under each door's opening, impossible to miss, every field a box, all in view in numbered parts with This is what will be sent and what happens next beside it. The Artworks door includes his own Find your range estimate; the range moves as you choose and travels with the inquiry (preview only until he tunes the ranges and switches it on). Installations opens on its room photograph; a real installation photograph is still needed from him (C27). The pictures here predate this; Adrian checks it in the preview.",
+  status="look-open", next="Second pass after Adrian's note of 12:53 (R22, D11): the conversation is now an espresso panel (D16: warm near-black, soft sand words never intense white, dark fields, outlined buttons, chosen and send in tonal walnut per D15) straight under each door's opening, impossible to miss, every field a box, all in view in numbered parts with This is what will be sent and what happens next beside it. The Artworks door includes his own Find your range estimate; the range moves as you choose and travels with the inquiry (preview only until he tunes the ranges and switches it on). Installations opens on its room photograph; a real installation photograph is still needed from him (C27). The pictures here predate this; Adrian checks it in the preview.",
   owner="Remaining sections", screens=["already-built/live-inquire-whole-desktop.jpg", "already-built/live-inquire-whole-phone.jpg", "commission","commission-spaces","commission-personal"],
   looks=[("E11-A","Two lit doors (labels are the old ones; R9 renames them)"),("E11-B","Two doors, daylight (old labels)")]),
 ]

@@ -160,10 +160,10 @@ describe('v2 routes and isolation', () => {
     assert.equal(hash, '55d6bc07ede02d5850795ad51ebc1bd854fd635b3a15f5775632e470e6b2fc93', 'components/collector/copy.ts changed');
   });
 
-  it('imports nothing from the collector house, and three.js only inside the 3D runtime folder', () => {
+  // Adrian, 18 December (G52): v2 borrows his caretaker screens; only three.js stays fenced.
+  it('keeps three.js inside the 3D runtime folder', () => {
     for (const file of V2_FILES) {
       const text = readFileSync(file, 'utf8');
-      assert.doesNotMatch(text, /from ['"][./]*components\/collector|from ['"]\.\.\/(\.\.\/)*collector\//, file);
       if (!file.includes('/components/v2/three/')) assert.doesNotMatch(text, /from ['"]three['"]|@react-three/, file);
     }
   });

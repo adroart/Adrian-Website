@@ -1976,7 +1976,13 @@ const WiredCollectorArrival: React.FC<WiredCollectorArrivalProps> = ({
  * Shell wired mode: resolve a typed public code to its identity, then run
  * the journey. Loading and failure keep the quiet presentation.
  */
-export const WiredByCode: React.FC<{ publicCode: string }> = ({ publicCode }) => {
+export const WiredByCode: React.FC<{
+  publicCode: string;
+  /** the piece's own words, when the page that opens the journey already has them */
+  story?: WiredJourneyProps['story'];
+  /** open straight on the claim, as /works?claim=1 does */
+  beginClaim?: boolean;
+}> = ({ publicCode, story, beginClaim }) => {
   const identity = useQuiet<PublicPlateIdentity | null>(
     Boolean(publicCode),
     async () => {
@@ -1991,7 +1997,7 @@ export const WiredByCode: React.FC<{ publicCode: string }> = ({ publicCode }) =>
   if (identity.status === 'ready' && identity.data) {
     return (
       <PendingBindProvider>
-        <WiredJourney identity={identity.data} />
+        <WiredJourney identity={identity.data} story={story} beginClaim={beginClaim} />
       </PendingBindProvider>
     );
   }
