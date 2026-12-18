@@ -197,7 +197,7 @@ Three for the Atlas running through the whole site ([atlas-woven.md](atlas-woven
 
 ## K · The making, everything it needs from you (added 16 December, after your notes on the one-site page)
 
-You asked for "a massive list of all the stuff I actually have to create." This is all of it for the making. The making is one scroll, in your order of 16 December: the sketch on paper, the cutting (or the engraving), the staining, the painting, the layers glued together, the crystals set (P31), on the wall of a room (P32). A piece stays beside the reader and comes into form from its outline, and each step is one roll of footage. Every roll is shot once and serves every piece, so nothing here is per piece except the optional outlines in C49. Until a roll exists, a few seconds of your existing studio film stand in its place, labelled.
+You asked for "a massive list of all the stuff I actually have to create." This is all of it for the making. The making is one scroll, in your order of 16 December: as you settled it on 18 December (P36): the sketch, the cutting (or the engraving), the painting, the layers coming together as you scroll, the crystals set, on the wall of a room. A piece stays beside the reader and comes into form from its outline, and each step is one roll of footage. Every roll is shot once and serves every piece, so nothing here is per piece except the optional outlines in C49. Until a roll exists, a few seconds of your existing studio film stand in its place, labelled.
 
 How to shoot every roll, so they sit together: phone or camera on a stand, never handheld. Horizontal, 4K or 1080p, 25 or 30 frames. 20 to 40 seconds of one continuous action, with two seconds of stillness before and after. Close enough that the wood fills the frame. No music and no talking. Sound is welcome but the site plays it only after a tap. The same piece in every roll is best, but not required.
 
@@ -208,15 +208,16 @@ How to shoot every roll, so they sit together: phone or camera on a stand, never
 - [ ] **C47 · The crystals roll.** One crystal set into a finished piece, very close. **For** the gluing step on pieces that carry gemstones. **Format** as above, 10 to 20 seconds. **Effort** 10 min. **Priority** Phase 2.
 - [ ] **C48 · The hanging roll.** The finished piece lifted onto a wall and let go, then five seconds of it hanging still. If it has light, a second take with the light switching on. **For** the last step, On the wall, and the end of the making page. **Format** as above, the whole piece and some wall in frame. **Effort** 10 min. **Priority** Phase 2.
 - [ ] **C49 · The outline of each piece.** Today the site traces each piece's outline from its photograph, in the visitor's browser, and draws it from the centre outward. Two things from you. First, look at three traced outlines and say yes, or say what is wrong. Second, optional and only for pieces you care most about: export the piece's line drawing from Illustrator as one flat SVG with strokes only, no layers and no cut settings, so the site draws your real lines in place of the trace. Start with Creation Unfolding. **For** the first step, The sketch, on every piece. **Format** SVG, one file per piece, named with the piece's number. **Effort** 5 min to approve, 5 min a piece to export. **Priority** Phase 2.
-- [ ] **C50 · The staining roll.** The wood being stained, before any paint: the stain going on a cut layer and the grain coming up. **For** the step The staining, between the cutting and the painting. **Format** as above. **Effort** 10 min. **Priority** Phase 2.
+- [ ] **C50 · The staining roll.** The wood being stained, before any paint: the stain going on a cut layer and the grain coming up. **For** the step The staining, between the cutting and the painting. **Format** as above. **Effort** 10 min. **Priority** Phase 2. *18 December: staining is not a step of the making for now (your order is sketch, cut, coloured, together, crystals, wall), so this roll waits until you ask for it.*
+- [ ] **C51 · The pencil sketch, rendered by Astra.** (A first one is on the page since 18 December 2026, made by Astra on your Mac; yours to approve or ask again. The other candidates and the prompts are in `todo/plans/rebuild/mockups/making-astra/`.) One picture: Creation Unfolding as a pencil sketch, partly unfinished, which fades into the actual piece at the start of the making. **For** the first step, The sketch. **How** in ChatGPT (Astra), attach the straight-on photograph of Creation Unfolding and paste this: "Redraw this exact artwork as a graphite pencil sketch on a pure black background. Keep every shape, proportion and position exactly as in the photo, same framing, same size, nothing added and nothing moved. Fine pencil construction lines, light cross-hatching in the deepest layers only. Leave it partly unfinished: the centre fully drawn, the outer points only lightly outlined, a few faint compass arcs and guide lines still showing. Pale graphite lines, no colour, no paper texture, no border, no text, no signature." **Format** PNG or WebP, 2000 px or wider, same shape as the photo. Save it as `public/v2/making/sketch-SIG-105.webp` and add it to `SKETCH_RENDERS` in `data/v2/making.ts`; it then replaces the traced outline by itself and is labelled Render. **Effort** 5 min. **Priority** Phase 2.
 
 Already on this list, and part of the making:
 
 | Step or part | What you make | Item |
 |---|---|---|
-| The layers glued together | A render of the layers coming together from your 3D model. Creation Unfolding has one. For another piece, send its layer files or its model | C05, C08 |
+| The layers glued together | Your real layers, closed by the scroll. Creation Unfolding has them. For another piece, send its layer files or its model | C05, C08 |
 | On the wall, in a room | A photograph of a real wall in a real room, so the last step is not a computer room | C26 |
-| The sketch | The drawing time lapse, one piece, first line to last | C36 |
+| The sketch | The pencil sketch render (C51); the drawing time lapse can join it later | C51, C36 |
 | Every step | One sentence each, if you want other words than the ones quoted from your writings | C30 |
 | Your voice | One short film or voice note of you speaking about a piece | C20 |
 | Under the rolls | A minute or two of the room, no talking | C37 |
@@ -277,11 +278,12 @@ Not needed any more: C18 (five photographs of one piece from one locked spot). T
 | C48 | The hanging roll | 2 | 10 min |
 | C49 | The outline of each piece | 2 | 5 min, then 5 min a piece |
 | C50 | The staining roll | 2 | 10 min |
+| C51 | The pencil sketch, rendered by Astra | 2 | 5 min |
 | C07 | Layer photographs before glue up | Later | 2 to 5 min a piece |
 | C25 | A piece in your words | Later | 10 min each |
 | C34 | Invite earlier caretakers | Later | yours to judge |
 
-Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. C38 to C42 were added on 16 December, and C43 to C50 (the making, section K) the same day. No number has been reused or moved.
+Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. C38 to C42 were added on 16 December, and C43 to C50 (the making, section K) the same day. C51 (the pencil sketch render) was added on 18 December. No number has been reused or moved.
 
 ## Four questions, answered once
 

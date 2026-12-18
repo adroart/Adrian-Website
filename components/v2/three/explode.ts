@@ -20,6 +20,14 @@ export interface ExplodeInput {
   /** How far the open stack turns, in degrees, about x and y. Theme settings. */
   turnX?: number;
   turnY?: number;
+  /**
+   * 0 to under 1: how far apart in time the sheets seat as the stack closes.
+   * 0 (default) moves them all as one; higher, the back sheets seat first and
+   * the front frame last, one after another.
+   */
+  stagger?: number;
+  /** How present the other sheets stay when one is brought forward. Default 0.22; 0 shows that sheet alone. */
+  dim?: number;
 }
 
 export interface ExplodePose {
@@ -39,12 +47,15 @@ export const smooth = (v: number) => {
   return x * x * (3 - 2 * x);
 };
 
-export function explodePose({ z0, widthMm, spread, active, openDepth = 1.1, turnX = 12, turnY = -28 }: ExplodeInput): ExplodePose {
+export function explodePose({ z0, widthMm, spread, active, openDepth = 1.1, turnX = 12, turnY = -28, stagger = 0, dim = 0.22 }: ExplodeInput): ExplodePose {
   const s = smooth(spread);
   const n = z0.length;
   const gap = n > 1 ? (widthMm * openDepth) / (n - 1) : 0;
-  const dz = z0.map((_, i) => i * gap * s + (active === i ? widthMm * 0.2 : 0));
-  const presence = z0.map((_, i) => (active === null || active === i ? 1 : 0.22));
+  const k = Math.max(0, Math.min(0.9, stagger));
+  // Each sheet's own share of the parting: with a stagger, sheet i is home once the spread falls to k * (1 - i / (n - 1)).
+  const own = (i: number) => (k > 0 && n > 1 ? smooth((clamp01(spread) - k * (1 - i / (n - 1))) / (1 - k)) : s);
+  const dz = z0.map((_, i) => i * gap * own(i) + (active === i ? widthMm * 0.2 : 0));
+  const presence = z0.map((_, i) => (active === null || active === i ? 1 : dim));
   return { dz, rotX: (turnX * Math.PI / 180) * s, rotY: (turnY * Math.PI / 180) * s, presence };
 }
 

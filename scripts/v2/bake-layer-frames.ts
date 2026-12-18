@@ -31,6 +31,10 @@ const height = Number(opt('height', '900'));
 const themeJson = opt('theme', '{}')!;
 const journeyFrames = Number(opt('journey', '0'));
 const masksPx = Number(opt('masks', '0'));
+/** --solo N: one picture, solo.webp, of sheet N (1 = back board) at full spread. With --theme '{"dim":0}' it stands alone. */
+const solo = Number(opt('solo', '0'));
+/** --no-skins: bare wood from the theme, even when photo skins sit beside the model. */
+const noSkins = args.includes('--no-skins');
 
 const bundle = await build({
   entryPoints: [new URL('./bake/entry.ts', import.meta.url).pathname],
@@ -52,7 +56,7 @@ await page.setContent(`<!doctype html><html><head><style>:root{${tokens}}</style
 await page.addScriptTag({ content: script });
 // The photo skins beside the model, if build-photo-skin.py made them.
 const skinsB64: string[] = [];
-for (let i = 1; existsSync(modelPath.replace(/\.bin$/, `-skin-${i}.webp`)); i += 1) {
+for (let i = 1; !noSkins && existsSync(modelPath.replace(/\.bin$/, `-skin-${i}.webp`)); i += 1) {
   skinsB64.push(readFileSync(modelPath.replace(/\.bin$/, `-skin-${i}.webp`)).toString('base64'));
 }
 const layers = await page.evaluate(([b, k, th, wl, sk]) => window.bakeInit(b, k, th, wl, sk), [modelB64, key, themeJson, journeyFrames > 0, skinsB64] as const);
@@ -76,6 +80,12 @@ if (journeyFrames > 0) {
   process.exit(0);
 }
 mkdirSync(out, { recursive: true });
+if (solo > 0) {
+  save('solo.webp', await page.evaluate(([a]) => window.bakeFrame(1, a), [solo - 1] as const));
+  await browser.close();
+  console.log(`Baked sheet ${solo} alone into ${out}`);
+  process.exit(0);
+}
 for (let f = 0; f < frames; f += 1) {
   const url = await page.evaluate(([s]) => window.bakeFrame(s, null), [f / (frames - 1)] as const);
   save(`frame-${String(f).padStart(2, '0')}.webp`, url);
