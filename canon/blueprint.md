@@ -194,10 +194,10 @@ How the work comes into form, and where it lives.
 
 ### The Making
 
-- **Where:** `/making` · **Connects to:** Piece page, Take-apart, Room view, Opening, Atlas
-- **Intention:** One scroll through every step it takes, in his order (P30): the sketch on paper, the cutting or the engraving, the staining, the painting, the layers glued together, the crystals set (P31), on the wall of a room (P32). A piece stays beside the reader and comes into form from its own outline, with one roll of footage at each step. It is his process, shown once on Creation Unfolding, not a page for every piece (P33); a piece's page has no door to it unless he names that piece.
-- **Rulings:** P19, P24, P27, P28, P30, P31, P32, P33, H12, H14
-- **Status:** Built with stand-ins · **Next:** Built: the scroll, the outline traced from each piece's own photograph and drawn in pencil on paper, a sweep to the piece, bare wood, stain, colour, the layers coming together from his 3D model (Creation Unfolding), the sketch sliding onto the wall, a room; short clips from his studio film stand at each step until he films the rolls. Waiting on him: the rolls C43 to C48 and C50 (staining), a real wall C26, the drawing time lapse C36, a yes on the traced outlines or his own line drawings C49, his voice C20 and C37. · **Owner:** Making thread
+- **Where:** `/making` · **Connects to:** Piece page, Room view, Opening, Atlas
+- **Intention:** One scroll through his process, settled on 18 December (P34): a pencil sketch of the piece fades into the piece; it is cut; it is coloured; its real layers come together as you scroll; the crystals are set; it hangs on the wall of a room. The piece stands free beside the words, no box. It is his process, shown once on Creation Unfolding, not a page for every piece (P33).
+- **Rulings:** P19, P24, P27, P28, P31, P32, P33, P34, H12, H14
+- **Status:** Built with stand-ins · **Next:** Built: the scroll, the sketch fading into the piece, bare wood, colour, the real 3D layers closed by the scroll (pictures of the same scene on phones), the stone being set, the view drawing back onto a wall. Waiting on him: the Astra pencil sketch C51 (until then the traced outline), the rolls C43 to C48, a real wall C26, his voice C20 and C37. · **Owner:** Making thread
 
 ![The Making desktop](blueprint/screens/making-scroll-desktop.jpg) ![The Making phone](blueprint/screens/making-scroll-phone.jpg) ![The Making desktop](blueprint/screens/making-scroll-steps-desktop.jpg) ![The Making phone](blueprint/screens/making-scroll-steps-phone.jpg)
 

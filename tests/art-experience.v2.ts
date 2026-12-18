@@ -262,76 +262,58 @@ test('crossings carry the piece: its card on Mandala Codes, its light on the Atl
   await expect(page).toHaveURL(/\/creations\?view=all/);
 });
 
-test('the dissection slider pulls the six layers of Creation Unfolding apart and back', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  // Light tier: pictures baked from the 3D scene, scrubbed by the slider.
-  await page.goto('/making?tier=light');
-  await expect(page.getByText("Render · Made from the artist's layer files")).toBeVisible();
-  await expect(page.getByRole('button', { name: /^1 of 6 · Back board/ })).toBeVisible();
-  const section = page.locator('[data-dissection="3d"]');
-  await expect(section).toHaveAttribute('data-draw', 'baked');
-  const frame = page.locator('[data-baked-frame]');
-  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-00.webp');
-  const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
-  await slider.fill('100');
-  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-23.webp');
-  await page.getByRole('button', { name: /^3 of 6 · / }).click();
-  await expect(frame).toHaveAttribute('data-baked-frame', 'forward-3.webp');
-  await slider.fill('0');
-  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-00.webp');
-});
-
-test('on the full tier the take-apart draws the real sheets in 3D, or falls back to the pictures without an error', async ({ page }) => {
+test('P34: in the making the layers of Creation Unfolding come together as the reader scrolls, with no take-apart section', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
+  // Light tier: pictures baked from the 3D scene, chosen by the scroll.
+  await page.goto('/making?tier=light');
+  await expect(page.locator('#take-apart')).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: 'Pull the layers apart' })).toHaveCount(0);
+  const forming = page.locator('[data-forming]');
+  const step = page.locator('[data-element="assembling"]');
+  const scrollTo = (frac: number) => step.evaluate((el, f) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * f), frac);
+  await scrollTo(0.4);
+  await expect(forming).toHaveAttribute('data-phase', 'assembling');
+  await expect(forming).toHaveAttribute('data-apart', 'baked');
+  const together = page.locator('[data-forming-together]');
+  const open = Number(await together.getAttribute('data-spread'));
+  expect(open).toBeGreaterThan(20);
+  await expect(page.locator('[data-forming-together] [data-baked-frame]')).not.toHaveAttribute('data-baked-frame', 'frame-00.webp');
+  // Scrolling on closes them.
+  await scrollTo(0.02);
+  await expect(together).toHaveAttribute('data-spread', '0');
+  await expect(page.locator('[data-forming-together] [data-baked-frame]')).toHaveAttribute('data-baked-frame', 'frame-00.webp');
+  await expect(step.locator('[data-honest-label="render"]')).toHaveText(/layer files/);
+  await expect(step.locator('[data-roll]')).toHaveCount(0);
+
+  // Full tier: the real sheets in 3D, or the pictures without an error.
   await page.goto('/making?tier=full');
-  const section = page.locator('[data-dissection="3d"]');
-  await expect(section).toBeVisible();
-  await section.scrollIntoViewIfNeeded();
+  await scrollTo(0.4);
   await expect.poll(async () => {
-    const draw = await section.getAttribute('data-draw');
-    if (draw === 'baked') return 'fallback';
+    if ((await forming.getAttribute('data-apart')) === 'baked') return 'fallback';
     return page.locator('[data-take-apart-canvas="ready"]').count().then((n) => (n ? 'ready' : 'loading'));
   }, { timeout: 15000 }).not.toBe('loading');
-  const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
-  await slider.fill('100');
-  await expect(section).toHaveAttribute('data-spread', '100');
   expect(errors).toEqual([]);
 });
 
-test('with reduced motion the take-apart is five stills, switched without movement', async ({ page }) => {
+test('with reduced motion the making shows the piece whole at the gluing, with nothing moving', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto('/making');
-  const still = page.locator('[data-dissection="still"]');
-  await expect(still).toBeVisible();
-  await expect(page.locator('[data-dissection="3d"]')).toHaveCount(0);
-  const moments = page.getByRole('group', { name: 'Moment' }).getByRole('button');
-  await expect(moments).toHaveText(['Together', 'Separating', 'Open', 'One layer forward', 'Back together']);
-  await moments.nth(3).click();
-  await expect(still).toHaveAttribute('data-moment', 'forward');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^3 of 6 · /);
+  await page.locator('[data-step-word="assembling"]').click();
+  await expect(page.locator('[data-forming]')).toHaveAttribute('data-phase', 'assembling');
+  await expect(page.locator('[data-forming-together]')).toHaveCount(0);
+  await expect(page.locator('[data-forming] .v2-forming-photo')).toHaveCSS('opacity', '1');
 });
 
-test('the arrow keys step the take-apart through the moments, then layer by layer', async ({ page }) => {
+test('Creation Unfolding leads to its layers coming together in the making', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations/creation-unfolding');
-  await page.getByRole('link', { name: 'See this piece taken apart, layer by layer' }).click();
-  await expect(page).toHaveURL(/\/making#take-apart/);
-  const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
-  await slider.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(slider).toHaveValue('40');
-  await page.keyboard.press('ArrowRight');
-  await expect(slider).toHaveValue('100');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^1 of 6 · Back board/);
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^2 of 6 · /);
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/layers, back to front/);
+  await page.getByRole('link', { name: 'See its layers come together' }).click();
+  await expect(page).toHaveURL(/\/making#assembling/);
 });
 
 test('the light row says Day and Evening, keeps its light in the URL, and reads old values as Day', async ({ page }) => {
@@ -359,8 +341,8 @@ test('a piece page stands on its one photograph: no photo-set row, no Drawing wo
   await expect(page.getByRole('button', { name: 'Drawing' })).toHaveCount(0);
   await expect(page.locator('[data-layer="work"] [data-placeholder]')).toHaveCount(0);
   await expect(page.locator('[data-look-closer] [role="img"]')).toHaveCount(3);
-  // Only Creation Unfolding leads to the take-apart.
-  await expect(page.getByRole('link', { name: /taken apart/ })).toHaveCount(0);
+  // Only Creation Unfolding leads to its layers in the making.
+  await expect(page.getByRole('link', { name: /layers come together/ })).toHaveCount(0);
 });
 
 test('honest labels: every label starts with Photograph, Render, Modelled room or Placeholder', async ({ page }) => {
@@ -392,7 +374,7 @@ test('the menu has five words, Studio opens three, Commission sits apart', async
   await nav.getByRole('link', { name: 'Coming into form' }).click();
   await expect(page).toHaveURL(/\/making$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
-  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The staining', 'The painting', 'The layers, glued together', 'On the wall']);
+  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The painting', 'The layers, glued together', 'The crystals', 'On the wall']);
 });
 
 test('the phone bar is five line marks with no Menu step, Studio opens its three words (H14)', async ({ page }) => {
@@ -1473,14 +1455,16 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   const scroll = page.locator('[data-making-scroll]');
   await expect(scroll.locator('[data-element]')).toHaveCount(6);
   await expect(scroll.locator('[data-element="cutting"] [data-element-line]')).toHaveText('The laser creates the precise geometry.');
-  // It opens on the outline of the actual piece, traced from its photograph and drawn in pencil on paper.
+  // It opens on the sketch: until Astra's pencil render exists, the outline of the actual piece, traced from its photograph.
+  await expect(scroll.locator('.v2-forming-sketch')).toHaveAttribute('data-sketch', 'outline');
   const forming = scroll.locator('[data-forming]');
   await expect(forming).toHaveAttribute('data-phase', 'sketch');
   await expect(forming).toHaveAttribute('data-traced', 'true');
-  // His order: stained before any paint; the layers come together from his own 3D model, labelled as a render.
-  await expect(scroll.locator('[data-element="assembling"] [data-honest-label="render"]')).toHaveText(/3D model/);
+  // His order (P34): cut, coloured, together, the crystals, the wall. No box around the piece.
+  await expect(scroll.locator('[data-element]')).toHaveText([/The sketch/, /The cutting/, /The painting/, /The layers, glued together/, /The crystals/, /On the wall/]);
+  await expect(forming).toHaveCSS('background-image', 'none');
   await expect(scroll.locator('[data-element="painting"] [data-honest-label="photograph"]')).toHaveText(/Airbrushing/);
-  // Going into the gluing, the piece beside the steps is shown split apart and coming together (his note, 13:30 UTC).
+  // At the gluing the piece's own layers take the photograph's place.
   await scroll.locator('[data-step-word="assembling"]').click();
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
   await expect(forming.locator('[data-forming-together]')).toHaveCSS('opacity', '1');

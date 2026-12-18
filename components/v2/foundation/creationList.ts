@@ -48,6 +48,7 @@ export const CREATION_ITEMS = {
   C48: 'The hanging roll',
   C49: 'The outline of each piece',
   C50: 'The staining roll',
+  C51: 'The pencil sketch, rendered by Astra',
 } as const;
 
 export type CreationItem = keyof typeof CREATION_ITEMS;

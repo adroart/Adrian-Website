@@ -84,7 +84,7 @@ const WorkLayer: React.FC<{
   const rows = (
     <div className="mt-4 flex flex-col items-center gap-3">
       {viewRow}
-      {takenApart && <Link to="/making#take-apart" className="v2-link font-body text-sm">See this piece taken apart, layer by layer</Link>}
+      {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
     </div>
   );
 
