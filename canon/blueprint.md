@@ -156,7 +156,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** Where a caretaker feeds their piece: their answers, their love. The pieces are visibly joined to each other, never random tendrils.
 - **Adrian:** "The pieces are interconnected to each other."
 - **Rulings:** G34, G36, G2
-- **Status:** Built, look to pick · **Next:** Adrian already built this as a phone-style step-through (R13). It now opens on the v2 preview at /collector (look only; ?screen=garden opens the garden). Its answers already save and shine (PR 205). Next: carry it into the v2 piece page for the caretaker, keeping his screens and locked words. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Carried into v2 in his locked words: /creations/<piece>/garden (G50: questions, three homes, heirs' choice, Read it back, shine or seal later) and /creations/<piece>/begin (G51: code, vault, the four, gathering, You are Light N). Both are stamped samples until the caretaker switch. Next: the gift and passing, the dream and the year. · **Owner:** Dreams wall and garden
 
 ![The garden already-built](blueprint/screens/already-built/strip-3-garden.jpg) ![The garden already-built](blueprint/screens/already-built/strip-4-dreams-and-the-year.jpg)
 

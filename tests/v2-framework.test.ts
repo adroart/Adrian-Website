@@ -135,7 +135,7 @@ describe('Dissection placeholder', () => {
 describe('v2 routes and isolation', () => {
   const on = { enabled: true, atlas: true };
   it('draws the v2 shell only on v2 rooms', () => {
-    for (const p of ['/', '/creations', '/creations/doorways-of-the-unknown-48', '/creations/doorways-of-the-unknown-48/garden', '/room/bodi', '/gallery', '/gallery/cabinet', '/gallery/built', '/making', '/making/x', '/commission', '/commission/spaces', '/about', '/atlas']) {
+    for (const p of ['/', '/creations', '/creations/doorways-of-the-unknown-48', '/creations/doorways-of-the-unknown-48/garden', '/creations/doorways-of-the-unknown-48/begin', '/room/bodi', '/gallery', '/gallery/cabinet', '/gallery/built', '/making', '/making/x', '/commission', '/commission/spaces', '/about', '/atlas']) {
       assert.equal(isV2Path(p, on), true, p);
     }
     for (const p of ['/works/UL-102', '/viewing/abc', '/account', '/account/orders', '/qr', '/collector', '/invoice/x', '/admin', '/writings', '/inquire', '/oracle', '/creations/multidimensional-art', '/creations/multidimensional-art/universal-language', '/creations/illuminated-works']) {
