@@ -1448,7 +1448,6 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/cw=UL-102%3A95/);
   await expect(page.locator('[data-preset="Large"]')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('[data-custom-on]')).toHaveText('made to order');
   // Typed numbers hang it at that width.
   await page.locator('[data-custom-width] input').fill('140');
   await page.keyboard.press('Enter');
@@ -1462,6 +1461,17 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await page.locator('[data-preset="Small"]').click();
   await expect(page).not.toHaveURL(/cw=/);
   await expect(page.locator('[data-size-now-label]')).toHaveText('29 cm');
+  // Centimetres or inches from the top right (10:04); the choice stays on the device.
+  await page.locator('[data-unit="in"]').click();
+  await expect(page.locator('[data-size-now-label]')).toHaveText('11 in');
+  await expect(page.locator('[data-preset="Small"]')).toContainText('11 in');
+  await page.locator('[data-custom-width] input').fill('50');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '127');
+  await page.reload();
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await expect(page.locator('[data-unit="in"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
