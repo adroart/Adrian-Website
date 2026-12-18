@@ -14,8 +14,8 @@ export function isV2Path(pathname: string, opts: { enabled: boolean; atlas: bool
   if (EXACT.has(path)) return true;
   if (opts.atlas && path === '/atlas') return true;
   if (PREFIXES.some((p) => path.startsWith(p))) return true;
-  // A piece, its own making page (P25) or its garden (G50).
-  const piece = path.match(/^\/creations\/([^/]+)(?:\/(?:making|garden))?$/);
+  // A piece, its own making page (P25), its garden (G50) or its registering (G51).
+  const piece = path.match(/^\/creations\/([^/]+)(?:\/(?:making|garden|begin))?$/);
   return !!piece && !NOT_A_PIECE.has(piece[1]);
 }
 
