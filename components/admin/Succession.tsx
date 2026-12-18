@@ -26,7 +26,6 @@
  * for small labels. No mono.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AdminAlert, AdminPage, AdminPageHeader, adminUI } from './AdminPage';
 import AdminAside from './AdminAside';
 import CustodyEnvelope from './CustodyEnvelope';
@@ -42,22 +41,11 @@ import {
 import {
   HANDBOOK_SOURCE,
   SUCCESSOR_HANDBOOK_FILENAME,
-  renderHandbookMarkdown,
   renderSuccessorHandbookHtml,
 } from '../../functions/api/_lib/successorHandbook.js';
 
 const { Brass, Field, Quiet } = adminUI;
 
-const handbookProseClass = [
-  'font-serif text-body leading-relaxed text-wood-700 max-w-[42rem]',
-  '[&_h1]:font-title [&_h1]:text-3xl [&_h1]:text-wood-900 [&_h1]:mb-4',
-  '[&_h2]:font-title [&_h2]:text-2xl [&_h2]:text-wood-900 [&_h2]:mt-10 [&_h2]:mb-2',
-  '[&_h3]:italic [&_h3]:text-wood-800 [&_h3]:mt-7 [&_h3]:mb-2',
-  '[&_p]:mb-4', '[&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4', '[&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4',
-  '[&_li]:mb-1.5', '[&_strong]:font-semibold [&_strong]:text-wood-900',
-  '[&_code]:font-mono [&_code]:text-meta [&_code]:bg-wood-100 [&_code]:px-1 [&_code]:break-all',
-  '[&_pre]:bg-wood-100 [&_pre]:p-3 [&_pre]:overflow-x-auto [&_pre]:mb-4 [&_pre_code]:bg-transparent [&_pre_code]:break-normal',
-].join(' ');
 
 /** Where this browser remembers its own last backup download. A date only. */
 const BACKUP_REMEMBERED_KEY = 'succession.backupDownloadedOn';
@@ -188,24 +176,25 @@ const Status: React.FC<{ tone: Tone; children: React.ReactNode }> = ({ tone, chi
   <span className={`succ-status succ-status-${tone}`}>{children}</span>
 );
 
-/** One step: a boxed card with its number, title, status and what to do. */
-const Step: React.FC<React.PropsWithChildren<{
+/** One row. Closed, it is a number, a title and a status. Open, it is one
+ *  sentence and one thing to press. Only one row is open at a time. */
+const Row: React.FC<React.PropsWithChildren<{
   n: number;
   title: string;
   tone: Tone;
   status: string;
-  current: boolean;
-}>> = ({ n, title, tone, status, current, children }) => (
-  <section id={`step-${n}`} className={current ? 'succ-step succ-step-current' : 'succ-step'}>
-    <header>
-      <div>
-        <span className="succ-eyebrow">{current ? `Step ${n} · Do this next` : `Step ${n}`}</span>
-        <h2>{title}</h2>
-      </div>
+  done: boolean;
+  open: boolean;
+  onToggle: () => void;
+}>> = ({ n, title, tone, status, done, open, onToggle, children }) => (
+  <li className={open ? 'succ-row succ-row-open' : 'succ-row'}>
+    <button type="button" className="succ-row-head" aria-expanded={open} onClick={onToggle}>
+      <span className={done ? 'succ-dot succ-dot-done' : 'succ-dot'}>{n}</span>
+      <span className="succ-row-title">{title}</span>
       <Status tone={tone}>{status}</Status>
-    </header>
-    {children}
-  </section>
+    </button>
+    {open && <div className="succ-row-body">{children}</div>}
+  </li>
 );
 
 const Succession: React.FC = () => {
@@ -226,6 +215,7 @@ const Succession: React.FC = () => {
   const [saveSuccess, setSaveSuccess] = useState('');
   const [dateSaveError, setDateSaveError] = useState('');
 
+  const [openRow, setOpenRow] = useState<number | null>(null);
   const [backupOn, setBackupOn] = useState('');
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [archiveError, setArchiveError] = useState('');
@@ -340,7 +330,7 @@ const Succession: React.FC = () => {
         technicalHelper: draft.technicalHelper,
       });
       setDraft(saved);
-      setSaveSuccess('Saved. The successor guide now carries these.');
+      setSaveSuccess('Saved.');
     } catch (error) {
       setSaveError(messageFor(error, 'Could not save.'));
     } finally {
@@ -405,7 +395,6 @@ const Succession: React.FC = () => {
   };
 
   const filledHandbook = fillHandbookBlanks(HANDBOOK_SOURCE, fields);
-  const handbookHtml = renderHandbookMarkdown(filledHandbook);
 
   const downloadGuide = () => {
     const html = renderSuccessorHandbookHtml(filledHandbook);
@@ -421,31 +410,31 @@ const Succession: React.FC = () => {
     && daysSince(fields.custodyDrillLastRunAt) <= PRACTICE_GOOD_FOR_DAYS;
   const practiceLapsed = Boolean(fields.custodyDrillLastRunAt) && !practiceDone;
 
-  const steps: Array<{ n: number; label: string; done: boolean; tone: Tone; status: string }> = [
+  const steps: Array<{ n: number; title: string; done: boolean; tone: Tone; status: string }> = [
     {
       n: 1,
-      label: 'Recovery words and key file',
+      title: 'Six words and a key file',
       done: wordsDone,
       tone: wordsDone ? 'done' : serverReady ? 'todo' : 'off',
       status: wordsDone ? `Done ${readableDate(fields.custodyEnvelopeMadeAt)}` : serverReady ? 'To do' : 'Not set up',
     },
     {
       n: 2,
-      label: 'Private backup',
+      title: 'Private backup',
       done: backupDone,
       tone: backupDone ? 'done' : serverReady ? 'todo' : 'off',
       status: backupDone ? `Downloaded ${readableDate(backupOn)}` : serverReady ? 'To do' : 'Not set up',
     },
     {
       n: 3,
-      label: 'Who to call',
+      title: 'Who to call',
       done: peopleDone,
       tone: peopleDone ? 'done' : 'todo',
       status: peopleDone ? 'Done' : 'To do',
     },
     {
       n: 4,
-      label: 'Yearly practice',
+      title: 'Practise once a year',
       done: practiceDone,
       tone: practiceDone ? 'done' : 'todo',
       status: practiceDone
@@ -454,283 +443,153 @@ const Succession: React.FC = () => {
     },
   ];
   const nextStep = steps.find((step) => step.done === false && step.tone !== 'off')?.n ?? 0;
-  const step = (n: number) => steps[n - 1];
+  const doneCount = steps.filter((step) => step.done).length;
+  const shown = openRow === null ? nextStep : openRow;
+  const toggle = (n: number) => setOpenRow(shown === n ? 0 : n);
+  const rowProps = (n: number) => ({
+    n,
+    title: steps[n - 1].title,
+    tone: steps[n - 1].tone,
+    status: steps[n - 1].status,
+    done: steps[n - 1].done,
+    open: shown === n,
+    onToggle: () => toggle(n),
+  });
 
   const notSetUp = (
-    <AdminAside label="How to set it up">
+    <AdminAside label="Not set up on the server yet">
       <code className="admin-code" style={{ whiteSpace: 'pre-wrap' }}>{RECOVERY_EXPORT_REMEDY}</code>
     </AdminAside>
   );
 
   return (
-    <AdminPage width="medium">
-      <div className="admin-run">
-        <AdminPageHeader eyebrow="Keeping the registry safe" title="Succession" />
-        <p className="admin-lede">
-          If you can no longer look after the registry, someone you trust can rebuild it. They need three things
-          you make here: six words on paper, a key file, and a private backup.
+    <AdminPage width="narrow">
+      <div className="succ-page">
+        <h1 className="succ-title">Succession</h1>
+        <p className="succ-lede">
+          If you can no longer look after the registry, these let someone you trust rebuild it.
         </p>
 
         {checkingUnlock ? (
-          <p className="admin-say">Checking whether the private registry is open.</p>
+          <p className="succ-line">Checking.</p>
         ) : readiness === 'locked' ? (
-          <section className="succ-step succ-step-current">
-            <span className="succ-eyebrow">First</span>
-            <h2>Open the private registry</h2>
-            <p className="admin-say">
-              This page works with the private registry, so it asks you to sign in again with Google. You come
-              straight back here with it open. Nothing to type.
-            </p>
-            <div className="admin-shelf mt-6">
+          <div className="succ-locked">
+            <p className="succ-line">Sign in again to open this page. Nothing to type.</p>
+            <div className="admin-shelf mt-5">
               <SignInAgainToUnlock />
             </div>
-            <details className="mt-6">
-              <summary className="admin-quiet cursor-pointer">Use the registry secret instead</summary>
-              <form onSubmit={unlock} className="grid gap-6 max-w-sm mt-6">
-                <Field
-                  label="Registry unlock secret"
-                  type="password"
-                  value={unlockSecret}
-                  onChange={setUnlockSecret}
-                />
+            <details className="mt-5">
+              <summary className="succ-small cursor-pointer">Use the registry secret instead</summary>
+              <form onSubmit={unlock} className="grid gap-4 max-w-sm mt-4">
+                <Field label="Registry unlock secret" type="password" value={unlockSecret} onChange={setUnlockSecret} />
                 <div className="admin-shelf">
-                  <Quiet onClick={() => void unlock()}>{unlockBusy ? 'Opening' : 'Open the registry'}</Quiet>
+                  <Quiet onClick={() => void unlock()}>{unlockBusy ? 'Opening' : 'Open'}</Quiet>
                 </div>
-                {unlockError && <p className="admin-say">{unlockError}</p>}
+                {unlockError && <p className="succ-small">{unlockError}</p>}
               </form>
             </details>
-          </section>
+          </div>
         ) : loading ? (
-          <p className="admin-say">Reading what is done.</p>
+          <p className="succ-line">Reading what is done.</p>
         ) : loadError ? (
           <AdminAlert tone="error" live>{loadError}</AdminAlert>
         ) : (
           <>
-            <nav className="succ-kit" aria-label="Your safety kit">
-              <h2>Your safety kit</h2>
-              <ol>
-                {steps.map((item) => (
-                  <li key={item.n}>
-                    <a href={`#step-${item.n}`}>
-                      <span className="succ-n">{item.n}</span>
-                      <span>{item.label}</span>
-                      <Status tone={item.tone}>{item.status}</Status>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-            {nextStep === 0 && serverReady && (
-              <p className="admin-say">
-                All four are done. Come back after you register new pieces, to download a fresh backup, and once a
-                year to practise.
-              </p>
-            )}
+            <p className="succ-count">{doneCount === 4 ? 'All four done' : `${doneCount} of 4 done`}</p>
             {dateSaveError && <AdminAlert tone="error" live>{dateSaveError}</AdminAlert>}
 
-            <Step
-              n={1}
-              title="Make your recovery words"
-              tone={step(1).tone}
-              status={step(1).status}
-              current={nextStep === 1}
-            >
-              <p className="admin-say">
-                The page picks six words. You write them on paper, twice. Then it saves a key file,
-                custody-envelope.json, that only those six words can open. Together they open the private backup
-                in step 2, even if this website and its Cloudflare account are gone.
-              </p>
-              {serverReady ? (
-                <CustodyEnvelope
-                  again={wordsDone}
-                  onEnvelopeMade={(date) => void saveDate('custodyEnvelopeMadeAt', date)}
-                />
-              ) : notSetUp}
-              {wordsDone && (
-                <p className="admin-quiet">
-                  This page cannot check the paper. The date is when the key file was last made here.
+            <ol className="succ-rows">
+              <Row {...rowProps(1)}>
+                <p className="succ-line">
+                  Write six words on paper, twice. The page then saves a key file that only those words open.
                 </p>
-              )}
-            </Step>
+                {serverReady ? (
+                  <CustodyEnvelope
+                    again={wordsDone}
+                    onEnvelopeMade={(date) => void saveDate('custodyEnvelopeMadeAt', date)}
+                  />
+                ) : notSetUp}
+              </Row>
 
-            <Step
-              n={2}
-              title="Download the private backup"
-              tone={step(2).tone}
-              status={step(2).status}
-              current={nextStep === 2}
-            >
-              <p className="admin-say">
-                One locked file holding the whole private registry: every piece, every keeper, every Ownership Code.
-                Without the key file and the words it reveals nothing. Download it again after you register new
-                pieces, and replace the old copy.
-              </p>
-              {serverReady ? (
-                <>
-                  <div className="admin-shelf mt-6">
-                    {nextStep === 2 ? (
+              <Row {...rowProps(2)}>
+                <p className="succ-line">
+                  The whole private registry in one locked file. Download it again after new pieces.
+                </p>
+                {serverReady ? (
+                  <>
+                    <div className="admin-shelf mt-5">
                       <Brass onClick={() => void downloadArchive()}>
-                        {archiveBusy ? 'Preparing' : 'Download private backup'}
+                        {archiveBusy ? 'Preparing' : 'Download backup'}
                       </Brass>
-                    ) : (
-                      <Quiet onClick={() => void downloadArchive()}>
-                        {archiveBusy ? 'Preparing' : 'Download private backup'}
-                      </Quiet>
-                    )}
-                  </div>
-                  {archiveError && <p className="admin-say" style={{ whiteSpace: 'pre-wrap' }}>{archiveError}</p>}
-                  <p className="admin-quiet">
-                    {backupOn
-                      ? `This computer last downloaded it on ${readableDate(backupOn)}. `
-                      : ''}
-                    The server does not keep track of downloads, so only this computer remembers.
-                  </p>
-                </>
-              ) : notSetUp}
-            </Step>
+                    </div>
+                    {archiveError && <p className="succ-small" style={{ whiteSpace: 'pre-wrap' }}>{archiveError}</p>}
+                    <p className="succ-small">
+                      The server does not keep track of downloads, so only this computer remembers the date.
+                    </p>
+                  </>
+                ) : notSetUp}
+              </Row>
 
-            <Step
-              n={3}
-              title="Write down who to call"
-              tone={step(3).tone}
-              status={step(3).status}
-              current={nextStep === 3}
-            >
-              <p className="admin-say">
-                These four lines go into the successor guide, so whoever reads it knows where the paper is and who
-                can help.
-              </p>
-              <form onSubmit={savePeople} className="grid gap-5 mt-6 max-w-xl">
-                <Field
-                  label="Where the first paper copy is"
-                  value={draft.passkeySealedAt}
-                  onChange={(value) => setDraft((current) => ({ ...current, passkeySealedAt: sanitizeSuccessionField(value) }))}
-                  hint="For example, the safe at home"
-                />
-                <Field
-                  label="Where the second paper copy is"
-                  value={draft.passkeySecondCopyAt}
-                  onChange={(value) => setDraft((current) => ({ ...current, passkeySecondCopyAt: sanitizeSuccessionField(value) }))}
-                  hint="Somewhere else, for example a bank box"
-                />
-                <Field
-                  label="Who to call first"
-                  value={draft.familyContact}
-                  onChange={(value) => setDraft((current) => ({ ...current, familyContact: sanitizeSuccessionField(value) }))}
-                  hint="A name and a phone number"
-                />
-                <Field
-                  label="Who can do the technical work"
-                  value={draft.technicalHelper}
-                  onChange={(value) => setDraft((current) => ({ ...current, technicalHelper: sanitizeSuccessionField(value) }))}
-                  hint="A developer, and how to reach them"
-                />
-                <div className="admin-shelf mt-2">
-                  {nextStep === 3 ? (
-                    <Brass onClick={() => void savePeople()}>{saveBusy ? 'Saving' : 'Save'}</Brass>
-                  ) : (
-                    <Quiet onClick={() => void savePeople()}>{saveBusy ? 'Saving' : 'Save'}</Quiet>
-                  )}
+              <Row {...rowProps(3)}>
+                <p className="succ-line">Printed in the successor guide, so they know where the paper is and who can help.</p>
+                <form onSubmit={savePeople} className="succ-fields mt-5">
+                  <Field
+                    label="First paper copy"
+                    value={draft.passkeySealedAt}
+                    onChange={(value) => setDraft((current) => ({ ...current, passkeySealedAt: sanitizeSuccessionField(value) }))}
+                    hint="The safe at home"
+                  />
+                  <Field
+                    label="Second paper copy"
+                    value={draft.passkeySecondCopyAt}
+                    onChange={(value) => setDraft((current) => ({ ...current, passkeySecondCopyAt: sanitizeSuccessionField(value) }))}
+                    hint="A bank box"
+                  />
+                  <Field
+                    label="Call first"
+                    value={draft.familyContact}
+                    onChange={(value) => setDraft((current) => ({ ...current, familyContact: sanitizeSuccessionField(value) }))}
+                    hint="Name and phone"
+                  />
+                  <Field
+                    label="Technical helper"
+                    value={draft.technicalHelper}
+                    onChange={(value) => setDraft((current) => ({ ...current, technicalHelper: sanitizeSuccessionField(value) }))}
+                    hint="Name and how to reach them"
+                  />
+                </form>
+                <div className="admin-shelf mt-5">
+                  <Brass onClick={() => void savePeople()}>{saveBusy ? 'Saving' : 'Save'}</Brass>
+                  {saveSuccess && <span className="succ-small" style={{ margin: 0 }}>{saveSuccess}</span>}
                 </div>
                 {saveError && <AdminAlert tone="error" live>{saveError}</AdminAlert>}
-                {saveSuccess && <AdminAlert tone="success" live>{saveSuccess}</AdminAlert>}
-              </form>
-            </Step>
+              </Row>
 
-            <Step
-              n={4}
-              title="Practise once a year"
-              tone={step(4).tone}
-              status={step(4).status}
-              current={nextStep === 4}
-            >
-              <p className="admin-say">
-                Once a year, sit with your technical helper and open the private backup with the paper words and the
-                key file, into a scratch copy that is thrown away afterward. Never into the live registry. The steps
-                are in the successor guide, under "How to restore everything from nothing".
-              </p>
-              <div className="admin-shelf mt-6">
-                {nextStep === 4 ? (
+              <Row {...rowProps(4)}>
+                <p className="succ-line">
+                  With your helper, open the backup into a throwaway copy using the paper and the key file. The
+                  successor guide has the steps.
+                </p>
+                <div className="admin-shelf mt-5">
                   <Brass onClick={() => void saveDate('custodyDrillLastRunAt', today())}>We practised today</Brass>
-                ) : (
-                  <Quiet onClick={() => void saveDate('custodyDrillLastRunAt', today())}>We practised today</Quiet>
-                )}
-              </div>
-              <p className="admin-quiet">This page cannot watch a practice happen. The date is your own word.</p>
-            </Step>
-
-            <section className="succ-section">
-              <span className="succ-eyebrow">Where to keep things</span>
-              <h2>Two places, never together</h2>
-              <ul className="succ-rules">
-                <li>
-                  <strong>The paper.</strong> Two copies of the six words, in two different places, for example a safe
-                  at home and a bank box. Never typed, photographed or emailed.
-                </li>
-                <li>
-                  <strong>The folder.</strong> The key file, the private backup and the successor guide, together on a
-                  USB drive and in your Google Drive.
-                </li>
-                <li>
-                  <strong>The one rule.</strong> Never keep the paper and the folder in the same place. Whoever holds
-                  both holds the whole registry.
-                </li>
-              </ul>
-            </section>
-
-            <section className="succ-section">
-              <span className="succ-eyebrow">For whoever comes next</span>
-              <h2>The successor guide</h2>
-              <p className="admin-say">
-                A plain guide for a museum or a family member: what the files are, how to keep them, and how to
-                rebuild the registry. Your four lines from step 3 are filled in. Put a copy in the folder.
-              </p>
-              <div className="admin-shelf mt-6">
-                <Quiet onClick={downloadGuide}>Download the guide</Quiet>
-              </div>
-              <details className="admin-fold mt-4">
-                <summary>Read it here</summary>
-                <div
-                  className={`admin-fold-body ${handbookProseClass}`}
-                  // The source is this repository's own settled markdown, run through
-                  // successorHandbook.js's own escaping renderer; the only variable
-                  // content spliced in is the four fields above, which pass through
-                  // that same escaping pass. Nothing here is untrusted third-party HTML.
-                  dangerouslySetInnerHTML={{ __html: handbookHtml }}
-                />
-              </details>
-            </section>
-
-            <section className="succ-section">
-              <details className="admin-fold">
-                <summary>Public files, safe to share</summary>
-                <div className="admin-fold-body">
-                  <p className="admin-say">
-                    <strong>Piece records.</strong> Every public record page, as a zip. Safe in Google Drive. It
-                    cannot rebuild the private registry; only the private backup can.
-                  </p>
-                  <div className="admin-shelf mt-4">
-                    <Quiet onClick={() => void downloadRecords()}>{recordsBusy ? 'Preparing' : 'Download piece records'}</Quiet>
-                    {config.driveConfigured && (
-                      <Quiet onClick={() => void syncRecordsToDrive()}>{driveBusy ? 'Syncing' : 'Sync to Google Drive'}</Quiet>
-                    )}
-                  </div>
-                  {!config.recordsBucketConfigured && <p className="admin-quiet">{RECORDS_BUCKET_REMEDY}</p>}
-                  {!config.driveConfigured && <p className="admin-quiet">{DRIVE_REMEDY}</p>}
-                  {recordsError && <p className="admin-say">{recordsError}</p>}
-                  {driveStatus && <p className="admin-say">{driveStatus}</p>}
-                  <p className="admin-say mt-6">
-                    <strong>The ledger.</strong> The chained list of every registry event, on the{' '}
-                    <Link to="/admin/pieces" className="underline underline-offset-4">plate registry</Link>.
-                  </p>
                 </div>
-              </details>
-            </section>
+              </Row>
+            </ol>
 
-            <div className="succ-section admin-shelf" style={{ justifyContent: 'space-between' }}>
-              <p className="admin-quiet" style={{ margin: 0 }}>The private registry is open for this session.</p>
-              <Quiet onClick={() => void lock()}>{unlockBusy ? 'Closing' : 'Close it now'}</Quiet>
+            <p className="succ-rule">
+              Keep the paper and the files in different places. Whoever holds both holds the whole registry.
+            </p>
+
+            <div className="succ-foot">
+              <button type="button" onClick={downloadGuide}>Successor guide</button>
+              <button type="button" onClick={() => void downloadRecords()}>{recordsBusy ? 'Preparing' : 'Public records'}</button>
+              {config.driveConfigured && (
+                <button type="button" onClick={() => void syncRecordsToDrive()}>{driveBusy ? 'Syncing' : 'Sync to Drive'}</button>
+              )}
+              <button type="button" onClick={() => void lock()}>{unlockBusy ? 'Locking' : 'Lock the registry'}</button>
             </div>
+            {recordsError && <p className="succ-small">{recordsError}</p>}
+            {driveStatus && <p className="succ-small">{driveStatus}</p>}
           </>
         )}
       </div>
