@@ -1,0 +1,79 @@
+import React, { useEffect, useRef } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+
+import { FULL_ARCHIVE } from '../../../data/mockData';
+import { useMetaTags } from '../../../hooks/useMetaTags';
+import { LAUNCH_FLAGS } from '../../../launchFlags';
+import { resolvePiece } from '../../../utils/pieceSlug';
+import CollectorShell, { type CollectorShellHandle } from '../../collector/CollectorShell';
+import { isValidPublicCode } from '../../collector/api';
+import { CollectorDisplay } from '../../collector/display';
+import { CollectorStyles } from '../../collector/styles';
+import { C } from '../../collector/tokens';
+import { WiredByCode } from '../../collector/wired';
+import NotFound from '../../NotFound';
+import { displayTitle } from '../workDisplay';
+
+/*
+ * Adrian's own caretaker journey, inside the new site (Adrian, 18 December:
+ * "you do need to borrow code ... integrate this code and make it fit
+ * better"; ruling G52). Nothing here is rebuilt: these are his screens, his
+ * locked words and his wiring (components/collector), shown in the product
+ * frame his display.tsx designed ("full": the journey is the page, the words
+ * hold their desk measure on a wide screen), under the new site's bar.
+ *
+ *   /creations/<piece>/begin   opens on the code page: unlock, the vault, the
+ *                              four, the gathering, "You are Light N"
+ *   /creations/<piece>/garden  opens in the garden room
+ *
+ * With the caretaker switch on and a piece's code in ?instance=, it is the
+ * live wired journey (WiredByCode, the same one /works runs). Until then it
+ * is his walk-through of the same screens, which sends nothing.
+ */
+
+type Start = 'begin' | 'garden';
+
+const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
+  const { id } = useParams<{ id: string }>();
+  const [params] = useSearchParams();
+  const art = resolvePiece(FULL_ARCHIVE, id);
+  const code = params.get('instance') ?? '';
+  const live = LAUNCH_FLAGS.livingLegacy && isValidPublicCode(code);
+  const shell = useRef<CollectorShellHandle>(null);
+
+  useMetaTags({ title: art ? `${displayTitle(art)}: ${start === 'garden' ? 'its garden' : 'registering it'}` : undefined });
+
+  // The garden is a caretaker's room: open it as theirs, as the walk-through's own jump does.
+  useEffect(() => {
+    if (!live && start === 'garden') shell.current?.jumpTo({ kind: 'room', key: 'garden' });
+  }, [live, start]);
+
+  if (!art) return <NotFound />;
+
+  return (
+    <div className="v2-caretaker-house" data-v2="caretaker-house" data-house-start={start} data-house-mode={live ? 'live' : 'walk'}>
+      {live ? (
+        <div className="collector-root" data-marks="0" style={{ background: C.void, color: C.ink }}>
+          <CollectorStyles />
+          <div className="collector-stage" data-frame="full">
+            <CollectorDisplay />
+            <div className="collector-frame" data-frame="full" data-wide="1">
+              <WiredByCode publicCode={code} />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <CollectorShell
+          ref={shell}
+          chrome="tour"
+          frame="full"
+          initialView={start === 'garden' ? { kind: 'room', key: 'garden' } : { kind: 'code' }}
+        />
+      )}
+    </div>
+  );
+};
+
+export const CaretakerBegin: React.FC = () => <CaretakerHouse start="begin" />;
+export const CaretakerGarden: React.FC = () => <CaretakerHouse start="garden" />;
+export default CaretakerHouse;

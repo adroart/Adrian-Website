@@ -34,6 +34,8 @@ export interface SizeScale {
   custom: boolean;
 }
 
+/** Where the presets end and bigger begins, as a share of the track (presets a little wider, 18 December 10:04). */
+export const SPLIT = 60;
 /** Custom widths move in steps of this many centimetres. */
 export const CUSTOM_STEP_CM = 5;
 /** The smallest width a visitor can type. */
@@ -72,7 +74,7 @@ export function scaleFor(presets: Preset[], maxCm: number): SizeScale {
 export function presetPos(scale: SizeScale, i: number): number {
   // Each preset sits under the middle of its own button, the buttons sharing the half equally.
   const n = Math.max(1, scale.presets.length);
-  const span = scale.custom ? 50 : 100;
+  const span = scale.custom ? SPLIT : 100;
   return ((i + 0.5) / n) * span;
 }
 
@@ -80,7 +82,7 @@ export function presetPos(scale: SizeScale, i: number): number {
 export function posOf(scale: SizeScale, choice: { size?: string; customCm?: number | null }): number {
   if (choice.customCm && scale.custom) {
     const t = (choice.customCm - scale.fromCm) / (scale.toCm - scale.fromCm);
-    return 50 + 50 * Math.min(1, Math.max(0, t));
+    return SPLIT + (100 - SPLIT) * Math.min(1, Math.max(0, t));
   }
   const i = scale.presets.findIndex((p) => p.size === choice.size);
   return i < 0 ? 0 : presetPos(scale, i);
@@ -91,8 +93,8 @@ export type ScaleChoice = { preset: Preset } | { customCm: number };
 /** What a track position means: the nearest preset in the first half, a width in the second. */
 export function atPos(scale: SizeScale, pos: number): ScaleChoice {
   const p = Math.min(100, Math.max(0, pos));
-  if (scale.custom && p > 50) {
-    const cm = roundCm(scale.fromCm + ((p - 50) / 50) * (scale.toCm - scale.fromCm));
+  if (scale.custom && p > SPLIT) {
+    const cm = roundCm(scale.fromCm + ((p - SPLIT) / (100 - SPLIT)) * (scale.toCm - scale.fromCm));
     if (cm > scale.fromCm) return { customCm: Math.min(cm, scale.toCm) };
   }
   let best = 0;
