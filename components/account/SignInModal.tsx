@@ -35,6 +35,8 @@ type SignInModalProps = {
   onClose: () => void;
   onSignedIn?: () => void;
   destination?: string;
+  /** which form opens first: a door that says "make your account" opens on sign-up */
+  initialMode?: 'login' | 'signup' | 'code-email';
 };
 
 type FocusTarget = { focus: () => void };
@@ -99,6 +101,7 @@ const SignInModal: React.FC<SignInModalProps> = ({
   onClose,
   onSignedIn,
   destination,
+  initialMode = 'login',
 }) => {
   const navigate = useNavigate();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -107,7 +110,7 @@ const SignInModal: React.FC<SignInModalProps> = ({
       ? document.activeElement
       : null,
   );
-  const [mode, setMode] = useState<Mode>('login');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');

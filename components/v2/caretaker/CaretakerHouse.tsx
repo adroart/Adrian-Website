@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
@@ -41,6 +41,8 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
   const code = params.get('instance') ?? '';
   const live = LAUNCH_FLAGS.livingLegacy && isValidPublicCode(code);
   const shell = useRef<CollectorShellHandle>(null);
+  // As his shell does: only the piece page has a wide drawing; every other screen holds the desk measure.
+  const [liveStep, setLiveStep] = useState('piece');
   const house = useRef<HTMLDivElement>(null);
   // The live journey names the piece from its record; the walk-through names it here.
   const swaps = useMemo(() => (art && !live ? swapsFor(art) : null), [art, live]);
@@ -64,11 +66,12 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
           <CollectorStyles />
           <div className="collector-stage" data-frame="full">
             <CollectorDisplay />
-            <div className="collector-frame" data-frame="full" data-wide="1">
+            <div className="collector-frame" data-frame="full" data-wide={liveStep === 'piece' ? '1' : '0'}>
               <WiredByCode
                 publicCode={code}
                 story={story}
                 beginClaim={params.get('claim') === '1'}
+                onStepChange={setLiveStep}
               />
             </div>
           </div>
