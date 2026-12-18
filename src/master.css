@@ -1854,11 +1854,16 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-size-track { position: relative; padding-top: 1.9rem; }
 .v2-size-bubble { position: absolute; top: 0; padding: 0.15rem 0.45rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.06em; white-space: nowrap; color: var(--color-v2-title); background: var(--v2-on-bg); border: 1px solid var(--v2-on-line); pointer-events: none; }
 .v2-chosen-wall { padding-top: 0.75rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
-.v2-scale-heads { display: flex; align-items: flex-end; }
-.v2-presets { display: grid; align-items: end; }
-.v2-preset { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.4rem 0.1rem 0.35rem; border: 1px solid transparent; transition: background 0.2s, border-color 0.2s; }
-.v2-preset:hover { background: color-mix(in srgb, var(--color-v2-ink) 5%, transparent); }
+.v2-presets { display: grid; align-items: end; gap: 0.4rem; }
+/* Small, Medium, Large: real buttons, a little wider (Adrian, 18 December 10:04). */
+.v2-preset { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.55rem 0.4rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 18%, transparent); transition: background 0.2s, border-color 0.2s; }
+.v2-preset:hover { border-color: color-mix(in srgb, var(--color-v2-ink) 40%, transparent); }
 .v2-preset[aria-pressed='true'] { background: var(--v2-on-bg); border-color: var(--v2-on-line); }
+.v2-units { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 16%, transparent); }
+.v2-unit { padding: 0.15rem 0.5rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.1em; color: var(--color-v2-ink-muted); transition: color 0.2s, background 0.2s; }
+.v2-unit:hover { color: var(--color-v2-ink); }
+.v2-unit[aria-pressed='true'] { color: var(--color-v2-title); background: var(--v2-on-bg); }
+.v2-scale-heads { display: flex; align-items: flex-end; }
 .v2-preset-name { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-v2-ink); }
 .v2-preset[aria-pressed='true'] .v2-preset-name { color: var(--color-v2-title); }
 .v2-preset-cm { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.04em; color: var(--color-v2-ink-muted); white-space: nowrap; }
