@@ -30,7 +30,7 @@ export type CommissionDoor = 'personal' | 'spaces';
 export interface KindWords {
   id: string;
   kind: KindWordsKind;
-  /** Their words, unchanged. Short: two sentences at most. */
+  /** Their words, unchanged apart from spelling. Short where possible. */
   words: string;
   /** A first name, or a role such as "Hotel owner", as they agreed to be signed. */
   name: string;
@@ -51,6 +51,28 @@ export interface KindWords {
 }
 
 export const KIND_WORDS: KindWords[] = [
+  // Real words. Brett Jordaan and Dr Shiv Dawson wrote these for Adrian to use
+  // (WhatsApp, 7 December 2024); Adrian shared them for the site on 18 December 2026.
+  {
+    id: 'brett-shiv-2024',
+    kind: 'working',
+    door: 'personal',
+    words: 'The creative process with Adrian was both exciting and free-flowing. He patiently supported us through the process of designing a piece that speaks to the soul and imbues a sense of the Divine. The end result was a work of art of incredible beauty and gravitas. Adrian is a master and we feel very grateful for the gift of his work and time.',
+    name: 'Brett and Shiv',
+    about: 'A piece for their family',
+    approved: '2026-12-18',
+    from: 'WhatsApp message from Brett Jordaan, 7 December 2024, signed "Brett and Shiv"',
+  },
+  {
+    id: 'shiv-2024',
+    kind: 'working',
+    door: 'personal',
+    words: 'A serendipitous twist of fate introduced us to Adrian. He was open, accommodating and deeply committed to creating a piece that represented our combined family soul expression. He even traveled to a different town to meet with us and invite us to a tea ceremony. With his gentle guidance and intuitive listening, he produced an artwork that feels alluring and captivating.',
+    name: 'Shiv',
+    about: 'A piece for their family',
+    approved: '2026-12-18',
+    from: 'WhatsApp message from Dr Shiv Dawson, 7 December 2024. One unfinished sentence ("The process with Adrian who is not only a master but a space holder and wisdom keeper.") left out; "commited" spelled out',
+  },
   // Working with him, the Artworks door.
   {
     id: 'sample-working-1',

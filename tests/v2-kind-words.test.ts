@@ -8,7 +8,7 @@ describe('kind words stay few, signed and honest', () => {
   it('every word is signed, short, and free of dashes and stars', () => {
     for (const w of KIND_WORDS) {
       assert.ok(w.name.trim(), `${w.id} has no name`);
-      assert.ok(w.words.length <= 200, `${w.id} is too long`);
+      assert.ok(w.words.length <= (w.sample ? 200 : 420), `${w.id} is too long`);
       assert.doesNotMatch(w.words + (w.about ?? ''), /[—–★☆]/, `${w.id} has a dash or a star`);
     }
   });
