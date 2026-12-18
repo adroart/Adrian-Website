@@ -2394,6 +2394,29 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   .v2-pullback-right .v2-plate .v2-invocation { margin-block: 0; padding-block: 0 0.6rem; }
 }
 
+/* Registering a piece (G51): the sixteen cells, the vault opening, the four. */
+.v2-begin-cell { display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1px solid var(--color-v2-line); font-family: var(--font-label); font-size: clamp(1rem, 2.4vw, 1.5rem); letter-spacing: 0.04em; color: var(--color-v2-title); transition: border-color 0.2s ease, background-color 0.2s ease; }
+.v2-begin-cell.is-on { border-color: var(--color-v2-line-strong); background: rgb(255 245 228 / 0.06); }
+[data-begin-cells]:focus-within .v2-begin-cell:not(.is-on) { border-color: var(--color-v2-line-strong); }
+.v2-begin-four { cursor: pointer; }
+.v2-begin-four:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: 6px; }
+.v2-vault-stage { position: relative; height: 9rem; overflow: hidden; display: grid; place-items: center; }
+.v2-vault-panel { position: absolute; inset-inline: 0; height: 50%; background: var(--color-v2-raised); border-block: 1px solid var(--color-v2-line-strong); animation: v2-vault-part 1.15s cubic-bezier(.6, 0, .2, 1) forwards; }
+.v2-vault-panel.is-top { top: 0; --part: -100%; }
+.v2-vault-panel.is-bottom { bottom: 0; --part: 100%; }
+.v2-vault-dot { width: 1.1rem; height: 1.1rem; border-radius: 9999px; background: radial-gradient(circle, #fff6e6 0%, rgb(255 236 204 / 0.85) 35%, rgb(255 236 204 / 0) 70%); box-shadow: 0 0 2.5rem 1rem rgb(255 236 204 / 0.25); opacity: 0; transform: scale(0.4); animation: v2-vault-bloom 1s ease-out 0.85s forwards; }
+.v2-vault-dot.is-waiting { animation: v2-vault-breathe 1.6s ease-in-out infinite alternate; }
+.v2-vault-dot.is-lit { animation-delay: 0.1s; width: 1.6rem; height: 1.6rem; }
+.v2-vault-rise { opacity: 0; transform: translateY(0.6rem); animation: v2-vault-rise 0.7s ease-out forwards; }
+.v2-vault .v2-vault-rise:nth-of-type(1), [data-begin-step="ignition"] > .v2-vault-rise:nth-child(2) { animation-delay: 2s; }
+.v2-vault .v2-vault-rise:nth-of-type(2), [data-begin-step="ignition"] > .v2-vault-rise:nth-child(3) { animation-delay: 2.3s; }
+.v2-vault-rise:last-child { animation-delay: 2.6s; }
+.v2-begin-art-lit { box-shadow: 0 0 4rem 0.5rem rgb(255 236 204 / 0.12); transition: box-shadow 1.2s ease; }
+@keyframes v2-vault-part { to { transform: translateY(var(--part)); } }
+@keyframes v2-vault-bloom { to { opacity: 1; transform: scale(1); } }
+@keyframes v2-vault-breathe { from { opacity: 0.35; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+@keyframes v2-vault-rise { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-vault-panel, .v2-vault-dot, .v2-vault-rise { animation-duration: 0.01s; animation-delay: 0s; } }
 /* 18 December: how it all fits together. The plates' top and foot hairlines run on to the art's
    own edges, so the making, the piece and its words read as one band across the page. */
 @media (min-width: 64rem) {

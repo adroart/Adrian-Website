@@ -38,7 +38,8 @@ Bind `/api/keeper/bind` · piece `/api/keeper/piece` · light · sealed artist m
 ## What version 2 has of it today
 - `/creations/<piece>/garden` (PR 317): questions, the three homes, what it holds; places answers through the real garden API with a caretaker's link.
 - Added after (17 Dec): the heirs' choice under Keep, the "Read it back" review before placing (the seal's vow there), and letting a kept answer shine or be sealed later, each on a second press. Same locked words, mirrored by tests/collector-garden.test.ts.
-- Not yet in version 2: unlock and bind, the vault, the four, gathering, ignition, dream planting, the year turning, passing and arriving, household, letters, privacy, certificate and ledger.
+- Added 18 Dec (G51): `/creations/<piece>/begin`: unlock and bind, the account step with the code held, the vault, the fork (opens the caretaker's house for now), the four, gathering (where it lives, who you are, your links), "You are Light N".
+- Not yet in version 2: the gift and passing screens, dream planting, the year turning, passing and arriving, household, letters, privacy, certificate and ledger.
 
 ## Plan
 Bring the journey into version 2 piece by piece, keeping the locked wording word for word: first the garden's missing parts (heirs' choice, review, seal), then unlock to ignition on the piece page, then the dream and the year, then passing. Version 2 may not import `components/collector`, so the screens are rebuilt in v2's look over the same API client and copy.
