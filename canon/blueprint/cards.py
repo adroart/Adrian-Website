@@ -71,7 +71,7 @@ CARDS = [
   intent="Where a caretaker feeds their piece: their answers, their love. The pieces are visibly joined to each other, never random tendrils.",
   words="\"The pieces are interconnected to each other.\"",
   rulings="G34, G36, G2", connects="Piece page, Globe glow",
-  status="look-open", next="Carried into v2 in his locked words: /creations/<piece>/garden (G50: questions, three homes, heirs' choice, Read it back, shine or seal later) and /creations/<piece>/begin (G51: code, vault, the four, gathering, You are Light N). Both are stamped samples until the caretaker switch. Next: the gift and passing, the dream and the year.",
+  status="look-open", next="His own garden and registering journey now open inside v2 (G52): /creations/<piece>/garden and /creations/<piece>/begin show his built screens in their full frame under the v2 bar; live once the caretaker switch is on. Next: fit them further to the site, never rebuild.",
   owner="Dreams wall and garden", screens=["already-built/strip-3-garden.jpg", "already-built/strip-4-dreams-and-the-year.jpg"],
   looks=[("E6-A","Answers as small lights linked to pieces"),("E6-B","Answers as a garden")]),
  dict(id="ignite", group="grid", title="Ignition and embers", where="Globe, caretaker's page",
