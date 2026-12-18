@@ -1446,7 +1446,7 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   // Centimetres or inches from the top right (10:04); the choice stays on the device.
   await page.locator('[data-unit="in"]').click();
   await expect(page.locator('[data-size-now-label]')).toHaveText('11 in');
-  await expect(page.locator('[data-preset="Small"]')).toContainText('11 in');
+  await expect(page.locator('[data-preset="Small"]')).toHaveAttribute('aria-label', /11 in/);
   await page.locator('[data-custom-width] input').fill('50');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '127');
