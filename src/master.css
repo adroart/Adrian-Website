@@ -1536,12 +1536,12 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 /* Clear (A31): the one plain button on the canvas, filled so it cannot be missed, there only while something narrows the grid. */
 /* The outline of a pill with a cross: it reads as Clear at a glance (A31). */
 .v2-clear { position: absolute; left: 50%; top: 0.9rem; transform: translateX(-50%); z-index: 6; display: inline-flex; align-items: center; gap: 0.4rem; height: 2rem; background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 0 0.8rem 0 0.7rem; border-radius: 999px; border: 1px solid var(--color-v2-brass); font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-brass); transition: background 0.2s, color 0.2s; }
-.v2-clear:hover, .v2-clear:focus-visible { background: var(--color-v2-brass); color: var(--color-v2-ground); }
+.v2-clear:hover, .v2-clear:focus-visible { background: var(--v2-on-bg); color: var(--color-v2-title); border-color: var(--v2-on-line); }
 .v2-clear-count { letter-spacing: 0.04em; }
 /* Select and Done (A35): two plain words, as in a photo library. On, the works not yet collected step back a little. */
 .v2-select { flex: none; height: 2rem; padding: 0 0.7rem; border-radius: 999px; font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-ink-muted); transition: background 0.2s, color 0.2s; }
 .v2-select:hover { color: var(--color-v2-ink); }
-.v2-select[aria-pressed='true'] { background: var(--color-v2-brass); color: var(--color-v2-ground); }
+.v2-select[aria-pressed='true'] { background: var(--v2-on-bg); color: var(--color-v2-title); box-shadow: inset 0 0 0 1px var(--v2-on-line); }
 .v2-wander[data-collecting] { cursor: copy; }
 .v2-wander[data-collecting] [data-wander-work]:not([data-wander-kept]) .v2-wander-art { filter: brightness(0.6) drop-shadow(0 10px 14px rgb(0 0 0 / 0.6)); }
 /* A collected work: a small tick on its corner, the same size at every zoom. */
@@ -1702,73 +1702,97 @@ html[data-zoom='out']::view-transition-new(root) { animation: v2-zoom-words 300m
 a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outline-offset: 3px; }
 /* P29: the making as one scroll. The piece stays beside the reader (above, on a phone) and comes into form. */
 .v2-making-scroll { display: flex; flex-direction: column; }
-.v2-making-stage { position: sticky; top: 3.25rem; z-index: 5; display: flex; flex-direction: column; height: 44svh; padding: 0.75rem 0; background: var(--color-v2-ground); border-bottom: 1px solid var(--color-v2-line); }
+.v2-making-stage { position: sticky; top: 3.25rem; z-index: 5; display: flex; flex-direction: column; height: 44svh; padding: 0.75rem 0; background: var(--color-v2-ground); }
 .v2-making-steps { display: flex; flex-direction: column; }
-.v2-making-step { display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-height: 56svh; padding: 2.5rem 0; border-top: 1px solid var(--color-v2-line); scroll-margin-top: 50svh; }
-.v2-making-step:first-child { border-top: 0; }
+.v2-making-step { display: flex; flex-direction: column; justify-content: center; gap: 1rem; min-height: 56svh; padding: 2.5rem 0; scroll-margin-top: 50svh; }
 @media (min-width: 768px) {
   .v2-making-scroll { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3.5rem; align-items: start; }
-  .v2-making-stage { top: 5rem; height: calc(100svh - 6.5rem); border-bottom: 0; padding: 0; }
+  .v2-making-stage { top: 5rem; height: calc(100svh - 6.5rem); padding: 0; background: none; }
   .v2-making-step { min-height: 88svh; scroll-margin-top: 6rem; }
 }
-/* One piece coming into form (P29, P30): pencil on paper, a sweep to the piece, bare wood, stain, colour, finished, the wall, a room. */
-.v2-forming { position: relative; display: grid; place-items: center; overflow: hidden; container-type: size; background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--color-v2-brass) 9%, #0d0a08), #0a0807); }
-.v2-forming-wall, .v2-forming-room { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; }
-.v2-forming-wall { background:
-  radial-gradient(42% 38% at 50% 50%, color-mix(in srgb, #f2a650 30%, transparent), transparent 72%),
-  radial-gradient(70% 55% at 50% 0%, rgb(255 236 204 / 0.2), transparent 70%),
-  linear-gradient(135deg, #3b3027, #241c16 60%, #1a1410); }
-.v2-forming-together { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(70% 60% at 50% 50%, #2c2015, #150f0a); opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
-.v2-forming-together video { position: absolute; left: 50%; top: 50%; width: min(152cqw, 190cqh); max-width: none; aspect-ratio: 16 / 9; transform: translate(-50%, -50%);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 13%, #000 87%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 13%, #000 87%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent); mask-composite: intersect; }
-.v2-forming[data-phase='assembling'] .v2-forming-together { opacity: 1; }
-.v2-forming-room { background-size: cover; background-position: 50% 55%; }
-.v2-forming-piece { position: relative; display: grid; place-items: center; width: 96%; height: 96%; transition: transform 1.1s cubic-bezier(.2,.9,.3,1.05); }
+/* One piece coming into form (P29 to P32, P35, P36). It stands free beside the words: no frame, no ground of its own. */
+.v2-forming { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; container-type: size; }
+.v2-forming-wall, .v2-forming-room { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; pointer-events: none; }
+/* Where there is no room picture, the wall is only light: a warm pool behind the piece that fades to nothing. */
+.v2-forming-wall { background: radial-gradient(48% 44% at 50% 50%, color-mix(in srgb, #f2a650 26%, transparent), transparent 72%); }
+.v2-forming-piece { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 96%; height: 96%; transition: transform 1.2s cubic-bezier(.2,.9,.3,1.02); }
 .v2-forming-photo, .v2-forming-outline { grid-area: 1 / 1; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
-.v2-forming-photo { opacity: 1; transition: opacity 1s ease, filter 1.4s ease; }
-/* The paper: warm, a little uneven, with the drawing on it. Swept off to the right once the sketch is done. */
-.v2-forming-paper { position: absolute; inset: 0; display: grid; place-items: center; clip-path: inset(0 0 0 100%); transition: clip-path 1.5s cubic-bezier(.65,0,.25,1);
-  background:
-    radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.5), transparent 60%),
-    repeating-linear-gradient(97deg, rgb(120 100 70 / 0.035) 0 2px, transparent 2px 7px),
-    #ece2cf; }
-.v2-forming-outline { clip-path: circle(0% at 50% 50%); transition: clip-path 2.8s cubic-bezier(.4,0,.2,1); }
-.v2-forming[data-traced] .v2-forming-outline { clip-path: circle(75% at 50% 50%); }
-.v2-forming[data-phase='sketch'] .v2-forming-paper { clip-path: inset(0 0 0 0); }
-.v2-forming[data-phase='cutting'] .v2-forming-photo { filter: grayscale(1) sepia(0.9) saturate(1.15) brightness(0.9); }
-.v2-forming[data-phase='staining'] .v2-forming-photo { filter: grayscale(1) sepia(1) saturate(2.1) hue-rotate(-12deg) brightness(0.62) contrast(1.1); }
-.v2-forming[data-phase='crystals'] .v2-forming-photo, .v2-forming[data-phase='assembling'] .v2-forming-photo, .v2-forming[data-phase='finished'] .v2-forming-photo { filter: drop-shadow(0 0 26px color-mix(in srgb, #f2a650 45%, transparent)); }
+.v2-forming-photo { opacity: 1; transition: opacity 1.2s ease, filter 1.6s ease, transform 1.6s cubic-bezier(.2,.8,.2,1); }
+/* The sketch: pencil, drawn outward from the centre, then it fades into the piece and the piece comes up through it. */
+.v2-forming-sketch { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; opacity: 0; transform: scale(1.03); transition: opacity 1.4s ease, transform 1.6s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+.v2-forming-sketch[data-sketch='outline'] .v2-forming-outline { clip-path: circle(0% at 50% 50%); transition: clip-path 2.8s cubic-bezier(.4,0,.2,1); }
+.v2-forming[data-traced] .v2-forming-sketch[data-sketch='outline'] .v2-forming-outline { clip-path: circle(75% at 50% 50%); }
+.v2-forming[data-phase='sketch'] .v2-forming-sketch { opacity: 1; transform: none; }
+/* A pencil render is the cut-out's own frame drawn 1.21 times larger about its centre, so its guide lines have room; shown that much larger, its outline sits on the piece's. */
+.v2-forming-sketch[data-sketch='render'] .v2-forming-outline { transform: scale(1.21); }
+.v2-forming[data-phase='sketch'] .v2-forming-photo { opacity: 0; transform: scale(0.97); }
+/* Cut: one bare sheet of wood, the colour held back. The same filter serves the engraving. */
+.v2-forming[data-phase='cutting'] .v2-forming-photo, .v2-forming[data-phase='engraving'] .v2-forming-photo { filter: grayscale(1) sepia(0.9) saturate(1.15) brightness(0.9); }
+.v2-forming[data-phase='crystals'] .v2-forming-photo, .v2-forming[data-phase='finished'] .v2-forming-photo { filter: drop-shadow(0 0 26px color-mix(in srgb, #f2a650 45%, transparent)); }
+/* Together: the real layers, closed by the scroll. They take the photograph's place and hand it back whole. */
+.v2-forming-together { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
+.v2-forming-together > div { position: absolute; left: 50%; top: 50%; width: min(127cqw, 162cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%) scale(calc(1 - 0.17 * var(--v2-apart, 0))); }
+.v2-forming-together img, .v2-forming-together canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.v2-forming[data-apart] .v2-forming-together { opacity: 1; }
+/* The last sheet seats: a small press and a breath of warm light. */
+.v2-forming[data-seated] .v2-forming-together > div { animation: v2-forming-seat 0.9s ease-out both; }
+@keyframes v2-forming-seat {
+  0% { transform: translate(-50%, -50%) scale(1); filter: none; }
+  28% { transform: translate(-50%, -50%) scale(0.982); filter: drop-shadow(0 0 30px color-mix(in srgb, #f2a650 55%, transparent)); }
+  100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 0 transparent); }
+}
+/* The cutting: one sheet alone in bare wood, drawn in from the left behind a line of light, as the laser would cut it. */
+.v2-forming-cut { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
+.v2-forming-cut > div { position: absolute; left: 50%; top: 50%; width: min(118cqw, 150cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%); }
+.v2-forming-cut img { display: block; width: 100%; height: 100%; object-fit: contain; clip-path: inset(0 100% 0 0); }
+.v2-forming-cut > div::after { content: ''; position: absolute; top: 8%; bottom: 8%; left: 12%; width: 2px; opacity: 0; background: #ffe2b0; box-shadow: 0 0 14px 3px color-mix(in srgb, #ff9d3c 80%, transparent); }
+.v2-forming[data-phase='cutting'][data-cut-layer] .v2-forming-cut { opacity: 1; }
+.v2-forming[data-phase='cutting'][data-cut-layer] .v2-forming-photo { opacity: 0; }
+.v2-forming[data-phase='cutting'] .v2-forming-cut img { animation: v2-forming-cut 2.6s 0.35s cubic-bezier(.45,0,.4,1) both; }
+.v2-forming[data-phase='cutting'] .v2-forming-cut > div::after { animation: v2-forming-laser 2.6s 0.35s cubic-bezier(.45,0,.4,1) both; }
+@keyframes v2-forming-cut { from { clip-path: inset(0 88% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes v2-forming-laser { 0% { left: 12%; opacity: 0; } 8% { opacity: 1; } 90% { opacity: 1; } 100% { left: 88%; opacity: 0; } }
+.v2-forming[data-apart] > .v2-forming-piece .v2-forming-photo { opacity: 0; }
 /* The wall: the little sketch slides over and the piece is there, hung. */
 .v2-forming[data-phase='wall'] .v2-forming-wall { opacity: 1; }
 .v2-forming[data-phase='wall'] > .v2-forming-piece { transform: scale(0.6); }
 .v2-forming[data-phase='wall'] .v2-forming-photo { filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.6)) drop-shadow(0 0 34px color-mix(in srgb, #f2a650 35%, transparent)); animation: v2-forming-arrive 1.9s ease both; }
-.v2-forming[data-phase='wall'] .v2-forming-paper { transition: none; animation: v2-sketch-slide 1.9s cubic-bezier(.5,0,.2,1) both; }
+.v2-forming[data-phase='wall'] .v2-forming-sketch { transition: none; animation: v2-sketch-slide 1.9s cubic-bezier(.5,0,.2,1) both; }
 @keyframes v2-sketch-slide {
-  0% { clip-path: inset(0 0 0 0); transform: translateX(-62%) scale(0.34); opacity: 0; }
-  18% { clip-path: inset(0 0 0 0); transform: translateX(-62%) scale(0.34); opacity: 1; }
-  70% { clip-path: inset(0 0 0 0); transform: translateX(0) scale(0.56); opacity: 1; }
-  100% { clip-path: inset(0 0 0 0); transform: translateX(0) scale(0.56); opacity: 0; }
+  0% { transform: translateX(-62%) scale(0.34); opacity: 0; }
+  18% { transform: translateX(-62%) scale(0.34); opacity: 1; }
+  70% { transform: translateX(0) scale(0.56); opacity: 1; }
+  100% { transform: translateX(0) scale(0.56); opacity: 0; }
 }
 @keyframes v2-forming-arrive { 0%, 62% { opacity: 0; } 100% { opacity: 1; } }
-/* Hung in a beautiful place (P32): the view draws back from the piece and it takes its place on the wall of a room. */
-.v2-forming-room { transform: scale(1.35); transition: opacity 1.1s ease, transform 2.2s cubic-bezier(.2,.7,.2,1); }
-.v2-forming[data-phase='wall'][data-hung] .v2-forming-room { opacity: 1; transform: none; }
+/* Hung in a beautiful place (P32): the view draws back and the piece takes its place on the wall of a room. The room has soft edges, never a frame. */
+.v2-forming-room { overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 58%, transparent 100%); }
+.v2-forming-room > div { position: absolute; inset: 0; background-size: cover; background-position: 50% 55%; transform: scale(1.35); transition: transform 2.2s cubic-bezier(.2,.7,.2,1); }
+.v2-forming[data-phase='wall'][data-hung] .v2-forming-room { opacity: 1; }
+.v2-forming[data-phase='wall'][data-hung] .v2-forming-room > div { transform: none; }
 .v2-forming[data-phase='wall'][data-hung] > .v2-forming-piece { transform: translateY(var(--v2-hang-y, -4%)) scale(var(--v2-hang-s, 0.5)); transition-duration: 2.2s; }
-@container (min-aspect-ratio: 3 / 2) { .v2-forming-piece, .v2-forming-paper { --v2-hang-y: -8%; --v2-hang-s: 0.42; } }
+@container (min-aspect-ratio: 3 / 2) { .v2-forming-piece, .v2-forming-sketch { --v2-hang-y: -8%; --v2-hang-s: 0.42; } }
 .v2-forming[data-phase='wall'][data-hung] .v2-forming-photo { filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.45)); }
-.v2-forming[data-phase='wall'][data-hung] .v2-forming-paper { animation-name: v2-sketch-hang; }
+.v2-forming[data-phase='wall'][data-hung] .v2-forming-sketch { animation-name: v2-sketch-hang; }
 @keyframes v2-sketch-hang {
-  0% { clip-path: inset(0 0 0 0); transform: translateX(-62%) scale(0.3); opacity: 0; }
-  18% { clip-path: inset(0 0 0 0); transform: translateX(-62%) scale(0.3); opacity: 1; }
-  70% { clip-path: inset(0 0 0 0); transform: translateY(var(--v2-hang-y, -4%)) scale(var(--v2-hang-s, 0.5)); opacity: 1; }
-  100% { clip-path: inset(0 0 0 0); transform: translateY(var(--v2-hang-y, -4%)) scale(var(--v2-hang-s, 0.5)); opacity: 0; }
+  0% { transform: translateX(-62%) scale(0.3); opacity: 0; }
+  18% { transform: translateX(-62%) scale(0.3); opacity: 1; }
+  70% { transform: translateY(var(--v2-hang-y, -4%)) scale(var(--v2-hang-s, 0.5)); opacity: 1; }
+  100% { transform: translateY(var(--v2-hang-y, -4%)) scale(var(--v2-hang-s, 0.5)); opacity: 0; }
 }
-
+/* From one step to the next: the words of the step being read rise into place; the others wait a little lower. */
+.v2-making-step > * { transition: transform 0.9s cubic-bezier(.2,.8,.2,1); }
+.v2-making-step:not([data-active]) > * { transform: translateY(1.5rem); }
 @media (prefers-reduced-motion: reduce) {
-  .v2-forming-together, .v2-forming-wall, .v2-forming-room, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline, .v2-forming-paper { transition: none; }
-  .v2-forming[data-phase='wall'] .v2-forming-paper { animation: none; }
+  .v2-forming-together, .v2-forming-wall, .v2-forming-room, .v2-forming-room > div, .v2-forming-piece, .v2-forming-photo, .v2-forming-outline, .v2-forming-sketch, .v2-making-step > * { transition: none; }
+  .v2-making-step:not([data-active]) > * { transform: none; }
+  .v2-forming[data-phase='wall'] .v2-forming-sketch { animation: none; opacity: 0; }
   .v2-forming[data-phase='wall'] .v2-forming-photo { animation: none; }
+  .v2-forming-cut, .v2-forming[data-seated] .v2-forming-together > div { transition: none; animation: none; }
+  .v2-forming[data-phase='cutting'] .v2-forming-cut img { animation: none; clip-path: none; }
+  .v2-forming[data-phase='cutting'] .v2-forming-cut > div::after { animation: none; }
 }
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
@@ -1822,18 +1846,29 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-side-tab:hover { color: var(--color-v2-ink); background: color-mix(in srgb, var(--color-v2-ink) 6%, transparent); }
 .v2-side-tab[aria-expanded='true'] { color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ink) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-v2-ink) 14%, transparent); }
 .v2-side-tabs-closed .v2-side-tab { color: var(--color-v2-ink); }
-/* The size slider: a hairline track, a small ring, a tick at each real size. */
-.v2-size-range { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; cursor: pointer; }
-.v2-size-range::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(to right, var(--color-v2-title) var(--fill, 0%), color-mix(in srgb, var(--color-v2-ink) 22%, transparent) var(--fill, 0%)); }
-.v2-size-range::-moz-range-track { height: 1px; background: color-mix(in srgb, var(--color-v2-ink) 22%, transparent); }
-.v2-size-range::-moz-range-progress { height: 1px; background: var(--color-v2-title); }
-.v2-size-range::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -6px; border-radius: 50%; background: var(--color-v2-ground); border: 1px solid var(--color-v2-title); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-v2-title) 8%, transparent); transition: box-shadow 0.25s; }
-.v2-size-range::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--color-v2-ground); border: 1px solid var(--color-v2-title); }
-.v2-size-range:hover::-webkit-slider-thumb, .v2-size-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-v2-title) 14%, transparent); }
-.v2-size-ticks { position: relative; height: 5px; margin: -6px 6px 0; }
-.v2-size-ticks > span { position: absolute; top: 0; width: 1px; height: 5px; background: color-mix(in srgb, var(--color-v2-ink) 30%, transparent); }
-.v2-size-ticks > span.v2-tick-on { background: var(--color-v2-title); }
 /* The chosen piece: its place on the wall, its sizes and Remove (Adrian, 17 December 05:53). */
+/* The size slider, larger (Adrian, 18 December 10:34): a soft track, a ring to hold, the size riding above it,
+   Small, Medium and Large marked under it as words, and Bigger past the line. */
+.v2-size-track { position: relative; padding: 2.4rem 0.75rem 1.9rem; }
+.v2-size-rail { position: absolute; top: 0; left: calc(0.75rem + 11px); right: calc(0.75rem + 11px); height: 2rem; pointer-events: none; }
+.v2-size-bubble { position: absolute; top: 0; transform: translateX(-50%); padding: 0.25rem 0.6rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.06em; white-space: nowrap; color: var(--color-v2-title); background: var(--v2-on-bg); border: 1px solid var(--v2-on-line); pointer-events: none; }
+.v2-size-range { -webkit-appearance: none; appearance: none; display: block; height: 32px; background: transparent; cursor: pointer; }
+.v2-size-range::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--color-v2-title) var(--fill, 0%), color-mix(in srgb, var(--color-v2-ink) 18%, transparent) var(--fill, 0%)); }
+.v2-size-range::-moz-range-track { height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--color-v2-ink) 18%, transparent); }
+.v2-size-range::-moz-range-progress { height: 3px; border-radius: 3px; background: var(--color-v2-title); }
+.v2-size-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9.5px; border-radius: 50%; background: var(--color-v2-ground); border: 1.5px solid var(--color-v2-title); box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-v2-title) 10%, transparent), 0 2px 8px rgb(0 0 0 / 0.5); transition: box-shadow 0.25s; }
+.v2-size-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--color-v2-ground); border: 1.5px solid var(--color-v2-title); }
+.v2-size-range:hover::-webkit-slider-thumb, .v2-size-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-v2-title) 16%, transparent), 0 2px 8px rgb(0 0 0 / 0.5); }
+.v2-size-range:focus-visible { outline: none; }
+.v2-size-marks { position: absolute; left: calc(0.75rem + 11px); right: calc(0.75rem + 11px); bottom: 0; height: 1.6rem; }
+.v2-size-mark { position: absolute; top: 0; transform: translateX(-50%); padding: 0.45rem 0.3rem 0; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.04em; white-space: nowrap; color: var(--color-v2-ink-muted); transition: color 0.2s; }
+.v2-size-mark::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: 0.35rem; background: color-mix(in srgb, var(--color-v2-ink) 35%, transparent); }
+.v2-size-mark:hover, .v2-size-mark.v2-mark-on { color: var(--color-v2-ink); }
+.v2-size-mark[aria-pressed='true'] { color: var(--color-v2-title); }
+.v2-size-mark[aria-pressed='true']::before { background: var(--color-v2-title); }
+.v2-mark-split::before { height: 0.6rem; }
+.v2-mark-more { left: auto; right: 0; transform: none; }
+.v2-mark-more::before { display: none; }
 .v2-chosen { padding: 1rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 14%, transparent); background: color-mix(in srgb, var(--color-v2-ink) 4%, transparent); }
 .v2-wall-pick { width: 3.25rem; height: 3.25rem; padding: 3px; border: 1px solid transparent; background: var(--color-v2-raised); transition: border-color 0.25s; }
 .v2-wall-pick img { width: 100%; height: 100%; object-fit: contain; }
@@ -1841,9 +1876,26 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-chosen-name { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-title); }
 .v2-size-option { padding: 0.35rem 0.6rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-ink-muted); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 16%, transparent); transition: color 0.2s, border-color 0.2s, background 0.2s; }
 .v2-size-option:hover { color: var(--color-v2-ink); border-color: color-mix(in srgb, var(--color-v2-ink) 40%, transparent); }
-.v2-size-option[aria-pressed='true'] { color: var(--color-v2-ground); background: var(--color-v2-title); border-color: var(--color-v2-title); }
-.v2-remove { padding: 0.55rem 1rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-ink); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 30%, transparent); transition: border-color 0.2s, background 0.2s; }
-.v2-remove:hover { border-color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ink) 8%, transparent); }
+.v2-size-option[aria-pressed='true'] { color: var(--color-v2-title); background: var(--v2-on-bg); border-color: var(--v2-on-line); }
+/* Chosen and pressed things: tonal walnut, a soft lift of cream on the dark wood with cream letters,
+   never a bright fill (Adrian's pick 2, 18 December 06:51). */
+:root { --v2-on-bg: color-mix(in srgb, var(--color-v2-title) 10%, transparent); --v2-on-bg-hover: color-mix(in srgb, var(--color-v2-title) 16%, transparent); --v2-on-line: color-mix(in srgb, var(--color-v2-title) 28%, transparent); }
+.v2-cta { color: var(--color-v2-title); background: var(--v2-on-bg); border: 1px solid var(--v2-on-line); transition: background 0.25s, border-color 0.25s; }
+.v2-cta:hover, .v2-cta:focus-visible { background: var(--v2-on-bg-hover); border-color: color-mix(in srgb, var(--color-v2-title) 45%, transparent); }
+/* Remove: a slim word beside the pieces on the wall, not a whole line (Adrian, 18 December 06:50). */
+.v2-remove { padding: 0.3rem 0.1rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-ink-muted); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.35em; transition: color 0.2s, text-decoration-color 0.2s; }
+.v2-remove:hover, .v2-remove:focus-visible { color: var(--color-v2-title); text-decoration-color: var(--v2-on-line); }
+.v2-chosen-wall { padding-top: 0.75rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-units { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 16%, transparent); }
+.v2-unit { padding: 0.15rem 0.5rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.1em; color: var(--color-v2-ink-muted); transition: color 0.2s, background 0.2s; }
+.v2-unit:hover { color: var(--color-v2-ink); }
+.v2-unit[aria-pressed='true'] { color: var(--color-v2-title); background: var(--v2-on-bg); }
+.v2-preset-name { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-v2-ink); }
+.v2-preset-cm { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.04em; color: var(--color-v2-ink-muted); white-space: nowrap; }
+.v2-custom-width { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 0.75rem; padding-top: 0.6rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-custom-input { width: 4.5rem; padding: 0.2rem 0.4rem; font-family: var(--font-label); font-size: var(--v2-text-label); color: var(--color-v2-title); background: color-mix(in srgb, black 25%, transparent); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 22%, transparent); -moz-appearance: textfield; }
+.v2-custom-input::-webkit-inner-spin-button, .v2-custom-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.v2-custom-input:focus-visible { outline: none; border-color: var(--v2-on-line); }
 /* Art shelves: each opens from a peek of its own pieces and closes again (Adrian, 17 December 05:51). */
 .v2-shelf-box { border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); padding-top: 0.75rem; }
 .v2-shelf-head { display: flex; align-items: center; gap: 0.9rem; width: 100%; text-align: left; }
@@ -1861,7 +1913,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (max-width: 767px) { .v2-shelves { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -1rem; padding-right: 1rem; } .v2-shelf { flex: 0 0 auto; } }
 .v2-shelf { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.45rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 18%, transparent); transition: color 0.25s, border-color 0.25s, background 0.25s; }
 .v2-shelf:hover { color: var(--color-v2-ink); border-color: color-mix(in srgb, var(--color-v2-brass) 55%, transparent); }
-.v2-shelf[aria-pressed='true'] { color: var(--color-v2-ground); background: var(--color-v2-brass); border-color: var(--color-v2-brass); }
+.v2-shelf[aria-pressed='true'] { color: var(--color-v2-title); background: var(--v2-on-bg); border-color: var(--v2-on-line); }
 .v2-side-body { flex: 1 1 auto; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 1.25rem 1.5rem 1.25rem; scrollbar-width: thin; overflow-x: hidden; animation: v2-side-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes v2-side-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 .v2-side-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; cursor: ew-resize; touch-action: none; }
@@ -1948,7 +2000,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   transition: background 300ms, color 300ms;
 }
 .v2c-door:hover .v2c-door-picture img, .v2c-door:focus-visible .v2c-door-picture img { filter: none; transform: scale(1.03); }
-.v2c-door:hover .v2c-door-enter, .v2c-door:focus-visible .v2c-door-enter { color: var(--color-v2-ground); background: var(--color-v2-brass); }
+.v2c-door:hover .v2c-door-enter, .v2c-door:focus-visible .v2c-door-enter { color: var(--color-v2-title); background: var(--v2-on-bg); }
 .v2c-door:focus-visible { outline-offset: -2px; }
 @media (min-width: 48rem) {
   .v2c-doors { display: flex; }
@@ -1990,29 +2042,27 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (min-width: 48rem) { .v2c-path { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem; } }
 /* The conversation: a paper panel on the dark page so it cannot be missed, and
    every field a box (Adrian, 16 December 2026: "I'm more of a box man"). */
-/* Never bright white on the dark site (Adrian, 14:23 16 December 2026: "I don't want
-   bright white... tone it down... so it's not screaming at my eyes"). The panel is
-   the brown of the dream board's craft paper (G47). Second look (Adrian, 05:54
-   17 December 2026): he likes the colour but the paper picture read as "almost
-   cheesy", so the panel is the plain colour with a soft fall of light, no texture.
-   Fields are light sheets laid on it, choices are outlined buttons, and what will
-   be sent is a written slip on the same paper, never a black block (D14). */
+/* The inquiry panel is espresso: a warm near-black that sits inside the dark site
+   (Adrian, 10:11 18 December 2026, picked from five tones: "Let's go with espresso,
+   but the white color is a little too intense", D15). So its light is sand, never
+   cream white: words and the slip stay soft, and the chosen choice and the send
+   button are tonal walnut like every other v2 button (D15), never a bright fill. Earlier looks it replaces: bright paper (D12), brown craft paper (D14). */
 .v2c-ask {
-  --color-v2-paper: #b39072;
-  --color-v2-paper-ink: #1f150c;
-  --color-v2-paper-muted: #3a2a1b;
-  --v2c-box: #e3d2b8;
-  --v2c-wood: #3b2716;
-  --v2c-cream: #f3e7cf;
-  --v2c-box-focus: #ecdfc9;
-  --v2c-shade: #1f150c;
-  --v2c-lift: #fff0d7;
-  --v2c-act: var(--v2c-wood);
-  --v2c-act-ink: var(--v2c-cream);
-  --v2c-act-hover: var(--color-v2-paper-ink);
-  --v2c-slip: var(--v2c-box);
+  --color-v2-paper: #1c1611;
+  --color-v2-paper-ink: #d9cdb9;
+  --color-v2-paper-muted: #ad9d88;
+  --v2c-box: #120e0a;
+  --v2c-box-focus: #0d0a07;
+  --v2c-wood: #d9cdb9;
+  --v2c-cream: #17110b;
+  --v2c-shade: #000000;
+  --v2c-lift: #d4ac68;
+  --v2c-act: color-mix(in srgb, #d9cdb9 14%, transparent);
+  --v2c-act-ink: #e6dbc8;
+  --v2c-act-hover: color-mix(in srgb, #d9cdb9 22%, transparent);
+  --v2c-slip: #26201a;
   background-color: var(--color-v2-paper);
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--v2c-lift) 10%, transparent), transparent 22rem);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--v2c-lift) 6%, transparent), transparent 22rem);
   border-top: 3px solid var(--color-v2-brass); scroll-margin-top: 3.5rem;
 }
 .v2c-ask :focus-visible { outline-color: var(--color-v2-paper-ink); }
@@ -2057,7 +2107,7 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2c-ask .v2c-box::placeholder { color: var(--color-v2-paper-muted); opacity: 1; }
 .v2c-box:hover { border-color: var(--color-v2-paper-ink); }
 .v2c-box:focus { outline: none; background: var(--v2c-box-focus); border-color: var(--color-v2-paper-ink); box-shadow: 0 0 0 2px var(--color-v2-paper-ink); }
-.v2c-box[aria-invalid='true'] { border-color: #8a2a1c; box-shadow: 0 0 0 1px #8a2a1c; }
+.v2c-box[aria-invalid='true'] { border-color: #d98a6f; box-shadow: 0 0 0 1px #d98a6f; }
 /* A choice is a button, not a field: outlined on the paper, centred words, and the
    chosen one filled in dark wood with cream words. */
 .v2c-pick {
@@ -2070,8 +2120,9 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 }
 .v2c-pick:hover { background: color-mix(in srgb, var(--v2c-lift) 22%, transparent); border-color: var(--color-v2-paper-ink); }
 .v2c-pick[aria-checked='true'] {
-  background: var(--v2c-wood); color: var(--v2c-cream); border-color: var(--v2c-wood);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--v2c-shade) 30%, transparent);
+  background: color-mix(in srgb, var(--color-v2-paper-ink) 16%, transparent); color: #e6dbc8;
+  border-color: color-mix(in srgb, var(--color-v2-paper-ink) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-v2-paper-ink) 70%, transparent);
 }
 .v2c-range {
   display: flex; flex-direction: column; gap: 0.6rem; padding: 1.25rem 1.25rem 1.4rem;
@@ -2111,42 +2162,13 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2c-send {
   font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.2em;
   font-size: var(--text-sm); line-height: 1;
-  color: var(--v2c-act-ink); background: var(--v2c-act); border-radius: 2px;
+  color: var(--v2c-act-ink); background: var(--v2c-act); border: 1px solid color-mix(in srgb, var(--color-v2-paper-ink) 55%, transparent); border-radius: 2px;
   padding: 1.35rem 2.5rem; min-height: 3.75rem;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--v2c-shade) 30%, transparent);
+  box-shadow: none;
   transition: background 200ms, box-shadow 200ms;
 }
-.v2c-send:hover { background: var(--v2c-act-hover); box-shadow: 0 6px 16px color-mix(in srgb, var(--v2c-shade) 40%, transparent); }
+.v2c-send:hover { background: var(--v2c-act-hover); box-shadow: none; }
 .v2c-send:disabled { opacity: 0.6; }
-/* Five tones to choose from (Adrian, 06:51 18 December 2026: "Give me five different
-   color options... It doesn't look classy"). On the preview only, ?tone=<name> on a
-   commission door page tries one (DoorPage.tsx). The chosen one becomes the default
-   above and the rest are deleted. */
-.v2c-ask[data-tone='espresso'] {
-  --color-v2-paper: #1c1611; --color-v2-paper-ink: #efe6d8; --color-v2-paper-muted: #c2b19c;
-  --v2c-box: #120e0a; --v2c-box-focus: #0d0a07; --v2c-wood: #efe6d8; --v2c-cream: #1c1611;
-  --v2c-shade: #000000; --v2c-lift: #d4ac68; --v2c-act: #d4ac68; --v2c-act-ink: #17110b; --v2c-act-hover: #e3c184; --v2c-slip: #26201a;
-}
-.v2c-ask[data-tone='walnut'] {
-  --color-v2-paper: #3a2a1e; --color-v2-paper-ink: #f3e7cf; --color-v2-paper-muted: #d6c3a8;
-  --v2c-box: #2a1d14; --v2c-box-focus: #22170f; --v2c-wood: #f3e7cf; --v2c-cream: #2a1d14;
-  --v2c-shade: #0c0704; --v2c-lift: #f3e7cf; --v2c-act: #d4ac68; --v2c-act-ink: #1f150c; --v2c-act-hover: #e3c184; --v2c-slip: #48362a;
-}
-.v2c-ask[data-tone='moss'] {
-  --color-v2-paper: #2b3128; --color-v2-paper-ink: #ece6d6; --color-v2-paper-muted: #c3c1ad;
-  --v2c-box: #1e231c; --v2c-box-focus: #181c16; --v2c-wood: #ece6d6; --v2c-cream: #1e231c;
-  --v2c-shade: #080a07; --v2c-lift: #ece6d6; --v2c-act: #d4ac68; --v2c-act-ink: #17190f; --v2c-act-hover: #e3c184; --v2c-slip: #363d32;
-}
-.v2c-ask[data-tone='stone'] {
-  --color-v2-paper: #8d857a; --color-v2-paper-ink: #17130f; --color-v2-paper-muted: #2b2620;
-  --v2c-box: #cfc8bc; --v2c-box-focus: #dad4c9; --v2c-wood: #1c1611; --v2c-cream: #efe6d8;
-  --v2c-shade: #17130f; --v2c-lift: #f1ebe0; --v2c-slip: #cfc8bc;
-}
-.v2c-ask[data-tone='oat'] {
-  --color-v2-paper: #cdbfa7; --color-v2-paper-ink: #1f1810; --color-v2-paper-muted: #4a3e30;
-  --v2c-box: #e2d8c5; --v2c-box-focus: #e9e0cf; --v2c-wood: #2a2018; --v2c-cream: #efe6d8;
-  --v2c-shade: #1f1810; --v2c-lift: #f5eedf; --v2c-slip: #e2d8c5;
-}
 /* The hello line: the rule between the words grows when pointed at. */
 .v2c-hello { display: inline-flex; align-items: center; gap: 0.9rem; min-height: var(--control-h-touch, 2.75rem); }
 .v2c-hello-line { width: 1.5rem; height: 1px; background: var(--color-v2-line-strong); transition: width 300ms, background 300ms; }
@@ -2239,10 +2261,6 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-wall-way-name { font-family: var(--font-label); font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-v2-title); }
 .v2-wall-way-line { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink-muted); }
 /* The garden's three homes for words (G50): one card each, the chosen one outlined. */
-.v2-garden-home { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem 1rem; border: 1px solid var(--color-v2-line); transition: border-color 0.2s ease, background-color 0.2s ease; }
-.v2-garden-home:hover { border-color: var(--color-v2-line-strong); }
-.v2-garden-home.is-on { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
-.v2-garden-home:focus-within { outline: 2px solid var(--color-v2-title); outline-offset: 2px; }
 
 /* Adrian 17 Dec, 03:07: the collection's tag rises in at the foot of the field as it settles. */
 .v2-field-tag { position: absolute; left: 50%; bottom: clamp(1rem, 4svh, 2.5rem); transform: translateX(-50%); z-index: 2; width: min(46rem, calc(100% - 2.5rem)); }
@@ -2421,29 +2439,8 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .v2-pullback-right .v2-plate .v2-invocation { margin-block: 0; padding-block: 0 0.6rem; }
 }
 
-/* Registering a piece (G51): the sixteen cells, the vault opening, the four. */
-.v2-begin-cell { display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1px solid var(--color-v2-line); font-family: var(--font-label); font-size: clamp(1rem, 2.4vw, 1.5rem); letter-spacing: 0.04em; color: var(--color-v2-title); transition: border-color 0.2s ease, background-color 0.2s ease; }
-.v2-begin-cell.is-on { border-color: var(--color-v2-line-strong); background: rgb(255 245 228 / 0.06); }
-[data-begin-cells]:focus-within .v2-begin-cell:not(.is-on) { border-color: var(--color-v2-line-strong); }
-.v2-begin-four { cursor: pointer; }
-.v2-begin-four:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: 6px; }
-.v2-vault-stage { position: relative; height: 9rem; overflow: hidden; display: grid; place-items: center; }
-.v2-vault-panel { position: absolute; inset-inline: 0; height: 50%; background: var(--color-v2-raised); border-block: 1px solid var(--color-v2-line-strong); animation: v2-vault-part 1.15s cubic-bezier(.6, 0, .2, 1) forwards; }
-.v2-vault-panel.is-top { top: 0; --part: -100%; }
-.v2-vault-panel.is-bottom { bottom: 0; --part: 100%; }
-.v2-vault-dot { width: 1.1rem; height: 1.1rem; border-radius: 9999px; background: radial-gradient(circle, #fff6e6 0%, rgb(255 236 204 / 0.85) 35%, rgb(255 236 204 / 0) 70%); box-shadow: 0 0 2.5rem 1rem rgb(255 236 204 / 0.25); opacity: 0; transform: scale(0.4); animation: v2-vault-bloom 1s ease-out 0.85s forwards; }
-.v2-vault-dot.is-waiting { animation: v2-vault-breathe 1.6s ease-in-out infinite alternate; }
-.v2-vault-dot.is-lit { animation-delay: 0.1s; width: 1.6rem; height: 1.6rem; }
-.v2-vault-rise { opacity: 0; transform: translateY(0.6rem); animation: v2-vault-rise 0.7s ease-out forwards; }
-.v2-vault .v2-vault-rise:nth-of-type(1), [data-begin-step="ignition"] > .v2-vault-rise:nth-child(2) { animation-delay: 2s; }
-.v2-vault .v2-vault-rise:nth-of-type(2), [data-begin-step="ignition"] > .v2-vault-rise:nth-child(3) { animation-delay: 2.3s; }
-.v2-vault-rise:last-child { animation-delay: 2.6s; }
-.v2-begin-art-lit { box-shadow: 0 0 4rem 0.5rem rgb(255 236 204 / 0.12); transition: box-shadow 1.2s ease; }
-@keyframes v2-vault-part { to { transform: translateY(var(--part)); } }
-@keyframes v2-vault-bloom { to { opacity: 1; transform: scale(1); } }
-@keyframes v2-vault-breathe { from { opacity: 0.35; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
-@keyframes v2-vault-rise { to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .v2-vault-panel, .v2-vault-dot, .v2-vault-rise { animation-duration: 0.01s; animation-delay: 0s; } }
+/* Adrian's caretaker journey inside the new site (G52): his full frame, under the bar. */
+.v2-caretaker-house .collector-frame[data-frame="full"] { height: calc(100dvh - 3.5rem - 1px); }
 /* 18 December: how it all fits together. The plates' top and foot hairlines run on to the art's
    own edges, so the making, the piece and its words read as one band across the page. */
 @media (min-width: 64rem) {

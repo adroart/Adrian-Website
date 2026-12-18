@@ -11,7 +11,8 @@ import { roomByType, ROOMS, roomsFor, type Room } from '../../../data/v2/rooms';
 import { clampCrop, clampWidth, droppedWallPhoto, droppedWork, WORK_DRAG, forgetWall, listWalls, MAX_ZOOM, OWN_ROOM, ownRoom, photoPlacement, putWall, wallFromFile, type OwnWall } from '../../../utils/v2/ownWalls';
 import { roomWorks } from '../../../data/v2/roomWorks';
 import { spaceSize } from '../../../data/v2/spaces';
-import { sizeChoicesFor } from '../../../data/v2/sizes';
+import { CUSTOM_SIZE, sizeChoicesFor } from '../../../data/v2/sizes';
+import { atPos, CUSTOM_MIN_CM, CUSTOM_STEP_CM, pickPresets, posOf, readCustom, scaleFor, scaledTo, SPLIT, stops, writeCustom, type ScaleChoice } from '../../../utils/v2/sizeScale';
 import { splitSizes } from '../../../data/v2/builtSizes';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { piecePath, pieceSlug } from '../../../utils/pieceSlug';
@@ -45,13 +46,21 @@ const PANEL_MIN = 280;
 const PANEL_MAX = 560;
 const PANEL_DEFAULT = 360;
 const PANEL_KEY = 'v2.room.panel';
+const UNIT_KEY = 'v2.room.unit';
+type Unit = 'cm' | 'in';
+const CM_PER_IN = 2.54;
+/** A length in the visitor's unit, whole numbers. */
+const inUnit = (cm: number, unit: Unit) => (unit === 'in' ? Math.round(cm / CM_PER_IN) : Math.round(cm));
+/** A size in the visitor's unit: one number for a square piece, width by height otherwise. */
+const sizeWords = (w: number, h: number, unit: Unit) =>
+  inUnit(w, unit) === inUnit(h, unit) ? `${inUnit(w, unit)} ${unit}` : `${inUnit(w, unit)} by ${inUnit(h, unit)} ${unit}`;
 
 const RoomPage: React.FC = () => {
   const art = usePieceFromParams('/room');
   const preview = isPreview();
   const [params, setParams] = useSearchParams();
   const { originals, loaded } = useOriginals();
-  const { size, sizes, choices, chooseSize } = useSelectedSize(art, loaded ? originals : null, art ? spaceSize(art) : null);
+  const { size, sizes, choices } = useSelectedSize(art, loaded ? originals : null, art ? spaceSize(art) : null);
   // Day or evening travels with the place (ruling R16), in the address so a swap keeps it.
   const mood: 'day' | 'evening' = params.get('light') === 'evening' ? 'evening' : 'day';
   const setMood = (m: 'day' | 'evening') =>
@@ -98,6 +107,12 @@ const RoomPage: React.FC = () => {
     const v = Number(window.localStorage?.getItem(PANEL_KEY));
     return v >= PANEL_MIN && v <= PANEL_MAX ? v : PANEL_DEFAULT;
   });
+  // Centimetres or inches, the visitor's choice, kept on the device (Adrian, 18 December 10:04).
+  const [unit, setUnitState] = useState<Unit>(() => (typeof window !== 'undefined' && window.localStorage?.getItem(UNIT_KEY) === 'in' ? 'in' : 'cm'));
+  const setUnit = (u: Unit) => {
+    setUnitState(u);
+    try { window.localStorage?.setItem(UNIT_KEY, u); } catch { /* private mode */ }
+  };
   const grip = useRef<{ x: number; w: number } | null>(null);
   // Art is browsed by buttons, not one long scroll (Adrian, 17 December 05:28): favorites, a series, or all.
   const [shelf, setShelf] = useState<string | null>(null);
@@ -190,8 +205,11 @@ const RoomPage: React.FC = () => {
   const fitting = validSizes(sizes, sizeOf, room);
   const physical = sizeOf(size);
   const status = availabilityFor(art, size, loaded ? originals : null);
-  const sizeText = size === ONE_SIZE ? (physical ? `${physical.widthCm} by ${physical.heightCm} cm` : '') : size;
-  const work = physical ? { widthCm: physical.widthCm, heightCm: physical.heightCm } : null;
+  // A custom width per hung piece, kept in the address as cw=ID:cm|ID:cm; the height follows (A43, never skewed).
+  const custom = readCustom(params.get('cw'));
+  const mainCw = physical ? custom.get(art.id) ?? null : null;
+  const work = physical ? (mainCw ? scaledTo(physical, mainCw) : { widthCm: physical.widthCm, heightCm: physical.heightCm }) : null;
+  const sizeText = mainCw && work ? (work.widthCm === work.heightCm ? `${work.widthCm} cm` : `${work.widthCm} by ${work.heightCm} cm`) : size === ONE_SIZE ? (physical ? `${physical.widthCm} by ${physical.heightCm} cm` : '') : size;
   const rooms = roomsFor(preview);
   const works = roomWorks(art, FULL_ARCHIVE, 1000);
   // More pieces on the same wall (ruling R16), each at its own true size, kept in the address.
@@ -208,8 +226,30 @@ const RoomPage: React.FC = () => {
     const want = extraSizes.get(id);
     const label = want && options.includes(want) ? want : spaceSize(w) ?? ONE_SIZE;
     const p = physicalFor(w, label) ?? physicalFor(w, ONE_SIZE);
-    return p ? [{ art: w, label, options, size: { widthCm: p.widthCm, heightCm: p.heightCm } as WorkSize }] : [];
+    const cw = custom.get(id) ?? null;
+    return p ? [{ art: w, label, options, customCm: cw, size: (cw ? scaledTo(p, cw) : { widthCm: p.widthCm, heightCm: p.heightCm }) as WorkSize }] : [];
   });
+  // One way to set any hung piece's size: a preset by its name, or a custom width (Adrian, 18 December 06:50).
+  const setSizeOf = (id: string, choice: { size: string } | { customCm: number }) => {
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      const cw = readCustom(p.get('cw'));
+      if ('customCm' in choice) cw.set(id, choice.customCm);
+      else {
+        cw.delete(id);
+        if (id === art.id) p.set('size', choice.size);
+        else {
+          const ws = new Map((p.get('ws') ?? '').split('|').filter(Boolean).map((e) => [e.slice(0, e.indexOf(':')), e.slice(e.indexOf(':') + 1)] as [string, string]));
+          ws.set(id, choice.size);
+          p.set('ws', [...ws].filter(([k]) => withIds.includes(k)).map(([k, v]) => `${k}:${v}`).join('|'));
+        }
+      }
+      const kept = writeCustom(cw, [art.id, ...withIds]);
+      if (kept) p.set('cw', kept);
+      else p.delete('cw');
+      return p;
+    }, { replace: true, state: location.state });
+  };
   const centreX = xCm ?? room.wallWidthCm / 2;
   const placed: Hang[] = work ? (extras.length ? hangGroup(room, [work, ...extras.map((e) => e.size)], centreX) : [hangWork(room, work, centreX)]) : [];
   // Up and down as well as along the wall (Adrian, 16 December 15:21): the whole group rises or drops together,
@@ -377,7 +417,7 @@ const RoomPage: React.FC = () => {
     else if ((e.key === '+' || e.key === '=' || e.key === '-') && fitting.length > 1) {
       const i = fitting.indexOf(size);
       const next = fitting[Math.min(fitting.length - 1, Math.max(0, (i < 0 ? 0 : i) + (e.key === '-' ? -1 : 1)))];
-      if (next && next !== size) chooseSize(next);
+      if (next && (next !== size || mainCw)) setSizeOf(art.id, { size: next });
     }
     else return;
     e.preventDefault();
@@ -415,7 +455,7 @@ const RoomPage: React.FC = () => {
         best = f;
       }
     }
-    if (best !== size) chooseSize(best);
+    if (best !== size || mainCw) setSizeOf(art.id, { size: best });
   };
   const onSizeUp = (e: React.PointerEvent) => {
     e.stopPropagation();
@@ -577,77 +617,134 @@ const RoomPage: React.FC = () => {
   const chosen = chosenId && hungIds.includes(chosenId) ? chosenId : art.id;
   const chosenExtra = extras.find((e) => e.art.id === chosen);
   const chosenArt = chosenExtra ? chosenExtra.art : art;
-  const chosenFitting = chosenExtra
+  const chosenFitting = (chosenExtra
     ? validSizes(chosenExtra.options, (z) => physicalFor(chosenExtra.art, z) ?? physicalFor(chosenExtra.art, ONE_SIZE), room)
-    : fitting;
+    : fitting).filter((z) => z !== CUSTOM_SIZE);
   const chosenSize = chosenExtra ? chosenExtra.label : size;
-  const chosenText = chosenSize === ONE_SIZE ? (chosenExtra ? `${chosenExtra.size.widthCm} by ${chosenExtra.size.heightCm} cm` : sizeText) : chosenSize;
-  const setChosenSize = (z: string) => {
-    if (!chosenExtra) return chooseSize(z);
-    setParams((prev) => {
-      const p = new URLSearchParams(prev);
-      const m = new Map(extraSizes);
-      m.set(chosenExtra.art.id, z);
-      p.set('ws', [...m].filter(([id]) => withIds.includes(id)).map(([id, v]) => `${id}:${v}`).join('|'));
-      return p;
-    }, { replace: true });
+  const chosenCw = chosenExtra ? chosenExtra.customCm : mainCw;
+  const chosenNow = chosenExtra ? chosenExtra.size : work;
+  const chosenText = chosenNow ? sizeWords(chosenNow.widthCm, chosenNow.heightCm, unit) : sizeText;
+  // Presets first, Small, Medium and Large from its real sizes; then bigger, made to order, up to what the wall takes.
+  const chosenDims = (z: string) => (chosenExtra ? physicalFor(chosenExtra.art, z) ?? physicalFor(chosenExtra.art, ONE_SIZE) : sizeOf(z));
+  const presetOptions = chosenFitting.flatMap((z) => {
+    const d = chosenDims(z);
+    return d ? [{ size: z, widthCm: d.widthCm, heightCm: d.heightCm }] : [];
+  });
+  const presets = pickPresets(presetOptions, spaceSize(chosenArt) ?? undefined);
+  const base = presetOptions[0] ?? (chosenNow ? { widthCm: chosenNow.widthCm, heightCm: chosenNow.heightCm } : null);
+  let maxCm = presets.length ? presets[presets.length - 1].widthCm : 0;
+  if (base) {
+    for (let w = maxCm + CUSTOM_STEP_CM; w <= room.wallWidthCm; w += CUSTOM_STEP_CM) {
+      if (!hangWork(room, scaledTo(base, w)).fits) break;
+      maxCm = w;
+    }
+  }
+  const scale = scaleFor(presets, maxCm);
+  const pos = posOf(scale, { size: chosenSize, customCm: chosenCw });
+  const apply = (c: ScaleChoice) => setSizeOf(chosen, 'preset' in c ? { size: c.preset.size } : { customCm: c.customCm });
+  const scaleStops = stops(scale);
+  const onScaleKey = (e: React.KeyboardEvent) => {
+    const back = e.key === 'ArrowLeft' || e.key === 'ArrowDown';
+    const on = e.key === 'ArrowRight' || e.key === 'ArrowUp';
+    if (!back && !on && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const to = e.key === 'Home' ? scaleStops[0]
+      : e.key === 'End' ? scaleStops[scaleStops.length - 1]
+      : back ? [...scaleStops].reverse().find((t) => t < pos - 0.01) : scaleStops.find((t) => t > pos + 0.01);
+    if (to !== undefined) apply(atPos(scale, to));
   };
-  const sizeIndex = Math.max(0, chosenFitting.indexOf(chosenSize));
   const removeChosen = () => {
     const w = chosenArt as (typeof works)[number];
     setChosenId(null);
     toggle(w);
   };
+  const unitSwitch = (
+    <div role="group" aria-label="Units" className="v2-units shrink-0" data-units>
+      {(['cm', 'in'] as const).map((u) => (
+        <button key={u} type="button" aria-pressed={unit === u} onClick={() => setUnit(u)} className="v2-unit" data-unit={u}>{u}</button>
+      ))}
+    </div>
+  );
+  // The chosen piece (Adrian, 18 December 10:34): its title across the top, the pieces on the wall under it,
+  // one larger slider with Small, Medium and Large marked on it, then Custom with the cm and in switch.
   const sizeSlider = work ? (
     <div className="v2-chosen flex flex-col gap-4" data-chosen={chosen}>
-      <div role="group" aria-label="On the wall" className="flex gap-2" data-on-wall>
-        {[art, ...extras.map((e) => e.art)].map((w) => (
-          <button
-            key={w.id}
-            type="button"
-            aria-pressed={w.id === chosen}
-            aria-label={displayTitle(w)}
-            onClick={() => setChosenId(w.id)}
-            className="v2-wall-pick"
-            data-wall-pick={w.id}
-            {...(w.id === art.id ? { 'data-work-main': '' } : {})}
-          >
-            <img src={thumb(w as (typeof works)[number])} alt="" draggable={false} />
-          </button>
-        ))}
-      </div>
-      <div className="flex items-baseline justify-between gap-4">
-        <Link to={piecePath(chosenArt)} className="v2-chosen-name truncate">{displayTitle(chosenArt)}</Link>
-        <span className="v2-data text-v2-ink shrink-0" data-size-now-label>{chosenText}</span>
-      </div>
-      {chosenFitting.length > 1 && (
-        <div className="flex flex-col gap-3" data-size-slider>
-          <input
-            type="range"
-            min={0}
-            max={chosenFitting.length - 1}
-            step={1}
-            value={sizeIndex}
-            onChange={(e) => setChosenSize(chosenFitting[Number(e.target.value)])}
-            className="v2-size-range w-full"
-            style={{ '--fill': `${(sizeIndex / (chosenFitting.length - 1)) * 100}%` } as React.CSSProperties}
-            aria-label={`Size of ${displayTitle(chosenArt)}`}
-            aria-valuetext={chosenText}
-          />
-          <div className="v2-size-ticks" aria-hidden>
-            {chosenFitting.map((f, i) => <span key={f} className={i <= sizeIndex ? 'v2-tick-on' : ''} style={{ left: `${(i / (chosenFitting.length - 1)) * 100}%` }} />)}
-          </div>
-          <div role="group" aria-label="Sizes" className="flex flex-wrap gap-1.5" data-size-options>
-            {chosenFitting.map((f) => (
-              <button key={f} type="button" aria-pressed={f === chosenSize} onClick={() => setChosenSize(f)} className="v2-size-option" data-size-option={f}>{f === ONE_SIZE ? chosenText : f}</button>
-            ))}
-          </div>
+      <Link to={piecePath(chosenArt)} className="v2-chosen-name">{displayTitle(chosenArt)}</Link>
+      <div className="flex items-center gap-2">
+        <div role="group" aria-label="On the wall" className="flex gap-2" data-on-wall>
+          {[art, ...extras.map((e) => e.art)].map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              aria-pressed={w.id === chosen}
+              aria-label={displayTitle(w)}
+              onClick={() => setChosenId(w.id)}
+              className="v2-wall-pick"
+              data-wall-pick={w.id}
+              {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+            >
+              <img src={thumb(w as (typeof works)[number])} alt="" draggable={false} />
+            </button>
+          ))}
         </div>
-      )}
-      {hungIds.length > 1 ? (
-        <button type="button" onClick={removeChosen} className="v2-remove self-start" data-remove>Remove from the wall</button>
-      ) : (
-        <p className="font-body text-xs text-v2-ink-muted">The only piece on the wall. Pick another below to hang beside it or in its place.</p>
+        {hungIds.length > 1 && (
+          <button type="button" onClick={removeChosen} className="v2-remove ml-auto" aria-label={`Remove ${displayTitle(chosenArt)} from the wall`} data-remove>Remove</button>
+        )}
+      </div>
+      {presets.length > 0 && (
+        <div className="flex flex-col gap-3" data-size-slider>
+          {scaleStops.length > 1 && (
+            <div className="v2-size-track">
+              <div className="v2-size-rail" aria-hidden>
+                <span className="v2-size-bubble" style={{ left: `${pos}%` }} data-size-bubble data-size-now-label>{chosenText}</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={0.5}
+                value={pos}
+                onChange={(e) => apply(atPos(scale, Number(e.target.value)))}
+                onKeyDown={onScaleKey}
+                className="v2-size-range w-full"
+                style={{ '--fill': `${pos}%` } as React.CSSProperties}
+                aria-label={`Size of ${displayTitle(chosenArt)}`}
+                aria-valuetext={chosenText}
+              />
+              <div role="group" aria-label="Sizes" className="v2-size-marks" data-size-options>
+                {presets.map((p) => {
+                  const at = posOf(scale, { size: p.size });
+                  const on = !chosenCw && p.size === chosenSize;
+                  return (
+                    <button
+                      key={p.size}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={`${p.name}, ${sizeWords(p.widthCm, p.heightCm, unit)}`}
+                      onClick={() => apply({ preset: p })}
+                      className={`v2-size-mark${at <= pos ? ' v2-mark-on' : ''}`}
+                      style={{ left: `${at}%` }}
+                      data-size-option={p.size}
+                      data-preset={p.name}
+                    >
+                      {p.name}
+                    </button>
+                  );
+                })}
+                {scale.custom && <span className="v2-size-mark v2-mark-split" style={{ left: `${SPLIT}%` }} aria-hidden />}
+                {scale.custom && <span className="v2-size-mark v2-mark-more" aria-hidden>Bigger</span>}
+              </div>
+            </div>
+          )}
+          <CustomWidth
+            key={`${chosen}:${chosenCw ?? ''}:${unit}`}
+            now={chosenCw}
+            unit={unit}
+            max={scale.toCm || maxCm}
+            onSet={(cm) => apply({ customCm: cm })}
+            units={unitSwitch}
+          />
+        </div>
       )}
     </div>
   ) : null;
@@ -832,7 +929,7 @@ const RoomPage: React.FC = () => {
               {hang.over
                 ? `Hung ${hang.bottomCm - hang.over.heightCm} cm above the ${hang.over.kind}, its centre at ${hang.centreCm} cm.`
                 : `Hung with its centre at ${hang.centreCm} cm, gallery height.`}{' '}
-              {physical?.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the pieces anywhere on the wall; drag one off the picture to take it down.
+              {mainCw ? 'A custom size, made to order.' : physical?.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the pieces anywhere on the wall; drag one off the picture to take it down.
               {!hang.fits && ' This size is too large for this wall.'}
               {extras.length > 0 && !group.every((h) => h.fits) && ' Not all of these fit this wall together.'}
             </p>
@@ -854,7 +951,7 @@ const RoomPage: React.FC = () => {
               {split.now.length > 0 && (
                 <div role="group" aria-label="Here now" className="flex flex-wrap gap-x-6 gap-y-2 v2-size-now" data-size-now>
                   {split.now.map((c) => (
-                    <button key={c.size} type="button" aria-pressed={size === c.size} onClick={() => chooseSize(c.size)} className="v2-size-built text-left" data-size-pick={c.size}>
+                    <button key={c.size} type="button" aria-pressed={!mainCw && size === c.size} onClick={() => setSizeOf(art.id, { size: c.size })} className="v2-size-built text-left" data-size-pick={c.size}>
                       <span className="block">{c.label}</span>
                       <span className="block v2-size-where">{c.where}</span>
                     </button>
@@ -863,7 +960,7 @@ const RoomPage: React.FC = () => {
               )}
               <div role="group" aria-label="Made for you on payment" className="flex flex-wrap gap-x-5" data-size-on-payment>
                 {split.onPayment.map((c) => (
-                  <button key={c.size} type="button" aria-pressed={size === c.size} onClick={() => chooseSize(c.size)} className="v2-room-text" data-size-pick={c.size}>
+                  <button key={c.size} type="button" aria-pressed={!mainCw && size === c.size} onClick={() => setSizeOf(art.id, { size: c.size })} className="v2-room-text" data-size-pick={c.size}>
                     {c.label}
                   </button>
                 ))}
@@ -885,10 +982,14 @@ const RoomPage: React.FC = () => {
         )}
 
         <div className="flex flex-col items-start gap-4">
-          {status.kind !== 'collected' && (
+          {mainCw && work ? (
+            <Link to={`/commission/personal?piece=${encodeURIComponent(art.id)}&size=${encodeURIComponent(`${work.widthCm} cm`)}`} className="v2-cta v2-caps text-sm px-5 py-3" data-ask-custom>
+              Ask about this size
+            </Link>
+          ) : status.kind !== 'collected' && (
             <Link
               to={inquiryHref({ pieceId: art.id, size: size === ONE_SIZE ? undefined : size, purchase: true, availability: status.label })}
-              className="v2-caps text-sm text-v2-ground bg-v2-brass hover:bg-v2-ink px-5 py-3"
+              className="v2-cta v2-caps text-sm px-5 py-3"
             >
               Ask about this original
             </Link>
@@ -901,5 +1002,50 @@ const RoomPage: React.FC = () => {
     </div>
   );
 };
+
+/** Type a width in centimetres or inches; the piece hangs at it, its height following (Adrian, 18 December 06:50). */
+function CustomWidth({ now, max, unit, onSet, units }: { now: number | null; max: number; unit: Unit; onSet: (cm: number) => void; units: React.ReactNode }) {
+  const [draft, setDraft] = useState(now ? String(inUnit(now, unit)) : '');
+  const [said, setSaid] = useState('');
+  const top = Math.max(CUSTOM_MIN_CM, max);
+  const commit = () => {
+    const typed = Number(draft);
+    if (!draft.trim() || !Number.isFinite(typed)) return;
+    const cm = Math.round(unit === 'in' ? typed * CM_PER_IN : typed);
+    const fit = Math.min(top, Math.max(CUSTOM_MIN_CM, cm));
+    setSaid(cm > top ? `The largest this wall takes is ${inUnit(top, unit)} ${unit}.` : cm < CUSTOM_MIN_CM ? `The smallest is ${inUnit(CUSTOM_MIN_CM, unit)} ${unit}.` : '');
+    setDraft(String(inUnit(fit, unit)));
+    if (fit !== now) onSet(fit);
+  };
+  return (
+    <form
+      className="v2-custom-width"
+      onSubmit={(e) => {
+        e.preventDefault();
+        commit();
+      }}
+      data-custom-width
+    >
+      <label className="flex items-baseline gap-2">
+        <span className="v2-preset-name">Custom</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={inUnit(CUSTOM_MIN_CM, unit)}
+          step={1}
+          value={draft}
+          placeholder={String(inUnit(top, unit))}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          className="v2-custom-input"
+          aria-label={`Custom width in ${unit === 'in' ? 'inches' : 'centimetres'}`}
+        />
+        <span className="v2-preset-cm">{unit} wide</span>
+      </label>
+      {units}
+      {said && <span className="v2-preset-cm w-full" role="status">{said}</span>}
+    </form>
+  );
+}
 
 export default RoomPage;

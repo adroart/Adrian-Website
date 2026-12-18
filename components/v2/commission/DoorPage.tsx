@@ -28,8 +28,6 @@ const DoorPage: React.FC<{
 }> = ({ flow, reference, initial, placeholder }) => {
   // Renders are for the preview only (canon P2); the live site keeps the photograph.
   const idea = isPreview() ? flow.idea : undefined;
-  // Preview only: ?tone=<name> tries one of the five panel tones (master.css) until Adrian picks.
-  const tone = isPreview() && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tone') ?? undefined : undefined;
   const [hero, ...restPictures] = flow.pictures;
   const rest = idea ? flow.pictures.slice(0, 2) : restPictures;
   return (
@@ -59,7 +57,7 @@ const DoorPage: React.FC<{
         <p className="lg:col-span-7 font-body text-lg text-v2-ink leading-relaxed max-w-[60ch] lg:pt-9">{flow.lead}</p>
       </header>
 
-      <section id="conversation" aria-labelledby="ask-heading" className="v2c-ask v2-paper" data-ask data-tone={tone}>
+      <section id="conversation" aria-labelledby="ask-heading" className="v2c-ask v2-paper" data-ask>
         <div className="max-w-7xl mx-auto px-5 md:px-8 py-10 md:py-16 flex flex-col gap-10">
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">

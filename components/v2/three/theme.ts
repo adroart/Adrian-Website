@@ -28,6 +28,10 @@ export interface TakeApartTheme {
   /** How far the open stack turns, degrees: x tips it, y swings it to the side. */
   turnX: number;
   turnY: number;
+  /** 0 the sheets move as one; toward 1 they seat one after another, back first (explode.ts). */
+  stagger: number;
+  /** How present the other sheets stay when one is brought forward; 0 shows it alone. */
+  dim: number;
   /** Camera field of view, degrees. */
   fov: number;
   /** A slight turn toward the pointer on desktop, in degrees. */
@@ -60,6 +64,8 @@ export const DEFAULT_THEME: TakeApartTheme = {
   openDepth: 0.6,
   turnX: 8,
   turnY: 18,
+  stagger: 0,
+  dim: 0.22,
   fov: 30,
   parallax: 4,
   skinEdge: 0.5,

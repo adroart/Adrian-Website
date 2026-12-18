@@ -43,3 +43,6 @@ Bind `/api/keeper/bind` · piece `/api/keeper/piece` · light · sealed artist m
 
 ## Plan
 Bring the journey into version 2 piece by piece, keeping the locked wording word for word: first the garden's missing parts (heirs' choice, review, seal), then unlock to ignition on the piece page, then the dream and the year, then passing. Version 2 may not import `components/collector`, so the screens are rebuilt in v2's look over the same API client and copy.
+
+## 18 December: his own screens, not copies (G52)
+Adrian: "you do need to borrow code ... integrate this code and make it fit better." The v2 copies from PRs 317, 321 and 348 are removed. `/creations/<piece>/begin` and `/creations/<piece>/garden` now show his own journey (`components/v2/caretaker/CaretakerHouse.tsx`): his walk-through in the full frame until the caretaker switch, his live wired journey after. Next work fits it further to the site rather than rebuilding any of it.
