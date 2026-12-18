@@ -1528,8 +1528,11 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   const scroll = page.locator('[data-making-scroll]');
   await expect(scroll.locator('[data-element]')).toHaveCount(6);
   await expect(scroll.locator('[data-element="cutting"] [data-element-line]')).toHaveText('The laser creates the precise geometry.');
-  // It opens on the sketch: until Astra's pencil render exists, the outline of the actual piece, traced from its photograph.
-  await expect(scroll.locator('.v2-forming-sketch')).toHaveAttribute('data-sketch', 'outline');
+  // It opens on the sketch: Astra's pencil render of the actual piece (P37), labelled as a render, and one cut layer at the cutting.
+  await expect(scroll.locator('.v2-forming-sketch')).toHaveAttribute('data-sketch', 'render');
+  await expect(scroll.locator('.v2-forming-sketch img')).toHaveAttribute('src', /sketch-SIG-105\.webp$/);
+  await expect(scroll.locator('[data-element="sketch"] [data-honest-label="render"]')).toHaveText(/pencil study/);
+  await expect(scroll.locator('.v2-forming-cut img')).toHaveAttribute('src', /cut-SIG-105\.webp$/);
   const forming = scroll.locator('[data-forming]');
   await expect(forming).toHaveAttribute('data-phase', 'sketch');
   await expect(forming).toHaveAttribute('data-traced', 'true');

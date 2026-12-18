@@ -161,7 +161,20 @@ export function activeStation(ratios: number[], previous = 0): number {
  * ground. Until a piece has one, the page draws its outline in pencil. The
  * prompt is in todo/plans/rebuild/framework/creation-list.md, C51.
  */
-export const SKETCH_RENDERS: Readonly<Record<string, string>> = {};
+export const SKETCH_RENDERS: Readonly<Record<string, string>> = {
+  // Astra, 18 December 2026: pale pencil on a clear ground, lined up on the photograph. The file is the
+  // cut-out's frame enlarged 1.21 times about its centre (the page shows it that much larger; master.css). Prompts and the
+  // other candidates: todo/plans/rebuild/mockups/making-astra/.
+  'SIG-105': '/v2/making/sketch-SIG-105.webp',
+};
+
+/**
+ * The wall the finished piece hangs on at the end of the making (Adrian, 18
+ * December 2026: "the background for the art piece could be better when it's
+ * on the wall"): a dark hand-plastered wall with one soft light, rendered by
+ * Astra. Preview only, like every render, until a real wall is photographed (C26).
+ */
+export const MAKING_WALL = '/v2/renders/making/wall.jpg';
 
 /**
  * One layer of a piece, rendered alone in bare wood from its own layer model,

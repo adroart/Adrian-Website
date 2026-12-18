@@ -1723,6 +1723,8 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-forming-sketch[data-sketch='outline'] .v2-forming-outline { clip-path: circle(0% at 50% 50%); transition: clip-path 2.8s cubic-bezier(.4,0,.2,1); }
 .v2-forming[data-traced] .v2-forming-sketch[data-sketch='outline'] .v2-forming-outline { clip-path: circle(75% at 50% 50%); }
 .v2-forming[data-phase='sketch'] .v2-forming-sketch { opacity: 1; transform: none; }
+/* A pencil render is the cut-out's own frame drawn 1.21 times larger about its centre, so its guide lines have room; shown that much larger, its outline sits on the piece's. */
+.v2-forming-sketch[data-sketch='render'] .v2-forming-outline { transform: scale(1.21); }
 .v2-forming[data-phase='sketch'] .v2-forming-photo { opacity: 0; transform: scale(0.97); }
 /* Cut: one bare sheet of wood, the colour held back. The same filter serves the engraving. */
 .v2-forming[data-phase='cutting'] .v2-forming-photo, .v2-forming[data-phase='engraving'] .v2-forming-photo { filter: grayscale(1) sepia(0.9) saturate(1.15) brightness(0.9); }
