@@ -1822,18 +1822,29 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-side-tab:hover { color: var(--color-v2-ink); background: color-mix(in srgb, var(--color-v2-ink) 6%, transparent); }
 .v2-side-tab[aria-expanded='true'] { color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ink) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-v2-ink) 14%, transparent); }
 .v2-side-tabs-closed .v2-side-tab { color: var(--color-v2-ink); }
-/* The size slider: a hairline track, a small ring, a tick at each real size. */
-.v2-size-range { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; cursor: pointer; }
-.v2-size-range::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(to right, var(--color-v2-title) var(--fill, 0%), color-mix(in srgb, var(--color-v2-ink) 22%, transparent) var(--fill, 0%)); }
-.v2-size-range::-moz-range-track { height: 1px; background: color-mix(in srgb, var(--color-v2-ink) 22%, transparent); }
-.v2-size-range::-moz-range-progress { height: 1px; background: var(--color-v2-title); }
-.v2-size-range::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -6px; border-radius: 50%; background: var(--color-v2-ground); border: 1px solid var(--color-v2-title); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-v2-title) 8%, transparent); transition: box-shadow 0.25s; }
-.v2-size-range::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--color-v2-ground); border: 1px solid var(--color-v2-title); }
-.v2-size-range:hover::-webkit-slider-thumb, .v2-size-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-v2-title) 14%, transparent); }
-.v2-size-ticks { position: relative; height: 5px; margin: -6px 6px 0; }
-.v2-size-ticks > span { position: absolute; top: 0; width: 1px; height: 5px; background: color-mix(in srgb, var(--color-v2-ink) 30%, transparent); }
-.v2-size-ticks > span.v2-tick-on { background: var(--color-v2-title); }
 /* The chosen piece: its place on the wall, its sizes and Remove (Adrian, 17 December 05:53). */
+/* The size slider, larger (Adrian, 18 December 10:34): a soft track, a ring to hold, the size riding above it,
+   Small, Medium and Large marked under it as words, and Bigger past the line. */
+.v2-size-track { position: relative; padding: 2.4rem 0.75rem 1.9rem; }
+.v2-size-rail { position: absolute; top: 0; left: calc(0.75rem + 11px); right: calc(0.75rem + 11px); height: 2rem; pointer-events: none; }
+.v2-size-bubble { position: absolute; top: 0; transform: translateX(-50%); padding: 0.25rem 0.6rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.06em; white-space: nowrap; color: var(--color-v2-title); background: var(--v2-on-bg); border: 1px solid var(--v2-on-line); pointer-events: none; }
+.v2-size-range { -webkit-appearance: none; appearance: none; display: block; height: 32px; background: transparent; cursor: pointer; }
+.v2-size-range::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--color-v2-title) var(--fill, 0%), color-mix(in srgb, var(--color-v2-ink) 18%, transparent) var(--fill, 0%)); }
+.v2-size-range::-moz-range-track { height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--color-v2-ink) 18%, transparent); }
+.v2-size-range::-moz-range-progress { height: 3px; border-radius: 3px; background: var(--color-v2-title); }
+.v2-size-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9.5px; border-radius: 50%; background: var(--color-v2-ground); border: 1.5px solid var(--color-v2-title); box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-v2-title) 10%, transparent), 0 2px 8px rgb(0 0 0 / 0.5); transition: box-shadow 0.25s; }
+.v2-size-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--color-v2-ground); border: 1.5px solid var(--color-v2-title); }
+.v2-size-range:hover::-webkit-slider-thumb, .v2-size-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-v2-title) 16%, transparent), 0 2px 8px rgb(0 0 0 / 0.5); }
+.v2-size-range:focus-visible { outline: none; }
+.v2-size-marks { position: absolute; left: calc(0.75rem + 11px); right: calc(0.75rem + 11px); bottom: 0; height: 1.6rem; }
+.v2-size-mark { position: absolute; top: 0; transform: translateX(-50%); padding: 0.45rem 0.3rem 0; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.04em; white-space: nowrap; color: var(--color-v2-ink-muted); transition: color 0.2s; }
+.v2-size-mark::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: 0.35rem; background: color-mix(in srgb, var(--color-v2-ink) 35%, transparent); }
+.v2-size-mark:hover, .v2-size-mark.v2-mark-on { color: var(--color-v2-ink); }
+.v2-size-mark[aria-pressed='true'] { color: var(--color-v2-title); }
+.v2-size-mark[aria-pressed='true']::before { background: var(--color-v2-title); }
+.v2-mark-split::before { height: 0.6rem; }
+.v2-mark-more { left: auto; right: 0; transform: none; }
+.v2-mark-more::before { display: none; }
 .v2-chosen { padding: 1rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 14%, transparent); background: color-mix(in srgb, var(--color-v2-ink) 4%, transparent); }
 .v2-wall-pick { width: 3.25rem; height: 3.25rem; padding: 3px; border: 1px solid transparent; background: var(--color-v2-raised); transition: border-color 0.25s; }
 .v2-wall-pick img { width: 100%; height: 100%; object-fit: contain; }
@@ -1850,25 +1861,13 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 /* Remove: a slim word beside the pieces on the wall, not a whole line (Adrian, 18 December 06:50). */
 .v2-remove { padding: 0.3rem 0.1rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-ink-muted); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.35em; transition: color 0.2s, text-decoration-color 0.2s; }
 .v2-remove:hover, .v2-remove:focus-visible { color: var(--color-v2-title); text-decoration-color: var(--v2-on-line); }
-/* The size scale: Small, Medium, Large on the first half, bigger made to order on the second. */
-.v2-size-track { position: relative; padding-top: 1.9rem; }
-.v2-size-bubble { position: absolute; top: 0; padding: 0.15rem 0.45rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.06em; white-space: nowrap; color: var(--color-v2-title); background: var(--v2-on-bg); border: 1px solid var(--v2-on-line); pointer-events: none; }
 .v2-chosen-wall { padding-top: 0.75rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
-.v2-presets { display: grid; align-items: end; gap: 0.4rem; }
-/* Small, Medium, Large: real buttons, a little wider (Adrian, 18 December 10:04). */
-.v2-preset { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.55rem 0.4rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 18%, transparent); transition: background 0.2s, border-color 0.2s; }
-.v2-preset:hover { border-color: color-mix(in srgb, var(--color-v2-ink) 40%, transparent); }
-.v2-preset[aria-pressed='true'] { background: var(--v2-on-bg); border-color: var(--v2-on-line); }
 .v2-units { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 16%, transparent); }
 .v2-unit { padding: 0.15rem 0.5rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.1em; color: var(--color-v2-ink-muted); transition: color 0.2s, background 0.2s; }
 .v2-unit:hover { color: var(--color-v2-ink); }
 .v2-unit[aria-pressed='true'] { color: var(--color-v2-title); background: var(--v2-on-bg); }
-.v2-scale-heads { display: flex; align-items: flex-end; }
 .v2-preset-name { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-v2-ink); }
-.v2-preset[aria-pressed='true'] .v2-preset-name { color: var(--color-v2-title); }
 .v2-preset-cm { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.04em; color: var(--color-v2-ink-muted); white-space: nowrap; }
-.v2-scale-more { flex: 1 1 50%; min-width: 0; padding-left: 0.75rem; display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; padding-bottom: 0.35rem; text-align: right; }
-.v2-size-ticks > span.v2-tick-half { height: 9px; top: -2px; background: color-mix(in srgb, var(--color-v2-ink) 45%, transparent); }
 .v2-custom-width { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 0.75rem; padding-top: 0.6rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
 .v2-custom-input { width: 4.5rem; padding: 0.2rem 0.4rem; font-family: var(--font-label); font-size: var(--v2-text-label); color: var(--color-v2-title); background: color-mix(in srgb, black 25%, transparent); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 22%, transparent); -moz-appearance: textfield; }
 .v2-custom-input::-webkit-inner-spin-button, .v2-custom-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

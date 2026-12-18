@@ -35,7 +35,7 @@ export interface SizeScale {
 }
 
 /** Where the presets end and bigger begins, as a share of the track (presets a little wider, 18 December 10:04). */
-export const SPLIT = 60;
+export const SPLIT = 66;
 /** Custom widths move in steps of this many centimetres. */
 export const CUSTOM_STEP_CM = 5;
 /** The smallest width a visitor can type. */

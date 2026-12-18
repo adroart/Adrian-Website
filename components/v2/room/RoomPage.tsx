@@ -658,71 +658,19 @@ const RoomPage: React.FC = () => {
     setChosenId(null);
     toggle(w);
   };
+  const unitSwitch = (
+    <div role="group" aria-label="Units" className="v2-units shrink-0" data-units>
+      {(['cm', 'in'] as const).map((u) => (
+        <button key={u} type="button" aria-pressed={unit === u} onClick={() => setUnit(u)} className="v2-unit" data-unit={u}>{u}</button>
+      ))}
+    </div>
+  );
+  // The chosen piece (Adrian, 18 December 10:34): its title across the top, the pieces on the wall under it,
+  // one larger slider with Small, Medium and Large marked on it, then Custom with the cm and in switch.
   const sizeSlider = work ? (
     <div className="v2-chosen flex flex-col gap-4" data-chosen={chosen}>
-      <div className="flex items-baseline justify-between gap-4">
-        <Link to={piecePath(chosenArt)} className="v2-chosen-name min-w-0">{displayTitle(chosenArt)}</Link>
-        <div role="group" aria-label="Units" className="v2-units shrink-0" data-units>
-          {(['cm', 'in'] as const).map((u) => (
-            <button key={u} type="button" aria-pressed={unit === u} onClick={() => setUnit(u)} className="v2-unit" data-unit={u}>{u}</button>
-          ))}
-        </div>
-      </div>
-      {presets.length > 0 && (
-        <div className="flex flex-col gap-2" data-size-slider>
-          <div className="v2-scale-heads">
-            <div role="group" aria-label="Sizes" className="v2-presets" style={{ width: scale.custom ? `${SPLIT}%` : '100%', gridTemplateColumns: `repeat(${presets.length}, 1fr)` }} data-size-options>
-              {presets.map((p) => {
-                return (
-                  <button key={p.size} type="button" aria-pressed={!chosenCw && p.size === chosenSize} onClick={() => apply({ preset: p })} className="v2-preset" data-size-option={p.size} data-preset={p.name}>
-                    <span className="v2-preset-name">{p.name}</span>
-                    <span className="v2-preset-cm">{sizeWords(p.widthCm, p.heightCm, unit)}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {scale.custom && (
-              <p className="v2-scale-more" aria-hidden>
-                <span className="v2-preset-name">Bigger</span>
-                <span className="v2-preset-cm">to {inUnit(scale.toCm, unit)} {unit}</span>
-              </p>
-            )}
-          </div>
-          {scaleStops.length > 1 && (
-            <div className="v2-size-track">
-              <span className="v2-size-bubble" style={{ left: `${pos}%`, transform: `translateX(-${pos}%)` }} aria-hidden data-size-bubble data-size-now-label>{chosenText}</span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={0.5}
-                value={pos}
-                onChange={(e) => apply(atPos(scale, Number(e.target.value)))}
-                onKeyDown={onScaleKey}
-                className="v2-size-range w-full"
-                style={{ '--fill': `${pos}%` } as React.CSSProperties}
-                aria-label={`Size of ${displayTitle(chosenArt)}`}
-                aria-valuetext={chosenText}
-              />
-              <div className="v2-size-ticks" aria-hidden>
-                {presets.map((p, i) => {
-                  const at = posOf(scale, { size: p.size });
-                  return <span key={p.size} className={at <= pos ? 'v2-tick-on' : ''} style={{ left: `${at}%` }} data-tick={i} />;
-                })}
-                {scale.custom && <span className="v2-tick-half" style={{ left: `${SPLIT}%` }} />}
-              </div>
-            </div>
-          )}
-          <CustomWidth
-            key={`${chosen}:${chosenCw ?? ''}:${unit}`}
-            now={chosenCw}
-            unit={unit}
-            max={scale.toCm || maxCm}
-            onSet={(cm) => apply({ customCm: cm })}
-          />
-        </div>
-      )}
-      <div className="v2-chosen-wall flex items-center gap-2">
+      <Link to={piecePath(chosenArt)} className="v2-chosen-name">{displayTitle(chosenArt)}</Link>
+      <div className="flex items-center gap-2">
         <div role="group" aria-label="On the wall" className="flex gap-2" data-on-wall>
           {[art, ...extras.map((e) => e.art)].map((w) => (
             <button
@@ -743,6 +691,61 @@ const RoomPage: React.FC = () => {
           <button type="button" onClick={removeChosen} className="v2-remove ml-auto" aria-label={`Remove ${displayTitle(chosenArt)} from the wall`} data-remove>Remove</button>
         )}
       </div>
+      {presets.length > 0 && (
+        <div className="flex flex-col gap-3" data-size-slider>
+          {scaleStops.length > 1 && (
+            <div className="v2-size-track">
+              <div className="v2-size-rail" aria-hidden>
+                <span className="v2-size-bubble" style={{ left: `${pos}%` }} data-size-bubble data-size-now-label>{chosenText}</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={0.5}
+                value={pos}
+                onChange={(e) => apply(atPos(scale, Number(e.target.value)))}
+                onKeyDown={onScaleKey}
+                className="v2-size-range w-full"
+                style={{ '--fill': `${pos}%` } as React.CSSProperties}
+                aria-label={`Size of ${displayTitle(chosenArt)}`}
+                aria-valuetext={chosenText}
+              />
+              <div role="group" aria-label="Sizes" className="v2-size-marks" data-size-options>
+                {presets.map((p) => {
+                  const at = posOf(scale, { size: p.size });
+                  const on = !chosenCw && p.size === chosenSize;
+                  return (
+                    <button
+                      key={p.size}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={`${p.name}, ${sizeWords(p.widthCm, p.heightCm, unit)}`}
+                      onClick={() => apply({ preset: p })}
+                      className={`v2-size-mark${at <= pos ? ' v2-mark-on' : ''}`}
+                      style={{ left: `${at}%` }}
+                      data-size-option={p.size}
+                      data-preset={p.name}
+                    >
+                      {p.name}
+                    </button>
+                  );
+                })}
+                {scale.custom && <span className="v2-size-mark v2-mark-split" style={{ left: `${SPLIT}%` }} aria-hidden />}
+                {scale.custom && <span className="v2-size-mark v2-mark-more" aria-hidden>Bigger</span>}
+              </div>
+            </div>
+          )}
+          <CustomWidth
+            key={`${chosen}:${chosenCw ?? ''}:${unit}`}
+            now={chosenCw}
+            unit={unit}
+            max={scale.toCm || maxCm}
+            onSet={(cm) => apply({ customCm: cm })}
+            units={unitSwitch}
+          />
+        </div>
+      )}
     </div>
   ) : null;
   // Small glass controls on the picture's corners: the piece, the light, full screen.
@@ -1001,7 +1004,7 @@ const RoomPage: React.FC = () => {
 };
 
 /** Type a width in centimetres or inches; the piece hangs at it, its height following (Adrian, 18 December 06:50). */
-function CustomWidth({ now, max, unit, onSet }: { now: number | null; max: number; unit: Unit; onSet: (cm: number) => void }) {
+function CustomWidth({ now, max, unit, onSet, units }: { now: number | null; max: number; unit: Unit; onSet: (cm: number) => void; units: React.ReactNode }) {
   const [draft, setDraft] = useState(now ? String(inUnit(now, unit)) : '');
   const [said, setSaid] = useState('');
   const top = Math.max(CUSTOM_MIN_CM, max);
@@ -1039,6 +1042,7 @@ function CustomWidth({ now, max, unit, onSet }: { now: number | null; max: numbe
         />
         <span className="v2-preset-cm">{unit} wide</span>
       </label>
+      {units}
       {said && <span className="v2-preset-cm w-full" role="status">{said}</span>}
     </form>
   );
