@@ -89,7 +89,7 @@ CARDS = [
   owner="Past caretakers", screens=["already-built/strip-5-letters-and-passing.jpg", "door","door-photos","door-photos-added","door-lives","door-review","door-sent"], looks=[]),
  dict(id="making", group="studio", title="The Making", where="/making",
   intent="One scroll through his process, settled on 18 December (P36): a pencil sketch of the piece fades into the piece; it is cut; it is coloured; its real layers come together as you scroll; the crystals are set; it hangs on the wall of a room. The piece stands free beside the words, no box. It is his process, shown once on Creation Unfolding, not a page for every piece (P33).",
-  words="", rulings="P19, P24, P27, P28, P31, P32, P35, P36, H12, H14", connects="Piece page, Room view, Opening, Atlas",
+  words="", rulings="P19, P24, P27, P28, P31, P32, P35, P36, P37, H12, H14", connects="Piece page, Room view, Opening, Atlas",
   status="placeholder", next="Built: the scroll, the sketch fading into the piece, bare wood, colour, the real 3D layers closed by the scroll (pictures of the same scene on phones), the stone being set, the view drawing back onto a wall. Waiting on him: the Astra pencil sketch C51 (until then the traced outline), the rolls C43 to C48, a real wall C26, his voice C20 and C37.",
   owner="Making thread", screens=["making-scroll","making-scroll-steps"],
   looks=[("E10-A","Studio band: film, take-apart, bench"),("E10-B","The finished piece with its drawing around it")]),

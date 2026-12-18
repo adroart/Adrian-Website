@@ -159,9 +159,36 @@ export function activeStation(ratios: number[], previous = 0): number {
  * like a pencil sketch that then can fade into the actual piece"). One picture
  * per piece, rendered from its own photograph, partly unfinished, on a clear
  * ground. Until a piece has one, the page draws its outline in pencil. The
- * prompt is in todo/plans/rebuild/framework/creation-list.md, C36.
+ * prompt is in todo/plans/rebuild/framework/creation-list.md, C51.
  */
 export const SKETCH_RENDERS: Readonly<Record<string, string>> = {};
+
+/**
+ * One layer of a piece, rendered alone in bare wood from its own layer model,
+ * for the cutting step (Adrian, 18 December 2026: "the laser cutting maybe
+ * that's just one layer that's rendered"). Baked, turned a little so it is a
+ * picture of a sheet and never a tracing of the cut file:
+ *   bake-layer-frames.ts <model> --key <key> --out <dir> --solo 5 --no-skins
+ *     --theme '{"dim":0,"openDepth":0,"turnX":12,"turnY":20,"palette":["#cfae7c"],"grain":0.35}'
+ */
+export const CUT_LAYERS: Readonly<Record<string, string>> = {
+  'SIG-105': '/v2/making/cut-SIG-105.webp',
+};
+
+/**
+ * How the layers come together in the making (Adrian, 18 December 2026: "make
+ * sure the piece coming together as you're scrolling down is really cool"):
+ * they stand deep and turned, and seat one after another, back board first,
+ * the front frame last. `theme` drives the live 3D sheets; `baked` is the same
+ * movement as pictures, for the devices that cannot run them
+ * (bake-layer-frames.ts with --theme set to this theme).
+ */
+export const TOGETHER_LOOK: Readonly<Record<string, { theme: { openDepth: number; turnX: number; turnY: number; stagger: number }; baked: { base: string; frames: number } }>> = {
+  'SIG-105': {
+    theme: { openDepth: 0.95, turnX: 10, turnY: 28, stagger: 0.6 },
+    baked: { base: '/v2/take-apart/creation-unfolding/making', frames: 24 },
+  },
+};
 
 /**
  * How one piece is made (rulings P24 to P30). Adrian's order, 16 December

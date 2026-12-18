@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { activeStation, makingFor, SKETCH_RENDERS, type ElementKey, type MakingElement } from '../../../data/v2/making';
+import { activeStation, CUT_LAYERS, makingFor, SKETCH_RENDERS, type ElementKey, type MakingElement } from '../../../data/v2/making';
 import { takeApartFor } from '../../../data/v2/takeApart';
 import type { Artwork } from '../../../types';
 import { ROOM_RENDERS } from '../../../data/v2/roomRenders';
@@ -90,7 +90,7 @@ const MakingScroll: React.FC<{
   const goTo = (i: number) => refs.current[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   const at = steps[Math.min(active, steps.length - 1)];
   // Room pictures are computer studies, shown on the preview only until a real wall is photographed (C26).
-  const room = isPreview() ? ROOM_RENDERS.lobby?.evening : undefined;
+  const room = isPreview() ? ROOM_RENDERS.garden?.evening : undefined;
 
   return (
     <section aria-label={`How ${displayTitle(art)} is made, step by step`} className="v2-making-scroll" data-making-scroll data-step={at.key}>
@@ -138,6 +138,7 @@ const MakingScroll: React.FC<{
                 </figcaption>
               </figure>
             )}
+            {s.key === 'cutting' && CUT_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · one layer of this piece, from its own layer files</HonestLabel>}
             {s.together && takeApartFor(art.id) && <HonestLabel kind="render">Beside these words · the layers of this piece, from its own layer files</HonestLabel>}
             {s.key === 'sketch' && SKETCH_RENDERS[art.id] && <HonestLabel kind="render">Beside these words · a pencil study rendered from the finished piece</HonestLabel>}
             {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}

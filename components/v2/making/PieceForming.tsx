@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { cutoutFor } from '../../../data/v2/cutouts';
-import type { ElementKey } from '../../../data/v2/making';
+import { CUT_LAYERS, TOGETHER_LOOK, type ElementKey } from '../../../data/v2/making';
 import type { Artwork } from '../../../types';
 import { imageSrc, img } from '../../../utils/media';
 import { traceOutline } from '../../../utils/v2/outline';
@@ -101,7 +101,12 @@ const PieceForming: React.FC<{
     ? 'none'
     : layers!.model && tier === 'full' && !failed ? 'model' : layers!.baked ? 'baked' : 'none';
   const spread = closing ? togetherSpread(progress) : phase === 'painting' ? 1 : 0;
-  const frame = layers?.baked ? `frame-${String(frameFor(spread, layers.baked.frames)).padStart(2, '0')}.webp` : null;
+  const look = TOGETHER_LOOK[art.id];
+  const baked = look?.baked ?? layers?.baked;
+  const frame = baked ? `frame-${String(frameFor(spread, baked.frames)).padStart(2, '0')}.webp` : null;
+  const cutLayer = CUT_LAYERS[art.id];
+  // The moment the last sheet seats: a small press and a warm breath of light.
+  const seated = closing && spread <= 0.001;
 
   return (
     <div
@@ -111,21 +116,30 @@ const PieceForming: React.FC<{
       data-traced={traced || sketch ? 'true' : undefined}
       data-hung={room ? 'room' : undefined}
       data-apart={closing && draw !== 'none' ? draw : undefined}
+      data-seated={seated ? 'true' : undefined}
+      data-cut-layer={cutLayer ? 'true' : undefined}
     >
       <div className="v2-forming-wall" aria-hidden="true" />
       {room && <div className="v2-forming-room" aria-hidden="true"><div style={{ backgroundImage: `url("${room}")` }} /></div>}
       <div className="v2-forming-piece">
         <img src={src} alt={altFor(art)} className="v2-forming-photo" data-cutout={cut ? '' : undefined} />
       </div>
+      {/* The cutting: one sheet of the piece alone, in bare wood, drawn in as the laser would cut it. */}
+      {cutLayer && (
+        <div className="v2-forming-cut" aria-hidden="true">
+          <div><img src={cutLayer} alt="" loading="lazy" /></div>
+        </div>
+      )}
       {draw !== 'none' && (
         <div className="v2-forming-together" aria-hidden="true" data-forming-together={draw} data-spread={Math.round(spread * 100)}>
-          <div>
+          {/* Drawn a little smaller while the sheets stand forward, so they never cover the words; full size as they seat. */}
+          <div style={{ '--v2-apart': Math.min(1, spread * 2.5).toFixed(3) } as React.CSSProperties}>
             {draw === 'model' ? (
               <Suspense fallback={null}>
-                <TakeApart3D model={layers!.model!} spread={spread * 100} active={null} onFail={() => setFailed(true)} />
+                <TakeApart3D model={layers!.model!} spread={spread * 100} active={null} themeOverrides={look?.theme} onFail={() => setFailed(true)} />
               </Suspense>
             ) : (
-              frame && <img src={`${layers!.baked!.base}/${frame}`} alt="" data-baked-frame={frame} />
+              frame && <img src={`${baked!.base}/${frame}`} alt="" data-baked-frame={frame} />
             )}
           </div>
         </div>

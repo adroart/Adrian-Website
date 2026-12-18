@@ -1729,9 +1729,27 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-forming[data-phase='crystals'] .v2-forming-photo, .v2-forming[data-phase='finished'] .v2-forming-photo { filter: drop-shadow(0 0 26px color-mix(in srgb, #f2a650 45%, transparent)); }
 /* Together: the real layers, closed by the scroll. They take the photograph's place and hand it back whole. */
 .v2-forming-together { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
-.v2-forming-together > div { position: absolute; left: 50%; top: 50%; width: min(127cqw, 162cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%); }
+.v2-forming-together > div { position: absolute; left: 50%; top: 50%; width: min(127cqw, 162cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%) scale(calc(1 - 0.17 * var(--v2-apart, 0))); }
 .v2-forming-together img, .v2-forming-together canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
 .v2-forming[data-apart] .v2-forming-together { opacity: 1; }
+/* The last sheet seats: a small press and a breath of warm light. */
+.v2-forming[data-seated] .v2-forming-together > div { animation: v2-forming-seat 0.9s ease-out both; }
+@keyframes v2-forming-seat {
+  0% { transform: translate(-50%, -50%) scale(1); filter: none; }
+  28% { transform: translate(-50%, -50%) scale(0.982); filter: drop-shadow(0 0 30px color-mix(in srgb, #f2a650 55%, transparent)); }
+  100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 0 transparent); }
+}
+/* The cutting: one sheet alone in bare wood, drawn in from the left behind a line of light, as the laser would cut it. */
+.v2-forming-cut { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
+.v2-forming-cut > div { position: absolute; left: 50%; top: 50%; width: min(118cqw, 150cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%); }
+.v2-forming-cut img { display: block; width: 100%; height: 100%; object-fit: contain; clip-path: inset(0 100% 0 0); }
+.v2-forming-cut > div::after { content: ''; position: absolute; top: 8%; bottom: 8%; left: 12%; width: 2px; opacity: 0; background: #ffe2b0; box-shadow: 0 0 14px 3px color-mix(in srgb, #ff9d3c 80%, transparent); }
+.v2-forming[data-phase='cutting'][data-cut-layer] .v2-forming-cut { opacity: 1; }
+.v2-forming[data-phase='cutting'][data-cut-layer] .v2-forming-photo { opacity: 0; }
+.v2-forming[data-phase='cutting'] .v2-forming-cut img { animation: v2-forming-cut 2.6s 0.35s cubic-bezier(.45,0,.4,1) both; }
+.v2-forming[data-phase='cutting'] .v2-forming-cut > div::after { animation: v2-forming-laser 2.6s 0.35s cubic-bezier(.45,0,.4,1) both; }
+@keyframes v2-forming-cut { from { clip-path: inset(0 88% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes v2-forming-laser { 0% { left: 12%; opacity: 0; } 8% { opacity: 1; } 90% { opacity: 1; } 100% { left: 88%; opacity: 0; } }
 .v2-forming[data-apart] > .v2-forming-piece .v2-forming-photo { opacity: 0; }
 /* The wall: the little sketch slides over and the piece is there, hung. */
 .v2-forming[data-phase='wall'] .v2-forming-wall { opacity: 1; }
@@ -1770,6 +1788,9 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-making-step:not([data-active]) > * { transform: none; }
   .v2-forming[data-phase='wall'] .v2-forming-sketch { animation: none; opacity: 0; }
   .v2-forming[data-phase='wall'] .v2-forming-photo { animation: none; }
+  .v2-forming-cut, .v2-forming[data-seated] .v2-forming-together > div { transition: none; animation: none; }
+  .v2-forming[data-phase='cutting'] .v2-forming-cut img { animation: none; clip-path: none; }
+  .v2-forming[data-phase='cutting'] .v2-forming-cut > div::after { animation: none; }
 }
 /* P25: the piece follows the page down, behind the words (components/v2/piece/PieceFollower.tsx). */
 .v2-follower { position: fixed; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; will-change: transform, opacity, width; }
