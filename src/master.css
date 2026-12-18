@@ -2475,3 +2475,21 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   [data-frame] .v2-pullback-left .v2-plate::after { right: calc(-1 * var(--gap)); }
   [data-frame] .v2-pullback-right .v2-plate::after { left: calc(-1 * var(--gap)); }
 }
+
+/* Kind words (canon W16), set like a quotation in a book: one line of theirs
+   large, then their full words in the reading face, a short rule and the
+   signature. No bars, no marks, no stars. */
+.v2-kw { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.75rem; margin-inline: auto; max-width: 46rem; }
+.v2-kw blockquote { border: 0; padding: 0; margin: 0; font-style: normal; color: inherit; }
+.v2-kw-pull { font-family: var(--font-display); font-weight: 300; font-size: var(--v2-text-heading); line-height: 1.3; color: var(--color-v2-title); max-width: 24ch; text-wrap: balance; }
+.v2-kw-words { font-family: var(--font-body); font-style: italic; font-size: var(--text-body); line-height: 1.85; color: var(--color-v2-ink-muted); max-width: 58ch; text-wrap: pretty; }
+.v2-kw-rule { width: 2.5rem; height: 1px; background: var(--color-v2-line-strong); }
+.v2-kw-sign { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+.v2-kw-about { font-family: var(--font-body); font-size: var(--text-sm); color: var(--color-v2-ink-muted); }
+.v2-kw-voices { display: flex; gap: 1.75rem; justify-content: center; }
+.v2-kw-voice { font-family: var(--font-label); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--text-xs); color: var(--color-v2-ink-muted); padding: 0.5rem 0; border-bottom: 1px solid transparent; transition: color 0.2s ease, border-color 0.2s ease; }
+.v2-kw-voice:hover, .v2-kw-voice:focus-visible { color: var(--color-v2-ink); }
+.v2-kw-voice[aria-pressed="true"] { color: var(--color-v2-title); border-bottom-color: var(--color-v2-brass); }
+.v2-kw-fade { animation: v2-kw-in 0.6s ease both; }
+@keyframes v2-kw-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-kw-fade { animation: none; } }

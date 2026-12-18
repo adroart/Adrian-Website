@@ -20,6 +20,7 @@ import CloseUps, { looksFor, parseLook } from './CloseUps';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { takeApartFor } from '../../../data/v2/takeApart';
 import WorkLayer from './WorkLayer';
+import { LivingWords } from '../words/KindWords';
 import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
 import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
@@ -133,6 +134,7 @@ const PiecePage: React.FC = () => {
           {/* His words first, then the card and Mandala Codes, then the globe. */}
           <div className="max-lg:order-3 lg:mt-14" data-piece-story>
             <WordsLayer art={art} place={place} />
+            <LivingWords workId={art.id} />
           </div>
         </div>
 
