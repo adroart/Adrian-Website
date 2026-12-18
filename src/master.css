@@ -1513,12 +1513,12 @@ a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { t
 /* Clear (A31): the one plain button on the canvas, filled so it cannot be missed, there only while something narrows the grid. */
 /* The outline of a pill with a cross: it reads as Clear at a glance (A31). */
 .v2-clear { position: absolute; left: 50%; top: 0.9rem; transform: translateX(-50%); z-index: 6; display: inline-flex; align-items: center; gap: 0.4rem; height: 2rem; background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 0 0.8rem 0 0.7rem; border-radius: 999px; border: 1px solid var(--color-v2-brass); font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-brass); transition: background 0.2s, color 0.2s; }
-.v2-clear:hover, .v2-clear:focus-visible { background: var(--color-v2-brass); color: var(--color-v2-ground); }
+.v2-clear:hover, .v2-clear:focus-visible { background: var(--v2-on-bg); color: var(--color-v2-title); border-color: var(--v2-on-line); }
 .v2-clear-count { letter-spacing: 0.04em; }
 /* Select and Done (A35): two plain words, as in a photo library. On, the works not yet collected step back a little. */
 .v2-select { flex: none; height: 2rem; padding: 0 0.7rem; border-radius: 999px; font-family: var(--font-label); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-ink-muted); transition: background 0.2s, color 0.2s; }
 .v2-select:hover { color: var(--color-v2-ink); }
-.v2-select[aria-pressed='true'] { background: var(--color-v2-brass); color: var(--color-v2-ground); }
+.v2-select[aria-pressed='true'] { background: var(--v2-on-bg); color: var(--color-v2-title); box-shadow: inset 0 0 0 1px var(--v2-on-line); }
 .v2-wander[data-collecting] { cursor: copy; }
 .v2-wander[data-collecting] [data-wander-work]:not([data-wander-kept]) .v2-wander-art { filter: brightness(0.6) drop-shadow(0 10px 14px rgb(0 0 0 / 0.6)); }
 /* A collected work: a small tick on its corner, the same size at every zoom. */
@@ -1817,9 +1817,32 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-chosen-name { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-title); }
 .v2-size-option { padding: 0.35rem 0.6rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-ink-muted); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 16%, transparent); transition: color 0.2s, border-color 0.2s, background 0.2s; }
 .v2-size-option:hover { color: var(--color-v2-ink); border-color: color-mix(in srgb, var(--color-v2-ink) 40%, transparent); }
-.v2-size-option[aria-pressed='true'] { color: var(--color-v2-ground); background: var(--color-v2-title); border-color: var(--color-v2-title); }
-.v2-remove { padding: 0.55rem 1rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-ink); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 30%, transparent); transition: border-color 0.2s, background 0.2s; }
-.v2-remove:hover { border-color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ink) 8%, transparent); }
+.v2-size-option[aria-pressed='true'] { color: var(--color-v2-title); background: var(--v2-on-bg); border-color: var(--v2-on-line); }
+/* Chosen and pressed things: tonal walnut, a soft lift of cream on the dark wood with cream letters,
+   never a bright fill (Adrian's pick 2, 18 December 06:51). */
+:root { --v2-on-bg: color-mix(in srgb, var(--color-v2-title) 10%, transparent); --v2-on-bg-hover: color-mix(in srgb, var(--color-v2-title) 16%, transparent); --v2-on-line: color-mix(in srgb, var(--color-v2-title) 28%, transparent); }
+.v2-cta { color: var(--color-v2-title); background: var(--v2-on-bg); border: 1px solid var(--v2-on-line); transition: background 0.25s, border-color 0.25s; }
+.v2-cta:hover, .v2-cta:focus-visible { background: var(--v2-on-bg-hover); border-color: color-mix(in srgb, var(--color-v2-title) 45%, transparent); }
+/* Remove: a slim word beside the pieces on the wall, not a whole line (Adrian, 18 December 06:50). */
+.v2-remove { padding: 0.3rem 0.1rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-ink-muted); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.35em; transition: color 0.2s, text-decoration-color 0.2s; }
+.v2-remove:hover, .v2-remove:focus-visible { color: var(--color-v2-title); text-decoration-color: var(--v2-on-line); }
+/* The size scale: Small, Medium, Large on the first half, bigger made to order on the second. */
+.v2-scale-heads { display: flex; align-items: flex-end; }
+.v2-presets { display: grid; align-items: end; }
+.v2-preset { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.4rem 0.1rem 0.35rem; border: 1px solid transparent; transition: background 0.2s, border-color 0.2s; }
+.v2-preset:hover { background: color-mix(in srgb, var(--color-v2-ink) 5%, transparent); }
+.v2-preset[aria-pressed='true'] { background: var(--v2-on-bg); border-color: var(--v2-on-line); }
+.v2-preset-box { display: block; min-width: 0.4rem; min-height: 0.4rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 45%, transparent); transition: border-color 0.2s, background 0.2s; }
+.v2-preset[aria-pressed='true'] .v2-preset-box { border-color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-title) 12%, transparent); }
+.v2-preset-name { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-v2-ink); }
+.v2-preset[aria-pressed='true'] .v2-preset-name { color: var(--color-v2-title); }
+.v2-preset-cm { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.04em; color: var(--color-v2-ink-muted); white-space: nowrap; }
+.v2-scale-more { flex: 1 1 50%; min-width: 0; padding-left: 0.75rem; display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; padding-bottom: 0.35rem; text-align: right; }
+.v2-size-ticks > span.v2-tick-half { height: 9px; top: -2px; background: color-mix(in srgb, var(--color-v2-ink) 45%, transparent); }
+.v2-custom-width { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 0.75rem; padding-top: 0.6rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-custom-input { width: 4.5rem; padding: 0.2rem 0.4rem; font-family: var(--font-label); font-size: var(--v2-text-label); color: var(--color-v2-title); background: color-mix(in srgb, black 25%, transparent); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 22%, transparent); -moz-appearance: textfield; }
+.v2-custom-input::-webkit-inner-spin-button, .v2-custom-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.v2-custom-input:focus-visible { outline: none; border-color: var(--v2-on-line); }
 /* Art shelves: each opens from a peek of its own pieces and closes again (Adrian, 17 December 05:51). */
 .v2-shelf-box { border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); padding-top: 0.75rem; }
 .v2-shelf-head { display: flex; align-items: center; gap: 0.9rem; width: 100%; text-align: left; }
@@ -1837,7 +1860,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (max-width: 767px) { .v2-shelves { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -1rem; padding-right: 1rem; } .v2-shelf { flex: 0 0 auto; } }
 .v2-shelf { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-ink-muted); padding: 0.45rem 0.8rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 18%, transparent); transition: color 0.25s, border-color 0.25s, background 0.25s; }
 .v2-shelf:hover { color: var(--color-v2-ink); border-color: color-mix(in srgb, var(--color-v2-brass) 55%, transparent); }
-.v2-shelf[aria-pressed='true'] { color: var(--color-v2-ground); background: var(--color-v2-brass); border-color: var(--color-v2-brass); }
+.v2-shelf[aria-pressed='true'] { color: var(--color-v2-title); background: var(--v2-on-bg); border-color: var(--v2-on-line); }
 .v2-side-body { flex: 1 1 auto; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 1.25rem 1.5rem 1.25rem; scrollbar-width: thin; overflow-x: hidden; animation: v2-side-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes v2-side-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 .v2-side-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; cursor: ew-resize; touch-action: none; }
@@ -1924,7 +1947,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   transition: background 300ms, color 300ms;
 }
 .v2c-door:hover .v2c-door-picture img, .v2c-door:focus-visible .v2c-door-picture img { filter: none; transform: scale(1.03); }
-.v2c-door:hover .v2c-door-enter, .v2c-door:focus-visible .v2c-door-enter { color: var(--color-v2-ground); background: var(--color-v2-brass); }
+.v2c-door:hover .v2c-door-enter, .v2c-door:focus-visible .v2c-door-enter { color: var(--color-v2-title); background: var(--v2-on-bg); }
 .v2c-door:focus-visible { outline-offset: -2px; }
 @media (min-width: 48rem) {
   .v2c-doors { display: flex; }
