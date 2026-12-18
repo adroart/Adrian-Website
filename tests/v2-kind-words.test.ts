@@ -13,6 +13,10 @@ describe('kind words stay few, signed and honest', () => {
     }
   });
 
+  it('a pull line is their own words', () => {
+    for (const w of KIND_WORDS) if (w.pull) assert.ok(w.words.toLowerCase().includes(w.pull.toLowerCase()), `${w.id} pull is not in its words`);
+  });
+
   it('real words carry the date of the yes and where the original is', () => {
     for (const w of KIND_WORDS.filter((x) => !x.sample)) {
       assert.match(w.approved ?? '', /^\d{4}-\d{2}-\d{2}$/, `${w.id} has no approved date`);

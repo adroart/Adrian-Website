@@ -34,7 +34,9 @@ export interface KindWords {
   words: string;
   /** A first name, or a role such as "Hotel owner", as they agreed to be signed. */
   name: string;
-  /** City or region. */
+  /** One line of their own words, shown large above the rest. Must appear in `words`. */
+  pull?: string;
+  /** City, region or country. */
   place?: string;
   /** What it was about, in words, when there is no picture of it ("An altar piece, 2023"). */
   about?: string;
@@ -58,8 +60,10 @@ export const KIND_WORDS: KindWords[] = [
     kind: 'working',
     door: 'personal',
     words: 'The creative process with Adrian was both exciting and free-flowing. He patiently supported us through the process of designing a piece that speaks to the soul and imbues a sense of the Divine. The end result was a work of art of incredible beauty and gravitas. Adrian is a master and we feel very grateful for the gift of his work and time.',
+    pull: 'A work of art of incredible beauty and gravitas.',
     name: 'Brett and Shiv',
-    about: 'A piece for their family',
+    place: 'South Africa',
+    about: 'Caretakers of several works, and of a piece made for them',
     approved: '2026-12-18',
     from: 'WhatsApp message from Brett Jordaan, 7 December 2024, signed "Brett and Shiv"',
   },
@@ -68,8 +72,10 @@ export const KIND_WORDS: KindWords[] = [
     kind: 'working',
     door: 'personal',
     words: 'A serendipitous twist of fate introduced us to Adrian. He was open, accommodating and deeply committed to creating a piece that represented our combined family soul expression. He even traveled to a different town to meet with us and invite us to a tea ceremony. With his gentle guidance and intuitive listening, he produced an artwork that feels alluring and captivating.',
+    pull: 'He even traveled to a different town to meet with us and invite us to a tea ceremony.',
     name: 'Shiv',
-    about: 'A piece for their family',
+    place: 'South Africa',
+    about: 'Caretakers of several works, and of a piece made for them',
     approved: '2026-12-18',
     from: 'WhatsApp message from Dr Shiv Dawson, 7 December 2024. One unfinished sentence ("The process with Adrian who is not only a master but a space holder and wisdom keeper.") left out; "commited" spelled out',
   },

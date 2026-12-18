@@ -1,24 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 import { kindWordsFor, signature, type CommissionDoor, type KindWords as Words, type KindWordsKind } from '../../../data/v2/kindWords';
 import { isPreview } from '../foundation/isPreview';
 
 /**
- * Kind words, set like a quotation in a book: the words in the display
- * face, then a hairline and the signature in small capitals. No stars, no
- * logos, no portraits. Where nothing real and approved exists, the live site
- * shows nothing; the preview shows samples with the Sample stamp
- * (data/v2/kindWords.ts).
+ * Kind words, set like a quotation in a book (canon W16): one line of theirs
+ * large, their full words in the reading face, a short rule, the signature.
+ * No bars, marks, stars, logos or portraits. Where nothing real and approved
+ * exists the live site shows nothing; the preview shows samples with the
+ * Sample stamp (data/v2/kindWords.ts). Styles: `.v2-kw` in src/master.css.
  */
-export const SignedWords: React.FC<{ w: Words; size?: 'lg' | 'md' }> = ({ w, size = 'md' }) => (
-  <figure className="flex flex-col gap-4" data-kind-words={w.id} data-kind={w.kind}>
-    <blockquote className={`font-display text-v2-title leading-snug ${size === 'lg' && w.words.length <= 200 ? 'text-2xl' : 'text-xl'}`}>
-      <p>“{w.words}”</p>
+export const SignedWords: React.FC<{ w: Words }> = ({ w }) => (
+  <figure className="v2-kw" data-kind-words={w.id} data-kind={w.kind}>
+    {w.pull && <p className="v2-kw-pull" aria-hidden="true">{w.pull}</p>}
+    <blockquote className={w.pull ? 'v2-kw-words' : 'v2-kw-pull'}>
+      <p>{w.words}</p>
     </blockquote>
-    <figcaption className="flex flex-col gap-1 border-t border-v2-line pt-3 max-w-[22rem]">
-      <span className="v2-data text-v2-ink">{signature(w)}</span>
-      {w.about && <span className="font-body text-sm text-v2-ink-muted">{w.about}</span>}
-      {w.sample && <span className="v2-sample-stamp self-start mt-2" data-sample-stamp data-honest-label="placeholder">Sample</span>}
+    <span className="v2-kw-rule" aria-hidden="true" />
+    <figcaption className="v2-kw-sign">
+      <span className="v2-data text-v2-title">{signature(w)}</span>
+      {w.about && <span className="v2-kw-about">{w.about}</span>}
+      {w.sample && <span className="v2-sample-stamp mt-2" data-sample-stamp data-honest-label="placeholder">Sample</span>}
     </figcaption>
   </figure>
 );
@@ -28,36 +30,48 @@ export function kindWordsHere(where: { kind: KindWordsKind; door?: CommissionDoo
   return kindWordsFor(where, isPreview());
 }
 
-/** Adrian page: a short, quiet row of words from people, often with no work to show. */
+/** One voice at a time; when there are more, their names switch between them. */
+const Voices: React.FC<{ words: Words[]; label: string }> = ({ words, label }) => {
+  const [i, setI] = useState(0);
+  const w = words[Math.min(i, words.length - 1)];
+  return (
+    <div className="flex flex-col items-center gap-10">
+      <div key={w.id} className="v2-kw-fade w-full">
+        <SignedWords w={w} />
+      </div>
+      {words.length > 1 && (
+        <div className="v2-kw-voices" role="group" aria-label={label}>
+          {words.map((x, n) => (
+            <button key={x.id} type="button" className="v2-kw-voice" aria-pressed={n === i} onClick={() => setI(n)}>
+              {x.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** Adrian page: words from people, often with no work to show. */
 export const WordsRow: React.FC = () => {
   const words = kindWordsHere({ kind: 'admiration' });
   if (words.length === 0) return null;
   return (
-    <section aria-labelledby="kind-words-heading" className="px-5 md:px-8 py-20 md:py-28" data-kind-words-row>
-      <div className="max-w-6xl mx-auto flex flex-col gap-12">
-        <h2 id="kind-words-heading" className="v2-caps text-sm text-v2-brass">In their words</h2>
-        <div className="grid md:grid-cols-3 gap-12 md:gap-0 md:divide-x md:divide-v2-line">
-          {words.map((w, i) => (
-            <div key={w.id} className={`v2-rise md:px-10 first:md:pl-0 last:md:pr-0 ${i === 1 ? 'md:pt-16' : ''}`} style={{ animationDelay: `${0.15 * i}s` }}>
-              <SignedWords w={w} />
-            </div>
-          ))}
-        </div>
-      </div>
+    <section aria-labelledby="kind-words-heading" className="px-5 md:px-8 py-24 md:py-32 flex flex-col items-center gap-14" data-kind-words-row>
+      <h2 id="kind-words-heading" className="v2-caps text-sm text-v2-brass">In their words</h2>
+      <Voices words={words} label="Choose whose words" />
     </section>
   );
 };
 
-/** A commission door: one or two people on how it was to work with him. */
+/** A commission door: how it was to work with him. */
 export const WorkingWords: React.FC<{ door: CommissionDoor }> = ({ door }) => {
   const words = kindWordsHere({ kind: 'working', door });
   if (words.length === 0) return null;
   return (
-    <section aria-labelledby="working-words-heading" className="grid lg:grid-cols-12 gap-x-8 gap-y-10 py-14 md:py-20 border-t border-v2-line" data-kind-words-door={door}>
-      <h2 id="working-words-heading" className="v2-heading lg:col-span-4">Working with Adrian</h2>
-      <div className="lg:col-span-8 grid sm:grid-cols-2 gap-12">
-        {words.map((w) => <SignedWords key={w.id} w={w} size="lg" />)}
-      </div>
+    <section aria-labelledby="working-words-heading" className="py-20 md:py-28 border-t border-v2-line flex flex-col items-center gap-14" data-kind-words-door={door}>
+      <h2 id="working-words-heading" className="v2-caps text-sm text-v2-brass">Working with Adrian</h2>
+      <Voices words={words} label="Choose whose words" />
     </section>
   );
 };
@@ -67,9 +81,9 @@ export const LivingWords: React.FC<{ workId: string }> = ({ workId }) => {
   const words = kindWordsHere({ kind: 'living', workId });
   if (words.length === 0) return null;
   return (
-    <section aria-label="From its caretaker" className="flex flex-col gap-4 max-w-[62ch]" data-kind-words-piece={workId}>
+    <section aria-label="From its caretaker" className="flex flex-col items-center gap-8 pt-10" data-kind-words-piece={workId}>
       <p className="v2-data text-v2-brass">From its caretaker</p>
-      {words.map((w) => <SignedWords key={w.id} w={w} />)}
+      <Voices words={words} label="Choose whose words" />
     </section>
   );
 };
