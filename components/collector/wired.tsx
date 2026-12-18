@@ -310,6 +310,9 @@ export type WiredJourneyProps = {
   story?: { lead: string | null; paragraphs: string[] } | null;
   /** arrive straight on the code page (?claim=1, or a door already pressed) */
   beginClaim?: boolean;
+  /** told which screen is open, so a full frame can give the piece page its
+   * wide drawing and every other screen the desk measure (display.tsx) */
+  onStepChange?: (kind: string) => void;
 };
 
 /** Account-owned rooms, drafts and async results must never survive an identity
@@ -342,6 +345,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   identity,
   story = null,
   beginClaim = false,
+  onStepChange,
   startInvitation,
   onInvitationIntent,
 }) => {
@@ -355,7 +359,11 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const [step, setStep] = useState<Step>(
     startInvitation || heldInvitation() ? { kind: 'invitation' } : beginClaim ? { kind: 'code' } : { kind: 'piece' },
   );
+  useEffect(() => { onStepChange?.(step.kind); }, [step.kind, onStepChange]);
   const [authOpen, setAuthOpen] = useState(false);
+  /* which form the account modal opens on: the account screen's two doors say
+     "Make your account" and "I already have one"; the verify screen says "Email me a code" */
+  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'code-email'>('login');
   const invitationSignInCompleted = useRef(false);
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [lamps, setLamps] = useState<boolean[]>([...SHOW_LAMPS_DEFAULT]);
@@ -1625,7 +1633,8 @@ const AccountJourney: React.FC<WiredJourneyProps & {
 
   /* ---------------- the account bridge ---------------- */
 
-  const openAccountBridge = useCallback(() => {
+  const openAccountBridge = useCallback((mode: 'login' | 'signup' | 'code-email' = 'login') => {
+    setAuthMode(mode);
     /* the one passage that can reload the document: mirror first */
     pending.bridge();
     setAuthOpen(true);
@@ -1848,13 +1857,13 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         heldCode={step.key === 'account' ? pending.peek()?.normalizedCode : undefined}
         onPrimary={
           step.key === 'account'
-            ? openAccountBridge
+            ? () => openAccountBridge('signup')
             : step.key === 'verify'
-              ? openAccountBridge
+              ? () => openAccountBridge('code-email')
               : step.onRetry ?? (() => setStep({ kind: 'piece' }))
         }
         onSecondary={
-          step.key === 'account' ? openAccountBridge : () => setStep({ kind: 'piece' })
+          step.key === 'account' ? () => openAccountBridge('login') : () => setStep({ kind: 'piece' })
         }
         onBack={
           step.key === 'account' || step.key === 'verify'
@@ -1892,13 +1901,16 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       {surface}
       {authOpen && (
         <SignInModal
+          initialMode={authMode}
           onClose={() => {
             setAuthOpen(false);
+            setAuthMode('login');
             if (!invitationSignInCompleted.current) onInvitationIntent(false);
           }}
           onSignedIn={() => {
             invitationSignInCompleted.current = true;
             setAuthOpen(false);
+            setAuthMode('login');
             refresh();
           }}
         />
@@ -1982,7 +1994,8 @@ export const WiredByCode: React.FC<{
   story?: WiredJourneyProps['story'];
   /** open straight on the claim, as /works?claim=1 does */
   beginClaim?: boolean;
-}> = ({ publicCode, story, beginClaim }) => {
+  onStepChange?: WiredJourneyProps['onStepChange'];
+}> = ({ publicCode, story, beginClaim, onStepChange }) => {
   const identity = useQuiet<PublicPlateIdentity | null>(
     Boolean(publicCode),
     async () => {
@@ -1997,7 +2010,7 @@ export const WiredByCode: React.FC<{
   if (identity.status === 'ready' && identity.data) {
     return (
       <PendingBindProvider>
-        <WiredJourney identity={identity.data} story={story} beginClaim={beginClaim} />
+        <WiredJourney identity={identity.data} story={story} beginClaim={beginClaim} onStepChange={onStepChange} />
       </PendingBindProvider>
     );
   }

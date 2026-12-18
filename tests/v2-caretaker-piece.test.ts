@@ -27,3 +27,14 @@ test('on the new site a verified scan opens the journey on the piece page, only 
     /if \(LAUNCH_FLAGS\.artExperience && legacyOn && publicCode && verifiedIdentity && artwork\) \{\s*return <Navigate replace to=\{`\$\{piecePath\(artwork\)\}\/begin\?\$\{searchParams\.toString\(\)\}`\} \/>;/,
   );
 });
+
+test('his account doors open the form they name, and the full frame keeps the desk measure off the piece page', async () => {
+  const { readFileSync } = await import('node:fs');
+  const wired = readFileSync('components/collector/wired.tsx', 'utf8');
+  assert.match(wired, /step\.key === 'account'\s*\? \(\) => openAccountBridge\('signup'\)/);
+  assert.match(wired, /step\.key === 'verify'\s*\? \(\) => openAccountBridge\('code-email'\)/);
+  assert.match(wired, /<SignInModal\s+initialMode=\{authMode\}/);
+  const house = readFileSync('components/v2/caretaker/CaretakerHouse.tsx', 'utf8');
+  assert.match(house, /data-wide=\{liveStep === 'piece' \? '1' : '0'\}/);
+  assert.match(house, /onStepChange=\{setLiveStep\}/);
+});

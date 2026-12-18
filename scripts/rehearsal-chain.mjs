@@ -57,7 +57,8 @@ function check(id, name, condition, detail = '') {
 }
 
 function sh(cmd, args, opts = {}) {
-  return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts });
+  // wrangler's migration table grows past the 1 MB default buffer, and node then kills it (status 143).
+  return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, ...opts });
 }
 
 // ---------------------------------------------------------------- environment
