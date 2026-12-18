@@ -17,10 +17,10 @@ import {
   type Kin,
 } from '../../../utils/dreamBoard';
 import { piecePath } from '../../../utils/pieceSlug';
-import { readPieceWall, sampleWall, tagLabel, whenSaid, type PieceWall } from '../../../utils/pieceWall';
+import { whenSaid } from '../../../utils/pieceWall';
+import { publicVenueFor } from '../../../data/v2/globe/venues';
 import { LINK_PLACE, linkLabel, type Signature } from '../../../utils/sharedLinks';
 import ArtImage from '../../ArtImage';
-import { isPreview } from '../foundation/isPreview';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor } from '../workDisplay';
 import GatherWords from './GatherWords';
@@ -433,68 +433,6 @@ const Caretaker: React.FC<{ card: BoardCard }> = ({ card }) => {
   );
 };
 
-type WallLoad = { state: 'loading' } | { state: 'ready'; wall: PieceWall; sample: boolean } | { state: 'closed' };
-
-/**
- * The piece's ongoing wall inside its record (Adrian, 13:03: "This is an
- * ongoing wall for this art"; G45). Under the caretaker's own words, what
- * others left for this piece: their words and answers under their own name
- * and tag, newest first, read here, written on the piece's own wall page.
- */
-const PieceWallWords: React.FC<{ artworkId: string; sample: boolean }> = ({ artworkId, sample }) => {
-  const [load, setLoad] = useState<WallLoad>({ state: 'loading' });
-  const preview = isPreview();
-  useEffect(() => {
-    let live = true;
-    const fallback = (): WallLoad => (preview || sample ? { state: 'ready', wall: sampleWall(artworkId), sample: true } : { state: 'closed' });
-    fetch(`/api/wall/${encodeURIComponent(artworkId)}`, { headers: { Accept: 'application/json' } })
-      .then(async (response) => {
-        const wall = response.ok ? readPieceWall(await response.json()) : null;
-        if (!live) return;
-        setLoad(wall && wall.posts.length ? { state: 'ready', wall, sample: false } : fallback());
-      })
-      .catch(() => { if (live) setLoad(fallback()); });
-    return () => { live = false; };
-  }, [artworkId, preview, sample]);
-  if (load.state === 'loading' || load.state === 'closed') return null;
-  const to = `/wall/${encodeURIComponent(artworkId)}`;
-  return (
-    <section className="flex flex-col gap-5 border-t border-v2-line pt-6" aria-label="Its wall" data-record-visitors>
-      <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <p className="v2-dream-card-label m-0">Left on its wall</p>
-        <Link to={to} className="v2-caretaker-action" data-record-wall>Leave words on its wall</Link>
-      </header>
-      <ul className="flex flex-col gap-6">
-        {load.wall.posts.map((post) => (
-          <li key={post.id} className="flex flex-col gap-2" data-wall-entry="visitor">
-            <WallWriter writer={post.writer} at={post.createdAt} sample={load.sample} />
-            <p className="font-body text-lg leading-relaxed text-v2-ink whitespace-pre-line">{post.body}</p>
-            {post.answers.length > 0 && (
-              <ul className="flex flex-col gap-3 border-l border-v2-line pl-4 ml-1">
-                {post.answers.map((answer) => (
-                  <li key={answer.id} className="flex flex-col gap-1">
-                    <WallWriter writer={answer.writer} at={answer.createdAt} />
-                    <p className="font-body text-v2-ink whitespace-pre-line">{answer.body}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-};
-
-const WallWriter: React.FC<{ writer: PieceWall['posts'][number]['writer']; at: string; sample?: boolean }> = ({ writer, at, sample = false }) => (
-  <p className="flex flex-wrap items-baseline gap-x-2 font-body text-sm">
-    <span className="font-display text-base text-v2-title">{writer.name}</span>
-    {writer.tag && <span className="text-v2-ink-muted">{tagLabel(writer)}</span>}
-    <span className="italic text-v2-ink-muted">{whenSaid(at)}</span>
-    {sample && <SampleStamp className="ml-1" />}
-  </p>
-);
-
 /* ─── The record, grown in place ────────────────────────────────────────── */
 
 const Record: React.FC<{
@@ -609,7 +547,6 @@ const Record: React.FC<{
                     ))}
                   </ul>
                 )}
-                <PieceWallWords artworkId={card.artworkId} sample={sample} />
               </div>
             </div>
           ) : (
@@ -657,7 +594,8 @@ const Record: React.FC<{
           <span className="mx-auto flex items-center gap-6">
             {card.city && <button type="button" className="v2-link font-body text-sm" onClick={onGlobe}>on the globe</button>}
             {href && <Link to={href} className="v2-link font-body text-sm">its page</Link>}
-            <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall-foot>its wall</Link>
+            {/* The wall is the public piece's own experience (Adrian, 23:41 16 December): only a piece standing in a public place has one. */}
+            {publicVenueFor(card.artworkId) && <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall>its wall</Link>}
             <button type="button" className="v2-word" onClick={onClose}>close</button>
           </span>
           <button type="button" className="v2-word" disabled={!hasNext} onClick={() => onStep(1)} aria-label="The piece after">after</button>

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { WANDER_FROM_KEY } from '../collection/WanderCanvas';
+import { useZoomNavigate } from '../foundation/zoomNavigate';
 
 const WANDER = '/creations?view=wander';
 
@@ -12,15 +12,17 @@ const WANDER = '/creations?view=wander';
  * close on this piece and pulls back until the grid around it shows.
  */
 export function useZoomOut(workId: string) {
-  const navigate = useNavigate();
+  const zoom = useZoomNavigate();
   return useCallback(() => {
     try {
       sessionStorage.setItem(WANDER_FROM_KEY, workId);
     } catch {
       // Private mode: Wander simply opens where it was.
     }
-    navigate(WANDER);
-  }, [navigate, workId]);
+    // R25: one move outward. The art's place and size go with it (ZOOM_FROM_RECT_KEY),
+    // so the canvas starts with this tile exactly there and keeps pulling back.
+    zoom(WANDER, { way: 'out' });
+  }, [zoom, workId]);
 }
 
 /**

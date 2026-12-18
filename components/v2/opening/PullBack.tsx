@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
@@ -33,7 +34,14 @@ const PullBack: React.FC<{
   right?: React.ReactNode;
   /** R21: a same-origin picture of the piece (its cut-out); when given, the piece forms out of particles as the section scrolls in. */
   forming?: string | null;
-}> = ({ work, heightCm, left, right, forming }) => {
+  /**
+   * Adrian 17 Dec: the two sides hang beside the piece like three works on one wall,
+   * each a quiet wall plate between two hairlines level with the art's top and foot, equally spaced from it (02:59).
+   */
+  hang?: boolean;
+  /** Adrian 17 Dec, 03:07: as the piece becomes its light, the Atlas tells its story here, high over the globe. */
+  ending?: React.ReactNode;
+}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -50,6 +58,42 @@ const PullBack: React.FC<{
   const grains = useRef<FormingHandle | null>(null);
   const grainsCanvas = useRef<HTMLDivElement>(null);
   const pieceInner = useRef<HTMLDivElement>(null);
+
+  // Framed looks are for wide screens; a phone keeps the way in beneath the piece.
+  const [wide, setWide] = React.useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 64rem)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 64rem)');
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const hung = hang && wide;
+
+  // The framed sides line up with the art itself (not its box), so they hang at its height.
+  useEffect(() => {
+    if (!hung) return undefined;
+    const fit = () => {
+      const img = pieceInner.current?.querySelector('img');
+      const host = piece.current;
+      if (!img || !host || !img.naturalWidth) return;
+      const ar = img.naturalWidth / img.naturalHeight;
+      const w = Math.min(img.clientWidth, img.clientHeight * ar);
+      host.style.setProperty('--art-w', `${w.toFixed(1)}px`);
+      host.style.setProperty('--art-h', `${(w / ar).toFixed(1)}px`);
+      // The two boxes stand the same height, so their tops and feet line up.
+      const bodies = sides.current.map((el) => el?.querySelector<HTMLElement>('.v2-hang-body')).filter((el): el is HTMLElement => !!el);
+      bodies.forEach((b) => { b.style.minHeight = ''; });
+      const tallest = Math.max(...bodies.map((b) => b.offsetHeight));
+      bodies.forEach((b) => { b.style.minHeight = `${tallest}px`; });
+    };
+    const img = pieceInner.current?.querySelector('img');
+    img?.addEventListener('load', fit);
+    window.addEventListener('resize', fit);
+    fit();
+    const t = window.setInterval(fit, 500);
+    const stop = window.setTimeout(() => window.clearInterval(t), 6000);
+    return () => { img?.removeEventListener('load', fit); window.removeEventListener('resize', fit); window.clearInterval(t); window.clearTimeout(stop); };
+  }, [hung]);
 
   useEffect(() => {
     if (reduced) return undefined;
@@ -74,19 +118,34 @@ const PullBack: React.FC<{
       const e = ease(ramp(progress, 0.36, 0.9));
       // R21: formless into form. The piece gathers out of particles while the
       // section arrives, then its photograph takes over, before anything shrinks.
-      const formed = forming ? ramp(flow, 0.03, 0.4) : 1;
+      // R24: the forming starts at the top of the page, over the film, and is
+      // whole by the time the frame settles, so it is seen the whole way down.
+      const pageTop = top + window.scrollY;
+      const arrival = clamp01(window.scrollY / Math.max(1, pageTop - stickyTop));
+      const formed = forming ? Math.max(ramp(arrival, 0, 0.94), ramp(progress, 0, 0.02)) : 1;
       if (forming) {
         grains.current?.set(formed);
         if (grainsCanvas.current) grainsCanvas.current.style.opacity = String(1 - ramp(formed, 0.9, 1));
-        if (pieceInner.current) pieceInner.current.style.opacity = String(ramp(formed, 0.78, 1));
+        // 05:27: the photograph only takes over once the dust has filled the whole shape, so the rectangle shows last.
+        if (pieceInner.current) {
+          // 05:52: the photograph opens from the middle outward through a soft oval, so its
+          // rectangle is the last thing to show, not one fade of the whole box.
+          const open = ramp(formed, 0.84, 1);
+          const el = pieceInner.current;
+          el.style.opacity = String(ramp(formed, 0.84, 0.9));
+          const mask = open >= 1 ? '' : `radial-gradient(ellipse 72% 72% at 50% 47%, #000 ${(open * 120 - 20).toFixed(1)}%, transparent ${(open * 120 + 20).toFixed(1)}%)`;
+          el.style.maskImage = mask;
+          el.style.setProperty('-webkit-mask-image', mask);
+        }
       }
       // The planet draws back while the art shrinks, and the art lands on its own light (at Bali for the studio's works).
       const pull = ramp(progress, 0.36, 0.86);
       if (piece.current) {
         const sh = st.offsetHeight || 1;
         // It reaches its light while still shrinking, so it never hangs above the rim.
+        // While held it grows a touch (never stretched: one scale for both sides), so the frame is never still.
         const dy = (standingFrame(st.offsetWidth || 1, sh, pull).lightY - sh * PULLBACK_CENTRE) * clamp01(e * 2.5);
-        piece.current.style.transform = `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${Math.max(0.004, Math.pow(0.012, e))})`;
+        piece.current.style.transform = `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${Math.max(0.004, Math.pow(0.012, e) * (1 + 0.05 * ramp(progress, 0, 0.36)))})`;
         piece.current.style.opacity = String(1 - ramp(progress, 0.86, 0.97));
         piece.current.style.pointerEvents = progress > 0.36 ? 'none' : '';
       }
@@ -98,16 +157,33 @@ const PullBack: React.FC<{
         globeWrap.current.style.opacity = String(0.25 + 0.75 * ease(ramp(flow, 0.04, 0.4)));
       }
       const fade = String(1 - ramp(progress, 0.2, 0.36));
-      if (before.current) before.current.style.opacity = fade;
+      // Adrian 17 Dec, 03:07: the name comes at its own moment, not with the dust. The two sides arrive
+      // as the piece forms; the name settles in after them, once the photograph is whole and the page moves.
+      if (before.current) {
+        const named = Math.min(ramp(formed, 0.96, 1), ramp(progress, 0.005, 0.09));
+        before.current.style.opacity = String(Math.min(Number(fade), named));
+        before.current.style.setProperty('--named', named.toFixed(3));
+      }
       if (captionRef.current) captionRef.current.style.opacity = fade;
       for (const side of sides.current) {
         if (!side) continue;
-        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.6, 1)));
+        // 18 December (how it fits together): the piece lands first, then its two sides arrive with it, not before it.
+        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.86, 1)));
+        // Adrian 17 Dec: while the piece is held the page must not feel stuck. The two
+        // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.
+        side.style.setProperty('--hold', ramp(progress, 0, 0.36).toFixed(3));
+        // On a phone the lines take turns above the way in, one at a time, while the piece is held.
+        side.style.setProperty('--talk', ramp(progress, 0.01, 0.24).toFixed(3));
+        side.style.setProperty('--formed', formed.toFixed(3));
         side.style.pointerEvents = progress > 0.26 || formed < 0.9 ? 'none' : '';
       }
       if (after.current) {
-        after.current.style.opacity = String(ramp(progress, 0.88, 1));
-        after.current.style.visibility = progress > 0.85 ? 'visible' : 'hidden';
+        // 03:07: as the piece fades into its light, the story of the Atlas rises in over the globe.
+        after.current.style.opacity = String(ramp(progress, 0.8, 0.95));
+        after.current.style.setProperty('--arrive', ramp(progress, 0.8, 0.95).toFixed(3));
+        // The globe settles lower as its story arrives, so the box only meets its upper edge.
+        globeWrap.current?.style.setProperty('--settle', atlas ? ease(ramp(progress, 0.78, 0.96)).toFixed(3) : '0');
+        after.current.style.visibility = progress > 0.78 ? 'visible' : 'hidden';
       }
       s.dataset.progress = progress.toFixed(2);
       // R21: the piece stands above the curve of the planet (his Metamorphosis
@@ -126,7 +202,7 @@ const PullBack: React.FC<{
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [reduced, forming]);
+  }, [reduced, forming, atlas]);
 
   const caption = (
     <p className="v2-data text-v2-ink-muted text-center">
@@ -142,10 +218,25 @@ const PullBack: React.FC<{
     </>
   );
 
+  const sideColumns = (
+    <>
+      {left && (
+        <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
+          <div className="v2-hang-body v2-plate">{left}</div>
+        </div>
+      )}
+      {right && (
+        <div ref={(el) => { if (el) sides.current[1] = el; }} className="v2-pullback-side v2-pullback-right" data-pullback-side="right">
+          <div className="v2-hang-body v2-plate">{right}</div>
+        </div>
+      )}
+    </>
+  );
+
   if (reduced) {
     return (
       <section aria-labelledby="featured-heading" className="max-w-7xl mx-auto px-5 md:px-8 pt-16 pb-10" data-pullback="still">
-        <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
+        <h2 id="featured-heading" className="v2-heading text-center">{displayTitle(work)}</h2>
         <div className="mt-8 flex items-stretch justify-center gap-4">
           <MeasuredRule cm={heightCm} className="py-6" />
           <Link to={piecePath(work)} className="block w-full max-w-[640px]">
@@ -155,24 +246,25 @@ const PullBack: React.FC<{
         <div className="mt-4">{caption}</div>
         {(left || right) && <div className="mt-10 flex flex-col md:flex-row md:justify-between gap-10">{left}{right}</div>}
         <GlobeCanvas mode="pullback" work={who} className="v2-still-globe mt-12" ref={(h) => { if (h) h.setProgress(1); }} />
-        <div className="mt-6 flex flex-col items-center text-center gap-3">{ending}</div>
+        <div className="mt-6 flex flex-col items-center text-center gap-3">{atlas ?? ending}</div>
       </section>
     );
   }
 
   return (
-    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll">
+    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll" data-frame={hung ? 'tag' : undefined}>
       <div ref={stage} className="v2-pullback-stage">
         <div ref={globeWrap} className="v2-pullback-globe">
           <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />
         </div>
-        {forming && (
-          <div ref={grainsCanvas} className="absolute inset-x-0 bottom-0 top-20 md:top-24 pointer-events-none">
+        {forming && typeof document !== 'undefined' && createPortal(
+          <div ref={grainsCanvas} className="v2-forming-overlay">
             <FormingParticles ref={grains} src={forming} target={pieceInner} className="w-full h-full" />
-          </div>
+          </div>,
+          document.body,
         )}
-        <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5">
-          <h2 id="featured-heading" className="v2-heading text-center">One piece</h2>
+        <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5 v2-pullback-name" style={{ opacity: 0 }}>
+          <h2 id="featured-heading" className="v2-heading text-center" data-forming-clear>{displayTitle(work)}</h2>
         </div>
         <div ref={piece} className="v2-pullback-piece" data-pullback-piece>
           <div ref={pieceInner} className="relative">
@@ -181,22 +273,15 @@ const PullBack: React.FC<{
               <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
             </Link>
           </div>
+          {/* Framed: the sides hang inside the piece's own frame of reference, so the three grow together and stay level. */}
+          {hung && sideColumns}
         </div>
-        {left && (
-          <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
-            {left}
-          </div>
-        )}
-        {right && (
-          <div ref={(el) => { if (el) sides.current[1] = el; }} className="v2-pullback-side v2-pullback-right" data-pullback-side="right">
-            {right}
-          </div>
-        )}
+        {!hung && sideColumns}
         <div ref={captionRef} className={`absolute inset-x-0 bottom-6 md:bottom-8 px-5${right ? ' v2-pullback-caption-wide' : ''}`} data-pullback-caption>
           {caption}
         </div>
-        <div ref={after} className="absolute inset-x-0 bottom-6 md:bottom-10 px-5 flex flex-col items-center text-center gap-2 invisible opacity-0" data-pullback-ending>
-          {ending}
+        <div ref={after} className={atlas ? 'v2-pullback-atlas invisible opacity-0' : 'absolute inset-x-0 bottom-6 md:bottom-10 px-5 flex flex-col items-center text-center gap-2 invisible opacity-0'} data-pullback-ending>
+          {atlas ?? ending}
         </div>
       </div>
     </section>

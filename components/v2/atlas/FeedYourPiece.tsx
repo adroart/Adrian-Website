@@ -1,6 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
+import { FULL_ARCHIVE } from '../../../data/mockData';
+import { piecePath } from '../../../utils/pieceSlug';
+import { OPENING_WORK_ID } from '../workDisplay';
+
 import { GARDEN_WORDS, askedGardenQuestions } from '../../../utils/gardenQuestions';
 import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
@@ -29,6 +33,10 @@ const TIERS = [
 const FeedYourPiece: React.FC = () => {
   const preview = isPreview();
   const questions = askedGardenQuestions();
+  // The real garden page (G50), on the piece you said is yours, else the opening piece.
+  const yours = typeof window !== 'undefined' ? window.localStorage.getItem('ar-yours') : null;
+  const piece = FULL_ARCHIVE.find((a) => a.id === (yours ?? OPENING_WORK_ID ?? 'UL-102')) ?? FULL_ARCHIVE[0];
+  const gardenPath = `${piecePath(piece)}/garden`;
   return (
     <section aria-labelledby="feed-heading" className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" data-v2="feed-your-piece">
       <div className="flex flex-col gap-5">
@@ -49,7 +57,7 @@ const FeedYourPiece: React.FC = () => {
         {preview && <HonestLabel kind="placeholder">Adrian's own words replace this paragraph</HonestLabel>}
         <p className="font-body text-v2-ink-muted">{GARDEN_WORDS.note}</p>
         {preview ? (
-          <Link to="/collector?screen=garden" className="self-start v2-link font-body">Walk the garden</Link>
+          <Link to={gardenPath} className="self-start v2-caretaker-action" data-feed-garden>Walk the garden</Link>
         ) : (
           <p className="v2-data text-v2-ink-muted">Your piece's own page opens its garden.</p>
         )}

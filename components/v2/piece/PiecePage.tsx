@@ -15,9 +15,10 @@ import { isPreview } from '../foundation/isPreview';
 import { displayTitle, metaLine } from '../workDisplay';
 import DetailsLayer from './DetailsLayer';
 import { DEFAULT_LIGHT, parseLight, type LightMode } from './light/lightModes';
-import StoryLayer from './StoryLayer';
+import WordsLayer from './WordsLayer';
+import CloseUps, { looksFor, parseLook } from './CloseUps';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
-import { parseView, viewWords } from './views';
+import { takeApartFor } from '../../../data/v2/takeApart';
 import WorkLayer from './WorkLayer';
 import { LivingWords } from '../words/KindWords';
 import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
@@ -87,8 +88,11 @@ const PiecePage: React.FC = () => {
   const light: LightMode = parseLight(params.get('light'));
   const physical = physicalFor(art, size === ONE_SIZE ? ONE_SIZE : size) ?? physicalFor(art, ONE_SIZE);
   const exp = experienceFor(art.id);
-  const view = parseView(params.get('view'), viewWords(exp, preview));
-  const story = (art.longDescription || art.description || '').split(/\n{2,}/).filter(Boolean);
+  const looks = looksFor(art, exp, displayTitle(art));
+  const lookIndex = parseLook(params.get('look'), looks.length);
+  const look = looks[lookIndex];
+  const chooseLook = (n: number) => setParam('look', n === 0 ? null : String(n));
+  const takenApart = !!takeApartFor(art.id);
   // A34, option D: one plain row of related pieces under the globe, each with where its light is.
   const related: RelatedPiece[] = relatedFor(art, FULL_ARCHIVE, loaded ? originals : null).map((a) => {
     const at = globe.lights.find((l) => l.kind !== 'placeholder' && l.artworkIds.includes(a.id));
@@ -104,15 +108,14 @@ const PiecePage: React.FC = () => {
   return (
     <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x v2-follows">
       {/*
-        Ruling P23 (Adrian, 16 December 2026, Metamorphosis look A): the piece
-        in the middle, bigger, on a smaller planet; the talk around the work on
-        the left (P24: how it is made, sketch to wall; its story sits under the art); the working page on
-        the right (sizes, price, the way to buy, where it is). On a phone it is
-        one column: the work, the page, then the talk.
+        Adrian, 23:51 16 December 2026 (P-row in canon/rulings.md): the art in
+        the middle with his words under it; how it is made on the left with the
+        close-ups under it, which swap the picture; on the right the buying,
+        custom and everything else. The side columns are fixed rails so the art
+        has the room. On a phone it is one column (order below).
       */}
-      <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14" data-piece-stage>
-        {/* H14: on a phone the order is the work, the way to have it, then the story and how it is made (the centre column lets its children take their own place). */}
-        <div ref={workCol} className="max-lg:contents lg:col-start-2 lg:row-start-1 lg:sticky lg:top-20 lg:self-start" data-piece-centre>
+      <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,24rem)] lg:gap-10 xl:gap-14" data-piece-stage>
+        <div ref={workCol} className="max-lg:contents lg:col-start-2 lg:row-start-1" data-piece-centre>
           <div className="max-lg:order-1">
           {/* R21 (Adrian 12:26): the way back out is in sight on a phone too, as the line just above the art, never over it. */}
           <PieceWayfinder art={art} onOut={zoomOut} keys={false} className="lg:hidden mb-3" where="phone" />
@@ -120,37 +123,43 @@ const PiecePage: React.FC = () => {
             art={art}
             heightCm={physical?.heightCm ?? null}
             exp={exp}
-            view={view}
-            onView={(v) => setParam('view', v === 'front' ? null : v)}
+            look={look}
+            onWhole={() => chooseLook(0)}
             light={light}
             onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
             preview={preview}
           />
+          <div className="lg:hidden mt-4"><CloseUps art={art} looks={looks} value={lookIndex} onChange={chooseLook} where="row" /></div>
           </div>
-          {/* P24: under the art is its story, not the globe. */}
-          {/* P25: under the art, the story in words: its own description, then its longer story. */}
-          <div className="max-lg:order-3 lg:mt-10 flex flex-col gap-6" data-piece-story>
-            <StoryLayer art={art} lead={story} />
+          {/* His words first, then the card and Mandala Codes, then the globe. */}
+          <div className="max-lg:order-3 lg:mt-14" data-piece-story>
+            <WordsLayer art={art} place={place} />
             <LivingWords workId={art.id} />
           </div>
         </div>
 
-        <div id="piece-page" className="max-lg:order-2 lg:col-start-3 lg:row-start-1 flex flex-col gap-12 scroll-mt-24" data-piece-side="page">
-          <header className="v2-piece-head">
-            <PieceWayfinder art={art} onOut={zoomOut} className="max-lg:hidden" />
-            <h1 className="v2-title v2-piece-title">{displayTitle(art)}</h1>
-            <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
-          </header>
+        <div id="piece-page" className="max-lg:contents lg:col-start-3 lg:row-start-1 lg:sticky lg:top-20 lg:self-start lg:flex lg:flex-col lg:gap-8 scroll-mt-24" data-piece-side="page">
+          <div className="max-lg:order-2 flex flex-col gap-8">
+            <header className="v2-piece-head">
+              <PieceWayfinder art={art} onOut={zoomOut} className="max-lg:hidden" />
+              <h1 className="v2-title v2-piece-title">{displayTitle(art)}</h1>
+              <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
+            </header>
 
-          {/* H14: one configurator: buy this one, or begin yours and watch the price as you choose. */}
-          <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />
+            {/* H14: one configurator: buy this one, or begin yours and watch the price as you choose. */}
+            <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />
+          </div>
 
-          <DetailsLayer art={art} size={size} sizes={sizes} originals={originals} loaded={loaded} />
+          <div className="max-lg:order-5">
+            <DetailsLayer art={art} size={size} />
+          </div>
         </div>
 
-        {/* H14: on the left, one door to how it is made, its own page. */}
-        <div className="max-lg:order-4 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-12" data-piece-side="talk">
+        {/* On the left: how it is made, and the close-ups under it. */}
+        <div className="max-lg:order-4 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
           <MakingDoor art={art} />
+          {takenApart && <Link to="/making#take-apart" className="v2-link font-body text-sm">See this piece taken apart, layer by layer</Link>}
+          <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={lookIndex} onChange={chooseLook} where="rail" /></div>
         </div>
       </div>
 

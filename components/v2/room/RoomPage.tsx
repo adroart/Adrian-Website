@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { physicalFor } from '../../../data/v2/experience';
@@ -11,6 +11,7 @@ import { roomByType, ROOMS, roomsFor, type Room } from '../../../data/v2/rooms';
 import { clampCrop, clampWidth, droppedWallPhoto, droppedWork, WORK_DRAG, forgetWall, listWalls, MAX_ZOOM, OWN_ROOM, ownRoom, photoPlacement, putWall, wallFromFile, type OwnWall } from '../../../utils/v2/ownWalls';
 import { roomWorks } from '../../../data/v2/roomWorks';
 import { spaceSize } from '../../../data/v2/spaces';
+import { sizeChoicesFor } from '../../../data/v2/sizes';
 import { splitSizes } from '../../../data/v2/builtSizes';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { piecePath, pieceSlug } from '../../../utils/pieceSlug';
@@ -39,6 +40,12 @@ import TrueSize from './TrueSize';
 /** Pieces that can hang beside the chosen one, so three in all. */
 const MAX_EXTRA = 2;
 
+/** The side panel: closed, its tabs sit on the picture's corner; open, a panel the visitor can widen or narrow. */
+const PANEL_MIN = 280;
+const PANEL_MAX = 560;
+const PANEL_DEFAULT = 360;
+const PANEL_KEY = 'v2.room.panel';
+
 const RoomPage: React.FC = () => {
   const art = usePieceFromParams('/room');
   const preview = isPreview();
@@ -62,6 +69,15 @@ const RoomPage: React.FC = () => {
   const own = params.get('room') === OWN_ROOM ? walls.find((w) => w.id === params.get('wall')) ?? walls[0] ?? null : null;
   const room = own ? ownRoom(own) : roomByType(params.get('room'), preview);
   const [xCm, setXCm] = useState<number | null>(null);
+  // How far the pieces sit above (or below) their natural hanging height, in cm.
+  const [dyCm, setDyCm] = useState(0);
+  // Which gentle snap is holding the pieces, shown as a faint guide line while dragging.
+  const [snap, setSnap] = useState<{ x: number | null; y: boolean }>({ x: null, y: false });
+  // The piece being dragged off the picture, which comes down when let go.
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [resizing, setResizing] = useState(false);
+  // The piece clicked on the wall: the panel shows it with its sizes and a Remove button (Adrian, 17 December 05:53).
+  const [chosenId, setChosenId] = useState<string | null>(null);
   const wallRef = useRef<HTMLDivElement>(null);
   // The stage's width on screen; the scene inside may be wider on a phone (it fills the height).
   const [boxW, setBoxW] = useState(360);
@@ -70,24 +86,21 @@ const RoomPage: React.FC = () => {
   const [full, setFull] = useState(false);
   const held = useHeld();
   const sizing = useRef<{ x: number; widthPx: number } | null>(null);
-  const drag = useRef<{ x: number; y: number; xCm: number; id: string } | null>(null);
-  // A piece pulled up or down off the wall comes down (R17), so it follows the finger vertically.
-  const [lift, setLift] = useState<{ id: string; dy: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; xCm: number; dy: number; id: string } | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  // Room and Art open as pull-outs under the bar (ruling H14), never over the picture.
+  // Room and Art live in a side panel that opens over the picture's edge (Adrian, 16 December 15:19:
+  // "a side panel on the desktop... expanding and contractable in a very classy way going into the image
+  // as well as adjustable"). On a phone the same panel rises from the bottom. The picture refits beside it.
   const [pull, setPull] = useState<'room' | 'art' | null>(null);
-  // The open pull-out's height, so the picture steps back to make room and all of it stays on screen.
-  const [pullH, setPullH] = useState(0);
-  const pullObs = useRef<ResizeObserver | null>(null);
-  const pullRef = useCallback((el: HTMLDivElement | null) => {
-    pullObs.current?.disconnect();
-    if (!el) { setPullH(0); return; }
-    const measure = () => setPullH(Math.round(el.getBoundingClientRect().height));
-    measure();
-    pullObs.current = new ResizeObserver(measure);
-    pullObs.current.observe(el);
-  }, []);
+  const [panelW, setPanelW] = useState(() => {
+    if (typeof window === 'undefined') return PANEL_DEFAULT;
+    const v = Number(window.localStorage?.getItem(PANEL_KEY));
+    return v >= PANEL_MIN && v <= PANEL_MAX ? v : PANEL_DEFAULT;
+  });
+  const grip = useRef<{ x: number; w: number } | null>(null);
+  // Art is browsed by buttons, not one long scroll (Adrian, 17 December 05:28): favorites, a series, or all.
+  const [shelf, setShelf] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; at: number } | null>(null);
   const seen = useRef<{ room: string; art: string; mood: string } | null>(null);
 
@@ -180,26 +193,61 @@ const RoomPage: React.FC = () => {
   const sizeText = size === ONE_SIZE ? (physical ? `${physical.widthCm} by ${physical.heightCm} cm` : '') : size;
   const work = physical ? { widthCm: physical.widthCm, heightCm: physical.heightCm } : null;
   const rooms = roomsFor(preview);
-  const works = roomWorks(art, FULL_ARCHIVE);
+  const works = roomWorks(art, FULL_ARCHIVE, 1000);
   // More pieces on the same wall (ruling R16), each at its own true size, kept in the address.
   const withIds = (params.get('with') ?? '').split(',').filter((id) => id && id !== art.id).slice(0, MAX_EXTRA);
+  // Each extra piece keeps its own chosen size in the address: ws=ID:size|ID:size (Adrian, 17 December 05:53).
+  const extraSizes = new Map((params.get('ws') ?? '').split('|').filter(Boolean).map((e) => {
+    const k = e.indexOf(':');
+    return [e.slice(0, k), e.slice(k + 1)] as [string, string];
+  }));
   const extras = withIds.flatMap((id) => {
     const w = works.find((x) => x.id === id) ?? FULL_ARCHIVE.find((x) => x.id === id);
-    const p = w ? physicalFor(w, spaceSize(w)) ?? physicalFor(w, ONE_SIZE) : null;
-    return w && p ? [{ art: w, size: { widthCm: p.widthCm, heightCm: p.heightCm } as WorkSize }] : [];
+    if (!w) return [];
+    const options = sizeChoicesFor(w).map((c) => c.size);
+    const want = extraSizes.get(id);
+    const label = want && options.includes(want) ? want : spaceSize(w) ?? ONE_SIZE;
+    const p = physicalFor(w, label) ?? physicalFor(w, ONE_SIZE);
+    return p ? [{ art: w, label, options, size: { widthCm: p.widthCm, heightCm: p.heightCm } as WorkSize }] : [];
   });
   const centreX = xCm ?? room.wallWidthCm / 2;
-  const group: Hang[] = work ? (extras.length ? hangGroup(room, [work, ...extras.map((e) => e.size)], centreX) : [hangWork(room, work, centreX)]) : [];
+  const placed: Hang[] = work ? (extras.length ? hangGroup(room, [work, ...extras.map((e) => e.size)], centreX) : [hangWork(room, work, centreX)]) : [];
+  // Up and down as well as along the wall (Adrian, 16 December 15:21): the whole group rises or drops together,
+  // kept on the wall between the floor and the top.
+  const groupSizes = work ? [work, ...extras.map((e) => e.size)] : [];
+  const lowest = placed.length ? Math.min(...placed.map((h) => h.bottomCm)) : 0;
+  const highest = placed.length ? Math.max(...placed.map((h, i) => h.bottomCm + groupSizes[i].heightCm)) : 0;
+  const dy = Math.round(Math.min(Math.max(dyCm, -lowest), Math.max(0, room.wallHeightCm - highest)));
+  const group: Hang[] = placed.map((h) => ({ ...h, bottomCm: h.bottomCm + dy, centreCm: h.centreCm + dy }));
   const hang = group[0] ?? null;
   // The whole picture on a desktop, never cropped oddly; on a phone it fills the screen around the piece (H14).
-  const BAR_PX = 52;
   const phone = boxW < 768;
-  const availH = Math.max(240, (full ? vh : vh - 56) - BAR_PX - (pull ? pullH : 0));
+  // On a desktop the panel takes the right edge and the picture refits in the rest, never hidden under it.
+  const sideW = phone ? 0 : pull ? Math.min(panelW, Math.round(boxW * 0.45)) : 0;
+  const viewW = Math.max(240, boxW - sideW);
+  const availH = Math.max(320, full ? vh : vh - 56);
   const aspect = frameHeightPx(room, 1000) / 1000;
-  const wallPx = Math.round(phone ? Math.max(boxW, availH / aspect) : Math.min(boxW, availH / aspect));
-  const stageH = Math.round(wallPx * aspect);
+  // On a phone the picture fills the height, unless the pieces hung side by side would not fit across.
+  const groupCm = work ? groupSizes.reduce((t, g) => t + g.widthCm, 0) + 20 * (groupSizes.length - 1) : 0;
+  const fitAcross = extras.length > 0 && groupCm > 0 ? (0.86 * boxW) / (groupCm * (pxPerCm(room, 1000) / 1000)) : Infinity;
+  const wallPx = Math.round(phone ? Math.max(boxW, Math.min(availH / aspect, fitAcross)) : Math.min(viewW, availH / aspect));
+  const stageH = phone ? Math.min(availH, Math.round(wallPx * aspect)) : Math.max(Math.round(wallPx * aspect), Math.min(availH, 520));
   const box = work && hang ? workBoxPx(room, wallPx, work, hang) : null;
-  const sceneLeft = phone && box ? Math.min(0, Math.max(boxW - wallPx, boxW / 2 - (box.left + box.width / 2))) : Math.max(0, (boxW - wallPx) / 2);
+  // On a phone the picture follows the pieces: the group sits in the middle across, and when the panel rises
+  // the picture slides up so the pieces stay in the part still showing.
+  const groupBox = box && work && group.length ? (() => {
+    const boxes = group.map((h, i) => workBoxPx(room, wallPx, groupSizes[i], h));
+    const l = Math.min(...boxes.map((b) => b.left));
+    const r = Math.max(...boxes.map((b) => b.left + b.width));
+    const t = Math.min(...boxes.map((b) => b.top));
+    const btm = Math.max(...boxes.map((b) => b.top + b.height));
+    return { cx: (l + r) / 2, cy: (t + btm) / 2 };
+  })() : null;
+  const sceneLeft = phone && groupBox ? Math.min(0, Math.max(boxW - wallPx, boxW / 2 - groupBox.cx)) : Math.max(0, (viewW - wallPx) / 2);
+  const shownH = phone && pull ? stageH * 0.38 : stageH;
+  const sceneTop = phone
+    ? (pull && groupBox ? Math.round(Math.min(0, 52 + (shownH - 52) / 2 - groupBox.cy)) : 0)
+    : Math.max(0, Math.round((stageH - wallPx * aspect) / 2));
   const s = pxPerCm(room, wallPx);
   // The middle of everything hung, which the drag and the arrow keys move.
   const groupCentre = () => {
@@ -274,34 +322,58 @@ const RoomPage: React.FC = () => {
     pan.current = null;
   };
 
+  // Gentle snaps (Adrian, 16 December 15:21): the middle of the wall and of the furniture below hold the
+  // pieces for a moment along the wall; their natural height holds them up and down.
+  const SNAP_X_CM = 8;
+  const SNAP_Y_CM = 6;
+  const snapTargets = [room.wallWidthCm / 2, ...room.furniture.filter((f) => f.widthCm >= 60).map((f) => f.xCm)];
   const onPointerDown = (e: React.PointerEvent, id: string = art?.id ?? '') => {
     if (!hang) return;
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, xCm: groupCentre(), id };
+    drag.current = { x: e.clientX, y: e.clientY, xCm: groupCentre(), dy, id };
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!drag.current || !work) return;
-    moveTo(drag.current.xCm + (e.clientX - drag.current.x) / s);
-    const dy = e.clientY - drag.current.y;
-    if (extras.length > 0) setLift(Math.abs(dy) > 12 ? { id: drag.current.id, dy } : null);
+    const d = drag.current;
+    if (!d || !work) return;
+    let nx = d.xCm + (e.clientX - d.x) / s;
+    const near = snapTargets.find((t) => Math.abs(nx - t) < SNAP_X_CM);
+    if (near !== undefined) nx = near;
+    moveTo(nx);
+    let ny = d.dy - (e.clientY - d.y) / s;
+    const holdY = Math.abs(ny) < SNAP_Y_CM;
+    if (holdY) ny = 0;
+    setDyCm(ny);
+    setSnap({ x: near ?? null, y: holdY && Math.abs(e.clientY - d.y) > 4 });
+    // Dragged out of the picture, or onto the panel, a piece is let go of (more than one on the wall).
+    const r = wallRef.current?.getBoundingClientRect();
+    const out = !!r && (e.clientX < r.left + 4 || e.clientY < r.top + 4 || e.clientY > r.bottom - 4 || e.clientX > r.right - sideW - 4);
+    setLeaving(out && extras.length > 0 ? d.id : null);
   };
-  const onPointerUp = (e: React.PointerEvent) => {
+  const onPointerUp = (e?: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
-    setLift(null);
-    if (!d || extras.length === 0) return;
-    if (Math.abs(e.clientY - d.y) > frameH * 0.3) {
-      const w = works.find((x) => x.id === d.id) ?? extras.find((x) => x.art.id === d.id)?.art;
-      if (w) toggle(w);
+    setSnap({ x: null, y: false });
+    const off = leaving;
+    setLeaving(null);
+    // A click, not a drag, chooses the piece and opens the panel on it.
+    if (d && !off && e && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) {
+      setChosenId(d.id);
+      setPull('art');
+      return;
     }
+    if (!d || !off) return;
+    const w = works.find((x) => x.id === off) ?? extras.find((x) => x.art.id === off)?.art ?? (off === art.id ? art : undefined);
+    if (w) toggle(w as (typeof works)[number]);
   };
   const liftStyle = (id: string): React.CSSProperties =>
-    lift?.id === id ? { transform: `translateY(${lift.dy}px)`, opacity: Math.max(0.35, 1 - Math.abs(lift.dy) / (frameH * 0.6)), transition: 'none' } : {};
+    leaving === id ? { opacity: 0.35, transition: 'opacity 0.2s' } : {};
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!hang || !work) return;
     const step = e.shiftKey ? 50 : 10;
     if (e.key === 'ArrowLeft') moveTo(groupCentre() - step);
     else if (e.key === 'ArrowRight') moveTo(groupCentre() + step);
+    else if (e.key === 'ArrowUp') setDyCm(dy + step);
+    else if (e.key === 'ArrowDown') setDyCm(dy - step);
     else if ((e.key === '+' || e.key === '=' || e.key === '-') && fitting.length > 1) {
       const i = fitting.indexOf(size);
       const next = fitting[Math.min(fitting.length - 1, Math.max(0, (i < 0 ? 0 : i) + (e.key === '-' ? -1 : 1)))];
@@ -326,6 +398,7 @@ const RoomPage: React.FC = () => {
     if (!box) return;
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     sizing.current = { x: e.clientX, widthPx: box.width };
+    setResizing(true);
   };
   const onSizeMove = (e: React.PointerEvent) => {
     e.stopPropagation();
@@ -347,6 +420,7 @@ const RoomPage: React.FC = () => {
   const onSizeUp = (e: React.PointerEvent) => {
     e.stopPropagation();
     sizing.current = null;
+    setResizing(false);
   };
 
   // A title hangs its piece or takes it down again (ruling R17: no Take down button).
@@ -365,9 +439,9 @@ const RoomPage: React.FC = () => {
   const roomPanel = (
     <div className="flex flex-col gap-5">
       {/* Each room is chosen by a picture of itself (ruling R19), its name under it. */}
-      <div role="group" aria-label="Room" className="flex gap-3 overflow-x-auto pb-1 v2-pull-row">
+      <div role="group" aria-label="Room" className="v2-side-grid v2-side-grid-rooms">
         {rooms.map((r) => (
-          <button key={r.type} type="button" aria-pressed={r.type === room.type} aria-label={r.name} onClick={() => setRoom(r.type)} className="v2-room-pick shrink-0 w-32 md:w-40 flex flex-col gap-1 text-left" data-room-pick={r.type}>
+          <button key={r.type} type="button" aria-pressed={r.type === room.type} aria-label={r.name} onClick={() => setRoom(r.type)} className="v2-room-pick w-full flex flex-col gap-1 text-left" data-room-pick={r.type}>
             <span className="block w-full overflow-hidden pointer-events-none">
               <RoomScene room={r} widthPx={160} mood={mood} thumb />
             </span>
@@ -414,67 +488,239 @@ const RoomPage: React.FC = () => {
   );
   // Your selection (the Held list, R19) first, then every work; tap to hang or take down, or drag onto the wall.
   const heldIds = held.items.map((i) => i.workId);
-  const artList = [...works.filter((w) => heldIds.includes(w.id)), ...works.filter((w) => !heldIds.includes(w.id))];
+  const seriesOf = (w: (typeof works)[number]) => w.series ?? (w.isSignaturePiece ? 'Signature pieces' : null);
+  const shelves = ['Universal Language', 'Mandala', 'Light Codes', 'Signature pieces'].filter((n) => works.some((w) => seriesOf(w) === n));
+  const heldWorks = works.filter((w) => heldIds.includes(w.id));
+  // Each choice is shown by its own pieces, and opens or closes on a click (Adrian, 17 December 05:51:
+  // "should not be name boxes... it should pull out to the example... when you click it again it should close").
+  const shelfOpen = shelf ?? (heldWorks.length ? 'favorites' : seriesOf(art) ?? shelves[0] ?? 'none');
+  const onWall = (w: (typeof works)[number]) => w.id === art.id || withIds.includes(w.id);
   const thumb = (w: (typeof works)[number]) => {
     const cut = cutoutFor(w);
     return cut ? imageSrc(cut, { w: 240 }) : img(w.coverImage, { w: 200, h: 200, crop: 'fill' });
   };
+  const shelfList: Array<{ id: string; name: string; items: Array<(typeof works)[number]> }> = [
+    ...(heldWorks.length ? [{ id: 'favorites', name: 'Favorites', items: heldWorks }] : []),
+    ...shelves.map((n) => ({ id: n, name: n, items: works.filter((w) => seriesOf(w) === n) })),
+  ];
+  const pick = (w: (typeof works)[number]) => {
+    const on = onWall(w);
+    return (
+      <li key={w.id} className="min-w-0">
+        <button
+          type="button"
+          aria-pressed={on}
+          aria-label={displayTitle(w)}
+          onClick={() => toggle(w)}
+          draggable={!on}
+          onDragStart={(e) => {
+            e.dataTransfer.setData(WORK_DRAG, w.id);
+            e.dataTransfer.effectAllowed = 'copy';
+          }}
+          className="v2-room-pick w-full flex flex-col gap-1 text-left"
+          data-work-pick={w.id}
+          {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+          {...(heldIds.includes(w.id) ? { 'data-work-held': '' } : {})}
+        >
+          <span className="block w-full aspect-square bg-v2-raised overflow-hidden pointer-events-none">
+            <img src={thumb(w)} alt="" loading="lazy" draggable={false} className="block w-full h-full object-contain p-1" />
+          </span>
+          <span aria-hidden className="v2-data text-v2-ink truncate">{displayTitle(w)}</span>
+        </button>
+      </li>
+    );
+  };
   const artPanel = (
-    <div className="flex flex-col gap-2">
-      <ul aria-label="Art" className="flex gap-3 overflow-x-auto pb-1 v2-pull-row">
-        {artList.map((w) => {
-          const on = w.id === art.id || withIds.includes(w.id);
-          return (
-            <li key={w.id} className="shrink-0 w-24 md:w-28">
-              <button
-                type="button"
-                aria-pressed={on}
-                aria-label={displayTitle(w)}
-                onClick={() => toggle(w)}
-                draggable={!on}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(WORK_DRAG, w.id);
-                  e.dataTransfer.effectAllowed = 'copy';
-                }}
-                className="v2-room-pick w-full flex flex-col gap-1 text-left"
-                data-work-pick={w.id}
-                {...(w.id === art.id ? { 'data-work-main': '' } : {})}
-                {...(heldIds.includes(w.id) ? { 'data-work-held': '' } : {})}
-              >
-                <span className="block w-full aspect-square bg-v2-raised overflow-hidden pointer-events-none">
-                  <img src={thumb(w)} alt="" loading="lazy" draggable={false} className="block w-full h-full object-contain p-1" />
-                </span>
-                <span aria-hidden className="v2-data text-v2-ink truncate">{displayTitle(w)}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {work && <p className="font-body text-xs text-v2-ink-muted">Tap a piece, or drag it onto the wall, to hang it beside the others, up to three. Tap it again, or pull it off the wall, to take it down. Drag a corner to change its size.</p>}
+    <div className="flex flex-col gap-5">
+      {shelfList.map((sh) => {
+        const open = shelfOpen === sh.id;
+        const rest = sh.items.filter((w) => !onWall(w));
+        return (
+          <div key={sh.id} className={`v2-shelf-box${open ? ' v2-shelf-open' : ''}`} data-shelf-box={sh.id}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={`shelf-${sh.id}`}
+              onClick={() => setShelf(open ? 'none' : sh.id)}
+              className="v2-shelf-head"
+              data-art-shelf={sh.id}
+            >
+              <span className="v2-shelf-peek" aria-hidden>
+                {sh.items.slice(0, 4).map((w) => <img key={w.id} src={thumb(w)} alt="" loading="lazy" draggable={false} />)}
+              </span>
+              <span className="v2-shelf-name">{sh.name}<span className="v2-shelf-count"> {sh.items.length}</span></span>
+            </button>
+            {open && (
+              <ul id={`shelf-${sh.id}`} aria-label={sh.name} className="v2-side-grid v2-side-grid-art v2-shelf-body">
+                {rest.map(pick)}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+      {work && <p className="font-body text-xs text-v2-ink-muted">Tap a piece, or drag it onto the wall, to hang it beside the others, up to three. Tap it again, or drag it off the picture, to take it down.</p>}
     </div>
   );
-  // One bar under the picture (H14): the piece, Room and Art pull-outs, day and evening, full screen.
-  const bar = (
-    <div className="v2-place-bar" role="toolbar" aria-label="The room" data-place-bar>
-      <Link to={piecePath(art)} className="v2-room-text hidden sm:inline-flex items-center truncate max-w-[16rem]" data-place-piece>{displayTitle(art)}</Link>
-      <div className="flex items-center gap-5">
-        {(['room', 'art'] as const).map((t) => (
-          <button key={t} type="button" aria-expanded={pull === t} aria-controls="place-pull" onClick={() => setPull(pull === t ? null : t)} className="v2-room-tab" data-room-tab={t}>
-            {t === 'room' ? 'Room' : 'Art'}
-          </button>
-        ))}
-      </div>
-      <div role="group" aria-label="Light in the room" className="flex items-center gap-4">
-        {(['day', 'evening'] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)} className="v2-room-text" data-mood-pick={m}>
-            {m === 'day' ? 'Day' : 'Evening'}
-          </button>
-        ))}
-      </div>
-      <button type="button" aria-pressed={full} onClick={toggleFull} className="v2-room-text" data-full>
-        {full ? 'Smaller' : <>Full<span className="hidden sm:inline"> screen</span></>}
-      </button>
+  // Room and Art as tabs you can see and read (Adrian, 17 December 05:28): on the picture's corner when closed,
+  // across the top of the panel when open.
+  const tabs = (
+    <div role="toolbar" aria-label="Choose" className={pull ? 'v2-side-tabs' : 'v2-place-chip v2-side-tabs-closed'} data-side-tabs>
+      {(['room', 'art'] as const).map((t) => (
+        <button key={t} type="button" aria-expanded={pull === t} aria-controls="place-pull" onClick={() => setPull(pull === t ? null : t)} className="v2-side-tab" data-room-tab={t}>
+          {t === 'room' ? 'Room' : 'Art'}
+        </button>
+      ))}
     </div>
+  );
+  // The chosen piece on the wall, with its sizes and Remove (Adrian, 17 December 05:28 and 05:53).
+  const hungIds = [art.id, ...extras.map((e) => e.art.id)];
+  const chosen = chosenId && hungIds.includes(chosenId) ? chosenId : art.id;
+  const chosenExtra = extras.find((e) => e.art.id === chosen);
+  const chosenArt = chosenExtra ? chosenExtra.art : art;
+  const chosenFitting = chosenExtra
+    ? validSizes(chosenExtra.options, (z) => physicalFor(chosenExtra.art, z) ?? physicalFor(chosenExtra.art, ONE_SIZE), room)
+    : fitting;
+  const chosenSize = chosenExtra ? chosenExtra.label : size;
+  const chosenText = chosenSize === ONE_SIZE ? (chosenExtra ? `${chosenExtra.size.widthCm} by ${chosenExtra.size.heightCm} cm` : sizeText) : chosenSize;
+  const setChosenSize = (z: string) => {
+    if (!chosenExtra) return chooseSize(z);
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      const m = new Map(extraSizes);
+      m.set(chosenExtra.art.id, z);
+      p.set('ws', [...m].filter(([id]) => withIds.includes(id)).map(([id, v]) => `${id}:${v}`).join('|'));
+      return p;
+    }, { replace: true });
+  };
+  const sizeIndex = Math.max(0, chosenFitting.indexOf(chosenSize));
+  const removeChosen = () => {
+    const w = chosenArt as (typeof works)[number];
+    setChosenId(null);
+    toggle(w);
+  };
+  const sizeSlider = work ? (
+    <div className="v2-chosen flex flex-col gap-4" data-chosen={chosen}>
+      <div role="group" aria-label="On the wall" className="flex gap-2" data-on-wall>
+        {[art, ...extras.map((e) => e.art)].map((w) => (
+          <button
+            key={w.id}
+            type="button"
+            aria-pressed={w.id === chosen}
+            aria-label={displayTitle(w)}
+            onClick={() => setChosenId(w.id)}
+            className="v2-wall-pick"
+            data-wall-pick={w.id}
+            {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+          >
+            <img src={thumb(w as (typeof works)[number])} alt="" draggable={false} />
+          </button>
+        ))}
+      </div>
+      <div className="flex items-baseline justify-between gap-4">
+        <Link to={piecePath(chosenArt)} className="v2-chosen-name truncate">{displayTitle(chosenArt)}</Link>
+        <span className="v2-data text-v2-ink shrink-0" data-size-now-label>{chosenText}</span>
+      </div>
+      {chosenFitting.length > 1 && (
+        <div className="flex flex-col gap-3" data-size-slider>
+          <input
+            type="range"
+            min={0}
+            max={chosenFitting.length - 1}
+            step={1}
+            value={sizeIndex}
+            onChange={(e) => setChosenSize(chosenFitting[Number(e.target.value)])}
+            className="v2-size-range w-full"
+            style={{ '--fill': `${(sizeIndex / (chosenFitting.length - 1)) * 100}%` } as React.CSSProperties}
+            aria-label={`Size of ${displayTitle(chosenArt)}`}
+            aria-valuetext={chosenText}
+          />
+          <div className="v2-size-ticks" aria-hidden>
+            {chosenFitting.map((f, i) => <span key={f} className={i <= sizeIndex ? 'v2-tick-on' : ''} style={{ left: `${(i / (chosenFitting.length - 1)) * 100}%` }} />)}
+          </div>
+          <div role="group" aria-label="Sizes" className="flex flex-wrap gap-1.5" data-size-options>
+            {chosenFitting.map((f) => (
+              <button key={f} type="button" aria-pressed={f === chosenSize} onClick={() => setChosenSize(f)} className="v2-size-option" data-size-option={f}>{f === ONE_SIZE ? chosenText : f}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {hungIds.length > 1 ? (
+        <button type="button" onClick={removeChosen} className="v2-remove self-start" data-remove>Remove from the wall</button>
+      ) : (
+        <p className="font-body text-xs text-v2-ink-muted">The only piece on the wall. Pick another below to hang beside it or in its place.</p>
+      )}
+    </div>
+  ) : null;
+  // Small glass controls on the picture's corners: the piece, the light, full screen.
+  const corners = (
+    <>
+      <Link to={piecePath(art)} className="v2-place-chip v2-place-tl truncate max-w-[18rem]" data-place-piece>{displayTitle(art)}</Link>
+      <div className="v2-place-tr" style={{ right: sideW + 16 }} data-place-bar>
+        {!pull && !phone && tabs}
+        <div role="group" aria-label="Light in the room" className="v2-place-chip flex items-center gap-3">
+          {(['day', 'evening'] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)} className="v2-chip-word" data-mood-pick={m}>
+              {m === 'day' ? 'Day' : 'Evening'}
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-pressed={full} onClick={toggleFull} className="v2-place-chip v2-chip-word" data-full>
+          {full ? 'Smaller' : <>Full<span className="hidden md:inline"> screen</span></>}
+        </button>
+      </div>
+    </>
+  );
+  const onGripDown = (e: React.PointerEvent) => {
+    grip.current = { x: e.clientX, w: sideW };
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const onGripMove = (e: React.PointerEvent) => {
+    if (!grip.current) return;
+    setPanelW(Math.min(PANEL_MAX, Math.max(PANEL_MIN, grip.current.w + (grip.current.x - e.clientX))));
+  };
+  const onGripUp = () => {
+    if (!grip.current) return;
+    grip.current = null;
+    try { window.localStorage?.setItem(PANEL_KEY, String(panelW)); } catch { /* private mode */ }
+  };
+  const side = (
+    <aside className={`v2-side${pull ? ' v2-side-open' : ''}`} style={phone ? undefined : { width: sideW }} aria-label="Room and art" data-place-side onKeyDown={(e) => e.key === 'Escape' && setPull(null)}>
+      {phone && !pull && <div className="v2-side-rail">{tabs}</div>}
+      {pull && (
+        <div id="place-pull" className="v2-side-body" data-room-tray={pull}>
+          <div className="flex items-center justify-between gap-4">
+            {tabs}
+            <button type="button" onClick={() => setPull(null)} className="v2-chip-word" data-side-close>Close</button>
+          </div>
+          {sizeSlider}
+          {pull === 'room' ? roomPanel : artPanel}
+        </div>
+      )}
+      {pull && !phone && (
+        <span
+          className="v2-side-grip"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Panel width"
+          aria-valuemin={PANEL_MIN}
+          aria-valuemax={PANEL_MAX}
+          aria-valuenow={sideW}
+          tabIndex={0}
+          onPointerDown={onGripDown}
+          onPointerMove={onGripMove}
+          onPointerUp={onGripUp}
+          onPointerCancel={onGripUp}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            const w = Math.min(PANEL_MAX, Math.max(PANEL_MIN, panelW + (e.key === 'ArrowLeft' ? 40 : -40)));
+            setPanelW(w);
+            try { window.localStorage?.setItem(PANEL_KEY, String(w)); } catch { /* private mode */ }
+          }}
+          data-side-grip
+        />
+      )}
+    </aside>
   );
 
   return (
@@ -482,7 +728,7 @@ const RoomPage: React.FC = () => {
       <h1 className="sr-only">{displayTitle(art)} in your room</h1>
       {work && hang && box ? (
         <figure className="flex flex-col gap-3">
-          {/* Spaces and the room are one place (H14): the picture, one bar under it, pull-outs below the bar. */}
+          {/* Spaces and the room are one place (H14): the picture, controls on its corners, Room and Art in a side panel over its edge. */}
           <section ref={shellRef} className={`v2-place${full ? ' v2-place-full' : ''}`} aria-label="The room" data-place>
           <div
             ref={wallRef}
@@ -509,7 +755,7 @@ const RoomPage: React.FC = () => {
               void addWall(file);
             }}
           >
-            <div key={`${room.type}:${own?.id ?? ''}:${art.id}`} className="v2-swap-in absolute top-0" style={{ left: sceneLeft, width: wallPx }}>
+            <div key={`${room.type}:${own?.id ?? ''}:${art.id}`} className="v2-swap-in v2-scene-move absolute" style={{ left: sceneLeft, top: sceneTop, width: wallPx }}>
               <RoomScene room={room} widthPx={wallPx} mood={mood} own={own && urls[own.id] && place ? { src: urls[own.id], place } : undefined}>
                 <div
                   className="v2-room-work absolute cursor-grab active:cursor-grabbing touch-none focus-visible:outline-2 focus-visible:outline-v2-brass"
@@ -517,7 +763,7 @@ const RoomPage: React.FC = () => {
                   onPointerDown={(e) => onPointerDown(e)}
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
-                  onPointerCancel={onPointerUp}
+                  onPointerCancel={() => onPointerUp()}
                   onKeyDown={onKeyDown}
                   tabIndex={0}
                   role="slider"
@@ -550,28 +796,33 @@ const RoomPage: React.FC = () => {
                     onPointerDown={(ev) => onPointerDown(ev, e.art.id)}
                     onPointerMove={onPointerMove}
                     onPointerUp={onPointerUp}
-                    onPointerCancel={onPointerUp}
+                    onPointerCancel={() => onPointerUp()}
                     data-room-extra={e.art.id}
                     data-width-cm={e.size.widthCm}
                   >
                     <HungImage art={e.art} alt={altFor(e.art)} />
                   </div>
                 ))}
+                {snap.x !== null && (
+                  <span aria-hidden className="v2-snap v2-snap-v" style={{ left: workBoxPx(room, wallPx, { widthCm: 0, heightCm: 0 }, { ...hang, xCm: snap.x }).left }} data-snap="x" />
+                )}
+                {snap.y && <span aria-hidden className="v2-snap v2-snap-h" style={{ top: box.top + box.height / 2 }} data-snap="y" />}
+                {resizing && (
+                  <span className="v2-place-chip v2-size-chip" style={{ left: box.left + box.width / 2, top: box.top + box.height + 10 }} data-size-chip>{sizeText}</span>
+                )}
                 {editing && (
                   <div className="absolute inset-0 cursor-move touch-none v2-own-editing" onPointerDown={onPanDown} onPointerMove={onPanMove} onPointerUp={onPanUp} onPointerCancel={onPanUp} data-own-pan aria-label="Move the photo" />
                 )}
               </RoomScene>
             </div>
-            <p aria-live="polite" className="absolute left-1/2 top-6 -translate-x-1/2 pointer-events-none" data-swap-note>
-              {note && <span key={note.at} className="v2-swap-note v2-caps text-xs px-4 py-2 block whitespace-nowrap">{note.text}</span>}
+            <p aria-live="polite" className="absolute bottom-20 md:bottom-6 -translate-x-1/2 pointer-events-none" style={{ left: phone ? '50%' : viewW / 2 }} data-swap-note>
+              {leaving
+                ? <span className="v2-swap-note v2-caps text-xs px-4 py-2 block whitespace-nowrap" data-leaving>Let go to take it off the wall</span>
+                : note && <span key={note.at} className="v2-swap-note v2-caps text-xs px-4 py-2 block whitespace-nowrap">{note.text}</span>}
             </p>
+            {corners}
+            {side}
           </div>
-          {bar}
-          {pull && (
-            <div ref={pullRef} id="place-pull" className="v2-place-pull" data-room-tray={pull}>
-              {pull === 'room' ? roomPanel : artPanel}
-            </div>
-          )}
           </section>
           <figcaption className="max-w-6xl w-full mx-auto px-5 md:px-8 flex flex-col gap-1">
             <HonestLabel kind={own || room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
@@ -581,7 +832,7 @@ const RoomPage: React.FC = () => {
               {hang.over
                 ? `Hung ${hang.bottomCm - hang.over.heightCm} cm above the ${hang.over.kind}, its centre at ${hang.centreCm} cm.`
                 : `Hung with its centre at ${hang.centreCm} cm, gallery height.`}{' '}
-              {physical?.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the work along the wall.
+              {physical?.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the pieces anywhere on the wall; drag one off the picture to take it down.
               {!hang.fits && ' This size is too large for this wall.'}
               {extras.length > 0 && !group.every((h) => h.fits) && ' Not all of these fit this wall together.'}
             </p>

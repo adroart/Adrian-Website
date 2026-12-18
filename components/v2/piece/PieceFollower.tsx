@@ -84,12 +84,15 @@ const PieceFollower: React.FC<{
         el.dataset.phase = 'with-art';
         return;
       }
-      const quietW = Math.min(w * 0.26, h * 0.3);
+      // P34: behind the words it settles large and dim, under the words' own column, so the words pass over it.
+      const column = stage.querySelector<HTMLElement>('[data-piece-story]')?.getBoundingClientRect();
+      const quietW = Math.min(column ? column.width * 0.9 : w * 0.26, h * 0.62);
+      const quietX = column ? column.left + column.width / 2 : w / 2;
       const mapW = Math.min(w * 0.3, h * 0.3);
       // Drift: from where the art is to the quiet middle, then over the map's light.
       const fx = from.left + from.width / 2;
       const fy = from.top + from.height / 2;
-      let x = mix(fx, w / 2, away);
+      let x = mix(fx, quietX, away);
       let y = mix(fy, h * 0.55, away);
       let size = mix(from.width, quietW, away);
       let alpha = 1 - 0.88 * ramp(away, 0, 0.45);

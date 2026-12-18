@@ -213,14 +213,14 @@ const Configurator: React.FC<{
           <p className="v2-cfg-sub">{state.note}</p>
         )}
         {state.action && (
-          <div className="flex items-baseline justify-between gap-4">
+          <div className="flex items-center justify-between gap-4">
             <span className="v2-cfg-sub" data-config-note aria-live="polite">
               {/* Adrian 15:17: the status is said once, here, under the button (it used to repeat in the details). */}
               {state.path === 'custom' ? `${state.label} · ${state.note}` : <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={`${state.label} · `} />}
             </span>
             <button
               type="button"
-              className="v2-word text-sm"
+              className="v2-cfg-hold"
               aria-pressed={holding}
               onClick={() => (holding ? held.release(art.id, sizeParam) : held.hold(art.id, sizeParam))}
               data-hold

@@ -14,6 +14,8 @@ superseded_by: none
 
 Quotes only, each with its source. Nothing on this page is an agent's paraphrase.
 
+Every record of what he has said the Atlas and the Resonant Grid are, his words with sources, a timeline and the open questions: [atlas-record.md](atlas-record.md) (17 December 2026). His spoken words are kept privately on his Mac and in his vault; that file says where.
+
 ## The one idea
 
 > "Every piece Adrian has released into the world belongs to one living artwork. Each piece is a light. Each caretaker feeds it."
