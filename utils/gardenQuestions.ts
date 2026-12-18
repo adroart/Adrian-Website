@@ -125,14 +125,3 @@ export const GARDEN_WORDS = Object.freeze({
   change: 'Change it',
 });
 
-/**
- * The review page's own lines, as the caretaker's phone garden drafted them
- * (components/collector/gardenReview.tsx). They are drafts, not Adrian's locked
- * words yet; kept identical so both gardens say the same thing.
- */
-export const GARDEN_REVIEW_WORDS = Object.freeze({
-  head: 'Read it back',
-  warn: 'Placing it sets these words into the record, and the record keeps them.',
-  honesty: 'The way placed words open again for changing is still being decided.',
-  commit: 'Place it, truly',
-});
