@@ -13,7 +13,7 @@ import { openingWork } from '../workDisplay';
 import PullBack from './PullBack';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
-import PieceFeatures from './PieceFeatures';
+import PieceFeatures, { OPENING_STEPS } from './PieceFeatures';
 import OpeningField from './OpeningField';
 
 /** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
@@ -72,17 +72,17 @@ const OpeningPage: React.FC = () => {
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
   const physical = physicalFor(work, workSize);
-  const features = <PieceFeatures work={work} />;
+  const features = <PieceFeatures work={work} steps={OPENING_STEPS} autoPlay />;
   // R21: the opening shows the piece, it does not sell it ("not to buy here on main"). One touch opens its page, where it is bought.
   const enter = (
     <div className="v2-opening-enter" data-opening-enter>
       {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
       <div className="v2-invocation" data-invocation>
         {OPENING_INVOCATION.lines.map((line, i) => (
-          <p key={line} className={`v2-invocation-line font-body ${i === 0 ? 'text-xl' : 'text-lg'}`} style={{ '--i': i } as React.CSSProperties}>{line}</p>
+          <p key={line} className="v2-invocation-line font-body" style={{ '--i': i } as React.CSSProperties}>{line}</p>
         ))}
       </div>
-      <Link to={piecePath(work)} className="v2-link v2-invocation-go font-body" style={{ '--i': OPENING_INVOCATION.lines.length } as React.CSSProperties}>
+      <Link to={piecePath(work)} className="v2-plate-go v2-invocation-go" style={{ '--i': OPENING_INVOCATION.lines.length } as React.CSSProperties}>
         {OPENING_INVOCATION.invite} <span aria-hidden="true">→</span>
       </Link>
     </div>
@@ -156,13 +156,13 @@ const OpeningPage: React.FC = () => {
       {/* R24, phones: the process sits just before the piece forms, not two screens after it. */}
       {!reduced && (
         <section aria-label="How it is made" className="px-5 pt-2 pb-6" data-pullback-sides-narrow>
-          <div className="v2-tag">{features}</div>
+          <div className="v2-plate">{features}</div>
         </section>
       )}
       <PullBack
         work={work}
         heightCm={physical?.heightCm ?? null}
-        left={<PieceFeatures work={work} autoPlay />}
+        left={<PieceFeatures work={work} steps={OPENING_STEPS} autoPlay />}
         right={enter}
         forming={cutoutAt(work, 780)}
         ending={atlas}
