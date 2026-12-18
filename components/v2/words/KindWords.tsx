@@ -15,6 +15,7 @@ export const SignedWords: React.FC<{ w: Words }> = ({ w }) => (
     {w.pull && <p className="v2-kw-pull" aria-hidden="true">{w.pull}</p>}
     <blockquote className={w.pull ? 'v2-kw-words' : 'v2-kw-pull'}>
       <p>{w.words}</p>
+      {w.more && <p className="mt-5">{w.more}</p>}
     </blockquote>
     <span className="v2-kw-rule" aria-hidden="true" />
     <figcaption className="v2-kw-sign">

@@ -34,6 +34,8 @@ export interface KindWords {
   words: string;
   /** A first name, or a role such as "Hotel owner", as they agreed to be signed. */
   name: string;
+  /** A second paragraph from the same people (a couple writing separately), under one signature. */
+  more?: string;
   /** One line of their own words, shown large above the rest. Must appear in `words`. */
   pull?: string;
   /** City, region or country. */
@@ -60,24 +62,13 @@ export const KIND_WORDS: KindWords[] = [
     kind: 'working',
     door: 'personal',
     words: 'The creative process with Adrian was both exciting and free-flowing. He patiently supported us through the process of designing a piece that speaks to the soul and imbues a sense of the Divine. The end result was a work of art of incredible beauty and gravitas. Adrian is a master and we feel very grateful for the gift of his work and time.',
+    more: 'A serendipitous twist of fate introduced us to Adrian. He was open, accommodating and deeply committed to creating a piece that represented our combined family soul expression. He even traveled to a different town to meet with us and invite us to a tea ceremony. With his gentle guidance and intuitive listening, he produced an artwork that feels alluring and captivating.',
     pull: 'A work of art of incredible beauty and gravitas.',
     name: 'Brett and Shiv',
     place: 'South Africa',
     about: 'Caretakers of several works, and of a piece made for them',
     approved: '2026-12-18',
-    from: 'WhatsApp message from Brett Jordaan, 7 December 2024, signed "Brett and Shiv"',
-  },
-  {
-    id: 'shiv-2024',
-    kind: 'working',
-    door: 'personal',
-    words: 'A serendipitous twist of fate introduced us to Adrian. He was open, accommodating and deeply committed to creating a piece that represented our combined family soul expression. He even traveled to a different town to meet with us and invite us to a tea ceremony. With his gentle guidance and intuitive listening, he produced an artwork that feels alluring and captivating.',
-    pull: 'He even traveled to a different town to meet with us and invite us to a tea ceremony.',
-    name: 'Shiv',
-    place: 'South Africa',
-    about: 'Caretakers of several works, and of a piece made for them',
-    approved: '2026-12-18',
-    from: 'WhatsApp message from Dr Shiv Dawson, 7 December 2024. One unfinished sentence ("The process with Adrian who is not only a master but a space holder and wisdom keeper.") left out; "commited" spelled out',
+    from: 'WhatsApp messages, 7 December 2024: Brett Jordaan (signed "Brett and Shiv") and Dr Shiv Dawson (`more`; one unfinished sentence, "The process with Adrian who is not only a master but a space holder and wisdom keeper.", left out; "commited" spelled out)',
   },
   // Working with him, the Artworks door.
   {
