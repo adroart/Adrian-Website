@@ -36,7 +36,6 @@
  */
 import React, { useState } from 'react';
 import { adminUI } from './AdminPage';
-import AdminAside from './AdminAside';
 import { buildCustodyEnvelope, validateCustodyKeys, type CustodyKeys } from '../../utils/custodyEnvelope';
 
 const { Brass, Field, Quiet } = adminUI;
@@ -217,17 +216,6 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade, again
     <div className="admin-ceremony">
       {stage === 'idle' && (
         <>
-          <AdminAside label="Before you start">
-            <p className="admin-quiet">
-              Have a pen and two sheets of paper ready. The words are shown once. If the paper is lost,
-              nobody, including you, can recover them. The paper must never be kept in the same place as
-              the key file.
-            </p>
-            <p className="admin-quiet">
-              The words are picked in this browser and never leave it. The key file is locked with them
-              here too, then saved to your Downloads folder.
-            </p>
-          </AdminAside>
           <div className="admin-shelf mt-6">
             {again ? (
               <Quiet onClick={() => void begin()}>{busy ? 'Getting ready' : 'Make new words'}</Quiet>
@@ -235,6 +223,9 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade, again
               <Brass onClick={() => void begin()}>{busy ? 'Getting ready' : 'Show my six words'}</Brass>
             )}
           </div>
+          <p className="admin-quiet">
+            Have a pen ready. Shown once: if the paper is lost, nobody, including you, can recover the words.
+          </p>
           {error && <p className="admin-say">{error}</p>}
         </>
       )}
@@ -242,8 +233,7 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade, again
       {stage === 'passphrase' && words && (
         <>
           <p className="admin-say">
-            This is shown once. Write these six words on paper, in order, twice. One copy for each of your
-            two places.
+            This is shown once. Write the six words on paper, in order, twice.
           </p>
           <ol className="admin-words">
             {words.map((word, index) => (
@@ -254,7 +244,7 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade, again
             ))}
           </ol>
           <p className="admin-quiet">
-            {Math.round((entropyBits ?? 0) * 10) / 10} bits of randomness. Nobody can guess this.
+            The paper and the key file must never be kept in the same place.
           </p>
           <div className="admin-shelf mt-6">
             <Brass onClick={() => void proceedToVerify()}>I wrote them down</Brass>
@@ -266,8 +256,7 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade, again
       {stage === 'verify' && verifyIndices && (
         <>
           <p className="admin-say">
-            From your paper, type word {verifyIndices[0] + 1} and word {verifyIndices[1] + 1}. This proves the
-            paper is right before the key file is made.
+            From your paper, type word {verifyIndices[0] + 1} and word {verifyIndices[1] + 1}.
           </p>
           <form
             onSubmit={(event) => { event.preventDefault(); void confirmAndBuild(); }}
@@ -289,8 +278,7 @@ const CustodyEnvelope: React.FC<CustodyEnvelopeProps> = ({ onEnvelopeMade, again
 
       {stage === 'done' && (
         <p className="admin-say">
-          Done. custody-envelope.json is in your Downloads folder. Put it in your registry folder with the
-          private backup, and keep the paper somewhere else.
+          Done. custody-envelope.json is in your Downloads folder. Keep it with the backup, away from the paper.
         </p>
       )}
     </div>

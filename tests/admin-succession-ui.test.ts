@@ -47,10 +47,9 @@ describe('succession desk', () => {
 
   it('renders the handbook by reusing successorHandbook.js rather than duplicating its markdown renderer', () => {
     const page = source('components/admin/Succession.tsx');
-    assert.match(page, /renderHandbookMarkdown,/);
     assert.match(page, /renderSuccessorHandbookHtml,/);
     assert.match(page, /from '\.\.\/\.\.\/functions\/api\/_lib\/successorHandbook\.js'/);
-    assert.doesNotMatch(page, /function renderHandbookMarkdown/);
+    assert.doesNotMatch(page, /function renderHandbookMarkdown|function renderSuccessorHandbookHtml/);
     // The downloadable guide carries the four lines Adrian filled in.
     assert.match(page, /renderSuccessorHandbookHtml\(filledHandbook\)/);
   });
@@ -59,27 +58,24 @@ describe('succession desk', () => {
     const page = source('components/admin/Succession.tsx');
     for (const admission of [
       'The server does not keep track of downloads',
-      'This page cannot check the paper',
-      'This page cannot watch a practice happen',
     ]) {
       assert.ok(page.includes(admission), `expected the page to admit: ${admission}`);
     }
   });
 
-  it('is four steps with one status list on top, and only the next step gets the brass button', () => {
+  it('is four rows that open one at a time, the next unfinished one open by default', () => {
     const page = source('components/admin/Succession.tsx');
     for (const title of [
-      'Make your recovery words',
-      'Download the private backup',
-      'Write down who to call',
+      'Six words and a key file',
+      'Private backup',
+      'Who to call',
       'Practise once a year',
     ]) {
-      assert.ok(page.includes(title), `expected a step titled: ${title}`);
+      assert.ok(page.includes(title), `expected a row titled: ${title}`);
     }
-    assert.match(page, /Your safety kit/);
-    assert.match(page, /nextStep === 2 \?/);
-    assert.match(page, /nextStep === 3 \?/);
-    assert.match(page, /nextStep === 4 \?/);
+    assert.match(page, /const shown = openRow === null \? nextStep : openRow/);
+    assert.match(page, /aria-expanded=\{open\}/);
+    assert.match(page, /of 4 done/);
     assert.match(page, /again=\{wordsDone\}/);
   });
 
@@ -101,8 +97,8 @@ describe('succession desk', () => {
     const page = source('components/admin/Succession.tsx');
     const guide = source('docs/registry-custodian-guide.md');
     assert.ok(guide.includes('the passkey and the files must never be stored in'), 'guide still contains the custody rule');
-    assert.match(page, /Never keep the paper and the folder in the same place/);
-    assert.match(page, /Whoever holds\s+both holds the whole registry/);
+    assert.match(page, /Keep the paper and the files in different places/);
+    assert.match(page, /Whoever holds both holds the whole registry/);
   });
 
   it('draws in the site fonts only: no mono state words, no machine tags', () => {
