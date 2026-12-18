@@ -12,8 +12,9 @@ import { CollectorStyles } from '../../collector/styles';
 import { C } from '../../collector/tokens';
 import { WiredByCode } from '../../collector/wired';
 import NotFound from '../../NotFound';
-import { displayTitle } from '../workDisplay';
-import { swapsFor, useRealPieceWords } from './realPiece';
+import { img } from '../../../utils/media';
+import { altFor, displayTitle } from '../workDisplay';
+import { seriesLine, swapsFor, useRealPieceWords } from './realPiece';
 
 /*
  * Adrian's own caretaker journey, inside the new site (Adrian, 18 December:
@@ -61,6 +62,14 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
 
   return (
     <div ref={house} className="v2-caretaker-house" data-v2="caretaker-house" data-house-start={start} data-house-mode={live ? 'live' : 'walk'}>
+      {/* Desktop: the piece itself stands beside his journey, which keeps the
+          phone's column it was drawn for. Phone: the journey alone, as drawn. */}
+      <aside className="v2-caretaker-piece" data-v2="caretaker-piece">
+        {art.coverImage && <img src={img(art.coverImage, { w: 1600 })} alt={altFor(art)} />}
+        <p className="v2-caretaker-piece-series">{seriesLine(art)}</p>
+        <p className="v2-caretaker-piece-title">{displayTitle(art)}</p>
+      </aside>
+      <div className="v2-caretaker-journey">
       {live ? (
         <div className="collector-root" data-marks="0" style={{ background: C.void, color: C.ink }}>
           <CollectorStyles />
@@ -84,6 +93,7 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
           initialView={start === 'garden' ? { kind: 'room', key: 'garden' } : { kind: 'code' }}
         />
       )}
+      </div>
     </div>
   );
 };
