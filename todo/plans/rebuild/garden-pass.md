@@ -1,0 +1,119 @@
+# The garden, a strong pass (19 December 2026)
+
+Adrian, 09:29 UTC 19 December 2026: "All of your garden questions do not seem correct. They are
+not aligned with the vision or what I previously wrote. The way that you enter them and exit them
+is also not correct. And the registration and the scrolling and so on also not good." Ruling G55
+in `canon/rulings.md`.
+
+This page records what was wrong against his own words, what changed, and what is still his.
+
+## What he had already written
+
+From the wording record (`todo/plans/collector-screen-wording.md`) and his own notes gathered on
+his Mac (`private/atlas-research/mac-findings.md`, private, not in this repo):
+
+- **Pick your questions, like Hinge.** "The process of feeding your piece is like Hinge where you
+  can have multiple choices of questions of what you want to fill... you click something and it
+  lets you fill that aspect in you have a safety gate for everything" (9 August 2026). "You can
+  pick your questions. The more of them you fill out, the brighter you get" (18 July 2026).
+- **The dream leads.** "The main dream, that should be what guests want to read when they first go
+  in there. And something that you can change only once a year... This one is not opt in or opt
+  out" (9 August 2026). Settled as G16.
+- **Paragraphs, not one line, and questions that live with the piece** (16 December 2026, G40).
+- **Past, present, future.** "Honoring of the past, living in the present and creating for the
+  future" (9 September 2025). His Art Legacy note (9 February 2025): "Dreams for the future ·
+  Dreams for your family · Dreams for society · Wisdom for future generations".
+- **Tending the dream.** "Every time they have progress... thoughts, inspirations, kind of
+  amendments to the dream" (24 June 2026). "It should be a joy when you add things."
+- **The garden lives on the piece page, always**; a caretaker who scans their piece lands there
+  with Add to your piece (wording record, section 5).
+- **No setup screen ever scrolls. If a screen would scroll, it splits** (9 August 2026).
+
+## What was wrong
+
+| What he saw | Why it was wrong |
+| --- | --- |
+| Eight placeholder questions ("Where it hangs", "A day in this house", "What it has seen"...) | None were his. "Where it hangs" he had kept off the wall; "Who holds it after you" belongs to the passing |
+| The garden opened on one question at a time, landing on number four | Not a choice of questions. "Ask your own" only turned to the next question |
+| The dream was question one, under the three homes | The dream has no switch: placing it is showing it (G16) |
+| Every question had the same placeholder guidance | Each question is meant to carry its own guidance (section 6) |
+| No way into the garden from the piece page, only from the Atlas | The garden lives on the piece page |
+| No way out of the garden; "Into the artist's website" dropped people on the old front page | Every exit should return to the piece |
+| The whole page scrolled by one bar's height under his frame | Double scrolling on every screen |
+| "Who you are" scrolled inside: five identity switches under the birth fields | No setup screen ever scrolls |
+
+## What changed
+
+- **The questions** (`utils/gardenQuestions.ts`). Twelve, drawn from his words, each naming its
+  source, grouped in his three times. Three keep their keys (the same question reworded); five
+  placeholders are retired and their keys are never reused, so answers already placed still
+  read under the words they were asked with.
+
+  | Time | Question | From |
+  | --- | --- | --- |
+  | The dream | What dream will it hold for you? | "This is a time to put real meaning and put yourself out there and anchor it inside of yourself" (24 June 2026) |
+  | Honoring the past | Why did you bring it into your life? | "why you've chosen to bring this piece into your life" (9 August 2026) |
+  | | What were you living through when it came to you? | kept from the first set |
+  | | When has something taken your breath away? | the Starry Night (23 June 2026) |
+  | | Who came before you, and what did they pass on? | "those who have came before us, who have passed on the stories" (9 September 2025) |
+  | Living in the present | What are you putting your whole intention into? | cedar into the fire (23 June 2026) |
+  | | What do you love, and how did it come into your life? | "Meaning is created by putting love into something" (9 August 2026) |
+  | | What do you feel when you look at it? | "Every time you see the art, you will feel everything that it holds" (9 August 2026) |
+  | | How is your dream growing? | tending the dream (24 June 2026) |
+  | Creating for the future | What is your dream for your family? | Art Legacy note |
+  | | What is your dream for your community? | Art Legacy note; "a dream of growing a community together" |
+  | | What is your dream for the planet? | "Together our dreams shape. Our reality." (18 July 2026) |
+  | | What wisdom would you leave for the ones who come after? | Art Legacy note, "Wisdom for future generations" |
+
+- **The deck** (`components/collector/garden.tsx`). The garden opens on every question at once:
+  the dream first (or "Plant it"), "Add to your dream" under it, then the questions as cards
+  under the three times, answered ones carrying their first lines, then "Ask it something of
+  your own", which now really asks your own and places it (`questionKey: 'own'`). Placing
+  returns to the deck with a line saying it landed. The one-at-a-time ask and the numbered
+  index are gone.
+- **The write page.** The question large, its own guidance under it, room to write a paragraph.
+  The three homes fold to the one that holds ("Where these words go" opens them), so the words
+  get the room on a phone. The dream has no homes at all: his locked line "There is no switch
+  for it: placing it is the choosing" stands in their place.
+- **In and out.** The piece page ends with "If it is yours: Begin, with the code under it · Sign
+  in to tend it", into the registering journey and the garden. Inside, "Back to the piece" sits
+  beside the piece on desktop; on a phone his frame keeps the whole screen, and the garden's own
+  Back, its "Back to the piece" at the foot of the deck, and the house's "Into the artist's
+  website" all return to the piece's page.
+- **No scrolling.** The house fits under the bar exactly. The identity switches moved off "Who
+  you are" onto their own short screen after "Your links" (titled with his locked "What shows"):
+  name, face and chart, each off until ticked. Work and mission stay on the kept What shows
+  surface in the account, off, so the screen fits a phone. The wired journey saves everything on
+  that last press. Every registering screen was checked at 390 by 844 and 1440 by 900.
+
+Pictures: `todo/plans/rebuild/screens/garden-pass/` (desktop and phone: the deck, writing, the
+dream, Who you are, What shows, the piece page's doors).
+
+## Second pass: his own spec, gone through again (19 December 2026, after "go through what I already created and help me improve")
+
+Read against the wording record §5 and §6 ("A question, opened"):
+
+- **Built: the three states on every card.** His record: "Three states per question ... answered,
+  waiting, and answered-and-shining", and "Each garden card carries a small lit mark meaning
+  'this will shine'". Answered cards now carry a lit point and "Shining with the piece", or a
+  hollow point and "Kept with the piece" / "Sealed". Waiting cards carry nothing: waiting is
+  never overdue. `gardenTiers()` in `components/collector/garden.tsx`.
+- **Built: the garden's own light.** "The more questions answered, the brighter the light."
+  His glowing dot (`glowDot.tsx`) heads the deck and warms with each distinct answer, soft
+  capped, never a number (`gardenWarmth()`). Tests: `tests/collector-garden-marks.test.ts`.
+- **Not built, for him to choose: one page, ever.** His record says the garden "lives on the
+  piece page, always", opened in place by the glowing meter or "Add to your piece", and that a
+  signed-in caretaker sees the same page warmed with no Unlock. The v2 piece page does not yet
+  know who is looking, so it shows every visitor "Begin" and "Sign in to tend it", and the garden
+  opens as its own page.
+
+Pictures: `desktop-7-deck-marks.jpg`, `phone-7-deck-marks.jpg`.
+
+## Still his
+
+- Yes or changes to the twelve questions, their guidance lines, and the dream's prompt (the
+  highest-stakes line in the flow: every guest reads its answer).
+- The small drafted labels: "Shining with the piece", "Kept with the piece", "Sealed", "Its dream", "Plant it", "Add to your dream", "Your own questions",
+  the landed line, the third gathering screen's body, "Begin, with the code under it".
+- The four circles of a dream (self, family, community, planet) as a choice on the dream itself is
+  still an open call; the future questions carry them for now.

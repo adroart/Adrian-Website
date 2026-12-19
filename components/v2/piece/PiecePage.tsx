@@ -171,7 +171,7 @@ const PiecePage: React.FC = () => {
       <GridIntro workId={art.id} />
 
 
-      <ClaimOrBuy workId={art.id} title={displayTitle(art)} />
+      <ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} />
 
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>

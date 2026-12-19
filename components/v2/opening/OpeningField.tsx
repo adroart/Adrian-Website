@@ -84,7 +84,9 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
       const t = clamp01((vh - r.top) / (vh * 0.5 + r.height * 0.5));
       const e = t * t * (3 - 2 * t);
       f.style.transform = `scale(${(2.2 - 1.2 * e).toFixed(3)})`;
-      f.style.opacity = String(0.35 + 0.65 * e);
+      // R39: it fades in from nothing behind the globe, its top edge soft until it has settled.
+      f.style.opacity = String(e);
+      s.style.setProperty('--edge', `${((1 - e) * 45).toFixed(1)}svh`);
       // Adrian 17 Dec, 03:07: a button appears as the field settles, in the opening's tag box.
       if (tag.current) {
         const show = clamp01((t - 0.72) / 0.22);

@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { LAUNCH_FLAGS } from '../../../launchFlags';
-import { resolvePiece } from '../../../utils/pieceSlug';
+import { piecePath, resolvePiece } from '../../../utils/pieceSlug';
 import CollectorShell, { type CollectorShellHandle } from '../../collector/CollectorShell';
 import { isValidPublicCode } from '../../collector/api';
 import { CollectorDisplay } from '../../collector/display';
 import { CollectorStyles } from '../../collector/styles';
+import { COPY } from '../../collector/copy';
+import { CollectorSiteHref } from '../../collector/siteLink';
 import { C } from '../../collector/tokens';
 import { WiredByCode } from '../../collector/wired';
 import NotFound from '../../NotFound';
@@ -59,6 +61,8 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
   }, [live, start]);
 
   if (!art) return <NotFound />;
+  // Every way out of the house leads back to the piece's own page (19 December: "the way that you enter them and exit them is also not correct").
+  const home = piecePath(art);
 
   return (
     <div ref={house} className="v2-caretaker-house" data-v2="caretaker-house" data-house-start={start} data-house-mode={live ? 'live' : 'walk'}>
@@ -68,7 +72,12 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
         {art.coverImage && <img src={img(art.coverImage, { w: 1600 })} alt={altFor(art)} />}
         <p className="v2-caretaker-piece-series">{seriesLine(art)}</p>
         <p className="v2-caretaker-piece-title">{displayTitle(art)}</p>
+        <Link to={home} className="v2-caretaker-back" data-caretaker-back>{COPY.page.back}</Link>
       </aside>
+      {/* Phone: his frame needs the whole screen under the bar, so the way back
+          is inside it: the garden's own Back and "Back to the piece", and the
+          house's site link, which leads to this piece's page. */}
+      <CollectorSiteHref.Provider value={home}>
       <div className="v2-caretaker-journey">
       {live ? (
         <div className="collector-root" data-marks="0" style={{ background: C.void, color: C.ink }}>
@@ -94,6 +103,7 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
         />
       )}
       </div>
+      </CollectorSiteHref.Provider>
     </div>
   );
 };

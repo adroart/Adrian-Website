@@ -13,22 +13,18 @@ import { roomWorks } from '../../../data/v2/roomWorks';
 import { spaceSize } from '../../../data/v2/spaces';
 import { CUSTOM_SIZE, sizeChoicesFor } from '../../../data/v2/sizes';
 import { atPos, CUSTOM_MIN_CM, CUSTOM_STEP_CM, pickPresets, posOf, readCustom, scaleFor, scaledTo, SPLIT, stops, writeCustom, type ScaleChoice } from '../../../utils/v2/sizeScale';
-import { splitSizes } from '../../../data/v2/builtSizes';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { piecePath, pieceSlug } from '../../../utils/pieceSlug';
 import HungImage from './HungImage';
 import NotFound from '../../NotFound';
-import GlobeFoot from '../foundation/GlobeFoot';
 import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
-import Placeholder from '../foundation/Placeholder';
 import { usePieceFromParams, useSelectedSize } from '../piece/usePiece';
 import { useHeld } from '../foundation/useHeld';
 import { cutoutFor } from '../../../data/v2/cutouts';
 import { img, imageSrc } from '../../../utils/media';
 import { altFor, displayTitle } from '../workDisplay';
 import RoomScene from './RoomScene';
-import TrueSize from './TrueSize';
 
 /**
  * In your room (spaces.md section 5, backlog 2F). The work at its true size
@@ -670,11 +666,6 @@ const RoomPage: React.FC = () => {
       ×
     </button>
   ) : null;
-  const removeChosen = () => {
-    const w = chosenArt as (typeof works)[number];
-    setChosenId(null);
-    toggle(w);
-  };
   const unitSwitch = (
     <div role="group" aria-label="Units" className="v2-units shrink-0" data-units>
       {(['cm', 'in'] as const).map((u) => (
@@ -684,29 +675,36 @@ const RoomPage: React.FC = () => {
   );
   // The chosen piece (Adrian, 18 December 10:34): its title across the top, the pieces on the wall under it,
   // one larger slider with Small, Medium and Large marked on it, then Custom with the cm and in switch.
+  const chosenStatus = availabilityFor(chosenArt, chosenSize, loaded ? originals : null);
+  const orderHref = chosenCw && chosenNow
+    ? `/commission/personal?piece=${encodeURIComponent(chosenArt.id)}&size=${encodeURIComponent(`${chosenNow.widthCm} cm`)}`
+    : inquiryHref({ pieceId: chosenArt.id, size: chosenSize === ONE_SIZE ? undefined : chosenSize, purchase: true, availability: chosenStatus.label });
+  // Only a warning stays under the button; the hanging height line is gone (Adrian, 19 December 10:39).
+  const fitNote = hang
+    ? `${!hang.fits ? 'This size is too large for this wall.' : ''}${extras.length > 0 && !group.every((h) => h.fits) ? ' Not all of these fit this wall together.' : ''}`.trim()
+    : '';
   const sizeSlider = work ? (
     <div className="v2-chosen flex flex-col gap-4" data-chosen={chosen}>
       <Link to={piecePath(chosenArt)} className="v2-chosen-name">{displayTitle(chosenArt)}</Link>
       <div className="flex items-center gap-2">
-        <div role="group" aria-label="On the wall" className="flex gap-2" data-on-wall>
+        <div role="group" aria-label="On the wall" className="flex gap-3" data-on-wall>
           {[art, ...extras.map((e) => e.art)].map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              aria-pressed={w.id === chosen}
-              aria-label={displayTitle(w)}
-              onClick={() => setChosenId(w.id)}
-              className="v2-wall-pick"
-              data-wall-pick={w.id}
-              {...(w.id === art.id ? { 'data-work-main': '' } : {})}
-            >
-              <img src={thumb(w as (typeof works)[number])} alt="" draggable={false} />
-            </button>
+            <span key={w.id} className="v2-pick-wrap">
+              <button
+                type="button"
+                aria-pressed={w.id === chosen}
+                aria-label={displayTitle(w)}
+                onClick={() => setChosenId(w.id)}
+                className="v2-wall-pick"
+                data-wall-pick={w.id}
+                {...(w.id === art.id ? { 'data-work-main': '' } : {})}
+              >
+                <img src={thumb(w as (typeof works)[number])} alt="" draggable={false} />
+              </button>
+              {closeX(w as (typeof works)[number])}
+            </span>
           ))}
         </div>
-        {hungIds.length > 1 && (
-          <button type="button" onClick={removeChosen} className="v2-remove ml-auto" aria-label={`Remove ${displayTitle(chosenArt)} from the wall`} data-remove>Remove</button>
-        )}
       </div>
       {presets.length > 0 && (
         <div className="flex flex-col gap-3" data-size-slider>
@@ -765,6 +763,13 @@ const RoomPage: React.FC = () => {
           />
         </div>
       )}
+      {/* Then into ordering, right here (Adrian, 19 December 10:02): the room needs no scrolling. */}
+      <div className="v2-order flex flex-col gap-2" data-order>
+        <Link to={orderHref} className="v2-cta v2-caps text-sm px-5 py-3 text-center" {...(chosenCw ? { 'data-ask-custom': '' } : {})} data-order-link>
+          {chosenCw ? 'Ask about this size' : 'Ask about this piece'}
+        </Link>
+        {fitNote && <p className="font-body text-xs text-v2-ink-muted" data-fit-note>{fitNote}</p>}
+      </div>
     </div>
   ) : null;
   // Small glass controls on the picture's corners: the piece, the light, full screen.
@@ -892,7 +897,6 @@ const RoomPage: React.FC = () => {
                   data-width-cm={work.widthCm}
                 >
                   <HungImage art={art} alt={altFor(art)} />
-                  {closeX(art as (typeof works)[number])}
                   {fitting.length > 1 && (
                     <span
                       className="v2-resize"
@@ -918,7 +922,6 @@ const RoomPage: React.FC = () => {
                     data-width-cm={e.size.widthCm}
                   >
                     <HungImage art={e.art} alt={altFor(e.art)} />
-                    {closeX(e.art as (typeof works)[number])}
                   </div>
                 ))}
                 {snap.x !== null && (
@@ -939,22 +942,14 @@ const RoomPage: React.FC = () => {
                 : note && <span key={note.at} className="v2-swap-note v2-caps text-xs px-4 py-2 block whitespace-nowrap">{note.text}</span>}
             </p>
             {corners}
+            <div className="v2-place-chip v2-place-bl" data-place-label>
+              <HonestLabel kind={own || room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
+                {own ? 'Your photo' : room.photo ? 'Room study' : 'Drawn room'} · placed to scale · {sizeText} on a {room.wallWidthCm / 100} m wall
+              </HonestLabel>
+            </div>
             {side}
           </div>
           </section>
-          <figcaption className="max-w-6xl w-full mx-auto px-5 md:px-8 flex flex-col gap-1">
-            <HonestLabel kind={own || room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>
-              {own ? 'Your photo' : room.photo ? 'Room study' : 'Drawn room'} · placed to scale · {sizeText} on a {room.wallWidthCm / 100} m wall
-            </HonestLabel>
-            <p className="font-body text-xs text-v2-ink-muted" data-room-hang>
-              {hang.over
-                ? `Hung ${hang.bottomCm - hang.over.heightCm} cm above the ${hang.over.kind}, its centre at ${hang.centreCm} cm.`
-                : `Hung with its centre at ${hang.centreCm} cm, gallery height.`}{' '}
-              {mainCw ? 'A custom size, made to order.' : physical?.measured ? 'Measured size.' : 'Size from the catalogue.'} Drag the pieces anywhere on the wall; drag one off the picture to take it down.
-              {!hang.fits && ' This size is too large for this wall.'}
-              {extras.length > 0 && !group.every((h) => h.fits) && ' Not all of these fit this wall together.'}
-            </p>
-          </figcaption>
         </figure>
       ) : (
         <div className="max-w-6xl mx-auto px-5 md:px-8 flex flex-col gap-6">
@@ -963,63 +958,6 @@ const RoomPage: React.FC = () => {
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 flex flex-col gap-6">
-        {work && fitting.length > 1 && (() => {
-          // The actual piece, here now, stands apart from sizes made on payment (rulings S10, S11).
-          const split = splitSizes(art, choices.filter((c) => fitting.includes(c.size)), loaded ? originals : null);
-          return (
-            <div role="group" aria-label="Size" className="flex flex-wrap items-start gap-x-8 gap-y-3" data-size-split>
-              {split.now.length > 0 && (
-                <div role="group" aria-label="Here now" className="flex flex-wrap gap-x-6 gap-y-2 v2-size-now" data-size-now>
-                  {split.now.map((c) => (
-                    <button key={c.size} type="button" aria-pressed={!mainCw && size === c.size} onClick={() => setSizeOf(art.id, { size: c.size })} className="v2-size-built text-left" data-size-pick={c.size}>
-                      <span className="block">{c.label}</span>
-                      <span className="block v2-size-where">{c.where}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div role="group" aria-label="Made for you on payment" className="flex flex-wrap gap-x-5" data-size-on-payment>
-                {split.onPayment.map((c) => (
-                  <button key={c.size} type="button" aria-pressed={!mainCw && size === c.size} onClick={() => setSizeOf(art.id, { size: c.size })} className="v2-room-text" data-size-pick={c.size}>
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-
-        {!own && room.photo?.kind !== 'photograph' && (
-          <Placeholder
-            items={['C26', 'C16']}
-            what={`A real ${room.name.toLowerCase()} wall, photographed straight on with a measured mark, by day and in the evening. It replaces this ${room.photo ? 'render' : 'drawing'} with no other change.`}
-            size="min-h-24"
-          />
-        )}
-
-        {work && (
-          <TrueSize coverImage={art.coverImage} alt={altFor(art)} widthCm={work.widthCm} heightCm={work.heightCm} />
-        )}
-
-        <div className="flex flex-col items-start gap-4">
-          {mainCw && work ? (
-            <Link to={`/commission/personal?piece=${encodeURIComponent(art.id)}&size=${encodeURIComponent(`${work.widthCm} cm`)}`} className="v2-cta v2-caps text-sm px-5 py-3" data-ask-custom>
-              Ask about this size
-            </Link>
-          ) : status.kind !== 'collected' && (
-            <Link
-              to={inquiryHref({ pieceId: art.id, size: size === ONE_SIZE ? undefined : size, purchase: true, availability: status.label })}
-              className="v2-cta v2-caps text-sm px-5 py-3"
-            >
-              Ask about this original
-            </Link>
-          )}
-          <Link to="/commission/spaces" className="v2-link font-body">Commission an installation</Link>
-          <Link to={`${piecePath(art)}${size !== ONE_SIZE ? `?size=${encodeURIComponent(size)}` : ''}`} className="v2-link font-body">Back to the piece</Link>
-        </div>
-      </div>
-      <GlobeFoot />
     </div>
   );
 };

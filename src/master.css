@@ -1275,7 +1275,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-atlas-places > summary { list-style: none; }
 .v2-atlas-places > summary::-webkit-details-marker { display: none; }
 /* Number 7: the pull back. The section is tall; the stage stays under the menu while it scrolls. */
-.v2-pullback { position: relative; height: 340svh; } /* A40: room for map, boxes fading, art shrinking, then the pull back */
+.v2-pullback { position: relative; z-index: 1; height: 460svh; pointer-events: none; } /* A40: room for map, boxes fading, art shrinking, the pull back; R39: then the globe holds (HOLD in PullBack.tsx) */
+.v2-pullback-stage { pointer-events: auto; }
 .v2-pullback-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); overflow: hidden; }
 .v2-pullback-piece {
   position: absolute;
@@ -1835,6 +1836,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-place-chip { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.9rem; color: var(--color-v2-ink); font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.22em; text-transform: uppercase; background: color-mix(in srgb, var(--color-v2-ground) 58%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 12%, transparent); transition: background 0.3s, border-color 0.3s; }
 .v2-place-chip:hover { border-color: color-mix(in srgb, var(--color-v2-brass) 55%, transparent); }
 .v2-place-tl { position: absolute; left: 1rem; top: 1rem; z-index: 3; }
+.v2-place-bl { position: absolute; left: 1rem; bottom: 1rem; z-index: 3; pointer-events: none; }
 .v2-place-tr { position: absolute; top: 1rem; z-index: 3; display: flex; gap: 0.5rem; transition: right 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .v2-chip-word { color: var(--color-v2-ink-muted); text-transform: uppercase; letter-spacing: 0.22em; font-family: var(--font-label); font-size: var(--v2-text-label); transition: color 0.25s; }
 .v2-chip-word:hover, .v2-chip-word[aria-pressed='true'] { color: var(--color-v2-title); }
@@ -1936,6 +1938,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-side-grid-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v2-side-grid-art { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .v2-place-tl { display: none; }
+  .v2-place-bl { bottom: 4.75rem; left: 0.75rem; }
   .v2-place-tr { left: 1rem; right: 1rem !important; justify-content: space-between; }
 }
 @keyframes v2-side-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -1950,8 +1953,10 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-resize { position: absolute; right: -10px; bottom: -10px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
 .v2-resize::before { content: ''; position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); }
 .v2-resize:hover { transform: scale(1.15); }
-.v2-take-down { position: absolute; top: -0.6rem; right: -0.6rem; z-index: 3; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-label); font-size: var(--v2-text-label); line-height: 1; color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--v2-on-line); box-shadow: 0 2px 6px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s, background 0.2s; cursor: pointer; }
-.v2-room-work:hover .v2-take-down, .v2-take-down:focus-visible, .v2-take-down-on { opacity: 1; }
+.v2-take-down { position: absolute; top: -0.5rem; right: -0.5rem; z-index: 3; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-label); font-size: var(--v2-text-label); line-height: 1; color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--v2-on-line); box-shadow: 0 2px 6px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s, background 0.2s; cursor: pointer; }
+.v2-pick-wrap { position: relative; display: inline-block; }
+.v2-order { padding-top: 0.9rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-pick-wrap:hover .v2-take-down, .v2-take-down:focus-visible, .v2-take-down-on { opacity: 1; }
 .v2-take-down:hover { background: var(--color-v2-ground); }
 @media (hover: none) { .v2-take-down { opacity: 1; } }
 .v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
@@ -2273,13 +2278,15 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 
 /* Adrian 17 Dec, 03:07: the collection's tag rises in at the foot of the field as it settles. */
 .v2-field-tag { position: absolute; left: 50%; bottom: clamp(1rem, 4svh, 2.5rem); transform: translateX(-50%); z-index: 2; width: min(46rem, calc(100% - 2.5rem)); }
-/* The Atlas's story, high over the globe, as the piece becomes its light. */
-.v2-pullback-atlas { position: absolute; inset-inline: 0; top: clamp(1.25rem, 6svh, 4rem); padding-inline: 1.25rem; display: flex; justify-content: center; z-index: 2; transform: translateY(calc((1 - var(--arrive, 1)) * 1.25rem)); }
+/* The Atlas's story, R39: below the globe, as the piece becomes its light. */
+.v2-pullback-atlas { position: absolute; inset-inline: 0; bottom: clamp(1rem, 4svh, 2.5rem); padding-inline: 1.25rem; display: flex; justify-content: center; z-index: 2; transform: translateY(calc((1 - var(--arrive, 1)) * 1.25rem)); }
 .v2-tag-go { text-decoration: none; }
 .v2-tag-go:hover span, .v2-tag-go:focus-visible span { transform: translateX(4px); }
-/* The globe settles lower as the Atlas's story arrives over it (--settle 0 to 1), so the box only meets its upper edge. */
-.v2-pullback-globe { --drop: 12svh; transform: translateY(calc(var(--settle, 0) * var(--drop))); }
-@media (max-width: 63.99rem) { .v2-pullback-globe { --drop: 26svh; } }
+/* R39: the globe lifts as the Atlas's story arrives beneath it (--settle 0 to 1), so the box only meets its lower edge. */
+.v2-pullback-globe { --drop: -9svh; transform: translateY(calc(var(--settle, 0) * var(--drop))); }
+@media (max-width: 63.99rem) { .v2-pullback-globe { --drop: -12svh; } }
+/* R39: the works rise in behind the held globe, not after it: the field slides under the end of the pull back, its top edge soft. */
+.v2-pullback + .v2-opening-field { margin-top: -55svh; z-index: 0; --edge: 0svh; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--edge)); mask-image: linear-gradient(to bottom, transparent, #000 var(--edge)); }
 /* Boxes whose words run long keep their title at the top, not at the foot. */
 @media (min-width: 48rem) { .v2-tag-wide.v2-tag-top { align-items: start; } }
 .v2-tag-wide .v2-tag-body > :last-child { margin-bottom: 0; }
@@ -2464,6 +2471,8 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 /* Adrian's caretaker journey inside the new site (G52): his full frame, under the bar. */
 /* His journey was drawn at 390 by 844: it never squeezes shorter than a phone, it scrolls instead (no overlap on short windows). */
 .v2-caretaker-house .collector-frame[data-frame="full"] { height: max(calc(100dvh - 3.5rem - 1px), 640px); }
+/* His shell asks for a whole screen; under the bar that is one bar too tall, so the page never double scrolls. */
+.v2-caretaker-house .collector-root { min-height: 0 !important; }
 .v2-caretaker-piece { display: none; }
 /* A tablet gets the phone's column, centred, not the phone stretched wide. */
 @media (min-width: 640px) {
@@ -2472,6 +2481,8 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 /* Desktop: the piece on the left, his journey in its column on the right, holding its desk measure. */
 @media (min-width: 1024px) {
   .v2-caretaker-house { display: grid; grid-template-columns: minmax(0, 1fr) minmax(460px, 600px); }
+  .v2-caretaker-back { margin-top: 1.5rem; font-family: var(--font-body); font-size: 0.9375rem; color: #b9af9f; border-bottom: 1px solid rgb(185 175 159 / 0.35); padding-bottom: 2px; }
+  .v2-caretaker-back:hover { color: #f3e7cf; }
 
   .v2-caretaker-piece {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;
