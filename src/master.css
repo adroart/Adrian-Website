@@ -2396,13 +2396,20 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 
 /* Wide screens: the plates hang beside the art, inside its own frame of reference. */
 @media (min-width: 64rem) {
-  [data-frame] {
-    --gap: clamp(2rem, 3.4vw, 3.75rem);
-    /* R33 (19 Dec): one evenly spaced group. The page keeps at least the same margin outside the plates as between plate and art. */
-    --side-w: clamp(13rem, calc((100vw - var(--art-w, 24rem)) / 2 - 2 * var(--gap)), 17rem);
+  [data-frame] { --gap: 2rem; --side-w: 17rem; }
+  /* R34 (19 Dec): "the left and the right should be more centered in these black boxes". Each plate
+     stands in the middle of its own dark, between the window's edge and the art, never closer than
+     2rem to either. Set on the piece, where PullBack measures the art (--art-w). */
+  [data-frame] .v2-pullback-piece {
+    --space: calc((100vw - 1rem - var(--art-w, 24rem)) / 2);
+    --side-w: clamp(13rem, calc(var(--space) - 4rem), 19rem);
+    --gap: max(2rem, calc((var(--space) - var(--side-w)) / 2));
   }
+  /* R34 (19 Dec): the words and the clip sit centred in each plate's dark, with room to either side;
+     the top and foot lines still run the full width. */
+  [data-frame] .v2-plate { padding-inline: clamp(0.9rem, 1.6vw, 1.5rem); }
   /* On narrower wide screens the art gives way, so the plates never run to the window's edge. */
-  [data-frame] .v2-pullback-piece { width: min(84vw, 56svh, 640px, calc(100vw - 2 * (13rem + 2 * clamp(2rem, 3.4vw, 3.75rem)))); }
+  [data-frame] .v2-pullback-piece { width: min(84vw, 56svh, 640px, calc(100vw - 2 * (14rem + 2 * clamp(2rem, 3.4vw, 3.75rem)))); }
   [data-frame] .v2-pullback-side {
     top: 50%;
     width: var(--side-w);
@@ -2503,3 +2510,18 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-kw-fade { animation: v2-kw-in 0.6s ease both; }
 @keyframes v2-kw-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .v2-kw-fade { animation: none; } }
+
+/* R34 (19 Dec): phones. "how it's made and these things should not be overlapping the image."
+   The piece stands a little smaller, and each panel under it is short enough to sit
+   in the space below it: the making is the moving picture beside the five step names, nothing more. */
+@media (max-width: 63.99rem) {
+  .v2-pullback-piece { width: min(70vw, 42svh, 640px); }
+  @media (max-height: 47.5rem) { .v2-pullback-piece { width: min(70vw, 27svh); } }
+  .v2-pullback-right, .v2-pullback-left { bottom: 0.75rem; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-plate { padding: 0.6rem 0.9rem 0; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-made { grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr); row-gap: 0; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-made .v2-plate-head { margin-bottom: 0.45rem; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-made-note { display: none; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-made-step { min-height: 1.55rem; grid-template-columns: 1.25rem auto; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-plate-go { margin-top: 0.2rem; min-height: 2.5rem; }
+}
