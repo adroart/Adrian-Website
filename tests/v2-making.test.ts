@@ -5,8 +5,9 @@ import { STORIES } from '../data/generatedStories';
 import { existsSync } from 'node:fs';
 
 import { FULL_ARCHIVE } from '../data/mockData';
-import { activeStation, CHAPTERS, makingFor, MAKING_LEAD, processFor, STAGES, STATIONS } from '../data/v2/making';
-import { layersApart, paintingAt, sheetAt } from '../components/v2/making/PieceForming';
+import { activeStation, CHAPTERS, makingFor, MAKING_LAYERS, MAKING_LEAD, processFor, STAGES, STATIONS } from '../data/v2/making';
+import { traceOrder, tracePoint } from '../components/v2/making/CutTrace';
+import { cuttingAt, layersApart, paintingAt, sheetAt } from '../components/v2/making/PieceForming';
 import { traceOutline } from '../utils/v2/outline';
 import { paletteFrom } from '../utils/v2/palette';
 
@@ -102,6 +103,18 @@ describe('how one piece is made (P24, P28, P30)', () => {
     for (let place = 0; place <= 5; place += 1) assert.deepEqual(sheetAt(1, place), { land: 1, paint: 1 });
     assert.equal(paintingAt({ in: 0, hold: 0 }), 0);
     assert.equal(paintingAt({ in: 1, hold: 1 }), 1);
+  });
+
+  it('the laser traces the top sheet from the centre out, and is done before the cutting ends', () => {
+    // P40: a tracing, never a swipe. The centre is reached before the rim, and every point is reached by the end.
+    assert.ok(traceOrder(0.5, 0.52) < traceOrder(0.5, 0.9));
+    for (const [x, y] of [[0.5, 0.5], [0.12, 0.5], [0.88, 0.1], [0.3, 0.95]]) assert.ok(traceOrder(x, y) >= 0 && traceOrder(x, y) < 1);
+    assert.deepEqual(tracePoint(0), { ring: 0, turn: 0 });
+    assert.ok(tracePoint(0.5).ring > 0);
+    assert.equal(cuttingAt({ in: 0, hold: 0 }), 0);
+    assert.ok(cuttingAt({ in: 1, hold: 0.5 }) > 0.4 && cuttingAt({ in: 1, hold: 0.5 }) < 0.8);
+    assert.equal(cuttingAt({ in: 1, hold: 0.95 }), 1);
+    assert.equal(MAKING_LAYERS['SIG-105'].first, 6);
   });
 
   it('gives every piece in the catalogue a making, and never puts words in his mouth', () => {

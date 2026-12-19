@@ -32,7 +32,7 @@ const WAITING: Partial<Record<ElementKey, string>> = {
 const ARRIVE_FROM = 0.92;
 const ARRIVE_OVER = 0.62;
 /** The steps the reader scrolls through for longer: the stack growing and painted, the layers splitting and seating, the gemstones arriving. */
-const LONG: Partial<Record<ElementKey, 'longest' | 'longer'>> = { painting: 'longest', assembling: 'longest', crystals: 'longer' };
+const LONG: Partial<Record<ElementKey, 'longest' | 'longer'>> = { cutting: 'longer', painting: 'longest', assembling: 'longest', crystals: 'longer' };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const same = (a: Stages, b: Stages) => {
@@ -94,7 +94,6 @@ const MakingScroll: React.FC<{
   }, [steps, reduced]);
 
   const { active, stage } = read;
-  const goTo = (i: number) => refs.current[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   const at = steps[Math.min(active, steps.length - 1)];
   // Room pictures are computer studies, shown on the preview only until a real wall is photographed (C26).
   const room = isPreview() ? MAKING_WALL : undefined;
@@ -104,21 +103,8 @@ const MakingScroll: React.FC<{
       <div className="v2-making-stage" data-making-stage ref={stageRef}>
         {back && <div className="pb-2">{back}</div>}
         <PieceForming art={art} phase={at.key} stage={stage} className="flex-1 min-h-0" room={room} sketch={SKETCH_RENDERS[art.id]} layers={takeApartFor(art.id)} />
-        <ol className="flex flex-wrap gap-x-5 gap-y-1 pt-3" aria-label="The steps">
-          {steps.map((s, i) => (
-            <li key={s.key}>
-              <button
-                type="button"
-                onClick={() => goTo(i)}
-                aria-current={i === active ? 'step' : undefined}
-                className={`v2-caps text-xs py-1 border-b ${i === active ? 'text-v2-title border-v2-brass' : 'text-v2-ink-muted border-transparent hover:text-v2-ink'}`}
-                data-step-word={s.key}
-              >
-                {s.name}
-              </button>
-            </li>
-          ))}
-        </ol>
+        {/* The one thing that stays with the piece: the name of the step being read (P41). The steps carry the same name for readers who cannot see it. */}
+        <p className="v2-heading v2-making-title" aria-hidden="true" data-step-title={at.key}>{at.name}</p>
       </div>
       <ol className="v2-making-steps">
         {steps.map((s, i) => (
@@ -134,7 +120,7 @@ const MakingScroll: React.FC<{
           >
             <div className="v2-making-step-body">
             <p className="v2-caps text-sm text-v2-brass">{i + 1} of {steps.length}</p>
-            <h2 className="v2-heading">{s.name}</h2>
+            <h2 className="sr-only">{s.name}</h2>
             {s.line && <p className="font-display text-2xl md:text-3xl leading-snug text-v2-title" data-element-line>{s.line}</p>}
             {s.material && <p className="v2-data text-v2-ink-muted" data-element-material>In this piece · {s.material}</p>}
             {s.film && (
@@ -147,7 +133,7 @@ const MakingScroll: React.FC<{
                 </figcaption>
               </figure>
             )}
-            {(s.key === 'cutting' || s.key === 'painting') && MAKING_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · {s.key === 'cutting' ? 'one layer of this piece' : 'the layers of this piece, one by one'}, from its own layer files</HonestLabel>}
+            {(s.key === 'cutting' || s.key === 'painting') && MAKING_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · {s.key === 'cutting' ? 'the top layer of this piece' : 'the layers of this piece, one by one'}, from its own layer files</HonestLabel>}
             {s.together && takeApartFor(art.id) && <HonestLabel kind="render">Beside these words · the layers of this piece, from its own layer files</HonestLabel>}
             {s.key === 'sketch' && SKETCH_RENDERS[art.id] && <HonestLabel kind="render">Beside these words · a pencil study rendered from the finished piece</HonestLabel>}
             {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}
@@ -158,7 +144,7 @@ const MakingScroll: React.FC<{
                 size="min-h-16"
               />
             )}
-            {s.key === 'crystals' && CRYSTAL_POINTS[art.id] && <HonestLabel kind="render">Beside these words · the points of light are drawn, not photographed</HonestLabel>}
+            {s.key === 'crystals' && CRYSTAL_POINTS[art.id] && <HonestLabel kind="render">Beside these words · the gemstones are drawn, not photographed</HonestLabel>}
             {extra?.(s)}
             </div>
           </li>

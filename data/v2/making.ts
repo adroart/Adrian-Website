@@ -190,7 +190,8 @@ export const MAKING_WALL = '/v2/renders/making/wall.jpg';
  *     the same with --no-skins and a "palette" of bare wood        (bare-N.webp)
  */
 export const MAKING_LAYERS: Readonly<Record<string, { base: string; first: number; order: readonly number[] }>> = {
-  'SIG-105': { base: '/v2/making/layers-SIG-105', first: 4, order: [3, 5, 2, 6, 1] },
+  // The top sheet is the one cut (Adrian, 19 December 2026: "use the top layer for what's being cut"); the others join beneath it.
+  'SIG-105': { base: '/v2/making/layers-SIG-105', first: 6, order: [5, 4, 3, 2, 1] },
 };
 
 /**

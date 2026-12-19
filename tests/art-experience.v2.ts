@@ -309,13 +309,16 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   // P38: nothing runs on a clock. Halfway into the cutting the line of light stands mid-stage, the sketch to its right;
   // at the end of the crystals all nine gemstones are set (eight and one in the centre, P39); and the page ends at the wall.
   const at = (key: string, frac: number) => page.locator(`[data-element="${key}"]`).evaluate((el, f) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * f), frac);
-  await at('cutting', 0.6);
-  await expect(page.locator('.v2-forming-laser')).toHaveCount(1);
-  const left = await page.locator('.v2-forming-laser').evaluate((el) => parseFloat((el as HTMLElement).style.left));
-  expect(left).toBeGreaterThan(20);
-  expect(left).toBeLessThan(80);
+  await page.locator('[data-element="cutting"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height * 0.3));
+  // P40: the top sheet is traced in by the laser, part way through here, with the drawing still under it; no line crosses the stage.
+  await expect(page.locator('.v2-forming-laser')).toHaveCount(0);
+  const trace = Number(await page.locator('[data-forming-stack] [data-sheet="6"] [data-cut-trace]').getAttribute('data-cut-trace'));
+  expect(trace).toBeGreaterThan(10);
+  expect(trace).toBeLessThan(90);
+  await expect(page.locator('.v2-forming-sketch')).toBeVisible();
   await page.locator('[data-element="crystals"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight));
   await expect(page.locator('.v2-forming-stone[data-stone="set"]')).toHaveCount(9);
+  await expect(page.locator('.v2-forming-stone [data-gem]')).toHaveCount(9);
   await at('crystals', 1.0);
   await expect(page.locator('.v2-forming-stone[data-stone]')).toHaveCount(0);
   await expect(page.locator('#journal-heading')).toHaveCount(0);
@@ -336,7 +339,7 @@ test('with reduced motion the making shows the piece whole at the gluing, with n
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto('/making');
-  await page.locator('[data-step-word="assembling"]').click();
+  await page.locator('[data-element="assembling"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(page.locator('[data-forming]')).toHaveAttribute('data-phase', 'assembling');
   await expect(page.locator('[data-forming-together]')).toHaveCount(0);
   await expect(page.locator('[data-forming] .v2-forming-photo')).toHaveCSS('opacity', '1');
@@ -408,7 +411,9 @@ test('the menu has five words, Studio opens three, Commission sits apart', async
   await nav.getByRole('link', { name: 'Coming into form' }).click();
   await expect(page).toHaveURL(/\/making$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
-  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The painting', 'The layers, glued together', 'The crystals', 'On the wall']);
+  // No row of step links: one name, the step being read, stays under the piece (P41).
+  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveCount(0);
+  await expect(page.locator('[data-making-scroll] [data-step-title]')).toHaveText('The sketch');
 });
 
 test('the phone bar is five line marks with no Menu step, Studio opens its three words (H14)', async ({ page }) => {
@@ -1568,7 +1573,7 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await expect(scroll.locator('.v2-forming-sketch')).toHaveAttribute('data-sketch', 'render');
   await expect(scroll.locator('.v2-forming-sketch img')).toHaveAttribute('src', /sketch-SIG-105\.webp$/);
   await expect(scroll.locator('[data-element="sketch"] [data-honest-label="render"]')).toHaveText(/pencil study/);
-  await expect(scroll.locator('[data-forming-stack] [data-sheet="4"] img').first()).toHaveAttribute('src', /layers-SIG-105\/bare-4\.webp$/);
+  await expect(scroll.locator('[data-forming-stack] [data-sheet="6"] img').first()).toHaveAttribute('src', /layers-SIG-105\/painted-6\.webp$/);
   const forming = scroll.locator('[data-forming]');
   await expect(forming).toHaveAttribute('data-phase', 'sketch');
   await expect(forming).toHaveAttribute('data-traced', 'true');
@@ -1577,14 +1582,14 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await expect(forming).toHaveCSS('background-image', 'none');
   await expect(scroll.locator('[data-element="painting"] [data-honest-label="photograph"]')).toHaveText(/Airbrushing/);
   // At the gluing the piece's own layers take the photograph's place.
-  await scroll.locator('[data-step-word="assembling"]').click();
+  await scroll.locator('[data-element="assembling"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
   await expect(forming.locator('[data-forming-together]')).toHaveCSS('opacity', '1');
   // The piece follows the reading; at the wall the view draws back and it hangs in a room (P32).
-  await scroll.locator('[data-step-word="painting"]').click();
+  await scroll.locator('[data-element="painting"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(forming).toHaveAttribute('data-phase', 'painting');
   await scroll.locator('[data-element="wall"]').scrollIntoViewIfNeeded();
-  await scroll.locator('[data-step-word="wall"]').click();
+  await scroll.locator('[data-element="wall"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(forming).toHaveAttribute('data-phase', 'wall');
   await expect(forming).toHaveAttribute('data-hung', 'room');
   await expect(forming.locator('.v2-forming-room')).toHaveCSS('opacity', '1');

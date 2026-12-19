@@ -10,6 +10,7 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import type { DissectionSet } from '../piece/dissection/types';
 import { frameFor, smooth } from '../three/explode';
 import { altFor } from '../workDisplay';
+import CutTrace from './CutTrace';
 
 const TakeApart3D = lazy(() => import('../three/TakeApart3D'));
 
@@ -21,10 +22,10 @@ const TakeApart3D = lazy(() => import('../three/TakeApart3D'));
  * It is one piece the whole way and it never leaves its place (Adrian, 19
  * December 2026: "At no point is it coming out of connection"):
  *   the sketch       a pencil render of the piece (SKETCH_RENDERS), or its traced outline;
- *   the cutting      the drawing does not move: a line of light crosses it and one sheet stands in bare wood exactly where it was drawn;
- *   the painting     that sheet grows into the whole stack, sheet by sheet, each one painted as it joins;
+ *   the cutting      the drawing does not move: the laser traces the top sheet into being on it, slowly, bare wood exactly where it was drawn;
+ *   the painting     the other sheets join beneath it, one by one, each painted as it joins;
  *   glued together   the painted stack splits apart, so every sheet is seen, then seats, slowly, with no shadows;
- *   the crystals     eight gemstones are set around the centre, then one in the centre;
+ *   the crystals     eight cut gemstones are set around the centre, then one in the centre;
  *   the wall         the view draws back and the piece hangs in a room.
  *
  * `stage` says, for each step, how far the reader has scrolled into it
@@ -51,6 +52,12 @@ export function layersApart(stage: StepStage | undefined): number {
   return smooth(clamp01(stage.in)) * (1 - closing);
 }
 
+/** How far the laser has traced the first sheet (0 nothing, 1 the whole sheet), from the cutting step's own scroll: slowly, and done before the step ends. */
+export function cuttingAt(stage: StepStage | undefined): number {
+  if (!stage) return 0;
+  return clamp01(stage.in * 0.1 + stage.hold * 0.98);
+}
+
 /** How far the painting has come (0 one bare sheet, 1 the whole stack painted), from the painting step's own scroll. */
 export function paintingAt(stage: StepStage | undefined): number {
   if (!stage) return 0;
@@ -63,6 +70,37 @@ export function sheetAt(q: number, place: number): { land: number; paint: number
   const t = clamp01((q - (0.1 + (place - 1) * 0.15)) / 0.24);
   return { land: clamp01(t / 0.4), paint: clamp01((t - 0.4) / 0.6) };
 }
+
+/** A cut gemstone seen from above: girdle, table and the facets between them, drawn as a vector. */
+const GEM_RING = (r: number, turn: number) => Array.from({ length: 8 }, (_, i) => {
+  const a = ((i + turn) / 8) * 2 * Math.PI;
+  return [50 + Math.cos(a) * r, 50 + Math.sin(a) * r] as const;
+});
+const GEM_OUT = GEM_RING(48, 0.5);
+const GEM_MID = GEM_RING(34, 0);
+const GEM_TABLE = GEM_RING(21, 0.5);
+const pts = (list: ReadonlyArray<readonly [number, number]>) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+/* The facet tones live in master.css (.v2-gem-0 to .v2-gem-7, -girdle, -table, -line). */
+const GEM = (
+  <svg viewBox="0 0 100 100" data-gem>
+    <polygon points={pts(GEM_OUT)} className="v2-gem-girdle" />
+    {GEM_OUT.map((p, i) => (
+      <React.Fragment key={i}>
+        {/* Girdle facets: two triangles from each corner of the girdle to the star points. */}
+        <polygon points={pts([p, GEM_MID[i], GEM_MID[(i + 1) % 8]])} className={`v2-gem-${i}`} />
+        <polygon points={pts([p, GEM_MID[(i + 1) % 8], GEM_OUT[(i + 1) % 8]])} className={`v2-gem-${(i + 3) % 8}`} />
+        {/* Star and kite facets, up to the table. */}
+        <polygon points={pts([GEM_MID[i], GEM_TABLE[(i + 7) % 8], GEM_TABLE[i]])} className={`v2-gem-${(i + 5) % 8}`} />
+        <polygon points={pts([GEM_MID[i], GEM_TABLE[i], GEM_MID[(i + 1) % 8]])} className={`v2-gem-${(i + 2) % 8}`} />
+      </React.Fragment>
+    ))}
+    <polygon points={pts(GEM_TABLE)} className="v2-gem-table" />
+    <polygon points={pts([GEM_TABLE[4], GEM_TABLE[5], GEM_TABLE[6], [50, 50]])} className="v2-gem-0" />
+    <polygon points={pts(GEM_OUT)} className="v2-gem-line" strokeWidth="1.5" />
+    <polygon points={pts(GEM_MID)} className="v2-gem-line" strokeWidth="0.6" opacity="0.6" />
+    <polygon points={pts(GEM_TABLE)} className="v2-gem-line" strokeWidth="0.8" opacity="0.7" />
+  </svg>
+);
 
 const PieceForming: React.FC<{
   art: Artwork;
@@ -146,7 +184,9 @@ const PieceForming: React.FC<{
 
   // The line of light: from the left edge of the stage to the right, with the cutting's arrival.
   const line = 4 + cutting.in * 92;
-  const q = stage.painting ? paintingAt(stage.painting) : cutting.in >= 1 ? 1 : 0;
+  // With the piece's own layers, the cutting is the top sheet traced in by the laser (P40), not a line crossing the stage.
+  const laser = flat ? cuttingAt(stage.cutting ?? stage.engraving) : cutting.in;
+  const q = stage.painting ? paintingAt(stage.painting) : laser >= 1 ? 1 : 0;
   const spread = layersApart(gluing);
   const frame = baked ? `frame-${String(frameFor(spread, baked.frames)).padStart(2, '0')}.webp` : null;
   // The gluing has begun: the same stack, now as real sheets that can stand apart.
@@ -159,6 +199,8 @@ const PieceForming: React.FC<{
 
   const leftOfLine: React.CSSProperties = cutting.in >= 1 ? {} : { clipPath: `inset(0 ${(100 - line).toFixed(2)}% 0 0)` };
   const rightOfLine: React.CSSProperties = cutting.in >= 1 ? { visibility: 'hidden' } : cutting.in <= 0 ? {} : { clipPath: `inset(0 0 0 ${line.toFixed(2)}%)` };
+  // The drawing stays where it is under the sheet being cut, and goes as the sheets beneath cover it.
+  const sketchStyle: React.CSSProperties = flat ? (q >= 0.3 ? { visibility: 'hidden' } : { opacity: 1 - clamp01((q - 0.1) / 0.2) }) : rightOfLine;
   // Colour crosses a sheet like a pass of the airbrush: a soft edge, on a slant.
   const sweep = (paint: number): React.CSSProperties => {
     if (paint >= 1) return {};
@@ -195,7 +237,7 @@ const PieceForming: React.FC<{
         </div>
       )}
       {/* The sketch, cut away from the left as the line of light crosses it. */}
-      <div className="v2-forming-sketch" aria-hidden="true" data-sketch={sketch ? 'render' : 'outline'} style={rightOfLine}>
+      <div className="v2-forming-sketch" aria-hidden="true" data-sketch={sketch ? 'render' : 'outline'} style={sketchStyle}>
         <div className="v2-forming-piece">
           {sketch ? <img src={sketch} alt="" className="v2-forming-outline" /> : <canvas ref={canvas} className="v2-forming-outline" />}
         </div>
@@ -208,7 +250,7 @@ const PieceForming: React.FC<{
           data-forming-stack
           data-sheets={sheets.filter((s) => s.land > 0).length}
           data-painted={sheets.filter((s) => s.paint >= 1).length}
-          style={{ ...leftOfLine, ...(cutting.in <= 0 || split ? { visibility: 'hidden' as const } : {}) }}
+          style={laser <= 0 || split ? { visibility: 'hidden' } : undefined}
         >
           <div>
             {[...sheets].sort((a, b) => a.n - b.n).map((s) => (
@@ -218,14 +260,16 @@ const PieceForming: React.FC<{
                 data-sheet={s.n}
                 style={{ opacity: s.land, '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, ...(s.land <= 0 ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
               >
-                {s.paint < 1 && <img src={`${flat.base}/bare-${s.n}.webp`} alt="" />}
+                {s.n === flat.first && laser < 1
+                  ? <CutTrace src={`${flat.base}/bare-${s.n}.webp`} progress={laser} />
+                  : s.paint < 1 && <img src={`${flat.base}/bare-${s.n}.webp`} alt="" />}
                 <img src={`${flat.base}/painted-${s.n}.webp`} alt="" style={sweep(s.paint)} />
               </div>
             ))}
           </div>
         </div>
       )}
-      {cutting.in > 0 && cutting.in < 1 && !reduced && (
+      {!flat && cutting.in > 0 && cutting.in < 1 && !reduced && (
         <div className="v2-forming-laser" aria-hidden="true" style={{ left: `${line.toFixed(2)}%`, opacity: Math.min(1, cutting.in * 8, (1 - cutting.in) * 8) }} />
       )}
       {/* The painted stack splits apart, so every sheet is seen; then seats, one sheet after another, by the scroll. */}
@@ -271,7 +315,9 @@ const PieceForming: React.FC<{
               aria-hidden="true"
               data-stone={t >= 1 ? 'set' : t > 0 ? 'arriving' : undefined}
               style={{ '--v2-stone-x': x, '--v2-stone-y': y, '--v2-stone-in': t.toFixed(3) } as React.CSSProperties}
-            />
+            >
+              {GEM}
+            </span>
           );
         })}
       </div>
