@@ -89,11 +89,31 @@ his Mac (`private/atlas-research/mac-findings.md`, private, not in this repo):
 Pictures: `todo/plans/rebuild/screens/garden-pass/` (desktop and phone: the deck, writing, the
 dream, Who you are, What shows, the piece page's doors).
 
+## Second pass: his own spec, gone through again (19 December 2026, after "go through what I already created and help me improve")
+
+Read against the wording record §5 and §6 ("A question, opened"):
+
+- **Built: the three states on every card.** His record: "Three states per question ... answered,
+  waiting, and answered-and-shining", and "Each garden card carries a small lit mark meaning
+  'this will shine'". Answered cards now carry a lit point and "Shining with the piece", or a
+  hollow point and "Kept with the piece" / "Sealed". Waiting cards carry nothing: waiting is
+  never overdue. `gardenTiers()` in `components/collector/garden.tsx`.
+- **Built: the garden's own light.** "The more questions answered, the brighter the light."
+  His glowing dot (`glowDot.tsx`) heads the deck and warms with each distinct answer, soft
+  capped, never a number (`gardenWarmth()`). Tests: `tests/collector-garden-marks.test.ts`.
+- **Not built, for him to choose: one page, ever.** His record says the garden "lives on the
+  piece page, always", opened in place by the glowing meter or "Add to your piece", and that a
+  signed-in caretaker sees the same page warmed with no Unlock. The v2 piece page does not yet
+  know who is looking, so it shows every visitor "Begin" and "Sign in to tend it", and the garden
+  opens as its own page.
+
+Pictures: `desktop-7-deck-marks.jpg`, `phone-7-deck-marks.jpg`.
+
 ## Still his
 
 - Yes or changes to the twelve questions, their guidance lines, and the dream's prompt (the
   highest-stakes line in the flow: every guest reads its answer).
-- The small drafted labels: "Its dream", "Plant it", "Add to your dream", "Your own questions",
+- The small drafted labels: "Shining with the piece", "Kept with the piece", "Sealed", "Its dream", "Plant it", "Add to your dream", "Your own questions",
   the landed line, the third gathering screen's body, "Begin, with the code under it".
 - The four circles of a dream (self, family, community, planet) as a choice on the dream itself is
   still an open call; the future questions carry them for now.
