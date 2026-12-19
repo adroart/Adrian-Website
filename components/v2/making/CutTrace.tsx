@@ -20,6 +20,8 @@ export const TRACE_SHARE = 0.92;
 export const DROP_SHARE = 0.07;
 /** Openings smaller than this many pixels are not worth a pass of the light. */
 const SMALL = 24;
+/** The halo of the light: stop, red, green, blue, strength. */
+const HALO = [[0, 255, 240, 210, 1], [0.18, 255, 180, 90, 0.75], [1, 255, 138, 42, 0]] as const;
 
 export interface CutPlan {
   /** For each opening, in cutting order: when its trace starts and ends (0 to 1). */
@@ -209,9 +211,8 @@ const CutTrace: React.FC<{ src: string; blank: string; progress: number }> = ({ 
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const halo = ctx.createRadialGradient(x, y, 0, x, y, w * 0.035);
-      halo.addColorStop(0, 'rgba(255,240,210,1)');
-      halo.addColorStop(0.18, 'rgba(255,180,90,0.75)');
-      halo.addColorStop(1, 'rgba(255,138,42,0)');
+      // White-hot at the point, the laser's amber around it, then nothing.
+      HALO.forEach(([stop, r, g, b, a]) => halo.addColorStop(stop, `rgba(${[r, g, b, a].join(',')})`));
       ctx.fillStyle = halo;
       ctx.fillRect(x - w * 0.04, y - w * 0.04, w * 0.08, w * 0.08);
       ctx.restore();
