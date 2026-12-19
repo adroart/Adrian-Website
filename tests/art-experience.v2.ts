@@ -1419,7 +1419,10 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
   await page.waitForTimeout(700);
   if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
-  await expect(page.locator('[data-preset]')).toHaveText([/Small/, /Medium/, /Large/]);
+  // Its real sizes as marks on the line, smallest at the left, no Small, Medium, Large words (19 December 05:49).
+  await expect(page.locator('[data-preset]')).toHaveCount(3);
+  await expect(page.locator('[data-size-slider]')).not.toContainText(/Small|Medium|Large/);
+  await expect(page.locator('[data-preset="Small"]')).toHaveAttribute('aria-label', '29 cm');
   await expect(page.locator('[data-preset="Large"]')).toHaveAttribute('aria-pressed', 'true');
   // Remove is one slim word beside the pieces on the wall, not a whole line.
   const remove = page.locator('[data-remove]');
