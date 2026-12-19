@@ -2488,6 +2488,13 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 @media (min-width: 640px) {
   .v2-caretaker-house .collector-frame[data-frame="full"] { --cc-measure: 520px; }
 }
+/* The garden, opened in place on the piece page (G56): his frame, a screen tall, in its column. */
+.v2-garden-in-place[data-open="1"] { margin-top: 1.25rem; scroll-margin-top: 3.5rem; animation: v2-garden-open 0.5s ease-out both; }
+.v2-garden-in-place .v2-caretaker-journey { max-width: 600px; margin: 0 auto; border: 1px solid var(--color-v2-line); }
+.v2-garden-in-place .collector-frame[data-frame="full"] { height: max(calc(100dvh - 3.5rem - 1px), 640px); --cc-measure: 520px; }
+.v2-garden-in-place .collector-root { min-height: 0 !important; }
+@keyframes v2-garden-open { from { opacity: 0; transform: translateY(-0.75rem); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-garden-in-place[data-open="1"] { animation: none; } }
 /* Desktop: the piece on the left, his journey in its column on the right, holding its desk measure. */
 @media (min-width: 1024px) {
   .v2-caretaker-house { display: grid; grid-template-columns: minmax(0, 1fr) minmax(460px, 600px); }

@@ -313,6 +313,8 @@ export type WiredJourneyProps = {
   /** told which screen is open, so a full frame can give the piece page its
    * wide drawing and every other screen the desk measure (display.tsx) */
   onStepChange?: (kind: string) => void;
+  /** open on one of the piece page's rooms, as the v2 garden door does */
+  startRoom?: RoomKey | null;
 };
 
 /** Account-owned rooms, drafts and async results must never survive an identity
@@ -346,6 +348,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   story = null,
   beginClaim = false,
   onStepChange,
+  startRoom = null,
   startInvitation,
   onInvitationIntent,
 }) => {
@@ -357,7 +360,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const signedIn = account.available && account.isLoaded && account.isSignedIn;
 
   const [step, setStep] = useState<Step>(
-    startInvitation || heldInvitation() ? { kind: 'invitation' } : beginClaim ? { kind: 'code' } : { kind: 'piece' },
+    startInvitation || heldInvitation() ? { kind: 'invitation' } : beginClaim ? { kind: 'code' } : { kind: 'piece', room: startRoom },
   );
   useEffect(() => { onStepChange?.(step.kind); }, [step.kind, onStepChange]);
   const [authOpen, setAuthOpen] = useState(false);
@@ -2000,7 +2003,8 @@ export const WiredByCode: React.FC<{
   /** open straight on the claim, as /works?claim=1 does */
   beginClaim?: boolean;
   onStepChange?: WiredJourneyProps['onStepChange'];
-}> = ({ publicCode, story, beginClaim, onStepChange }) => {
+  startRoom?: WiredJourneyProps['startRoom'];
+}> = ({ publicCode, story, beginClaim, onStepChange, startRoom }) => {
   const identity = useQuiet<PublicPlateIdentity | null>(
     Boolean(publicCode),
     async () => {
@@ -2015,7 +2019,7 @@ export const WiredByCode: React.FC<{
   if (identity.status === 'ready' && identity.data) {
     return (
       <PendingBindProvider>
-        <WiredJourney identity={identity.data} story={story} beginClaim={beginClaim} onStepChange={onStepChange} />
+        <WiredJourney identity={identity.data} story={story} beginClaim={beginClaim} onStepChange={onStepChange} startRoom={startRoom} />
       </PendingBindProvider>
     );
   }

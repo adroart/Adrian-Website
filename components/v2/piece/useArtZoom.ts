@@ -19,10 +19,11 @@ export interface ArtZoom {
 
 /**
  * Every way into the details of the picture on the piece page, on one view
- * (artZoom.ts): a close-up tile, the wheel or a trackpad pinch over the art,
+ * (artZoom.ts): a close-up tile, a trackpad pinch over the art,
  * a two-finger pinch on glass, a double click or double tap, and the keys
  * (+, -, arrows, 0, Escape) once the picture has focus. Zoomed in, a drag
- * moves around the piece. The transform is written straight onto the layer,
+ * moves around the piece and a plain scroll reads like the canvas (R42): on
+ * down goes closer, back up comes out to the whole piece. The transform is written straight onto the layer,
  * so a gesture never waits on React.
  *
  * Leaving for the canvas (`onOut`) only happens from the whole piece: a pinch
@@ -105,8 +106,9 @@ export function useArtZoom(
       return { u: (x - r.left) / r.width, w: (y - r.top) / r.height, r };
     };
 
-    // The wheel. Over the art it reads like the canvas: a pinch (Control or Command held) or a scroll
-    // up goes in, toward the hand; a scroll down comes back out, then the page scrolls again.
+    // The wheel. Over the art a pinch (Control or Command held) spreads in, toward the hand, and
+    // closes out. Inside a detail a plain scroll reads like the canvas (R42): on down goes closer,
+    // back up comes out to the whole piece. At the whole piece a plain scroll is the page's own.
     let last = 0;
     let armed = false;
     let outPull = 0;
@@ -126,7 +128,7 @@ export function useArtZoom(
       if (!isWhole(v)) {
         e.preventDefault();
         const { u, w } = at(e.clientX, e.clientY);
-        const next = zoomAbout(v, Math.exp(-dy * (pinch ? 0.01 : 0.0035)), u, w);
+        const next = zoomAbout(v, Math.exp(pinch ? -dy * 0.01 : dy * 0.0035), u, w);
         free(next);
         // Arrived back at the whole piece: the rest of this scroll is held, so the page does not jump on.
         if (isWhole(next)) settleUntil = now + QUIET_MS;
@@ -151,13 +153,6 @@ export function useArtZoom(
           }
         }
         return;
-      }
-      // A plain scroll up at the very top of the page, as a fresh gesture, goes on in: the same
-      // move that carried the visitor in from the canvas now carries them into the details.
-      if (dy < 0 && window.scrollY <= 0 && armed) {
-        e.preventDefault();
-        const { u, w } = at(e.clientX, e.clientY);
-        free(zoomAbout(v, Math.exp(-dy * 0.0035), u, w));
       }
     };
 

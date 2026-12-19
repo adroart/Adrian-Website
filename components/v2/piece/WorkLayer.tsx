@@ -26,7 +26,7 @@ import { DETAIL_SCALE, type Look } from './CloseUps';
  * found on 19 December): the same photograph moves inside the frame, as one
  * view (useArtZoom.ts). A close-up tile is one move in toward its point;
  * detail to detail travels at the held scale; back to the whole piece is one
- * move outward from where you are. The wheel or a pinch over the art, a double
+ * move outward from where you are. A pinch over the art (trackpad or glass), a double
  * click or double tap, and the keys go in anywhere; zoomed in, a drag moves
  * around the piece and one touch returns to the whole piece. The frame and its
  * picture stay the same elements the whole time, so nothing reloads or jumps.

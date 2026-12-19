@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 
 import { WANDER_FROM_KEY } from '../collection/WanderCanvas';
+import { wheelGate } from '../foundation/wheelGate';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
 
 const WANDER = '/creations?view=wander';
@@ -8,9 +9,8 @@ const WANDER = '/creations?view=wander';
 /**
  * Zoom back out to the infinite canvas (ruling P20: "how to maybe zoom back
  * out to the infinite canvas"). A word to tap, and the same gesture as Wander:
- * a pinch out, or ctrl or cmd and the wheel, over the whole work (that gesture
- * lives in useArtZoom.ts, so it never fires from inside a detail). Wander then
- * opens close on this piece and pulls back until the grid around it shows.
+ * a pinch out, or ctrl or cmd and the wheel, over the work. Wander then opens
+ * close on this piece and pulls back until the grid around it shows.
  */
 export function useZoomOut(workId: string) {
   const zoom = useZoomNavigate();
@@ -26,47 +26,79 @@ export function useZoomOut(workId: string) {
   }, [zoom, workId]);
 }
 
+/** How far a visitor pulls up at the head of the page before it leaves for the canvas. */
+export const PULL_OUT_PX = 420;
+/** How much the art shrinks over a full pull, so the pull is felt before it lands. */
+const PULL_SHRINK = 0.12;
+/** A pull let go before it lands settles back after this pause. */
+const PULL_RELEASE_MS = 180;
+
 /**
  * Pulling back at the head of a piece page leaves it for the canvas (Adrian,
  * 15:17 UTC 16 December 2026: "when I zoom all the way in, I actually can't
  * zoom out"). Zooming into a work on the canvas lands here, where the wheel
  * reads the page, so there was no wheel way back. Now, with the page at its
- * very top, scrolling up again zooms out. The scroll that carried the visitor
- * in is let run out first, so it never bounces them straight back.
+ * very top, scrolling up again zooms out.
+ *
+ * Two guards keep that from firing by itself (Adrian's pick, 19 December
+ * 2026, "Firm guard plus a felt pull"). The scroll that carried the visitor
+ * in, and the momentum of any scroll that reached the top, must come fully to
+ * rest first (wheelGate). Then the pull is felt: the art shrinks a little as
+ * the visitor pulls, which is the start of the way out (R25, one direction),
+ * and a pull let go early settles back.
  */
 export function usePullBackOut(onOut: () => void) {
   useEffect(() => {
     let armed = false;
-    let last = performance.now();
     let pull = 0;
+    let release = 0;
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const show = (k: number, ease: boolean) => {
+      const el = document.querySelector<HTMLElement>('.v2-piece-art');
+      if (!el || reduced) return;
+      el.style.transition = ease ? 'transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1)' : 'none';
+      el.style.transform = k > 0 ? `scale(${1 - PULL_SHRINK * Math.min(1, k)})` : '';
+    };
+    const letGo = () => {
+      pull = 0;
+      show(0, true);
+    };
+    const fresh = wheelGate();
     const onWheel = (e: WheelEvent) => {
-      const now = performance.now();
-      const quiet = now - last;
-      last = now;
-      // A fresh gesture begins after a pause; the first pause also ends the scroll that came in from the canvas.
-      if (quiet > 220) {
-        armed = true;
-        pull = 0;
-      }
-      if (!armed || e.ctrlKey || e.metaKey) return;
-      // Over the art the wheel goes closer instead (useArtZoom.ts), as on the canvas.
-      if ((e.target as Element | null)?.closest?.('.v2-piece-frame')) {
-        pull = 0;
-        return;
-      }
-      if (window.scrollY > 0 || e.deltaY >= 0) {
-        pull = 0;
-        return;
-      }
-      pull -= e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-      if (pull > 220) {
-        pull = 0;
+      const anew = fresh(e);
+      if (e.ctrlKey || e.metaKey) return;
+      // Inside a detail the wheel moves closer and back out (useArtZoom.ts); it never leads off the page.
+      if ((e.target as Element | null)?.closest?.('.v2-piece-frame[data-zoomed]')) {
         armed = false;
-        onOut();
+        if (pull) letGo();
+        return;
       }
+      if (window.scrollY > 0) {
+        // Reading down the page: a scroll that reaches the top must stop before it can lead out.
+        armed = false;
+        if (pull) letGo();
+        return;
+      }
+      // Still the scroll that came in, or one still running from below: it never leads out.
+      if (anew) armed = true;
+      if (!armed) return;
+      if (e.deltaY >= 0 && pull === 0) return;
+      pull = Math.max(0, pull - e.deltaY * (e.deltaMode === 1 ? 16 : 1));
+      window.clearTimeout(release);
+      if (pull >= PULL_OUT_PX) {
+        armed = false;
+        window.removeEventListener('wheel', onWheel);
+        onOut();
+        return;
+      }
+      show(pull / PULL_OUT_PX, false);
+      release = window.setTimeout(letGo, PULL_RELEASE_MS);
     };
     window.addEventListener('wheel', onWheel, { passive: true });
-    return () => window.removeEventListener('wheel', onWheel);
+    return () => {
+      window.clearTimeout(release);
+      window.removeEventListener('wheel', onWheel);
+    };
   }, [onOut]);
 }
 
