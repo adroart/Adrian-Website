@@ -531,9 +531,8 @@ export const WALK = {
     back: 'who2',
     pill: G.continue,
     to: 'light47',
-    required: true,
     light: 'b',
-    caption: 'Required · what shows of you, every choice off until ticked, third of three',
+    caption: 'What shows of you: name, face, chart, each off until ticked, third of three',
   },
 
   /* ── ignition ────────────────────────────────────────────────── */
@@ -1330,7 +1329,10 @@ export const WalkScreen: React.FC<Props> = ({
           {screen.who === 3 && (
             <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, paddingTop: 26 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {WHO_LAMPS.map(([title, note], i) => {
+                {/* name, face and chart: what the gathering itself just
+                    touched. Work and mission stay on the kept What shows
+                    surface, off, so this screen fits a phone. */}
+                {WHO_LAMPS.slice(0, 3).map(([title, note], i) => {
                   const idx = i + 2;
                   return (
                     <Lamp

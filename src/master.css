@@ -2456,16 +2456,10 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 
 /* Adrian's caretaker journey inside the new site (G52): his full frame, under the bar. */
 /* His journey was drawn at 390 by 844: it never squeezes shorter than a phone, it scrolls instead (no overlap on short windows). */
-.v2-caretaker-house .collector-frame[data-frame="full"] { height: max(calc(100dvh - 3.5rem - 1px - 2.5rem), 600px); }
+.v2-caretaker-house .collector-frame[data-frame="full"] { height: max(calc(100dvh - 3.5rem - 1px), 640px); }
 /* His shell asks for a whole screen; under the bar that is one bar too tall, so the page never double scrolls. */
 .v2-caretaker-house .collector-root { min-height: 0 !important; }
 .v2-caretaker-piece { display: none; }
-.v2-caretaker-back-line {
-  display: flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 1.25rem;
-  font-family: var(--font-label); font-size: 0.6875rem; letter-spacing: 0.18em; text-transform: uppercase;
-  color: #b9af9f; background: #0d0b09; border-bottom: 1px solid rgb(237 233 226 / 0.08);
-}
-.v2-caretaker-back-line:hover { color: #f3e7cf; }
 /* A tablet gets the phone's column, centred, not the phone stretched wide. */
 @media (min-width: 640px) {
   .v2-caretaker-house .collector-frame[data-frame="full"] { --cc-measure: 520px; }
@@ -2473,8 +2467,6 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 /* Desktop: the piece on the left, his journey in its column on the right, holding its desk measure. */
 @media (min-width: 1024px) {
   .v2-caretaker-house { display: grid; grid-template-columns: minmax(0, 1fr) minmax(460px, 600px); }
-  .v2-caretaker-house .collector-frame[data-frame="full"] { height: max(calc(100dvh - 3.5rem - 1px), 640px); }
-  .v2-caretaker-back-line { display: none; }
   .v2-caretaker-back { margin-top: 1.5rem; font-family: var(--font-body); font-size: 0.9375rem; color: #b9af9f; border-bottom: 1px solid rgb(185 175 159 / 0.35); padding-bottom: 2px; }
   .v2-caretaker-back:hover { color: #f3e7cf; }
 

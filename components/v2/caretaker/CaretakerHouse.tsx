@@ -74,10 +74,9 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
         <p className="v2-caretaker-piece-title">{displayTitle(art)}</p>
         <Link to={home} className="v2-caretaker-back" data-caretaker-back>{COPY.page.back}</Link>
       </aside>
-      {/* Phone: the way back to the piece sits over his journey, one quiet line. */}
-      <Link to={home} className="v2-caretaker-back-line" data-caretaker-back-line>
-        <span aria-hidden="true">‹</span> {displayTitle(art)}
-      </Link>
+      {/* Phone: his frame needs the whole screen under the bar, so the way back
+          is inside it: the garden's own Back and "Back to the piece", and the
+          house's site link, which leads to this piece's page. */}
       <CollectorSiteHref.Provider value={home}>
       <div className="v2-caretaker-journey">
       {live ? (

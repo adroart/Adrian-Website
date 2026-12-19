@@ -77,11 +77,17 @@ his Mac (`private/atlas-research/mac-findings.md`, private, not in this repo):
   for it: placing it is the choosing" stands in their place.
 - **In and out.** The piece page ends with "If it is yours: Begin, with the code under it · Sign
   in to tend it", into the registering journey and the garden. Inside, "Back to the piece" sits
-  beside the piece on desktop and as a slim line over the journey on a phone; the garden's own
-  Back and the house's "Into the artist's website" both return to the piece's page.
-- **No scrolling.** The house fits under the bar exactly. The five identity switches moved off
-  "Who you are" onto their own short screen after "Your links" (titled with his locked "What
-  shows"), so no gathering screen scrolls; the wired journey saves everything on that last press.
+  beside the piece on desktop; on a phone his frame keeps the whole screen, and the garden's own
+  Back, its "Back to the piece" at the foot of the deck, and the house's "Into the artist's
+  website" all return to the piece's page.
+- **No scrolling.** The house fits under the bar exactly. The identity switches moved off "Who
+  you are" onto their own short screen after "Your links" (titled with his locked "What shows"):
+  name, face and chart, each off until ticked. Work and mission stay on the kept What shows
+  surface in the account, off, so the screen fits a phone. The wired journey saves everything on
+  that last press. Every registering screen was checked at 390 by 844 and 1440 by 900.
+
+Pictures: `todo/plans/rebuild/screens/garden-pass/` (desktop and phone: the deck, writing, the
+dream, Who you are, What shows, the piece page's doors).
 
 ## Still his
 
