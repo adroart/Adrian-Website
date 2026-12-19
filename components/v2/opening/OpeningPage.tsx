@@ -112,7 +112,7 @@ const OpeningPage: React.FC = () => {
 
   useMetaTags({
     title: 'Adrian Rasmussen | Multidimensional art',
-    description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen, layered by hand in Bali. See all works, commission a piece, or explore where the works live.',
+    description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen, layered by hand. See all works, commission a piece, or explore where the works live.',
   });
 
   return (
