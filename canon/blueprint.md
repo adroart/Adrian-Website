@@ -155,8 +155,8 @@ Looks to pick from (renders, preview only, never shipped):
 - **Where:** `A caretaker's own piece page` · **Connects to:** Piece page, Globe glow
 - **Intention:** Where a caretaker feeds their piece: their answers, their love. The pieces are visibly joined to each other, never random tendrils.
 - **Adrian:** "The pieces are interconnected to each other."
-- **Rulings:** G34, G36, G2
-- **Status:** Built, look to pick · **Next:** His own garden and registering journey now open inside v2 (G52): /creations/<piece>/garden and /creations/<piece>/begin show his built screens in their full frame under the v2 bar; live once the caretaker switch is on. Next: fit them further to the site, never rebuild. · **Owner:** Dreams wall and garden
+- **Rulings:** G34, G36, G2, G55
+- **Status:** Built, look to pick · **Next:** G55 (19 December): the garden opens on a deck, the dream first, then twelve questions drawn from his own words under his three times, picked like Hinge prompts, plus his own question. Way in from the piece page (Begin, Sign in to tend it), way out back to it. Registering never scrolls. Next: his yes on the question wording; the glow answering each placing. · **Owner:** Dreams wall and garden
 
 ![The garden already-built](blueprint/screens/already-built/strip-3-garden.jpg) ![The garden already-built](blueprint/screens/already-built/strip-4-dreams-and-the-year.jpg)
 

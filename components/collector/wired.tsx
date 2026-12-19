@@ -1002,13 +1002,17 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     return {
       dreams,
       answers: gardenAnswers,
-      placeAnswer: async (questionIndex: number, body: string, tier: DreamTier, heirsMayShare = true) => {
-        const question = askedGardenQuestions()[questionIndex];
-        if (!question) return 'held';
+      placeAnswer: async (questionIndex: number, body: string, tier: DreamTier, heirsMayShare = true, ownQuestion?: string) => {
+        /* slot 0 is the dream; slot N the Nth asked question; -1 their own */
+        const own = questionIndex === -1;
+        const question = own ? null : askedGardenQuestions()[questionIndex - 1];
+        if (!own && !question) return 'held';
+        if (own && !ownQuestion?.trim()) return 'held';
         try {
           const placed = await placeCollectorGardenAnswer({
             keeperPieceId,
-            questionKey: question.key,
+            questionKey: own ? 'own' : question!.key,
+            ...(own ? { ownQuestion: ownQuestion!.trim() } : {}),
             body,
             tier,
             heirsMayShare: tier === 'seal' ? false : heirsMayShare,
@@ -1461,7 +1465,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         setStep({ kind: 'walk', key: 'who2' });
         return;
       }
-      if (from === 'who2' && key === 'light47') {
+      if (from === 'who3' && key === 'light47') {
         gatheringInFlight.current = true;
         setGatheringBusy(true);
         void submitGathering(lamps, true)
@@ -1589,8 +1593,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       if (key === 'sign') {
         /* the account already exists — the bind required it. The chain is
-           sign → lives → who1 → who2 → light47 now (§7 2026-08-20, then
-           the artist's second walk splitting who into two screens). */
+           sign → lives → who1 → who2 → who3 → light47 now (§7 2026-08-20,
+           the artist's second walk splitting who into two screens, and
+           19 December 2026 giving the identity lamps their own screen). */
         setStep({ kind: 'walk', key: 'lives' });
         return;
       }
@@ -1746,7 +1751,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       } else {
         surface = <Ground light="i" wash><div style={{ flex: 1 }} /></Ground>;
       }
-    } else if (['who1', 'who2'].includes(step.key)
+    } else if (['who1', 'who2', 'who3'].includes(step.key)
       && (onboarding.status !== 'ready' || privacy.status !== 'ready')) {
       const failed = onboarding.status === 'failed' || privacy.status === 'failed';
       surface = failed ? (
