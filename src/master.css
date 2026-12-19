@@ -2551,7 +2551,12 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 
 /* R35 (19 Dec): on tall windows the film and its tag fill the first screen, centred, instead of
    leaving a long empty dark under them. On tablets the panels under the piece keep a reading width. */
-.v2-opening-first { min-height: calc(100svh - 3.5rem); justify-content: center; }
+@media (min-width: 40rem) { .v2-opening-first { min-height: calc(100svh - 3.5rem); justify-content: center; } }
 @media (min-width: 40rem) and (max-width: 63.99rem) {
   .v2-pullback-right, .v2-pullback-left { inset-inline: max(1rem, calc(50% - 18rem)); }
 }
+/* R36: the first screen's two ways in, side by side, each a clear door. */
+.v2-first-ways { display: flex; flex-wrap: wrap; gap: 0.4rem 1.75rem; margin-top: 0.25rem; }
+.v2-first-way { text-decoration: none; min-height: 2.75rem; align-items: center; }
+.v2-first-way:hover span, .v2-first-way:focus-visible span { transform: translateX(4px); }
+.v2-first-way[data-first-way="works"] { border-bottom: 1px solid var(--color-v2-line-strong); }
