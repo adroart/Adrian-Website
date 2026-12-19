@@ -34,3 +34,31 @@ test('desktop shows the piece beside his journey; the phone shows the journey al
     await expect(piece).toBeHidden();
   }
 });
+
+// G56 (Adrian 19 December, "Yes, one page, warmed for you"): the piece page is
+// the caretaker's home. A stranger sees the doors to claim, begin and buy; its
+// own caretaker sees the glow and Add to your piece, and the garden opens in
+// place. While the caretaker switch is off, ?as=caretaker shows it as a sample.
+test('G56: a stranger sees the doors, its caretaker sees the page warmed and the garden in place', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET' && /\/api\/(keeper|collector)/.test(r.url())) sent.push(r.url()); });
+  await page.goto('/creations/UL-102');
+  await expect(page.locator('[data-claim-or-buy]')).toHaveCount(1);
+  await expect(page.locator('[data-your-piece]')).toHaveCount(0);
+
+  await page.goto('/creations/UL-102?as=caretaker');
+  const band = page.locator('[data-your-piece]');
+  await expect(band).toHaveAttribute('data-your-piece', 'sample');
+  await expect(page.locator('[data-claim-or-buy]')).toHaveCount(0);
+  await expect(page.locator('[data-caretaker-doors]')).toHaveCount(0);
+  const door = band.locator('[data-your-piece-door]');
+  await expect(door).toContainText('Add to your piece');
+  await door.click();
+  await expect(door).toHaveAttribute('aria-expanded', 'true');
+  const garden = band.locator('.v2-garden-in-place');
+  await expect(garden.locator('[data-garden-card="dream"]')).toBeVisible({ timeout: 15000 });
+  await expect(page).toHaveURL(/\/creations\/[^/]+\?as=caretaker$/);
+  await door.click();
+  await expect(garden.locator('[data-garden-card="dream"]')).toHaveCount(0);
+  expect(sent).toEqual([]);
+});

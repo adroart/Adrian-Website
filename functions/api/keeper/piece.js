@@ -16,6 +16,14 @@
  *   the reminder emails already keep. See functions/api/keeper/claim-refusal.js
  *   for the steward's one door to refuse it.
  *
+ * GET  ?work=<artwork id>
+ *   Which of this work's pieces the signed-in user holds now:
+ *     { ok: true, mine: string[] }   (their own public codes, oldest first)
+ *   Only the asker's own active bindings come back, never anyone else's, and
+ *   nothing says whether other pieces of the work are held. The v2 piece page
+ *   uses it to dress itself for its caretaker (wording record §5, "One page,
+ *   ever": the same page warmed, Add to your piece, no Unlock).
+ *
  * PUT  { publicCode, currentDisplayLocation }
  *   The steward edits where the piece currently lives. Presentation state only:
  *   it is shown on the certificate's provenance and NEVER enters the ledger
@@ -64,9 +72,28 @@ export async function onRequest(context) {
   }
 }
 
+const WORK_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
+
 async function handleGet(context, auth) {
   const { request, env } = context;
   const url = new URL(request.url);
+  if (url.searchParams.has('work') && !url.searchParams.has('publicCode')) {
+    const work = (url.searchParams.get('work') || '').trim();
+    if (!WORK_ID.test(work)) return json({ ok: false, error: 'valid work is required' }, 400);
+    const rows = await env.DB
+      .prepare(
+        `SELECT public_code FROM keeper_pieces
+          WHERE piece_id = ?1 AND keeper_user_id = ?2
+            AND released_at IS NULL AND public_code IS NOT NULL
+          ORDER BY claimed_at, id`,
+      )
+      .bind(work, auth.userId)
+      .all();
+    const mine = (rows?.results || [])
+      .map((row) => row.public_code)
+      .filter((code) => isPublicRegistryCode(code));
+    return json({ ok: true, mine });
+  }
   const publicCode = (url.searchParams.get('publicCode') || '').trim();
   if (!isPublicRegistryCode(publicCode)) {
     return json({ ok: false, error: 'valid publicCode is required' }, 400);
