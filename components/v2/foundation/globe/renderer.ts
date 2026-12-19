@@ -175,7 +175,7 @@ float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
 mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]);}
 
-float pools(vec3 n){float s=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=P.w*exp(-a*220./max(.6,P.w));}return 1.-exp(-s);}
+float pools(vec3 n){float s=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=P.w*exp(-a*520./(.5+.5*P.w));}return 1.-exp(-s);}
 vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
 vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.35,.65,t.r);
