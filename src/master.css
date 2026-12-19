@@ -1275,7 +1275,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-atlas-places > summary { list-style: none; }
 .v2-atlas-places > summary::-webkit-details-marker { display: none; }
 /* Number 7: the pull back. The section is tall; the stage stays under the menu while it scrolls. */
-.v2-pullback { position: relative; height: 340svh; } /* A40: room for map, boxes fading, art shrinking, then the pull back */
+.v2-pullback { position: relative; z-index: 1; height: 460svh; pointer-events: none; } /* A40: room for map, boxes fading, art shrinking, the pull back; R39: then the globe holds (HOLD in PullBack.tsx) */
+.v2-pullback-stage { pointer-events: auto; }
 .v2-pullback-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); overflow: hidden; }
 .v2-pullback-piece {
   position: absolute;
@@ -2277,13 +2278,15 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 
 /* Adrian 17 Dec, 03:07: the collection's tag rises in at the foot of the field as it settles. */
 .v2-field-tag { position: absolute; left: 50%; bottom: clamp(1rem, 4svh, 2.5rem); transform: translateX(-50%); z-index: 2; width: min(46rem, calc(100% - 2.5rem)); }
-/* The Atlas's story, high over the globe, as the piece becomes its light. */
-.v2-pullback-atlas { position: absolute; inset-inline: 0; top: clamp(1.25rem, 6svh, 4rem); padding-inline: 1.25rem; display: flex; justify-content: center; z-index: 2; transform: translateY(calc((1 - var(--arrive, 1)) * 1.25rem)); }
+/* The Atlas's story, R39: below the globe, as the piece becomes its light. */
+.v2-pullback-atlas { position: absolute; inset-inline: 0; bottom: clamp(1rem, 4svh, 2.5rem); padding-inline: 1.25rem; display: flex; justify-content: center; z-index: 2; transform: translateY(calc((1 - var(--arrive, 1)) * 1.25rem)); }
 .v2-tag-go { text-decoration: none; }
 .v2-tag-go:hover span, .v2-tag-go:focus-visible span { transform: translateX(4px); }
-/* The globe settles lower as the Atlas's story arrives over it (--settle 0 to 1), so the box only meets its upper edge. */
-.v2-pullback-globe { --drop: 12svh; transform: translateY(calc(var(--settle, 0) * var(--drop))); }
-@media (max-width: 63.99rem) { .v2-pullback-globe { --drop: 26svh; } }
+/* R39: the globe lifts as the Atlas's story arrives beneath it (--settle 0 to 1), so the box only meets its lower edge. */
+.v2-pullback-globe { --drop: -9svh; transform: translateY(calc(var(--settle, 0) * var(--drop))); }
+@media (max-width: 63.99rem) { .v2-pullback-globe { --drop: -12svh; } }
+/* R39: the works rise in behind the held globe, not after it: the field slides under the end of the pull back, its top edge soft. */
+.v2-pullback + .v2-opening-field { margin-top: -55svh; z-index: 0; --edge: 0svh; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--edge)); mask-image: linear-gradient(to bottom, transparent, #000 var(--edge)); }
 /* Boxes whose words run long keep their title at the top, not at the foot. */
 @media (min-width: 48rem) { .v2-tag-wide.v2-tag-top { align-items: start; } }
 .v2-tag-wide .v2-tag-body > :last-child { margin-bottom: 0; }
