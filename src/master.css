@@ -1835,6 +1835,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-place-chip { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.9rem; color: var(--color-v2-ink); font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.22em; text-transform: uppercase; background: color-mix(in srgb, var(--color-v2-ground) 58%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 12%, transparent); transition: background 0.3s, border-color 0.3s; }
 .v2-place-chip:hover { border-color: color-mix(in srgb, var(--color-v2-brass) 55%, transparent); }
 .v2-place-tl { position: absolute; left: 1rem; top: 1rem; z-index: 3; }
+.v2-place-bl { position: absolute; left: 1rem; bottom: 1rem; z-index: 3; pointer-events: none; }
 .v2-place-tr { position: absolute; top: 1rem; z-index: 3; display: flex; gap: 0.5rem; transition: right 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .v2-chip-word { color: var(--color-v2-ink-muted); text-transform: uppercase; letter-spacing: 0.22em; font-family: var(--font-label); font-size: var(--v2-text-label); transition: color 0.25s; }
 .v2-chip-word:hover, .v2-chip-word[aria-pressed='true'] { color: var(--color-v2-title); }
@@ -1936,6 +1937,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-side-grid-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v2-side-grid-art { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .v2-place-tl { display: none; }
+  .v2-place-bl { bottom: 4.75rem; left: 0.75rem; }
   .v2-place-tr { left: 1rem; right: 1rem !important; justify-content: space-between; }
 }
 @keyframes v2-side-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -1950,8 +1952,11 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-resize { position: absolute; right: -10px; bottom: -10px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
 .v2-resize::before { content: ''; position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); }
 .v2-resize:hover { transform: scale(1.15); }
-.v2-take-down { position: absolute; top: -0.6rem; right: -0.6rem; z-index: 3; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-label); font-size: var(--v2-text-label); line-height: 1; color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--v2-on-line); box-shadow: 0 2px 6px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s, background 0.2s; cursor: pointer; }
-.v2-room-work:hover .v2-take-down, .v2-take-down:focus-visible, .v2-take-down-on { opacity: 1; }
+.v2-take-down { position: absolute; top: -0.5rem; right: -0.5rem; z-index: 3; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-label); font-size: var(--v2-text-label); line-height: 1; color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--v2-on-line); box-shadow: 0 2px 6px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s, background 0.2s; cursor: pointer; }
+.v2-pick-wrap { position: relative; display: inline-block; }
+.v2-order { padding-top: 0.9rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-order-where { font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.06em; color: var(--color-v2-ink); }
+.v2-pick-wrap:hover .v2-take-down, .v2-take-down:focus-visible, .v2-take-down-on { opacity: 1; }
 .v2-take-down:hover { background: var(--color-v2-ground); }
 @media (hover: none) { .v2-take-down { opacity: 1; } }
 .v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
