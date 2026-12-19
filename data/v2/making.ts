@@ -182,7 +182,9 @@ export const MAKING_WALL = '/v2/renders/making/wall.jpg';
  * that's just one layer that's rendered"). Baked, turned a little so it is a
  * picture of a sheet and never a tracing of the cut file:
  *   bake-layer-frames.ts <model> --key <key> --out <dir> --solo 5 --no-skins
- *     --theme '{"dim":0,"openDepth":0,"turnX":12,"turnY":20,"palette":["#cfae7c"],"grain":0.35}'
+ *     --theme '{<TOGETHER_LOOK theme>,"dim":0,"forward":0,"palette":["#cfae7c"],"grain":0.35}'
+ * so the sheet stands exactly where it stands in the open stack, and the
+ * painted sheets can open around it.
  */
 export const CUT_LAYERS: Readonly<Record<string, string>> = {
   'SIG-105': '/v2/making/cut-SIG-105.webp',
@@ -196,11 +198,27 @@ export const CUT_LAYERS: Readonly<Record<string, string>> = {
  * movement as pictures, for the devices that cannot run them
  * (bake-layer-frames.ts with --theme set to this theme).
  */
-export const TOGETHER_LOOK: Readonly<Record<string, { theme: { openDepth: number; turnX: number; turnY: number; stagger: number }; baked: { base: string; frames: number } }>> = {
+export const TOGETHER_LOOK: Readonly<Record<string, { theme: { openDepth: number; turnX: number; turnY: number; stagger: number; shadows: boolean }; baked: { base: string; frames: number } }>> = {
   'SIG-105': {
-    theme: { openDepth: 0.95, turnX: 10, turnY: 28, stagger: 0.6 },
-    baked: { base: '/v2/take-apart/creation-unfolding/making', frames: 24 },
+    // No shadows between the sheets (Adrian, 19 December 2026: "you have shadows on it which distract").
+    theme: { openDepth: 0.95, turnX: 10, turnY: 28, stagger: 0.6, shadows: false },
+    baked: { base: '/v2/take-apart/creation-unfolding/making', frames: 36 },
   },
+};
+
+/**
+ * Where the points of light arrive at the crystals step (Adrian, 19 December
+ * 2026: "little crystals coming in on points being glued on"), as shares of
+ * the piece's own picture, x then y, in the order they arrive: the centre,
+ * the eight petals around it, then the outer points. Drawn light, not a
+ * photograph of stones, until the crystals roll is filmed (C47).
+ */
+export const CRYSTAL_POINTS: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> = {
+  'SIG-105': [
+    [0.5, 0.5],
+    [0.5, 0.345], [0.59, 0.39], [0.627, 0.5], [0.59, 0.61], [0.5, 0.655], [0.41, 0.61], [0.373, 0.5], [0.41, 0.39],
+    [0.5, 0.06], [0.745, 0.2], [0.955, 0.5], [0.745, 0.8], [0.5, 0.94], [0.255, 0.8], [0.045, 0.5], [0.255, 0.2],
+  ],
 };
 
 /**

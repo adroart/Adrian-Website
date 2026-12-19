@@ -316,7 +316,7 @@ export function createTakeApartScene(
       if (moving && visible) kick();
       return;
     }
-    const goal = explodePose({ z0, widthMm: width, spread: target.spread, active: target.active, openDepth: t.openDepth, turnX: t.turnX, turnY: t.turnY, stagger: t.stagger, dim: t.dim });
+    const goal = explodePose({ z0, widthMm: width, spread: target.spread, active: target.active, openDepth: t.openDepth, turnX: t.turnX, turnY: t.turnY, stagger: t.stagger, dim: t.dim, forward: t.forward });
     const step = (a: number, b: number) => {
       const v = lerp(a, b, k);
       if (Math.abs(v - b) > 0.0005 * Math.max(1, Math.abs(b))) moving = true;
@@ -336,7 +336,7 @@ export function createTakeApartScene(
 
   function setJourneyPose(progress: number) {
     const j = journey(progress);
-    const p = explodePose({ z0, widthMm: width, spread: j.spread, active: null, openDepth: t.openDepth, turnX: t.turnX, turnY: t.turnY, stagger: t.stagger, dim: t.dim });
+    const p = explodePose({ z0, widthMm: width, spread: j.spread, active: null, openDepth: t.openDepth, turnX: t.turnX, turnY: t.turnY, stagger: t.stagger, dim: t.dim, forward: t.forward });
     Object.assign(now, { spread: j.spread, dz: p.dz, presence: p.presence, rotX: p.rotX, rotY: p.rotY, spin: j.spin, toWall: j.toWall, click: j.click, wallLight: j.wallLight });
   }
 
@@ -355,7 +355,7 @@ export function createTakeApartScene(
     },
     pose(spread, active) {
       target = { spread, active };
-      const p = explodePose({ z0, widthMm: width, spread, active, openDepth: t.openDepth, turnX: t.turnX, turnY: t.turnY, stagger: t.stagger, dim: t.dim });
+      const p = explodePose({ z0, widthMm: width, spread, active, openDepth: t.openDepth, turnX: t.turnX, turnY: t.turnY, stagger: t.stagger, dim: t.dim, forward: t.forward });
       Object.assign(now, { spread, dz: p.dz, presence: p.presence, rotX: p.rotX, rotY: p.rotY, px: 0, py: 0 });
       w = 0;
       draw();

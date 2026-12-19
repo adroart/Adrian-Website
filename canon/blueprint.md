@@ -195,9 +195,9 @@ How the work comes into form, and where it lives.
 ### The Making
 
 - **Where:** `/making` · **Connects to:** Piece page, Room view, Opening, Atlas
-- **Intention:** One scroll through his process, settled on 18 December (P36): a pencil sketch of the piece fades into the piece; it is cut; it is coloured; its real layers come together as you scroll; the crystals are set; it hangs on the wall of a room. The piece stands free beside the words, no box. It is his process, shown once on Creation Unfolding, not a page for every piece (P33).
-- **Rulings:** P19, P24, P27, P28, P31, P32, P35, P36, P37, H12, H14
-- **Status:** Built with stand-ins · **Next:** Built: the scroll, the sketch fading into the piece, bare wood, colour, the real 3D layers closed by the scroll (pictures of the same scene on phones), the stone being set, the view drawing back onto a wall. Waiting on him: the Astra pencil sketch C51 (until then the traced outline), the rolls C43 to C48, a real wall C26, his voice C20 and C37. · **Owner:** Making thread
+- **Intention:** One journey through his process, driven by the reader's own scroll and never a clock (P36, P38): Astra's pencil sketch of the piece; a line of light cuts it away and one bare sheet stands where it was; colour opens over every sheet, standing apart; the sheets seat one after another, slowly, with no shadows; points of light arrive as the crystals; the view draws back and it hangs on a wall. The piece stands free beside the words, no box, and the page ends at the wall. It is his process, shown once on Creation Unfolding, not a page for every piece (P35).
+- **Rulings:** P19, P24, P27, P28, P31, P32, P35, P36, P37, P38, H12, H14
+- **Status:** Built with stand-ins · **Next:** Built: the scroll-driven journey end to end (the 3D sheets on capable machines, pictures of the same scene on phones, the steps simply changing places with reduced motion). His eye still to come on the Astra sketch, the wall, and the drawn points of light. Waiting on him: the rolls C43 to C48 (the crystals roll lets the points sit on real stones), a real wall C26, his voice C20 and C37. · **Owner:** Making thread
 
 ![The Making desktop](blueprint/screens/making-scroll-desktop.jpg) ![The Making phone](blueprint/screens/making-scroll-phone.jpg) ![The Making desktop](blueprint/screens/making-scroll-steps-desktop.jpg) ![The Making phone](blueprint/screens/making-scroll-steps-phone.jpg)
 

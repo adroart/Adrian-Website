@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 
 import { FULL_ARCHIVE } from '../data/mockData';
 import { activeStation, CHAPTERS, makingFor, MAKING_LEAD, processFor, STAGES, STATIONS } from '../data/v2/making';
-import { togetherSpread } from '../components/v2/making/PieceForming';
+import { togetherClosing } from '../components/v2/making/PieceForming';
 import { traceOutline } from '../utils/v2/outline';
 import { paletteFrom } from '../utils/v2/palette';
 
@@ -77,10 +77,12 @@ describe('how one piece is made (P24, P28, P30)', () => {
   });
 
   it('the layers stand apart at the start of the gluing and are together before its end', () => {
-    assert.equal(togetherSpread(0), 1);
-    assert.ok(togetherSpread(0.4) > 0.2 && togetherSpread(0.4) < 0.8);
-    assert.equal(togetherSpread(0.85), 0);
-    assert.equal(togetherSpread(1), 0);
+    // Apart as the step arrives, closing slowly with its own scroll, home just before it ends (P38).
+    assert.equal(togetherClosing({ in: 0, hold: 0 }), 0);
+    assert.ok(togetherClosing({ in: 1, hold: 0 }) < 0.2);
+    assert.ok(togetherClosing({ in: 1, hold: 0.4 }) > 0.3 && togetherClosing({ in: 1, hold: 0.4 }) < 0.7);
+    assert.equal(togetherClosing({ in: 1, hold: 0.9 }), 1);
+    assert.equal(togetherClosing(undefined), 1);
   });
 
   it('gives every piece in the catalogue a making, and never puts words in his mouth', () => {

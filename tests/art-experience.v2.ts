@@ -281,12 +281,29 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   const open = Number(await together.getAttribute('data-spread'));
   expect(open).toBeGreaterThan(20);
   await expect(page.locator('[data-forming-together] [data-baked-frame]')).not.toHaveAttribute('data-baked-frame', 'frame-00.webp');
-  // Scrolling on closes them.
-  await scrollTo(0.02);
+  // Scrolling on closes them, slowly: they are only home near the end of the step's long scroll (P38).
+  await scrollTo(-0.6);
+  expect(Number(await together.getAttribute('data-spread'))).toBeGreaterThan(0);
+  await step.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight));
   await expect(together).toHaveAttribute('data-spread', '0');
   await expect(page.locator('[data-forming-together] [data-baked-frame]')).toHaveAttribute('data-baked-frame', 'frame-00.webp');
   await expect(step.locator('[data-honest-label="render"]')).toHaveText(/layer files/);
   await expect(step.locator('[data-roll]')).toHaveCount(0);
+
+  // P38: nothing runs on a clock. Halfway into the cutting the line of light stands mid-stage, the sketch to its right;
+  // at the end of the crystals every point of light is set; and the page ends at the wall.
+  const at = (key: string, frac: number) => page.locator(`[data-element="${key}"]`).evaluate((el, f) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * f), frac);
+  await at('cutting', 0.6);
+  await expect(page.locator('.v2-forming-laser')).toHaveCount(1);
+  const left = await page.locator('.v2-forming-laser').evaluate((el) => parseFloat((el as HTMLElement).style.left));
+  expect(left).toBeGreaterThan(20);
+  expect(left).toBeLessThan(80);
+  await page.locator('[data-element="crystals"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight));
+  await expect(page.locator('.v2-forming-stone[data-stone="set"]')).toHaveCount(17);
+  await at('crystals', 1.0);
+  await expect(page.locator('.v2-forming-stone[data-stone]')).toHaveCount(0);
+  await expect(page.locator('#journal-heading')).toHaveCount(0);
+  await expect(page.locator('[data-element="wall"] [data-making-journal]')).toBeVisible();
 
   // Full tier: the real sheets in 3D, or the pictures without an error.
   await page.goto('/making?tier=full');
