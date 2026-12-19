@@ -46,3 +46,15 @@ Bring the journey into version 2 piece by piece, keeping the locked wording word
 
 ## 18 December: his own screens, not copies (G52)
 Adrian: "you do need to borrow code ... integrate this code and make it fit better." The v2 copies from PRs 317, 321 and 348 are removed. `/creations/<piece>/begin` and `/creations/<piece>/garden` now show his own journey (`components/v2/caretaker/CaretakerHouse.tsx`): his walk-through in the full frame until the caretaker switch, his live wired journey after. Next work fits it further to the site rather than rebuilding any of it.
+
+## 18 December: a signed-in walk on the new site, with test plates
+
+Run on a throwaway local copy of the database (scripts/rehearsal-chain.mjs with REHEARSAL_KEEP=1, then the v2 build served by `wrangler pages dev` on that state, caretaker switch on in the throwaway worktree only). Pieces were issued through the real admin API for catalogue ids, so the scan lands on real pieces.
+
+What works end to end: `/qr/AR-…` to `/works/<id>` to `/creations/<piece>/begin` (PR 355); the piece page for an unclaimed piece; the code page; one account across every piece; email must be confirmed before a bind (by design); bind; the four ("You felt the pull" to "It carries on"); where it lives; who you are; your links; privacy saved; "You are Light N"; the piece page with the caretaker's rooms; Your account, "Keep it".
+
+Fixed after the walk (PR 357): on a wide screen the live journey ran its words the full width of the window (the desk measure of display.tsx only held in the walk-through); "Make your account" opened the sign-in form and "Email me a code" opened the password form.
+
+Fixed before the walk: the rehearsal chain stopped at migration 052 because wrangler's table outgrew node's 1 MB output buffer (status 143), so every earlier run since the migrations grew was silently failing.
+
+Still for Adrian's eye, not changed: the account modal is the site's light shop modal ("Save pieces to collections and find your orders.") on top of his dark journey; after making an account the visitor presses Unlock once more with the code still filled in; registry titles carry the number ("Doorways Of The Unknown - 48") where the new site shows the name alone.

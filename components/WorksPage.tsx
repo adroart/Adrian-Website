@@ -1,6 +1,6 @@
 
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import { Artwork, BookContent, ProvenanceEvent } from '../types';
 import { FULL_ARCHIVE } from '../data/mockData';
 import { img as cldImg } from '../utils/media';
@@ -8,6 +8,7 @@ import { ulAltText, ulCardNumber } from '../utils/universalLanguage';
 import { useMetaTags } from '../hooks/useMetaTags';
 import PieceLightSwatches, { lightDateLabel } from './PieceLightSwatches';
 import { LAUNCH_FLAGS } from '../launchFlags';
+import { piecePath } from '../utils/pieceSlug';
 import ArrivalGate from './legacy/ArrivalGate';
 import PieceConstellation from './legacy/PieceConstellation';
 import KeeperPanel from './legacy/KeeperPanel';
@@ -136,6 +137,13 @@ const WorksPage: React.FC = () => {
     if (invalidInstance) return <InvalidPublicIdentityState />;
     if (canonicalMismatch) return <PublicIdentityRedirectState />;
     if (publicCode && !verifiedIdentity) return publicIdentityRecord;
+
+    // On the new site the same scan opens the same journey on the piece's own
+    // page, in his full frame under the new site's bar (ruling G52). The plate's
+    // address stays /works/<id>; the query is carried on as it came.
+    if (LAUNCH_FLAGS.artExperience && legacyOn && publicCode && verifiedIdentity && artwork) {
+        return <Navigate replace to={`${piecePath(artwork)}/begin?${searchParams.toString()}`} />;
+    }
 
     // Living Legacy ON and the visit carries a verified ?instance code: the
     // new-generation collector piece page becomes the body, replacing what the

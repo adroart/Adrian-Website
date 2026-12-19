@@ -1,18 +1,22 @@
-import React, { useEffect, useRef } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { LAUNCH_FLAGS } from '../../../launchFlags';
-import { resolvePiece } from '../../../utils/pieceSlug';
+import { piecePath, resolvePiece } from '../../../utils/pieceSlug';
 import CollectorShell, { type CollectorShellHandle } from '../../collector/CollectorShell';
 import { isValidPublicCode } from '../../collector/api';
 import { CollectorDisplay } from '../../collector/display';
 import { CollectorStyles } from '../../collector/styles';
+import { COPY } from '../../collector/copy';
+import { CollectorSiteHref } from '../../collector/siteLink';
 import { C } from '../../collector/tokens';
 import { WiredByCode } from '../../collector/wired';
 import NotFound from '../../NotFound';
-import { displayTitle } from '../workDisplay';
+import { img } from '../../../utils/media';
+import { altFor, displayTitle } from '../workDisplay';
+import { seriesLine, swapsFor, useRealPieceWords } from './realPiece';
 
 /*
  * Adrian's own caretaker journey, inside the new site (Adrian, 18 December:
@@ -40,6 +44,14 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
   const code = params.get('instance') ?? '';
   const live = LAUNCH_FLAGS.livingLegacy && isValidPublicCode(code);
   const shell = useRef<CollectorShellHandle>(null);
+  // As his shell does: only the piece page has a wide drawing; every other screen holds the desk measure.
+  const [liveStep, setLiveStep] = useState('piece');
+  const house = useRef<HTMLDivElement>(null);
+  // The live journey names the piece from its record; the walk-through names it here.
+  const swaps = useMemo(() => (art && !live ? swapsFor(art) : null), [art, live]);
+  useRealPieceWords(house, swaps);
+  const words = art?.longDescription || art?.description;
+  const story = useMemo(() => (words ? { lead: null, paragraphs: [words] } : null), [words]);
 
   useMetaTags({ title: art ? `${displayTitle(art)}: ${start === 'garden' ? 'its garden' : 'registering it'}` : undefined });
 
@@ -49,16 +61,36 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
   }, [live, start]);
 
   if (!art) return <NotFound />;
+  // Every way out of the house leads back to the piece's own page (19 December: "the way that you enter them and exit them is also not correct").
+  const home = piecePath(art);
 
   return (
-    <div className="v2-caretaker-house" data-v2="caretaker-house" data-house-start={start} data-house-mode={live ? 'live' : 'walk'}>
+    <div ref={house} className="v2-caretaker-house" data-v2="caretaker-house" data-house-start={start} data-house-mode={live ? 'live' : 'walk'}>
+      {/* Desktop: the piece itself stands beside his journey, which keeps the
+          phone's column it was drawn for. Phone: the journey alone, as drawn. */}
+      <aside className="v2-caretaker-piece" data-v2="caretaker-piece">
+        {art.coverImage && <img src={img(art.coverImage, { w: 1600 })} alt={altFor(art)} />}
+        <p className="v2-caretaker-piece-series">{seriesLine(art)}</p>
+        <p className="v2-caretaker-piece-title">{displayTitle(art)}</p>
+        <Link to={home} className="v2-caretaker-back" data-caretaker-back>{COPY.page.back}</Link>
+      </aside>
+      {/* Phone: his frame needs the whole screen under the bar, so the way back
+          is inside it: the garden's own Back and "Back to the piece", and the
+          house's site link, which leads to this piece's page. */}
+      <CollectorSiteHref.Provider value={home}>
+      <div className="v2-caretaker-journey">
       {live ? (
         <div className="collector-root" data-marks="0" style={{ background: C.void, color: C.ink }}>
           <CollectorStyles />
           <div className="collector-stage" data-frame="full">
             <CollectorDisplay />
-            <div className="collector-frame" data-frame="full" data-wide="1">
-              <WiredByCode publicCode={code} />
+            <div className="collector-frame" data-frame="full" data-wide={liveStep === 'piece' ? '1' : '0'}>
+              <WiredByCode
+                publicCode={code}
+                story={story}
+                beginClaim={params.get('claim') === '1'}
+                onStepChange={setLiveStep}
+              />
             </div>
           </div>
         </div>
@@ -70,6 +102,8 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
           initialView={start === 'garden' ? { kind: 'room', key: 'garden' } : { kind: 'code' }}
         />
       )}
+      </div>
+      </CollectorSiteHref.Provider>
     </div>
   );
 };

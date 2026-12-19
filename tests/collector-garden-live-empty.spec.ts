@@ -45,7 +45,8 @@ async function open(page: Page) {
 
 async function openGardenIndex(page: Page) {
   await page.getByRole('button', { name: 'Add to your piece Open', exact: true }).click();
-  await page.getByRole('button', { name: 'See all of them' }).click();
+  // the garden opens on its deck: the dream first, every question a card
+  await page.locator('[data-garden-card="dream"]').waitFor();
 }
 
 async function expectNoSamples(page: Page) {

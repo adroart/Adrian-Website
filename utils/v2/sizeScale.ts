@@ -35,7 +35,7 @@ export interface SizeScale {
 }
 
 /** Where the presets end and bigger begins, as a share of the track (presets a little wider, 18 December 10:04). */
-export const SPLIT = 60;
+export const SPLIT = 66;
 /** Custom widths move in steps of this many centimetres. */
 export const CUSTOM_STEP_CM = 5;
 /** The smallest width a visitor can type. */
@@ -72,10 +72,10 @@ export function scaleFor(presets: Preset[], maxCm: number): SizeScale {
 
 /** Where on the track (0 to 100) each preset sits. */
 export function presetPos(scale: SizeScale, i: number): number {
-  // Each preset sits under the middle of its own button, the buttons sharing the half equally.
-  const n = Math.max(1, scale.presets.length);
+  // The smallest at the far left, the largest where bigger begins (Adrian, 19 December 05:49).
+  const n = scale.presets.length;
   const span = scale.custom ? SPLIT : 100;
-  return ((i + 0.5) / n) * span;
+  return n <= 1 ? 0 : (i / (n - 1)) * span;
 }
 
 /** The track position of the current choice: a preset by its size, or a custom width. */

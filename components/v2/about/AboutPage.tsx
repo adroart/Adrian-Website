@@ -7,6 +7,7 @@ import { img, mediaUrl } from '../../../utils/media';
 import Globe from '../foundation/Globe';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { useReducedMotion } from '../foundation/useReducedMotion';
+import { WordsRow } from '../words/KindWords';
 
 const PERSON_SCHEMA = {
   '@context': 'https://schema.org',
@@ -102,6 +103,8 @@ const AboutPage: React.FC = () => {
           )}
         </React.Fragment>
       ))}
+
+      <WordsRow />
 
       <section className="max-w-6xl mx-auto px-5 md:px-8 py-16 grid md:grid-cols-2 gap-10 items-center" aria-labelledby="where-heading">
         <div className="flex flex-col gap-4">

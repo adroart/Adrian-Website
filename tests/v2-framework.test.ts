@@ -157,7 +157,10 @@ describe('v2 routes and isolation', () => {
 
   it('leaves the collector wording untouched', () => {
     const hash = createHash('sha256').update(readFileSync(join(root, 'components/collector/copy.ts'))).digest('hex');
-    assert.equal(hash, '55d6bc07ede02d5850795ad51ebc1bd854fd635b3a15f5775632e470e6b2fc93', 'components/collector/copy.ts changed');
+    // 19 December 2026: the garden's questions now come from his own words
+    // (utils/gardenQuestions.ts), the dream's prompt first. Adrian asked for
+    // it: "All of your garden questions do not seem correct."
+    assert.equal(hash, '009b567a6074b73fb391f1ea6daa82df4028b59bcd8257d72026aba4c3e699d0', 'components/collector/copy.ts changed');
   });
 
   // Adrian, 18 December (G52): v2 borrows his caretaker screens; only three.js stays fenced.

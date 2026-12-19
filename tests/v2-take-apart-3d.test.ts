@@ -222,3 +222,20 @@ describe('v2 take-apart: the scroll journey onto the wall (Adrian, 16 December)'
     assert.equal(files.length, MANDALA_SIX.baked!.journeyFrames);
   });
 });
+
+describe('the layers seating one after another (making, P37)', () => {
+  const z0 = [0, 5, 10, 15, 20, 25];
+  it('is unchanged without a stagger, and with one the back sheets are home before the front frame', () => {
+    const plain = explodePose({ z0, widthMm: 700, spread: 0.4, active: null });
+    assert.deepEqual(explodePose({ z0, widthMm: 700, spread: 0.4, active: null, stagger: 0 }).dz, plain.dz);
+    const mid = explodePose({ z0, widthMm: 700, spread: 0.4, active: null, stagger: 0.6 });
+    assert.equal(mid.dz[1], 0);
+    assert.ok(mid.dz[5] > 0);
+    assert.ok(explodePose({ z0, widthMm: 700, spread: 0, active: null, stagger: 0.6 }).dz.every((d) => d === 0));
+    const open = explodePose({ z0, widthMm: 700, spread: 1, active: null, stagger: 0.6 });
+    assert.deepEqual(open.dz, explodePose({ z0, widthMm: 700, spread: 1, active: null }).dz);
+  });
+  it('shows one sheet alone when the others are dimmed to nothing', () => {
+    assert.deepEqual(explodePose({ z0, widthMm: 700, spread: 1, active: 4, dim: 0 }).presence, [0, 0, 0, 0, 1, 0]);
+  });
+});

@@ -5,11 +5,14 @@
  * from the day of registration onward: fill one now, five next month, the rest
  * across years. Nothing is required and nothing expires.
  *
- * Four surfaces. The design file picked the first two; Adrian's walkthrough
- * ruling (§7 "The lock line moves; the placing gets a review") added the last:
- *   ask    — the piece asks a single thing, full screen, in its own voice
- *   index  — a numbered list carrying the first line of each answer, the piece's
- *            own table of contents
+ * Three surfaces since 19 December 2026. Adrian: "The process of feeding your
+ * piece is like Hinge where you can have multiple choices of questions of
+ * what you want to fill... you click something and it lets you fill that
+ * aspect in" (9 August 2026), and "You can pick your questions" (18 July).
+ *   deck   — the dream first (it leads the piece's page, G16), then every
+ *            question as a card under his three times, each answered one
+ *            carrying its first lines, and a card to ask your own. Replaces
+ *            the one-at-a-time "ask" and the numbered index.
  *   write  — the page the garden hands you to: one question, a plain rule, and
  *            the one real decision under it. Place it here commits NOTHING.
  *   review — gardenReview.tsx: the words read back whole, the tier restated,
@@ -34,14 +37,14 @@
  * intended shape and are marked as placeholders.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { C, F } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
-import { Area, Brass, Eyebrow, Flag, Ground, Note, Plus, RoomBody, RoomHead, TLink } from './ui';
+import { Area, Brass, Eyebrow, Field, Flag, Ground, Note, Plus, RoomBody, RoomHead, TLink } from './ui';
 import { GARDEN_HELD_LINE, GardenReview, answersQuestion, type GardenDraft } from './gardenReview';
 import type { GardenLive } from './live';
 import type { DreamTier } from './api';
-import { askedGardenQuestions } from '../../utils/gardenQuestions';
+import { DREAM_PROMPT, GARDEN_TIMES, OWN_QUESTION_MAX, askedGardenQuestions } from '../../utils/gardenQuestions';
 
 /**
  * The §7 reminder where the name will shine: when the placing would shine and
@@ -61,19 +64,25 @@ PLACEHOLDERS.add(NAME_WILL_SHINE);
  */
 const DEMO_NAME_SHINES = true;
 
-type View = 'ask' | 'index' | 'write' | 'review';
+type View = 'deck' | 'write' | 'review';
+
+/** The slot of the caretaker's own question; 0 is the dream, 1 onward the asked questions. */
+export const OWN_SLOT = -1;
+
+/** What a slot asks, and how to answer it. */
+export function slotQuestion(slot: number): { text: string; guide: string } {
+  if (slot === OWN_SLOT) return { text: COPY.garden.own, guide: COPY.garden.ownNote };
+  if (slot === 0) return { text: COPY.garden.questions[0], guide: DREAM_PROMPT.guide };
+  const question = askedGardenQuestions()[slot - 1];
+  return { text: COPY.garden.questions[slot] ?? question?.text ?? '', guide: question?.guide ?? COPY.garden.frames[1] };
+}
 
 /** what the piece already holds, for the shell */
-const PLACED: (string | null)[] = [
+const PLACED: (string | null)[] = COPY.garden.questions.map((_, slot) => ([
+  'That this house stays a place people arrive at unannounced.',
   'I saw it in the hallway of a house I was leaving…',
-  'On the long wall, where the afternoon reaches it…',
-  'The night the power went out and we ate on the floor…',
-  null,
-  null,
-  null,
-  null,
-  null,
-];
+  'The year we moved across the water, with nothing but two bags…',
+] as (string | null)[])[slot] ?? null);
 
 /**
  * The wired index: the piece's real dream state, projected onto the question
@@ -86,13 +95,13 @@ function livePlaced(live: GardenLive): (string | null)[] {
   if (live.dreams.status === 'ready' && live.dreams.data?.current) {
     placed[0] = live.dreams.data.current.body;
   }
-  /* the garden's many answers (migration 056): every other slot carries the
-     newest answer to its own question. Sealed words are the writer's alone
+  /* the garden's many answers (migration 056): slot N carries the newest
+     answer to the Nth asked question. Sealed words are the writer's alone
      and are listed only to them; the server never sends them to anyone else. */
   if (live.answers?.status === 'ready' && live.answers.data) {
     const keys = askedGardenQuestions().map((question) => question.key);
     for (const answer of live.answers.data.answers) {
-      const slot = keys.indexOf(answer.questionKey);
+      const slot = keys.indexOf(answer.questionKey) + 1;
       if (slot > 0) placed[slot] = answer.body;
     }
   }
@@ -122,54 +131,38 @@ export const Garden: React.FC<{
    *  once a wire from the lamps exists. */
   nameShines?: boolean;
 }> = ({ onClose, live, liveEmpty = false, nameShines }) => {
-  const [view, setView] = useState<View>('ask');
-  const [which, setWhich] = useState(live ? 0 : 3);
+  const [view, setView] = useState<View>('deck');
+  const [which, setWhich] = useState(0);
   /** the words in flight between write and review; the review page commits,
    *  and going back hands every choice to the write screen intact */
   const [draft, setDraft] = useState<GardenDraft | null>(null);
+  /** the slot just placed, so the deck can show it landing */
+  const [landed, setLanded] = useState<number | null>(null);
   /* Access can disappear while an async publish/refetch or account remount is
    * in flight. Never leave a now-live-empty surface inside the demo-capable
    * write/review branches. */
-  const safeView: View = liveEmpty && (view === 'write' || view === 'review') ? 'index' : view;
+  const safeView: View = liveEmpty && (view === 'write' || view === 'review') ? 'deck' : view;
 
-  /* forward and back through the eight questions, both wrapping. "Next" is
-     the cycle the file already had (askOwn kept wired to it, unchanged); the
-     ask screen's chevrons, swipe, and arrow keys get both directions. */
-  const questionCount = COPY.garden.questions.length;
-  const goNext = () => setWhich(i => (i + 1) % questionCount);
-  const goPrev = () => setWhich(i => (i - 1 + questionCount) % questionCount);
-
-  if (safeView === 'index') {
-    return (
-      <GardenIndex
-        onBack={() => setView('ask')}
-        onPick={i => {
-          if (liveEmpty) return;
-          setWhich(i);
-          setDraft(null);
-          setView('write');
-        }}
-        onClose={onClose}
-        placed={gardenPlaced(live, liveEmpty)}
-        historicalSeals={live?.dreams.status === 'ready'
-          ? live.dreams.data?.history.filter(dream => dream.tier === 'seal' && Boolean(dream.body)) ?? []
-          : []}
-        onPublishHistorical={live?.publishHistorical}
-      />
-    );
-  }
+  const open = (slot: number) => {
+    if (liveEmpty) return;
+    setWhich(slot);
+    setDraft(null);
+    setLanded(null);
+    setView('write');
+  };
 
   if (safeView === 'review' && draft) {
     return (
       <GardenReview
-        question={COPY.garden.questions[which]}
+        question={which === OWN_SLOT ? draft.ownQuestion ?? COPY.garden.own : slotQuestion(which).text}
         questionIndex={which}
         draft={draft}
         live={live}
         onBack={() => setView('write')}
         onDone={() => {
           setDraft(null);
-          setView('index');
+          setLanded(which);
+          setView('deck');
         }}
       />
     );
@@ -181,7 +174,7 @@ export const Garden: React.FC<{
         index={which}
         onBack={() => {
           setDraft(null);
-          setView('index');
+          setView('deck');
         }}
         onReview={d => {
           setDraft(d);
@@ -200,218 +193,86 @@ export const Garden: React.FC<{
   }
 
   return (
-    <GardenAsk
-      index={which}
-      onSeeAll={() => setView('index')}
-      onWrite={() => { if (!liveEmpty) setView('write'); }}
-      onAnother={goNext}
-      onPrev={goPrev}
-      onNext={goNext}
+    <GardenDeck
+      onPick={open}
+      onClose={onClose}
+      placed={gardenPlaced(live, liveEmpty)}
+      own={live?.answers?.status === 'ready' && live.answers.data
+        ? live.answers.data.answers.filter(answer => answer.questionKey === 'own').map(answer => ({ question: answer.question, body: answer.body }))
+        : live || liveEmpty ? [] : [{ question: 'What do you want me to remember?', body: 'The laughter on the night we hung it, all of us on the floor.' }]}
+      landed={landed}
+      historicalSeals={live?.dreams.status === 'ready'
+        ? live.dreams.data?.history.filter(dream => dream.tier === 'seal' && Boolean(dream.body)) ?? []
+        : []}
+      onPublishHistorical={live?.publishHistorical}
     />
   );
 };
 
 /* ------------------------------------------------------------------ *
- * One at a time. The piece asks a single thing, full screen, in its own
- * voice. Nothing else on the screen.
+ * The deck. Adrian's Hinge picture (9 August 2026): many questions, you
+ * choose the ones you want, tap one and fill it in, with a gate on each
+ * for what shines and what stays yours. The dream leads, as it leads the
+ * piece's page. The questions sit under his three times. Answered cards
+ * carry their first lines, so the deck reads as the piece's own table of
+ * contents. No count anywhere, and no state is a failure.
  * ------------------------------------------------------------------ */
 
-/** swipe past this many px, horizontally-dominant, to turn the question */
-const SWIPE_THRESHOLD = 48;
+/** Drafted 19 December 2026, not his: the deck's own small labels. */
+const DREAM_LABEL = ph('Its dream');
+const PLANT_IT = ph('Plant it');
+const TEND_IT = ph('Add to your dream');
+const OWN_LABEL = ph('Your own questions');
+const LANDED_LINE = ph('Placed. It lives with the piece now, and its light is warmer.');
 
-const GardenAsk: React.FC<{
-  index: number;
-  onSeeAll: () => void;
-  onWrite: () => void;
-  onAnother: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-}> = ({ index, onSeeAll, onWrite, onAnother, onPrev, onNext }) => {
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
+function ph(line: string): string {
+  PLACEHOLDERS.add(line);
+  return line;
+}
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    const t = e.touches[0];
-    touchStart.current = t ? { x: t.clientX, y: t.clientY } : null;
-  };
+const cardStyle = (answered: boolean, lit: boolean): React.CSSProperties => ({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+  width: '100%',
+  textAlign: 'left',
+  padding: '16px 18px',
+  cursor: 'pointer',
+  background: answered ? 'rgba(212,184,138,.045)' : 'rgba(242,227,196,.02)',
+  border: `1px solid ${lit ? C.brassEdge : answered ? 'rgba(212,184,138,.22)' : C.hair}`,
+  borderRadius: 14,
+  fontFamily: F.body,
+  transition: 'border-color .4s ease, background .4s ease',
+});
 
-  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    const start = touchStart.current;
-    touchStart.current = null;
-    if (!start) return;
-    const t = e.changedTouches[0];
-    if (!t) return;
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    /* a mostly-vertical drag is a scroll attempt, not a page turn */
-    if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dy) > Math.abs(dx)) return;
-    if (dx < 0) onNext();
-    else onPrev();
-  };
+/* the deck's three type sizes, shared so each is set once */
+const dreamText: React.CSSProperties = { fontFamily: F.display, fontWeight: 300, fontSize: 22, lineHeight: 1.3, textWrap: 'pretty' };
+const promptText: React.CSSProperties = { fontFamily: F.display, fontWeight: 300, fontSize: 19, lineHeight: 1.3, textWrap: 'pretty' };
+const brassLine: React.CSSProperties = { background: 'none', border: 0, padding: 0, cursor: 'pointer', fontFamily: F.body, fontSize: 14.5, color: C.brass };
 
-  /* ArrowLeft/Right turn the question while any control on this screen holds
-     focus; nothing here grabs focus itself, so Tab order is untouched. */
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') onPrev();
-    else if (e.key === 'ArrowRight') onNext();
-  };
-
-  return (
-    <Ground light="b" pad="44px 30px 30px">
-      <div style={{ display: 'contents' }} onKeyDown={handleKeyDown}>
-        <div style={{ flex: 'none' }}>
-          <Eyebrow>{COPY.garden.asks}</Eyebrow>
-        </div>
-
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div
-            style={{ position: 'relative' }}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            {/* the app's one deliberate arrow exception: whisper quiet, brass,
-                low opacity until touched. Font glyphs, not an icon set. */}
-            <button
-              type="button"
-              onClick={onPrev}
-              aria-label="Previous question"
-              className="garden-chevron"
-              style={{
-                position: 'absolute',
-                left: -30,
-                top: 0,
-                bottom: 0,
-                width: 32,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'none',
-                border: 0,
-                padding: 0,
-                margin: 0,
-                cursor: 'pointer',
-                color: C.brass,
-                fontFamily: F.body,
-                fontSize: 18,
-                lineHeight: 1,
-              }}
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              onClick={onNext}
-              aria-label="Next question"
-              className="garden-chevron"
-              style={{
-                position: 'absolute',
-                right: -30,
-                top: 0,
-                bottom: 0,
-                width: 32,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'none',
-                border: 0,
-                padding: 0,
-                margin: 0,
-                cursor: 'pointer',
-                color: C.brass,
-                fontFamily: F.body,
-                fontSize: 18,
-                lineHeight: 1,
-              }}
-            >
-              ›
-            </button>
-
-            {/* keyed on the question so it re-mounts and re-fades on every
-                turn; the file's existing quiet-entry idiom (ceremony/styles.tsx
-                `ignite`), just short enough to read as a swap, not a scene.
-                Reduced motion is handled globally by .collector-root's rule. */}
-            <div key={index} style={{ animation: 'ignite .2s ease-out both' }}>
-              <p
-                style={{
-                  margin: 0,
-                  fontFamily: F.display,
-                  fontWeight: 300,
-                  fontSize: 37,
-                  lineHeight: 1.14,
-                  color: C.ink,
-                  textWrap: 'pretty',
-                }}
-              >
-                <Flag text={COPY.garden.questions[index]} />
-              </p>
-              <p style={{ margin: '22px 0 0', fontFamily: F.body, fontSize: 14.5, lineHeight: 1.7, color: C.inkBody }}>
-                <Flag text={COPY.garden.frames[0]} />
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onWrite}
-            style={{
-              alignSelf: 'flex-start',
-              marginTop: 22,
-              background: 'none',
-              border: 0,
-              cursor: 'pointer',
-              fontFamily: F.body,
-              fontSize: 15.5,
-              color: C.brass,
-            }}
-          >
-            {COPY.garden.writeIt}
-          </button>
-        </div>
-
-        <div
-          style={{
-            flex: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 16,
-            paddingTop: 18,
-            borderTop: `1px solid ${C.hair}`,
-          }}
-        >
-          <TLink onClick={onSeeAll}>{COPY.garden.seeAll}</TLink>
-          <TLink onClick={onAnother}>{COPY.garden.askOwn}</TLink>
-        </div>
-      </div>
-
-      <style>{`
-        .garden-chevron { opacity: .35; transition: opacity .15s ease; }
-        .garden-chevron:hover, .garden-chevron:focus-visible { opacity: .7; }
-      `}</style>
-    </Ground>
-  );
+const excerpt: React.CSSProperties = {
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+  fontFamily: F.body,
+  fontSize: 13,
+  lineHeight: 1.6,
+  color: 'rgba(242,227,196,.62)',
 };
 
-/* ------------------------------------------------------------------ *
- * The index. A numbered list with the first line of what was written
- * under each answered one, so the page reads as the piece's own table
- * of contents. No count anywhere, and no state is a failure.
- * ------------------------------------------------------------------ */
-
-const GardenIndex: React.FC<{
-  onBack: () => void;
-  onPick: (i: number) => void;
+const GardenDeck: React.FC<{
+  onPick: (slot: number) => void;
   onClose?: () => void;
-  /** resolved real answers, or the deliberate shell samples */
+  /** resolved real answers, or the deliberate shell samples, by slot */
   placed: (string | null)[];
+  /** the caretaker's own questions and their answers */
+  own: Array<{ question: string; body: string }>;
+  /** the slot that just landed, if any */
+  landed: number | null;
   historicalSeals?: Array<{ id: string; body: string }>;
   onPublishHistorical?: (dreamId: string) => Promise<boolean>;
-}> = ({
-  onBack,
-  onPick,
-  placed,
-  historicalSeals = [],
-  onPublishHistorical,
-}) => {
+}> = ({ onPick, onClose, placed, own, landed, historicalSeals = [], onPublishHistorical }) => {
   const [publishing, setPublishing] = useState<string | null>(null);
   const [publishFailed, setPublishFailed] = useState<string | null>(null);
   const publish = async (dreamId: string) => {
@@ -422,78 +283,101 @@ const GardenIndex: React.FC<{
     if (!ok) setPublishFailed(dreamId);
     setPublishing(null);
   };
-  return (
-  <Ground light="a" pad="44px 30px 30px">
-    <RoomHead title={COPY.garden.title} onBack={onBack} />
-    <RoomBody top={20}>
-      {COPY.garden.questions.map((q, i) => {
-        const answer = placed[i];
-        return (
-          <button
-            key={q}
-            type="button"
-            onClick={() => onPick(i)}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '26px minmax(0,1fr)',
-              gap: 14,
-              width: '100%',
-              padding: '15px 0',
-              borderBottom: `1px solid ${C.hair}`,
-              background: 'none',
-              border: 0,
-              borderBottomWidth: 1,
-              borderBottomStyle: 'solid',
-              borderBottomColor: C.hair,
-              textAlign: 'left',
-              cursor: 'pointer',
-            }}
-          >
-            <span style={{ paddingTop: 5 }}>
-              <Eyebrow tone={answer ? C.brass : C.inkQuiet}>{String(i + 1).padStart(2, '0')}</Eyebrow>
-            </span>
-            <span style={{ minWidth: 0 }}>
-              <span style={{ display: 'block', fontFamily: F.body, fontSize: 16, color: answer ? C.inkWarm : C.ink }}>
-                <Flag text={q} />
-              </span>
-              {answer ? (
-                <span
-                  style={{
-                    display: 'block',
-                    paddingTop: 6,
-                    fontFamily: F.body,
-                    fontSize: 13,
-                    lineHeight: 1.6,
-                    color: 'rgba(242,227,196,.6)',
-                  }}
-                >
-                  {answer}
-                </span>
-              ) : (
-                <span style={{ display: 'block', paddingTop: 6 }}>
-                  <Eyebrow>{COPY.garden.stateNotYet}</Eyebrow>
-                </span>
-              )}
-            </span>
-          </button>
-        );
-      })}
+  const asked = askedGardenQuestions();
+  const dream = placed[0];
+  const tending = asked.findIndex(question => question.key === 'dream-growing') + 1;
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 13, paddingTop: 20 }}>
-        <Plus />
-        <span style={{ fontFamily: F.body, fontSize: 15, color: C.ink }}>{COPY.garden.own}</span>
-      </div>
-      {historicalSeals.map(dream => (
-        <div key={dream.id} style={{ paddingTop: 22 }}>
-          <p style={{ fontFamily: F.body, fontSize: 14, lineHeight: 1.6, color: C.inkBody }}>{dream.body}</p>
-          <Brass onClick={() => { void publish(dream.id); }}>
-            {publishFailed === dream.id ? COPY.states.offlineRetry : COPY.garden.tierShineTitle}
-          </Brass>
-          {publishFailed === dream.id && <Note top={10}>{COPY.states.offlineBody}</Note>}
+  return (
+    <Ground light="a" pad="44px 30px 30px">
+      <RoomHead title={COPY.garden.title} onBack={onClose} />
+      <RoomBody top={18}>
+        <Note>{COPY.garden.note}</Note>
+        {landed !== null && <p className="garden-landed" data-garden-landed style={{ ...brassLine, margin: '14px 0 0', cursor: undefined }}><Flag text={LANDED_LINE} /></p>}
+
+        {/* the dream leads, as it leads the piece's page */}
+        <div style={{ marginTop: 22 }}>
+          <Eyebrow tone={C.brass}>{DREAM_LABEL}</Eyebrow>
+          <button type="button" data-garden-card="dream" onClick={() => onPick(0)} style={{ ...cardStyle(Boolean(dream), landed === 0), marginTop: 10, padding: '20px 20px 18px' }}>
+            {dream ? (
+              <>
+                <span style={{ ...dreamText, color: C.inkWarm }}>{dream}</span>
+                <Eyebrow>{COPY.page.dreamCite}</Eyebrow>
+              </>
+            ) : (
+              <>
+                <span style={{ ...dreamText, color: C.ink }}><Flag text={COPY.garden.questions[0]} /></span>
+                <span style={{ fontSize: 13, lineHeight: 1.6, color: C.inkQuiet }}><Flag text={DREAM_PROMPT.guide} /></span>
+                <span style={{ ...brassLine, cursor: undefined }}><Flag text={PLANT_IT} /></span>
+              </>
+            )}
+          </button>
+          {dream && tending > 0 && (
+            <button type="button" data-garden-card="tend" onClick={() => onPick(tending)} style={{ ...brassLine, marginTop: 10 }}>
+              <Flag text={TEND_IT} />
+            </button>
+          )}
         </div>
-      ))}
-    </RoomBody>
-  </Ground>
+
+        {GARDEN_TIMES.map(({ time, label }) => (
+          <div key={time} style={{ marginTop: 30 }} data-garden-time={time}>
+            <Eyebrow>{ph(label)}</Eyebrow>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
+              {asked.map((question, i) => {
+                if (question.time !== time) return null;
+                const slot = i + 1;
+                const answer = placed[slot];
+                return (
+                  <button key={question.key} type="button" data-garden-card={question.key} onClick={() => onPick(slot)} style={cardStyle(Boolean(answer), landed === slot)}>
+                    <span style={{ ...promptText, color: answer ? C.inkWarm : C.ink }}>
+                      <Flag text={COPY.garden.questions[slot] ?? question.text} />
+                    </span>
+                    {answer && <span style={excerpt}>{answer}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+        {/* the caretaker's own questions, then the card that asks a new one */}
+        <div style={{ marginTop: 30 }}>
+          {own.length > 0 && <Eyebrow>{OWN_LABEL}</Eyebrow>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: own.length > 0 ? 10 : 0 }}>
+            {own.map(answer => (
+              <div key={answer.question + answer.body} style={{ ...cardStyle(true, false), cursor: 'default' }}>
+                <span style={{ ...promptText, color: C.inkWarm }}>{answer.question}</span>
+                <span style={excerpt}>{answer.body}</span>
+              </div>
+            ))}
+            <button type="button" data-garden-card="own" onClick={() => onPick(OWN_SLOT)} style={{ ...cardStyle(false, landed === OWN_SLOT), flexDirection: 'row', alignItems: 'center', gap: 13, borderStyle: 'dashed' }}>
+              <Plus />
+              <span style={{ ...brassLine, color: C.ink, cursor: undefined }}>{COPY.garden.own}</span>
+            </button>
+          </div>
+        </div>
+
+        {historicalSeals.map(dream => (
+          <div key={dream.id} style={{ paddingTop: 22 }}>
+            <p style={{ fontFamily: F.body, fontSize: 14, lineHeight: 1.6, color: C.inkBody }}>{dream.body}</p>
+            <Brass onClick={() => { void publish(dream.id); }}>
+              {publishFailed === dream.id ? COPY.states.offlineRetry : COPY.garden.tierShineTitle}
+            </Brass>
+            {publishFailed === dream.id && <Note top={10}>{COPY.states.offlineBody}</Note>}
+          </div>
+        ))}
+
+        {onClose && (
+          <div style={{ marginTop: 34, paddingTop: 18, borderTop: `1px solid ${C.hair}` }}>
+            <TLink onClick={onClose}>{COPY.page.back}</TLink>
+          </div>
+        )}
+      </RoomBody>
+      <style>{`
+        .garden-landed { animation: ignite .6s ease-out both; }
+        [data-garden-card]:hover { border-color: ${C.brassEdge} !important; }
+        [data-garden-card]:focus-visible { outline: 1px solid ${C.brass}; outline-offset: 2px; }
+      `}</style>
+    </Ground>
   );
 };
 
@@ -686,6 +570,16 @@ export const QuestionPage: React.FC<{
   const [text, setText] = useState(draft?.body ?? initialText);
   const [tier, setTier] = useState<DreamTier>(draft?.tier ?? settled ?? 'shine');
   const [heirs, setHeirs] = useState(draft?.heirsMayShare ?? true);
+  const [ownQuestion, setOwnQuestion] = useState(draft?.ownQuestion ?? '');
+  /* the three homes open on a tap; a settled or chosen-before home opens them */
+  const [tiersOpen, setTiersOpen] = useState(Boolean(draft && draft.tier !== 'shine'));
+  const asking = slotQuestion(index);
+  const own = index === OWN_SLOT;
+  /* The dream: placing it is the choice to show it, and there is no switch
+     for it anywhere (G16, wording record "The dream leads the page"). Only a
+     dream already kept or sealed under the old control keeps its moves. */
+  const isDream = index === 0 && !answersQuestion(live, index);
+  const dreamShows = isDream && (settled === null || settled === 'shine');
 
   const heirsChoosable = !live || settled === null;
 
@@ -699,16 +593,32 @@ export const QuestionPage: React.FC<{
   const toReview = () => {
     const body = bodyLocked ? current?.body ?? '' : text.trim();
     if (!body) return;
-    onReview({ body, tier, heirsMayShare: heirs, heirsShown: heirsChoosable });
+    const question = ownQuestion.trim().slice(0, OWN_QUESTION_MAX);
+    if (own && !question) return;
+    onReview({
+      body,
+      tier: dreamShows ? 'shine' : tier,
+      heirsMayShare: heirs,
+      heirsShown: heirsChoosable && !dreamShows,
+      ...(own ? { ownQuestion: question } : {}),
+    });
   };
 
   return (
     <Ground light="k" pad="44px 30px 30px">
-      <RoomHead title={COPY.garden.questions[index]} onBack={onBack} />
+      <RoomHead title={own ? COPY.garden.askOwn : isDream ? DREAM_LABEL : ph(GARDEN_TIMES.find(t => t.time === askedGardenQuestions()[index - 1]?.time)?.label ?? COPY.garden.title)} onBack={onBack} />
 
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 26 }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 22 }}>
         <div style={{ flex: 'none' }}>
-          <Note>{COPY.garden.frames[1]}</Note>
+          {own ? (
+            <Field label={COPY.garden.ownField} hint={COPY.garden.ownHint} lit value={ownQuestion} onChange={setOwnQuestion} />
+          ) : (
+            <p data-garden-question style={{ margin: '0 0 10px', fontFamily: F.display, fontWeight: 300, fontSize: 27, lineHeight: 1.2, color: C.ink, textWrap: 'pretty' }}>
+              <Flag text={asking.text} />
+            </p>
+          )}
+          <Note top={own ? 12 : 0}>{own ? COPY.garden.ownNote : asking.guide}</Note>
+          {dreamShows && <Note top={8}>{COPY.ritual.note}</Note>}
         </div>
 
         {bodyLocked ? (
@@ -722,14 +632,29 @@ export const QuestionPage: React.FC<{
             <Note top={14}>{GARDEN_HELD_LINE}</Note>
           </div>
         ) : (
-          <div style={{ flex: 1, minHeight: 0 }}>
-            <Area value={text} hint={COPY.garden.answerHint} rows={5} onChange={setText} />
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' }}>
+            <Area value={text} hint={COPY.garden.answerHint} rows={own ? 3 : 5} onChange={setText} />
           </div>
         )}
 
         {/* the one real decision. Sharing is the default; the tiers are how
             you withhold, never a permission request. */}
-        <div style={{ flex: 'none', paddingTop: 16 }}>
+        {!dreamShows && !tiersOpen && (
+          /* the gate, folded to the one choice that holds, so the words get
+             the room: open it to choose another home */
+          <div style={{ flex: 'none', paddingTop: 14 }} data-garden-gate="folded">
+            <TierRow
+              title={tier === 'seal' ? T.tierSealTitle : tier === 'keep' ? T.tierKeepTitle : T.tierShineTitle}
+              body={tier === 'seal' ? T.tierSealBody : tier === 'keep' ? T.tierKeepBody : T.tierShineBody}
+              on
+              onPick={() => setTiersOpen(true)}
+            />
+            <div style={{ paddingTop: 8 }}>
+              <TLink onClick={() => setTiersOpen(true)}>{COPY.garden.whereLabel}</TLink>
+            </div>
+          </div>
+        )}
+        {!dreamShows && tiersOpen && <div style={{ flex: 'none', paddingTop: 16 }}>
           <TierControl
             tier={tier}
             onTier={setTier}
@@ -738,7 +663,7 @@ export const QuestionPage: React.FC<{
             onHeirs={setHeirs}
             heirsChoosable={heirsChoosable}
           />
-        </div>
+        </div>}
 
         {/* no lock line here any more (§7: it left the writing screen
             entirely), no seal arm, no outcomes: the review page carries the
@@ -762,7 +687,7 @@ export const QuestionPage: React.FC<{
 
       {/* the §7 reminder, under the two buttons: only when this placing
           would shine and the name is set to show */}
-      {tier === 'shine' && nameLit && (
+      {(dreamShows || tier === 'shine') && nameLit && (
         <div style={{ flex: 'none', paddingTop: 10 }}>
           <Note>{NAME_WILL_SHINE}</Note>
         </div>

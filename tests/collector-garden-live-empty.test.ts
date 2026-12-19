@@ -15,7 +15,8 @@ function live(dreams: GardenLive['dreams']): GardenLive {
 }
 
 test('only the deliberate standalone preview receives sample garden answers', () => {
-  assert.equal(gardenPlaced(undefined)[0], SAMPLE_ONE);
+  // slot 0 is the dream; the first question's sample sits in slot 1
+  assert.equal(gardenPlaced(undefined)[1], SAMPLE_ONE);
   assert.ok(gardenPlaced(undefined, true).every(answer => answer === null));
 });
 

@@ -77,7 +77,8 @@ const T = COPY.garden;
  * the registry keeps answers. Exported so the routing stays testable.
  */
 export function answersQuestion(live: GardenLive | undefined, index: number): boolean {
-  return Boolean(index > 0 && live?.placeAnswer
+  /* index -1 is the caretaker's own question (garden.tsx OWN_SLOT) */
+  return Boolean((index > 0 || index === -1) && live?.placeAnswer
     && live.answers?.status === 'ready' && live.answers.data);
 }
 
@@ -89,6 +90,8 @@ export type GardenDraft = {
   /** whether the heirs' sub-choice was live on the write screen, so the
    *  read-back only restates a choice that was actually offered */
   heirsShown: boolean;
+  /** only for the caretaker's own question: the question they wrote */
+  ownQuestion?: string;
 };
 
 export const GardenReview: React.FC<{
@@ -121,7 +124,7 @@ export const GardenReview: React.FC<{
     setPlacing(true);
     setHeld(null);
     const placing$ = answersQuestion(live, questionIndex) && live.placeAnswer
-      ? live.placeAnswer(questionIndex, draft.body, draft.tier, draft.heirsMayShare)
+      ? live.placeAnswer(questionIndex, draft.body, draft.tier, draft.heirsMayShare, draft.ownQuestion)
       : live.place(draft.body, draft.tier, draft.heirsMayShare);
     void placing$
       .then(outcome => {

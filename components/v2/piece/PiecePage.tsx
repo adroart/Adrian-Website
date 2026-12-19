@@ -20,6 +20,7 @@ import CloseUps, { looksFor, parseLook } from './CloseUps';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { takeApartFor } from '../../../data/v2/takeApart';
 import WorkLayer from './WorkLayer';
+import { LivingWords } from '../words/KindWords';
 import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
 import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
@@ -133,6 +134,7 @@ const PiecePage: React.FC = () => {
           {/* His words first, then the card and Mandala Codes, then the globe. */}
           <div className="max-lg:order-3 lg:mt-14" data-piece-story>
             <WordsLayer art={art} place={place} />
+            <LivingWords workId={art.id} />
           </div>
         </div>
 
@@ -156,7 +158,7 @@ const PiecePage: React.FC = () => {
         {/* On the left: how it is made, and the close-ups under it. */}
         <div className="max-lg:order-4 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
           <MakingDoor art={art} />
-          {takenApart && <Link to="/making#take-apart" className="v2-link font-body text-sm">See this piece taken apart, layer by layer</Link>}
+          {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
           <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={lookIndex} onChange={chooseLook} where="rail" /></div>
         </div>
       </div>
@@ -169,7 +171,7 @@ const PiecePage: React.FC = () => {
       <GridIntro workId={art.id} />
 
 
-      <ClaimOrBuy workId={art.id} title={displayTitle(art)} />
+      <ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} />
 
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>

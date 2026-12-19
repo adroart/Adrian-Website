@@ -152,9 +152,11 @@ const PullBack: React.FC<{
       if (globeWrap.current) {
         // The planet rises from the foot of the frame as the section arrives,
         // quiet behind the piece and its two columns, then comes full as they fade.
-        const rise = ease(ramp(flow, 0.02, 0.42));
+        // R35 (19 Dec): below desktop the piece and its panels stand alone on the dark; the planet only
+        // rises when Metamorphosis starts to shrink into it, so nothing sits over it while it is held.
+        const rise = wide ? ease(ramp(flow, 0.02, 0.42)) : ease(ramp(progress, 0.3, 0.5));
         globeWrap.current.style.setProperty('--rise', rise.toFixed(3));
-        globeWrap.current.style.opacity = String(0.25 + 0.75 * ease(ramp(flow, 0.04, 0.4)));
+        globeWrap.current.style.opacity = String(wide ? 0.25 + 0.75 * ease(ramp(flow, 0.04, 0.4)) : ease(ramp(progress, 0.3, 0.46)));
       }
       const fade = String(1 - ramp(progress, 0.2, 0.36));
       // Adrian 17 Dec, 03:07: the name comes at its own moment, not with the dust. The two sides arrive
@@ -165,18 +167,23 @@ const PullBack: React.FC<{
         before.current.style.setProperty('--named', named.toFixed(3));
       }
       if (captionRef.current) captionRef.current.style.opacity = fade;
-      for (const side of sides.current) {
-        if (!side) continue;
+      // R33 (19 Dec): on a phone the making comes after the piece, in the same place at its foot:
+      // first the lines about the piece, then how it is made, then both fade with the pull back.
+      const swap = wide ? 0 : ramp(progress, 0.14, 0.18);
+      const keep = wide ? Number(fade) : 1 - ramp(progress, 0.3, 0.38);
+      sides.current.forEach((side, k) => {
+        if (!side) return;
         // 18 December (how it fits together): the piece lands first, then its two sides arrive with it, not before it.
-        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.86, 1)));
+        const turn = wide ? 1 : k === 0 ? swap : 1 - swap;
+        side.style.opacity = String(Math.min(keep, ramp(formed, 0.86, 1), turn));
         // Adrian 17 Dec: while the piece is held the page must not feel stuck. The two
         // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.
         side.style.setProperty('--hold', ramp(progress, 0, 0.36).toFixed(3));
         // On a phone the lines take turns above the way in, one at a time, while the piece is held.
-        side.style.setProperty('--talk', ramp(progress, 0.01, 0.24).toFixed(3));
+        side.style.setProperty('--talk', ramp(progress, 0.01, wide ? 0.24 : 0.13).toFixed(3));
         side.style.setProperty('--formed', formed.toFixed(3));
-        side.style.pointerEvents = progress > 0.26 || formed < 0.9 ? 'none' : '';
-      }
+        side.style.pointerEvents = (wide ? progress > 0.26 : turn < 0.5 || keep < 0.5) || formed < 0.9 ? 'none' : '';
+      });
       if (after.current) {
         // 03:07: as the piece fades into its light, the story of the Atlas rises in over the globe.
         after.current.style.opacity = String(ramp(progress, 0.8, 0.95));
@@ -202,7 +209,7 @@ const PullBack: React.FC<{
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [reduced, forming, atlas]);
+  }, [reduced, forming, atlas, wide]);
 
   const caption = (
     <p className="v2-data text-v2-ink-muted text-center">
@@ -221,7 +228,7 @@ const PullBack: React.FC<{
   const sideColumns = (
     <>
       {left && (
-        <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
+        <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left" data-pullback-sides-narrow={wide ? undefined : ''}>
           <div className="v2-hang-body v2-plate">{left}</div>
         </div>
       )}

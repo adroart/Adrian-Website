@@ -75,7 +75,7 @@ export type Screen = {
    * composing from `fields`/`lamps`/`tiles`, because no other screen shares
    * its shape.
    */
-  who?: 1 | 2;
+  who?: 1 | 2 | 3;
   /** a writing field: [the value's key in `values`, the placeholder hint] */
   area?: [key: string, hint?: string];
   /** the passing's readback: the typed value of this field, shown large and centred */
@@ -166,6 +166,8 @@ const ph = (s: string): string => {
 const LAMP_NAME = ph('Your name');
 const LAMP_NAME_NOTE = ph('Show your name as the caretaker who placed this artwork. Off until you tick it. Your face is a separate choice.');
 const LAMP_FACE = ph('Your face');
+/** Drafted 19 December 2026: the body of the third gathering screen. */
+const WHO3_BODY = ph('Who you are shows only if you choose. Each of these stays off until you tick it.');
 const LAMP_FACE_NOTE = ph('Off until you tick it, and separate from your name.');
 const LAMP_CHART = ph('Your chart');
 const LAMP_CHART_NOTE = ph(
@@ -515,10 +517,22 @@ export const WALK = {
     who: 2,
     back: 'who1',
     pill: G.continue,
-    to: 'light47',
-    required: true,
+    to: 'who3',
     light: 'a',
-    caption: 'Required · your links, one line head, second of two',
+    caption: 'Optional · your links, one line head, second of three',
+  },
+
+  /* who3: what shows of you, its own short screen (19 December 2026). */
+  who3: {
+    head: G.showsHead,
+    body: WHO3_BODY,
+    eyebrow: G.eyebrow,
+    who: 3,
+    back: 'who2',
+    pill: G.continue,
+    to: 'light47',
+    light: 'b',
+    caption: 'What shows of you: name, face, chart, each off until ticked, third of three',
   },
 
   /* ── ignition ────────────────────────────────────────────────── */
@@ -1305,9 +1319,20 @@ export const WalkScreen: React.FC<Props> = ({
                 {G.bornWhy}
               </button>
 
-              {/* Identity choices never grant map placement. */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {WHO_LAMPS.map(([title, note], i) => {
+            </div>
+          )}
+
+          {/* who3: the identity lamps, their own screen since 19 December
+              2026. On who1 they made Who you are scroll, and his rule is "No
+              setup screen ever scrolls... If a screen would scroll, it
+              splits." Identity choices never grant map placement. */}
+          {screen.who === 3 && (
+            <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, paddingTop: 26 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {/* name, face and chart: what the gathering itself just
+                    touched. Work and mission stay on the kept What shows
+                    surface, off, so this screen fits a phone. */}
+                {WHO_LAMPS.slice(0, 3).map(([title, note], i) => {
                   const idx = i + 2;
                   return (
                     <Lamp

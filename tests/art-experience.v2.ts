@@ -125,7 +125,7 @@ test('Available shows only counted originals and survives Back', async ({ page }
   await expect(page.getByRole('button', { name: 'Available', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('opening: the tag card sits on the right with no text links under it, and the piece carries its features and its way in, not buying (H14, R21)', async ({ page }) => {
+test('opening: the tag card sits in the centre with no text links under it, and the piece carries its features and its way in, not buying (H14, R21)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await stub(page, FIXTURE_B);
   await page.goto('/');
@@ -137,17 +137,21 @@ test('opening: the tag card sits on the right with no text links under it, and t
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator('#opening-heading')).toHaveText('Formless into form');
+  await expect(page.locator('#opening-heading')).toHaveText('Adrian Rasmussen');
   // R26: the heading over the piece is its name.
   await expect(page.locator('#featured-heading')).toHaveText(/Metamorphosis/i);
   // R24: the tag is a door.
-  await expect(page.locator('a[data-v2-tag]')).toHaveAttribute('href', '/about');
+  // R36: two clear ways in from the first screen.
+  await expect(page.locator('[data-first-way="works"]')).toHaveAttribute('href', '/creations');
+  await expect(page.locator('[data-first-way="artist"]')).toHaveAttribute('href', '/commission');
   // R21: the film keeps its own shape, and the tag is wide and short.
   const film = (await page.locator('[data-opening-film]').boundingBox())!;
   expect(Math.abs(film.width / film.height - 16 / 9)).toBeLessThan(0.02);
   const tag = await page.locator('[data-v2-tag]').boundingBox();
-  expect(tag!.x + tag!.width).toBeGreaterThan(1200);
+  // R32: the tag sits in the centre under the film, and its way in says where it goes.
+  expect(Math.abs(tag!.x + tag!.width / 2 - 720)).toBeLessThan(4);
   expect(tag!.width).toBeGreaterThan(tag!.height * 3.5);
+  await expect(page.locator('[data-v2-tag]')).not.toContainText('Bali');
   // The whole tag is on the first screen.
   expect(tag!.y + tag!.height).toBeLessThanOrEqual(900);
   await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
@@ -262,76 +266,58 @@ test('crossings carry the piece: its card on Mandala Codes, its light on the Atl
   await expect(page).toHaveURL(/\/creations\?view=all/);
 });
 
-test('the dissection slider pulls the six layers of Creation Unfolding apart and back', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  // Light tier: pictures baked from the 3D scene, scrubbed by the slider.
-  await page.goto('/making?tier=light');
-  await expect(page.getByText("Render · Made from the artist's layer files")).toBeVisible();
-  await expect(page.getByRole('button', { name: /^1 of 6 · Back board/ })).toBeVisible();
-  const section = page.locator('[data-dissection="3d"]');
-  await expect(section).toHaveAttribute('data-draw', 'baked');
-  const frame = page.locator('[data-baked-frame]');
-  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-00.webp');
-  const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
-  await slider.fill('100');
-  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-23.webp');
-  await page.getByRole('button', { name: /^3 of 6 · / }).click();
-  await expect(frame).toHaveAttribute('data-baked-frame', 'forward-3.webp');
-  await slider.fill('0');
-  await expect(frame).toHaveAttribute('data-baked-frame', 'frame-00.webp');
-});
-
-test('on the full tier the take-apart draws the real sheets in 3D, or falls back to the pictures without an error', async ({ page }) => {
+test('P36: in the making the layers of Creation Unfolding come together as the reader scrolls, with no take-apart section', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
+  // Light tier: pictures baked from the 3D scene, chosen by the scroll.
+  await page.goto('/making?tier=light');
+  await expect(page.locator('#take-apart')).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: 'Pull the layers apart' })).toHaveCount(0);
+  const forming = page.locator('[data-forming]');
+  const step = page.locator('[data-element="assembling"]');
+  const scrollTo = (frac: number) => step.evaluate((el, f) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * f), frac);
+  await scrollTo(0.4);
+  await expect(forming).toHaveAttribute('data-phase', 'assembling');
+  await expect(forming).toHaveAttribute('data-apart', 'baked');
+  const together = page.locator('[data-forming-together]');
+  const open = Number(await together.getAttribute('data-spread'));
+  expect(open).toBeGreaterThan(20);
+  await expect(page.locator('[data-forming-together] [data-baked-frame]')).not.toHaveAttribute('data-baked-frame', 'frame-00.webp');
+  // Scrolling on closes them.
+  await scrollTo(0.02);
+  await expect(together).toHaveAttribute('data-spread', '0');
+  await expect(page.locator('[data-forming-together] [data-baked-frame]')).toHaveAttribute('data-baked-frame', 'frame-00.webp');
+  await expect(step.locator('[data-honest-label="render"]')).toHaveText(/layer files/);
+  await expect(step.locator('[data-roll]')).toHaveCount(0);
+
+  // Full tier: the real sheets in 3D, or the pictures without an error.
   await page.goto('/making?tier=full');
-  const section = page.locator('[data-dissection="3d"]');
-  await expect(section).toBeVisible();
-  await section.scrollIntoViewIfNeeded();
+  await scrollTo(0.4);
   await expect.poll(async () => {
-    const draw = await section.getAttribute('data-draw');
-    if (draw === 'baked') return 'fallback';
+    if ((await forming.getAttribute('data-apart')) === 'baked') return 'fallback';
     return page.locator('[data-take-apart-canvas="ready"]').count().then((n) => (n ? 'ready' : 'loading'));
   }, { timeout: 15000 }).not.toBe('loading');
-  const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
-  await slider.fill('100');
-  await expect(section).toHaveAttribute('data-spread', '100');
   expect(errors).toEqual([]);
 });
 
-test('with reduced motion the take-apart is five stills, switched without movement', async ({ page }) => {
+test('with reduced motion the making shows the piece whole at the gluing, with nothing moving', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto('/making');
-  const still = page.locator('[data-dissection="still"]');
-  await expect(still).toBeVisible();
-  await expect(page.locator('[data-dissection="3d"]')).toHaveCount(0);
-  const moments = page.getByRole('group', { name: 'Moment' }).getByRole('button');
-  await expect(moments).toHaveText(['Together', 'Separating', 'Open', 'One layer forward', 'Back together']);
-  await moments.nth(3).click();
-  await expect(still).toHaveAttribute('data-moment', 'forward');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^3 of 6 · /);
+  await page.locator('[data-step-word="assembling"]').click();
+  await expect(page.locator('[data-forming]')).toHaveAttribute('data-phase', 'assembling');
+  await expect(page.locator('[data-forming-together]')).toHaveCount(0);
+  await expect(page.locator('[data-forming] .v2-forming-photo')).toHaveCSS('opacity', '1');
 });
 
-test('the arrow keys step the take-apart through the moments, then layer by layer', async ({ page }) => {
+test('Creation Unfolding leads to its layers coming together in the making', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/creations/creation-unfolding');
-  await page.getByRole('link', { name: 'See this piece taken apart, layer by layer' }).click();
-  await expect(page).toHaveURL(/\/making#take-apart/);
-  const slider = page.getByRole('slider', { name: 'Pull the layers apart' });
-  await slider.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(slider).toHaveValue('40');
-  await page.keyboard.press('ArrowRight');
-  await expect(slider).toHaveValue('100');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^1 of 6 · Back board/);
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/^2 of 6 · /);
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('[data-take-apart-caption]')).toHaveText(/layers, back to front/);
+  await page.getByRole('link', { name: 'See its layers come together' }).click();
+  await expect(page).toHaveURL(/\/making#assembling/);
 });
 
 test('the light row says Day and Evening, keeps its light in the URL, and reads old values as Day', async ({ page }) => {
@@ -360,8 +346,8 @@ test('a piece page stands on its one photograph: no photo-set row, no Drawing wo
   await expect(page.locator('[data-layer="work"] [data-placeholder]')).toHaveCount(0);
   // P33: the whole piece and three details from the one photograph, one choice at a time.
   await expect(page.locator('[data-look-closer]:visible [role="radio"]')).toHaveCount(4);
-  // Only Creation Unfolding leads to the take-apart.
-  await expect(page.getByRole('link', { name: /taken apart/ })).toHaveCount(0);
+  // Only Creation Unfolding leads to its layers in the making.
+  await expect(page.getByRole('link', { name: /layers come together/ })).toHaveCount(0);
 });
 
 test('honest labels: every label starts with Photograph, Render, Modelled room or Placeholder', async ({ page }) => {
@@ -393,7 +379,7 @@ test('the menu has five words, Studio opens three, Commission sits apart', async
   await nav.getByRole('link', { name: 'Coming into form' }).click();
   await expect(page).toHaveURL(/\/making$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
-  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The staining', 'The painting', 'The layers, glued together', 'On the wall']);
+  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The painting', 'The layers, glued together', 'The crystals', 'On the wall']);
 });
 
 test('the phone bar is five line marks with no Menu step, Studio opens its three words (H14)', async ({ page }) => {
@@ -1096,6 +1082,23 @@ test('every piece page carries a story from his writings; his own words come fir
   await expect(slot.locator('[data-card-door]')).not.toContainText(/oracle/i);
 });
 
+test('his writings are a feature on the opening, and a writing leads back to its works and their lights (19 Dec, J14)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const feature = page.locator('[data-opening-writings] [data-writings-feature]');
+  // Borrowed from the live home page: one featured story large with its picture, three beside it.
+  await expect(feature.locator('[data-writing-lead]')).toHaveAttribute('href', '/writings/ye-ming-zhu');
+  await expect(feature.locator('[data-writing-his-line]')).toHaveText('Ye Ming Zhu mirrors what is found within and shines inside out.');
+  await expect(feature.locator('[data-opening-writing]')).toHaveCount(4);
+  await expect(feature.locator('[data-writings-all]')).toHaveAttribute('href', '/writings');
+
+  await page.goto('/writings/the-universal-language');
+  const works = page.locator('[data-writing-works]');
+  await expect(works.locator('[data-writing-related]').first()).toBeVisible();
+  const first = await works.locator('[data-writing-related]').first().getAttribute('data-writing-related');
+  await expect(works.locator(`[data-writing-light="${first}"]`)).toHaveAttribute('href', `/atlas?light=${first}`);
+});
+
 test('P33: a close-up on the left swaps into the picture, and the whole piece is one touch back', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
@@ -1139,14 +1142,8 @@ test('In your room: nine rooms, the work clears the furniture, and true size rem
   await page.keyboard.press('ArrowLeft');
   await expect.poll(async () => Number(await work.getAttribute('aria-valuenow'))).toBeLessThan(before);
 
-  const trueSize = page.locator('[data-true-size]');
-  await expect(trueSize).toHaveAttribute('data-true-size', 'approximate');
-  await page.getByRole('button', { name: 'Measure this screen with a bank card' }).click();
-  await page.getByRole('slider', { name: 'Card width' }).fill('400');
-  await page.getByRole('button', { name: 'It matches' }).click();
-  await expect(trueSize).toHaveAttribute('data-true-size', 'calibrated');
-  await page.reload();
-  await expect(page.locator('[data-true-size]')).toHaveAttribute('data-true-size', 'calibrated');
+  // One screen (Adrian, 19 December 10:02): nothing under the picture to scroll to.
+  await expect(page.locator('[data-true-size]')).toHaveCount(0);
 });
 
 test('In your room (R16, H14): one bar under the picture with Room, Art, day and evening; light travels with the room, every swap says what changed', async ({ page }) => {
@@ -1175,7 +1172,7 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
   await works.first().click();
   await expect(page.locator('[data-room-extra]')).toHaveCount(1);
   await page.locator('[data-wall-pick][data-work-main]').click();
-  await page.locator('[data-remove]').click();
+  await page.locator('[data-take-down="UL-102"]').click();
   await expect(page).toHaveURL(/room=terrace/);
   await expect(page).toHaveURL(/light=evening/);
   await expect(page).not.toHaveURL(/doorways-of-the-unknown-48/);
@@ -1227,7 +1224,7 @@ test('In your room (R16, R17): pictures hang more pieces at true size; clicking 
   // Clicking the added piece on the wall opens the panel on it, with its sizes and Remove (Adrian, 17 December 05:53).
   await page.locator('[data-room-extra]').click();
   await expect(page.locator('[data-chosen]')).toHaveAttribute('data-chosen', first!);
-  await page.locator('[data-remove]').click();
+  await page.locator(`[data-take-down="${first}"]`).click();
   await expect(page.locator('[data-room-extra]')).toHaveCount(0);
   await expect(page).not.toHaveURL(/with=/);
   await expect(page.locator('[data-swap-note]')).toHaveText(/^Off the wall: /);
@@ -1279,16 +1276,20 @@ test('In your room (R17): your own wall from a photo stays on the device, moves,
   await expect(page.locator('[data-own-wall]')).toHaveCount(0);
 });
 
-test('In your room (S10, S11): the built piece stands apart with where it is; other sizes are made on payment', async ({ page }) => {
+test('In your room (S10, S11, 19 December 10:02): ordering sits in the panel and says where the built piece is', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?room=lobby');
-  await expect(page.locator('[data-size-now] [data-size-pick]')).toHaveText(['90 cmAt a shop in Canggu, Bali']);
-  await expect(page.locator('[data-size-on-payment] [data-size-pick]').last()).toHaveText('Custom');
-  await page.locator('[data-size-on-payment] [data-size-pick]').first().click();
-  await expect(page.locator('[data-size-now] [data-size-pick]')).toHaveAttribute('aria-pressed', 'false');
-  await stub(page, NOTHING_COUNTED);
-  await page.reload();
-  await expect(page.locator('[data-size-now]')).toHaveCount(0);
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await expect(page.locator('[data-order-where]')).toHaveText('At a shop in Canggu, Bali');
+  await expect(page.locator('[data-order-link]')).toHaveText('Ask about this piece');
+  await page.locator('[data-preset="Small"]').click();
+  await expect(page.locator('[data-order-where]')).toHaveText('Made for you on order');
+  await page.locator('[data-custom-width] input').fill('120');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-order-link]')).toHaveText('Ask about this size');
+  // The page itself does not scroll.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThan(4);
 });
 
 test('Spaces (R18): a piece page opens any hangable work in Spaces, and the light carries into the room', async ({ page }) => {
@@ -1435,12 +1436,14 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
   await page.waitForTimeout(700);
   if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
-  await expect(page.locator('[data-preset]')).toHaveText([/Small/, /Medium/, /Large/]);
+  // Its real sizes as marks on the line, smallest at the left, no Small, Medium, Large words (19 December 05:49).
+  await expect(page.locator('[data-preset]')).toHaveCount(3);
+  await expect(page.locator('[data-size-slider]')).not.toContainText(/Small|Medium|Large/);
+  await expect(page.locator('[data-preset="Small"]')).toHaveAttribute('aria-label', '29 cm');
   await expect(page.locator('[data-preset="Large"]')).toHaveAttribute('aria-pressed', 'true');
-  // Remove is one slim word beside the pieces on the wall, not a whole line.
-  const remove = page.locator('[data-remove]');
-  await expect(remove).toHaveText('Remove');
-  expect((await remove.boundingBox())!.width).toBeLessThan(140);
+  // A piece comes off by the small x on its thumbnail (19 December 10:03), not a word.
+  await expect(page.locator('[data-remove]')).toHaveCount(0);
+  await expect(page.locator('[data-on-wall] [data-take-down]')).toHaveCount(2);
   // Past the presets the scale goes bigger, made to order; the piece keeps its own proportions.
   const w0 = (await page.locator('[data-room-work]').boundingBox())!.width;
   const slider = page.locator('[data-size-slider] input[type=range]');
@@ -1464,7 +1467,7 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   // Centimetres or inches from the top right (10:04); the choice stays on the device.
   await page.locator('[data-unit="in"]').click();
   await expect(page.locator('[data-size-now-label]')).toHaveText('11 in');
-  await expect(page.locator('[data-preset="Small"]')).toContainText('11 in');
+  await expect(page.locator('[data-preset="Small"]')).toHaveAttribute('aria-label', /11 in/);
   await page.locator('[data-custom-width] input').fill('50');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '127');
@@ -1472,6 +1475,21 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await page.waitForTimeout(700);
   if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
   await expect(page.locator('[data-unit="in"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('In your room (Adrian, 19 December 09:55 and 10:03): a small x on a thumbnail takes its piece off the wall; none on the wall', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
+  await expect(page.locator('[data-room-extra="SIG-102"]')).toBeVisible();
+  await expect(page.locator('[data-room-wall] [data-take-down]')).toHaveCount(0);
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await page.locator('[data-wall-pick="SIG-102"]').hover();
+  await page.locator('[data-take-down="SIG-102"]').click();
+  await expect(page.locator('[data-room-extra]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/with=SIG-102/);
+  // With one piece left there is nothing to take down beside it.
+  await expect(page.locator('[data-take-down]')).toHaveCount(0);
 });
 
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
@@ -1546,14 +1564,19 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   const scroll = page.locator('[data-making-scroll]');
   await expect(scroll.locator('[data-element]')).toHaveCount(6);
   await expect(scroll.locator('[data-element="cutting"] [data-element-line]')).toHaveText('The laser creates the precise geometry.');
-  // It opens on the outline of the actual piece, traced from its photograph and drawn in pencil on paper.
+  // It opens on the sketch: Astra's pencil render of the actual piece (P37), labelled as a render, and one cut layer at the cutting.
+  await expect(scroll.locator('.v2-forming-sketch')).toHaveAttribute('data-sketch', 'render');
+  await expect(scroll.locator('.v2-forming-sketch img')).toHaveAttribute('src', /sketch-SIG-105\.webp$/);
+  await expect(scroll.locator('[data-element="sketch"] [data-honest-label="render"]')).toHaveText(/pencil study/);
+  await expect(scroll.locator('.v2-forming-cut img')).toHaveAttribute('src', /cut-SIG-105\.webp$/);
   const forming = scroll.locator('[data-forming]');
   await expect(forming).toHaveAttribute('data-phase', 'sketch');
   await expect(forming).toHaveAttribute('data-traced', 'true');
-  // His order: stained before any paint; the layers come together from his own 3D model, labelled as a render.
-  await expect(scroll.locator('[data-element="assembling"] [data-honest-label="render"]')).toHaveText(/3D model/);
+  // His order (P36): cut, coloured, together, the crystals, the wall. No box around the piece.
+  await expect(scroll.locator('[data-element]')).toHaveText([/The sketch/, /The cutting/, /The painting/, /The layers, glued together/, /The crystals/, /On the wall/]);
+  await expect(forming).toHaveCSS('background-image', 'none');
   await expect(scroll.locator('[data-element="painting"] [data-honest-label="photograph"]')).toHaveText(/Airbrushing/);
-  // Going into the gluing, the piece beside the steps is shown split apart and coming together (his note, 13:30 UTC).
+  // At the gluing the piece's own layers take the photograph's place.
   await scroll.locator('[data-step-word="assembling"]').click();
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
   await expect(forming.locator('[data-forming-together]')).toHaveCSS('opacity', '1');
@@ -1567,17 +1590,22 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await expect(forming.locator('.v2-forming-room')).toHaveCSS('opacity', '1');
 });
 
-test('the making keeps the way back to the piece the visitor came from', async ({ page }) => {
+test('P35: the making is one process, not a page for every piece', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
-  await page.goto(`${PIECE}/making`);
-  const back = page.locator('[data-making-stage] [data-back-to-piece]');
-  await expect(back).toHaveAttribute('href', PIECE);
-  await page.locator('[data-element="wall"]').scrollIntoViewIfNeeded();
-  await expect(back).toBeInViewport();
-  // The studio's making page then shows the same piece, and the same way back.
-  await page.goto('/making');
-  await expect(page.locator('[data-making-stage] [data-back-to-piece]')).toHaveAttribute('href', PIECE);
+  // A piece's old making address goes to the one making, at the same step.
+  await page.goto(`${PIECE}/making#painting`);
+  await expect(page).toHaveURL(/\/making#painting$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i, { timeout: 15_000 });
+  // It is shown on one piece, whichever piece the visitor came from.
+  await expect(page.locator('[data-making-stage] [data-making-piece]')).toHaveText(/Creation Unfolding/i);
+  await expect(page.locator('[data-element="wall"] [data-to-room]')).toHaveAttribute('href', /^\/room\//);
+  // A piece's page carries no door to it, except the piece the process is shown on.
+  await page.goto(PIECE);
+  await expect(page.locator('[data-piece-side="page"] [data-configurator]')).toBeVisible();
+  await expect(page.locator('[data-open-making]')).toHaveCount(0);
+  await page.goto('/creations/creation-unfolding');
+  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveAttribute('href', '/making');
 });
 
 test('the commission doors stand on existing photographs, say what to expect, and send the door', async ({ page }) => {
@@ -1676,41 +1704,14 @@ test('P23, H14: the piece in the middle, how it is made on one side and the page
   const side = await page.locator('[data-piece-side="page"]').boundingBox();
   expect(talk!.x + talk!.width).toBeLessThanOrEqual(centre!.x + 1);
   expect(side!.x).toBeGreaterThanOrEqual(centre!.x + centre!.width - 1);
-  // H14: the left is one door to how it is made, its own page.
-  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveAttribute('href', new RegExp(`${PIECE}/making$`));
+  // P35: how it is made is his process, not a door on every piece.
+  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveCount(0);
   // The page side carries the working page: the configurator and the plate.
   await expect(page.locator('[data-piece-side="page"] [data-configurator]')).toBeVisible();
   await expect(page.locator('[data-piece-side="page"] [data-layer="details"]')).toBeVisible();
   // Further down the same world pulls back into the Atlas, on this piece.
   await expect(page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]')).toHaveCount(1);
   await expect(page.locator('[data-reveal-link]')).toHaveAttribute('href', /\/atlas\?light=/);
-});
-
-test('P25, P29: how one piece is made is its own page, the same scroll on this piece', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await stub(page, FIXTURE_B);
-  await page.goto(`${PIECE}/making`);
-  await expect(page.locator('[data-v2="piece-making"] h1')).toHaveText(/Doorways/i);
-  await expect(page.locator('[data-element]')).toHaveCount(6);
-  await expect(page.locator('[data-element="staining"]')).toHaveCount(1);
-  await expect(page.locator('[data-element="cutting"] [data-element-material]')).toHaveText('In this piece · Laser Cut Wood');
-  await expect(page.locator('[data-element="painting"] [data-chapter-film]')).toHaveCount(1);
-  await expect(page.locator('[data-element="wall"] [data-to-room]')).toHaveAttribute('href', /^\/room\//);
-  // The take-apart belongs to the one piece that has it.
-  await expect(page.locator('[data-element-apart]')).toHaveCount(0);
-  await page.locator('[data-making-stage] [data-back-to-piece]').click();
-  await expect(page).toHaveURL(new RegExp(`${PIECE}$`));
-  // An engraving never claims paint or crystals.
-  await page.goto('/creations/LC-100/making');
-  await expect(page.locator('[data-element]')).toHaveCount(3);
-  await expect(page.locator('[data-element="engraving"]')).toHaveCount(1);
-  await expect(page.locator('[data-element="painting"]')).toHaveCount(0);
-});
-
-test('P25: Creation Unfolding takes its layers apart on its own making page', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  await page.goto('/creations/creation-unfolding/making?tier=light');
-  await expect(page.locator('[data-element="cutting"] [data-element-apart]')).toHaveCount(1);
 });
 
 test('P25: the story is words under the art, the piece follows the page down and brightens over the map, then the grid in his words and claim or buy', async ({ page }) => {

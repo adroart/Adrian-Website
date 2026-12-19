@@ -15,10 +15,10 @@ test('first half presets, second half bigger in 5 cm steps up to what the wall t
   const s = scaleFor(pickPresets([o(29), o(58), o(90)]), 183);
   assert.equal(s.toCm, 180);
   assert.ok(s.custom);
-  assert.ok(posOf(s, { size: '90 cm' }) <= 60);
+  assert.ok(posOf(s, { size: '90 cm' }) <= 66);
   assert.deepEqual(atPos(s, 10), { preset: s.presets[0] });
   assert.deepEqual(atPos(s, 100), { customCm: 180 });
-  assert.deepEqual(atPos(s, 80), { customCm: 135 });
+  assert.deepEqual(atPos(s, 83), { customCm: 135 });
   const st = stops(s);
   assert.equal(st.length, 3 + 18);
   assert.ok(st.every((v, i) => i === 0 || v > st[i - 1]));
