@@ -154,16 +154,10 @@ const OpeningPage: React.FC = () => {
         </div>
       </section>
 
-      {/* R24, phones: the process sits just before the piece forms, not two screens after it. */}
-      {!reduced && (
-        <section aria-label="How it is made" className="px-5 pt-2 pb-6" data-pullback-sides-narrow>
-          <div className="v2-plate">{features}</div>
-        </section>
-      )}
       <PullBack
         work={work}
         heightCm={physical?.heightCm ?? null}
-        left={<PieceFeatures work={work} steps={OPENING_STEPS} autoPlay />}
+        left={features}
         right={enter}
         forming={cutoutAt(work, 780)}
         ending={atlas}
