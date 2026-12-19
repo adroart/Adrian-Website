@@ -101,19 +101,22 @@ Read against the wording record §5 and §6 ("A question, opened"):
 - **Built: the garden's own light.** "The more questions answered, the brighter the light."
   His glowing dot (`glowDot.tsx`) heads the deck and warms with each distinct answer, soft
   capped, never a number (`gardenWarmth()`). Tests: `tests/collector-garden-marks.test.ts`.
-- **Not built, for him to choose: one page, ever.** His record says the garden "lives on the
+- **Built after his yes (G56): one page, ever.** His record says the garden "lives on the
   piece page, always", opened in place by the glowing meter or "Add to your piece", and that a
-  signed-in caretaker sees the same page warmed with no Unlock. The v2 piece page does not yet
-  know who is looking, so it shows every visitor "Begin" and "Sign in to tend it", and the garden
-  opens as its own page.
+  signed-in caretaker sees the same page warmed with no Unlock. The piece page now asks
+  `GET /api/keeper/piece?work=` (the asker's own codes only) and, for its caretaker, swaps the
+  Claim / Begin / Sign in doors for the glow and "Add to your piece"; tapping it opens his garden
+  in place (`components/v2/piece/YourPiece.tsx`). The live garden opens on the garden room
+  (`startRoom` in `wired.tsx`). While the caretaker switch is off, `?as=caretaker` shows it as a
+  stamped sample that sends nothing. Pictures 8 and 9.
 
-Pictures: `desktop-7-deck-marks.jpg`, `phone-7-deck-marks.jpg`.
+Pictures: `desktop-7-deck-marks.jpg`, `phone-7-deck-marks.jpg`, then 8 (the piece page warmed) and 9 (the garden open in place).
 
 ## Still his
 
 - Yes or changes to the twelve questions, their guidance lines, and the dream's prompt (the
   highest-stakes line in the flow: every guest reads its answer).
-- The small drafted labels: "Shining with the piece", "Kept with the piece", "Sealed", "Its dream", "Plant it", "Add to your dream", "Your own questions",
+- The small drafted labels: "Shining with the piece", "Kept with the piece", "Sealed", "Fold it away", the sample line, "Its dream", "Plant it", "Add to your dream", "Your own questions",
   the landed line, the third gathering screen's body, "Begin, with the code under it".
 - The four circles of a dream (self, family, community, planet) as a choice on the dream itself is
   still an open call; the future questions carry them for now.
