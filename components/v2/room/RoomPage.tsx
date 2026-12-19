@@ -695,6 +695,10 @@ const RoomPage: React.FC = () => {
         <div className="flex flex-col gap-3" data-size-slider>
           {scaleStops.length > 1 && (
             <div className="v2-size-track">
+              {/* A thicker line drawn under the ring: it starts at the far left end, where the smallest size sits (19 December 09:25). */}
+              <div className="v2-size-line" aria-hidden>
+                <span className="v2-size-fill" style={{ width: `calc(10px + (100% - 20px) * ${pos / 100})` }} />
+              </div>
               <input
                 type="range"
                 min={0}
@@ -720,7 +724,7 @@ const RoomPage: React.FC = () => {
                       aria-pressed={!chosenCw && p.size === chosenSize}
                       aria-label={sizeWords(p.widthCm, p.heightCm, unit)}
                       onClick={() => apply({ preset: p })}
-                      className={`v2-size-mark${at <= pos ? ' v2-mark-on' : ''}`}
+                      className={`v2-size-mark${at <= pos ? ' v2-mark-on' : ''}${Math.abs(at - pos) < 3 ? ' v2-mark-under' : ''}`}
                       style={{ left: `${at}%` }}
                       data-size-option={p.size}
                       data-preset={p.name}

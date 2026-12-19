@@ -1846,25 +1846,28 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-side-tab[aria-expanded='true'] { color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ink) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-v2-ink) 14%, transparent); }
 .v2-side-tabs-closed .v2-side-tab { color: var(--color-v2-ink); }
 /* The chosen piece: its place on the wall, its sizes and Remove (Adrian, 17 December 05:53). */
-/* The size slider, slim (Adrian, 19 December 05:49): a hairline, a small ring, the piece's real sizes as small marks
-   on the line, smallest at the left, and the size written under the handle. */
-.v2-size-track { position: relative; padding: 0.25rem 0 0; }
-.v2-size-range { -webkit-appearance: none; appearance: none; display: block; height: 18px; background: transparent; cursor: pointer; }
-.v2-size-range::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(to right, var(--color-v2-title) var(--fill, 0%), color-mix(in srgb, var(--color-v2-ink) 22%, transparent) var(--fill, 0%)); }
-.v2-size-range::-moz-range-track { height: 1px; background: color-mix(in srgb, var(--color-v2-ink) 22%, transparent); }
-.v2-size-range::-moz-range-progress { height: 1px; background: var(--color-v2-title); }
-.v2-size-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6.5px; border-radius: 50%; background: var(--color-v2-ground); border: 1px solid var(--color-v2-title); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-v2-title) 8%, transparent); transition: box-shadow 0.25s; }
-.v2-size-range::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--color-v2-ground); border: 1px solid var(--color-v2-title); }
-.v2-size-range:hover::-webkit-slider-thumb, .v2-size-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-v2-title) 14%, transparent); }
+/* The size slider (Adrian, 19 December 05:49 and 09:25): a thicker rounded line of dark wood that fills with warm cream
+   from its far left end, a solid cream ring to hold, the piece's real sizes as small dots in the line (smallest at the
+   left), and the size written under the ring. The native track is hidden; the line is drawn so its ends meet the ring. */
+.v2-size-track { position: relative; }
+.v2-size-line { position: absolute; left: 0; right: 0; top: 7px; height: 10px; border-radius: 5px; background: color-mix(in srgb, black 35%, transparent); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.55), 0 0 0 1px color-mix(in srgb, var(--color-v2-ink) 12%, transparent); overflow: hidden; pointer-events: none; }
+.v2-size-fill { display: block; height: 100%; border-radius: 5px; background: linear-gradient(to right, color-mix(in srgb, var(--color-v2-title) 35%, transparent), var(--color-v2-title)); transition: width 0.12s ease-out; }
+.v2-size-range { position: relative; -webkit-appearance: none; appearance: none; display: block; height: 24px; margin: 0; background: transparent; cursor: pointer; }
+.v2-size-range::-webkit-slider-runnable-track { height: 24px; background: transparent; }
+.v2-size-range::-moz-range-track { height: 24px; background: transparent; }
+.v2-size-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; background: var(--color-v2-title); border: 4px solid var(--color-v2-ground); box-shadow: 0 0 0 1px var(--color-v2-title), 0 3px 10px rgb(0 0 0 / 0.6); transition: box-shadow 0.25s, transform 0.2s; }
+.v2-size-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--color-v2-title); border: 4px solid var(--color-v2-ground); box-shadow: 0 0 0 1px var(--color-v2-title), 0 3px 10px rgb(0 0 0 / 0.6); }
+.v2-size-range:hover::-webkit-slider-thumb, .v2-size-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--color-v2-title), 0 0 0 7px color-mix(in srgb, var(--color-v2-title) 14%, transparent), 0 3px 10px rgb(0 0 0 / 0.6); }
+.v2-size-range:active::-webkit-slider-thumb { transform: scale(1.12); }
 .v2-size-range:focus-visible { outline: none; }
-.v2-size-marks { position: relative; height: 0.7rem; margin: -0.3rem 7px 0; }
-.v2-size-mark { position: absolute; top: 0; width: 0.9rem; height: 0.7rem; transform: translateX(-50%); }
-.v2-size-mark::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: 0.3rem; background: color-mix(in srgb, var(--color-v2-ink) 35%, transparent); }
-.v2-size-mark.v2-mark-on::before, .v2-size-mark:hover::before { background: var(--color-v2-ink); }
-.v2-size-mark[aria-pressed='true']::before { background: var(--color-v2-title); }
+.v2-size-marks { position: absolute; left: 10px; right: 10px; top: 7px; height: 10px; pointer-events: none; }
+.v2-size-mark { position: absolute; top: 0; width: 14px; height: 10px; transform: translateX(-50%); pointer-events: auto; cursor: pointer; }
+.v2-size-mark::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: color-mix(in srgb, var(--color-v2-ink) 45%, transparent); }
+.v2-size-mark.v2-mark-on::before { background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); }
+.v2-mark-under::before { opacity: 0; }
 .v2-mark-split { pointer-events: none; }
-.v2-mark-split::before { height: 0.45rem; background: color-mix(in srgb, var(--color-v2-ink) 22%, transparent); }
-.v2-size-rail { position: relative; height: 1.2rem; margin: 0.1rem 0 0; pointer-events: none; }
+.v2-mark-split::before { width: 1px; height: 10px; margin: -5px 0 0; border-radius: 0; background: color-mix(in srgb, var(--color-v2-ink) 25%, transparent); }
+.v2-size-rail { position: relative; height: 1.2rem; margin: 0.45rem 10px 0; pointer-events: none; }
 .v2-size-bubble { position: absolute; top: 0; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.06em; white-space: nowrap; color: var(--color-v2-title); }
 .v2-chosen { padding: 1rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 14%, transparent); background: color-mix(in srgb, var(--color-v2-ink) 4%, transparent); }
 .v2-wall-pick { width: 3.25rem; height: 3.25rem; padding: 3px; border: 1px solid transparent; background: var(--color-v2-raised); transition: border-color 0.25s; }
