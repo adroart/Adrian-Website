@@ -11,6 +11,7 @@ import { hasAvailableOriginal, type PublicOriginal } from '../../../utils/origin
 import { piecePath } from '../../../utils/pieceSlug';
 import { useAtlasField } from '../foundation/useAtlasField';
 import { useHeld } from '../foundation/useHeld';
+import { wheelGate } from '../foundation/wheelGate';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { displayTitle, type SizeBand } from '../workDisplay';
@@ -570,12 +571,23 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     if (art) enter(art);
   };
 
+  /**
+   * Coming back out of a piece, the pull that carried the visitor out is still running on the wheel, and on the
+   * canvas that same direction zooms in, which would walk straight back into the piece. The canvas ignores the
+   * wheel until it has truly come to rest (Adrian, 19 December 2026: "a problem with the transition to and from").
+   */
+  const settling = useRef(typeof window !== 'undefined' && !!sessionStorage.getItem(WANDER_FROM_KEY));
+  const fresh = useMemo(() => wheelGate(), []);
+
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return undefined;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (opened.current) return;
+      const anew = fresh(e);
+      if (settling.current && !anew) return;
+      settling.current = false;
       const wasBeyond = beyond.current;
       touched();
       const unit = e.deltaMode === 1 ? 16 : 1;
@@ -584,7 +596,11 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       // (Adrian, 16 December 2026: "Scrolling is zooming in and out. Clicking and moving is going in. That's the Infinite Canvas style.").
       // A trackpad pinch arrives as a wheel with Control held and smaller steps.
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const factor = Math.exp(-e.deltaY * unit * (e.ctrlKey || e.metaKey ? 0.01 : 0.0026));
+      // A pinch (Control held) spreads in with a negative delta. A plain scroll goes in the way the page under it is
+      // read: the scroll that reads a page on downward is the one that goes in, opens the piece and reads on down its
+      // page, and the scroll back up comes out (R42, Adrian 19 December 2026: "only it zooms out, then when you go
+      // into the picture it zooms in, it does not function").
+      const factor = e.ctrlKey || e.metaKey ? Math.exp(-e.deltaY * unit * 0.01) : Math.exp(e.deltaY * unit * 0.0026);
       beyond.current = wasBeyond;
       pushIn(factor, e.clientX - rect.left, e.clientY - rect.top);
       easeZoom(e.clientX - rect.left, e.clientY - rect.top, factor);
