@@ -80,9 +80,11 @@ export const OPENING_WRITINGS = {
 
 export const OPENING_COMMISSION = {
   eyebrow: 'Commission',
+  /** R40, Adrian 19 Dec 11:47: from the collection "to or have me create something one of a kind unique for your business or personal". Shaped from his words. */
+  heading: 'Or have me create one',
+  title: 'Something one of a kind, unique to your business or your personal space.',
   /** His, from the live home page. */
-  title: 'Every piece begins with a conversation',
-  line: "Whether you're drawn to a specific form or simply feel a resonance with the work, the process starts the same way. Tell me what you're feeling. We'll find the piece together.",
+  line: 'Every piece begins with a conversation.',
   go: 'Begin a conversation',
 };
 

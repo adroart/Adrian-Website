@@ -164,22 +164,12 @@ const OpeningPage: React.FC = () => {
       {/* 4 · The collection: every work opens around the one piece, and its tag rises in as the field settles. */}
       <OpeningField work={work} />
 
-      {/* 5 · His writings, led by his statement. */}
-      <section aria-labelledby="writings-heading" className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28 flex flex-col items-center gap-12" data-opening-writings>
-        <blockquote className="font-body text-xl md:text-2xl leading-relaxed text-v2-ink text-center max-w-[44ch] border-0 pl-0">
-          {OPENING_WRITINGS.quote}
-          <footer className="v2-data text-v2-ink-muted mt-5 not-italic">Adrian Rasmussen</footer>
-        </blockquote>
-        {/* Borrowed from the live home page (19 Dec): the featured story large with its picture, three beside it. */}
-        <WritingsFeature eyebrow={OPENING_WRITINGS.eyebrow} title="From the writings" line={OPENING_WRITINGS.line} go={OPENING_WRITINGS.go} />
-      </section>
-
-      {/* 6 · Last: your own piece. One door into the commission, not two (03:07). */}
-      <section aria-labelledby="commission-heading" className="max-w-5xl mx-auto px-5 md:px-8 pb-24 md:pb-32 flex justify-center" data-opening-commission>
+      {/* 5 · R40 (Adrian 19 Dec): from the collection straight to the commission: or have him make something one of a kind. */}
+      <section aria-labelledby="commission-heading" className="max-w-5xl mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-4 flex justify-center" data-opening-commission>
         <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-top v2-tag-door w-full max-w-[46rem]">
           <span className="v2-tag-title">
             <span className="v2-data text-v2-ink-muted">{OPENING_COMMISSION.eyebrow}</span>
-            <h2 id="commission-heading" className="v2-heading !text-lg md:!text-2xl whitespace-normal">Your own piece</h2>
+            <h2 id="commission-heading" className="v2-heading !text-lg md:!text-2xl whitespace-normal">{OPENING_COMMISSION.heading}</h2>
           </span>
           <span className="v2-tag-body">
             <span className="block font-body text-base md:text-lg text-v2-ink">{OPENING_COMMISSION.title}</span>
@@ -189,7 +179,17 @@ const OpeningPage: React.FC = () => {
         </Link>
       </section>
 
-      {/* 03:07: the page ends on commissioning your own piece; the globe was told above, so no second globe here. */}
+      {/* 6 · His writings, led by his statement. */}
+      <section aria-labelledby="writings-heading" className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28 flex flex-col items-center gap-12" data-opening-writings>
+        <blockquote className="font-body text-xl md:text-2xl leading-relaxed text-v2-ink text-center max-w-[44ch] border-0 pl-0">
+          {OPENING_WRITINGS.quote}
+          <footer className="v2-data text-v2-ink-muted mt-5 not-italic">Adrian Rasmussen</footer>
+        </blockquote>
+        {/* Borrowed from the live home page (19 Dec): the featured story large with its picture, three beside it. */}
+        <WritingsFeature eyebrow={OPENING_WRITINGS.eyebrow} title="From the writings" line={OPENING_WRITINGS.line} go={OPENING_WRITINGS.go} />
+      </section>
+
+      {/* The globe was told above, so no second globe here. */}
       <footer className="border-t border-v2-line py-6 text-center" data-opening-foot>
         <p className="v2-data text-v2-ink-muted">
           <Link to="/account" className="hover:text-v2-ink" data-foot-account>{isSignedIn ? 'Your account' : 'Sign in'}</Link>
