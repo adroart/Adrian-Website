@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { OPENING_WORK, physicalFor } from '../../../data/v2/experience';
 import { OPENING_ATLAS, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
-import { STORIES } from '../../../data/generatedStories';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -15,6 +14,7 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures, { OPENING_STEPS } from './PieceFeatures';
 import OpeningField from './OpeningField';
+import WritingsFeature from '../writings/WritingsFeature';
 
 /** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
 const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
@@ -88,8 +88,6 @@ const OpeningPage: React.FC = () => {
       </Link>
     </div>
   );
-  // His writings: the featured ones first, then the rest, three in all.
-  const writings = [...STORIES.filter((w) => w.isFeatured), ...STORIES.filter((w) => !w.isFeatured)].slice(0, 3);
   // 3 · The Atlas, told as the piece becomes its light: high over the globe, in the same tag box, with working ways in.
   const atlas = (
     <div className="v2-tag v2-tag-wide v2-tag-top w-full max-w-[46rem] text-left" data-opening-atlas>
@@ -167,28 +165,13 @@ const OpeningPage: React.FC = () => {
       <OpeningField work={work} />
 
       {/* 5 · His writings, led by his statement. */}
-      <section aria-labelledby="writings-heading" className="max-w-5xl mx-auto px-5 md:px-8 py-20 md:py-28 flex flex-col items-center gap-10" data-opening-writings>
+      <section aria-labelledby="writings-heading" className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28 flex flex-col items-center gap-12" data-opening-writings>
         <blockquote className="font-body text-xl md:text-2xl leading-relaxed text-v2-ink text-center max-w-[44ch] border-0 pl-0">
           {OPENING_WRITINGS.quote}
           <footer className="v2-data text-v2-ink-muted mt-5 not-italic">Adrian Rasmussen</footer>
         </blockquote>
-        <div className="v2-tag v2-tag-wide v2-tag-top w-full max-w-[46rem]">
-          <span className="v2-tag-title">
-            <span className="v2-data text-v2-ink-muted">{OPENING_WRITINGS.eyebrow}</span>
-            <h2 id="writings-heading" className="v2-heading !text-lg md:!text-2xl">From the writings</h2>
-          </span>
-          <span className="v2-tag-body">
-            <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_WRITINGS.line}</span>
-            <ul className="flex flex-col gap-1.5">
-              {writings.map((w) => (
-                <li key={w.slug}>
-                  <Link to={`/writings/${w.slug}`} className="v2-link font-body text-sm md:text-base" data-opening-writing>{w.title}</Link>
-                </li>
-              ))}
-            </ul>
-            <Link to="/writings" className="v2-tag-enter">{OPENING_WRITINGS.go} <span aria-hidden="true">→</span></Link>
-          </span>
-        </div>
+        {/* Borrowed from the live home page (19 Dec): the featured story large with its picture, three beside it. */}
+        <WritingsFeature eyebrow={OPENING_WRITINGS.eyebrow} title="From the writings" line={OPENING_WRITINGS.line} go={OPENING_WRITINGS.go} />
       </section>
 
       {/* 6 · Last: your own piece. One door into the commission, not two (03:07). */}

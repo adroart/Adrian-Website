@@ -1080,6 +1080,23 @@ test('every piece page carries a story from his writings; his own words come fir
   await expect(slot.locator('[data-card-door]')).not.toContainText(/oracle/i);
 });
 
+test('his writings are a feature on the opening, and a writing leads back to its works and their lights (19 Dec, J14)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const feature = page.locator('[data-opening-writings] [data-writings-feature]');
+  // Borrowed from the live home page: one featured story large with its picture, three beside it.
+  await expect(feature.locator('[data-writing-lead]')).toHaveAttribute('href', '/writings/ye-ming-zhu');
+  await expect(feature.locator('[data-writing-his-line]')).toHaveText('Ye Ming Zhu mirrors what is found within and shines inside out.');
+  await expect(feature.locator('[data-opening-writing]')).toHaveCount(4);
+  await expect(feature.locator('[data-writings-all]')).toHaveAttribute('href', '/writings');
+
+  await page.goto('/writings/the-universal-language');
+  const works = page.locator('[data-writing-works]');
+  await expect(works.locator('[data-writing-related]').first()).toBeVisible();
+  const first = await works.locator('[data-writing-related]').first().getAttribute('data-writing-related');
+  await expect(works.locator(`[data-writing-light="${first}"]`)).toHaveAttribute('href', `/atlas?light=${first}`);
+});
+
 test('P33: a close-up on the left swaps into the picture, and the whole piece is one touch back', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
