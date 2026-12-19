@@ -177,7 +177,7 @@ const PieceForming: React.FC<{
   const hasLayers = !!layers && !!gluing && !reduced && (!!layers.model || (baked?.frames ?? 0) > 0);
   const draw: 'model' | 'baked' | 'none' = !hasLayers || !near
     ? 'none'
-    : layers!.model && tier === 'full' && !failed ? 'model' : baked ? 'baked' : 'none';
+    : layers!.model && tier === 'full' && !failed && !look?.bakedOnly ? 'model' : baked ? 'baked' : 'none';
   const apart = draw !== 'none';
   const flat = reduced ? undefined : MAKING_LAYERS[art.id];
   const points = stage.crystals ? CRYSTAL_POINTS[art.id] ?? [] : [];

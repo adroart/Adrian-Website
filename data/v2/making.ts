@@ -203,11 +203,15 @@ export const MAKING_LAYERS: Readonly<Record<string, { base: string; first: numbe
  * movement as pictures, for the devices that cannot run them
  * (bake-layer-frames.ts with --theme set to this theme).
  */
-export const TOGETHER_LOOK: Readonly<Record<string, { theme: { openDepth: number; turnX: number; turnY: number; stagger: number; shadows: boolean }; baked: { base: string; frames: number } }>> = {
+export const TOGETHER_LOOK: Readonly<Record<string, { theme: { openDepth: number; turnX: number; turnY: number; stagger: number; shadows: boolean }; baked: { base: string; frames: number }; bakedOnly?: boolean }>> = {
   'SIG-105': {
-    // No shadows between the sheets (Adrian, 19 December 2026: "you have shadows on it which distract").
+    // The split as the Blender take-apart thread staged it (Adrian, 19 December 2026, P42: "It should be more apart.
+    // Maybe up to down [...] It could be very cinematic"): 72 frames, straight on when closed, the sheets parting top
+    // to bottom, no shadows. The live sheets cannot match that staging, so every device shows these frames (bakedOnly);
+    // `theme` is kept for the day the live scene can.
     theme: { openDepth: 0.95, turnX: 10, turnY: 28, stagger: 0.6, shadows: false },
-    baked: { base: '/v2/take-apart/creation-unfolding/making', frames: 36 },
+    baked: { base: '/v2/take-apart/creation-unfolding/making', frames: 72 },
+    bakedOnly: true,
   },
 };
 
