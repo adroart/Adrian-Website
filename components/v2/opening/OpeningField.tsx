@@ -85,7 +85,10 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
       const e = t * t * (3 - 2 * t);
       f.style.transform = `scale(${(2.2 - 1.2 * e).toFixed(3)})`;
       // R39: it fades in from nothing behind the globe, its top edge soft until it has settled.
-      f.style.opacity = String(e);
+      // Adrian 19 Dec 14:21: the works come in as the grid forms, not all at once. The one piece
+      // first, then ring by ring outward (each cell reads --grow against its own distance, --d).
+      f.style.opacity = String(Math.min(1, e * 3));
+      f.style.setProperty('--grow', (t * 1.15).toFixed(3));
       s.style.setProperty('--edge', `${((1 - e) * 45).toFixed(1)}svh`);
       // Adrian 17 Dec, 03:07: a button appears as the field settles, in the opening's tag box.
       if (tag.current) {
@@ -120,6 +123,7 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
                 className="v2-opening-field-cell"
                 data-centre={c.dist === 0 || undefined}
                 data-field-work={c.art.id}
+                style={{ '--d': c.dist.toFixed(3) } as React.CSSProperties}
                 aria-label={displayTitle(c.art)}
               >
                 <img src={cutoutAt(c.art, 300)!} alt="" loading="lazy" decoding="async" style={{ opacity: (1 - 0.8 * c.dist).toFixed(2) }} />
@@ -135,7 +139,7 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
         ref={tag}
         to={wanderOn(work.id)}
         state={{ from: '/' }}
-        className="v2-tag v2-tag-wide v2-tag-top v2-tag-door v2-field-tag"
+        className="v2-tag v2-tag-wide v2-tag-top v2-tag-door v2-label v2-field-tag"
         style={reduced ? undefined : { opacity: 0 }}
         data-field-tag
       >
@@ -145,7 +149,7 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
         </span>
         <span className="v2-tag-body">
           <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_COLLECTION.line}</span>
-          <span className="v2-tag-enter">{OPENING_COLLECTION.go} <span aria-hidden="true">→</span></span>
+          <span className="v2-tag-enter v2-label-main">{OPENING_COLLECTION.go} <span aria-hidden="true">→</span></span>
         </span>
       </Link>
     </section>

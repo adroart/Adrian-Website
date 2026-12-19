@@ -90,12 +90,12 @@ const OpeningPage: React.FC = () => {
   );
   // 3 · The Atlas, told as the piece becomes its light: high over the globe, in the same tag box, with working ways in.
   const atlas = (
-    <div className="v2-tag v2-tag-wide v2-tag-top w-full max-w-[46rem] text-left" data-opening-atlas>
+    <div className="v2-tag v2-tag-wide v2-tag-top v2-label w-full text-left" data-opening-atlas>
       <span className="v2-tag-title">
         <span className="v2-data text-v2-ink-muted">{OPENING_ATLAS.eyebrow}</span>
         <span className="v2-heading !text-lg md:!text-2xl">{OPENING_ATLAS.title}</span>
         <span className="v2-atlas-ways-title">
-          <Link to="/atlas?face=planet" className="v2-tag-enter v2-tag-go" data-atlas-go-wide="planet">{OPENING_ATLAS.walk} <span aria-hidden="true">→</span></Link>
+          <Link to="/atlas?face=planet" className="v2-tag-enter v2-tag-go v2-label-main" data-atlas-go-wide="planet">{OPENING_ATLAS.walk} <span aria-hidden="true">→</span></Link>
           <Link to="/atlas#dreams" className="v2-tag-enter v2-tag-go" data-atlas-go-wide="dreams">{OPENING_ATLAS.dreams} <span aria-hidden="true">→</span></Link>
         </span>
       </span>
@@ -103,7 +103,7 @@ const OpeningPage: React.FC = () => {
         <span className="block font-body text-base md:text-lg leading-relaxed text-v2-ink">{OPENING_ATLAS.his}</span>
         <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_ATLAS.what}</span>
         <span className="v2-atlas-ways v2-atlas-ways-body flex flex-wrap gap-x-8 gap-y-2 pt-1">
-          <Link to="/atlas?face=planet" className="v2-tag-enter v2-tag-go" data-atlas-go="planet">{OPENING_ATLAS.walk} <span aria-hidden="true">→</span></Link>
+          <Link to="/atlas?face=planet" className="v2-tag-enter v2-tag-go v2-label-main" data-atlas-go="planet">{OPENING_ATLAS.walk} <span aria-hidden="true">→</span></Link>
           <Link to="/atlas#dreams" className="v2-tag-enter v2-tag-go" data-atlas-go="dreams">{OPENING_ATLAS.dreams} <span aria-hidden="true">→</span></Link>
         </span>
       </span>
@@ -166,7 +166,7 @@ const OpeningPage: React.FC = () => {
 
       {/* 5 · R40 (Adrian 19 Dec): from the collection straight to the commission: or have him make something one of a kind. */}
       <section aria-labelledby="commission-heading" className="max-w-5xl mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-4 flex justify-center" data-opening-commission>
-        <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-top v2-tag-door w-full max-w-[46rem]">
+        <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-top v2-tag-door v2-label w-full">
           <span className="v2-tag-title">
             <span className="v2-data text-v2-ink-muted">{OPENING_COMMISSION.eyebrow}</span>
             <h2 id="commission-heading" className="v2-heading !text-lg md:!text-2xl whitespace-normal">{OPENING_COMMISSION.heading}</h2>
@@ -174,7 +174,7 @@ const OpeningPage: React.FC = () => {
           <span className="v2-tag-body">
             <span className="block font-body text-base md:text-lg text-v2-ink">{OPENING_COMMISSION.title}</span>
             <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_COMMISSION.line}</span>
-            <span className="v2-tag-enter">{OPENING_COMMISSION.go} <span aria-hidden="true">→</span></span>
+            <span className="v2-tag-enter v2-label-main">{OPENING_COMMISSION.go} <span aria-hidden="true">→</span></span>
           </span>
         </Link>
       </section>

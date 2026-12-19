@@ -509,7 +509,8 @@ export function createGlobe(
           cx: w / 2,
           cy: f.cy,
           lat: c.lat + look.lat - f.tilt,
-          lng: c.lng + look.lng + RISE_TURN * (1 - clamp01(arrive)),
+          // R41: while the opening holds the globe, it keeps turning (the page turns it through turn()).
+          lng: c.lng + look.lng + RISE_TURN * (1 - clamp01(arrive)) - spin,
           web: still ? 1 : clamp01((e - 0.55) / 0.4),
           others: still ? 1 : clamp01((e - 0.35) / 0.4),
         };
