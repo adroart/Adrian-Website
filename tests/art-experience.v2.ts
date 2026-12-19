@@ -812,15 +812,59 @@ test('every zoom in has a zoom out: scrolling up at the head of a piece page pul
   await page.locator('[data-wander-lit]').first().click();
   await expect(page.locator('[data-v2="piece"]')).toBeVisible();
   // The scroll that carried the visitor in runs out first; a fresh pull back then zooms out.
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(500);
   await page.evaluate(() => { for (let i = 0; i < 4; i += 1) window.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 })); });
   await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   // Scrolling down the page reads the piece and never leaves it.
   await page.locator('[data-wander-lit]').first().click();
   await expect(page.locator('[data-v2="piece"]')).toBeVisible();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(500);
   await page.evaluate(() => { for (let i = 0; i < 4; i += 1) window.dispatchEvent(new WheelEvent('wheel', { deltaY: 120 })); });
   await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+});
+
+test('one scroll never carries a visitor into a piece and straight back out, nor back in (19 December 2026)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations?view=wander');
+  const canvas = page.locator('.v2-wander');
+  await expect(page.locator('[data-wander-work]').first()).toBeAttached();
+  const at = (await canvas.boundingBox())!;
+  const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+  const scroll = (n: number) => page.evaluate(async ([px, py, count]) => {
+    for (let i = 0; i < count; i += 1) {
+      const el = document.elementFromPoint(px, py) ?? document.body;
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: px, clientY: py, bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 16));
+    }
+  }, [x, y, n] as const);
+  // One unbroken scroll up zooms in until the piece opens, and the hand keeps going. Drawing the page freezes the
+  // browser, so the rest of that scroll is handled late, all at once, though the hand moved it on time (each event
+  // keeps the moment it was made). It belongs to the scroll that came in: it must not lead out.
+  await page.evaluate(async ([px, py]) => {
+    let made = 0;
+    const wheel = (at?: number) => {
+      const e = new WheelEvent('wheel', { deltaY: -120, clientX: px, clientY: py, bubbles: true, cancelable: true });
+      if (at !== undefined) Object.defineProperty(e, 'timeStamp', { value: at });
+      made = e.timeStamp;
+      return e;
+    };
+    for (let i = 0; i < 80 && !document.querySelector('[data-v2="piece"]'); i += 1) {
+      (document.elementFromPoint(px, py) ?? document.body).dispatchEvent(wheel());
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    const left = made;
+    await new Promise((r) => setTimeout(r, 600));
+    for (let i = 1; i <= 12; i += 1) window.dispatchEvent(wheel(left + i * 16));
+  }, [x, y] as const);
+  await page.waitForTimeout(200);
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  // After a real pause, a deliberate pull up leads out, and that pull running on over the canvas never walks back in.
+  await page.waitForTimeout(500);
+  await scroll(40);
+  await page.waitForTimeout(200);
+  await expect(page.locator('[data-v2="wander"]')).toBeVisible();
+  await expect(page.locator('[data-v2="piece"]')).toHaveCount(0);
 });
 
 test('going into a large piece opens it at the size its art has on the page, and the way out starts there (R25)', async ({ page }) => {

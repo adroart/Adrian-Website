@@ -11,6 +11,7 @@ import { hasAvailableOriginal, type PublicOriginal } from '../../../utils/origin
 import { piecePath } from '../../../utils/pieceSlug';
 import { useAtlasField } from '../foundation/useAtlasField';
 import { useHeld } from '../foundation/useHeld';
+import { wheelGate } from '../foundation/wheelGate';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { displayTitle, type SizeBand } from '../workDisplay';
@@ -570,12 +571,23 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
     if (art) enter(art);
   };
 
+  /**
+   * Coming back out of a piece, the pull that carried the visitor out is still running on the wheel, and on the
+   * canvas that same direction zooms in, which would walk straight back into the piece. The canvas ignores the
+   * wheel until it has truly come to rest (Adrian, 19 December 2026: "a problem with the transition to and from").
+   */
+  const settling = useRef(typeof window !== 'undefined' && !!sessionStorage.getItem(WANDER_FROM_KEY));
+  const fresh = useMemo(() => wheelGate(), []);
+
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return undefined;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (opened.current) return;
+      const anew = fresh(e);
+      if (settling.current && !anew) return;
+      settling.current = false;
       const wasBeyond = beyond.current;
       touched();
       const unit = e.deltaMode === 1 ? 16 : 1;
