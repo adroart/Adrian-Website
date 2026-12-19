@@ -228,7 +228,9 @@ const PullBack: React.FC<{
         globeWrap.current?.style.setProperty('--settle', atlas ? ease(ramp(progress, 0.78, 0.96)).toFixed(3) : '0');
         after.current.style.visibility = progress > 0.78 ? 'visible' : 'hidden';
       }
-      st.style.opacity = leave > 0 ? String(1 - ease(leave)) : '';
+      // 19 Dec 23:23: the Earth stays solid while the works pass behind it (fading it let the grid show through);
+      // only at the very end, as it leaves the screen, does it fade.
+      st.style.opacity = leave > 0.7 ? String(1 - ease(ramp(leave, 0.7, 1))) : '';
       st.style.pointerEvents = leave > 0.4 ? 'none' : '';
       s.dataset.progress = progress.toFixed(2);
       // R21: the piece stands above the curve of the planet (his Metamorphosis

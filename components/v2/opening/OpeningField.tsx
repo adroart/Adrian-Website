@@ -15,6 +15,8 @@ import { OPENING_COLLECTION } from '../../../data/v2/openingWords';
 const WIDE = { cols: 13, rows: 7 };
 const NARROW = { cols: 7, rows: 11 }; // odd both ways, so the one piece sits in the true middle
 const narrowNow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99rem)').matches;
+/** Adrian 19 Dec 23:23: the centre piece no longer pops in alone and different; it arrives with the first ring and grows into its larger size. */
+const CENTRE_D = 0.2;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** The address of the endless canvas, opened on one work (the grid thread reads `wo`). */
@@ -123,7 +125,7 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
                 className="v2-opening-field-cell"
                 data-centre={c.dist === 0 || undefined}
                 data-field-work={c.art.id}
-                style={{ '--d': c.dist.toFixed(3) } as React.CSSProperties}
+                style={{ '--d': (c.dist === 0 ? CENTRE_D : c.dist).toFixed(3) } as React.CSSProperties}
                 aria-label={displayTitle(c.art)}
               >
                 <img src={cutoutAt(c.art, 300)!} alt="" loading="lazy" decoding="async" style={{ opacity: (1 - 0.8 * c.dist).toFixed(2) }} />
