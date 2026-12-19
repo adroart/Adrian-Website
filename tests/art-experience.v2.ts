@@ -1132,7 +1132,7 @@ test('In your room: nine rooms, the work clears the furniture, and true size rem
   // Pictures of the rooms, not word labels (H14); the names are for screen readers.
   expect(await rooms.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Living room', 'Bedroom', 'Dining room', 'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house']);
   expect((await rooms.first().boundingBox())!.height).toBeGreaterThan(60);
-  await expect(page.locator('[data-room-hang]')).toHaveText(/above the sofa/);
+  await expect(page.locator('[data-room-hang]')).toHaveCount(0);
   await rooms.nth(3).click();
   await expect(page).toHaveURL(/room=hallway/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'hallway');
@@ -1276,15 +1276,14 @@ test('In your room (R17): your own wall from a photo stays on the device, moves,
   await expect(page.locator('[data-own-wall]')).toHaveCount(0);
 });
 
-test('In your room (S10, S11, 19 December 10:02): ordering sits in the panel and says where the built piece is', async ({ page }) => {
+test('In your room (S10, S11, 19 December 10:02): ordering sits in the panel with no explaining lines', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?room=lobby');
   await page.waitForTimeout(700);
   if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
-  await expect(page.locator('[data-order-where]')).toHaveText('At a shop in Canggu, Bali');
   await expect(page.locator('[data-order-link]')).toHaveText('Ask about this piece');
+  await expect(page.locator('[data-order] p')).toHaveCount(0);
   await page.locator('[data-preset="Small"]').click();
-  await expect(page.locator('[data-order-where]')).toHaveText('Made for you on order');
   await page.locator('[data-custom-width] input').fill('120');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-order-link]')).toHaveText('Ask about this size');
