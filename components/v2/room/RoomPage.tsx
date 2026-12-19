@@ -695,9 +695,6 @@ const RoomPage: React.FC = () => {
         <div className="flex flex-col gap-3" data-size-slider>
           {scaleStops.length > 1 && (
             <div className="v2-size-track">
-              <div className="v2-size-rail" aria-hidden>
-                <span className="v2-size-bubble" style={{ left: `${pos}%` }} data-size-bubble data-size-now-label>{chosenText}</span>
-              </div>
               <input
                 type="range"
                 min={0}
@@ -711,28 +708,29 @@ const RoomPage: React.FC = () => {
                 aria-label={`Size of ${displayTitle(chosenArt)}`}
                 aria-valuetext={chosenText}
               />
+              {/* Its real sizes are small marks on the line, smallest at the left; the size shows under the handle
+                  (Adrian, 19 December 05:49: no Small, Medium, Large words, pieces are square, upright, or other shapes). */}
               <div role="group" aria-label="Sizes" className="v2-size-marks" data-size-options>
                 {presets.map((p) => {
                   const at = posOf(scale, { size: p.size });
-                  const on = !chosenCw && p.size === chosenSize;
                   return (
                     <button
                       key={p.size}
                       type="button"
-                      aria-pressed={on}
-                      aria-label={`${p.name}, ${sizeWords(p.widthCm, p.heightCm, unit)}`}
+                      aria-pressed={!chosenCw && p.size === chosenSize}
+                      aria-label={sizeWords(p.widthCm, p.heightCm, unit)}
                       onClick={() => apply({ preset: p })}
                       className={`v2-size-mark${at <= pos ? ' v2-mark-on' : ''}`}
                       style={{ left: `${at}%` }}
                       data-size-option={p.size}
                       data-preset={p.name}
-                    >
-                      {p.name}
-                    </button>
+                    />
                   );
                 })}
                 {scale.custom && <span className="v2-size-mark v2-mark-split" style={{ left: `${SPLIT}%` }} aria-hidden />}
-                {scale.custom && <span className="v2-size-mark v2-mark-more" aria-hidden>Bigger</span>}
+              </div>
+              <div className="v2-size-rail" aria-hidden>
+                <span className="v2-size-bubble" style={{ left: `${pos}%`, transform: `translateX(-${pos}%)` }} data-size-bubble data-size-now-label>{chosenText}</span>
               </div>
             </div>
           )}
