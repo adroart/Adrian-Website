@@ -55,3 +55,4 @@ Source: adrianrasmussen.com home and About pages, as gathered in the art voice n
 | [charter.md](charter.md) | The charter for the registry, July 2026, as plain text. The Word file in `docs/` is the original | ruled |
 | [collector-guide.md](collector-guide.md) | The one page collector guide that goes with the charter, as plain text | ruled |
 | [totality.md](totality.md) | The whole site as one living work, many doors. Fable's concept, built on the grid digest | living |
+| [grid-story.md](grid-story.md) | The story of the Resonant Grid as Adrian told it, 18 and 19 December 2026: the fire and the ceremony, what we tend stays warm, the lit Earth, how lights are joined, and the picture and film | living |
