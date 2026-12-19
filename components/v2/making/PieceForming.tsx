@@ -22,7 +22,7 @@ const TakeApart3D = lazy(() => import('../three/TakeApart3D'));
  * It is one piece the whole way and it never leaves its place (Adrian, 19
  * December 2026: "At no point is it coming out of connection"):
  *   the sketch       a pencil render of the piece (SKETCH_RENDERS), or its traced outline;
- *   the cutting      the drawing does not move: the laser traces the top sheet into being on it, slowly, bare wood exactly where it was drawn;
+ *   the cutting      the drawing does not move: a blank of wood stands on it, the laser traces each opening of the top sheet and the cut-outs drop away;
  *   the painting     the other sheets join beneath it, one by one, each painted as it joins;
  *   glued together   the painted stack splits apart, so every sheet is seen, then seats, slowly, with no shadows;
  *   the crystals     eight cut gemstones are set around the centre, then one in the centre;
@@ -52,10 +52,10 @@ export function layersApart(stage: StepStage | undefined): number {
   return smooth(clamp01(stage.in)) * (1 - closing);
 }
 
-/** How far the laser has traced the first sheet (0 nothing, 1 the whole sheet), from the cutting step's own scroll: slowly, and done before the step ends. */
+/** How far the laser has cut the first sheet (0 a whole blank, 1 every opening cut free), from the cutting step's own scroll: slowly, and done before the step ends. The blank itself arrives with the step. */
 export function cuttingAt(stage: StepStage | undefined): number {
   if (!stage) return 0;
-  return clamp01(stage.in * 0.1 + stage.hold * 0.98);
+  return clamp01(stage.hold * 1.04);
 }
 
 /** How far the painting has come (0 one bare sheet, 1 the whole stack painted), from the painting step's own scroll. */
@@ -250,7 +250,7 @@ const PieceForming: React.FC<{
           data-forming-stack
           data-sheets={sheets.filter((s) => s.land > 0).length}
           data-painted={sheets.filter((s) => s.paint >= 1).length}
-          style={laser <= 0 || split ? { visibility: 'hidden' } : undefined}
+          style={cutting.in <= 0 || split ? { visibility: 'hidden' } : cutting.in < 1 ? { opacity: smooth(cutting.in) } : undefined}
         >
           <div>
             {[...sheets].sort((a, b) => a.n - b.n).map((s) => (
@@ -261,7 +261,7 @@ const PieceForming: React.FC<{
                 style={{ opacity: s.land, '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, ...(s.land <= 0 ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
               >
                 {s.n === flat.first && laser < 1
-                  ? <CutTrace src={`${flat.base}/bare-${s.n}.webp`} progress={laser} />
+                  ? <CutTrace src={`${flat.base}/bare-${s.n}.webp`} blank={`${flat.base}/bare-1.webp`} progress={laser} />
                   : s.paint < 1 && <img src={`${flat.base}/bare-${s.n}.webp`} alt="" />}
                 <img src={`${flat.base}/painted-${s.n}.webp`} alt="" style={sweep(s.paint)} />
               </div>

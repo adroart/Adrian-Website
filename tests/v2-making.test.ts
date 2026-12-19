@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 
 import { FULL_ARCHIVE } from '../data/mockData';
 import { activeStation, CHAPTERS, makingFor, MAKING_LAYERS, MAKING_LEAD, processFor, STAGES, STATIONS } from '../data/v2/making';
-import { traceOrder, tracePoint } from '../components/v2/making/CutTrace';
+import { cutAt, planCuts, TRACE_SHARE } from '../components/v2/making/CutTrace';
 import { cuttingAt, layersApart, paintingAt, sheetAt } from '../components/v2/making/PieceForming';
 import { traceOutline } from '../utils/v2/outline';
 import { paletteFrom } from '../utils/v2/palette';
@@ -105,15 +105,24 @@ describe('how one piece is made (P24, P28, P30)', () => {
     assert.equal(paintingAt({ in: 1, hold: 1 }), 1);
   });
 
-  it('the laser traces the top sheet from the centre out, and is done before the cutting ends', () => {
-    // P40: a tracing, never a swipe. The centre is reached before the rim, and every point is reached by the end.
-    assert.ok(traceOrder(0.5, 0.52) < traceOrder(0.5, 0.9));
-    for (const [x, y] of [[0.5, 0.5], [0.12, 0.5], [0.88, 0.1], [0.3, 0.95]]) assert.ok(traceOrder(x, y) >= 0 && traceOrder(x, y) < 1);
-    assert.deepEqual(tracePoint(0), { ring: 0, turn: 0 });
-    assert.ok(tracePoint(0.5).ring > 0);
-    assert.equal(cuttingAt({ in: 0, hold: 0 }), 0);
+  it('the laser traces each opening and its cut-out drops only once the line is closed', () => {
+    // P42: trace the edge, then the piece drops away. Longer edges take longer; one opening after another.
+    const plan = planCuts([100, 300, 100]);
+    assert.equal(plan.windows[0].start, 0);
+    assert.ok(Math.abs(plan.windows[2].end - TRACE_SHARE) < 1e-9);
+    assert.ok(plan.windows[1].end - plan.windows[1].start > plan.windows[0].end - plan.windows[0].start);
+    assert.equal(plan.windows[1].start, plan.windows[0].end);
+    const w = plan.windows[1];
+    const mid = cutAt((w.start + w.end) / 2, w);
+    assert.ok(mid.traced > 0.4 && mid.traced < 0.6);
+    assert.equal(mid.dropped, 0);
+    const after = cutAt(w.end + 0.02, w);
+    assert.equal(after.traced, 1);
+    assert.ok(after.dropped > 0 && after.dropped < 1);
+    assert.deepEqual(cutAt(1, plan.windows[2]), { traced: 1, dropped: 1 });
+    assert.equal(cuttingAt({ in: 1, hold: 0 }), 0);
     assert.ok(cuttingAt({ in: 1, hold: 0.5 }) > 0.4 && cuttingAt({ in: 1, hold: 0.5 }) < 0.8);
-    assert.equal(cuttingAt({ in: 1, hold: 0.95 }), 1);
+    assert.equal(cuttingAt({ in: 1, hold: 0.97 }), 1);
     assert.equal(MAKING_LAYERS['SIG-105'].first, 6);
   });
 
