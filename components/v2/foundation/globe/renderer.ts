@@ -175,7 +175,7 @@ float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
 mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]);}
 
-float pools(vec3 n){float s=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=P.w*exp(-a*520./(.5+.5*P.w));}return 1.-exp(-s);}
+float pools(vec3 n){float s=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=min(P.w,1.2)*exp(-a*700./(.6+.4*P.w));}return 1.-exp(-s);}
 vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
 vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.35,.65,t.r);
@@ -185,12 +185,16 @@ float coast=clamp(length(vec2(lx,ly))*.9,0.,1.);
 vec3 key=normalize(vec3(-.55,.62,.56)),eye=vec3(0,0,1),hv=normalize(key+eye);
 vec3 vb=normalize(transpose3(M)*b);
 float dk=max(dot(vb,key),0.),sp=pow(max(dot(vb,hv),0.),40.);
-float term=smoothstep(-.35,.6,dot(v,key));
-vec3 L=LND*(.2+.85*pow(dk,1.5))*(.35+.65*term)+CST*sp*.4*term;
+float term=smoothstep(-.12,.45,dot(v,key));
+vec3 q=n*90.;q+=vec3(ns(q*.35+3.),ns(q*.35+11.),ns(q*.35+19.))*2.2;
+float f=ns(q)*.5+ns(q*2.1)*.27+ns(q*4.3)*.15+ns(q*8.7)*.08;
+float vein=1.-smoothstep(.0,.07,abs(ns(q*1.6+7.)-.5));
+float tex=.62+.7*f-.14*vein;
+vec3 L=LND*vec3(.5,.37,.3)*tex*(.25+.9*pow(dk,1.2))*(.12+.88*term)+CST*sp*.12*term;
 float so=pow(max(dot(v,hv),0.),24.),broad=pow(max(dot(v,hv),0.),5.);
-vec3 O=SEA*(.55+.45*term)+RIM*(so*.2+broad*.04);
-float pl=pools(n);L*=.3+.85*pl;vec3 col=mix(O,L,land)+CST*coast*(.07+.2*term+.5*pl);col+=GLW*pl*(land*.35+coast*.6+.04);
-float rim=pow(1.-v.z,6.);col+=RIM*rim*(.15+1.3*smoothstep(-.2,.7,dot(v,key)));
+vec3 O=SEA*(.32+.3*term)+RIM*(so*.08+broad*.015);
+float pl=pools(n);L*=1.+1.*pl;vec3 col=mix(O,L,land)+CST*coast*(.03+.09*term+.45*pl);col+=GLW*pl*(land*(.12+.22*tex)+coast*.4+.02);
+float rim=pow(1.-v.z,6.);col+=RIM*rim*(.08+.9*smoothstep(-.2,.7,dot(v,key)));
 return col;}
 vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
 float l0=smoothstep(.35,.65,tx(n).r);
