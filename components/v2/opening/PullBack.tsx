@@ -15,7 +15,10 @@ import FormingParticles, { type FormingHandle } from './FormingParticles';
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 /** R39: the share of the scroll the movement takes; the rest is the globe held still (see .v2-pullback height). */
-const HOLD = 0.68;
+const HOLD = 0.78;
+/** R41: degrees a second the held globe turns on its own, and degrees for the whole held scroll. */
+const DRIFT = 2.4;
+const HELD_TURN = 18;
 const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 const ease = (v: number) => v * v * (3 - 2 * v);
 
@@ -97,6 +100,28 @@ const PullBack: React.FC<{
     return () => { img?.removeEventListener('load', fit); window.removeEventListener('resize', fit); window.clearInterval(t); window.clearTimeout(stop); };
   }, [hung]);
 
+  // R41: while the globe is held it turns slowly on its own, a little more as you scroll through the hold,
+  // and unwinds when you scroll back so the piece still lands on its own light.
+  const held = useRef(0);
+  useEffect(() => {
+    if (reduced) return undefined;
+    let raf = 0;
+    let last = 0;
+    let turned = 0;
+    const tick = (now: number) => {
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      const h = held.current;
+      const want = h > 0 ? turned + DRIFT * dt : 0;
+      const goal = Math.max(want, h * HELD_TURN);
+      const step = h > 0 ? goal - turned : -Math.min(turned, Math.max(0.6, turned * 0.12));
+      if (Math.abs(step) > 1e-4) { handle.current?.turn(step); turned += step; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced]);
+
   useEffect(() => {
     if (reduced) return undefined;
     let raf = 0;
@@ -111,7 +136,10 @@ const PullBack: React.FC<{
       // R39 (Adrian 19 Dec): once the globe has risen and its story has arrived, it pauses. The whole
       // movement runs over the first HOLD of the scroll, then the globe holds still for the rest, while
       // the works begin to rise in behind it.
-      const progress = travel > 0 ? clamp01((stickyTop - top) / travel / HOLD) : 0;
+      const raw = travel > 0 ? clamp01((stickyTop - top) / travel) : 0;
+      const progress = clamp01(raw / HOLD);
+      // R41 (Adrian 19 Dec 14:22, "it feels like it could be frozen"): the held globe keeps turning.
+      held.current = ramp(raw, HOLD, 1);
       // Adrian, 16 December 2026 (A40): the movement never stops. While the
       // section is still scrolling into view the map is already fading in
       // beneath the piece. Then, in order (his 11:59 note): the map holds, the

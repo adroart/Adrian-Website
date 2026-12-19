@@ -1275,7 +1275,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-atlas-places > summary { list-style: none; }
 .v2-atlas-places > summary::-webkit-details-marker { display: none; }
 /* Number 7: the pull back. The section is tall; the stage stays under the menu while it scrolls. */
-.v2-pullback { position: relative; z-index: 1; height: 460svh; pointer-events: none; } /* A40: room for map, boxes fading, art shrinking, the pull back; R39: then the globe holds (HOLD in PullBack.tsx) */
+.v2-pullback { position: relative; z-index: 1; height: 400svh; pointer-events: none; } /* A40: room for map, boxes fading, art shrinking, the pull back; R39: then the globe holds (HOLD in PullBack.tsx) */
 .v2-pullback-stage { pointer-events: auto; }
 .v2-pullback-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); overflow: hidden; }
 .v2-pullback-piece {
@@ -1392,6 +1392,10 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   mask-image: radial-gradient(ellipse 60% 62% at 50% 50%, #000 55%, transparent 100%);
 }
 .v2-opening-field-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+/* Adrian 19 Dec 14:21: each work arrives on its own as the grid forms, from the centre outward (--grow set by OpeningField, --d = distance). */
+.v2-opening-field-grid { --grow: 1; }
+a.v2-opening-field-cell { --a: clamp(0, calc((var(--grow) - var(--d, 0) * 0.8) / 0.3), 1); opacity: var(--a); transform: scale(calc(0.72 + 0.28 * var(--a))); }
+@media (prefers-reduced-motion: reduce) { a.v2-opening-field-cell { opacity: 1; transform: none; } }
 .v2-opening-field-cell img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 300ms ease; }
 a.v2-opening-field-cell { cursor: pointer; }
 a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { transform: scale(1.08); opacity: 1 !important; }
@@ -2621,4 +2625,22 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .v2-first-band { flex: 1; justify-content: flex-start; padding-top: 0; }
   .v2-first-band::before { content: ''; flex: 1 1 0; min-height: 0.65rem; }
   .v2-first-band::after { content: ''; flex: 2 1 0; }
+}
+
+/* Adrian 19 Dec 14:21: the opening's boxes, "significantly better". v2-label replaces the brass-topped card
+   with a quiet gallery label: no box edge, a soft dark ground that melts into what is behind it, a hairline
+   between the title and its words, and one clear outline way in (the first screen's button). */
+.v2-tag.v2-label { max-width: min(100%, 58rem); gap: 1rem; padding: 2rem 1.5rem; border: 0; box-shadow: none; backdrop-filter: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-v2-ground) 92%, transparent) 62%, transparent); }
+.v2-label .v2-tag-title .v2-heading { font-size: 1.5rem !important; line-height: 1.25; letter-spacing: 0.18em; }
+.v2-label .v2-tag-body { gap: 0.85rem; }
+.v2-label .v2-tag-enter { min-height: 2.75rem; align-items: center; }
+.v2-label .v2-label-main { align-self: flex-start; padding: 0 1.5rem; min-height: 3rem; color: var(--color-v2-title); border: 1px solid color-mix(in srgb, var(--color-v2-title) 55%, transparent); transition: border-color 200ms ease, background-color 200ms ease; }
+.v2-tag-door.v2-label:hover, .v2-tag-door.v2-label:focus-visible { transform: none; }
+.v2-tag-door.v2-label:hover .v2-label-main, .v2-tag-door.v2-label:focus-visible .v2-label-main, .v2-label a.v2-label-main:hover, .v2-label a.v2-label-main:focus-visible { border-color: var(--color-v2-title); background: var(--v2-on-bg); }
+@media (min-width: 48rem) {
+  .v2-tag.v2-label { padding: 2.5rem 3rem; column-gap: 0; }
+  .v2-label .v2-tag-title .v2-heading { font-size: 2rem !important; }
+  .v2-label .v2-tag-body { max-width: 32rem; }
+  .v2-label .v2-tag-body { padding-left: 2.5rem; margin-left: 2.5rem; border-left: 1px solid var(--color-v2-line-strong); }
 }
