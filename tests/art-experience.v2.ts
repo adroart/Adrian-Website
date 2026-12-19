@@ -1401,6 +1401,10 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   await expect.poll(async () => (await side.boundingBox())!.width).toBeGreaterThan(side1.width + 20);
   await page.locator('[data-side-close]').click();
   await expect(page.locator('[data-room-tray]')).toHaveCount(0);
+  // The picture fills the height and slides back to the middle once the panel closes (19 December 14:26).
+  await page.waitForTimeout(700);
+  const stage2 = (await page.locator('[data-room-stage]').boundingBox())!;
+  expect(stage2.height).toBeGreaterThan(900 - 80);
 
   // Up and down: the whole group moves together.
   const main = page.locator('[data-room-work]');
