@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { CRYSTAL_POINTS, CUT_LAYERS, MAKING_WALL, makingFor, SKETCH_RENDERS, type ElementKey, type MakingElement } from '../../../data/v2/making';
+import { CRYSTAL_POINTS, MAKING_LAYERS, MAKING_WALL, makingFor, SKETCH_RENDERS, type ElementKey, type MakingElement } from '../../../data/v2/making';
 import { takeApartFor } from '../../../data/v2/takeApart';
 import type { Artwork } from '../../../types';
 import HonestLabel from '../foundation/HonestLabel';
@@ -24,15 +24,15 @@ import PieceForming, { type Stages } from './PieceForming';
 /** What each waiting step says on the preview, where it is not simply "one roll of this step". */
 const WAITING: Partial<Record<ElementKey, string>> = {
   sketch: 'A pencil sketch of the piece, rendered by Astra from its photograph, goes beside these words and fades into the piece. Until then the page draws its outline.',
-  assembling: 'One roll of the layers being glued can sit here. Beside these words the real layers come together as you scroll.',
+  assembling: 'One roll of the layers being glued can sit here. Beside these words the real layers split apart and come together as you scroll.',
   crystals: 'One roll of the stones being set takes the place of the short clip, and the points of light can then sit on the real stones.',
 };
 
 /** A step begins to arrive when its words are this far down the reading room, and has arrived this much further up. */
 const ARRIVE_FROM = 0.92;
 const ARRIVE_OVER = 0.62;
-/** The steps the reader scrolls through for longer: the layers seating, the crystals arriving. */
-const LONG: Partial<Record<ElementKey, 'longest' | 'longer'>> = { assembling: 'longest', crystals: 'longer' };
+/** The steps the reader scrolls through for longer: the stack growing and painted, the layers splitting and seating, the gemstones arriving. */
+const LONG: Partial<Record<ElementKey, 'longest' | 'longer'>> = { painting: 'longest', assembling: 'longest', crystals: 'longer' };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const same = (a: Stages, b: Stages) => {
@@ -147,7 +147,7 @@ const MakingScroll: React.FC<{
                 </figcaption>
               </figure>
             )}
-            {s.key === 'cutting' && CUT_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · one layer of this piece, from its own layer files</HonestLabel>}
+            {(s.key === 'cutting' || s.key === 'painting') && MAKING_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · {s.key === 'cutting' ? 'one layer of this piece' : 'the layers of this piece, one by one'}, from its own layer files</HonestLabel>}
             {s.together && takeApartFor(art.id) && <HonestLabel kind="render">Beside these words · the layers of this piece, from its own layer files</HonestLabel>}
             {s.key === 'sketch' && SKETCH_RENDERS[art.id] && <HonestLabel kind="render">Beside these words · a pencil study rendered from the finished piece</HonestLabel>}
             {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}

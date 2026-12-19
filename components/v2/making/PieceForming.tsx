@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { cutoutFor } from '../../../data/v2/cutouts';
-import { CRYSTAL_POINTS, CUT_LAYERS, TOGETHER_LOOK, type ElementKey } from '../../../data/v2/making';
+import { CRYSTAL_POINTS, MAKING_LAYERS, TOGETHER_LOOK, type ElementKey } from '../../../data/v2/making';
 import type { Artwork } from '../../../types';
 import { imageSrc, img } from '../../../utils/media';
 import { traceOutline } from '../../../utils/v2/outline';
@@ -14,17 +14,17 @@ import { altFor } from '../workDisplay';
 const TakeApart3D = lazy(() => import('../three/TakeApart3D'));
 
 /**
- * One piece coming into form (P29 to P32, P35 to P38). It stands free on its
+ * One piece coming into form (P29 to P32, P35 to P39). It stands free on its
  * side of the page, with no frame around it, and every change in it follows
- * the reader's own scrolling, never a clock (Adrian, 19 December 2026: "This
- * should look like a state-of-the-art almost Apple commercial").
+ * the reader's own scrolling, never a clock.
  *
- * The journey, each part as long as the next:
+ * It is one piece the whole way and it never leaves its place (Adrian, 19
+ * December 2026: "At no point is it coming out of connection"):
  *   the sketch       a pencil render of the piece (SKETCH_RENDERS), or its traced outline;
- *   the cutting      a line of light crosses it: the sketch is cut away and one bare sheet stands where it was;
- *   the painting     colour opens from the centre, and every sheet is there, painted, standing apart;
- *   glued together   the sheets seat one after another, back board first, slowly, with no shadows;
- *   the crystals     points of light arrive one by one;
+ *   the cutting      the drawing does not move: a line of light crosses it and one sheet stands in bare wood exactly where it was drawn;
+ *   the painting     that sheet grows into the whole stack, sheet by sheet, each one painted as it joins;
+ *   glued together   the painted stack splits apart, so every sheet is seen, then seats, slowly, with no shadows;
+ *   the crystals     eight gemstones are set around the centre, then one in the centre;
  *   the wall         the view draws back and the piece hangs in a room.
  *
  * `stage` says, for each step, how far the reader has scrolled into it
@@ -44,10 +44,24 @@ export type Stages = Partial<Record<ElementKey, StepStage>>;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const REST: StepStage = { in: 0, hold: 0 };
 
-/** How closed the layers are (0 apart, 1 seated) for the gluing step's own scroll: slow, and home a little before the step ends. */
-export function togetherClosing(stage: StepStage | undefined): number {
-  if (!stage) return 1;
-  return clamp01(stage.in * 0.12 + stage.hold * 1.02);
+/** How far apart the layers stand (0 seated, 1 fully apart) through the gluing step: the stack splits as the step arrives, rests a moment, then seats slowly and is home before the step ends. */
+export function layersApart(stage: StepStage | undefined): number {
+  if (!stage) return 0;
+  const closing = clamp01((stage.hold - 0.06) * 1.14);
+  return smooth(clamp01(stage.in)) * (1 - closing);
+}
+
+/** How far the painting has come (0 one bare sheet, 1 the whole stack painted), from the painting step's own scroll. */
+export function paintingAt(stage: StepStage | undefined): number {
+  if (!stage) return 0;
+  return clamp01(stage.in * 0.14 + stage.hold * 0.9);
+}
+
+/** One sheet in the growing stack: how far it has landed and how far it is painted, 0 to 1 each. The first sheet is already there; the others join in `order`. */
+export function sheetAt(q: number, place: number): { land: number; paint: number } {
+  if (place === 0) return { land: 1, paint: clamp01(q / 0.14) };
+  const t = clamp01((q - (0.1 + (place - 1) * 0.15)) / 0.24);
+  return { land: clamp01(t / 0.4), paint: clamp01((t - 0.4) / 0.6) };
 }
 
 const PieceForming: React.FC<{
@@ -111,8 +125,7 @@ const PieceForming: React.FC<{
   }, [src, sketch]);
 
   const cutting = stage.cutting ?? stage.engraving ?? REST;
-  const painting = stage.painting ?? cutting;
-  const gluing = stage.assembling;
+    const gluing = stage.assembling;
   const crystals = stage.crystals ?? REST;
   const wall = stage.wall ?? stage.finished ?? REST;
 
@@ -128,41 +141,40 @@ const PieceForming: React.FC<{
     ? 'none'
     : layers!.model && tier === 'full' && !failed ? 'model' : baked ? 'baked' : 'none';
   const apart = draw !== 'none';
-  const cutLayer = CUT_LAYERS[art.id];
+  const flat = reduced ? undefined : MAKING_LAYERS[art.id];
   const points = stage.crystals ? CRYSTAL_POINTS[art.id] ?? [] : [];
 
   // The line of light: from the left edge of the stage to the right, with the cutting's arrival.
   const line = 4 + cutting.in * 92;
-  // Colour opens from the centre, with the painting's arrival.
-  const open = painting.in * 118;
-  const closing = togetherClosing(gluing);
-  const spread = 1 - closing;
+  const q = stage.painting ? paintingAt(stage.painting) : cutting.in >= 1 ? 1 : 0;
+  const spread = layersApart(gluing);
   const frame = baked ? `frame-${String(frameFor(spread, baked.frames)).padStart(2, '0')}.webp` : null;
+  // The gluing has begun: the same stack, now as real sheets that can stand apart.
+  const split = apart && (gluing?.in ?? 0) > 0;
   // The whole photograph takes over from the seated sheets as the crystals arrive.
   const whole = apart ? clamp01(crystals.in * 3) : 1;
-  const seated = apart && closing >= 1 && crystals.in <= 0;
+  const seated = split && spread <= 0 && (gluing?.hold ?? 0) > 0.5 && crystals.in <= 0;
   const hung = smooth(wall.in);
   const lit = clamp01(crystals.in * 0.15 + crystals.hold * 1.05);
 
-  const reveal = (inside: boolean): React.CSSProperties => {
-    if (painting.in <= 0) return inside ? { visibility: 'hidden' } : {};
-    if (painting.in >= 1) return inside ? {} : { visibility: 'hidden' };
-    const a = `${Math.max(0, open - 10).toFixed(2)}%`;
-    const b = `${open.toFixed(2)}%`;
-    const mask = inside
-      ? `radial-gradient(circle farthest-corner at 50% 50%, #000 ${a}, transparent ${b})`
-      : `radial-gradient(circle farthest-corner at 50% 50%, transparent ${a}, #000 ${b})`;
-    return { WebkitMaskImage: mask, maskImage: mask };
-  };
   const leftOfLine: React.CSSProperties = cutting.in >= 1 ? {} : { clipPath: `inset(0 ${(100 - line).toFixed(2)}% 0 0)` };
   const rightOfLine: React.CSSProperties = cutting.in >= 1 ? { visibility: 'hidden' } : cutting.in <= 0 ? {} : { clipPath: `inset(0 0 0 ${line.toFixed(2)}%)` };
+  // Colour crosses a sheet like a pass of the airbrush: a soft edge, on a slant.
+  const sweep = (paint: number): React.CSSProperties => {
+    if (paint >= 1) return {};
+    if (paint <= 0) return { visibility: 'hidden' };
+    const edge = paint * 140 - 20;
+    const mask = `linear-gradient(100deg, #000 ${(edge - 20).toFixed(2)}%, transparent ${edge.toFixed(2)}%)`;
+    return { WebkitMaskImage: mask, maskImage: mask };
+  };
 
   // The photograph: the finished piece. With layers it waits for the crystals; without, it is the piece at every step after the sketch.
   const photoStyle: React.CSSProperties = apart
     ? { opacity: whole, visibility: whole > 0 ? 'visible' : 'hidden' }
-    : cutLayer && !reduced
-      ? reveal(true)
+    : flat
+      ? { visibility: q >= 1 ? 'visible' : 'hidden' }
       : leftOfLine;
+  const sheets = flat ? [flat.first, ...flat.order].map((n, place) => ({ n, ...sheetAt(q, place) })) : [];
 
   return (
     <div
@@ -171,9 +183,9 @@ const PieceForming: React.FC<{
       data-phase={phase}
       data-traced={traced || sketch ? 'true' : undefined}
       data-hung={room ? 'room' : undefined}
-      data-apart={apart && painting.in > 0 && whole < 1 ? draw : undefined}
+      data-apart={split && whole < 1 ? draw : undefined}
       data-seated={seated ? 'true' : undefined}
-      data-cut-layer={cutLayer ? 'true' : undefined}
+      data-cut-layer={flat ? 'true' : undefined}
       style={{ '--v2-hung': hung.toFixed(4), '--v2-piece-ratio': ratio.toFixed(4) } as React.CSSProperties}
     >
       <div className="v2-forming-wall" aria-hidden="true" style={{ opacity: room ? 0 : hung }} />
@@ -188,23 +200,42 @@ const PieceForming: React.FC<{
           {sketch ? <img src={sketch} alt="" className="v2-forming-outline" /> : <canvas ref={canvas} className="v2-forming-outline" />}
         </div>
       </div>
-      {/* The cutting: one sheet of the piece alone, in bare wood, standing where the line has passed. */}
-      {cutLayer && !reduced && (
-        <div className="v2-forming-cut" aria-hidden="true" style={{ ...leftOfLine, ...reveal(false), ...(cutting.in <= 0 ? { visibility: 'hidden' as const } : {}) }}>
-          <div><img src={cutLayer} alt="" /></div>
+      {/* The same place, the whole way: one bare sheet where the drawing was, then the stack growing on it, each sheet painted as it joins. */}
+      {flat && (
+        <div
+          className="v2-forming-stack"
+          aria-hidden="true"
+          data-forming-stack
+          data-sheets={sheets.filter((s) => s.land > 0).length}
+          data-painted={sheets.filter((s) => s.paint >= 1).length}
+          style={{ ...leftOfLine, ...(cutting.in <= 0 || split ? { visibility: 'hidden' as const } : {}) }}
+        >
+          <div>
+            {[...sheets].sort((a, b) => a.n - b.n).map((s) => (
+              <div
+                key={s.n}
+                className="v2-forming-sheet"
+                data-sheet={s.n}
+                style={{ opacity: s.land, '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, ...(s.land <= 0 ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
+              >
+                {s.paint < 1 && <img src={`${flat.base}/bare-${s.n}.webp`} alt="" />}
+                <img src={`${flat.base}/painted-${s.n}.webp`} alt="" style={sweep(s.paint)} />
+              </div>
+            ))}
+          </div>
         </div>
       )}
       {cutting.in > 0 && cutting.in < 1 && !reduced && (
         <div className="v2-forming-laser" aria-hidden="true" style={{ left: `${line.toFixed(2)}%`, opacity: Math.min(1, cutting.in * 8, (1 - cutting.in) * 8) }} />
       )}
-      {/* Every sheet, painted, standing apart; then seated one after another by the scroll. */}
+      {/* The painted stack splits apart, so every sheet is seen; then seats, one sheet after another, by the scroll. */}
       {apart && (
         <div
           className="v2-forming-together"
           aria-hidden="true"
           data-forming-together={draw}
           data-spread={Math.round(spread * 100)}
-          style={{ ...reveal(true), opacity: 1 - whole, ...(whole >= 1 ? { visibility: 'hidden' as const } : {}) }}
+          style={{ opacity: 1 - whole, ...(!split || whole >= 1 ? { visibility: 'hidden' as const } : {}) }}
         >
           {/* Drawn a little smaller while the sheets stand forward, so they never cover the words; full size as they seat. */}
           <div style={{ '--v2-apart': Math.min(1, spread * 2.5).toFixed(3) } as React.CSSProperties}>

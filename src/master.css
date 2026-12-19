@@ -1735,10 +1735,13 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-forming[data-traced] .v2-forming-sketch[data-sketch='outline'] .v2-forming-outline { clip-path: circle(75% at 50% 50%); }
 /* A pencil render is the cut-out's own frame drawn 1.21 times larger about its centre, so its guide lines have room; shown that much larger, its outline sits on the piece's. */
 .v2-forming-sketch[data-sketch='render'] .v2-forming-outline { transform: scale(1.21); }
-/* The cutting: one sheet alone in bare wood, standing where the line has passed. It sits exactly where it stands in the open stack. */
-.v2-forming-cut, .v2-forming-together { position: absolute; inset: 0; pointer-events: none; }
-.v2-forming-cut > div, .v2-forming-together > div { position: absolute; left: 50%; top: 50%; width: min(127cqw, 162cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%) scale(calc(1 - 0.17 * var(--v2-apart, 1))); }
-.v2-forming-cut img, .v2-forming-together img, .v2-forming-together canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* One box for the piece's layers the whole way (P39): the bare sheet where the drawing was, the stack growing on it, the stack standing apart. Nothing in it changes place. */
+.v2-forming-stack, .v2-forming-together { position: absolute; inset: 0; pointer-events: none; }
+.v2-forming-stack > div, .v2-forming-together > div { position: absolute; left: 50%; top: 50%; width: min(127cqw, 162cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%) scale(calc(1 - 0.17 * var(--v2-apart, 0))); }
+.v2-forming-stack img, .v2-forming-together img, .v2-forming-together canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* A sheet joins the stack: it settles the last little way onto it (from in front, or from behind), lit as it lands. */
+.v2-forming-sheet { position: absolute; inset: 0; transform: scale(calc(1 + 0.03 * var(--v2-sheet-side, 1) * (1 - var(--v2-sheet-in, 1)))); filter: brightness(calc(1 + 0.5 * (1 - var(--v2-sheet-in, 1)))); }
+.v2-forming-sheet > img { position: absolute; inset: 0; }
 /* The line of light, where the cutting is. */
 .v2-forming-laser { position: absolute; top: 4%; bottom: 4%; width: 2px; margin-left: -1px; background: #fff0d2; box-shadow: 0 0 10px 2px #ffb45a, 0 0 46px 12px color-mix(in srgb, #ff8a2a 55%, transparent); pointer-events: none; }
 .v2-forming-laser::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 9cqw; background: linear-gradient(to left, color-mix(in srgb, #ff9d3c 22%, transparent), transparent); }

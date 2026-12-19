@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 
 import { FULL_ARCHIVE } from '../data/mockData';
 import { activeStation, CHAPTERS, makingFor, MAKING_LEAD, processFor, STAGES, STATIONS } from '../data/v2/making';
-import { togetherClosing } from '../components/v2/making/PieceForming';
+import { layersApart, paintingAt, sheetAt } from '../components/v2/making/PieceForming';
 import { traceOutline } from '../utils/v2/outline';
 import { paletteFrom } from '../utils/v2/palette';
 
@@ -76,13 +76,32 @@ describe('how one piece is made (P24, P28, P30)', () => {
     assert.deepEqual(processFor({ id: 'SIG-105', category: 'Multidimensional Art' }).map((s) => s.key), ['sketch', 'cutting', 'painting', 'assembling', 'crystals', 'wall']);
   });
 
-  it('the layers stand apart at the start of the gluing and are together before its end', () => {
-    // Apart as the step arrives, closing slowly with its own scroll, home just before it ends (P38).
-    assert.equal(togetherClosing({ in: 0, hold: 0 }), 0);
-    assert.ok(togetherClosing({ in: 1, hold: 0 }) < 0.2);
-    assert.ok(togetherClosing({ in: 1, hold: 0.4 }) > 0.3 && togetherClosing({ in: 1, hold: 0.4 }) < 0.7);
-    assert.equal(togetherClosing({ in: 1, hold: 0.9 }), 1);
-    assert.equal(togetherClosing(undefined), 1);
+  it('the painted stack splits apart as the gluing arrives, then seats and is home before the step ends', () => {
+    // One piece the whole way (P39): closed when the step begins, apart once it has arrived, home before it ends.
+    assert.equal(layersApart({ in: 0, hold: 0 }), 0);
+    assert.ok(layersApart({ in: 0.5, hold: 0 }) > 0.3 && layersApart({ in: 0.5, hold: 0 }) < 0.7);
+    assert.equal(layersApart({ in: 1, hold: 0 }), 1);
+    assert.ok(layersApart({ in: 1, hold: 0.5 }) > 0.3 && layersApart({ in: 1, hold: 0.5 }) < 0.7);
+    assert.equal(layersApart({ in: 1, hold: 0.95 }), 0);
+    assert.equal(layersApart(undefined), 0);
+  });
+
+  it('the one cut sheet grows into the whole stack, each sheet painted after it lands', () => {
+    // At the start of the painting only the first sheet is there, bare.
+    assert.deepEqual(sheetAt(0, 0), { land: 1, paint: 0 });
+    for (let place = 1; place <= 5; place += 1) assert.deepEqual(sheetAt(0, place), { land: 0, paint: 0 });
+    // Sheets join in order, and none is painted before it has landed.
+    for (let q = 0; q <= 1; q += 0.05) {
+      for (let place = 1; place <= 5; place += 1) {
+        const now = sheetAt(q, place);
+        if (now.paint > 0) assert.equal(now.land, 1);
+        if (place > 1) assert.ok(sheetAt(q, place - 1).land >= now.land);
+      }
+    }
+    // At the end every sheet is there and painted.
+    for (let place = 0; place <= 5; place += 1) assert.deepEqual(sheetAt(1, place), { land: 1, paint: 1 });
+    assert.equal(paintingAt({ in: 0, hold: 0 }), 0);
+    assert.equal(paintingAt({ in: 1, hold: 1 }), 1);
   });
 
   it('gives every piece in the catalogue a making, and never puts words in his mouth', () => {

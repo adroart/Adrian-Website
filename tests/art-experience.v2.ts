@@ -276,10 +276,24 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   const forming = page.locator('[data-forming]');
   const step = page.locator('[data-element="assembling"]');
   const scrollTo = (frac: number) => step.evaluate((el, f) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * f), frac);
+  // P39: one piece that never leaves its place. At the start of the painting one bare sheet stands where the drawing was;
+  // by its end the whole stack is there, painted; then the gluing splits that stack apart.
+  const paint = page.locator('[data-element="painting"]');
+  const stack = page.locator('[data-forming-stack]');
+  await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.6));
+  await expect(stack).toHaveAttribute('data-sheets', '1');
+  await expect(stack).toBeVisible();
+  await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height * 0.5));
+  expect(Number(await stack.getAttribute('data-sheets'))).toBeGreaterThan(2);
+  await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight * 0.95));
+  await expect(stack).toHaveAttribute('data-sheets', '6');
+  await expect(stack).toHaveAttribute('data-painted', '6');
+  const together = page.locator('[data-forming-together]');
+  await expect(together).toBeHidden();
   await scrollTo(0.4);
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
   await expect(forming).toHaveAttribute('data-apart', 'baked');
-  const together = page.locator('[data-forming-together]');
+  await expect(stack).toBeHidden();
   const open = Number(await together.getAttribute('data-spread'));
   expect(open).toBeGreaterThan(20);
   await expect(page.locator('[data-forming-together] [data-baked-frame]')).not.toHaveAttribute('data-baked-frame', 'frame-00.webp');
@@ -293,7 +307,7 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   await expect(step.locator('[data-roll]')).toHaveCount(0);
 
   // P38: nothing runs on a clock. Halfway into the cutting the line of light stands mid-stage, the sketch to its right;
-  // at the end of the crystals every point of light is set; and the page ends at the wall.
+  // at the end of the crystals all nine gemstones are set (eight and one in the centre, P39); and the page ends at the wall.
   const at = (key: string, frac: number) => page.locator(`[data-element="${key}"]`).evaluate((el, f) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * f), frac);
   await at('cutting', 0.6);
   await expect(page.locator('.v2-forming-laser')).toHaveCount(1);
@@ -301,7 +315,7 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   expect(left).toBeGreaterThan(20);
   expect(left).toBeLessThan(80);
   await page.locator('[data-element="crystals"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight));
-  await expect(page.locator('.v2-forming-stone[data-stone="set"]')).toHaveCount(17);
+  await expect(page.locator('.v2-forming-stone[data-stone="set"]')).toHaveCount(9);
   await at('crystals', 1.0);
   await expect(page.locator('.v2-forming-stone[data-stone]')).toHaveCount(0);
   await expect(page.locator('#journal-heading')).toHaveCount(0);
@@ -1554,7 +1568,7 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await expect(scroll.locator('.v2-forming-sketch')).toHaveAttribute('data-sketch', 'render');
   await expect(scroll.locator('.v2-forming-sketch img')).toHaveAttribute('src', /sketch-SIG-105\.webp$/);
   await expect(scroll.locator('[data-element="sketch"] [data-honest-label="render"]')).toHaveText(/pencil study/);
-  await expect(scroll.locator('.v2-forming-cut img')).toHaveAttribute('src', /cut-SIG-105\.webp$/);
+  await expect(scroll.locator('[data-forming-stack] [data-sheet="4"] img').first()).toHaveAttribute('src', /layers-SIG-105\/bare-4\.webp$/);
   const forming = scroll.locator('[data-forming]');
   await expect(forming).toHaveAttribute('data-phase', 'sketch');
   await expect(forming).toHaveAttribute('data-traced', 'true');
