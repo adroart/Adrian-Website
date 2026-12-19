@@ -34,7 +34,9 @@ export interface FollowerPhase {
 /** The follower's phase from the art's bottom and the reveal's top, both as shares of the screen height. */
 export function followerPhase(artBottom: number, revealTop: number, revealProgress: number): FollowerPhase {
   return {
-    away: ramp(1 - artBottom, 0.4, 1),
+    // The art hands over only once its foot has climbed to the top quarter of the screen, so on a
+    // short screen it is never dimmed while it is still the thing being looked at (19 December).
+    away: ramp(1 - artBottom, 0.75, 1),
     bright: ramp(1 - revealTop, 0.35, 1),
     // A40: the map holds, then the art shrinks, and the zoom out begins as it goes (ZOOM_FROM in AtlasReveal.tsx).
     sunk: ramp(revealProgress, 0.12, 0.46),
@@ -72,13 +74,18 @@ const PieceFollower: React.FC<{
       const rp = reveal && rs && travel > 0
         ? clamp01(((parseFloat(getComputedStyle(rs).top) || 0) - reveal.getBoundingClientRect().top) / travel)
         : 0;
-      const { away, bright, sunk } = followerPhase(from.bottom / h, rt, rp);
-      const hidden = away === 0;
+      const phase = followerPhase(from.bottom / h, rt, rp);
+      const { bright, sunk } = phase;
+      // While a detail or an extra photograph is open the art stays itself and scrolls away as it is;
+      // the follower (always the whole piece) waits until the map.
+      const closer = art.dataset.lookNow !== undefined && art.dataset.lookNow !== 'whole';
+      const away = closer ? 0 : phase.away;
+      const hidden = away === 0 && bright === 0;
       // H14: on a phone the piece does not drift behind the words (Adrian found
       // it sloppy there); the art stays in its place, and the piece only rises
       // again, bright, over the map of where it is.
       const phone = w < 1024;
-      art.style.visibility = hidden || phone ? '' : 'hidden';
+      art.style.visibility = hidden || phone || closer ? '' : 'hidden';
       if (hidden) {
         el.style.opacity = '0';
         el.dataset.phase = 'with-art';
@@ -99,7 +106,7 @@ const PieceFollower: React.FC<{
       x = mix(x, w / 2, bright);
       y = mix(y, h * PULLBACK_CENTRE, bright);
       size = mix(size, mapW, bright) * (1 - 0.92 * sunk);
-      alpha = mix(phone ? 0 : alpha, 1, bright) * (1 - sunk);
+      alpha = mix(phone || closer ? 0 : alpha, 1, bright) * (1 - sunk);
       if (phone) {
         x = w / 2;
         y = h * PULLBACK_CENTRE;
@@ -119,7 +126,11 @@ const PieceFollower: React.FC<{
     apply();
     window.addEventListener('scroll', on, { passive: true });
     window.addEventListener('resize', on);
+    // Going into a detail, or back to the whole piece, changes who shows the art without a scroll.
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(on);
+    if (stageRef.current) mo?.observe(stageRef.current, { attributes: true, subtree: true, attributeFilter: ['data-look-now'] });
     return () => {
+      mo?.disconnect();
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('scroll', on);
       window.removeEventListener('resize', on);
