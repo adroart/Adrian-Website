@@ -292,7 +292,8 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   await expect(stack).toHaveAttribute('data-painted', '6');
   const together = page.locator('[data-forming-together]');
   await expect(together).toBeHidden();
-  await scrollTo(0.4);
+  // P43: the split is slow. A little way into the step the sheets have only begun to part; half a screen on they stand well apart.
+  await scrollTo(-0.2);
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
   await expect(forming).toHaveAttribute('data-apart', 'baked');
   await expect(stack).toBeHidden();
@@ -300,7 +301,7 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   expect(open).toBeGreaterThan(20);
   await expect(page.locator('[data-forming-together] [data-baked-frame]')).not.toHaveAttribute('data-baked-frame', 'frame-00.webp');
   // Scrolling on closes them, slowly: they are only home near the end of the step's long scroll (P38).
-  await scrollTo(-0.6);
+  await scrollTo(-2);
   expect(Number(await together.getAttribute('data-spread'))).toBeGreaterThan(0);
   await step.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight));
   await expect(together).toHaveAttribute('data-spread', '0');

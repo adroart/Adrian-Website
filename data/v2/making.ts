@@ -183,11 +183,13 @@ export const MAKING_WALL = '/v2/renders/making/wall.jpg';
  * actually not moving and it's just moving to one layer of the cutting [...]
  * that one layer expands into multiple layers stacked as they're being
  * painted"). `first` is the sheet the drawing becomes; `order` is how the
- * others join it. Small softened pictures baked from the layer model, never
- * the cut file:
- *   bake-layer-frames.ts <model> --key <key> --out <dir> --width 900 --height 675 --solo N --solo-spread 0
- *     --theme '{"shadows":false,"dim":0,"forward":0}'            (painted-N.webp)
- *     the same with --no-skins and a "palette" of bare wood        (bare-N.webp)
+ * others join it. Small softened pictures, never the cut file: each sheet's
+ * outline is baked from the layer model (bake-layer-frames.ts --solo N
+ * --solo-spread 0, 900 by 675); bare-N is pale wood with a burned laser edge
+ * drawn inside that outline, painted-N is the piece's own photograph cut to
+ * that outline (so the painted stack is the photograph), and blank is the
+ * whole board the laser starts from (Adrian, 19 December 2026, P43: "the
+ * textures for the wood and the layers for the painting [...] not quite right").
  */
 export const MAKING_LAYERS: Readonly<Record<string, { base: string; first: number; order: readonly number[] }>> = {
   // The top sheet is the one cut (Adrian, 19 December 2026: "use the top layer for what's being cut"); the others join beneath it.

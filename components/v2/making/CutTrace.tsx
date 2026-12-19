@@ -50,7 +50,7 @@ export function cutAt(progress: number, w: { start: number; end: number }): { tr
 }
 
 interface Hole { pixels: Int32Array; edge: Int32Array; }
-interface Sheet { w: number; h: number; wood: Uint8ClampedArray; solid: Uint8Array; holes: Hole[]; plan: CutPlan; }
+interface Sheet { w: number; h: number; wood: Uint8ClampedArray; board: Uint8ClampedArray; rims: Int32Array[]; outer: Int32Array; solid: Uint8Array; holes: Hole[]; plan: CutPlan; }
 
 const load = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
   const image = new Image();
@@ -132,7 +132,35 @@ function prepare(sheet: Uint8ClampedArray, blank: Uint8ClampedArray, w: number, 
   });
   // The small specks are simply open from the start.
   for (const f of found) if (f.pixels.length < SMALL) for (const p of f.pixels) wood[p * 4 + 3] = 0;
-  return { w, h, wood, solid, holes, plan: planCuts(holes.map((hole) => hole.edge.length)) };
+  // The blank is one clean board: the burned rim round an opening only shows once that opening is being cut.
+  const board = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i += 1) {
+    const o = i * 4;
+    if (wood[o + 3] && blank[o + 3] > 127) { board[o] = blank[o] * lift[0]; board[o + 1] = blank[o + 1] * lift[1]; board[o + 2] = blank[o + 2] * lift[2]; board[o + 3] = 255; }
+    else { board[o] = wood[o]; board[o + 1] = wood[o + 1]; board[o + 2] = wood[o + 2]; board[o + 3] = wood[o + 3]; }
+  }
+  const owner = new Int32Array(n).fill(-1);
+  big.forEach((f, k) => { for (const p of f.pixels) owner[p] = k; });
+  for (let i = 0; i < n; i += 1) if (!solid[i] && owner[i] === -1) owner[i] = -2;
+  let front: number[] = [];
+  for (let i = 0; i < n; i += 1) if (owner[i] !== -1) front.push(i);
+  const rimOf: number[][] = big.map(() => []);
+  const outerRim: number[] = [];
+  for (let pass = 0; pass < 4; pass += 1) {
+    const next: number[] = [];
+    for (const i of front) {
+      const x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (j < 0 || j >= n || owner[j] !== -1 || !solid[j]) continue;
+        owner[j] = owner[i];
+        (owner[i] >= 0 ? rimOf[owner[i]] : outerRim).push(j);
+        next.push(j);
+      }
+    }
+    front = next;
+  }
+  return { w, h, wood, board, rims: rimOf.map((r) => Int32Array.from(r)), outer: Int32Array.from(outerRim), solid, holes, plan: planCuts(holes.map((hole) => hole.edge.length)) };
+
 }
 
 const CutTrace: React.FC<{ src: string; blank: string; progress: number }> = ({ src, blank, progress }) => {
@@ -167,13 +195,16 @@ const CutTrace: React.FC<{ src: string; blank: string; progress: number }> = ({ 
     const out = ctx.createImageData(w, h);
     const px = out.data;
     const p = Math.max(0, Math.min(1, progress));
-    px.set(d.wood);
+    px.set(d.board);
+    const rim = (list: Int32Array) => { for (let j = 0; j < list.length; j += 1) { const o = list[j] * 4; px[o] = d.wood[o]; px[o + 1] = d.wood[o + 1]; px[o + 2] = d.wood[o + 2]; } };
+    if (p >= TRACE_SHARE) rim(d.outer);
     let head = -1;
     const falling: Array<{ hole: Hole; t: number }> = [];
     d.holes.forEach((hole, k) => {
       const { traced, dropped } = cutAt(p, d.plan.windows[k]);
       if (traced <= 0) return;
       if (traced >= 1) {
+        rim(d.rims[k]);
         // Cut free: the opening is open, and its cut-out may still be falling.
         for (let j = 0; j < hole.pixels.length; j += 1) px[hole.pixels[j] * 4 + 3] = 0;
         if (dropped < 1) falling.push({ hole, t: dropped });

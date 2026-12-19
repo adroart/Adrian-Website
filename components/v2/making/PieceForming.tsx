@@ -45,11 +45,22 @@ export type Stages = Partial<Record<ElementKey, StepStage>>;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const REST: StepStage = { in: 0, hold: 0 };
 
-/** How far apart the layers stand (0 seated, 1 fully apart) through the gluing step: the stack splits as the step arrives, rests a moment, then seats slowly and is home before the step ends. */
+/**
+ * How far apart the layers stand (0 seated, 1 fully apart) through the gluing step, paced like a film cut
+ * (Adrian, 19 December 2026: "splitting apart animation is not fully there speed-wise and time-wise"):
+ * the stack parts slowly over nearly the first half of the step, rests apart, then seats more slowly still,
+ * easing in and out, and is home a little before the step ends.
+ */
+export const SPLIT_PACE = { openEnd: 0.46, restEnd: 0.52, closeEnd: 0.95 };
+// The frames carry their own easing and settle, so the scroll only softens the two ends.
+const ease = (v: number) => { const x = clamp01(v); return x * 0.6 + smooth(x) * 0.4; };
 export function layersApart(stage: StepStage | undefined): number {
   if (!stage) return 0;
-  const closing = clamp01((stage.hold - 0.06) * 1.14);
-  return smooth(clamp01(stage.in)) * (1 - closing);
+  // One measure for the whole step: its arrival is only the first tenth of it.
+  const u = clamp01(stage.in) * 0.1 + clamp01(stage.hold) * 0.9;
+  if (u <= SPLIT_PACE.openEnd) return ease(u / SPLIT_PACE.openEnd);
+  if (u <= SPLIT_PACE.restEnd) return 1;
+  return 1 - ease((u - SPLIT_PACE.restEnd) / (SPLIT_PACE.closeEnd - SPLIT_PACE.restEnd));
 }
 
 /** How far the laser has cut the first sheet (0 a whole blank, 1 every opening cut free), from the cutting step's own scroll: slowly, and done before the step ends. The blank itself arrives with the step. */
@@ -192,8 +203,12 @@ const PieceForming: React.FC<{
   // The gluing has begun: the same stack, now as real sheets that can stand apart.
   const split = apart && (gluing?.in ?? 0) > 0;
   // The whole photograph takes over from the seated sheets as the crystals arrive.
-  const whole = apart ? clamp01(crystals.in * 3) : 1;
-  const seated = split && spread <= 0 && (gluing?.hold ?? 0) > 0.5 && crystals.in <= 0;
+  // As the last sheet seats, the real photograph takes the render's place, so what is glued together is the piece itself.
+  const settle = split && (gluing?.hold ?? 0) > 0.5 ? clamp01(1 - spread / 0.07) : 0;
+  const whole = apart ? Math.max(clamp01(crystals.in * 3), settle) : 1;
+  // At the first movement the painted stack hands over to the real sheets.
+  const parting = split ? clamp01(spread / 0.05) : 0;
+  const seated = false;
   const hung = smooth(wall.in);
   const lit = clamp01(crystals.in * 0.15 + crystals.hold * 1.05);
 
@@ -250,7 +265,7 @@ const PieceForming: React.FC<{
           data-forming-stack
           data-sheets={sheets.filter((s) => s.land > 0).length}
           data-painted={sheets.filter((s) => s.paint >= 1).length}
-          style={cutting.in <= 0 || split ? { visibility: 'hidden' } : cutting.in < 1 ? { opacity: smooth(cutting.in) } : undefined}
+          style={cutting.in <= 0 || (split && (parting >= 1 || (gluing?.hold ?? 0) > 0.5)) ? { visibility: 'hidden' } : cutting.in < 1 ? { opacity: smooth(cutting.in) } : undefined}
         >
           <div>
             {[...sheets].sort((a, b) => a.n - b.n).map((s) => (
@@ -261,7 +276,7 @@ const PieceForming: React.FC<{
                 style={{ opacity: s.land, '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, ...(s.land <= 0 ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
               >
                 {s.n === flat.first && laser < 1
-                  ? <CutTrace src={`${flat.base}/bare-${s.n}.webp`} blank={`${flat.base}/bare-1.webp`} progress={laser} />
+                  ? <CutTrace src={`${flat.base}/bare-${s.n}.webp`} blank={`${flat.base}/blank.webp`} progress={laser} />
                   : s.paint < 1 && <img src={`${flat.base}/bare-${s.n}.webp`} alt="" />}
                 <img src={`${flat.base}/painted-${s.n}.webp`} alt="" style={sweep(s.paint)} />
               </div>
@@ -279,7 +294,7 @@ const PieceForming: React.FC<{
           aria-hidden="true"
           data-forming-together={draw}
           data-spread={Math.round(spread * 100)}
-          style={{ opacity: 1 - whole, ...(!split || whole >= 1 ? { visibility: 'hidden' as const } : {}) }}
+          style={{ opacity: Math.min(1 - whole, (gluing?.hold ?? 0) > 0.5 ? 1 : parting), ...(!split || whole >= 1 ? { visibility: 'hidden' as const } : {}) }}
         >
           {/* Drawn a little smaller while the sheets stand forward, so they never cover the words; full size as they seat. */}
           <div style={{ '--v2-apart': Math.min(1, spread * 2.5).toFixed(3) } as React.CSSProperties}>

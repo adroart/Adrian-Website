@@ -77,13 +77,14 @@ describe('how one piece is made (P24, P28, P30)', () => {
     assert.deepEqual(processFor({ id: 'SIG-105', category: 'Multidimensional Art' }).map((s) => s.key), ['sketch', 'cutting', 'painting', 'assembling', 'crystals', 'wall']);
   });
 
-  it('the painted stack splits apart as the gluing arrives, then seats and is home before the step ends', () => {
-    // One piece the whole way (P39): closed when the step begins, apart once it has arrived, home before it ends.
+  it('the painted stack parts slowly, rests apart, then seats and is home before the step ends', () => {
+    // One piece the whole way (P39), paced (P43): closed at the start, still parting a fifth of the way in, apart by half way, home before the end.
     assert.equal(layersApart({ in: 0, hold: 0 }), 0);
-    assert.ok(layersApart({ in: 0.5, hold: 0 }) > 0.3 && layersApart({ in: 0.5, hold: 0 }) < 0.7);
-    assert.equal(layersApart({ in: 1, hold: 0 }), 1);
-    assert.ok(layersApart({ in: 1, hold: 0.5 }) > 0.3 && layersApart({ in: 1, hold: 0.5 }) < 0.7);
-    assert.equal(layersApart({ in: 1, hold: 0.95 }), 0);
+    assert.ok(layersApart({ in: 1, hold: 0 }) < 0.25);
+    assert.ok(layersApart({ in: 1, hold: 0.15 }) > 0.2 && layersApart({ in: 1, hold: 0.15 }) < 0.8);
+    assert.equal(layersApart({ in: 1, hold: 0.4 }), 1);
+    assert.ok(layersApart({ in: 1, hold: 0.7 }) > 0.2 && layersApart({ in: 1, hold: 0.7 }) < 0.8);
+    assert.equal(layersApart({ in: 1, hold: 0.96 }), 0);
     assert.equal(layersApart(undefined), 0);
   });
 
