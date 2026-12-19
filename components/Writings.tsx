@@ -11,6 +11,12 @@ import { useMetaTags } from '../hooks/useMetaTags';
 import { usePlayer, formatTime } from '../PlayerContext';
 import { piecePath } from '../utils/pieceSlug';
 import { StoryBody, storyLinksArtwork } from './shared/StoryBody';
+import { LAUNCH_FLAGS } from '../launchFlags';
+import WritingWorks from './v2/writings/WritingWorks';
+
+// On version 2 a writing leads to the works it speaks of and to their lights on
+// the Atlas, so the writing never floats apart from the art (canon/journeys.md, J14).
+const V2 = LAUNCH_FLAGS.artExperience;
 
 // Build a synthetic Track from a Story's AudioTrack entry so it can play through the global PlayerContext.
 function trackFromAudio(audio: AudioTrack, lyrics: string[] | undefined, storySlug: string): Track {
@@ -276,12 +282,12 @@ export const WritingArticle: React.FC = () => {
                     </div>
                 </div>
 
-                {/* #12 Improved image presentation */}
+                {/* The picture at its own shape: art is never cropped or stretched (Adrian, 16 December 2026). */}
                 {story.image && (
                     <div className="mb-16 overflow-hidden shadow-sm">
                         <img
-                            src={img(story.image, { w: 1200, h: 800 })}
-                            className="w-full h-auto aspect-[3/2] object-cover"
+                            src={img(story.image, { w: 1200 })}
+                            className="w-full h-auto max-h-[80vh] object-contain mx-auto"
                             alt={`${story.title} by Adrian Rasmussen`}
                             loading="lazy"
                         />
@@ -299,13 +305,14 @@ export const WritingArticle: React.FC = () => {
                 ))}
 
                 {/* Related Creations - bidirectional link back to pieces */}
-                {relatedArtworks.length > 0 && (
+                {V2 && <WritingWorks story={story} />}
+                {!V2 && relatedArtworks.length > 0 && (
                     <div className="mt-16 pt-12 border-t border-wood-200">
                         <h3 className="font-serif text-2xl text-wood-900 mb-8 font-medium">Related Creations</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                             {relatedArtworks.map(art => (
+                                <div key={art.id}>
                                 <Link
-                                    key={art.id}
                                     to={piecePath(art)}
                                     className="group flex gap-4 items-start"
                                 >
@@ -313,7 +320,7 @@ export const WritingArticle: React.FC = () => {
                                         <img
                                             src={img(art.coverImage, { w: 160, h: 160 })}
                                             alt={art.title}
-                                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-105"
                                         />
                                     </div>
                                     <div>
@@ -325,6 +332,7 @@ export const WritingArticle: React.FC = () => {
                                         </p>
                                     </div>
                                 </Link>
+                                </div>
                             ))}
                         </div>
                     </div>

@@ -2389,13 +2389,20 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 
 /* Wide screens: the plates hang beside the art, inside its own frame of reference. */
 @media (min-width: 64rem) {
-  [data-frame] {
-    --gap: clamp(2rem, 3.4vw, 3.75rem);
-    /* R33 (19 Dec): one evenly spaced group. The page keeps at least the same margin outside the plates as between plate and art. */
-    --side-w: clamp(13rem, calc((100vw - var(--art-w, 24rem)) / 2 - 2 * var(--gap)), 17rem);
+  [data-frame] { --gap: 2rem; --side-w: 17rem; }
+  /* R34 (19 Dec): "the left and the right should be more centered in these black boxes". Each plate
+     stands in the middle of its own dark, between the window's edge and the art, never closer than
+     2rem to either. Set on the piece, where PullBack measures the art (--art-w). */
+  [data-frame] .v2-pullback-piece {
+    --space: calc((100vw - 1rem - var(--art-w, 24rem)) / 2);
+    --side-w: clamp(13rem, calc(var(--space) - 4rem), 19rem);
+    --gap: max(2rem, calc((var(--space) - var(--side-w)) / 2));
   }
+  /* R34 (19 Dec): the words and the clip sit centred in each plate's dark, with room to either side;
+     the top and foot lines still run the full width. */
+  [data-frame] .v2-plate { padding-inline: clamp(0.9rem, 1.6vw, 1.5rem); }
   /* On narrower wide screens the art gives way, so the plates never run to the window's edge. */
-  [data-frame] .v2-pullback-piece { width: min(84vw, 56svh, 640px, calc(100vw - 2 * (13rem + 2 * clamp(2rem, 3.4vw, 3.75rem)))); }
+  [data-frame] .v2-pullback-piece { width: min(84vw, 56svh, 640px, calc(100vw - 2 * (14rem + 2 * clamp(2rem, 3.4vw, 3.75rem)))); }
   [data-frame] .v2-pullback-side {
     top: 50%;
     width: var(--side-w);
@@ -2496,3 +2503,55 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-kw-fade { animation: v2-kw-in 0.6s ease both; }
 @keyframes v2-kw-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .v2-kw-fade { animation: none; } }
+
+/* R34 (19 Dec): phones. "how it's made and these things should not be overlapping the image."
+   The piece stands a little smaller, and each panel under it is short enough to sit
+   in the space below it: the making is the moving picture beside the five step names, nothing more. */
+@media (max-width: 63.99rem) {
+  .v2-pullback-piece { width: min(70vw, 42svh, 640px); }
+  @media (max-height: 47.5rem) { .v2-pullback-piece { width: min(70vw, 27svh); } }
+  .v2-pullback-right, .v2-pullback-left { bottom: 0.75rem; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-plate { padding: 0.6rem 0.9rem 0; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-made { grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr); row-gap: 0; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-made .v2-plate-head { margin-bottom: 0.45rem; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-made-note { display: none; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-made-step { min-height: 1.55rem; grid-template-columns: 1.25rem auto; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-plate-go { margin-top: 0.2rem; min-height: 2.5rem; }
+}
+
+/* His writings as a feature on the opening (19 Dec): borrowed from the live home page's
+   "From the Writings", in the tag look. Pictures keep their own shape (16 Dec hard rule). */
+.v2-writings { display: flex; flex-direction: column; gap: 1.75rem; }
+.v2-writings-head { display: flex; flex-direction: column; gap: 1rem; }
+@media (min-width: 48rem) { .v2-writings-head { flex-direction: row; justify-content: space-between; align-items: flex-end; } }
+.v2-writings-all { white-space: nowrap; }
+.v2-writings-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+@media (min-width: 64rem) { .v2-writings-grid { grid-template-columns: 1.15fr 1fr; gap: 1.75rem; align-items: start; } }
+.v2-writing-lead { gap: 1.25rem; }
+.v2-writing-lead-picture { display: block; background: var(--color-v2-ground); }
+.v2-writing-lead-picture img { display: block; width: 100%; height: auto; max-height: 30rem; object-fit: contain; margin: 0 auto; }
+.v2-writing-his {
+  font-size: 1.15rem; line-height: 1.55; color: var(--color-v2-ink); font-style: italic;
+  border-left: 1px solid var(--color-v2-brass); padding-left: 1rem;
+}
+@media (min-width: 48rem) { .v2-writing-his { font-size: 1.3rem; } }
+.v2-writings-more { display: flex; flex-direction: column; gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
+.v2-writing-card { flex-direction: row; align-items: center; gap: 1rem; }
+.v2-writing-thumb { flex: none; width: 5.5rem; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--color-v2-ground); }
+@media (min-width: 48rem) { .v2-writing-thumb { width: 8rem; } }
+.v2-writing-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+/* The works a writing speaks of (J14): each piece whole, at its own shape, in a square of dark. */
+.v2-writing-work { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: var(--color-v2-raised); padding: 0.5rem; }
+.v2-writing-work img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+
+/* R35 (19 Dec): on tall windows the film and its tag fill the first screen, centred, instead of
+   leaving a long empty dark under them. On tablets the panels under the piece keep a reading width. */
+@media (min-width: 40rem) { .v2-opening-first { min-height: calc(100svh - 3.5rem); justify-content: center; } }
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .v2-pullback-right, .v2-pullback-left { inset-inline: max(1rem, calc(50% - 18rem)); }
+}
+/* R36: the first screen's two ways in, side by side, each a clear door. */
+.v2-first-ways { display: flex; flex-wrap: wrap; gap: 0.4rem 1.75rem; margin-top: 0.25rem; }
+.v2-first-way { text-decoration: none; min-height: 2.75rem; align-items: center; }
+.v2-first-way:hover span, .v2-first-way:focus-visible span { transform: translateX(4px); }
+.v2-first-way[data-first-way="works"] { border-bottom: 1px solid var(--color-v2-line-strong); }

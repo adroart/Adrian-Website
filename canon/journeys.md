@@ -108,7 +108,7 @@ Fixed means merged into `v2`. Each open gap names who it belongs to.
 | J12 | "Ask about this original" goes to the old Inquire form while Commission has its own rebuilt form | Two forms that look alike and behave differently | Remaining sections | Open, asked |
 | J13 | The old series pages (`/creations/multidimensional-art/*`) still stand as a second catalogue, reached from Journal entries and search | A second way to browse that ignores Wander, See all and the globe | Journeys thread: point them at All works with the series chosen, keeping the Universal Language page for search | Open |
 | J15 | On a Universal Language piece the line above the work reads its place in the alphabet ("15 of 64") while the title line reads its code (48) | Two numbers for one piece | Grid thread: order the 64 by their number | Open, asked |
-| J14 | A Journal entry about a work does not lead to that work or its light | The writing floats apart from the art | Remaining sections | Open |
+| J14 | A Journal entry about a work does not lead to that work or its light | The writing floats apart from the art | Remaining sections | Fixed 19 Dec: on version 2 every writing ends with "The works it speaks of", each piece with its light on the Atlas, read from the same scopes that put a story on a piece page (`components/v2/writings/WritingWorks.tsx`, `data/v2/stories.ts`). Ye Ming Zhu, Path of Tea and the poetry story name no works yet |
 
 ## Provisional decisions, Adrian may overturn any of them
 

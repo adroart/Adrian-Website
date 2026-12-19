@@ -137,11 +137,13 @@ test('opening: the tag card sits in the centre with no text links under it, and 
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator('#opening-heading')).toHaveText('Bringing the formless into form');
+  await expect(page.locator('#opening-heading')).toHaveText('Adrian Rasmussen');
   // R26: the heading over the piece is its name.
   await expect(page.locator('#featured-heading')).toHaveText(/Metamorphosis/i);
   // R24: the tag is a door.
-  await expect(page.locator('a[data-v2-tag]')).toHaveAttribute('href', '/about');
+  // R36: two clear ways in from the first screen.
+  await expect(page.locator('[data-first-way="works"]')).toHaveAttribute('href', '/creations');
+  await expect(page.locator('[data-first-way="artist"]')).toHaveAttribute('href', '/commission');
   // R21: the film keeps its own shape, and the tag is wide and short.
   const film = (await page.locator('[data-opening-film]').boundingBox())!;
   expect(Math.abs(film.width / film.height - 16 / 9)).toBeLessThan(0.02);
@@ -149,7 +151,7 @@ test('opening: the tag card sits in the centre with no text links under it, and 
   // R32: the tag sits in the centre under the film, and its way in says where it goes.
   expect(Math.abs(tag!.x + tag!.width / 2 - 720)).toBeLessThan(4);
   expect(tag!.width).toBeGreaterThan(tag!.height * 3.5);
-  await expect(page.locator('[data-v2-tag] .v2-tag-enter')).toHaveText(/Meet the artist/);
+  await expect(page.locator('[data-v2-tag]')).not.toContainText('Bali');
   // The whole tag is on the first screen.
   expect(tag!.y + tag!.height).toBeLessThanOrEqual(900);
   await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
@@ -1114,6 +1116,23 @@ test('every piece page carries a story from his writings; his own words come fir
   await expect(slot.locator('[data-card-door]')).toContainText('Universal Language');
   await expect(slot.locator('[data-piece-globe-line] a')).toHaveAttribute('href', '/atlas?light=UL-102');
   await expect(slot.locator('[data-card-door]')).not.toContainText(/oracle/i);
+});
+
+test('his writings are a feature on the opening, and a writing leads back to its works and their lights (19 Dec, J14)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/');
+  const feature = page.locator('[data-opening-writings] [data-writings-feature]');
+  // Borrowed from the live home page: one featured story large with its picture, three beside it.
+  await expect(feature.locator('[data-writing-lead]')).toHaveAttribute('href', '/writings/ye-ming-zhu');
+  await expect(feature.locator('[data-writing-his-line]')).toHaveText('Ye Ming Zhu mirrors what is found within and shines inside out.');
+  await expect(feature.locator('[data-opening-writing]')).toHaveCount(4);
+  await expect(feature.locator('[data-writings-all]')).toHaveAttribute('href', '/writings');
+
+  await page.goto('/writings/the-universal-language');
+  const works = page.locator('[data-writing-works]');
+  await expect(works.locator('[data-writing-related]').first()).toBeVisible();
+  const first = await works.locator('[data-writing-related]').first().getAttribute('data-writing-related');
+  await expect(works.locator(`[data-writing-light="${first}"]`)).toHaveAttribute('href', `/atlas?light=${first}`);
 });
 
 test('P33: a close-up on the left swaps into the picture, and the whole piece is one touch back', async ({ page }) => {
