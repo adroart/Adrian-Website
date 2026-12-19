@@ -1395,6 +1395,10 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 a.v2-opening-field-cell { cursor: pointer; }
 a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { transform: scale(1.08); opacity: 1 !important; }
 .v2-opening-field-cell[data-centre] img { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--color-v2-title) 25%, transparent)); }
+/* R33 (19 Dec): Metamorphosis brought you here, so in the field it stands a little larger and overlaps its neighbours. */
+.v2-opening-field-cell[data-centre] { position: relative; z-index: 2; }
+.v2-opening-field-cell[data-centre] img { transform: scale(1.8); }
+a.v2-opening-field-cell[data-centre]:hover img, a.v2-opening-field-cell[data-centre]:focus-visible img { transform: scale(1.88); }
 @media (prefers-reduced-motion: reduce) { .v2-opening-field-cell img { transition: none; } }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
 
@@ -2267,6 +2271,9 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 /* Phones: the words beside Metamorphosis sit low over the planet, readable without shadows. */
 @media (max-width: 63.99rem) {
   .v2-pullback-right { inset-inline: 1rem; bottom: 1rem; padding: 0; }
+  /* R33: how it is made takes the same place at the piece's foot once its lines have been said. */
+  .v2-pullback-left { display: block; position: absolute; inset-inline: 1rem; bottom: 1rem; opacity: 0; will-change: opacity; }
+  .v2-pullback-left[data-pullback-sides-narrow] .v2-plate { padding: 0.75rem 1.1rem 0.25rem; background: color-mix(in srgb, var(--color-v2-ground) 84%, transparent); backdrop-filter: blur(6px); }
   .v2-pullback-right .v2-invocation-line, .v2-pullback-right .v2-heading, .v2-pullback-right a { text-shadow: none; }
   .v2-atlas-ways { flex-direction: column; align-items: flex-start; row-gap: 0.6rem; }
 }
@@ -2380,9 +2387,12 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 /* Wide screens: the plates hang beside the art, inside its own frame of reference. */
 @media (min-width: 64rem) {
   [data-frame] {
-    --gap: clamp(2.25rem, 3.4vw, 3.75rem);
-    --side-w: clamp(14rem, calc((100vw - var(--art-w, 24rem)) / 2 - var(--gap) - 2.5rem), 17rem);
+    --gap: clamp(2rem, 3.4vw, 3.75rem);
+    /* R33 (19 Dec): one evenly spaced group. The page keeps at least the same margin outside the plates as between plate and art. */
+    --side-w: clamp(13rem, calc((100vw - var(--art-w, 24rem)) / 2 - 2 * var(--gap)), 17rem);
   }
+  /* On narrower wide screens the art gives way, so the plates never run to the window's edge. */
+  [data-frame] .v2-pullback-piece { width: min(84vw, 56svh, 640px, calc(100vw - 2 * (13rem + 2 * clamp(2rem, 3.4vw, 3.75rem)))); }
   [data-frame] .v2-pullback-side {
     top: 50%;
     width: var(--side-w);

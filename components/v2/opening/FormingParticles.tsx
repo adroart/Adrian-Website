@@ -193,6 +193,10 @@ const FormingParticles = forwardRef<FormingHandle, {
       const pad = 10 * dpr;
       return [(q.left - box.left) * dpr - pad, (q.top - box.top) * dpr - pad, (q.right - box.left) * dpr + pad, (q.bottom - box.top) * dpr + pad, seen, pad * 2];
     }).filter((q) => q[4] > 0.02 && q[2] > q[0] && q[3] > 0 && q[1] < h);
+    // 19 December (Adrian): subtle is fine, but the dust takes the attention for a moment twice,
+    // as the words come apart and as the piece gathers again: brighter and fuller, then calm.
+    const bump = (c: number, w: number) => Math.exp(-((t - c) * (t - c)) / (2 * w * w));
+    const surge = Math.max(bump(0.16, 0.07), bump(0.7, 0.08));
     // Two passes: grains still in flight glow (added light), grains that have landed are the piece.
     for (const glow of [true, false]) {
       ctx.globalCompositeOperation = glow ? 'lighter' : 'source-over';
@@ -224,11 +228,11 @@ const FormingParticles = forwardRef<FormingHandle, {
         // Fine points of golden light that open into the piece's own colour as they land.
         // Fine on every screen: capped in screen pixels, not tied to the piece's width.
         // 05:27: the grains stay fine the whole way; they no longer swell into big dots as they land.
-        const radius = Math.min(cell * p.size * (0.14 + 0.2 * e * e), dpr * p.size * (0.85 + 0.3 * e * e));
+        const radius = (1 + 0.45 * surge) * Math.min(cell * p.size * (0.14 + 0.2 * e * e), dpr * p.size * (0.85 + 0.3 * e * e));
         // A grain shows on its letter as the letter fades, so the words become the dust.
         // Faint while still on the letters (thinner than the type), brighter once loose.
         // 18 December: brighter while drifting, so the dust carries the page once the film has gone.
-        let alpha = glow ? 0.75 * (0.3 + 0.7 * loose) : 0.45 + 0.5 * e;
+        let alpha = Math.min(1, (glow ? 0.75 * (0.3 + 0.7 * loose) : 0.45 + 0.5 * e) * (1 + 0.6 * surge));
         for (const q of clear) {
           if (x <= q[0] || x >= q[2] || y <= q[1] || y >= q[3]) continue;
           // Soft at its edges, so the cleared place never reads as a cut-out block.
