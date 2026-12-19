@@ -266,8 +266,10 @@ const RoomPage: React.FC = () => {
   // On a phone the picture fills the height, unless the pieces hung side by side would not fit across.
   const groupCm = work ? groupSizes.reduce((t, g) => t + g.widthCm, 0) + 20 * (groupSizes.length - 1) : 0;
   const fitAcross = extras.length > 0 && groupCm > 0 ? (0.86 * boxW) / (groupCm * (pxPerCm(room, 1000) / 1000)) : Infinity;
-  const wallPx = Math.round(phone ? Math.max(boxW, Math.min(availH / aspect, fitAcross)) : Math.min(viewW, availH / aspect));
-  const stageH = phone ? Math.min(availH, Math.round(wallPx * aspect)) : Math.max(Math.round(wallPx * aspect), Math.min(availH, 520));
+  // On a desktop the picture spans the whole height under the menu from the start, and the width too, so you see
+  // more of everything; the room is trimmed at its edges around the pieces, never stretched (Adrian, 19 December 14:26).
+  const wallPx = Math.round(phone ? Math.max(boxW, Math.min(availH / aspect, fitAcross)) : Math.max(viewW, availH / aspect));
+  const stageH = phone ? Math.min(availH, Math.round(wallPx * aspect)) : availH;
   const box = work && hang ? workBoxPx(room, wallPx, work, hang) : null;
   // On a phone the picture follows the pieces: the group sits in the middle across, and when the panel rises
   // the picture slides up so the pieces stay in the part still showing.
@@ -279,11 +281,12 @@ const RoomPage: React.FC = () => {
     const btm = Math.max(...boxes.map((b) => b.top + b.height));
     return { cx: (l + r) / 2, cy: (t + btm) / 2 };
   })() : null;
-  const sceneLeft = phone && groupBox ? Math.min(0, Math.max(boxW - wallPx, boxW / 2 - groupBox.cx)) : Math.max(0, (viewW - wallPx) / 2);
+  // A desktop keeps the room still and centred while pieces move; a phone follows the pieces.
+  const sceneLeft = phone && groupBox ? Math.min(0, Math.max(boxW - wallPx, boxW / 2 - groupBox.cx)) : Math.min(0, Math.round((viewW - wallPx) / 2));
   const shownH = phone && pull ? stageH * 0.38 : stageH;
   const sceneTop = phone
     ? (pull && groupBox ? Math.round(Math.min(0, 52 + (shownH - 52) / 2 - groupBox.cy)) : 0)
-    : Math.max(0, Math.round((stageH - wallPx * aspect) / 2));
+    : Math.min(0, Math.round((stageH - wallPx * aspect) / 2));
   const s = pxPerCm(room, wallPx);
   // The middle of everything hung, which the drag and the arrow keys move.
   const groupCentre = () => {
