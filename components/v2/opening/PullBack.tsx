@@ -152,9 +152,11 @@ const PullBack: React.FC<{
       if (globeWrap.current) {
         // The planet rises from the foot of the frame as the section arrives,
         // quiet behind the piece and its two columns, then comes full as they fade.
-        const rise = ease(ramp(flow, 0.02, 0.42));
+        // R35 (19 Dec): below desktop the piece and its panels stand alone on the dark; the planet only
+        // rises when Metamorphosis starts to shrink into it, so nothing sits over it while it is held.
+        const rise = wide ? ease(ramp(flow, 0.02, 0.42)) : ease(ramp(progress, 0.3, 0.5));
         globeWrap.current.style.setProperty('--rise', rise.toFixed(3));
-        globeWrap.current.style.opacity = String(0.25 + 0.75 * ease(ramp(flow, 0.04, 0.4)));
+        globeWrap.current.style.opacity = String(wide ? 0.25 + 0.75 * ease(ramp(flow, 0.04, 0.4)) : ease(ramp(progress, 0.3, 0.46)));
       }
       const fade = String(1 - ramp(progress, 0.2, 0.36));
       // Adrian 17 Dec, 03:07: the name comes at its own moment, not with the dust. The two sides arrive
@@ -207,7 +209,7 @@ const PullBack: React.FC<{
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [reduced, forming, atlas]);
+  }, [reduced, forming, atlas, wide]);
 
   const caption = (
     <p className="v2-data text-v2-ink-muted text-center">

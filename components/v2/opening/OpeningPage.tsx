@@ -117,7 +117,7 @@ const OpeningPage: React.FC = () => {
 
   return (
     <div data-v2="opening">
-      <section aria-labelledby="opening-heading" className="flex flex-col">
+      <section aria-labelledby="opening-heading" className="v2-opening-first flex flex-col">
         {/* The studio film from today's site, with nothing laid over it (Adrian, 16 Dec: words on top of the art are hard to read). */}
         {/* R21: the film at its own shape (16:9), never cropped. */}
         <div className="relative bg-v2-raised mx-auto w-full aspect-video max-w-[calc((100svh-9rem)*16/9)] overflow-hidden" data-opening-film>

@@ -2548,3 +2548,10 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 /* The works a writing speaks of (J14): each piece whole, at its own shape, in a square of dark. */
 .v2-writing-work { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: var(--color-v2-raised); padding: 0.5rem; }
 .v2-writing-work img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+
+/* R35 (19 Dec): on tall windows the film and its tag fill the first screen, centred, instead of
+   leaving a long empty dark under them. On tablets the panels under the piece keep a reading width. */
+.v2-opening-first { min-height: calc(100svh - 3.5rem); justify-content: center; }
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .v2-pullback-right, .v2-pullback-left { inset-inline: max(1rem, calc(50% - 18rem)); }
+}
