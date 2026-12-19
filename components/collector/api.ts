@@ -594,6 +594,17 @@ export interface KeeperPieceStatus {
   pendingClaim?: KeeperPendingClaim;
 }
 
+/** GET /api/keeper/piece?work=. The signed-in person's own codes for this work, nobody else's. */
+export async function getMyPiecesOfWork(workId: string): Promise<ApiOutcome<string[]>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  const query = new URLSearchParams({ work: workId });
+  return jsonRequest<{ ok: true; mine: string[] }>(`/api/keeper/piece?${query.toString()}`)
+    .then((outcome): ApiOutcome<string[]> => {
+      if (outcome.ok === false) return { ok: false, status: outcome.status, error: outcome.error };
+      return { ok: true, status: outcome.status, data: (outcome.data.mine ?? []).filter(isValidPublicCode) };
+    });
+}
+
 /** GET /api/keeper/piece?publicCode=. Requires a signed-in session. */
 export async function getKeeperPieceStatus(publicCode: string): Promise<ApiOutcome<KeeperPieceStatus>> {
   if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };

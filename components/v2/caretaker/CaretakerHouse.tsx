@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
+import type { Artwork } from '../../../types';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { LAUNCH_FLAGS } from '../../../launchFlags';
 import { piecePath, resolvePiece } from '../../../utils/pieceSlug';
@@ -35,7 +36,66 @@ import { seriesLine, swapsFor, useRealPieceWords } from './realPiece';
  * is his walk-through of the same screens, which sends nothing.
  */
 
-type Start = 'begin' | 'garden';
+export type Start = 'begin' | 'garden';
+
+/**
+ * His journey in its full frame: the live wired journey when the switch is on
+ * and a real code is given, otherwise his walk-through, which sends nothing.
+ * Used by the house's own pages and, folded open in place, by the piece page.
+ */
+export const CaretakerJourney: React.FC<{
+  art: Artwork;
+  start: Start;
+  /** the piece's public code; live only with the caretaker switch on */
+  code?: string;
+  beginClaim?: boolean;
+}> = ({ art, start, code = '', beginClaim = false }) => {
+  const live = LAUNCH_FLAGS.livingLegacy && isValidPublicCode(code);
+  const shell = useRef<CollectorShellHandle>(null);
+  // As his shell does: only the piece page has a wide drawing; every other screen holds the desk measure.
+  const [liveStep, setLiveStep] = useState('piece');
+  const words = art.longDescription || art.description;
+  const story = useMemo(() => (words ? { lead: null, paragraphs: [words] } : null), [words]);
+
+  // The garden is a caretaker's room: open it as theirs, as the walk-through's own jump does.
+  useEffect(() => {
+    if (!live && start === 'garden') shell.current?.jumpTo({ kind: 'room', key: 'garden' });
+  }, [live, start]);
+
+  // Every way out of the house leads back to the piece's own page (19 December: "the way that you enter them and exit them is also not correct").
+  const home = piecePath(art);
+
+  return (
+    <CollectorSiteHref.Provider value={home}>
+    <div className="v2-caretaker-journey" data-house-mode={live ? 'live' : 'walk'}>
+    {live ? (
+      <div className="collector-root" data-marks="0" style={{ background: C.void, color: C.ink }}>
+        <CollectorStyles />
+        <div className="collector-stage" data-frame="full">
+          <CollectorDisplay />
+          <div className="collector-frame" data-frame="full" data-wide={liveStep === 'piece' ? '1' : '0'}>
+            <WiredByCode
+              publicCode={code}
+              story={story}
+              beginClaim={beginClaim}
+              onStepChange={setLiveStep}
+              startRoom={start === 'garden' ? 'garden' : null}
+            />
+          </div>
+        </div>
+      </div>
+    ) : (
+      <CollectorShell
+        ref={shell}
+        chrome="tour"
+        frame="full"
+        initialView={start === 'garden' ? { kind: 'room', key: 'garden' } : { kind: 'code' }}
+      />
+    )}
+    </div>
+    </CollectorSiteHref.Provider>
+  );
+};
 
 const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
   const { id } = useParams<{ id: string }>();
@@ -43,25 +103,14 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
   const art = resolvePiece(FULL_ARCHIVE, id);
   const code = params.get('instance') ?? '';
   const live = LAUNCH_FLAGS.livingLegacy && isValidPublicCode(code);
-  const shell = useRef<CollectorShellHandle>(null);
-  // As his shell does: only the piece page has a wide drawing; every other screen holds the desk measure.
-  const [liveStep, setLiveStep] = useState('piece');
   const house = useRef<HTMLDivElement>(null);
   // The live journey names the piece from its record; the walk-through names it here.
   const swaps = useMemo(() => (art && !live ? swapsFor(art) : null), [art, live]);
   useRealPieceWords(house, swaps);
-  const words = art?.longDescription || art?.description;
-  const story = useMemo(() => (words ? { lead: null, paragraphs: [words] } : null), [words]);
 
   useMetaTags({ title: art ? `${displayTitle(art)}: ${start === 'garden' ? 'its garden' : 'registering it'}` : undefined });
 
-  // The garden is a caretaker's room: open it as theirs, as the walk-through's own jump does.
-  useEffect(() => {
-    if (!live && start === 'garden') shell.current?.jumpTo({ kind: 'room', key: 'garden' });
-  }, [live, start]);
-
   if (!art) return <NotFound />;
-  // Every way out of the house leads back to the piece's own page (19 December: "the way that you enter them and exit them is also not correct").
   const home = piecePath(art);
 
   return (
@@ -77,33 +126,7 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
       {/* Phone: his frame needs the whole screen under the bar, so the way back
           is inside it: the garden's own Back and "Back to the piece", and the
           house's site link, which leads to this piece's page. */}
-      <CollectorSiteHref.Provider value={home}>
-      <div className="v2-caretaker-journey">
-      {live ? (
-        <div className="collector-root" data-marks="0" style={{ background: C.void, color: C.ink }}>
-          <CollectorStyles />
-          <div className="collector-stage" data-frame="full">
-            <CollectorDisplay />
-            <div className="collector-frame" data-frame="full" data-wide={liveStep === 'piece' ? '1' : '0'}>
-              <WiredByCode
-                publicCode={code}
-                story={story}
-                beginClaim={params.get('claim') === '1'}
-                onStepChange={setLiveStep}
-              />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <CollectorShell
-          ref={shell}
-          chrome="tour"
-          frame="full"
-          initialView={start === 'garden' ? { kind: 'room', key: 'garden' } : { kind: 'code' }}
-        />
-      )}
-      </div>
-      </CollectorSiteHref.Provider>
+      <CaretakerJourney art={art} start={start} code={code} beginClaim={params.get('claim') === '1'} />
     </div>
   );
 };
