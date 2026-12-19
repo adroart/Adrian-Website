@@ -134,7 +134,7 @@ export function focusIndex(lights: GlobeLightPoint[], artworkId: string | undefi
  */
 export function describeGlobe(composed: ComposedLights, work?: { id: string; title: string }): string {
   const { lights, sample, works } = composed;
-  const parts: string[] = ['A globe of dark metal, with a light for each place a work lives and thin grid lines joining them.'];
+  const parts: string[] = ['A dark globe, with a light for each place a work lives. Where people tend their pieces, the land around them glows.'];
   if (work) {
     const at = lights[focusIndex(lights, work.id)];
     parts.push(
@@ -147,8 +147,8 @@ export function describeGlobe(composed: ComposedLights, work?: { id: string; tit
   }
   const places = new Set(lights.filter((l) => l.kind === 'placed' || l.kind === 'venue').map((l) => l.label)).size;
   if (works === 0) parts.push(sample ? 'No work has been placed on the globe by a caretaker yet.' : 'No work has been placed on the globe yet, so only the studio is lit.');
-  else parts.push(`${works === 1 ? 'One work' : `${works} works`} in ${places === 1 ? 'one place' : `${places} places`} ${works === 1 ? 'is' : 'are'} joined to the studio by the grid lines.`);
+  else parts.push(`${works === 1 ? 'One work' : `${works} works`} in ${places === 1 ? 'one place' : `${places} places`} ${works === 1 ? 'is' : 'are'} on the globe.`);
   if (sample) parts.push(`On this preview, ${lights.filter((l) => l.kind === 'placeholder').length} sample lights stand in for placements. They are not real.`);
-  if (lights.length > 1) parts.push(`The grid lines join all ${lights.length} lights into one web.`);
+  if (lights.length > 1) parts.push('Touch a light and the lines to its kindred lights rise.');
   return parts.join(' ');
 }

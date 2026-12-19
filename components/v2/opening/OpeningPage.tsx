@@ -166,7 +166,9 @@ const OpeningPage: React.FC = () => {
 
       {/* 5 · R40 (Adrian 19 Dec): from the collection straight to the commission: or have him make something one of a kind. */}
       <section aria-labelledby="commission-heading" className="max-w-5xl mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-4 flex justify-center" data-opening-commission>
-        <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-top v2-tag-door v2-label w-full">
+        <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-top v2-tag-door v2-label v2-label-media w-full">
+          {/* Adrian 19 Dec 23:23: the commission carries a picture of him making, from the studio film already on the site. */}
+          <img src="/v2/film/making/painting.jpg" alt="Adrian's hands airbrushing colour onto a cut layer in the studio" className="v2-label-picture" loading="lazy" decoding="async" data-commission-picture />
           <span className="v2-tag-title">
             <span className="v2-data text-v2-ink-muted">{OPENING_COMMISSION.eyebrow}</span>
             <h2 id="commission-heading" className="v2-heading !text-lg md:!text-2xl whitespace-normal">{OPENING_COMMISSION.heading}</h2>
