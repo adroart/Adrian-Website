@@ -1945,6 +1945,10 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-resize { position: absolute; right: -10px; bottom: -10px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
 .v2-resize::before { content: ''; position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); }
 .v2-resize:hover { transform: scale(1.15); }
+.v2-take-down { position: absolute; top: -0.6rem; right: -0.6rem; z-index: 3; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-label); font-size: var(--v2-text-label); line-height: 1; color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--v2-on-line); box-shadow: 0 2px 6px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s, background 0.2s; cursor: pointer; }
+.v2-room-work:hover .v2-take-down, .v2-take-down:focus-visible, .v2-take-down-on { opacity: 1; }
+.v2-take-down:hover { background: var(--color-v2-ground); }
+@media (hover: none) { .v2-take-down { opacity: 1; } }
 .v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
 @media (hover: none) { .v2-resize { opacity: 0.9; } }
 .v2-let-go { font-size: var(--v2-text-label); }
