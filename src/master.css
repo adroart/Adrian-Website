@@ -1399,10 +1399,10 @@ a.v2-opening-field-cell { --a: clamp(0, calc((var(--grow) - var(--d, 0) * 0.8) /
 .v2-opening-field-cell img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 300ms ease; }
 a.v2-opening-field-cell { cursor: pointer; }
 a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { transform: scale(1.08); opacity: 1 !important; }
-.v2-opening-field-cell[data-centre] img { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--color-v2-title) 25%, transparent)); }
+.v2-opening-field-cell[data-centre] img { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--color-v2-title) calc(25% * var(--a, 1)), transparent)); }
 /* R33 (19 Dec): Metamorphosis brought you here, so in the field it stands a little larger and overlaps its neighbours. */
 .v2-opening-field-cell[data-centre] { position: relative; z-index: 2; }
-.v2-opening-field-cell[data-centre] img { transform: scale(1.8); }
+.v2-opening-field-cell[data-centre] img { transform: scale(calc(1 + 0.8 * var(--a, 1))); }
 a.v2-opening-field-cell[data-centre]:hover img, a.v2-opening-field-cell[data-centre]:focus-visible img { transform: scale(1.88); }
 @media (prefers-reduced-motion: reduce) { .v2-opening-field-cell img { transition: none; } }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
@@ -2656,4 +2656,13 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .v2-label .v2-tag-title .v2-heading { font-size: 2rem !important; }
   .v2-label .v2-tag-body { max-width: 32rem; }
   .v2-label .v2-tag-body { padding-left: 2.5rem; margin-left: 2.5rem; border-left: 1px solid var(--color-v2-line-strong); }
+}
+
+/* Adrian 19 Dec 23:23: the commission label carries a picture of him making (beside the words, never under them). */
+.v2-label-picture { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--color-v2-line); }
+@media (min-width: 48rem) {
+  .v2-tag.v2-label.v2-label-media { grid-template-columns: clamp(13rem, 24vw, 19rem) minmax(0, 1fr); grid-template-areas: 'pic title' 'pic body'; column-gap: 2.75rem; row-gap: 1rem; align-items: start; align-content: center; }
+  .v2-label-media .v2-label-picture { grid-area: pic; align-self: center; }
+  .v2-label-media .v2-tag-title { grid-area: title; }
+  .v2-label-media .v2-tag-body { grid-area: body; border-left: 0; margin-left: 0; padding-left: 0; max-width: 34rem; }
 }

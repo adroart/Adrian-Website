@@ -1171,7 +1171,7 @@ test('P33: a close-up on the left swaps into the picture, and the whole piece is
 test('In your room: nine rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
-  await page.locator('[data-room-tab="room"]').click();
+  await openTab(page, 'room');
   await expect(page.locator('[data-room-tab="room"]')).toHaveAttribute('aria-expanded', 'true');
   const rooms = page.getByRole('group', { name: 'Room', exact: true }).getByRole('button');
   // Pictures of the rooms, not word labels (H14); the names are for screen readers.
@@ -1200,7 +1200,7 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
   expect(corner.y).toBeLessThan(stage.y + stage.height / 2);
   await expect(page.locator('[data-room-tab]')).toHaveCount(2);
   await expect(page.getByRole('group', { name: 'Light in the room' })).toBeVisible();
-  await page.locator('[data-room-tab="room"]').click();
+  await openTab(page, 'room');
   await page.getByRole('group', { name: 'Room', exact: true }).getByRole('button', { name: 'Terrace' }).click();
   await expect(page).toHaveURL(/room=terrace/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'terrace');
@@ -1209,7 +1209,7 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
   await page.getByRole('group', { name: 'Light in the room' }).getByRole('button', { name: 'Evening' }).click();
   await expect(page).toHaveURL(/light=evening/);
   await expect(page.locator('[data-swap-note]')).toHaveText('Evening in the Terrace');
-  await page.locator('[data-room-tab="art"]').click();
+  await openTab(page, 'art');
   await expect(page.locator('[data-room-tab="art"]')).toHaveAttribute('aria-expanded', 'true');
   const works = page.locator('[data-work-pick]');
   expect(await works.count()).toBeGreaterThan(3);
@@ -1225,12 +1225,19 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
   await expect(page.locator('[data-swap-note]')).toHaveText(/^Now hanging /);
 });
 
+// Opens a side tab only when it is not already out: on a desktop the room opens with Art out.
+async function openTab(page: import('@playwright/test').Page, tab: 'room' | 'art') {
+  const t = page.locator(`[data-room-tab="${tab}"]`).first();
+  await t.waitFor();
+  if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click();
+}
+
 // Adrian, 16 December 09:41: dragging art "is not creating a room. This is moving the art onto the wall" (R19).
 test('a title dragged onto the wall hangs its piece and makes no room', async ({ page, isMobile }) => {
   test.skip(!!isMobile, 'Dragging from the list is for a mouse; on a phone a tap hangs it.');
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
-  await page.locator('[data-room-tab="art"]').click();
+  await openTab(page, 'art');
   // The panel slides in and the picture refits beside it; measure once both have settled.
   await page.waitForTimeout(700);
   const pick = page.locator('[data-work-pick]:not([data-work-main])').first();
@@ -1251,7 +1258,7 @@ test('a title dragged onto the wall hangs its piece and makes no room', async ({
 test('In your room (R16, R17): pictures hang more pieces at true size; clicking one on the wall shows it with Remove, and no border', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
-  await page.locator('[data-room-tab="art"]').click();
+  await openTab(page, 'art');
   await expect(page.getByRole('button', { name: /take down/i })).toHaveCount(0);
   const pick = page.locator('[data-work-pick]:not([data-work-main])').first();
   const first = await pick.getAttribute('data-work-pick');
@@ -1289,7 +1296,7 @@ test('In your room (R17): your own wall from a photo stays on the device, moves,
     g.fillStyle = '#6b5a44'; g.fillRect(0, 330, 600, 70);
     return c.toDataURL('image/png').split(',')[1];
   });
-  await page.locator('[data-room-tab="room"]').click();
+  await openTab(page, 'room');
   await page.locator('[data-own-add] input[type=file]').setInputFiles({ name: 'wall.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await expect(page).toHaveURL(/room=own/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'own');
@@ -1313,7 +1320,7 @@ test('In your room (R17): your own wall from a photo stays on the device, moves,
   await expect.poll(async () => (await page.locator('[data-room-work]').boundingBox())!.width).toBeGreaterThan(w1 * 1.9);
   // It is still there after a reload, and nothing was sent anywhere.
   await page.reload();
-  await page.locator('[data-room-tab="room"]').click();
+  await openTab(page, 'room');
   await expect(page.locator('[data-own-wall]')).toHaveCount(1);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'own');
   expect(sent.filter((u) => !u.includes('/api/originals'))).toEqual([]);
@@ -1340,7 +1347,7 @@ test('Spaces (R18): a piece page opens any hangable work in Spaces, and the ligh
   await stub(page, FIXTURE_B);
   await page.goto('/gallery?work=SIG-102&light=evening');
   await expect(page).toHaveURL(/\/room\/.+light=evening/);
-  await page.locator('[data-room-tab="art"]').click();
+  await openTab(page, 'art');
   await expect(page.locator('[data-work-main]')).toHaveAttribute('aria-label', /Communion/i);
 });
 
@@ -1355,7 +1362,7 @@ test('Spaces (R19, H14): works you hold come first in Art, the Held bar stays aw
   await page.goto('/gallery');
   await expect(page).toHaveURL(/\/room\//);
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
-  await page.locator('[data-room-tab="art"]').click();
+  await openTab(page, 'art');
   await expect(page.locator('[data-work-held]').first()).toBeVisible();
   const held = await page.locator('[data-work-held]').count();
   expect(held).toBeGreaterThanOrEqual(1);
@@ -1389,8 +1396,12 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
   const stage = (await page.locator('[data-room-stage]').boundingBox())!;
   const side = page.locator('[data-place-side]');
+  // The room opens with Art out on a desktop (Adrian, 19 December 23:42); close it to measure.
+  await expect(page.locator('[data-room-tab="art"]').first()).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('[data-room-tab="art"]').first().click();
+  await page.waitForTimeout(700);
   const closedW = (await side.boundingBox())!.width;
-  await page.locator('[data-room-tab="art"]').click();
+  await openTab(page, 'art');
   await expect.poll(async () => (await side.boundingBox())!.width).toBeGreaterThan(closedW + 150);
   const side1 = (await side.boundingBox())!;
   expect(side1.y).toBeGreaterThanOrEqual(stage.y - 1);
@@ -1456,7 +1467,7 @@ test('In your room: Room and Art are readable tabs, Art opens by favorites or se
   });
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
   await expect(page.locator('[data-room-tab]')).toHaveText(['Room', 'Art']);
-  await page.locator('[data-room-tab="art"]').click();
+  await openTab(page, 'art');
   await expect(page.locator('[data-side-tabs] [data-room-tab]')).toHaveText(['Room', 'Art']);
   // Each choice shows its own pieces and opens or closes on a click (05:51); favorites open first.
   await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-expanded', 'true');
@@ -1477,6 +1488,26 @@ test('In your room: Room and Art are readable tabs, Art opens by favorites or se
   await page.keyboard.press('ArrowLeft');
   await expect(page).not.toHaveURL(/size=90/);
   await expect.poll(async () => (await page.locator('[data-room-work]').boundingBox())!.width).toBeLessThan(w0);
+});
+
+// Adrian, 19 December 23:42 and 23:43: the room opens with the Art panel out, and it stays out until he closes it,
+// even when the piece the room was opened for is taken down.
+test('In your room (19 December 23:42): Art is open when the room loads on a desktop and stays open until closed', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'On a phone the panel rises from the foot only when asked for.');
+  await stub(page, FIXTURE_B);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
+  const art = page.locator('[data-room-tab="art"]').first();
+  await expect(art).toHaveAttribute('aria-expanded', 'true');
+  // Taking down the main piece hangs the other in its place; the panel stays out.
+  await page.locator('[data-take-down]').first().click();
+  await expect(page.locator('[data-take-down]')).toHaveCount(0);
+  await expect(art).toHaveAttribute('aria-expanded', 'true');
+  // Closed by hand, it stays closed on the next room.
+  await art.click();
+  await expect(art).toHaveAttribute('aria-expanded', 'false');
+  await page.reload();
+  await expect(page.locator('[data-room-tab="art"]').first()).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigger by the scale or typed, and a slim Remove', async ({ page, isMobile }) => {
@@ -1571,7 +1602,7 @@ test('In your room (R19): a dropped photo file makes a wall; a dropped piece or 
   await expect(page.locator('[data-own-wall]')).toHaveCount(0);
   await drop('file');
   await expect(page).toHaveURL(/room=own/);
-  await page.locator('[data-room-tab="room"]').click();
+  await openTab(page, 'room');
   await expect(page.locator('[data-own-wall]')).toHaveCount(1);
 });
 
