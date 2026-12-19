@@ -8,8 +8,9 @@ const WANDER = '/creations?view=wander';
 /**
  * Zoom back out to the infinite canvas (ruling P20: "how to maybe zoom back
  * out to the infinite canvas"). A word to tap, and the same gesture as Wander:
- * a pinch out, or ctrl or cmd and the wheel, over the work. Wander then opens
- * close on this piece and pulls back until the grid around it shows.
+ * a pinch out, or ctrl or cmd and the wheel, over the whole work (that gesture
+ * lives in useArtZoom.ts, so it never fires from inside a detail). Wander then
+ * opens close on this piece and pulls back until the grid around it shows.
  */
 export function useZoomOut(workId: string) {
   const zoom = useZoomNavigate();
@@ -48,6 +49,11 @@ export function usePullBackOut(onOut: () => void) {
         pull = 0;
       }
       if (!armed || e.ctrlKey || e.metaKey) return;
+      // Over the art the wheel goes closer instead (useArtZoom.ts), as on the canvas.
+      if ((e.target as Element | null)?.closest?.('.v2-piece-frame')) {
+        pull = 0;
+        return;
+      }
       if (window.scrollY > 0 || e.deltaY >= 0) {
         pull = 0;
         return;
