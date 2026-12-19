@@ -525,10 +525,11 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
   // Scrolling is depth (A30), on a wheel and on a trackpad alike: it zooms and never moves the canvas.
   const at = (await canvas.boundingBox())!;
   const centre = { clientX: at.x + at.width / 2, clientY: at.y + at.height / 2 };
-  await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: 200, ...centre });
+  // Scrolling back up (as to the top of a page) comes out; scrolling on down goes in (R42).
+  await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: -200, ...centre });
   await expect.poll(scale).toBeLessThan(rest);
   expect(await lit()).toBe(first);
-  await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: -200, ...centre });
+  await canvas.dispatchEvent('wheel', { deltaX: 0, deltaY: 200, ...centre });
   await expect.poll(scale).toBeGreaterThan(rest * 0.98);
   // Click and drag moves it.
   await page.mouse.move(at.x + at.width * 0.9, at.y + at.height * 0.8);
@@ -831,20 +832,20 @@ test('one scroll never carries a visitor into a piece and straight back out, nor
   await expect(page.locator('[data-wander-work]').first()).toBeAttached();
   const at = (await canvas.boundingBox())!;
   const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
-  const scroll = (n: number) => page.evaluate(async ([px, py, count]) => {
+  const scroll = (n: number, dy: number) => page.evaluate(async ([px, py, count, d]) => {
     for (let i = 0; i < count; i += 1) {
       const el = document.elementFromPoint(px, py) ?? document.body;
-      el.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: px, clientY: py, bubbles: true, cancelable: true }));
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: d, clientX: px, clientY: py, bubbles: true, cancelable: true }));
       await new Promise((r) => setTimeout(r, 16));
     }
-  }, [x, y, n] as const);
-  // One unbroken scroll up zooms in until the piece opens, and the hand keeps going. Drawing the page freezes the
+  }, [x, y, n, dy] as const);
+  // One unbroken scroll on down (R42) zooms in until the piece opens, and the hand keeps going. Drawing the page freezes the
   // browser, so the rest of that scroll is handled late, all at once, though the hand moved it on time (each event
   // keeps the moment it was made). It belongs to the scroll that came in: it must not lead out.
   await page.evaluate(async ([px, py]) => {
     let made = 0;
     const wheel = (at?: number) => {
-      const e = new WheelEvent('wheel', { deltaY: -120, clientX: px, clientY: py, bubbles: true, cancelable: true });
+      const e = new WheelEvent('wheel', { deltaY: 120, clientX: px, clientY: py, bubbles: true, cancelable: true });
       if (at !== undefined) Object.defineProperty(e, 'timeStamp', { value: at });
       made = e.timeStamp;
       return e;
@@ -861,7 +862,7 @@ test('one scroll never carries a visitor into a piece and straight back out, nor
   await expect(page.locator('[data-v2="piece"]')).toBeVisible();
   // After a real pause, a deliberate pull up leads out, and that pull running on over the canvas never walks back in.
   await page.waitForTimeout(500);
-  await scroll(40);
+  await scroll(40, -120);
   await page.waitForTimeout(200);
   await expect(page.locator('[data-v2="wander"]')).toBeVisible();
   await expect(page.locator('[data-v2="piece"]')).toHaveCount(0);

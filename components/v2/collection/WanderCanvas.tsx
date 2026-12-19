@@ -596,7 +596,11 @@ const WanderCanvas: React.FC<{ originals: PublicOriginal[] | null; loaded: boole
       // (Adrian, 16 December 2026: "Scrolling is zooming in and out. Clicking and moving is going in. That's the Infinite Canvas style.").
       // A trackpad pinch arrives as a wheel with Control held and smaller steps.
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const factor = Math.exp(-e.deltaY * unit * (e.ctrlKey || e.metaKey ? 0.01 : 0.0026));
+      // A pinch (Control held) spreads in with a negative delta. A plain scroll goes in the way the page under it is
+      // read: the scroll that reads a page on downward is the one that goes in, opens the piece and reads on down its
+      // page, and the scroll back up comes out (R42, Adrian 19 December 2026: "only it zooms out, then when you go
+      // into the picture it zooms in, it does not function").
+      const factor = e.ctrlKey || e.metaKey ? Math.exp(-e.deltaY * unit * 0.01) : Math.exp(e.deltaY * unit * 0.0026);
       beyond.current = wasBeyond;
       pushIn(factor, e.clientX - rect.left, e.clientY - rect.top);
       easeZoom(e.clientX - rect.left, e.clientY - rect.top, factor);
