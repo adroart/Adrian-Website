@@ -163,6 +163,14 @@ export function arriving(r: number, h: number, arrive: number): { cy: number; tu
 }
 
 export const EARTH_TEXTURE = '/v2/globe/earth.jpg';
+/**
+ * The same map at twice the size (8192 wide), drawn from Natural Earth's
+ * finest land (1:10m) so coasts stay sharp when the Atlas zooms in close.
+ * Only the Atlas loads it, and only where the device can hold it; every other
+ * page keeps the lighter map. Both are made by
+ * todo/plans/rebuild/mockups/round-5/page/earth-map.mjs.
+ */
+export const EARTH_TEXTURE_FINE = '/v2/globe/earth-8k.jpg';
 
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // The prototype's shader with a fixed key light (G2 is always lit the same way)
@@ -178,7 +186,7 @@ mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2]
 float pools(vec3 n){float s=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=min(P.w,1.2)*exp(-a*700./(.6+.4*P.w));}return 1.-exp(-s);}
 vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
-vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.35,.65,t.r);
+vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.44,.56,t.r);
 float px=1.1/C.z;float lx=smoothstep(.35,.65,tx(normalize(n+e*px)).r)-smoothstep(.35,.65,tx(normalize(n-e*px)).r);
 float ly=smoothstep(.35,.65,tx(normalize(n+k*px)).r)-smoothstep(.35,.65,tx(normalize(n-k*px)).r);
 float coast=clamp(length(vec2(lx,ly))*.9,0.,1.);
@@ -188,8 +196,8 @@ float dk=max(dot(vb,key),0.),sp=pow(max(dot(vb,hv),0.),40.);
 float term=smoothstep(-.12,.45,dot(v,key));
 vec3 q=n*90.;q+=vec3(ns(q*.35+3.),ns(q*.35+11.),ns(q*.35+19.))*2.2;
 float f=ns(q)*.5+ns(q*2.1)*.27+ns(q*4.3)*.15+ns(q*8.7)*.08;
-float vein=1.-smoothstep(.0,.07,abs(ns(q*1.6+7.)-.5));
-float tex=.62+.7*f-.14*vein;
+float r1=abs(ns(q*1.3+7.)-.5),r2=abs(ns(q*3.1+13.)-.5);float vein=(1.-smoothstep(.0,.05,r1))*.8+(1.-smoothstep(.0,.035,r2))*.45;
+float tex=.6+.7*f-.3*vein;
 vec3 L=LND*vec3(.5,.37,.3)*tex*(.25+.9*pow(dk,1.2))*(.12+.88*term)+CST*sp*.12*term;
 float so=pow(max(dot(v,hv),0.),24.),broad=pow(max(dot(v,hv),0.),5.);
 vec3 O=SEA*(.32+.3*term)+RIM*(so*.08+broad*.015);
@@ -224,19 +232,21 @@ col=pow(col,vec3(.8));float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.
 gl_FragColor=vec4(col,1.)*a+vec4(vec3(.85,.5,.24)*g,g)*(1.-a);}
 else{float g=exp(-(d1-1.)*C.z/W)*.34;gl_FragColor=vec4(vec3(.85,.5,.24)*g,g);}}`;
 
-let texturePromise: Promise<HTMLImageElement> | null = null;
-function loadEarth(): Promise<HTMLImageElement> {
+const texturePromises = new Map<string, Promise<HTMLImageElement>>();
+function loadEarth(src = EARTH_TEXTURE): Promise<HTMLImageElement> {
+  let texturePromise = texturePromises.get(src);
   if (!texturePromise) {
     texturePromise = new Promise((resolve, reject) => {
       const im = new Image();
       im.decoding = 'async';
       im.onload = () => resolve(im);
       im.onerror = () => {
-        texturePromise = null;
+        texturePromises.delete(src);
         reject(new Error('earth texture'));
       };
-      im.src = EARTH_TEXTURE;
+      im.src = src;
     });
+    texturePromises.set(src, texturePromise);
   }
   return texturePromise;
 }
@@ -393,7 +403,8 @@ export function createGlobe(
         gl.uniform3f(gl.getUniformLocation(p, name), c[0] / 255, c[1] / 255, c[2] / 255);
       }
       program = p;
-      loadEarth()
+      const fine = mode === 'atlas' && (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) >= 8192;
+      loadEarth(fine ? EARTH_TEXTURE_FINE : EARTH_TEXTURE)
         .then((im) => {
           if (destroyed) return;
           gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -867,10 +878,10 @@ export function createGlobe(
       // it fades is the piece (size, G1); how bright it is is the feeding (G2).
       const s = lightSize(sceneLights[i]);
       const warmth = igniting ? clamp01(igniting.lightGlow) : lightGlow(sceneLights[i]);
-      const z = 2.4 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback' || mode === 'standing') ? pulse : 1) * Math.max(0.45, packed);
+      const z = 3.1 * s * (mode === 'horizon' ? 1.1 : 1) * (!igniting && (turning() || mode === 'pullback' || mode === 'standing') ? pulse : 1) * Math.max(0.45, packed);
       // In a crowd the glows are shorter, so each light stays its own.
-      const reach = z * 3.4 * (crowded ? 0.6 : 1);
-      const bright = (0.3 + 0.7 * warmth) * alpha;
+      const reach = z * 4 * (crowded ? 0.6 : 1);
+      const bright = (0.45 + 0.75 * warmth) * alpha;
       if (!lightSprite) return;
       ctx.globalAlpha = Math.min(1, bright);
       ctx.drawImage(lightSprite, c[0] - reach, c[1] - reach, reach * 2, reach * 2);
