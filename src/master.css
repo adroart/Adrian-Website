@@ -1035,7 +1035,7 @@
 /* R21: a piece's name never breaks inside a word (METAMORPHO / SIS); in the narrow
    page column the title shrinks with the column until its longest word fits. */
 .v2-piece-head { container-type: inline-size; }
-.v2-title.v2-piece-title { font-size: min(var(--v2-text-title), 8cqi); hyphens: none; overflow-wrap: normal; word-break: keep-all; }
+.v2-title.v2-piece-title { font-size: min(var(--v2-text-title), 7.2cqi); hyphens: none; overflow-wrap: normal; word-break: keep-all; }
 .v2-title {
   font-family: var(--font-display);
   font-weight: 300;
@@ -1950,6 +1950,10 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-resize { position: absolute; right: -10px; bottom: -10px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
 .v2-resize::before { content: ''; position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; border-right: 2px solid var(--color-v2-brass); border-bottom: 2px solid var(--color-v2-brass); }
 .v2-resize:hover { transform: scale(1.15); }
+.v2-take-down { position: absolute; top: -0.6rem; right: -0.6rem; z-index: 3; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-label); font-size: var(--v2-text-label); line-height: 1; color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--v2-on-line); box-shadow: 0 2px 6px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s, background 0.2s; cursor: pointer; }
+.v2-room-work:hover .v2-take-down, .v2-take-down:focus-visible, .v2-take-down-on { opacity: 1; }
+.v2-take-down:hover { background: var(--color-v2-ground); }
+@media (hover: none) { .v2-take-down { opacity: 1; } }
 .v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
 @media (hover: none) { .v2-resize { opacity: 0.9; } }
 .v2-let-go { font-size: var(--v2-text-label); }
@@ -2554,12 +2558,56 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 
 /* R35 (19 Dec): on tall windows the film and its tag fill the first screen, centred, instead of
    leaving a long empty dark under them. On tablets the panels under the piece keep a reading width. */
-@media (min-width: 40rem) { .v2-opening-first { min-height: calc(100svh - 3.5rem); justify-content: center; } }
 @media (min-width: 40rem) and (max-width: 63.99rem) {
   .v2-pullback-right, .v2-pullback-left { inset-inline: max(1rem, calc(50% - 18rem)); }
 }
-/* R36: the first screen's two ways in, side by side, each a clear door. */
-.v2-first-ways { display: flex; flex-wrap: wrap; gap: 0.4rem 1.75rem; margin-top: 0.25rem; }
-.v2-first-way { text-decoration: none; min-height: 2.75rem; align-items: center; }
+/* R36: the first screen. The film at its own shape, as large as the window allows, and under it a title
+   band exactly as wide as the film: who he is, what he makes, where to go. Nothing sits on the film (D4). */
+.v2-opening-first { --first-band: 16.5rem; min-height: calc(100svh - 3.5rem); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 0 1.5rem; }
+.v2-first-film, .v2-first-band { width: min(100%, calc((100svh - 3.5rem - var(--first-band)) * 16 / 9)); min-width: min(100%, 20rem); }
+.v2-first-band { container-type: inline-size; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.1rem; padding: 1.75rem 1.25rem 0; }
+.v2-first-who { display: flex; flex-direction: column; align-items: inherit; gap: 0.6rem; max-width: 100%; }
+/* His name, one line at any width (the dust forms from these letters). */
+.v2-title.v2-first-name { font-size: min(var(--v2-text-title), 8cqi); white-space: nowrap; text-wrap: nowrap; line-height: 1.1; margin-right: -0.2em; }
+.v2-first-line { font-size: var(--text-body); line-height: 1.6; margin: 0; }
+.v2-first-line span { display: block; text-wrap: balance; }
+.v2-first-ways { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; width: 100%; margin-top: 0.4rem; }
+.v2-first-way { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 2.75rem; font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: var(--text-xs); color: var(--color-v2-ink); text-decoration: none; white-space: nowrap; transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease; }
+.v2-first-way span { transition: transform 200ms ease; }
+.v2-first-way:hover, .v2-first-way:focus-visible { color: var(--color-v2-title); }
 .v2-first-way:hover span, .v2-first-way:focus-visible span { transform: translateX(4px); }
-.v2-first-way[data-first-way="works"] { border-bottom: 1px solid var(--color-v2-line-strong); }
+/* The main way in: an ivory outline, never a fill. */
+.v2-first-way-main { min-height: 3.25rem; width: min(100%, 22rem); padding: 0 1.75rem; color: var(--color-v2-title); border: 1px solid color-mix(in srgb, var(--color-v2-title) 55%, transparent); }
+.v2-first-way-main:hover, .v2-first-way-main:focus-visible { border-color: var(--color-v2-title); background: var(--v2-on-bg); }
+@media (prefers-reduced-motion: reduce) { .v2-first-way, .v2-first-way span { transition: none; } }
+@media (min-width: 40rem) {
+  .v2-opening-first { padding: 0 2rem 2rem; }
+  .v2-first-band { padding-inline: 0; gap: 1.25rem; }
+  .v2-first-line { font-size: var(--text-body-lg); }
+  .v2-first-ways { flex-direction: row; justify-content: center; gap: 2rem; }
+  .v2-first-way-main { width: auto; }
+}
+/* Wide screens: the words stand on the film's own edges. His name and line on the left, the ways in on the right. */
+@media (min-width: 64rem) {
+  .v2-opening-first { --first-band: 13.25rem; padding-bottom: 0; }
+  .v2-first-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who ways' 'line ways'; align-items: start; text-align: left; column-gap: 3rem; row-gap: 0.9rem; padding: 1.75rem 0 0; }
+  .v2-first-who { grid-area: who; align-items: flex-start; }
+  .v2-first-line { grid-area: line; font-size: var(--text-body); }
+  .v2-first-ways { grid-area: ways; align-self: end; flex-direction: column; align-items: stretch; gap: 0.15rem; width: auto; margin-top: 0; }
+  .v2-first-way { justify-content: space-between; }
+  .v2-first-way:not(.v2-first-way-main) { padding: 0 1.75rem; }
+}
+/* Wide and tall enough for one row: who, what, where, read left to right, and the film as large as it can be. */
+@media (min-width: 80rem) and (min-height: 55rem) {
+  .v2-opening-first { --first-band: 10rem; }
+  .v2-first-band { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'who line ways'; column-gap: 0; padding-top: 2rem; }
+  .v2-first-line { align-self: stretch; display: flex; flex-direction: column; justify-content: center; margin-inline: clamp(2rem, 4cqi, 3.5rem); padding-left: clamp(2rem, 4cqi, 3.5rem); border-left: 1px solid var(--color-v2-line); }
+  .v2-first-ways { align-self: start; }
+}
+/* Phones: the film sits against the menu, edge to edge, and the words take the middle of what is left. */
+@media (max-width: 39.99rem) {
+  .v2-opening-first { justify-content: flex-start; }
+  .v2-first-band { flex: 1; justify-content: flex-start; padding-top: 0; }
+  .v2-first-band::before { content: ''; flex: 1 1 0; min-height: 0.65rem; }
+  .v2-first-band::after { content: ''; flex: 2 1 0; }
+}

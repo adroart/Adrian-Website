@@ -112,15 +112,15 @@ const OpeningPage: React.FC = () => {
 
   useMetaTags({
     title: 'Adrian Rasmussen | Multidimensional art',
-    description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen, layered by hand in Bali. See all works, commission a piece, or explore where the works live.',
+    description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen, layered by hand. See all works, commission a piece, or explore where the works live.',
   });
 
   return (
     <div data-v2="opening">
-      <section aria-labelledby="opening-heading" className="v2-opening-first flex flex-col">
+      <section aria-labelledby="opening-heading" className="v2-opening-first">
         {/* The studio film from today's site, with nothing laid over it (Adrian, 16 Dec: words on top of the art are hard to read). */}
         {/* R21: the film at its own shape (16:9), never cropped. */}
-        <div className="relative bg-v2-raised mx-auto w-full aspect-video max-w-[calc((100svh-15rem)*16/9)] overflow-hidden" data-opening-film>
+        <div className="v2-first-film relative bg-v2-raised aspect-video overflow-hidden" data-opening-film>
           <video
             className="absolute inset-0 w-full h-full object-cover"
             autoPlay={!reduced}
@@ -134,21 +134,20 @@ const OpeningPage: React.FC = () => {
             <source src={HERO_VIDEO} type="video/mp4" />
           </video>
         </div>
-        <div className="bg-v2-ground px-5 md:px-12 pb-8 md:pb-12 mx-auto w-full max-w-[calc((100svh-15rem)*16/9)] flex justify-center">
-          {/* The tag card (R11, H14): an artwork label, centred under the film (R32), reaching well up into it. */}
-          {/* R36 (19 Dec): above the fold says who, what and where to go: his name, his line, and two clear ways in. */}
-          <div data-v2-tag className="v2-tag v2-tag-wide v2-tag-top relative z-10 -mt-6 md:-mt-16 w-full max-w-[26rem] md:max-w-[46rem]">
-            <span className="v2-tag-title">
-              <span className="v2-data text-v2-ink-muted">{OPENING_FIRST.eyebrow}</span>
-              <h1 id="opening-heading" className="v2-heading !text-lg md:!text-2xl" data-forming-source>{OPENING_FIRST.name}</h1>
-            </span>
-            <span className="v2-tag-body">
-              <span className="block font-body text-sm md:text-base leading-relaxed text-v2-ink-muted">{OPENING_FIRST.line}</span>
-              <span className="v2-first-ways">
-                <Link to={OPENING_FIRST.works.to} className="v2-tag-enter v2-first-way" data-first-way="works">{OPENING_FIRST.works.label} <span aria-hidden="true">→</span></Link>
-                <Link to={OPENING_FIRST.artist.to} className="v2-tag-enter v2-first-way" data-first-way="artist">{OPENING_FIRST.artist.label} <span aria-hidden="true">→</span></Link>
-              </span>
-            </span>
+        {/* R36 (19 Dec): above the fold says who, what and where to go. A title band as wide as the film and
+            wholly under it, never on it (D4): his name, his line, then the works (the main way in) and a commission. */}
+        <div data-v2-tag className="v2-first-band">
+          <div className="v2-first-who">
+            <span className="v2-data text-v2-ink-muted">{OPENING_FIRST.eyebrow}</span>
+            <h1 id="opening-heading" className="v2-title v2-first-name" data-forming-source>{OPENING_FIRST.name}</h1>
+          </div>
+          {/* His line, word for word; each of its sentences keeps to its own lines. */}
+          <p className="v2-first-line font-body text-v2-ink">
+            {OPENING_FIRST.line.split(/(?<=\.)\s+/).map((sentence) => <span key={sentence}>{sentence} </span>)}
+          </p>
+          <div className="v2-first-ways">
+            <Link to={OPENING_FIRST.works.to} className="v2-first-way v2-first-way-main" data-first-way="works">{OPENING_FIRST.works.label} <span aria-hidden="true">→</span></Link>
+            <Link to={OPENING_FIRST.artist.to} className="v2-first-way" data-first-way="artist">{OPENING_FIRST.artist.label} <span aria-hidden="true">→</span></Link>
           </div>
         </div>
       </section>

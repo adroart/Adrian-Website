@@ -1524,6 +1524,19 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await expect(page.locator('[data-unit="in"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('In your room (Adrian, 19 December 09:55): a small x on a piece takes it off the wall', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
+  const extra = page.locator('[data-room-extra="SIG-102"]');
+  await expect(extra).toBeVisible();
+  await extra.hover();
+  await page.locator('[data-take-down="SIG-102"]').click();
+  await expect(page.locator('[data-room-extra]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/with=SIG-102/);
+  // With one piece left there is nothing to take down beside it.
+  await expect(page.locator('[data-take-down]')).toHaveCount(0);
+});
+
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');

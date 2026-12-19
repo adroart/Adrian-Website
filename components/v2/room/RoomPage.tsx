@@ -653,6 +653,23 @@ const RoomPage: React.FC = () => {
       : back ? [...scaleStops].reverse().find((t) => t < pos - 0.01) : scaleStops.find((t) => t > pos + 0.01);
     if (to !== undefined) apply(atPos(scale, to));
   };
+  // A small x on a piece's top right corner takes it down (Adrian, 19 December 09:55).
+  const closeX = (w: (typeof works)[number]) => hungIds.length > 1 ? (
+    <button
+      type="button"
+      className={`v2-take-down${w.id === chosen ? ' v2-take-down-on' : ''}`}
+      aria-label={`Take ${displayTitle(w)} off the wall`}
+      onPointerDown={(ev) => ev.stopPropagation()}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        setChosenId(null);
+        toggle(w);
+      }}
+      data-take-down={w.id}
+    >
+      ×
+    </button>
+  ) : null;
   const removeChosen = () => {
     const w = chosenArt as (typeof works)[number];
     setChosenId(null);
@@ -875,6 +892,7 @@ const RoomPage: React.FC = () => {
                   data-width-cm={work.widthCm}
                 >
                   <HungImage art={art} alt={altFor(art)} />
+                  {closeX(art as (typeof works)[number])}
                   {fitting.length > 1 && (
                     <span
                       className="v2-resize"
@@ -900,6 +918,7 @@ const RoomPage: React.FC = () => {
                     data-width-cm={e.size.widthCm}
                   >
                     <HungImage art={e.art} alt={altFor(e.art)} />
+                    {closeX(e.art as (typeof works)[number])}
                   </div>
                 ))}
                 {snap.x !== null && (
