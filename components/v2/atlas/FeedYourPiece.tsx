@@ -79,7 +79,7 @@ const FeedYourPiece: React.FC = () => {
             </li>
           </ol>
           {preview && questions.some((q) => q.placeholder) && (
-            <HonestLabel kind="placeholder">Adrian writes the questions</HonestLabel>
+            <HonestLabel kind="placeholder">Drawn from Adrian's own words, his to change</HonestLabel>
           )}
         </div>
         <ul className="grid gap-4 sm:grid-cols-3" data-feed-tiers>

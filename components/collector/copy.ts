@@ -16,6 +16,8 @@
  * checkable against the file rather than against a memory.
  */
 
+import { DREAM_PROMPT, askedGardenQuestions } from '../../utils/gardenQuestions';
+
 /** Whether unwritten copy is marked on screen. On in dev; a reviewer walking
  *  the flow can turn it off to read the screens as a visitor would. */
 export const MARKS_DEFAULT =
@@ -549,15 +551,13 @@ export const COPY = {
       'Once placed it settles until your birthday, when it opens to be amended, added to, or left as it is. The exact mechanic is still being decided.',
     ),
 
+    /* 19 December 2026: the dream first (it leads the piece's page, G16),
+       then the questions drawn from Adrian's own words in
+       utils/gardenQuestions.ts, in his three times. Drafts until he says yes
+       to the wording; the test keeps the two lists in step. */
     questions: [
-      ph('Why you brought it home'),
-      ph('Where it hangs'),
-      ph('What you were living through'),
-      ph('Who holds it after you'),
-      ph('A day in this house'),
-      ph('What you would tell them'),
-      ph('What it has seen'),
-      ph('What you hope it outlives'),
+      ph(DREAM_PROMPT.text),
+      ...askedGardenQuestions().map((question) => ph(question.text)),
     ],
     frames: [
       ph('The person you have in mind, and why them rather than anyone else.'),

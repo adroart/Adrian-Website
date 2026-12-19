@@ -227,7 +227,8 @@ test('feeding your piece is shown as the real act: how, the questions, and where
   const feed = page.locator('[data-v2="feed-your-piece"]');
   await expect(feed.getByRole('heading', { name: 'Feed your piece' })).toBeVisible();
   expect(await feed.locator('[data-feed-how] p').count()).toBeGreaterThan(1);
-  await expect(feed.locator('[data-feed-questions] li')).toHaveCount(9);
+  // his twelve questions, drawn from his own words, and the card to ask your own
+  await expect(feed.locator('[data-feed-questions] li')).toHaveCount(13);
   await expect(feed.locator('[data-feed-tiers]')).toContainText('Let it shine');
   await expect(feed.locator('[data-feed-tiers]')).toContainText('Seal it');
   await expect(page.locator('canvas[data-fire-canvas]')).toHaveCount(0);
@@ -337,6 +338,8 @@ test('G50, G52: Walk the garden opens his own garden, inside the new site', asyn
   const house = page.locator('[data-v2="caretaker-house"]');
   await expect(house).toHaveAttribute('data-house-start', 'garden');
   await expect(house).toHaveAttribute('data-house-mode', 'walk');
-  await expect(house).toContainText('asks');
+  // the garden opens on its deck, the dream first, and always shows the way back
+  await expect(house.locator('[data-garden-card="dream"]')).toBeVisible();
+  await expect(house).toContainText('Add to your piece');
   await expect(page.locator('[data-v2-furniture="menu"]')).toHaveCount(1);
 });

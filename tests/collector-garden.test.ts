@@ -17,7 +17,10 @@ import { onRequest as dreamsRequest } from '../functions/api/atlas/dreams.js';
 import { COPY } from '../components/collector/copy.ts';
 import {
   GARDEN_QUESTIONS,
+  DREAM_PROMPT,
+  GARDEN_TIMES,
   GARDEN_WORDS,
+  OFF_WALL_QUESTIONS,
   askedGardenQuestions,
   distinctQuestionsAnswered,
   resolveGardenQuestion,
@@ -126,14 +129,29 @@ describe('garden questions', () => {
     }
   });
 
-  it('match the placeholder questions in copy.ts, in order', () => {
-    assert.deepEqual(GARDEN_QUESTIONS.map((q) => q.text), [...COPY.garden.questions]);
-    assert.equal(askedGardenQuestions().length, GARDEN_QUESTIONS.length);
+  it('match copy.ts in order: the dream first, then every asked question', () => {
+    assert.deepEqual([DREAM_PROMPT.text, ...askedGardenQuestions().map((q) => q.text)], [...COPY.garden.questions]);
     assert.equal(new Set(GARDEN_QUESTIONS.map((q) => q.key)).size, GARDEN_QUESTIONS.length);
   });
 
+  it('ask every question under one of his three times, with a guide and its source', () => {
+    for (const question of askedGardenQuestions()) {
+      assert.ok(GARDEN_TIMES.some((t) => t.time === question.time), question.key);
+      assert.ok(question.guide, question.key);
+      assert.ok(question.from, question.key);
+    }
+  });
+
+  it('never ask again a question it retired, and never reuse its key', () => {
+    for (const key of ['where-it-hangs', 'holds-it-after', 'day-in-this-house', 'what-it-has-seen', 'hope-it-outlives']) {
+      assert.equal(GARDEN_QUESTIONS.find((q) => q.key === key)?.retired, true, key);
+      assert.equal(resolveGardenQuestion(key), null, key);
+    }
+    assert.ok(OFF_WALL_QUESTIONS.has('Where it hangs'));
+  });
+
   it('resolve listed keys to their text and own questions to the caretaker words', () => {
-    assert.deepEqual(resolveGardenQuestion('where-it-hangs'), { key: 'where-it-hangs', text: 'Where it hangs' });
+    assert.deepEqual(resolveGardenQuestion('dream-planet'), { key: 'dream-planet', text: 'What is your dream for the planet?' });
     assert.deepEqual(resolveGardenQuestion('own', '  What did you hear?  '), { key: 'own', text: 'What did you hear?' });
     assert.equal(resolveGardenQuestion('own', ''), null);
     assert.equal(resolveGardenQuestion('not-a-question'), null);
@@ -151,7 +169,7 @@ describe('the garden keeps many answers', () => {
     const env = { DB: d1(database()) };
     await place(env, { now: '2026-12-16T01:00:00.000Z' });
     await place(env, { body: 'And because of the light at four.', now: '2026-12-16T02:00:00.000Z' });
-    await place(env, { questionKey: 'where-it-hangs', body: 'The long wall.', tier: 'shine' });
+    await place(env, { questionKey: 'dream-planet', body: 'Clear water.', tier: 'shine' });
     const state = await place(env, { questionKey: 'own', ownQuestion: 'What did it hear?', body: 'Laughing.', tier: 'seal', now: '2026-12-16T05:00:00.000Z' });
     assert.equal(state.answers.length, 4);
     assert.equal(state.questionsAnswered, 3);
@@ -264,7 +282,7 @@ describe('the dreams wall', () => {
     assert.deepEqual(wall.entries.map((e: { body: string }) => e.body), ['Shining answer.', 'That this house stays warm.']);
     const [answer, dream] = wall.entries;
     assert.equal(answer.kind, 'answer');
-    assert.equal(answer.question, 'Why you brought it home');
+    assert.equal(answer.question, 'Why did you bring it into your life?');
     assert.equal(dream.kind, 'dream');
     assert.equal(dream.question, null);
     assert.equal(dream.artworkId, 'UL-100');

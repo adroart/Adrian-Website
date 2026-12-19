@@ -20,7 +20,8 @@
  * for exactly that reason.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { CollectorSiteHref } from './siteLink';
 import { publicRecordUrl } from './api';
 import { C, F } from './tokens';
 import { COPY, PIECE, PLACEHOLDERS } from './copy';
@@ -151,6 +152,7 @@ export const PiecePage: React.FC<Props> = ({
   canOpenGarden = false,
   pastKeeper = null,
 }) => {
+  const siteHref = useContext(CollectorSiteHref);
   const [room, setRoom] = useState<RoomKey | null>(initialRoom);
   /* true only while the room now showing was opened by pressing the orbit
      itself, per Adrian: the light should carry you into the questions with a
@@ -473,7 +475,7 @@ export const PiecePage: React.FC<Props> = ({
             </a>
           )}
           <a
-            href="/"
+            href={siteHref}
             style={{ fontFamily: F.body, fontSize: 14, color: C.inkQuiet, textDecoration: 'none' }}
           >
             {COPY.page.siteLink}
