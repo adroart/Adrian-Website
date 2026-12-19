@@ -41,6 +41,7 @@ import React, { useState } from 'react';
 import { C, F } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
 import { Area, Brass, Eyebrow, Field, Flag, Ground, Note, Plus, RoomBody, RoomHead, TLink } from './ui';
+import { GlowDot } from './glowDot';
 import { GARDEN_HELD_LINE, GardenReview, answersQuestion, type GardenDraft } from './gardenReview';
 import type { GardenLive } from './live';
 import type { DreamTier } from './api';
@@ -108,6 +109,38 @@ function livePlaced(live: GardenLive): (string | null)[] {
   return placed;
 }
 
+
+/**
+ * Where each slot's words went: shine, keep or seal, or null while it waits.
+ * His three states per question (wording record §6, 10 August 2026):
+ * waiting, answered, and answered-and-shining. None of them is a failure.
+ */
+export function gardenTiers(live: GardenLive | undefined, liveEmpty = false): (DreamTier | null)[] {
+  const tiers: (DreamTier | null)[] = COPY.garden.questions.map(() => null);
+  if (!live) {
+    if (liveEmpty) return tiers;
+    return COPY.garden.questions.map((_, slot) => (['shine', 'shine', 'keep'] as DreamTier[])[slot] ?? null);
+  }
+  /* the dream: placing it is showing it (G16) */
+  if (live.dreams.status === 'ready' && live.dreams.data?.current) tiers[0] = 'shine';
+  if (live.answers?.status === 'ready' && live.answers.data) {
+    const keys = askedGardenQuestions().map((question) => question.key);
+    for (const answer of live.answers.data.answers) {
+      const slot = keys.indexOf(answer.questionKey) + 1;
+      if (slot > 0) tiers[slot] = answer.tier;
+    }
+  }
+  return tiers;
+}
+
+/**
+ * The garden's own light: "the more you fill out, the brighter" (Adrian,
+ * 18 July and 9 August 2026). Warmth rises with each distinct question
+ * answered, soft-capped so it never reads as a score and nobody is behind.
+ */
+export function gardenWarmth(answered: number): number {
+  return 0.18 + 0.82 * (1 - Math.exp(-Math.max(0, answered) / 4));
+}
 
 /** Resolve index rows without allowing a real, empty surface to borrow the
  * walkthrough's sample answers. Exported so this privacy boundary stays
@@ -197,6 +230,7 @@ export const Garden: React.FC<{
       onPick={open}
       onClose={onClose}
       placed={gardenPlaced(live, liveEmpty)}
+      tiers={gardenTiers(live, liveEmpty)}
       own={live?.answers?.status === 'ready' && live.answers.data
         ? live.answers.data.answers.filter(answer => answer.questionKey === 'own').map(answer => ({ question: answer.question, body: answer.body }))
         : live || liveEmpty ? [] : [{ question: 'What do you want me to remember?', body: 'The laughter on the night we hung it, all of us on the floor.' }]}
@@ -223,6 +257,10 @@ const DREAM_LABEL = ph('Its dream');
 const PLANT_IT = ph('Plant it');
 const TEND_IT = ph('Add to your dream');
 const OWN_LABEL = ph('Your own questions');
+/* the three states as marks, past tense of his three homes (drafted, his to change) */
+const MARK_SHINES = ph('Shining with the piece');
+const MARK_KEPT = ph('Kept with the piece');
+const MARK_SEALED = ph('Sealed');
 const LANDED_LINE = ph('Placed. It lives with the piece now, and its light is warmer.');
 
 function ph(line: string): string {
@@ -245,6 +283,23 @@ const cardStyle = (answered: boolean, lit: boolean): React.CSSProperties => ({
   transition: 'border-color .4s ease, background .4s ease',
 });
 
+/**
+ * The small lit mark on a card (wording record §5: "Each garden card carries
+ * a small lit mark meaning 'this will shine'"). Words that shine carry a
+ * lit point of light; kept and sealed words carry the plain name of their
+ * home. Text and light only, no icon.
+ */
+const TierMark: React.FC<{ tier: DreamTier | null }> = ({ tier }) => {
+  if (!tier) return null;
+  const lit = tier === 'shine';
+  return (
+    <span data-garden-mark={tier} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: F.body, fontSize: 12, color: lit ? C.brass : C.inkQuiet }}>
+      <span aria-hidden style={{ flex: 'none', width: 6, height: 6, borderRadius: '50%', background: lit ? C.brass : 'transparent', border: lit ? 0 : `1px solid ${C.inkQuiet}`, boxShadow: lit ? `0 0 8px 2px ${C.brassEdge}` : undefined }} />
+      {lit ? MARK_SHINES : tier === 'keep' ? MARK_KEPT : MARK_SEALED}
+    </span>
+  );
+};
+
 /* the deck's three type sizes, shared so each is set once */
 const dreamText: React.CSSProperties = { fontFamily: F.display, fontWeight: 300, fontSize: 22, lineHeight: 1.3, textWrap: 'pretty' };
 const promptText: React.CSSProperties = { fontFamily: F.display, fontWeight: 300, fontSize: 19, lineHeight: 1.3, textWrap: 'pretty' };
@@ -266,13 +321,15 @@ const GardenDeck: React.FC<{
   onClose?: () => void;
   /** resolved real answers, or the deliberate shell samples, by slot */
   placed: (string | null)[];
+  /** where each slot's words went, or null while it waits */
+  tiers?: (DreamTier | null)[];
   /** the caretaker's own questions and their answers */
   own: Array<{ question: string; body: string }>;
   /** the slot that just landed, if any */
   landed: number | null;
   historicalSeals?: Array<{ id: string; body: string }>;
   onPublishHistorical?: (dreamId: string) => Promise<boolean>;
-}> = ({ onPick, onClose, placed, own, landed, historicalSeals = [], onPublishHistorical }) => {
+}> = ({ onPick, onClose, placed, tiers = [], own, landed, historicalSeals = [], onPublishHistorical }) => {
   const [publishing, setPublishing] = useState<string | null>(null);
   const [publishFailed, setPublishFailed] = useState<string | null>(null);
   const publish = async (dreamId: string) => {
@@ -286,12 +343,19 @@ const GardenDeck: React.FC<{
   const asked = askedGardenQuestions();
   const dream = placed[0];
   const tending = asked.findIndex(question => question.key === 'dream-growing') + 1;
+  const answered = placed.filter(Boolean).length + own.length;
 
   return (
     <Ground light="a" pad="44px 30px 30px">
       <RoomHead title={COPY.garden.title} onBack={onClose} />
       <RoomBody top={18}>
-        <Note>{COPY.garden.note}</Note>
+        {/* the piece's light, warmer with every answer, never a number */}
+        <div data-garden-glow={gardenWarmth(answered).toFixed(2)} style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ flex: 'none', margin: '-18px -14px -18px -18px' }}>
+            <GlowDot size={84} warmth={gardenWarmth(answered)} breathing />
+          </div>
+          <Note>{COPY.garden.note}</Note>
+        </div>
         {landed !== null && <p className="garden-landed" data-garden-landed style={{ ...brassLine, margin: '14px 0 0', cursor: undefined }}><Flag text={LANDED_LINE} /></p>}
 
         {/* the dream leads, as it leads the piece's page */}
@@ -302,6 +366,7 @@ const GardenDeck: React.FC<{
               <>
                 <span style={{ ...dreamText, color: C.inkWarm }}>{dream}</span>
                 <Eyebrow>{COPY.page.dreamCite}</Eyebrow>
+                <TierMark tier="shine" />
               </>
             ) : (
               <>
@@ -332,6 +397,7 @@ const GardenDeck: React.FC<{
                       <Flag text={COPY.garden.questions[slot] ?? question.text} />
                     </span>
                     {answer && <span style={excerpt}>{answer}</span>}
+                    {answer && <TierMark tier={tiers[slot] ?? null} />}
                   </button>
                 );
               })}
