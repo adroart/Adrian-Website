@@ -26,6 +26,8 @@ export const GRID_LOOK = {
   breath: true,
   /** Pointing at a place wakes its lines and quiets the rest. */
   hover: true,
+  /** Lines show at rest. Off for the lit Earth: the glow lights the land, and lines rise only when a place is touched. */
+  atRest: false,
 };
 export type GridLook = typeof GRID_LOOK;
 

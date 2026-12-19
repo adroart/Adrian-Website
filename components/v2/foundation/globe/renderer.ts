@@ -167,7 +167,7 @@ export const EARTH_TEXTURE = '/v2/globe/earth.jpg';
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // The prototype's shader with a fixed key light (G2 is always lit the same way)
 // and a transparent ground, so the page colour shows around the planet.
-const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;uniform float K;uniform vec3 SEA,LND,CST,GRD,RIM;
+const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;uniform float K;uniform vec3 SEA,LND,CST,GRD,RIM;uniform vec4 PL[32];uniform vec3 GLW;
 const float PI=3.14159265;vec2 uv(vec3 n){return vec2(atan(n.x,n.z)/(2.*PI)+.5,acos(clamp(n.y,-1.,1.))/PI);}
 vec3 tx(vec3 n){return texture2D(T,uv(n)).rgb;}
 float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -175,6 +175,7 @@ float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
 mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]);}
 
+float pools(vec3 n){float s=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=P.w*exp(-a*220./max(.6,P.w));}return 1.-exp(-s);}
 vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
 vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.35,.65,t.r);
@@ -188,7 +189,7 @@ float term=smoothstep(-.35,.6,dot(v,key));
 vec3 L=LND*(.2+.85*pow(dk,1.5))*(.35+.65*term)+CST*sp*.4*term;
 float so=pow(max(dot(v,hv),0.),24.),broad=pow(max(dot(v,hv),0.),5.);
 vec3 O=SEA*(.55+.45*term)+RIM*(so*.2+broad*.04);
-vec3 col=mix(O,L,land)+CST*coast*(.16+.34*term);
+float pl=pools(n);L*=.3+.85*pl;vec3 col=mix(O,L,land)+CST*coast*(.07+.2*term+.5*pl);col+=GLW*pl*(land*.35+coast*.6+.04);
 float rim=pow(1.-v.z,6.);col+=RIM*rim*(.15+1.3*smoothstep(-.2,.7,dot(v,key)));
 return col;}
 vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
@@ -345,6 +346,9 @@ export function createGlobe(
   let uM: WebGLUniformLocation | null = null;
   let uS: WebGLUniformLocation | null = null;
   let uW: WebGLUniformLocation | null = null;
+  /** The lit Earth: where people tend, the land around them warms (up to 32 places, strongest first). */
+  let uPL: WebGLUniformLocation | null = null;
+  const poolData = new Float32Array(32 * 4);
   const skinName = getComputedStyle(host).getPropertyValue('--v2-globe-skin').trim();
   const skin = skinName === 'relief' ? 0 : skinName === 'glass' ? 1 : 2;
   const skinColours = {
@@ -378,6 +382,8 @@ export function createGlobe(
       uM = gl.getUniformLocation(p, 'M');
       uS = gl.getUniformLocation(p, 'S');
       uW = gl.getUniformLocation(p, 'W');
+      uPL = gl.getUniformLocation(p, 'PL');
+      gl.uniform3f(gl.getUniformLocation(p, 'GLW'), glow[0] / 255, glow[1] / 255, glow[2] / 255);
       gl.uniform1f(gl.getUniformLocation(p, 'K'), skin);
       for (const [name, c] of Object.entries(skinColours)) {
         gl.uniform3f(gl.getUniformLocation(p, name), c[0] / 255, c[1] / 255, c[2] / 255);
@@ -598,6 +604,27 @@ export function createGlobe(
     if (!raf && !destroyed && visible) raf = requestAnimationFrame(frame);
   }
 
+  /**
+   * The lit Earth (Adrian, 18 December 2026, round four): there are no lines at
+   * rest; the glow lights the land. Places are gathered at a fixed size on the
+   * planet, and each one's warmth is its pieces' size times their glow, so a
+   * coast where people tend shines and a quiet place barely warms.
+   */
+  let poolKey = '';
+  function landPools(): Float32Array {
+    const key = `${points.length}|${sceneLights.map((l) => lightGlow(l).toFixed(2)).join()}`;
+    if (key === poolKey) return poolData;
+    poolKey = key;
+    poolData.fill(0);
+    const { clusters: gathered } = clusterLights(sceneLights, 0.05);
+    gathered
+      .map((c) => ({ vec: c.vec, w: c.members.reduce((sum, m) => sum + lightSize(sceneLights[m]) * (0.25 + lightGlow(sceneLights[m])), 0) }))
+      .sort((a, b) => b.w - a.w)
+      .slice(0, 32)
+      .forEach((pl, i) => poolData.set([pl.vec[0], pl.vec[1], pl.vec[2], Math.min(2.4, 0.35 * pl.w)], i * 4));
+    return poolData;
+  }
+
   function draw(t: number, dt = 16) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = overlay.clientWidth;
@@ -639,6 +666,7 @@ export function createGlobe(
         // The warm glow on the limb, in device pixels; it must fade out before the canvas edge.
         const margin = Math.max(4, mode === 'horizon' ? V.cy - V.r : Math.min(V.cx, w - V.cx, V.cy, h - V.cy) - V.r);
         gl.uniform1f(uW, Math.max(2, Math.min(28, V.r * 0.08, margin / 4)) * dpr);
+        if (uPL) gl.uniform4fv(uPL, landPools());
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     }
@@ -771,6 +799,8 @@ export function createGlobe(
         seen.add(ek);
         edge += 1;
         const lit = ci === focusCluster || cj === focusCluster || ci === woken || cj === woken;
+        // The lit Earth: no lines at rest; a place's lines rise only when it is touched or is this page's piece.
+        if (!lit && !look.atRest) continue;
         const quiet = woken >= 0 && !lit ? 0.18 : 1;
         const alpha = (lit ? 0.75 : 0.32) * V.web * quiet * (woken >= 0 && lit ? 1.6 : 1);
         if (traceArc(clusters[ci].vec, clusters[cj].vec, 1, lit ? 1.4 : 0.9, arcColour, Math.min(1, alpha), edge, feedOf[ci], feedOf[cj])) webAlive = true;
@@ -973,6 +1003,43 @@ export function createGlobe(
       kick();
     }
   };
+  /**
+   * The first time the horizon comes into view, one light answers its kin:
+   * the warmest place facing the viewer raises its lines for a few seconds,
+   * then the Earth rests again. Once per page; a pointer takes over at once.
+   */
+  let answerTimer = 0;
+  let answering = -1;
+  const answerWatch =
+    mode === 'horizon' && !still && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(([entry]) => {
+          if (!entry?.isIntersecting) return;
+          answerWatch?.disconnect();
+          answerTimer = window.setTimeout(answerOnce, 1400);
+        }, { threshold: 0.5 })
+      : null;
+  answerWatch?.observe(host);
+  function answerOnce() {
+    if (destroyed || hoverCluster >= 0) return;
+    let best = -1;
+    let bestW = -1;
+    lastAnchors.forEach((a, ci) => {
+      if (a[2] < 0.25 || (clusters[ci]?.members.length ?? 0) === 0) return;
+      const w = clusters[ci].members.reduce((sum, m) => sum + lightGlow(sceneLights[m]), 0);
+      if (w > bestW) {
+        bestW = w;
+        best = ci;
+      }
+    });
+    if (best < 0) return;
+    hoverCluster = answering = best;
+    kick();
+    answerTimer = window.setTimeout(() => {
+      if (hoverCluster === answering) hoverCluster = -1;
+      answering = -1;
+      kick();
+    }, 5200);
+  }
   const onLeave = () => {
     if (hoverCluster < 0) return;
     hoverCluster = -1;
@@ -1146,6 +1213,8 @@ export function createGlobe(
     },
     destroy() {
       destroyed = true;
+      window.clearTimeout(answerTimer);
+      answerWatch?.disconnect();
       focusListener = null;
       pickListener = null;
       hereListener = null;
