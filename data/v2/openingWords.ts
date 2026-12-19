@@ -85,3 +85,19 @@ export const OPENING_COMMISSION = {
   line: "Whether you're drawn to a specific form or simply feel a resonance with the work, the process starts the same way. Tell me what you're feeling. We'll find the piece together.",
   go: 'Begin a conversation',
 };
+
+/**
+ * The first screen, under the studio film (R36, Adrian 19 Dec 06:45: "I am not Bali", remove
+ * "Bringing the formless into form", "this is above the fold ... how important this is for business").
+ * Who (his name), what (his own line from the live site), and the two ways that bring in
+ * business: the works and a commission. His About page stays in the menu.
+ * The eyebrow is PROPOSED; the line is his.
+ */
+export const OPENING_FIRST = {
+  status: 'proposed' as 'proposed' | 'approved',
+  eyebrow: 'Multidimensional art, made by hand',
+  name: 'Adrian Rasmussen',
+  line: 'From intimate talismans to immersive spaces. Woven from light, geometry, and intention.',
+  works: { label: 'Explore the works', to: '/creations' },
+  artist: { label: 'Commission a piece', to: '/commission' },
+};

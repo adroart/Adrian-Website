@@ -137,11 +137,13 @@ test('opening: the tag card sits in the centre with no text links under it, and 
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator('#opening-heading')).toHaveText('Bringing the formless into form');
+  await expect(page.locator('#opening-heading')).toHaveText('Adrian Rasmussen');
   // R26: the heading over the piece is its name.
   await expect(page.locator('#featured-heading')).toHaveText(/Metamorphosis/i);
   // R24: the tag is a door.
-  await expect(page.locator('a[data-v2-tag]')).toHaveAttribute('href', '/about');
+  // R36: two clear ways in from the first screen.
+  await expect(page.locator('[data-first-way="works"]')).toHaveAttribute('href', '/creations');
+  await expect(page.locator('[data-first-way="artist"]')).toHaveAttribute('href', '/commission');
   // R21: the film keeps its own shape, and the tag is wide and short.
   const film = (await page.locator('[data-opening-film]').boundingBox())!;
   expect(Math.abs(film.width / film.height - 16 / 9)).toBeLessThan(0.02);
@@ -149,7 +151,7 @@ test('opening: the tag card sits in the centre with no text links under it, and 
   // R32: the tag sits in the centre under the film, and its way in says where it goes.
   expect(Math.abs(tag!.x + tag!.width / 2 - 720)).toBeLessThan(4);
   expect(tag!.width).toBeGreaterThan(tag!.height * 3.5);
-  await expect(page.locator('[data-v2-tag] .v2-tag-enter')).toHaveText(/Meet the artist/);
+  await expect(page.locator('[data-v2-tag]')).not.toContainText('Bali');
   // The whole tag is on the first screen.
   expect(tag!.y + tag!.height).toBeLessThanOrEqual(900);
   await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
