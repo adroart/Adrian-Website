@@ -92,7 +92,7 @@ describe('v2 globe: which lights show', () => {
     const i = focusIndex(composed.lights, 'UL-100');
     assert.equal(composed.lights[i].label, 'Lisbon, Somewhere');
     assert.equal(composed.lights[focusIndex(composed.lights, 'NOT-PLACED')].kind, 'studio');
-    assert.match(describeGlobe(composed, { id: 'UL-100', title: 'A work' }), /A work lives in Lisbon, Somewhere\. 3 works in 2 places are joined/);
+    assert.match(describeGlobe(composed, { id: 'UL-100', title: 'A work' }), /A work lives in Lisbon, Somewhere\. 3 works in 2 places are on the globe/);
     assert.match(describeGlobe(composed, { id: 'X', title: 'Another' }), /light is at the studio in Bali/);
   });
 
@@ -335,7 +335,7 @@ describe('v2 globe: the resonant grid arcs (ruling A26)', () => {
     assert.ok(step(bali, near) > step(bali, far));
   });
   it('every idea is a switch his picks can turn off, and no geometry overlay is one of them', () => {
-    assert.deepEqual(Object.keys(GRID_LOOK).sort(), ['breath', 'fed', 'ground', 'hover', 'lowArcs', 'pulse', 'taper']);
+    assert.deepEqual(Object.keys(GRID_LOOK).sort(), ['atRest', 'breath', 'fed', 'ground', 'hover', 'lowArcs', 'pulse', 'taper']);
     const source = readFileSync(join(root, 'components/v2/foundation/globe/arcs.ts'), 'utf8') + readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
     assert.doesNotMatch(source, /metatron|flower of life|sacredGeometry/i);
   });
