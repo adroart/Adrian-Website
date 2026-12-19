@@ -125,7 +125,7 @@ test('Available shows only counted originals and survives Back', async ({ page }
   await expect(page.getByRole('button', { name: 'Available', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('opening: the tag card sits on the right with no text links under it, and the piece carries its features and its way in, not buying (H14, R21)', async ({ page }) => {
+test('opening: the tag card sits in the centre with no text links under it, and the piece carries its features and its way in, not buying (H14, R21)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await stub(page, FIXTURE_B);
   await page.goto('/');
@@ -137,7 +137,7 @@ test('opening: the tag card sits on the right with no text links under it, and t
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator('[data-configurator]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator('#opening-heading')).toHaveText('Formless into form');
+  await expect(page.locator('#opening-heading')).toHaveText('Bringing the formless into form');
   // R26: the heading over the piece is its name.
   await expect(page.locator('#featured-heading')).toHaveText(/Metamorphosis/i);
   // R24: the tag is a door.
@@ -146,8 +146,10 @@ test('opening: the tag card sits on the right with no text links under it, and t
   const film = (await page.locator('[data-opening-film]').boundingBox())!;
   expect(Math.abs(film.width / film.height - 16 / 9)).toBeLessThan(0.02);
   const tag = await page.locator('[data-v2-tag]').boundingBox();
-  expect(tag!.x + tag!.width).toBeGreaterThan(1200);
+  // R32: the tag sits in the centre under the film, and its way in says where it goes.
+  expect(Math.abs(tag!.x + tag!.width / 2 - 720)).toBeLessThan(4);
   expect(tag!.width).toBeGreaterThan(tag!.height * 3.5);
+  await expect(page.locator('[data-v2-tag] .v2-tag-enter')).toHaveText(/Meet the artist/);
   // The whole tag is on the first screen.
   expect(tag!.y + tag!.height).toBeLessThanOrEqual(900);
   await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));

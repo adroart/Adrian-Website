@@ -165,18 +165,23 @@ const PullBack: React.FC<{
         before.current.style.setProperty('--named', named.toFixed(3));
       }
       if (captionRef.current) captionRef.current.style.opacity = fade;
-      for (const side of sides.current) {
-        if (!side) continue;
+      // R33 (19 Dec): on a phone the making comes after the piece, in the same place at its foot:
+      // first the lines about the piece, then how it is made, then both fade with the pull back.
+      const swap = wide ? 0 : ramp(progress, 0.14, 0.18);
+      const keep = wide ? Number(fade) : 1 - ramp(progress, 0.3, 0.38);
+      sides.current.forEach((side, k) => {
+        if (!side) return;
         // 18 December (how it fits together): the piece lands first, then its two sides arrive with it, not before it.
-        side.style.opacity = String(Math.min(Number(fade), ramp(formed, 0.86, 1)));
+        const turn = wide ? 1 : k === 0 ? swap : 1 - swap;
+        side.style.opacity = String(Math.min(keep, ramp(formed, 0.86, 1), turn));
         // Adrian 17 Dec: while the piece is held the page must not feel stuck. The two
         // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.
         side.style.setProperty('--hold', ramp(progress, 0, 0.36).toFixed(3));
         // On a phone the lines take turns above the way in, one at a time, while the piece is held.
-        side.style.setProperty('--talk', ramp(progress, 0.01, 0.24).toFixed(3));
+        side.style.setProperty('--talk', ramp(progress, 0.01, wide ? 0.24 : 0.13).toFixed(3));
         side.style.setProperty('--formed', formed.toFixed(3));
-        side.style.pointerEvents = progress > 0.26 || formed < 0.9 ? 'none' : '';
-      }
+        side.style.pointerEvents = (wide ? progress > 0.26 : turn < 0.5 || keep < 0.5) || formed < 0.9 ? 'none' : '';
+      });
       if (after.current) {
         // 03:07: as the piece fades into its light, the story of the Atlas rises in over the globe.
         after.current.style.opacity = String(ramp(progress, 0.8, 0.95));
@@ -221,7 +226,7 @@ const PullBack: React.FC<{
   const sideColumns = (
     <>
       {left && (
-        <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left">
+        <div ref={(el) => { if (el) sides.current[0] = el; }} className="v2-pullback-side v2-pullback-left" data-pullback-side="left" data-pullback-sides-narrow={wide ? undefined : ''}>
           <div className="v2-hang-body v2-plate">{left}</div>
         </div>
       )}
