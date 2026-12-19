@@ -2523,3 +2523,28 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .v2-pullback-left[data-pullback-sides-narrow] .v2-made-step { min-height: 1.55rem; grid-template-columns: 1.25rem auto; }
   .v2-pullback-left[data-pullback-sides-narrow] .v2-plate-go { margin-top: 0.2rem; min-height: 2.5rem; }
 }
+
+/* His writings as a feature on the opening (19 Dec): borrowed from the live home page's
+   "From the Writings", in the tag look. Pictures keep their own shape (16 Dec hard rule). */
+.v2-writings { display: flex; flex-direction: column; gap: 1.75rem; }
+.v2-writings-head { display: flex; flex-direction: column; gap: 1rem; }
+@media (min-width: 48rem) { .v2-writings-head { flex-direction: row; justify-content: space-between; align-items: flex-end; } }
+.v2-writings-all { white-space: nowrap; }
+.v2-writings-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+@media (min-width: 64rem) { .v2-writings-grid { grid-template-columns: 1.15fr 1fr; gap: 1.75rem; align-items: start; } }
+.v2-writing-lead { gap: 1.25rem; }
+.v2-writing-lead-picture { display: block; background: var(--color-v2-ground); }
+.v2-writing-lead-picture img { display: block; width: 100%; height: auto; max-height: 30rem; object-fit: contain; margin: 0 auto; }
+.v2-writing-his {
+  font-size: 1.15rem; line-height: 1.55; color: var(--color-v2-ink); font-style: italic;
+  border-left: 1px solid var(--color-v2-brass); padding-left: 1rem;
+}
+@media (min-width: 48rem) { .v2-writing-his { font-size: 1.3rem; } }
+.v2-writings-more { display: flex; flex-direction: column; gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
+.v2-writing-card { flex-direction: row; align-items: center; gap: 1rem; }
+.v2-writing-thumb { flex: none; width: 5.5rem; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--color-v2-ground); }
+@media (min-width: 48rem) { .v2-writing-thumb { width: 8rem; } }
+.v2-writing-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+/* The works a writing speaks of (J14): each piece whole, at its own shape, in a square of dark. */
+.v2-writing-work { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: var(--color-v2-raised); padding: 0.5rem; }
+.v2-writing-work img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
