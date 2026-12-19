@@ -1142,14 +1142,8 @@ test('In your room: nine rooms, the work clears the furniture, and true size rem
   await page.keyboard.press('ArrowLeft');
   await expect.poll(async () => Number(await work.getAttribute('aria-valuenow'))).toBeLessThan(before);
 
-  const trueSize = page.locator('[data-true-size]');
-  await expect(trueSize).toHaveAttribute('data-true-size', 'approximate');
-  await page.getByRole('button', { name: 'Measure this screen with a bank card' }).click();
-  await page.getByRole('slider', { name: 'Card width' }).fill('400');
-  await page.getByRole('button', { name: 'It matches' }).click();
-  await expect(trueSize).toHaveAttribute('data-true-size', 'calibrated');
-  await page.reload();
-  await expect(page.locator('[data-true-size]')).toHaveAttribute('data-true-size', 'calibrated');
+  // One screen (Adrian, 19 December 10:02): nothing under the picture to scroll to.
+  await expect(page.locator('[data-true-size]')).toHaveCount(0);
 });
 
 test('In your room (R16, H14): one bar under the picture with Room, Art, day and evening; light travels with the room, every swap says what changed', async ({ page }) => {
@@ -1178,7 +1172,7 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
   await works.first().click();
   await expect(page.locator('[data-room-extra]')).toHaveCount(1);
   await page.locator('[data-wall-pick][data-work-main]').click();
-  await page.locator('[data-remove]').click();
+  await page.locator('[data-take-down="UL-102"]').click();
   await expect(page).toHaveURL(/room=terrace/);
   await expect(page).toHaveURL(/light=evening/);
   await expect(page).not.toHaveURL(/doorways-of-the-unknown-48/);
@@ -1230,7 +1224,7 @@ test('In your room (R16, R17): pictures hang more pieces at true size; clicking 
   // Clicking the added piece on the wall opens the panel on it, with its sizes and Remove (Adrian, 17 December 05:53).
   await page.locator('[data-room-extra]').click();
   await expect(page.locator('[data-chosen]')).toHaveAttribute('data-chosen', first!);
-  await page.locator('[data-remove]').click();
+  await page.locator(`[data-take-down="${first}"]`).click();
   await expect(page.locator('[data-room-extra]')).toHaveCount(0);
   await expect(page).not.toHaveURL(/with=/);
   await expect(page.locator('[data-swap-note]')).toHaveText(/^Off the wall: /);
@@ -1282,16 +1276,20 @@ test('In your room (R17): your own wall from a photo stays on the device, moves,
   await expect(page.locator('[data-own-wall]')).toHaveCount(0);
 });
 
-test('In your room (S10, S11): the built piece stands apart with where it is; other sizes are made on payment', async ({ page }) => {
+test('In your room (S10, S11, 19 December 10:02): ordering sits in the panel and says where the built piece is', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?room=lobby');
-  await expect(page.locator('[data-size-now] [data-size-pick]')).toHaveText(['90 cmAt a shop in Canggu, Bali']);
-  await expect(page.locator('[data-size-on-payment] [data-size-pick]').last()).toHaveText('Custom');
-  await page.locator('[data-size-on-payment] [data-size-pick]').first().click();
-  await expect(page.locator('[data-size-now] [data-size-pick]')).toHaveAttribute('aria-pressed', 'false');
-  await stub(page, NOTHING_COUNTED);
-  await page.reload();
-  await expect(page.locator('[data-size-now]')).toHaveCount(0);
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await expect(page.locator('[data-order-where]')).toHaveText('At a shop in Canggu, Bali');
+  await expect(page.locator('[data-order-link]')).toHaveText('Ask about this piece');
+  await page.locator('[data-preset="Small"]').click();
+  await expect(page.locator('[data-order-where]')).toHaveText('Made for you on order');
+  await page.locator('[data-custom-width] input').fill('120');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-order-link]')).toHaveText('Ask about this size');
+  // The page itself does not scroll.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThan(4);
 });
 
 test('Spaces (R18): a piece page opens any hangable work in Spaces, and the light carries into the room', async ({ page }) => {
@@ -1443,10 +1441,9 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await expect(page.locator('[data-size-slider]')).not.toContainText(/Small|Medium|Large/);
   await expect(page.locator('[data-preset="Small"]')).toHaveAttribute('aria-label', '29 cm');
   await expect(page.locator('[data-preset="Large"]')).toHaveAttribute('aria-pressed', 'true');
-  // Remove is one slim word beside the pieces on the wall, not a whole line.
-  const remove = page.locator('[data-remove]');
-  await expect(remove).toHaveText('Remove');
-  expect((await remove.boundingBox())!.width).toBeLessThan(140);
+  // A piece comes off by the small x on its thumbnail (19 December 10:03), not a word.
+  await expect(page.locator('[data-remove]')).toHaveCount(0);
+  await expect(page.locator('[data-on-wall] [data-take-down]')).toHaveCount(2);
   // Past the presets the scale goes bigger, made to order; the piece keeps its own proportions.
   const w0 = (await page.locator('[data-room-work]').boundingBox())!.width;
   const slider = page.locator('[data-size-slider] input[type=range]');
@@ -1478,6 +1475,21 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await page.waitForTimeout(700);
   if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
   await expect(page.locator('[data-unit="in"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('In your room (Adrian, 19 December 09:55 and 10:03): a small x on a thumbnail takes its piece off the wall; none on the wall', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
+  await expect(page.locator('[data-room-extra="SIG-102"]')).toBeVisible();
+  await expect(page.locator('[data-room-wall] [data-take-down]')).toHaveCount(0);
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await page.locator('[data-wall-pick="SIG-102"]').hover();
+  await page.locator('[data-take-down="SIG-102"]').click();
+  await expect(page.locator('[data-room-extra]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/with=SIG-102/);
+  // With one piece left there is nothing to take down beside it.
+  await expect(page.locator('[data-take-down]')).toHaveCount(0);
 });
 
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
