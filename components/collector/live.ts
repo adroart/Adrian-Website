@@ -80,16 +80,18 @@ export type GardenLive = {
    */
   answers?: Quiet<CollectorGardenState | null>;
   /**
-   * Place one more answer under the question at this index of
-   * askedGardenQuestions() (utils/gardenQuestions.ts). Each answer is its own
-   * placing; nothing it answered before is replaced. The first question still
-   * carries the dream until Adrian writes the dream's own prompt.
+   * Place one more answer under the garden's slot: slot N (from 1) is the Nth
+   * question of askedGardenQuestions() (utils/gardenQuestions.ts), slot -1 the
+   * caretaker's own question. Slot 0 is the dream, placed through `place`.
+   * Each answer is its own placing; nothing it answered before is replaced.
    */
   placeAnswer?: (
     questionIndex: number,
     body: string,
     tier: DreamTier,
     heirsMayShare?: boolean,
+    /** only for the caretaker's own question (index -1): the question itself */
+    ownQuestion?: string,
   ) => Promise<GardenPlaceOutcome>;
 };
 

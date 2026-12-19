@@ -14,6 +14,8 @@ import { altFor, displayTitle, metaLine } from '../workDisplay';
 import FormingParticles, { type FormingHandle } from './FormingParticles';
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+/** R39: the share of the scroll the movement takes; the rest is the globe held still (see .v2-pullback height). */
+const HOLD = 0.68;
 const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 const ease = (v: number) => v * v * (3 - 2 * v);
 
@@ -106,7 +108,10 @@ const PullBack: React.FC<{
       const travel = s.offsetHeight - st.offsetHeight;
       const stickyTop = parseFloat(getComputedStyle(st).top) || 0;
       const top = s.getBoundingClientRect().top;
-      const progress = travel > 0 ? clamp01((stickyTop - top) / travel) : 0;
+      // R39 (Adrian 19 Dec): once the globe has risen and its story has arrived, it pauses. The whole
+      // movement runs over the first HOLD of the scroll, then the globe holds still for the rest, while
+      // the works begin to rise in behind it.
+      const progress = travel > 0 ? clamp01((stickyTop - top) / travel / HOLD) : 0;
       // Adrian, 16 December 2026 (A40): the movement never stops. While the
       // section is still scrolling into view the map is already fading in
       // beneath the piece. Then, in order (his 11:59 note): the map holds, the
@@ -184,14 +189,19 @@ const PullBack: React.FC<{
         side.style.setProperty('--formed', formed.toFixed(3));
         side.style.pointerEvents = (wide ? progress > 0.26 : turn < 0.5 || keep < 0.5) || formed < 0.9 ? 'none' : '';
       });
+      // R39: as the globe moves out, it fades, so the works rising behind it come through, never cut off.
+      const leave = clamp01((vh - s.getBoundingClientRect().bottom) / (vh * 0.55));
       if (after.current) {
-        // 03:07: as the piece fades into its light, the story of the Atlas rises in over the globe.
-        after.current.style.opacity = String(ramp(progress, 0.8, 0.95));
+        // 03:07: as the piece fades into its light, the story of the Atlas arrives. R39: below the globe, not over it.
+        // R39: the story goes first as the globe moves out, so its words never ghost over the works.
+        after.current.style.opacity = String(Math.min(ramp(progress, 0.8, 0.95), 1 - ramp(leave, 0, 0.3)));
         after.current.style.setProperty('--arrive', ramp(progress, 0.8, 0.95).toFixed(3));
-        // The globe settles lower as its story arrives, so the box only meets its upper edge.
+        // R39: the globe lifts as its story arrives beneath it, so the box only meets its lower edge.
         globeWrap.current?.style.setProperty('--settle', atlas ? ease(ramp(progress, 0.78, 0.96)).toFixed(3) : '0');
         after.current.style.visibility = progress > 0.78 ? 'visible' : 'hidden';
       }
+      st.style.opacity = leave > 0 ? String(1 - ease(leave)) : '';
+      st.style.pointerEvents = leave > 0.4 ? 'none' : '';
       s.dataset.progress = progress.toFixed(2);
       // R21: the piece stands above the curve of the planet (his Metamorphosis
       // look A); the planet turns in as the section arrives, then rises and

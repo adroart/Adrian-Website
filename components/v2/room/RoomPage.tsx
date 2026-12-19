@@ -13,7 +13,6 @@ import { roomWorks } from '../../../data/v2/roomWorks';
 import { spaceSize } from '../../../data/v2/spaces';
 import { CUSTOM_SIZE, sizeChoicesFor } from '../../../data/v2/sizes';
 import { atPos, CUSTOM_MIN_CM, CUSTOM_STEP_CM, pickPresets, posOf, readCustom, scaleFor, scaledTo, SPLIT, stops, writeCustom, type ScaleChoice } from '../../../utils/v2/sizeScale';
-import { splitSizes } from '../../../data/v2/builtSizes';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { piecePath, pieceSlug } from '../../../utils/pieceSlug';
 import HungImage from './HungImage';
@@ -677,13 +676,12 @@ const RoomPage: React.FC = () => {
   // The chosen piece (Adrian, 18 December 10:34): its title across the top, the pieces on the wall under it,
   // one larger slider with Small, Medium and Large marked on it, then Custom with the cm and in switch.
   const chosenStatus = availabilityFor(chosenArt, chosenSize, loaded ? originals : null);
-  const builtHere = !chosenCw ? splitSizes(chosenArt, sizeChoicesFor(chosenArt).filter((c) => c.size === chosenSize), loaded ? originals : null).now[0] : undefined;
-  const orderWhere = chosenCw ? 'Made for you at this size' : builtHere ? builtHere.where : chosenStatus.kind === 'collected' ? chosenStatus.label : 'Made for you on order';
   const orderHref = chosenCw && chosenNow
     ? `/commission/personal?piece=${encodeURIComponent(chosenArt.id)}&size=${encodeURIComponent(`${chosenNow.widthCm} cm`)}`
     : inquiryHref({ pieceId: chosenArt.id, size: chosenSize === ONE_SIZE ? undefined : chosenSize, purchase: true, availability: chosenStatus.label });
-  const hangLine = hang
-    ? `${hang.over ? `Hung ${hang.bottomCm - hang.over.heightCm} cm above the ${hang.over.kind}.` : 'Hung at gallery height.'}${!hang.fits ? ' This size is too large for this wall.' : ''}${extras.length > 0 && !group.every((h) => h.fits) ? ' Not all of these fit this wall together.' : ''}`
+  // Only a warning stays under the button; the hanging height line is gone (Adrian, 19 December 10:39).
+  const fitNote = hang
+    ? `${!hang.fits ? 'This size is too large for this wall.' : ''}${extras.length > 0 && !group.every((h) => h.fits) ? ' Not all of these fit this wall together.' : ''}`.trim()
     : '';
   const sizeSlider = work ? (
     <div className="v2-chosen flex flex-col gap-4" data-chosen={chosen}>
@@ -767,11 +765,10 @@ const RoomPage: React.FC = () => {
       )}
       {/* Then into ordering, right here (Adrian, 19 December 10:02): the room needs no scrolling. */}
       <div className="v2-order flex flex-col gap-2" data-order>
-        {orderWhere && <p className="v2-order-where" data-order-where>{orderWhere}</p>}
         <Link to={orderHref} className="v2-cta v2-caps text-sm px-5 py-3 text-center" {...(chosenCw ? { 'data-ask-custom': '' } : {})} data-order-link>
           {chosenCw ? 'Ask about this size' : 'Ask about this piece'}
         </Link>
-        <p className="font-body text-xs text-v2-ink-muted" data-room-hang>{hangLine}</p>
+        {fitNote && <p className="font-body text-xs text-v2-ink-muted" data-fit-note>{fitNote}</p>}
       </div>
     </div>
   ) : null;

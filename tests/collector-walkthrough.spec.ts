@@ -43,8 +43,9 @@ const station = (page: Page, n: number, total: number) =>
 const assertPhoneAlive = async (page: Page) => {
   const root = page.locator('.collector-root').first();
   await expect(root).toBeVisible();
-  const text = (await root.innerText()).trim();
-  expect(text.length).toBeGreaterThan(3);
+  // a screen may open on its picture before its words arrive (the ignition
+  // globe does), so wait for the words rather than read the first frame
+  await expect.poll(async () => (await root.innerText()).trim().length, { timeout: 10_000 }).toBeGreaterThan(3);
   await expect(page.getByText('Something went wrong')).toHaveCount(0);
 };
 
@@ -98,7 +99,7 @@ const CH1 = 'registering-it-all-the-way';
  * behind a SegmentedTabs pill — who1 ("Who you are") and who2 ("Your links")
  * are each their own station now.
  */
-const CH1_TOTAL = 13;
+const CH1_TOTAL = 14;
 
 /* ------------------------------------------------------------------ *
  * 1. loads at chapter 1, station 1 — now a ceremony chapter
@@ -239,9 +240,15 @@ test('walks "Registering it, all the way" end to end by real clicks, the rail ne
   await expect(st(12)).toBeVisible();
   await assertPhoneAlive(page);
 
+  // what shows of you: the identity lamps' own screen (19 December 2026),
+  // so no gathering screen scrolls
+  await click('Continue');
+  await expect(st(13)).toBeVisible();
+  await assertPhoneAlive(page);
+
   // ignition -> the piece page again, now as its caretaker
   await click('Open its page');
-  await expect(st(13)).toBeVisible();
+  await expect(st(14)).toBeVisible();
   await assertPhoneAlive(page);
 
   // relationship really did flip: the unclaimed Begin and its arrival line are
@@ -253,8 +260,8 @@ test('walks "Registering it, all the way" end to end by real clicks, the rail ne
   // the caretaker's light is a door: pressing the Orbit opens Add to your
   // piece, in place, without moving the rail
   await page.getByLabel('Add to your piece').click();
-  await expect(page.getByRole('button', { name: 'See all of them', exact: true })).toBeVisible();
-  await expect(st(13)).toBeVisible();
+  await expect(page.locator('[data-garden-card="dream"]')).toBeVisible();
+  await expect(st(14)).toBeVisible();
   await assertPhoneAlive(page);
 
   expect(errors).toEqual([]);
@@ -331,8 +338,8 @@ test('the year turning opens on three ritual rows and walks to the household', a
  * Every other entry below is unchanged from before the reshape.
  */
 const OTHER_COLLECTOR_CHAPTERS: [title: string, stations: number][] = [
-  ['Giving it as a gift', 13],
-  ['Receiving one that was a gift', 11],
+  ['Giving it as a gift', 14],
+  ['Receiving one that was a gift', 12],
   ['Passing it to someone you love', 5],
   ['Selling it to a stranger', 5],
   ['Accepting a piece passed to you', 2],
@@ -415,7 +422,7 @@ test('the garden carries a write through the review page to a placed outcome, th
   await assertPhoneAlive(page);
 
   // the piece asks -> the write screen
-  await page.getByRole('button', { name: /^Write it/ }).click();
+  await page.locator('[data-garden-card="brought-home"]').click();
 
   // the review page requires real words: the write screen's Place it is a
   // no-op on empty text, so the walk types something first
@@ -424,6 +431,9 @@ test('the garden carries a write through the review page to a placed outcome, th
   // field is the other); the write screen's is the one without its placeholder
   const writeBox = page.locator('textarea:not([placeholder="A note on this station"])');
   await writeBox.fill(words);
+
+  // the gate is folded to the home that holds; open it to see all three
+  await page.getByRole('button', { name: 'Where these words go' }).click();
 
   // the three stacked choices, all present at once — never the old capsule
   const shine = page.getByRole('button', { name: /^Let it shine/ });
