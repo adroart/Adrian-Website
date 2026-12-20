@@ -7,9 +7,36 @@
 import { readLine, readSharedLinks, type SharedLink } from './sharedLinks';
 
 export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string };
-export type WallPost = { id: string; body: string; createdAt: string; writer: WallWriter; mine?: boolean };
+export type WallPost = {
+  id: string; body: string; createdAt: string; writer: WallWriter; mine?: boolean;
+  /** only for whoever looks after a piece's fire: words waiting for them, and how many people marked it */
+  waiting?: boolean; flags?: number;
+};
 export type WallThread = WallPost & { answers: WallPost[] };
-export type PieceWall = { artworkId: string; posts: WallThread[]; next: string | null };
+/** A physical piece's fire (migration 064): open to guests, read first, and who holds it. */
+export type PieceFire = { open: boolean; readFirst: boolean; holder: 'caretaker' | 'studio' };
+export type PieceWall = {
+  artworkId: string; posts: WallThread[]; next: string | null;
+  /** set when this wall is one physical piece's fire, named by the code its QR opens */
+  publicCode?: string; fire?: PieceFire;
+  /** the viewer looks after this fire */
+  keeper?: boolean;
+};
+
+const PUBLIC_CODE = /^AR-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
+
+/** A wall address is a catalogue work id, or one piece's public code (its fire). */
+export function isPieceFireKey(key: string): boolean {
+  return PUBLIC_CODE.test(key);
+}
+
+function fire(v: unknown): PieceFire | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const f = v as Record<string, unknown>;
+  if (typeof f.open !== 'boolean' || typeof f.readFirst !== 'boolean') return undefined;
+  if (f.holder !== 'caretaker' && f.holder !== 'studio') return undefined;
+  return { open: f.open, readFirst: f.readFirst, holder: f.holder };
+}
 
 const TAG = /^[a-z0-9._]{2,30}$/;
 
@@ -38,7 +65,12 @@ function post(v: unknown): WallPost | null {
   const body = text(p.body, 2000);
   const createdAt = typeof p.createdAt === 'string' && Number.isFinite(Date.parse(p.createdAt)) ? p.createdAt : null;
   if (!id || !body || !createdAt) return null;
-  return { id, body, createdAt, writer: writer(p.writer), ...(p.mine === true ? { mine: true } : {}) };
+  return {
+    id, body, createdAt, writer: writer(p.writer),
+    ...(p.mine === true ? { mine: true } : {}),
+    ...(p.waiting === true ? { waiting: true } : {}),
+    ...(typeof p.flags === 'number' && Number.isSafeInteger(p.flags) && p.flags > 0 ? { flags: p.flags } : {}),
+  };
 }
 
 export function readPieceWall(value: unknown): PieceWall | null {
@@ -57,7 +89,14 @@ export function readPieceWall(value: unknown): PieceWall | null {
     })
     : [];
   const next = typeof v.next === 'string' && Number.isFinite(Date.parse(v.next)) ? v.next : null;
-  return { artworkId, posts, next };
+  const out: PieceWall = { artworkId, posts, next };
+  if (typeof v.publicCode === 'string' && PUBLIC_CODE.test(v.publicCode)) {
+    out.publicCode = v.publicCode;
+    const f = fire(v.fire);
+    if (f) out.fire = f;
+    if (v.keeper === true) out.keeper = true;
+  }
+  return out;
 }
 
 /** "@tag" when they chose one, else nothing. */
@@ -86,6 +125,8 @@ export const WALL_ERRORS: Record<string, string> = {
   post_not_found: 'That post is no longer on the wall.',
   wall_unavailable: 'The wall is not open yet.',
   unauthorized: 'Sign in to leave your words.',
+  fire_closed: 'This piece is not open to guests right now.',
+  not_keeper: 'Only whoever holds this piece can do that.',
 };
 
 /*
@@ -120,5 +161,43 @@ export function sampleWall(artworkId: string, now = Date.now()): PieceWall {
         answers: [],
       },
     ],
+  };
+}
+
+/*
+ * The same sample words as a piece's fire in someone's home, for the preview
+ * only: `keeper` shows it as its caretaker sees it (one word waiting, one
+ * marked by a guest). Stamped Sample; nothing is sent.
+ */
+export function sampleFire(artworkId: string, { keeper = false, now = Date.now() } = {}): PieceWall {
+  const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  const posts: WallThread[] = [
+    {
+      id: 'fire-1', createdAt: at(40), body: 'We sat under it all night talking about Dad. I want some of that evening to stay in here with it.',
+      writer: { name: 'Mara', tag: 'mara.k', links: [] },
+      answers: [],
+      ...(keeper ? { waiting: true } : {}),
+    },
+    {
+      id: 'fire-2', createdAt: at(60 * 30), body: 'For the two of you, and the house you are building. May it hold every dinner, every argument and every making up.\n\nWith love from the other side of the table.',
+      writer: { name: 'Tom and Ines', tag: null, links: [], openTo: 'Dinner next time, at ours.' },
+      answers: [
+        { id: 'fire-3', createdAt: at(60 * 22), body: 'This made me cry. Thank you.', writer: { name: 'Lia', tag: 'lia', links: [] } },
+      ],
+    },
+    {
+      id: 'fire-4', createdAt: at(60 * 24 * 6), body: 'My grandmother would have loved this. I am leaving her a little light here.',
+      writer: { name: 'Someone', tag: null, links: [] },
+      answers: [],
+      ...(keeper ? { flags: 1 } : {}),
+    },
+  ];
+  return {
+    artworkId,
+    next: null,
+    posts,
+    publicCode: 'AR-SAMPLE22',
+    fire: { open: true, readFirst: keeper, holder: 'caretaker' },
+    ...(keeper ? { keeper: true } : {}),
   };
 }

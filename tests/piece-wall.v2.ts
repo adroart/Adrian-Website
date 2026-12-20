@@ -87,3 +87,66 @@ test('the wall is the public piece\'s own: a piece in someone\'s home opens on t
   await expect(record.locator('[data-record-wall]')).toHaveCount(0);
   await expect(record.locator('[data-record-visitors]')).toHaveCount(0);
 });
+
+/* A piece's fire (Adrian, 20 December 2026): its QR card opens /wall/<public code>. */
+const FIRE_CODE = 'AR-HHHHHHHH';
+const FIRE_WALL = { ...WALL, publicCode: FIRE_CODE, fire: { open: true, readFirst: false, holder: 'caretaker' } };
+
+async function stubFire(page: Page, answer: { status: number; body: unknown }, posted: unknown[] = []) {
+  await page.route('**/media/**', (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+  await page.route(/adrianrasmussen\.com/, (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+  await page.route('**/api/**', (r) => {
+    if (r.request().url().includes(`/api/wall/${FIRE_CODE}`)) {
+      if (r.request().method() === 'POST') {
+        posted.push(r.request().postDataJSON());
+        return r.fulfill({ contentType: 'application/json', body: '{"open":true,"readFirst":true}' });
+      }
+      return r.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) });
+    }
+    return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+  });
+}
+
+test('a piece\'s fire, as a guest: the piece, the grid and the fire, with no holder controls', async ({ page }) => {
+  await stubFire(page, { status: 200, body: FIRE_WALL });
+  await page.goto(`/wall/${FIRE_CODE}`);
+  const wall = page.locator('[data-v2="wall"]');
+  await expect(wall.getByRole('heading', { name: 'Its fire' })).toBeVisible();
+  await expect(wall.locator('[data-wall-guest]')).toBeVisible();
+  await expect(wall.locator('[data-wall-grid]')).toContainText('When you feed the fire, the fire grows.');
+  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Sign in or join to feed its fire');
+  await expect(wall.locator('[data-wall-keeper]')).toHaveCount(0);
+  await expect(wall.locator('[data-wall-keep-remove]')).toHaveCount(0);
+});
+
+test('a piece\'s fire that its holder has not opened: the piece, and that it is resting', async ({ page }) => {
+  await stubFire(page, { status: 403, body: { error: 'fire_closed', artworkId: 'UL-102' } });
+  await page.goto(`/wall/${FIRE_CODE}`);
+  const wall = page.locator('[data-v2="wall"]');
+  await expect(wall.locator('[data-wall-closed]')).toContainText('resting');
+  await expect(wall.locator('figure img')).toBeVisible();
+  await expect(wall.locator('[data-wall-posts]')).toHaveCount(0);
+});
+
+test('a piece\'s fire, as whoever holds it: open or close it, read first, waiting words, take down, the card', async ({ page }) => {
+  const posted: unknown[] = [];
+  const kept = {
+    ...FIRE_WALL,
+    keeper: true,
+    posts: [{ ...FIRE_WALL.posts[0], waiting: true, flags: 2 }],
+  };
+  await stubFire(page, { status: 200, body: kept }, posted);
+  await page.goto(`/wall/${FIRE_CODE}`);
+  const wall = page.locator('[data-v2="wall"]');
+  const keeper = wall.locator('[data-wall-keeper]');
+  await expect(keeper).toContainText('You look after this fire');
+  await expect(wall.locator('[data-wall-guest]')).toHaveCount(0);
+  await expect(wall.locator('[data-wall-post="pwp-1"] [data-wall-keeper-marks]').first()).toHaveText('Waiting for you · Marked by 2 guests');
+  await expect(keeper.locator('[data-wall-keep-card] a[download]')).toBeVisible();
+  await keeper.locator('[data-wall-keep-read-first]').click();
+  await expect.poll(() => posted).toContainEqual({ action: 'keep-fire', open: true, readFirst: true });
+  await wall.locator('[data-wall-post="pwp-1"] [data-wall-keep-show]').first().click();
+  await expect.poll(() => posted).toContainEqual({ action: 'keep-show', postId: 'pwp-1' });
+  await wall.locator('[data-wall-post="pwp-1"] [data-wall-keep-remove]').first().click();
+  await expect.poll(() => posted).toContainEqual({ action: 'keep-remove', postId: 'pwp-1' });
+});

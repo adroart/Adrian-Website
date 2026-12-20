@@ -88,6 +88,13 @@ export function feedingGlow(acts: number): number {
  * (collector-screen-wording.md, "Growth has no ceiling, and runs on two
  * axes"; canon/rulings.md G4). Nobody is behind.
  *
+ * - guests: people other than the caretaker whose words stand on the piece's
+ *   fire, the wall its QR opens (migration 064). Adrian, 20 December 2026:
+ *   "their friends and family can really share their impact and feed the
+ *   energy of it". People, never posts or words (G5), and at most
+ *   GUEST_FEEDING_CAP of them, so a piece with few visitors is never behind
+ *   (G3) and the caretaker's own acts stay the heart of the light (G2).
+ *
  * Lineage events are NOT feeding either: they are the studio's record of the
  * object (issued, activated, shipped, corrected, bound, passed on). A piece
  * fresh from the studio starts at the base glow, and only its caretaker's own
@@ -99,7 +106,11 @@ export type FeedingInputs = {
   dreamShared?: boolean;
   rituals?: number;
   gardenQuestions?: number;
+  guests?: number;
 };
+
+/** The most a piece's guests can add to its light, however many come (G3, G5). */
+export const GUEST_FEEDING_CAP = 2;
 
 function count(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
@@ -109,7 +120,8 @@ export function feedingActs(inputs: FeedingInputs): number {
   return (inputs.dreamPlaced ? 1 : 0)
     + (inputs.dreamShared ? 1 : 0)
     + count(inputs.rituals)
-    + count(inputs.gardenQuestions);
+    + count(inputs.gardenQuestions)
+    + Math.min(GUEST_FEEDING_CAP, count(inputs.guests));
 }
 
 /** True when a value is a glow the feed may carry for a registered light. */
