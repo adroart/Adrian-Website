@@ -112,6 +112,19 @@ Read against the wording record §5 and §6 ("A question, opened"):
 
 Pictures: `desktop-7-deck-marks.jpg`, `phone-7-deck-marks.jpg`, then 8 (the piece page warmed) and 9 (the garden open in place).
 
+## Third pass: a large beautiful piece (20 December 2026, ruling G57)
+
+Adrian, 00:03 UTC: the in-place band on the for-sale page was wrong (the piece is for sale;
+only someone with a piece can feed its fire), and the garden read as "this center panel that you
+enter things into instead of a large beautiful piece". So: the band is gone from the piece page
+(`YourPiece.tsx` deleted). The garden page is now `components/v2/caretaker/GardenPiece.tsx`: the
+piece large and held still, a halo that warms with what it holds, the dream under it, his
+questions by his three times as lines of the page, and the writing opening beside the piece in
+the page's own type. Words unchanged. It shows the sample; the live garden keeps his wired
+journey until he agrees the look, then the same data (place, review, homes) wires into it.
+
+Pictures: `*-10-garden-piece.jpg`, `*-11-garden-writing.jpg`.
+
 ## Still his
 
 - Yes or changes to the twelve questions, their guidance lines, and the dream's prompt (the
