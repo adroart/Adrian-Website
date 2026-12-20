@@ -43,6 +43,7 @@ const PANEL_MAX = 560;
 const PANEL_DEFAULT = 360;
 const PANEL_KEY = 'v2.room.panel';
 const UNIT_KEY = 'v2.room.unit';
+const PULL_KEY = 'v2.room.pull';
 type Unit = 'cm' | 'in';
 const CM_PER_IN = 2.54;
 /** A length in the visitor's unit, whole numbers. */
@@ -97,7 +98,19 @@ const RoomPage: React.FC = () => {
   // Room and Art live in a side panel that opens over the picture's edge (Adrian, 16 December 15:19:
   // "a side panel on the desktop... expanding and contractable in a very classy way going into the image
   // as well as adjustable"). On a phone the same panel rises from the bottom. The picture refits beside it.
-  const [pull, setPull] = useState<'room' | 'art' | null>(null);
+  // On a desktop the room opens with the Art panel showing on the right (Adrian, 19 December 23:42); a phone opens on the picture.
+  // It stays as the visitor leaves it, open or closed, while they swap and take down pieces (23:43), so a piece
+  // coming off the wall never folds it away.
+  const [pull, setPull] = useState<'room' | 'art' | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const kept = window.sessionStorage?.getItem(PULL_KEY);
+    if (kept === 'room' || kept === 'art') return kept;
+    if (kept === 'closed') return null;
+    return window.innerWidth >= 768 ? 'art' : null;
+  });
+  useEffect(() => {
+    try { window.sessionStorage?.setItem(PULL_KEY, pull ?? 'closed'); } catch { /* private mode */ }
+  }, [pull]);
   const [panelW, setPanelW] = useState(() => {
     if (typeof window === 'undefined') return PANEL_DEFAULT;
     const v = Number(window.localStorage?.getItem(PANEL_KEY));
