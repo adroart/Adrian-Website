@@ -1719,18 +1719,21 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-making-stage { top: 5rem; height: calc(100svh - 6.5rem); padding: 0; background: none; }
   .v2-making-step { min-height: 96svh; scroll-margin-top: 22svh; }
 }
-/* One piece coming into form (P29 to P32, P35 to P38). It stands free beside the words: no frame, no ground of its own.
+/* One piece coming into form (P29 to P32, P35 to P44). It stands free beside the words: no frame, no ground of its own.
    Nothing here runs on a clock: PieceForming sets every clip, mask and measure from the reader's scroll. */
 .v2-forming { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; container-type: size;
   /* The piece's own box: its picture fitted into 96% of the stage. */
   --v2-piece-w: min(96cqw, calc(96cqh * var(--v2-piece-ratio, 1.23)));
   --v2-hang-y: -4cqh; --v2-hang-s: 0.5; }
+/* In the close look the piece runs past the stage; it leaves softly at the edges, never at a hard line. */
+.v2-forming { -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent); mask-composite: intersect; }
 .v2-forming-wall, .v2-forming-room { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 /* Where there is no room picture, the wall is only light: a warm pool behind the piece that fades to nothing. */
 .v2-forming-wall { background: radial-gradient(48% 44% at 50% 50%, color-mix(in srgb, #f2a650 26%, transparent), transparent 72%); }
 /* At the wall the view draws back, as far as the reader has scrolled into it (--v2-hung, 0 to 1). */
 .v2-forming-piece { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 96%; height: 96%;
-  transform: translateY(calc(var(--v2-hang-y) * var(--v2-hung, 0))) scale(calc(1 - (1 - var(--v2-hang-s)) * var(--v2-hung, 0))); }
+  transform: translateY(calc(var(--v2-hang-y) * var(--v2-hung, 0))) scale(calc((1 - (1 - var(--v2-hang-s)) * var(--v2-hung, 0)) * (1 + 0.8 * var(--v2-close, 0)))); }
 .v2-forming-photo, .v2-forming-outline { grid-area: 1 / 1; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
 .v2-forming-photo { filter: drop-shadow(0 calc(14px * var(--v2-hung, 0)) calc(16px * var(--v2-hung, 0)) rgb(0 0 0 / 0.5)); }
 /* The sketch: pencil. The line of light cuts it away from the left. */
@@ -1742,11 +1745,17 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-forming-sketch[data-sketch='render'] .v2-forming-outline { transform: scale(1.21); }
 /* One box for the piece's layers the whole way (P39): the bare sheet where the drawing was, the stack growing on it, the stack standing apart. Nothing in it changes place. */
 .v2-forming-stack, .v2-forming-together { position: absolute; inset: 0; pointer-events: none; }
-.v2-forming-stack > div, .v2-forming-together > div { position: absolute; left: 50%; top: 50%; width: min(127cqw, 162cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%) scale(calc(1 - 0.1 * var(--v2-apart, 0))); }
+.v2-forming-stack { perspective: 300cqw; }
+.v2-forming-together > div { position: absolute; left: 50%; top: 50%; width: min(127cqw, 162cqh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%) scale(calc(1 - 0.1 * var(--v2-apart, 0))); }
+/* The gluing (P44): the painted stack itself leans back like a piece lying on the bench, and its sheets lift apart, front frame highest (--v2-split, 0 to 1, from the scroll). */
+.v2-forming-stack > div { position: absolute; left: 50%; top: 50%; width: min(127cqw, 162cqh); aspect-ratio: 4 / 3; transform-style: preserve-3d;
+  transform: translate(-50%, calc(-50% + 10cqh * var(--v2-split, 0))) scale(calc(1 - 0.24 * var(--v2-split, 0))) rotateX(calc(57deg * var(--v2-split, 0))) rotateZ(calc(-9deg * var(--v2-split, 0))); }
 .v2-forming-stack img, .v2-forming-stack canvas, .v2-forming-together img, .v2-forming-together canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* A sheet joins the stack: it settles the last little way onto it (from in front, or from behind), lit as it lands. */
-.v2-forming-sheet { position: absolute; inset: 0; transform: scale(calc(1 + 0.03 * var(--v2-sheet-side, 1) * (1 - var(--v2-sheet-in, 1)))); filter: brightness(calc(1 + 0.5 * (1 - var(--v2-sheet-in, 1)))); }
+.v2-forming-sheet { position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--v2-sheet-lift, 0) * 62cqmin)); }
+.v2-forming-sheet[data-landing] { transform: scale(calc(1 + 0.03 * var(--v2-sheet-side, 1) * (1 - var(--v2-sheet-in, 1)))); filter: brightness(calc(1 + 0.5 * (1 - var(--v2-sheet-in, 1)))); }
 .v2-forming-sheet > img, .v2-forming-sheet > canvas { position: absolute; inset: 0; }
+.v2-forming-sheet > .v2-forming-edge { transform: translateZ(calc(var(--v2-edge) * -0.28cqmin)); filter: brightness(0.38) saturate(0.8); }
 /* The line of light, where the cutting is. */
 .v2-forming-laser { position: absolute; top: 4%; bottom: 4%; width: 2px; margin-left: -1px; background: #fff0d2; box-shadow: 0 0 10px 2px #ffb45a, 0 0 46px 12px color-mix(in srgb, #ff8a2a 55%, transparent); pointer-events: none; }
 .v2-forming-laser::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 9cqw; background: linear-gradient(to left, color-mix(in srgb, #ff9d3c 22%, transparent), transparent); }
@@ -1759,11 +1768,11 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 }
 /* The crystals: each point of light comes in from above its place, lands, and stays (--v2-stone-in, 0 to 1, from the scroll). */
 .v2-forming-stone { position: absolute; left: calc(50% + (var(--v2-stone-x) - 0.5) * var(--v2-piece-w)); top: calc(50% + (var(--v2-stone-y) - 0.5) * var(--v2-piece-w) / var(--v2-piece-ratio, 1.23));
-  width: max(8px, 2.4cqmin); aspect-ratio: 1; pointer-events: none;
-  /* Clear stones: the piece shows through them, and they settle in quietly, never striking it. */
-  filter: drop-shadow(0 0 calc(1px + 2px * var(--v2-stone-in)) color-mix(in srgb, #ffffff 35%, transparent));
-  opacity: calc(var(--v2-stone-in) * 0.62);
-  transform: translate(-50%, calc(-50% - 2cqh * (1 - var(--v2-stone-in)))) scale(calc(1.35 - 0.35 * var(--v2-stone-in))); }
+  width: max(7px, 2.1cqmin); aspect-ratio: 1; pointer-events: none;
+  /* Clear cut stones, seen close: each is lowered onto its place and catches the light once it is set. */
+  filter: drop-shadow(0 0.5px 0.5px rgb(0 0 0 / 0.6)) drop-shadow(0 0 calc(3px * var(--v2-stone-in)) color-mix(in srgb, #ffffff 55%, transparent));
+  opacity: min(0.94, calc(var(--v2-stone-in) * 2.5));
+  transform: translate(-50%, calc(-50% - 3cqh * (1 - var(--v2-stone-in)))) scale(calc(1.5 - 0.5 * var(--v2-stone-in))); }
 .v2-forming-stone > svg { display: block; width: 100%; height: 100%; }
 /* A cut gemstone from above: clear, cool facets so it reads as a stone against the warm wood. */
 .v2-gem-0 { fill: #ffffff; } .v2-gem-1 { fill: #d9ecf4; } .v2-gem-2 { fill: #9fc3d6; } .v2-gem-3 { fill: #6f9bb5; }

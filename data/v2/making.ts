@@ -184,16 +184,16 @@ export const MAKING_WALL = '/v2/renders/making/wall.jpg';
  * that one layer expands into multiple layers stacked as they're being
  * painted"). `first` is the sheet the drawing becomes; `order` is how the
  * others join it. Small softened pictures, never the cut file: each sheet's
- * outline is baked from the layer model (bake-layer-frames.ts --solo N
- * --solo-spread 0, 900 by 675); bare-N is pale wood with a burned laser edge
+ * outline is baked from the layer model, 1440 by 1080, and the pictures are
+ * made by scripts/v2/making/build-making-layers.py; bare-N is pale wood with a burned laser edge
  * drawn inside that outline, painted-N is the piece's own photograph cut to
  * that outline (so the painted stack is the photograph), and blank is the
  * whole board the laser starts from (Adrian, 19 December 2026, P43: "the
  * textures for the wood and the layers for the painting [...] not quite right").
  */
-export const MAKING_LAYERS: Readonly<Record<string, { base: string; first: number; order: readonly number[] }>> = {
+export const MAKING_LAYERS: Readonly<Record<string, { base: string; first: number; order: readonly number[]; piece: string }>> = {
   // The top sheet is the one cut (Adrian, 19 December 2026: "use the top layer for what's being cut"); the others join beneath it.
-  'SIG-105': { base: '/v2/making/layers-SIG-105', first: 6, order: [5, 4, 3, 2, 1] },
+  'SIG-105': { base: '/v2/making/layers-SIG-105', first: 6, order: [5, 4, 3, 2, 1], piece: '/v2/making/layers-SIG-105/piece.webp' },
 };
 
 /**
@@ -206,15 +206,9 @@ export const MAKING_LAYERS: Readonly<Record<string, { base: string; first: numbe
  * (bake-layer-frames.ts with --theme set to this theme).
  */
 export const TOGETHER_LOOK: Readonly<Record<string, { theme: { openDepth: number; turnX: number; turnY: number; stagger: number; shadows: boolean }; baked: { base: string; frames: number }; bakedOnly?: boolean }>> = {
-  'SIG-105': {
-    // The split as the Blender take-apart thread staged it (Adrian, 19 December 2026, P42: "It should be more apart.
-    // Maybe up to down [...] It could be very cinematic"): 72 frames, straight on when closed, the sheets parting top
-    // to bottom, no shadows. The live sheets cannot match that staging, so every device shows these frames (bakedOnly);
-    // `theme` is kept for the day the live scene can.
-    theme: { openDepth: 0.95, turnX: 10, turnY: 28, stagger: 0.6, shadows: false },
-    baked: { base: '/v2/take-apart/creation-unfolding/making', frames: 72 },
-    bakedOnly: true,
-  },
+  // Creation Unfolding no longer uses a rendered split here: its own flat painted sheets part in place
+  // (MAKING_LAYERS, P44), so the piece that was painted is the piece that is glued. Kept for a piece that has
+  // a layer model but no flat sheets.
 };
 
 /**

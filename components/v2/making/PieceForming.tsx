@@ -51,9 +51,8 @@ const REST: StepStage = { in: 0, hold: 0 };
  * the stack parts slowly over nearly the first half of the step, rests apart, then seats more slowly still,
  * easing in and out, and is home a little before the step ends.
  */
-export const SPLIT_PACE = { openEnd: 0.46, restEnd: 0.52, closeEnd: 0.95 };
-// The frames carry their own easing and settle, so the scroll only softens the two ends.
-const ease = (v: number) => { const x = clamp01(v); return x * 0.6 + smooth(x) * 0.4; };
+export const SPLIT_PACE = { openEnd: 0.42, restEnd: 0.58, closeEnd: 0.94 };
+const ease = (v: number) => smooth(v);
 export function layersApart(stage: StepStage | undefined): number {
   if (!stage) return 0;
   // One measure for the whole step: its arrival is only the first tenth of it.
@@ -133,7 +132,8 @@ const PieceForming: React.FC<{
   const [traced, setTraced] = useState(false);
   const [ratio, setRatio] = useState(1.23);
   const cut = cutoutFor(art);
-  const src = cut ? imageSrc(cut, { w: 1200 }) : img(art.coverImage, { w: 1200 });
+  // With flat sheets, the photograph is their own full-size cut-out, so nothing softens when it takes their place.
+  const src = (reduced ? undefined : MAKING_LAYERS[art.id]?.piece) ?? (cut ? imageSrc(cut, { w: 1200 }) : img(art.coverImage, { w: 1200 }));
 
   useEffect(() => {
     if (sketch) return undefined;
@@ -185,7 +185,7 @@ const PieceForming: React.FC<{
 
   const look = TOGETHER_LOOK[art.id];
   const baked = look?.baked ?? layers?.baked;
-  const hasLayers = !!layers && !!gluing && !reduced && (!!layers.model || (baked?.frames ?? 0) > 0);
+  const hasLayers = !!layers && !!gluing && !reduced && !MAKING_LAYERS[art.id] && (!!layers.model || (baked?.frames ?? 0) > 0);
   const draw: 'model' | 'baked' | 'none' = !hasLayers || !near
     ? 'none'
     : layers!.model && tier === 'full' && !failed && !look?.bakedOnly ? 'model' : baked ? 'baked' : 'none';
@@ -200,15 +200,16 @@ const PieceForming: React.FC<{
   const q = stage.painting ? paintingAt(stage.painting) : laser >= 1 ? 1 : 0;
   const spread = layersApart(gluing);
   const frame = baked ? `frame-${String(frameFor(spread, baked.frames)).padStart(2, '0')}.webp` : null;
-  // The gluing has begun: the same stack, now as real sheets that can stand apart.
-  const split = apart && (gluing?.in ?? 0) > 0;
-  // The whole photograph takes over from the seated sheets as the crystals arrive.
-  // As the last sheet seats, the real photograph takes the render's place, so what is glued together is the piece itself.
-  const settle = split && (gluing?.hold ?? 0) > 0.5 ? clamp01(1 - spread / 0.07) : 0;
-  const whole = apart ? Math.max(clamp01(crystals.in * 3), settle) : 1;
-  // At the first movement the painted stack hands over to the real sheets.
-  const parting = split ? clamp01(spread / 0.05) : 0;
+  // The gluing has begun: the painted stack itself tilts back and its sheets lift apart (P44), or a rendered stack does.
+  const split = (apart || !!flat) && (gluing?.in ?? 0) > 0;
+  const home = !gluing || (gluing.hold > 0.5 && spread <= 0);
+  // The whole photograph takes over once the sheets are home (flat sheets), or as the crystals arrive (rendered ones).
+  const settle = apart && (gluing?.hold ?? 0) > 0.5 ? clamp01(1 - spread / 0.07) : 0;
+  const whole = flat ? (q >= 1 && home ? 1 : 0) : apart ? Math.max(clamp01(crystals.in * 3), settle) : 1;
+  const parting = apart && split ? clamp01(spread / 0.05) : 0;
   const seated = false;
+  // The close look: the view moves in on the centre while the gemstones are set, and out again for the wall.
+  const close = reduced ? 0 : smooth(crystals.in) * (1 - smooth(wall.in * 1.6));
   const hung = smooth(wall.in);
   const lit = clamp01(crystals.in * 0.15 + crystals.hold * 1.05);
 
@@ -220,17 +221,20 @@ const PieceForming: React.FC<{
   const sweep = (paint: number): React.CSSProperties => {
     if (paint >= 1) return {};
     if (paint <= 0) return { visibility: 'hidden' };
-    const edge = paint * 140 - 20;
-    const mask = `linear-gradient(100deg, #000 ${(edge - 20).toFixed(2)}%, transparent ${edge.toFixed(2)}%)`;
+    const edge = paint * 112 - 6;
+    const mask = `linear-gradient(100deg, #000 ${(edge - 5).toFixed(2)}%, transparent ${edge.toFixed(2)}%)`;
     return { WebkitMaskImage: mask, maskImage: mask };
   };
 
   // The photograph: the finished piece. With layers it waits for the crystals; without, it is the piece at every step after the sketch.
-  const photoStyle: React.CSSProperties = apart
-    ? { opacity: whole, visibility: whole > 0 ? 'visible' : 'hidden' }
-    : flat
-      ? { visibility: q >= 1 ? 'visible' : 'hidden' }
+  const photoStyle: React.CSSProperties = flat
+    ? { visibility: whole >= 1 ? 'visible' : 'hidden' }
+    : apart
+      ? { opacity: whole, visibility: whole > 0 ? 'visible' : 'hidden' }
       : leftOfLine;
+  // Each sheet's own share of the parting: the front frame lifts first, the back board last.
+  const count = flat ? flat.order.length + 1 : 0;
+  const liftOf = (n: number) => (count > 1 ? ((n - 1) / (count - 1)) * smooth(clamp01(spread * 1.35 - (count - n) * 0.07)) : 0);
   const sheets = flat ? [flat.first, ...flat.order].map((n, place) => ({ n, ...sheetAt(q, place) })) : [];
 
   return (
@@ -240,10 +244,10 @@ const PieceForming: React.FC<{
       data-phase={phase}
       data-traced={traced || sketch ? 'true' : undefined}
       data-hung={room ? 'room' : undefined}
-      data-apart={split && whole < 1 ? draw : undefined}
+      data-apart={split && whole < 1 ? (flat ? 'sheets' : draw) : undefined}
       data-seated={seated ? 'true' : undefined}
       data-cut-layer={flat ? 'true' : undefined}
-      style={{ '--v2-hung': hung.toFixed(4), '--v2-piece-ratio': ratio.toFixed(4) } as React.CSSProperties}
+      style={{ '--v2-hung': hung.toFixed(4), '--v2-piece-ratio': ratio.toFixed(4), '--v2-close': close.toFixed(4) } as React.CSSProperties}
     >
       <div className="v2-forming-wall" aria-hidden="true" style={{ opacity: room ? 0 : hung }} />
       {room && (
@@ -265,19 +269,23 @@ const PieceForming: React.FC<{
           data-forming-stack
           data-sheets={sheets.filter((s) => s.land > 0).length}
           data-painted={sheets.filter((s) => s.paint >= 1).length}
-          style={cutting.in <= 0 || (split && (parting >= 1 || (gluing?.hold ?? 0) > 0.5)) ? { visibility: 'hidden' } : cutting.in < 1 ? { opacity: smooth(cutting.in) } : undefined}
+          data-spread={Math.round(spread * 100)}
+          style={cutting.in <= 0 || whole >= 1 ? { visibility: 'hidden' } : cutting.in < 1 ? { opacity: smooth(cutting.in) } : undefined}
         >
-          <div>
+          <div style={{ '--v2-split': spread.toFixed(4) } as React.CSSProperties}>
             {[...sheets].sort((a, b) => a.n - b.n).map((s) => (
               <div
                 key={s.n}
                 className="v2-forming-sheet"
                 data-sheet={s.n}
-                style={{ opacity: s.land, '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, ...(s.land <= 0 ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
+                data-landing={s.land < 1 ? 'true' : undefined}
+                style={{ ...(s.land < 1 ? { opacity: s.land } : {}), '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, '--v2-sheet-lift': liftOf(s.n).toFixed(4), ...(s.land <= 0 ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
               >
                 {s.n === flat.first && laser < 1
                   ? <CutTrace src={`${flat.base}/bare-${s.n}.webp`} blank={`${flat.base}/blank.webp`} progress={laser} />
                   : s.paint < 1 && <img src={`${flat.base}/bare-${s.n}.webp`} alt="" />}
+                {/* The thickness of the sheet, seen only while the stack stands apart. */}
+                {split && spread > 0 && [3, 2, 1].map((k) => <img key={k} src={`${flat.base}/bare-${s.n}.webp`} alt="" className="v2-forming-edge" style={{ '--v2-edge': k } as React.CSSProperties} />)}
                 <img src={`${flat.base}/painted-${s.n}.webp`} alt="" style={sweep(s.paint)} />
               </div>
             ))}

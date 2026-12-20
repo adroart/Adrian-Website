@@ -271,7 +271,6 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
-  // Light tier: pictures baked from the 3D scene, chosen by the scroll.
   await page.goto('/making?tier=light');
   await expect(page.locator('#take-apart')).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Pull the layers apart' })).toHaveCount(0);
@@ -290,22 +289,22 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight * 0.95));
   await expect(stack).toHaveAttribute('data-sheets', '6');
   await expect(stack).toHaveAttribute('data-painted', '6');
-  const together = page.locator('[data-forming-together]');
-  await expect(together).toBeHidden();
-  // P43: the split is slow. A little way into the step the sheets have only begun to part; half a screen on they stand well apart.
+  // P44: the gluing is the painted stack itself, leaning back with its sheets lifting apart; no rendered stack takes its place.
+  await expect(page.locator('[data-forming-together]')).toHaveCount(0);
   await scrollTo(-0.2);
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
-  await expect(forming).toHaveAttribute('data-apart', 'baked');
-  await expect(stack).toBeHidden();
-  const open = Number(await together.getAttribute('data-spread'));
-  expect(open).toBeGreaterThan(20);
-  await expect(page.locator('[data-forming-together] [data-baked-frame]')).not.toHaveAttribute('data-baked-frame', 'frame-00.webp');
-  // Scrolling on closes them, slowly: they are only home near the end of the step's long scroll (P38).
-  await scrollTo(-2);
-  expect(Number(await together.getAttribute('data-spread'))).toBeGreaterThan(0);
+  await expect(forming).toHaveAttribute('data-apart', 'sheets');
+  await expect(stack).toBeVisible();
+  expect(Number(await stack.getAttribute('data-spread'))).toBeGreaterThan(20);
+  await expect(stack.locator('.v2-forming-edge').first()).toBeAttached();
+  // Scrolling on seats them: home before the step ends, and then the photograph itself stands there.
+  await step.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height * 0.3));
+  expect(Number(await stack.getAttribute('data-spread'))).toBeGreaterThan(0);
   await step.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight));
-  await expect(together).toHaveAttribute('data-spread', '0');
-  await expect(page.locator('[data-forming-together] [data-baked-frame]')).toHaveAttribute('data-baked-frame', 'frame-00.webp');
+  await expect(stack).toHaveAttribute('data-spread', '0');
+  await expect(stack).toBeHidden();
+  await expect(forming.locator('.v2-forming-photo')).toBeVisible();
+  await expect(forming.locator('.v2-forming-photo')).toHaveAttribute('src', /layers-SIG-105\/piece\.webp$/);
   await expect(step.locator('[data-honest-label="render"]')).toHaveText(/layer files/);
   await expect(step.locator('[data-roll]')).toHaveCount(0);
 
@@ -327,13 +326,10 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   await expect(page.locator('#journal-heading')).toHaveCount(0);
   await expect(page.locator('[data-element="wall"] [data-making-journal]')).toBeVisible();
 
-  // Full tier: the real sheets in 3D, or the pictures without an error.
+  // Full tier: the same sheets, the same way, without an error.
   await page.goto('/making?tier=full');
-  await scrollTo(0.4);
-  await expect.poll(async () => {
-    if ((await forming.getAttribute('data-apart')) === 'baked') return 'fallback';
-    return page.locator('[data-take-apart-canvas="ready"]').count().then((n) => (n ? 'ready' : 'loading'));
-  }, { timeout: 15000 }).not.toBe('loading');
+  await scrollTo(-0.2);
+  await expect(forming).toHaveAttribute('data-apart', 'sheets');
   expect(errors).toEqual([]);
 });
 
@@ -1664,7 +1660,7 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   // At the gluing the piece's own layers take the photograph's place.
   await scroll.locator('[data-element="assembling"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
-  await expect(forming.locator('[data-forming-together]')).toHaveCSS('opacity', '1');
+  await expect(forming).toHaveAttribute('data-apart', 'sheets');
   // The piece follows the reading; at the wall the view draws back and it hangs in a room (P32).
   await scroll.locator('[data-element="painting"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(forming).toHaveAttribute('data-phase', 'painting');

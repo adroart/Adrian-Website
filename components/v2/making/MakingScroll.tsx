@@ -32,7 +32,7 @@ const WAITING: Partial<Record<ElementKey, string>> = {
 const ARRIVE_FROM = 0.92;
 const ARRIVE_OVER = 0.62;
 /** The steps the reader scrolls through for longer: the stack growing and painted, the layers splitting and seating, the gemstones arriving. */
-const LONG: Partial<Record<ElementKey, 'longest' | 'longer'>> = { cutting: 'longer', painting: 'longest', assembling: 'longest', crystals: 'longer' };
+const LONG: Partial<Record<ElementKey, 'longest' | 'longer'>> = { cutting: 'longer', painting: 'longest', assembling: 'longer', crystals: 'longer' };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const same = (a: Stages, b: Stages) => {
@@ -134,7 +134,7 @@ const MakingScroll: React.FC<{
               </figure>
             )}
             {(s.key === 'cutting' || s.key === 'painting') && MAKING_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · {s.key === 'cutting' ? 'the top layer of this piece' : 'the layers of this piece, one by one'}, from its own layer files</HonestLabel>}
-            {s.together && takeApartFor(art.id) && <HonestLabel kind="render">Beside these words · the layers of this piece, from its own layer files</HonestLabel>}
+            {s.together && takeApartFor(art.id) && <HonestLabel kind="render">Beside these words · the layers of this piece, from its own layer files and its photograph</HonestLabel>}
             {s.key === 'sketch' && SKETCH_RENDERS[art.id] && <HonestLabel kind="render">Beside these words · a pencil study rendered from the finished piece</HonestLabel>}
             {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}
             {s.waitsFor && !(s.key === 'sketch' && SKETCH_RENDERS[art.id]) && (
