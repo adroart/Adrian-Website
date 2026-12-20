@@ -6,12 +6,12 @@ import { describe, it } from 'node:test';
 import {
   flagWallPost,
   keeperRemoveWallPost,
-  keeperShowWallPost,
   listWallPostsForStudio,
   postToWall,
   readGuestFeeding,
   readWall,
   removeOwnWallPost,
+  restoreKeeperRemoval,
   setPieceFire,
 } from '../functions/api/_lib/pieceWall.js';
 import { wallErrorStatus } from '../functions/api/wall/[artworkId].js';
@@ -63,17 +63,16 @@ const guest = (env: object, userId: string, key: string, body: string, minute: n
   postToWall(env, { userId, emailVerified: true, artworkId: key, body, parentId, now: T(minute) });
 
 describe('a piece\'s fire', () => {
-  it('stays closed to guests until its caretaker opens it, and names its work when closed', async () => {
+  it('takes no guest words until its holder opens it, and names its work', async () => {
     const { env } = setup();
-    await assert.rejects(readWall(env, { artworkId: HOME, viewer: 'auth-b' }), (e: { message: string; artworkId: string }) => e.message === 'fire_closed' && e.artworkId === 'UL-102');
     await assert.rejects(guest(env, 'auth-b', HOME, 'Hello.', 1), /fire_closed/);
     assert.equal(wallErrorStatus('fire_closed'), 403);
-    // The caretaker sees their own closed fire, and can write in it.
     const own = await readWall(env, { artworkId: HOME, viewer: 'auth-a' });
     assert.equal(own.keeper, true);
-    assert.deepEqual(own.fire, { open: false, readFirst: false, holder: 'caretaker' });
-    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, readFirst: false, now: T(2) });
-    await guest(env, 'auth-b', HOME, 'Your home felt warm tonight.', 3);
+    assert.deepEqual(own.fire, { open: false, holder: 'caretaker' });
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(2) });
+    const posted = await guest(env, 'auth-b', HOME, 'Your home felt warm tonight.', 3);
+    assert.equal(posted.waiting, false);
     const wall = await readWall(env, { artworkId: HOME });
     assert.equal(wall.artworkId, 'UL-102');
     assert.equal(wall.publicCode, HOME);
@@ -81,87 +80,83 @@ describe('a piece\'s fire', () => {
     assert.deepEqual(wall.posts.map((p: { body: string }) => p.body), ['Your home felt warm tonight.']);
   });
 
-  it('only its holder opens, closes or keeps it; nobody else, not even the studio, for a caretaker\'s piece', async () => {
+  it('holds the record: closing it stops new words but never hides what it holds', async () => {
     const { env } = setup();
-    await assert.rejects(setPieceFire(env, { userId: 'auth-b', key: HOME, open: true, readFirst: false, now: T(1) }), /not_keeper/);
-    await assert.rejects(setPieceFire(env, { userId: 'auth-b', studio: true, key: HOME, open: true, readFirst: false, now: T(1) }), /not_keeper/);
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    await guest(env, 'auth-b', HOME, 'Still here.', 2);
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: false, now: T(3) });
+    await assert.rejects(guest(env, 'auth-c', HOME, 'Too late.', 4), /fire_closed/);
+    assert.deepEqual((await readWall(env, { artworkId: HOME })).posts.map((p: { body: string }) => p.body), ['Still here.']);
+  });
+
+  it('only its holder opens or closes it; never the studio for a caretaker\'s piece', async () => {
+    const { env } = setup();
+    await assert.rejects(setPieceFire(env, { userId: 'auth-b', key: HOME, open: true, now: T(1) }), /not_keeper/);
+    await assert.rejects(setPieceFire(env, { userId: 'auth-b', studio: true, key: HOME, open: true, now: T(1) }), /not_keeper/);
     assert.equal(wallErrorStatus('not_keeper'), 403);
-    // A piece still Adrian's is the studio's to open and look after.
-    await assert.rejects(setPieceFire(env, { userId: 'auth-a', key: SHOP, open: true, readFirst: false, now: T(1) }), /not_keeper/);
-    await setPieceFire(env, { userId: 'auth-studio', studio: true, key: SHOP, open: true, readFirst: false, now: T(1) });
+    await assert.rejects(setPieceFire(env, { userId: 'auth-a', key: SHOP, open: true, now: T(1) }), /not_keeper/);
+    await setPieceFire(env, { userId: 'auth-studio', studio: true, key: SHOP, open: true, now: T(1) });
     const posted = await guest(env, 'auth-b', SHOP, 'Stopped on the way to the beach.', 2);
-    assert.equal((await readWall(env, { artworkId: SHOP })).posts.length, 1);
-    await keeperRemoveWallPost(env, { userId: 'auth-studio', studio: true, key: SHOP, postId: posted.id, now: T(3) });
+    await keeperRemoveWallPost(env, { userId: 'auth-studio', studio: true, key: SHOP, postId: posted.id, abuse: 'spam', now: T(3) });
     assert.equal((await readWall(env, { artworkId: SHOP })).posts.length, 0);
   });
 
-  it('lets its caretaker read guests\' words first, and let them show', async () => {
-    const { env } = setup();
-    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, readFirst: true, now: T(1) });
-    const posted = await guest(env, 'auth-b', HOME, 'For your mother.', 2);
-    assert.equal(posted.waiting, true);
-    assert.equal((await readWall(env, { artworkId: HOME, viewer: 'auth-b' })).posts.length, 0);
-    const kept = await readWall(env, { artworkId: HOME, viewer: 'auth-a' });
-    assert.equal(kept.posts[0].waiting, true);
-    // The caretaker's own words never wait.
-    assert.equal((await guest(env, 'auth-a', HOME, 'Thank you all.', 3)).waiting, false);
-    await assert.rejects(keeperShowWallPost(env, { userId: 'auth-b', key: HOME, postId: posted.id, now: T(4) }), /not_keeper/);
-    await keeperShowWallPost(env, { userId: 'auth-a', key: HOME, postId: posted.id, now: T(4) });
-    assert.deepEqual((await readWall(env, { artworkId: HOME })).posts.map((p: { body: string }) => p.body), ['Thank you all.', 'For your mother.']);
-  });
-
-  it('lets its caretaker take a friend\'s strange words down, keeping them on record, and shows them who marked what', async () => {
+  it('lets its holder take down abuse only, naming which kind, kept on record, and the studio can put it back', async () => {
     const { db, env } = setup();
-    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, readFirst: false, now: T(1) });
-    const odd = await guest(env, 'auth-b', HOME, 'something weird', 2);
-    await guest(env, 'auth-c', HOME, 'answering the weird thing', 3, odd.id);
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    const odd = await guest(env, 'auth-b', HOME, 'something abusive', 2);
     await flagWallPost(env, { userId: 'auth-c', postId: odd.id, now: T(4) });
     const kept = await readWall(env, { artworkId: HOME, viewer: 'auth-a' });
     assert.equal(kept.posts[0].flags, 1);
+    assert.equal(kept.posts[0].canTakeDown, true);
     assert.equal((await readWall(env, { artworkId: HOME, viewer: 'auth-b' })).posts[0].flags, undefined);
-    await assert.rejects(keeperRemoveWallPost(env, { userId: 'auth-c', key: HOME, postId: odd.id, now: T(5) }), /not_keeper/);
-    await keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: odd.id, reason: 'Not for this house.', now: T(5) });
+    await assert.rejects(keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: odd.id, abuse: undefined, now: T(5) }), /abuse_required/);
+    await assert.rejects(keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: odd.id, abuse: 'I do not like it', now: T(5) }), /abuse_required/);
+    await assert.rejects(keeperRemoveWallPost(env, { userId: 'auth-c', key: HOME, postId: odd.id, abuse: 'hateful', now: T(5) }), /not_keeper/);
+    await keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: odd.id, abuse: 'hateful', now: T(5) });
     assert.equal((await readWall(env, { artworkId: HOME })).posts.length, 0);
     const row = db.prepare('SELECT body, removed_at FROM piece_wall_posts WHERE id = ?').get(odd.id) as Record<string, unknown>;
-    assert.deepEqual({ ...row }, { body: 'something weird', removed_at: null });
-    const studio = await listWallPostsForStudio(env);
-    const seen = studio.find((p: { id: string }) => p.id === odd.id);
+    assert.deepEqual({ ...row }, { body: 'something abusive', removed_at: null });
+    assert.throws(() => db.prepare('DELETE FROM piece_wall_keeper_removals WHERE post_id = ?').run(odd.id), /keeper_removal_fixed/);
+    const seen = (await listWallPostsForStudio(env)).find((p: { id: string }) => p.id === odd.id);
     assert.equal(seen.removedBy, 'caretaker');
-    assert.equal(seen.removedReason, 'Not for this house.');
-    // A word on another piece is not theirs to take down.
-    await setPieceFire(env, { userId: 'auth-studio', studio: true, key: SHOP, open: true, readFirst: false, now: T(6) });
-    const elsewhere = await guest(env, 'auth-b', SHOP, 'Elsewhere.', 7);
-    await assert.rejects(keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: elsewhere.id, now: T(8) }), /post_not_found/);
+    assert.equal(seen.removedReason, 'abuse: hateful');
+    await restoreKeeperRemoval(env, { postId: odd.id, now: T(6) });
+    assert.equal((await readWall(env, { artworkId: HOME })).posts.length, 1);
     // The writer can still take their own words down.
-    await removeOwnWallPost(env, { userId: 'auth-b', postId: elsewhere.id, now: T(9) });
+    await removeOwnWallPost(env, { userId: 'auth-b', postId: odd.id, now: T(7) });
   });
 
-  it('keeps the words with the piece when it passes, and closes the fire until the new caretaker opens it', async () => {
+  it('never lets a caretaker touch words from before their time, and keeps them through the passing', async () => {
     const { db, env } = setup();
-    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, readFirst: false, now: T(1) });
-    await guest(env, 'auth-b', HOME, 'Ten years of dinners.', 2);
-    // The passing itself is the registry's (its triggers guard it); here only its outcome matters.
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    const old = await guest(env, 'auth-b', HOME, 'Ten years of dinners.', 2);
     for (const { name } of db.prepare(`SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'keeper_pieces'`).all() as { name: string }[]) {
       db.exec(`DROP TRIGGER "${name}"`);
     }
-    db.exec(`UPDATE keeper_pieces SET keeper_user_id = 'auth-d' WHERE id = 'kp-home'`);
-    await assert.rejects(readWall(env, { artworkId: HOME, viewer: 'auth-b' }), /fire_closed/);
+    // The passing itself is the registry's (its triggers guard it); here only its outcome matters.
+    db.exec(`UPDATE keeper_pieces SET keeper_user_id = 'auth-d', claimed_at = '${T(10)}' WHERE id = 'kp-home'`);
+    await assert.rejects(guest(env, 'auth-c', HOME, 'New home?', 11), /fire_closed/);
     const theirs = await readWall(env, { artworkId: HOME, viewer: 'auth-d' });
     assert.equal(theirs.keeper, true);
-    assert.deepEqual(theirs.posts.map((p: { body: string }) => p.body), ['Ten years of dinners.']);
-    await assert.rejects(setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, readFirst: false, now: T(3) }), /not_keeper/);
-    await setPieceFire(env, { userId: 'auth-d', key: HOME, open: true, readFirst: false, now: T(4) });
-    assert.equal((await readWall(env, { artworkId: HOME })).posts.length, 1);
+    assert.deepEqual(theirs.posts.map((p: { body: string; canTakeDown?: boolean }) => [p.body, p.canTakeDown ?? false]), [['Ten years of dinners.', false]]);
+    await assert.rejects(keeperRemoveWallPost(env, { userId: 'auth-d', key: HOME, postId: old.id, abuse: 'hateful', now: T(12) }), /before_your_time/);
+    assert.equal(wallErrorStatus('before_your_time'), 403);
+    await assert.rejects(setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(13) }), /not_keeper/);
+    await setPieceFire(env, { userId: 'auth-d', key: HOME, open: true, now: T(14) });
+    const fresh = await guest(env, 'auth-c', HOME, 'Welcome to the new home.', 15);
+    const later = await readWall(env, { artworkId: HOME, viewer: 'auth-d' });
+    assert.equal(later.posts.find((p: { id: string }) => p.id === fresh.id).canTakeDown, true);
   });
 
   it('feeds the light by people, never by posts, and only up to a small cap', async () => {
     const { env } = setup();
-    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, readFirst: false, now: T(1) });
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
     await guest(env, 'auth-a', HOME, 'The caretaker\'s own words are not a guest.', 2);
     await guest(env, 'auth-b', HOME, 'One.', 3);
     await guest(env, 'auth-b', HOME, 'Two, same person.', 4);
-    const removed = await guest(env, 'auth-c', HOME, 'Taken down.', 5);
-    await keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: removed.id, now: T(6) });
+    const removed = await guest(env, 'auth-c', HOME, 'Spam.', 5);
+    await keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: removed.id, abuse: 'spam', now: T(6) });
     assert.deepEqual([...(await readGuestFeeding(env))], [['kp-home', 1]]);
     assert.equal(feedingActs({ guests: 1 }), 1);
     assert.equal(feedingActs({ guests: 40 }), GUEST_FEEDING_CAP);
@@ -169,7 +164,7 @@ describe('a piece\'s fire', () => {
 
   it('never shows an account id or email to anyone', async () => {
     const { env } = setup();
-    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, readFirst: true, now: T(1) });
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
     await guest(env, 'auth-b', HOME, 'Hello.', 2);
     for (const viewer of ['auth-a', 'auth-b', null]) {
       const text = JSON.stringify(await readWall(env, { artworkId: HOME, viewer }));

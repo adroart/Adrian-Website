@@ -7,6 +7,7 @@ import { useAccount } from '../../../lib/account/useAccount';
 import { piecePath } from '../../../utils/pieceSlug';
 import { LINK_PLACE, linkLabel } from '../../../utils/sharedLinks';
 import {
+  ABUSE_KINDS,
   WALL_ERRORS,
   isPieceFireKey,
   readPieceWall,
@@ -23,8 +24,8 @@ import SignInModal from '../../account/SignInModal';
 import { isPreview } from '../foundation/isPreview';
 import { altFor } from '../workDisplay';
 import { publicVenueFor } from '../../../data/v2/globe/venues';
-import { atlasLightPath } from '../foundation/v2Paths';
 import { fireCardSvg } from '../../../utils/fireCard';
+import FireFound from './FireFound';
 
 /*
  * A piece's own wall (Adrian, 16 December 2026, after his friend's idea): a QR
@@ -60,20 +61,17 @@ const FIRE = {
   placeholder: 'What would you like to leave in it?',
   signIn: 'Sign in or join to feed its fire',
   empty: 'Nobody has fed it yet. Be the first.',
-  closed: 'This piece’s fire is resting. Whoever holds it has not opened it to guests.',
-  waitingSent: 'Thank you. Your words show once whoever holds it has read them.',
+  closed: 'This piece’s fire is resting. Whoever holds it has not opened it to new words.',
   showHolder: 'Show whoever holds it',
   keeperTitle: 'You look after this fire',
-  keeperLine: 'Guests reach it by scanning the code beside the piece. Their words stay with the piece; you can take any of them down.',
+  keeperLine: 'Guests reach it by scanning the card beside the piece. Everything left here stays with the piece and becomes part of its record. You can take down abuse left while it is in your care, nothing else.',
   open: 'Open to guests',
-  closedNow: 'Closed to guests',
-  readFirst: 'Read guests’ words before they show',
+  closedNow: 'Closed to new words',
   card: 'The card to stand beside it',
   cardLine: 'Print it and set it by the piece. Anyone who scans it can feed its fire.',
   cardGet: 'Download the card',
-  waiting: 'Waiting for you',
-  letShow: 'Let it show',
-  takeDown: 'Take it down',
+  takeDown: 'Take down as abuse',
+  which: 'Which kind?',
   marked: (n: number) => (n === 1 ? 'Marked by one guest' : `Marked by ${n} guests`),
 };
 
@@ -143,8 +141,6 @@ const Compose: React.FC<{
   );
 };
 
-/** Adrian's own Instagram, as the About page names it (components/v2/about/AboutPage.tsx). */
-const ADRIAN_INSTAGRAM = 'https://www.instagram.com/adrianrasmussen';
 
 const WallPage: React.FC = () => {
   const { id = '' } = useParams();
@@ -160,6 +156,7 @@ const WallPage: React.FC = () => {
   const [answering, setAnswering] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [takingDown, setTakingDown] = useState<string | null>(null);
   const loadedWork = load.state === 'ready' ? load.wall.artworkId : load.state === 'closed' ? load.artworkId : undefined;
   const art = archiveById.get(fireKey ? loadedWork ?? '' : id);
   const key = fireKey ? id : art?.id ?? id;
@@ -207,9 +204,7 @@ const WallPage: React.FC = () => {
       const code = await response.json().then((b: { error?: string }) => b.error ?? '').catch(() => '');
       return WALL_ERRORS[code] ?? 'Something went wrong. Try again in a moment.';
     }
-    const done = await response.json().catch(() => ({})) as { waiting?: boolean };
     await refresh();
-    if (done.waiting === true) setNotice(FIRE.waitingSent);
     return null;
   }, [art, key, account, load, refresh]);
 
@@ -242,7 +237,7 @@ const WallPage: React.FC = () => {
     </button>
   );
   const flagLabel = isFire && fire?.holder !== 'studio' ? FIRE.showHolder : 'Show the studio';
-  const setFire = async (next: { open: boolean; readFirst: boolean }) => setNotice(await act({ action: 'keep-fire', ...next }));
+  const setFire = async (next: { open: boolean }) => setNotice(await act({ action: 'keep-fire', ...next }));
 
   const actions = (p: WallPost, top: boolean) => (
     <div className="flex flex-wrap gap-x-5 gap-y-1 font-body text-sm">
@@ -261,30 +256,50 @@ const WallPage: React.FC = () => {
         </button>
       )}
       {/* Whoever holds the piece looks after its fire (Adrian, 20 December 2026). */}
-      {keeper && p.waiting && (
-        <button type="button" className="v2-link" data-wall-keep-show onClick={async () => setNotice(await act({ action: 'keep-show', postId: p.id }))}>
-          {FIRE.letShow}
-        </button>
-      )}
-      {keeper && !p.mine && (
+      {/* Only abuse, and only from their own era: it holds the record (Adrian, 00:31 20 December). */}
+      {keeper && p.canTakeDown && (takingDown === p.id ? (
+        <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1" role="group" aria-label={FIRE.which} data-wall-keep-abuse>
+          <span className="text-v2-ink-muted">{FIRE.which}</span>
+          {ABUSE_KINDS.map((kind) => (
+            <button key={kind.key} type="button" className="v2-link" data-wall-keep-abuse-kind={kind.key}
+              onClick={async () => { setTakingDown(null); setNotice(await act({ action: 'keep-remove', postId: p.id, abuse: kind.key })); }}>
+              {kind.label}
+            </button>
+          ))}
+          <button type="button" className="v2-word text-xs" onClick={() => setTakingDown(null)}>cancel</button>
+        </span>
+      ) : (
         <button type="button" className="text-v2-ink-muted hover:text-v2-ink underline underline-offset-4" data-wall-keep-remove
-          onClick={async () => setNotice(await act({ action: 'keep-remove', postId: p.id }))}>
+          onClick={() => setTakingDown(p.id)}>
           {FIRE.takeDown}
         </button>
-      )}
+      ))}
     </div>
   );
 
-  const keeperMarks = (p: WallPost) => (keeper && (p.waiting || p.flags) ? (
-    <p className="v2-data text-v2-ink-muted" data-wall-keeper-marks>
-      {[p.waiting ? FIRE.waiting : null, p.flags ? FIRE.marked(p.flags) : null].filter(Boolean).join(' · ')}
-    </p>
+  const keeperMarks = (p: WallPost) => (keeper && p.flags ? (
+    <p className="v2-data text-v2-ink-muted" data-wall-keeper-marks>{FIRE.marked(p.flags)}</p>
   ) : null);
 
+  // Whoever scanned it finds a light first (FireFound); its holder comes straight to the fire.
+  const found = !keeper && load.state !== 'loading';
   return (
-    <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-24 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16" data-v2="wall">
-      {/* The piece stands large; on a wide screen it stays in view while you read. */}
-      <figure className="lg:sticky lg:top-24 self-start flex flex-col gap-4">
+    <div data-v2="wall">
+    {found && (
+      <FireFound
+        art={art}
+        posts={posts}
+        open={isFire ? fire?.open === true : true}
+        signedIn={canWrite}
+        onPlace={(body) => act({ action: 'post', body })}
+        onSignIn={() => setSigningIn(true)}
+        draftKey={`fire-draft:${key}`}
+        where={venue ? `${venue.venue}, ${venue.city}` : null}
+      />
+    )}
+    <div className={`max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-24 grid gap-10 ${keeper ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16' : 'max-w-3xl'}`}>
+      {/* For its holder the piece stands large; on a wide screen it stays in view while they read. */}
+      {keeper && <figure className="lg:sticky lg:top-24 self-start flex flex-col gap-4">
         <div className="bg-v2-raised [&>div]:h-full">
           {art.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="w-full h-auto object-contain" />}
         </div>
@@ -292,34 +307,26 @@ const WallPage: React.FC = () => {
           <span className="font-body text-sm text-v2-ink-muted">{[art.year, art.material].filter(Boolean).join(' · ')}</span>
           <Link to={piecePath(art)} className="v2-link font-body text-sm">The piece</Link>
         </figcaption>
-      </figure>
+      </figure>}
 
       <section aria-labelledby="wall-heading" className="flex flex-col gap-10 min-w-0">
         {/* Someone has just scanned the QR beside the piece (Adrian, 23:41 16 December:
             "they can scan in a QR and start to understand what this grid is and get to
             share their dreams as well as follow me, follow the project, log into the
             ecosystem"). Where they stand, what the grid is, then the four ways in. */}
+{keeper && (<>
         <header className="flex flex-col gap-4" data-wall-arrival>
           {venue && <p className="v2-data text-v2-ink-muted" data-wall-venue>You are standing in front of it · {venue.venue}, {venue.city}</p>}
           {isFire && !keeper && <p className="v2-data text-v2-ink-muted" data-wall-guest>{FIRE.guestOf}</p>}
           <h1 id="wall-heading" className="v2-heading">{art.title}</h1>
-          <p className="v2-reading text-v2-ink" data-wall-grid>
-            We are drawn to these pieces by resonance. The people who hold them are connected by something that cannot be spoken, and the globe is where that shows: a resonant grid across the planet, people who cherish what these pieces hold.
-            {isFire && ' Meaning is made by putting love into something. When you feed the fire, the fire grows. And everything placed inside a piece lives with it beyond any of our lives.'}
-          </p>
+
           <p className="v2-reading text-v2-ink-muted" data-wall-intro>
             {isFire ? (keeper ? FIRE.keeperIntro : FIRE.intro) : 'This piece is one light in it. Leave your dream here, read what others left, and answer each other.'}
           </p>
         </header>
 
-        <nav aria-label="Ways in" className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-wall-ways>
-          <a href="#leave" className="v2-wall-way" data-wall-way="dream"><span className="v2-wall-way-name">{isFire ? FIRE.feed : 'Leave your dream'}</span><span className="v2-wall-way-line">Your words stay with this piece</span></a>
-          <Link to={atlasLightPath(art.id)} className="v2-wall-way" data-wall-way="grid"><span className="v2-wall-way-name">See the grid</span><span className="v2-wall-way-line">Every piece, a light on the planet</span></Link>
-          <a href={ADRIAN_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="v2-wall-way" data-wall-way="follow"><span className="v2-wall-way-name">Follow Adrian</span><span className="v2-wall-way-line">Instagram · @adrianrasmussen</span></a>
-          {canWrite
-            ? <Link to="/" className="v2-wall-way" data-wall-way="enter"><span className="v2-wall-way-name">Into the website</span><span className="v2-wall-way-line">The works, the making, the studio</span></Link>
-            : <button type="button" onClick={() => setSigningIn(true)} className="v2-wall-way text-left" data-wall-way="join"><span className="v2-wall-way-name">Join</span><span className="v2-wall-way-line">One account for the whole website</span></button>}
-        </nav>
+
+        </>)}
 
         {keeper && fire && (
           <section aria-labelledby="keeper-heading" className="flex flex-col gap-4 border border-v2-line p-5 md:p-6" data-wall-keeper>
@@ -328,14 +335,9 @@ const WallPage: React.FC = () => {
             <div className="flex flex-wrap gap-3" role="group" aria-label={FIRE.open}>
               <button type="button" aria-pressed={fire.open} data-wall-keep-open={fire.open ? 'open' : 'closed'}
                 className={`v2-caps text-xs px-4 py-2 border ${fire.open ? 'border-v2-title text-v2-title' : 'border-v2-line text-v2-ink-muted'}`}
-                onClick={() => setFire({ open: !fire.open, readFirst: fire.readFirst })}>
+                onClick={() => setFire({ open: !fire.open })}>
                 {fire.open ? FIRE.open : FIRE.closedNow}
               </button>
-              <label className="flex items-center gap-2 font-body text-sm text-v2-ink">
-                <input type="checkbox" checked={fire.readFirst} data-wall-keep-read-first className="accent-current"
-                  onChange={(e) => setFire({ open: fire.open, readFirst: e.target.checked })} />
-                {FIRE.readFirst}
-              </label>
             </div>
             {wall?.publicCode && (() => {
               const card = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fireCardSvg(wall.publicCode, art.title))}`;
@@ -405,6 +407,7 @@ const WallPage: React.FC = () => {
       </section>
 
       {signingIn && <SignInModal onClose={() => setSigningIn(false)} onSignedIn={() => { setSigningIn(false); void refresh(); }} />}
+    </div>
     </div>
   );
 };

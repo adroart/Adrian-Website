@@ -9,12 +9,20 @@ import { readLine, readSharedLinks, type SharedLink } from './sharedLinks';
 export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string };
 export type WallPost = {
   id: string; body: string; createdAt: string; writer: WallWriter; mine?: boolean;
-  /** only for whoever looks after a piece's fire: words waiting for them, and how many people marked it */
-  waiting?: boolean; flags?: number;
+  /** only for whoever looks after a piece's fire: how many people marked it, and whether it is theirs to take down as abuse */
+  flags?: number; canTakeDown?: boolean;
 };
 export type WallThread = WallPost & { answers: WallPost[] };
-/** A physical piece's fire (migration 064): open to guests, read first, and who holds it. */
-export type PieceFire = { open: boolean; readFirst: boolean; holder: 'caretaker' | 'studio' };
+/** A physical piece's fire (migration 064): open to new words from guests, and who holds it. */
+export type PieceFire = { open: boolean; holder: 'caretaker' | 'studio' };
+
+/** The only grounds a holder may take words down on (functions/api/_lib/pieceWall.js ABUSE). Drafted words. */
+export const ABUSE_KINDS = [
+  { key: 'hateful', label: 'Hateful or harassing' },
+  { key: 'sexual', label: 'Sexual' },
+  { key: 'spam', label: 'Spam or a scam' },
+  { key: 'private', label: 'Someone’s private details' },
+] as const;
 export type PieceWall = {
   artworkId: string; posts: WallThread[]; next: string | null;
   /** set when this wall is one physical piece's fire, named by the code its QR opens */
@@ -33,9 +41,9 @@ export function isPieceFireKey(key: string): boolean {
 function fire(v: unknown): PieceFire | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const f = v as Record<string, unknown>;
-  if (typeof f.open !== 'boolean' || typeof f.readFirst !== 'boolean') return undefined;
+  if (typeof f.open !== 'boolean') return undefined;
   if (f.holder !== 'caretaker' && f.holder !== 'studio') return undefined;
-  return { open: f.open, readFirst: f.readFirst, holder: f.holder };
+  return { open: f.open, holder: f.holder };
 }
 
 const TAG = /^[a-z0-9._]{2,30}$/;
@@ -68,7 +76,7 @@ function post(v: unknown): WallPost | null {
   return {
     id, body, createdAt, writer: writer(p.writer),
     ...(p.mine === true ? { mine: true } : {}),
-    ...(p.waiting === true ? { waiting: true } : {}),
+    ...(p.canTakeDown === true ? { canTakeDown: true } : {}),
     ...(typeof p.flags === 'number' && Number.isSafeInteger(p.flags) && p.flags > 0 ? { flags: p.flags } : {}),
   };
 }
@@ -127,6 +135,8 @@ export const WALL_ERRORS: Record<string, string> = {
   unauthorized: 'Sign in to leave your words.',
   fire_closed: 'This piece is not open to guests right now.',
   not_keeper: 'Only whoever holds this piece can do that.',
+  before_your_time: 'These words were left before the piece came to you. They stay with it.',
+  abuse_required: 'Say which kind of abuse it is.',
 };
 
 /*
@@ -166,8 +176,8 @@ export function sampleWall(artworkId: string, now = Date.now()): PieceWall {
 
 /*
  * The same sample words as a piece's fire in someone's home, for the preview
- * only: `keeper` shows it as its caretaker sees it (one word waiting, one
- * marked by a guest). Stamped Sample; nothing is sent.
+ * only: `keeper` shows it as its caretaker sees it (one word marked by a
+ * guest; the oldest left before it came to them). Stamped Sample; nothing is sent.
  */
 export function sampleFire(artworkId: string, { keeper = false, now = Date.now() } = {}): PieceWall {
   const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
@@ -176,19 +186,21 @@ export function sampleFire(artworkId: string, { keeper = false, now = Date.now()
       id: 'fire-1', createdAt: at(40), body: 'We sat under it all night talking about Dad. I want some of that evening to stay in here with it.',
       writer: { name: 'Mara', tag: 'mara.k', links: [] },
       answers: [],
-      ...(keeper ? { waiting: true } : {}),
+      ...(keeper ? { canTakeDown: true } : {}),
     },
     {
       id: 'fire-2', createdAt: at(60 * 30), body: 'For the two of you, and the house you are building. May it hold every dinner, every argument and every making up.\n\nWith love from the other side of the table.',
       writer: { name: 'Tom and Ines', tag: null, links: [], openTo: 'Dinner next time, at ours.' },
       answers: [
-        { id: 'fire-3', createdAt: at(60 * 22), body: 'This made me cry. Thank you.', writer: { name: 'Lia', tag: 'lia', links: [] } },
+        { id: 'fire-3', createdAt: at(60 * 22), body: 'This made me cry. Thank you.', writer: { name: 'Lia', tag: 'lia', links: [] }, ...(keeper ? { canTakeDown: true } : {}) },
       ],
+      ...(keeper ? { canTakeDown: true } : {}),
     },
     {
       id: 'fire-4', createdAt: at(60 * 24 * 6), body: 'My grandmother would have loved this. I am leaving her a little light here.',
       writer: { name: 'Someone', tag: null, links: [] },
       answers: [],
+      // Left before it came to them: it stays with the piece.
       ...(keeper ? { flags: 1 } : {}),
     },
   ];
@@ -197,7 +209,7 @@ export function sampleFire(artworkId: string, { keeper = false, now = Date.now()
     next: null,
     posts,
     publicCode: 'AR-SAMPLE22',
-    fire: { open: true, readFirst: keeper, holder: 'caretaker' },
+    fire: { open: true, holder: 'caretaker' },
     ...(keeper ? { keeper: true } : {}),
   };
 }

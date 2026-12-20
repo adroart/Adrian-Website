@@ -11,9 +11,8 @@
  * physical piece's public code AR-XXXXXXXX (that piece's fire, migration 064).
  * Whoever looks after a piece's fire (its caretaker, or the studio while the
  * piece is still Adrian's) also has:
- *   { action: 'keep-remove', postId, reason? } take words off this piece's fire
- *   { action: 'keep-show', postId }            let waiting words show
- *   { action: 'keep-fire', open, readFirst }   open or close it to guests
+ *   { action: 'keep-remove', postId, abuse }   take abuse off this piece's fire (ABUSE), only from their own era
+ *   { action: 'keep-fire', open }              open or close it to new words from guests
  *
  * Version 2 only: on the live site it answers 404.
  */
@@ -22,7 +21,6 @@ import { clientErrorCode } from '../_lib/clientError.js';
 import {
   flagWallPost,
   keeperRemoveWallPost,
-  keeperShowWallPost,
   postToWall,
   readWall,
   removeOwnWallPost,
@@ -35,9 +33,8 @@ const FIELDS = {
   post: { required: ['action', 'body'], optional: ['parentId'] },
   remove: { required: ['action', 'postId'], optional: [] },
   flag: { required: ['action', 'postId'], optional: [] },
-  'keep-remove': { required: ['action', 'postId'], optional: ['reason'] },
-  'keep-show': { required: ['action', 'postId'], optional: [] },
-  'keep-fire': { required: ['action', 'open', 'readFirst'], optional: [] },
+  'keep-remove': { required: ['action', 'postId', 'abuse'], optional: [] },
+  'keep-fire': { required: ['action', 'open'], optional: [] },
 };
 
 /** Whether the signed-in person is Adrian's studio, who looks after the pieces still his. */
@@ -49,7 +46,7 @@ async function isStudio(env, auth) {
 
 export function wallErrorStatus(code) {
   if (code === 'wall_not_found' || code === 'post_not_found') return 404;
-  if (code === 'email_not_verified' || code === 'fire_closed' || code === 'not_keeper') return 403;
+  if (['email_not_verified', 'fire_closed', 'not_keeper', 'before_your_time'].includes(code)) return 403;
   if (code === 'wall_slow_down') return 429;
   if (code === 'db_not_configured' || code === 'wall_unavailable') return 503;
   return 400;
@@ -110,11 +107,9 @@ export async function onRequest({ request, env, params }) {
     } else if (body.action === 'flag') {
       result = await flagWallPost(env, { userId: auth.userId, postId: body.postId, now });
     } else if (body.action === 'keep-remove') {
-      result = await keeperRemoveWallPost(env, { ...keeping, postId: body.postId, reason: body.reason ?? null });
-    } else if (body.action === 'keep-show') {
-      result = await keeperShowWallPost(env, { ...keeping, postId: body.postId });
+      result = await keeperRemoveWallPost(env, { ...keeping, postId: body.postId, abuse: body.abuse });
     } else {
-      result = await setPieceFire(env, { ...keeping, open: body.open, readFirst: body.readFirst });
+      result = await setPieceFire(env, { ...keeping, open: body.open });
     }
     return jsonResponse(result, { status: 200 }, request, env);
   } catch (error) {

@@ -15,42 +15,56 @@ Adrian, 00:05 UTC 20 December 2026 (canon/rulings.md G57):
 Built on what was already there: the wall of G45 (PR 283, migration 063), which until now
 belonged only to pieces Adrian placed in public (G49).
 
+Then, 00:31: "You can remove abusive words. This is true. But I don't like the idea of
+someone deleting non-abusive things from my previous owner... the whole idea is it holds the
+record... only allow moderation of abuse." And 00:31 to 00:33: "This needs to be a much cooler
+experience... This is not done through words necessarily... They might not really even have
+to see the picture in a big way... It's like a treasure that they found since they scanned it
+and no one's gonna read a book." (G58)
+
 ## How it works
 
 1. **The card.** The caretaker downloads a small standing card (100 by 140 mm) from their
    piece's fire: the piece's name, "Feed its fire", and a code that opens
    `adrianrasmussen.com/wall/<public code>`. They print it and set it beside the piece. The
    plate on the back keeps its own permanent code (`/qr/<public code>`), untouched.
-2. **The guest.** Scanning opens the piece large, the pillar paragraph (the grid, and "when you
-   feed the fire, the fire grows"), the four ways in (feed its fire, see the grid, follow
-   Adrian, join) and what others left. Writing needs an account with a confirmed email, as
-   every wall does (G45); the guest's name and tag show, their links only if they chose.
+2. **Finding it (G58).** Scanning opens a found treasure, not a page: five dark screens tapped
+   through like a story, one line each (`components/v2/wall/FireFound.tsx`). A light in the
+   dark, the piece small beneath it. The planet, every piece a light. Others' words rising
+   like embers. "Now you": press and hold, the light grows and embers stream into it, the
+   phone pulses; then a few words if they want (signing in only to place them; the draft is
+   kept). Then the ways deeper: this piece, the grid, one of your own, follow Adrian, bring
+   someone here. Skip goes straight to the fire, and the fire's words read below.
 3. **The holder.** Signed in on their own piece's fire, the caretaker sees "You look after
-   this fire": open or closed to guests, read guests' words before they show, the card. On
-   each word: let it show (when waiting), take it down. They also see how many guests
-   marked a word. For a piece still Adrian's (no caretaker: in a shop, in the studio) the
-   studio is the holder, signed in with his admin account.
-4. **Forever.** Words are keyed by the physical piece, so they pass with it. A passing closes
-   the fire (a new home, a new choice) until the new caretaker opens it; every word stays.
-5. **The light.** Each guest whose words still stand warms the piece's glow a little: people,
+   this fire": open or closed to new words, the card, and how many guests marked a word. For
+   a piece still Adrian's (no caretaker: in a shop, in the studio) the studio is the holder,
+   signed in with his admin account.
+4. **It holds the record.** The only moderation is of abuse. The holder can take down a word
+   only as abuse, naming which kind (hateful or harassing, sexual, spam or a scam, someone's
+   private details), and only words left while the piece was in their care. An earlier
+   caretaker's era is beyond their reach. Nothing is deleted (the database refuses), the
+   studio's list shows each take down, and the studio can put back what was not abuse.
+5. **Forever.** Words are keyed by the physical piece, so they pass with it. A passing closes
+   the fire to new words (a new home, a new choice) until the new caretaker opens it;
+   closing never hides what it holds.
+6. **The light.** Each guest whose words still stand warms the piece's glow a little: people,
    never posts or words, and at most two (`GUEST_FEEDING_CAP`), so a piece with few visitors
    is never behind and the caretaker's own acts stay the heart of the light.
 
 ## Decided on his behalf (change any of these)
 
-- Closed until the holder opens it (their home, their choice).
-- Words show at once unless the holder ticks read first (his G45 pick "At once, you can
-  remove" stays the default).
-- Taken down means hidden and kept on record, never deleted; the studio's list shows who
-  took it down and why.
-- The studio keeps its removal on abuse everywhere (wording record: "Admin can edit or remove
-  ... on abuse") but is never the day to day editor of a caretaker's piece.
+- Closed to new words until the holder opens it (their home, their choice).
+- The four kinds of abuse, and that the studio can put back what was not abuse.
+- The studio keeps its own removal on abuse everywhere but never opens or closes a
+  caretaker's fire.
 - Guests warm the glow, capped at two.
+- The five screens, their order and the hold to feed (G58), and every line on them.
 
 ## Waiting on Adrian
 
-- His words for the card, the guest's intro, the holder's panel (all drafted in
-  `components/v2/wall/WallPage.tsx` `FIRE` and `utils/fireCard.ts` `FIRE_CARD_WORDS`).
+- His words for the five screens (`FOUND` in `components/v2/wall/FireFound.tsx`), the card
+  (`FIRE_CARD_WORDS` in `utils/fireCard.ts`) and the holder's panel (`FIRE` in
+  `components/v2/wall/WallPage.tsx`).
 - Whether guests should be able to feed without an account (a name only). Today they need one.
 - Migrations 063 and 064 applied (preview first), with his typed yes.
 
