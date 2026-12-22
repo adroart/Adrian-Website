@@ -9,3 +9,13 @@ export function lightsDoorUrl(publicCode: string): string | null {
   if (!/^AR-[A-Z0-9]{8}$/.test(publicCode)) return null;
   return `${LIGHTS_ORIGIN}/#screen=pieces&plate=${publicCode}`;
 }
+
+/**
+ * The way to help when a piece's light is out: a short path on the Lightweaver
+ * site that needs no account. The title is only words for its screens.
+ */
+export function lightHelpUrl(publicCode: string, title = ''): string | null {
+  if (!lightsDoorUrl(publicCode)) return null;
+  const name = title.trim().slice(0, 60);
+  return `${LIGHTS_ORIGIN}/#screen=help&plate=${publicCode}${name ? `&name=${encodeURIComponent(name)}` : ''}`;
+}
