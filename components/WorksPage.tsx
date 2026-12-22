@@ -920,7 +920,7 @@ function PublicIdentityRecord({
                                     <p className="font-serif text-lg text-wood-900">Is its light out?</p>
                                     <a
                                         href={helpHref}
-                                        className="inline-flex items-center justify-center min-h-11 mt-3 px-6 border border-wood-600 font-label text-label uppercase tracking-[0.2em] text-wood-900 font-semibold"
+                                        className="btn btn-outline mt-3"
                                     >
                                         Help me get it back
                                     </a>
