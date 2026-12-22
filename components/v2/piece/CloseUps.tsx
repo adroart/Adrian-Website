@@ -37,7 +37,8 @@ export function parseLook(raw: string | null, count: number): number {
  * they can swap the pictures"). Under the making door on a computer, one row
  * under the art on a phone. The first tile is the whole piece, the way back.
  * One choice at a time, like radio buttons: arrow keys move and choose, Home
- * returns to the whole piece.
+ * returns to the whole piece. `value` is -1 while the visitor has moved the
+ * picture themselves, so no tile is chosen.
  */
 const CloseUps: React.FC<{
   art: Pick<Artwork, 'id' | 'coverImage' | 'title'>;
@@ -80,7 +81,7 @@ const CloseUps: React.FC<{
             role="radio"
             aria-checked={i === value}
             aria-label={l.label}
-            tabIndex={i === value ? 0 : -1}
+            tabIndex={i === Math.max(0, value) ? 0 : -1}
             onClick={() => pick(i)}
             className="v2-closeup"
             data-look={l.kind}
