@@ -165,7 +165,9 @@ own locked meaning always showing. Under the title, the piece's own first paragr
 page's own link to its companion card on Mandala Codes. "Its dream" became "The dream it holds"
 (echoing his prompt "What dream will it hold for you?"). The sky line was removed.
 
-## Proposal: questions that grow from the piece's card (22 December 2026, waiting on Adrian)
+## Questions that grow from the piece's card (22 December 2026, ruling G61)
+
+Adrian picked "Yes, draft all 64". The wording now lives in `utils/gardenPieceQuestions.ts` (the questions thread, PR 387); the garden reads `pieceQuestions(number)` and shows them as dotted lights marked "From its card". The early drafts below were folded into that file.
 
 Adrian asked where a caretaker sees the piece's connection to its card ("show me this, help me with
 it"). The garden now links to the card. The proposal goes further: each Universal Language piece

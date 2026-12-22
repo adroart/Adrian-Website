@@ -12,7 +12,7 @@ import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from 
 import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
 import { companionCardUrl, ulCardNumber } from '../../../utils/universalLanguage';
-import { CARD_QUESTIONS, CARD_TIMES, cardQuestionKey } from '../../../data/v2/cardQuestions';
+import { pieceQuestions } from '../../../utils/gardenPieceQuestions';
 
 /*
  * Feeding your piece (Adrian, 20 and 22 December 2026). Not a form: "a dream of
@@ -39,9 +39,8 @@ type Mode = 'garden' | 'write' | 'placing';
 const SAMPLE = 'Sample. Nothing here is sent.';
 const TOUCH = 'Touch a light to answer it';
 const DREAM_LABEL = 'The dream it holds';
-// G61: questions grown from the piece's own card (drafts, data/v2/cardQuestions.ts)
+// G61: questions grown from the piece's own card (drafts, utils/gardenPieceQuestions.ts)
 const FROM_CARD = 'From its card';
-const CARD_GUIDE = 'This question grows from the piece’s companion card.';
 // the piece page's own words for its companion card (WordsLayer.tsx)
 const CARD_DOOR = 'Explore this piece’s companion card on Mandala Codes';
 const PLANT_IT = 'Plant it';
@@ -159,9 +158,9 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
   const base = useMemo(() => askedGardenQuestions(), []);
   const asked = useMemo<Array<GardenQuestion & { fromCard?: boolean }>>(() => {
     const card = art.coverImage ? ulCardNumber(art.coverImage) : null;
-    const grown = card ? CARD_QUESTIONS[card] : undefined;
-    if (!card || !grown) return base;
-    return [...base, ...CARD_TIMES.map((t) => ({ key: cardQuestionKey(card, t), text: grown[t], placeholder: true, time: t, guide: CARD_GUIDE, fromCard: true }))];
+    const grown = pieceQuestions(card);
+    if (!grown.length) return base;
+    return [...base, ...grown.map((q) => ({ ...q, fromCard: true }))];
   }, [base, art.coverImage]);
   const angles = useMemo(() => ringAngles(asked.map((q) => q.time)), [asked]);
   const warmth = gardenWarmth(placed.size + own.length);
@@ -224,7 +223,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
 
   const grownAt = (slot: number | null) => (slot !== null && slot > base.length ? asked[slot - 1] : undefined);
   const grownOpen = grownAt(open);
-  const writing = open === null ? null : grownOpen ? { text: grownOpen.text, guide: grownOpen.guide ?? CARD_GUIDE } : slotQuestion(open);
+  const writing = open === null ? null : grownOpen ? { text: grownOpen.text, guide: grownOpen.guide ?? '' } : slotQuestion(open);
   const withCard = (label: string | null | undefined, slot: number | null) => (grownAt(slot) ? `${FROM_CARD} · ${label ?? ''}` : label);
   const time = open !== null && open > 0 ? GARDEN_TIMES.find((t) => t.time === asked[open - 1]?.time)?.label : null;
   const whisper = near !== null ? asked[near - 1] : null;
