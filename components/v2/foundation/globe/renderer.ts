@@ -171,11 +171,18 @@ export const EARTH_TEXTURE = '/v2/globe/earth.jpg';
  * todo/plans/rebuild/mockups/round-5/page/earth-map.mjs.
  */
 export const EARTH_TEXTURE_FINE = '/v2/globe/earth-8k.jpg';
+/**
+ * Where a tended place's light travels across the land: Earth's real rivers
+ * (Natural Earth 1:10m, public domain) and the valleys of NASA's Blue Marble
+ * elevation map (GEBCO, public domain), white where water runs. Made by
+ * todo/plans/rebuild/mockups/round-5/page/flow-map-rivers.cjs then flow-map.cjs.
+ */
+export const FLOW_TEXTURE = '/v2/globe/flow.png';
 
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 // The prototype's shader with a fixed key light (G2 is always lit the same way)
 // and a transparent ground, so the page colour shows around the planet.
-const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform float W;uniform float K;uniform vec3 SEA,LND,CST,GRD,RIM;uniform vec4 PL[32];uniform vec3 GLW;
+const FRAG = `precision highp float;uniform vec3 C;uniform mat3 M;uniform vec3 S;uniform sampler2D T;uniform sampler2D R;uniform float W;uniform float K;uniform vec3 SEA,LND,CST,GRD,RIM;uniform vec4 PL[32];uniform vec3 GLW;
 const float PI=3.14159265;vec2 uv(vec3 n){return vec2(atan(n.x,n.z)/(2.*PI)+.5,acos(clamp(n.y,-1.,1.))/PI);}
 vec3 tx(vec3 n){return texture2D(T,uv(n)).rgb;}
 float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -183,7 +190,7 @@ float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
 mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]);}
 
-float pools(vec3 n){float s=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=min(P.w,1.2)*exp(-a*700./(.6+.4*P.w));}return 1.-exp(-s);}
+vec2 pools(vec3 n){float s=0.,f=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=min(P.w,1.2)*exp(-a*700./(.6+.4*P.w));float wv=.45+1.1*ns(n*11.+P.xyz*37.)*ns(n*4.+P.xyz*13.+3.);f+=min(P.w,1.6)*exp(-a*900.*(1.6-wv)/(.3+.7*P.w));}return vec2(1.-exp(-s),1.-exp(-f));}
 vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
 vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.44,.56,t.r);
@@ -201,7 +208,7 @@ float tex=.6+.7*f-.3*vein;
 vec3 L=LND*vec3(.5,.37,.3)*tex*(.25+.9*pow(dk,1.2))*(.12+.88*term)+CST*sp*.12*term;
 float so=pow(max(dot(v,hv),0.),24.),broad=pow(max(dot(v,hv),0.),5.);
 vec3 O=SEA*(.32+.3*term)+RIM*(so*.08+broad*.015);
-float pl=pools(n);L*=1.+1.*pl;vec3 col=mix(O,L,land)+CST*coast*(.03+.09*term+.45*pl);col+=GLW*pl*(land*(.12+.22*tex)+coast*.4+.02);
+vec2 pw=pools(n);float pl=pw.x;float fl=texture2D(R,uv(n)).r*land;L+=LND*.025*fl*term;L*=1.+1.*pl;vec3 col=mix(O,L,land)+CST*coast*(.03+.09*term+.45*pl);col+=GLW*pl*(land*(.12+.22*tex)+coast*.4+.02);float fr=pow(fl,1.5)*(.7+.6*ns(n*260.+7.));col+=mix(GLW*vec3(.8,.5,.28),GLW*1.2,pw.y*pw.y)*fr*pw.y*1.9;
 float rim=pow(1.-v.z,6.);col+=RIM*rim*(.08+.9*smoothstep(-.2,.7,dot(v,key)));
 return col;}
 vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
@@ -404,6 +411,28 @@ export function createGlobe(
       }
       program = p;
       const fine = mode === 'atlas' && (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) >= 8192;
+      gl.uniform1i(gl.getUniformLocation(p, 'T'), 0);
+      gl.uniform1i(gl.getUniformLocation(p, 'R'), 1);
+      // Where light travels: Earth's real rivers and valleys (FLOW_TEXTURE). Until it
+      // arrives, a black texture stands in so the land draws without it.
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+      gl.activeTexture(gl.TEXTURE0);
+      loadEarth(FLOW_TEXTURE)
+        .then((im) => {
+          if (destroyed) return;
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, im);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.activeTexture(gl.TEXTURE0);
+          kick();
+        })
+        .catch(() => undefined);
       loadEarth(fine ? EARTH_TEXTURE_FINE : EARTH_TEXTURE)
         .then((im) => {
           if (destroyed) return;

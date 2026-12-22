@@ -39,6 +39,7 @@ function glowForRow(row, feeding) {
     dreamShared: Boolean(feeding?.dreamShared),
     rituals: nonNegativeCount(feeding?.rituals),
     gardenQuestions: nonNegativeCount(feeding?.gardenQuestions),
+    guests: nonNegativeCount(feeding?.guests),
   }));
 }
 
