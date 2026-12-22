@@ -67,6 +67,12 @@ export function usePullBackOut(onOut: () => void) {
     const onWheel = (e: WheelEvent) => {
       const anew = fresh(e);
       if (e.ctrlKey || e.metaKey) return;
+      // Inside a detail the wheel moves closer and back out (useArtZoom.ts); it never leads off the page.
+      if ((e.target as Element | null)?.closest?.('.v2-piece-frame[data-zoomed]')) {
+        armed = false;
+        if (pull) letGo();
+        return;
+      }
       if (window.scrollY > 0) {
         // Reading down the page: a scroll that reaches the top must stop before it can lead out.
         armed = false;

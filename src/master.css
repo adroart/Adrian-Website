@@ -1422,13 +1422,19 @@ a.v2-opening-field-cell[data-centre]:hover img, a.v2-opening-field-cell[data-cen
 
 /* The art's frame: locked to the whole piece, so a detail moves inside it and
    the flight from the grid always lands on the same box (R25). */
-.v2-piece-frame { position: relative; overflow: hidden; display: inline-block; max-width: 100%; }
-.v2-piece-frame .v2-piece-img { transition: transform 520ms cubic-bezier(.2, .7, .2, 1), transform-origin 520ms cubic-bezier(.2, .7, .2, 1); will-change: transform; }
-.v2-piece-frame-detail { cursor: zoom-out; }
+.v2-piece-frame { position: relative; overflow: hidden; display: inline-block; max-width: 100%; cursor: zoom-in; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; outline-offset: 4px; }
+/* Closer in (useArtZoom.ts): one view moves the layer, the frame never changes size; the hand moves the picture. */
+.v2-piece-layer { position: relative; transform-origin: 0 0; will-change: transform; }
+.v2-piece-frame[data-zoomed] { cursor: grab; touch-action: none; }
+.v2-piece-frame[data-zoomed]:active { cursor: grabbing; }
+.v2-piece-frame[data-look-now='photo'] { cursor: zoom-out; }
+.v2-piece-sharp { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 300ms ease; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.v2-piece-sharp.is-ready { opacity: 1; }
+.v2-piece-sharp img { position: absolute; max-width: none; }
 .v2-piece-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--color-v2-ground); opacity: 0; pointer-events: none; transition: opacity 240ms ease; }
 .v2-piece-photo.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .v2-piece-frame .v2-piece-img, .v2-piece-photo { transition: none; }
+  .v2-piece-photo, .v2-piece-sharp { transition: none; }
 }
 
 /* His words under the art (WordsLayer.tsx): a few lines large, or none. Each
