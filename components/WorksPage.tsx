@@ -7,6 +7,7 @@ import { img as cldImg } from '../utils/media';
 import { ulAltText, ulCardNumber } from '../utils/universalLanguage';
 import { useMetaTags } from '../hooks/useMetaTags';
 import PieceLightSwatches, { lightDateLabel } from './PieceLightSwatches';
+import { lightHelpUrl } from '../utils/lightsDoor';
 import { LAUNCH_FLAGS } from '../launchFlags';
 import ArrivalGate from './legacy/ArrivalGate';
 import PieceConstellation from './legacy/PieceConstellation';
@@ -859,6 +860,7 @@ function PublicIdentityRecord({
 
     if (identityState.status !== 'ready') return null;
     const { identity, light } = identityState;
+    const helpHref = light ? lightHelpUrl(identity.publicCode, identity.title) : null;
     return (
         <section data-testid="public-registry-identity" className="pt-28 px-6 print:pt-8">
             <div className="max-w-2xl mx-auto border border-bronze-300 p-6 sm:p-8 md:p-12 print:p-6">
@@ -912,6 +914,18 @@ function PublicIdentityRecord({
                                 <p className="font-sans text-caption text-wood-600 mt-3">
                                     Last set {lightDateLabel(light.updatedAt)}
                                 </p>
+                            )}
+                            {helpHref && (
+                                <div data-testid="light-help" className="mt-8 print:hidden">
+                                    <p className="font-serif text-lg text-wood-900">Is its light out?</p>
+                                    <a
+                                        href={helpHref}
+                                        className="inline-flex items-center justify-center min-h-11 mt-3 px-6 border border-wood-600 font-label text-label uppercase tracking-[0.2em] text-wood-900 font-semibold"
+                                    >
+                                        Help me get it back
+                                    </a>
+                                    <p className="font-sans text-caption text-wood-600 mt-3">No account needed.</p>
+                                </div>
                             )}
                         </div>
                     )}
