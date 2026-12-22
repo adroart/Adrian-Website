@@ -12,7 +12,7 @@ import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from 
 import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
 import { companionCardUrl, ulCardNumber } from '../../../utils/universalLanguage';
-import { pieceQuestions } from '../../../utils/gardenPieceQuestions';
+import { OWN_STARTERS, WHY_DOORS, WHY_KEY, pieceQuestions } from '../../../utils/gardenPieceQuestions';
 
 /*
  * Feeding your piece (Adrian, 20 and 22 December 2026). Not a form: "a dream of
@@ -148,6 +148,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
   const [text, setText] = useState('');
   const [ownQuestion, setOwnQuestion] = useState('');
   const [tier, setTier] = useState<DreamTier>('shine');
+  const [why, setWhy] = useState<string | null>(null);
   const [flare, setFlare] = useState(0);
   const [lit, setLit] = useState<number | null>(null);
   const spark = useRef<HTMLSpanElement>(null);
@@ -167,6 +168,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
   // what the piece itself carries: its first paragraph, and its companion card
   const about = (art.longDescription || art.description || '').split(/\n{2,}/).find(Boolean) ?? '';
   const cardUrl = companionCardUrl(art);
+  const hasCard = art.coverImage ? pieceQuestions(ulCardNumber(art.coverImage)).length > 0 : false;
   // one light for every third piece in the archive: a few, never a crowd
   const sky = useMemo(() => FULL_ARCHIVE.map((w) => w.id).filter((id, i) => id !== art.id && i % 3 === 0), [art.id]);
   const dream = placed.get(0);
@@ -177,6 +179,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
     setText(placed.get(slot)?.body ?? '');
     setTier(placed.get(slot)?.tier ?? 'shine');
     setOwnQuestion('');
+    setWhy(null);
     setMode('write');
   };
   const close = () => { setMode('garden'); setOpen(null); };
@@ -322,11 +325,33 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
         <div className="gx-write" role="dialog" aria-modal="true" aria-label={writing.text} data-garden-write>
           <p className="gx-eyebrow">{open === 0 ? DREAM_LABEL : open === OWN_SLOT ? T.askOwn : withCard(time, open)}</p>
           {open === OWN_SLOT ? (
-            <input className="gx-ask gx-ask-big gx-own-field" value={ownQuestion} onChange={(e) => setOwnQuestion(e.target.value)} placeholder={T.ownField} aria-label={T.ownField} maxLength={140} autoFocus />
+            <textarea className="gx-ask gx-ask-big gx-own-field" value={ownQuestion} onChange={(e) => setOwnQuestion(e.target.value.replace(/\n/g, ' '))} placeholder={T.ownField} aria-label={T.ownField} maxLength={140} rows={2} autoFocus />
           ) : (
             <h1 className="gx-ask gx-ask-big">{writing.text}</h1>
           )}
-          <p className="gx-guide">{writing.guide}</p>
+          {open === OWN_SLOT && (
+            <div className="gx-chips" data-garden-starters>
+              {OWN_STARTERS.map((line) => (
+                <button key={line} type="button" className="gx-chip" data-on={ownQuestion === line ? '1' : '0'} onClick={() => setOwnQuestion(line)}>{line}</button>
+              ))}
+            </div>
+          )}
+          {open !== null && open > 0 && asked[open - 1]?.key === WHY_KEY ? (
+            <>
+              <div className="gx-chips" role="radiogroup" aria-label={writing.text} data-garden-why>
+                {WHY_DOORS.filter((d) => !d.cardOnly || hasCard).map((d) => (
+                  <button key={d.key} type="button" role="radio" aria-checked={why === d.key} className="gx-chip" data-on={why === d.key ? '1' : '0'} onClick={() => setWhy(why === d.key ? null : d.key)}>{d.label}</button>
+                ))}
+              </div>
+              {why ? (
+                <div className="gx-follow" key={why} data-garden-follow>
+                  {WHY_DOORS.find((d) => d.key === why)?.questions.map((q) => <p key={q.key} className="gx-guide">{q.text}</p>)}
+                </div>
+              ) : <p className="gx-guide">{writing.guide}</p>}
+            </>
+          ) : (
+            <p className="gx-guide">{writing.guide}</p>
+          )}
           <textarea
             ref={field}
             className="gx-field"
