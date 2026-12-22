@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import type { WorkExperience } from '../../../data/v2/experience';
 import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
 import PieceImage from './PieceImage';
-import { altFor } from '../workDisplay';
+import { altFor, displayTitle } from '../workDisplay';
+import { CUTOUT_SHAPES } from '../../../data/v2/cutoutShapes';
+import { CUTOUTS, cutoutFor } from '../../../data/v2/cutouts';
+import { presetView, WHOLE } from './artZoom';
+import { useArtZoom } from './useArtZoom';
+import DetailSharp from './DetailSharp';
 import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
 import LightStudy from './light/LightStudy';
@@ -15,48 +20,85 @@ import { DETAIL_SCALE, type Look } from './CloseUps';
  * Layer one, the work. The existing photograph is the whole stage, the
  * measured rule stands beside it. The picture sits in a frame locked to the
  * whole piece's size, and the frame is what flies in from the grid (R25), so
- * the flight always lands on a steady box. Choosing a detail on the left
- * (CloseUps.tsx, Adrian 23:51) moves the same photograph in toward that point:
- * one move inward; detail to detail only travels at the held scale; back to
- * the whole piece is one move outward. A real extra photograph crossfades in.
- * Touching the picture while in a detail returns to the whole piece.
+ * the flight always lands on a steady box.
+ *
+ * Looking closer (CloseUps.tsx, Adrian 23:51 16 December; the glitches he
+ * found on 19 December): the same photograph moves inside the frame, as one
+ * view (useArtZoom.ts). A close-up tile is one move in toward its point;
+ * detail to detail travels at the held scale; back to the whole piece is one
+ * move outward from where you are. A pinch over the art (trackpad or glass), a double
+ * click or double tap, and the keys go in anywhere; zoomed in, a drag moves
+ * around the piece and one touch returns to the whole piece. The frame and its
+ * picture stay the same elements the whole time, so nothing reloads or jumps.
+ * A real extra photograph crossfades in over the frame.
  */
 const WorkLayer: React.FC<{
   art: Artwork;
   exp: WorkExperience | undefined;
   heightCm: number | null;
   look: Look;
+  /** The tile last chosen, and a count that changes each time one is chosen, even the same one again. */
+  aim: Look;
+  lookTurn: number;
   onWhole: () => void;
+  /** The visitor moved the picture themselves: no tile names the view now. */
+  onFree: (closer: boolean) => void;
+  /** Pinching out from the whole piece leaves for the canvas. */
+  onOut: () => void;
   light: LightMode;
   onLight: (mode: LightMode) => void;
   preview: boolean;
   below?: React.ReactNode;
-}> = ({ art, exp, heightCm, look, onWhole, light, onLight, preview, below }) => {
-  const zoomed = look.kind === 'crop';
-  const photo = look.kind === 'photo' ? look : null;
-  const style: React.CSSProperties = zoomed
-    ? { transform: `scale(${DETAIL_SCALE})`, transformOrigin: look.at }
-    : { transform: 'scale(1)', transformOrigin: 'var(--v2-look-origin, 50% 50%)' };
+}> = ({ art, exp, heightCm, look, aim, lookTurn, onWhole, onFree, onOut, light, onLight, preview, below }) => {
+  const photo = aim.kind === 'photo' ? aim : null;
+  const frameRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const { zoomed, moveTo } = useArtZoom(frameRef, layerRef, { enabled: !photo, onOut, onFree });
+
+  // A tile moves the picture; a gesture never comes back through here, so it is never undone.
+  const lookRef = useRef(aim);
+  lookRef.current = aim;
+  useEffect(() => {
+    const l = lookRef.current;
+    moveTo(l.kind === 'crop' ? presetView(l.at, DETAIL_SCALE) : WHOLE);
+  }, [lookTurn, moveTo]);
+
+  // The picture's own shape, known before it loads, so the page never jumps as it arrives (A43: never skewed).
+  const shape = cutoutFor(art) === CUTOUTS[art.id] ? CUTOUT_SHAPES[art.id] : undefined;
+  const now = photo ? 'photo' : zoomed ? 'crop' : 'whole';
+  // A touch while closer, or on an extra photograph, is the way back to the whole piece.
+  const onClick = () => {
+    if (photo) onWhole();
+  };
 
   const frame = (
     <div className="flex items-stretch gap-3 md:gap-5">
       <MeasuredRule cm={heightCm} className="py-4" />
       <div className="flex-1 min-w-0 flex justify-center">
         <div
-          className={`v2-piece-art v2-piece-frame${look.kind === 'whole' ? '' : ' v2-piece-frame-detail'}`}
-          data-look-now={look.kind}
-          onClick={look.kind === 'whole' ? undefined : onWhole}
-          onKeyDown={(e) => { if (e.key === 'Escape' && look.kind !== 'whole') onWhole(); }}
+          ref={frameRef}
+          className={`v2-piece-art v2-piece-frame${now === 'whole' ? '' : ' v2-piece-frame-detail'}`}
+          data-look-now={now}
+          tabIndex={0}
+          role="group"
+          aria-roledescription="picture"
+          aria-label={`${displayTitle(art)}. Double click, pinch or press plus to look closer. Escape returns to the whole piece.`}
+          onClick={onClick}
         >
-          <PieceImage
-            art={art}
-            px={1600}
-            alt={look.kind === 'whole' ? altFor(art) : look.label}
-            variant="gallery"
-            className="v2-piece-img block max-h-[74svh] max-w-full w-auto h-auto object-contain"
-            style={style}
-            loading="eager"
-          />
+          <div ref={layerRef} className="v2-piece-layer">
+            <PieceImage
+              art={art}
+              px={1600}
+              alt={altFor(art)}
+              variant="gallery"
+              className="v2-piece-img block max-h-[74svh] max-w-full w-auto h-auto object-contain"
+              width={shape ? Math.round(1000 * shape) : undefined}
+              height={shape ? 1000 : undefined}
+              draggable={false}
+              loading="eager"
+            />
+            <DetailSharp art={art} on={zoomed} />
+          </div>
           <img
             src={photo ? img(photo.src, { w: 1600 }) : undefined}
             alt={photo ? photo.label : ''}
@@ -68,16 +110,17 @@ const WorkLayer: React.FC<{
     </div>
   );
 
-  const label = look.kind === 'whole' ? null : (
-    <p className="text-center" aria-live="polite" data-look-label>
-      <HonestLabel kind="photograph">{look.kind === 'crop' ? 'Detail from the photograph' : 'Photograph'}</HonestLabel>
-    </p>
+  // The label keeps its place under the picture at all times, so nothing below it moves when it changes.
+  const label = (
+    <div className="text-center min-h-[1.25rem]" aria-live="polite" data-look-label={now}>
+      {now !== 'whole' && <HonestLabel kind="photograph">{now === 'crop' ? 'Detail from the photograph' : undefined}</HonestLabel>}
+    </div>
   );
 
   return (
     <section aria-label="The work" data-layer="work" className="flex flex-col gap-4">
-      {preview && look.kind === 'whole'
-        ? <LightStudy value={light} onChange={onLight} hasLit={!!exp?.light?.moods.lit} between={below}>{frame}</LightStudy>
+      {preview
+        ? <LightStudy value={light} onChange={onLight} hasLit={!!exp?.light?.moods.lit} between={<>{label}{below}</>}>{frame}</LightStudy>
         : <>{frame}{label}{below}</>}
     </section>
   );
