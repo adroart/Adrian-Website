@@ -2706,6 +2706,7 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .gx-seed { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; cursor: pointer; background: none; transition: opacity 0.6s ease; }
 .gx-seed-core { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgb(243 231 207 / 0.55); background: rgb(243 231 207 / 0.08);
   box-shadow: 0 0 10px 1px rgb(243 231 207 / 0.12); transition: transform 0.4s cubic-bezier(.3,1.6,.5,1), box-shadow 0.4s ease, background 0.4s ease; }
+.gx-seed[data-from-card="1"] .gx-seed-core { border-style: dotted; border-color: rgb(243 231 207 / 0.75); }
 .gx-seed[data-answered="1"] .gx-seed-core { width: 11px; height: 11px; border: 0; background: #fff5e2; box-shadow: 0 0 14px 4px rgb(255 232 190 / 0.55), 0 0 40px 8px rgb(212 160 92 / 0.25); }
 .gx-seed[data-tier="keep"] .gx-seed-core { background: #e9d6b2; box-shadow: 0 0 10px 2px rgb(255 232 190 / 0.3); }
 .gx-seed[data-tier="seal"] .gx-seed-core { background: #8c7a62; box-shadow: none; }
