@@ -1,6 +1,6 @@
 # A piece's fire: guests feed it, its holder looks after it
 
-Adrian, 00:05 UTC 20 December 2026 (canon/rulings.md G57):
+Adrian, 00:05 UTC 20 December 2026 (canon/rulings.md G58):
 
 > This concept is about the process of someone seeing an art piece on the wall, scanning it
 > in and getting to really understand this concept and feed the fire of the art piece
@@ -20,7 +20,14 @@ someone deleting non-abusive things from my previous owner... the whole idea is 
 record... only allow moderation of abuse." And 00:31 to 00:33: "This needs to be a much cooler
 experience... This is not done through words necessarily... They might not really even have
 to see the picture in a big way... It's like a treasure that they found since they scanned it
-and no one's gonna read a book." (G58)
+and no one's gonna read a book." (G59)
+
+22 December, 13:08: "This sounds super egotistical. Every piece I make is a light on earth.
+Also, the lights that you have, they look like a ball. They're supposed to look more like a
+glow. We need to make this look a hundred times better... Remember, this is the first
+contact people have to the art." So no line speaks of the artist, every light is a glow
+with no edge (`components/v2/wall/SoftGlow.tsx`, in the globe's light colours), and the
+first screen is the art forming out of that glow.
 
 ## How it works
 
@@ -28,9 +35,10 @@ and no one's gonna read a book." (G58)
    piece's fire: the piece's name, "Feed its fire", and a code that opens
    `adrianrasmussen.com/wall/<public code>`. They print it and set it beside the piece. The
    plate on the back keeps its own permanent code (`/qr/<public code>`), untouched.
-2. **Finding it (G58).** Scanning opens a found treasure, not a page: five dark screens tapped
-   through like a story, one line each (`components/v2/wall/FireFound.tsx`). A light in the
-   dark, the piece small beneath it. The planet, every piece a light. Others' words rising
+2. **Finding it (G59).** Scanning opens a found treasure, not a page: five dark screens tapped
+   through like a story, one line each (`components/v2/wall/FireFound.tsx`). The first
+   contact is the art: a glow in the dark, and the piece gathering out of it grain by grain
+   in its own colours (the opening's forming), then its photograph. The planet, every piece a light. Others' words rising
    like embers. "Now you": press and hold, the light grows and embers stream into it, the
    phone pulses; then a few words if they want (signing in only to place them; the draft is
    kept). Then the ways deeper: this piece, the grid, one of your own, follow Adrian, bring
@@ -58,7 +66,7 @@ and no one's gonna read a book." (G58)
 - The studio keeps its own removal on abuse everywhere but never opens or closes a
   caretaker's fire.
 - Guests warm the glow, capped at two.
-- The five screens, their order and the hold to feed (G58), and every line on them.
+- The five screens, their order and the hold to feed (G59), and every line on them.
 
 ## Waiting on Adrian
 

@@ -19,7 +19,7 @@ This is a map, not a list of decisions. **What Adrian has decided is in [canon/r
 | `todo/plans/rebuild/framework/README.md` | Version 2: every page, part and route |
 | `todo/plans/rebuild/collector-inventory.md` | Registering a piece and its garden: everything already built, and what v2 still lacks |
 | `todo/plans/rebuild/garden-pass.md` | The garden pass of 19 December: his questions, the deck, the way in and out, no scrolling (G55) |
-| `todo/plans/rebuild/piece-fire.md` | A piece's fire: guests scan the card beside a piece and feed it, its holder looks after abuse only, the found-treasure arrival (G57, G58) |
+| `todo/plans/rebuild/piece-fire.md` | A piece's fire: guests scan the card beside a piece and feed it, its holder looks after abuse only, the found-treasure arrival (G58, G59) |
 | `todo/plans/art-experience.md` | Version 2: the living build plan |
 
 **Working documents.** Useful detail. They follow the files above.

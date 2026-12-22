@@ -4,9 +4,11 @@ import { Link } from 'react-router-dom';
 import type { Artwork } from '../../../types';
 import { piecePath } from '../../../utils/pieceSlug';
 import type { WallThread } from '../../../utils/pieceWall';
-import { GlowDot } from '../../collector/glowDot';
+import { cutoutFor } from '../../../data/v2/cutouts';
 import ArtImage from '../../ArtImage';
 import GlobeCanvas from '../foundation/globe/GlobeCanvas';
+import FormingParticles, { type FormingHandle } from '../opening/FormingParticles';
+import SoftGlow from './SoftGlow';
 import { atlasLightPath } from '../foundation/v2Paths';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor, displayTitle } from '../workDisplay';
@@ -28,6 +30,14 @@ import { altFor, displayTitle } from '../workDisplay';
  * straight to the fire. With reduced motion nothing moves; every screen still
  * reads.
  *
+ * 22 December: "This sounds super egotistical" (the line about every piece
+ * he makes), and "the lights... look like a ball. They're supposed to look
+ * more like a glow... this is the first contact people have to the art." So
+ * the words are about the piece and the person holding the phone, never the
+ * artist, and every light is SoftGlow, a glow with no edge. The first screen
+ * is the art itself gathering out of that glow, grain by grain, in the
+ * forming his opening already uses (R21, R26, R27), then the real photograph.
+ *
  * Every line here is drafted, not Adrian's yet (FOUND).
  */
 
@@ -35,13 +45,13 @@ export const FOUND = {
   skip: 'Skip to its fire',
   tap: 'Tap to go on',
   found: 'You found a light.',
-  grid: 'Every piece Adrian makes is a light on Earth.',
-  gridUnder: 'Each one fed by the people who love it.',
-  fed: 'Others have fed this one.',
-  unfed: 'Nobody has fed this one yet.',
+  grid: 'It glows somewhere on Earth, among many.',
+  gridUnder: 'Each one burns with what people give it.',
+  fed: 'Others have left something of themselves here.',
+  unfed: 'Nobody has given it anything yet.',
   you: 'Now you.',
-  hold: 'Hold to feed it',
-  held: 'It holds a little of you now.',
+  hold: 'Hold to give it your light',
+  held: 'It carries a little of you now.',
   words: 'Leave it a few words',
   wordsHint: 'What would you like it to hold?',
   place: 'Place them',
@@ -79,8 +89,23 @@ const Embers: React.FC<{ level: number; toward?: 'up' | 'centre' }> = ({ level, 
     if (!el || reduced) return undefined;
     const ctx = el.getContext('2d');
     if (!ctx) return undefined;
-    const glow = cssVar('--color-v2-globe-glow', 'orange');
-    const light = cssVar('--color-v2-globe-light', 'white');
+    // Each ember is a tiny glow stamped from one soft sprite, never a hard dot.
+    const sprite = (colour: string) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 32;
+      const g = c.getContext('2d');
+      if (!g) return c;
+      const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      grad.addColorStop(0, colour);
+      grad.addColorStop(0.25, colour);
+      grad.addColorStop(1, 'transparent');
+      g.globalAlpha = 1;
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 32, 32);
+      return c;
+    };
+    const glow = sprite(cssVar('--color-v2-globe-glow', 'orange'));
+    const light = sprite(cssVar('--color-v2-globe-light', 'white'));
     type Ember = { x: number; y: number; vx: number; vy: number; life: number; size: number };
     const embers: Ember[] = [];
     let raf = 0;
@@ -104,6 +129,7 @@ const Embers: React.FC<{ level: number; toward?: 'up' | 'centre' }> = ({ level, 
         embers.push({ x, y: h + 4, vx: (Math.random() - 0.5) * 0.3, vy: -(0.6 + Math.random() * 1.6) * (0.6 + n), life: 1, size: 0.6 + Math.random() * 1.8 });
       }
       ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
       for (let i = embers.length - 1; i >= 0; i -= 1) {
         const e = embers[i];
         if (toward === 'centre') e.vx += ((w / 2 - e.x) / w) * 0.08;
@@ -111,13 +137,12 @@ const Embers: React.FC<{ level: number; toward?: 'up' | 'centre' }> = ({ level, 
         e.y += e.vy;
         e.life -= 0.006 + Math.random() * 0.004;
         if (e.life <= 0 || e.y < -4) { embers.splice(i, 1); continue; }
-        ctx.globalAlpha = Math.max(0, e.life) * 0.9;
-        ctx.fillStyle = e.size > 1.8 ? light : glow;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = Math.max(0, e.life) * 0.8;
+        const s = e.size * 5;
+        ctx.drawImage(e.size > 1.8 ? light : glow, e.x - s / 2, e.y - s / 2, s, s);
       }
       ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -138,6 +163,60 @@ const Rising: React.FC<{ posts: WallThread[] }> = ({ posts }) => {
         <li key={`${i}-${line}`} style={{ '--i': i, '--x': `${8 + ((i * 37) % 60)}%` } as React.CSSProperties}>{line}</li>
       ))}
     </ul>
+  );
+};
+
+/**
+ * The first contact: a glow in the dark, and the piece gathering out of it,
+ * grain by grain in its own colours, until the photograph takes over. With
+ * no cut-out, or with reduced motion, the photograph simply rises out of the glow.
+ */
+const FirstLight: React.FC<{ art: Artwork; onFormed: () => void }> = ({ art, onFormed }) => {
+  const reduced = useReducedMotion();
+  const cutout = cutoutFor(art);
+  const grains = useRef<FormingHandle>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const [formed, setFormed] = useState(reduced || !cutout);
+  const [glowLevel, setGlowLevel] = useState(0.2);
+  const formedCb = useRef(onFormed);
+  formedCb.current = onFormed;
+
+  useEffect(() => {
+    if (reduced || !cutout) {
+      setGlowLevel(0.7);
+      const id = window.setTimeout(() => formedCb.current(), reduced ? 0 : 1600);
+      return () => window.clearTimeout(id);
+    }
+    let raf = 0;
+    const began = performance.now();
+    const WAIT = 900;
+    const GATHER = 4600;
+    const tick = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - began - WAIT) / GATHER));
+      const eased = 1 - Math.pow(1 - t, 2.2);
+      grains.current?.set(eased);
+      setGlowLevel(0.2 + 0.55 * eased);
+      if (t >= 1) { setFormed(true); formedCb.current(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced, cutout]);
+
+  return (
+    <div className="v2-found-first" data-found-formed={formed ? '1' : '0'}>
+      <SoftGlow level={glowLevel} className="v2-found-first-glow" />
+      <div ref={frame} className="v2-found-first-art">
+        {cutout
+          ? <img src={cutout} alt={altFor(art)} className="v2-found-first-photo" />
+          : art.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="v2-found-first-photo" />}
+      </div>
+      {cutout && !reduced && (
+        <div className="v2-found-first-grains" aria-hidden="true">
+          <FormingParticles ref={grains} src={cutout} target={frame} className="w-full h-full" />
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -191,6 +270,7 @@ const FireFound: React.FC<{
   where?: string | null;
 }> = ({ art, posts, open, signedIn, onPlace, onSignIn, draftKey, where = null }) => {
   const [step, setStep] = useState(0);
+  const [arrived, setArrived] = useState(false);
   const [fed, setFed] = useState(false);
   const [body, setBody] = useState(() => (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(draftKey) ?? '' : ''));
   const [said, setSaid] = useState<string | null>(null);
@@ -241,14 +321,11 @@ const FireFound: React.FC<{
         aria-label={tapOn ? FOUND.tap : undefined}>
 
         {step === 0 && (
-          <div className="v2-found-scene" data-found="light">
-            <div className="v2-found-light"><GlowDot size={260} warmth={0.85} breathing /></div>
-            <p className="v2-found-line">{FOUND.found}</p>
-            <div className="v2-found-thumb">
-              {art.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" className="h-full w-auto object-contain" />}
-            </div>
-            <p className="v2-found-name">{title}</p>
-            {where && <p className="v2-found-under" data-wall-venue>{where}</p>}
+          <div className="v2-found-scene v2-found-scene-first" data-found="light" data-found-arrived={arrived ? '1' : '0'}>
+            <FirstLight art={art} onFormed={() => setArrived(true)} />
+            <p className="v2-found-line v2-found-after">{FOUND.found}</p>
+            <p className="v2-found-name v2-found-after">{title}</p>
+            {where && <p className="v2-found-under v2-found-after" data-wall-venue>{where}</p>}
           </div>
         )}
 
@@ -286,13 +363,13 @@ const FireFound: React.FC<{
                 onContextMenu={(e) => e.preventDefault()}
                 data-found-hold
               >
-                <span className="v2-found-hold-light"><GlowDot size={200} warmth={0.25 + hold.progress * 0.75} /></span>
+                <span className="v2-found-hold-light"><SoftGlow level={0.15 + hold.progress * 0.85} /></span>
                 <span className="v2-found-hold-word">{FOUND.hold}</span>
               </button>
             )}
             {fed && (
               <div className="v2-found-words" data-found-words>
-                <div className="v2-found-light v2-found-bloom"><GlowDot size={220} warmth={1} breathing /></div>
+                <div className="v2-found-bloom"><SoftGlow level={1} /></div>
                 {open && !placed && (
                   <>
                     <label className="sr-only" htmlFor="found-words">{FOUND.words}</label>
