@@ -222,7 +222,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
               {asked.map((q, i) => {
                 if (!placed.get(i + 1)) return null;
                 const a = (angles[i] * Math.PI) / 180;
-                return <line key={q.key} x1={Math.sin(a) * 58} y1={-Math.cos(a) * 58} x2={Math.sin(a) * 80} y2={-Math.cos(a) * 80} data-thread={q.key} data-tier={placed.get(i + 1)!.tier} />;
+                return <line key={q.key} x1={Math.sin(a) * 58} y1={-Math.cos(a) * 58} x2={Math.sin(a) * 80} y2={-Math.cos(a) * 80} data-garden-strand={q.key} data-tier={placed.get(i + 1)!.tier} />;
               })}
             </svg>
 
