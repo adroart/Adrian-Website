@@ -29,6 +29,14 @@ contact people have to the art." So no line speaks of the artist, every light is
 with no edge (`components/v2/wall/SoftGlow.tsx`, in the globe's light colours), and the
 first screen is the art forming out of that glow.
 
+22 December, 13:41: "Think of this for someone understanding the totality of the scope of
+the project and wanting to engage, them wanting to potentially purchase, but first them
+wanting to interact. And the morning to follow." Interact first (the five screens); the scope
+as a count of every light on the planet screen; owning one as its kin and "Have one made for
+you" on the last screen. Open: what follows after they leave (proposed: "Tell me when its
+fire grows" by email through the Kit list, and greeting a returning guest by their light),
+waiting on Adrian's yes.
+
 ## How it works
 
 1. **The card.** The caretaker downloads a small standing card (100 by 140 mm) from their

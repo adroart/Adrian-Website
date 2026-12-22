@@ -6,7 +6,8 @@ import { piecePath } from '../../../utils/pieceSlug';
 import type { WallThread } from '../../../utils/pieceWall';
 import { cutoutFor } from '../../../data/v2/cutouts';
 import ArtImage from '../../ArtImage';
-import GlobeCanvas from '../foundation/globe/GlobeCanvas';
+import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
+import { neighboursOf } from '../piece/neighbours';
 import FormingParticles, { type FormingHandle } from '../opening/FormingParticles';
 import SoftGlow from './SoftGlow';
 import { atlasLightPath } from '../foundation/v2Paths';
@@ -65,6 +66,9 @@ export const FOUND = {
   theGridLine: 'Every light, and what they hold',
   own: 'One of your own',
   ownLine: 'Every work, and pieces made for you',
+  oneOf: (n: number) => `One of ${n.toLocaleString('en')} lights`,
+  kin: 'Its kin',
+  made: 'Have one made for you',
   follow: 'Follow Adrian',
   followLine: 'Instagram · @adrianrasmussen',
   share: 'Bring someone here',
@@ -278,6 +282,16 @@ const FireFound: React.FC<{
   const [busy, setBusy] = useState(false);
   const hold = useHold(useCallback(() => setFed(true), []));
   const title = displayTitle(art);
+  // The scale of the whole: every piece is a light (G6), so the count is every light but the preview's samples.
+  const { lights } = useGlobeLights({ id: art.id, title });
+  const lightCount = lights.filter((l) => l.kind !== 'placeholder').length;
+  // Its kin on the grid, the works either side of it in its family. No claim of availability here: the piece page says that.
+  const kin = React.useMemo(() => {
+    const n = neighboursOf(art);
+    if (!n) return [];
+    const seen = new Set<string>([art.id]);
+    return [n.prev, n.next].filter((k): k is Artwork => !!k && !seen.has(k.id) && !!seen.add(k.id));
+  }, [art]);
 
   useEffect(() => {
     if (typeof sessionStorage === 'undefined') return;
@@ -334,6 +348,7 @@ const FireFound: React.FC<{
             <div className="v2-found-globe"><GlobeCanvas mode="behind" work={{ id: art.id, title }} decorative /></div>
             <p className="v2-found-line">{FOUND.grid}</p>
             <p className="v2-found-under">{FOUND.gridUnder}</p>
+            {lightCount > 1 && <p className="v2-found-count" data-found-count>{FOUND.oneOf(lightCount)}</p>}
           </div>
         )}
 
@@ -400,6 +415,22 @@ const FireFound: React.FC<{
               <Link to="/creations" className="v2-wall-way" data-wall-way="own"><span className="v2-wall-way-name">{FOUND.own}</span><span className="v2-wall-way-line">{FOUND.ownLine}</span></Link>
               <a href={ADRIAN_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="v2-wall-way" data-wall-way="follow"><span className="v2-wall-way-name">{FOUND.follow}</span><span className="v2-wall-way-line">{FOUND.followLine}</span></a>
             </nav>
+            {kin.length > 0 && (
+              <div className="v2-found-kin" data-found-kin>
+                <p className="v2-found-kin-label">{FOUND.kin}</p>
+                <ul>
+                  {kin.map((k) => (
+                    <li key={k.id}>
+                      <Link to={piecePath(k)} aria-label={displayTitle(k)}>
+                        <ArtImage publicId={k.coverImage} alt={altFor(k)} variant="tile" className="v2-found-kin-art" />
+                        <span>{displayTitle(k)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link to="/commission" className="v2-found-quiet" data-found-made>{FOUND.made}</Link>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
               <button type="button" className="v2-found-quiet" onClick={share} data-found-share>{FOUND.share}</button>
               <a href="#leave" className="v2-found-quiet">{FOUND.read}</a>
