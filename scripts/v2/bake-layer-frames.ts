@@ -35,6 +35,8 @@ const masksPx = Number(opt('masks', '0'));
 const solo = Number(opt('solo', '0'));
 /** --no-skins: bare wood from the theme, even when photo skins sit beside the model. */
 const noSkins = args.includes('--no-skins');
+/** --solo-spread S: the spread the solo sheet is drawn at (default 1, open; 0 is the closed stack, straight on). */
+const soloSpread = Number(opt('solo-spread', '1'));
 
 const bundle = await build({
   entryPoints: [new URL('./bake/entry.ts', import.meta.url).pathname],
@@ -81,7 +83,7 @@ if (journeyFrames > 0) {
 }
 mkdirSync(out, { recursive: true });
 if (solo > 0) {
-  save('solo.webp', await page.evaluate(([a]) => window.bakeFrame(1, a), [solo - 1] as const));
+  save('solo.webp', await page.evaluate(([s, a]) => window.bakeFrame(s, a), [soloSpread, solo - 1] as const));
   await browser.close();
   console.log(`Baked sheet ${solo} alone into ${out}`);
   process.exit(0);

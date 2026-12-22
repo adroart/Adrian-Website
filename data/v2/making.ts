@@ -177,30 +177,52 @@ export const SKETCH_RENDERS: Readonly<Record<string, string>> = {
 export const MAKING_WALL = '/v2/renders/making/wall.jpg';
 
 /**
- * One layer of a piece, rendered alone in bare wood from its own layer model,
- * for the cutting step (Adrian, 18 December 2026: "the laser cutting maybe
- * that's just one layer that's rendered"). Baked, turned a little so it is a
- * picture of a sheet and never a tracing of the cut file:
- *   bake-layer-frames.ts <model> --key <key> --out <dir> --solo 5 --no-skins
- *     --theme '{"dim":0,"openDepth":0,"turnX":12,"turnY":20,"palette":["#cfae7c"],"grain":0.35}'
+ * A piece's layers as flat pictures, each sheet alone and straight on, once in
+ * bare wood and once painted, all in one frame so they lie exactly on one
+ * another and on the closed stack (Adrian, 19 December 2026: "the drawing is
+ * actually not moving and it's just moving to one layer of the cutting [...]
+ * that one layer expands into multiple layers stacked as they're being
+ * painted"). `first` is the sheet the drawing becomes; `order` is how the
+ * others join it. Small softened pictures, never the cut file: each sheet's
+ * outline is baked from the layer model, 1440 by 1080, and the pictures are
+ * made by scripts/v2/making/build-making-layers.py; bare-N is pale wood with a burned laser edge
+ * drawn inside that outline, painted-N is the piece's own photograph cut to
+ * that outline (so the painted stack is the photograph), and blank is the
+ * whole board the laser starts from (Adrian, 19 December 2026, P43: "the
+ * textures for the wood and the layers for the painting [...] not quite right").
  */
-export const CUT_LAYERS: Readonly<Record<string, string>> = {
-  'SIG-105': '/v2/making/cut-SIG-105.webp',
+export const MAKING_LAYERS: Readonly<Record<string, { base: string; first: number; order: readonly number[]; piece: string }>> = {
+  // The top sheet is the one cut (Adrian, 19 December 2026: "use the top layer for what's being cut"); the others join beneath it.
+  'SIG-105': { base: '/v2/making/layers-SIG-105', first: 6, order: [5, 4, 3, 2, 1], piece: '/v2/making/layers-SIG-105/piece.webp' },
 };
 
 /**
  * How the layers come together in the making (Adrian, 18 December 2026: "make
  * sure the piece coming together as you're scrolling down is really cool"):
  * they stand deep and turned, and seat one after another, back board first,
- * the front frame last. `theme` drives the live 3D sheets; `baked` is the same
+ * the front frame last. Since 19 December 2026 the painted stack first splits
+ * apart into this pose, then seats. `theme` drives the live 3D sheets; `baked` is the same
  * movement as pictures, for the devices that cannot run them
  * (bake-layer-frames.ts with --theme set to this theme).
  */
-export const TOGETHER_LOOK: Readonly<Record<string, { theme: { openDepth: number; turnX: number; turnY: number; stagger: number }; baked: { base: string; frames: number } }>> = {
-  'SIG-105': {
-    theme: { openDepth: 0.95, turnX: 10, turnY: 28, stagger: 0.6 },
-    baked: { base: '/v2/take-apart/creation-unfolding/making', frames: 24 },
-  },
+export const TOGETHER_LOOK: Readonly<Record<string, { theme: { openDepth: number; turnX: number; turnY: number; stagger: number; shadows: boolean }; baked: { base: string; frames: number }; bakedOnly?: boolean }>> = {
+  // Creation Unfolding no longer uses a rendered split here: its own flat painted sheets part in place
+  // (MAKING_LAYERS, P44), so the piece that was painted is the piece that is glued. Kept for a piece that has
+  // a layer model but no flat sheets.
+};
+
+/**
+ * Where the gemstones are set at the crystals step, as shares of the piece's
+ * own picture, x then y, in the order they arrive: the eight around the
+ * centre, then the one in the centre (Adrian, 19 December 2026: "we put eight
+ * gemstones on it with one in the center"). Drawn light, not a photograph of
+ * stones, until the crystals roll is filmed (C47).
+ */
+export const CRYSTAL_POINTS: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> = {
+  'SIG-105': [
+    [0.5, 0.345], [0.59, 0.39], [0.627, 0.5], [0.59, 0.61], [0.5, 0.655], [0.41, 0.61], [0.373, 0.5], [0.41, 0.39],
+    [0.5, 0.5],
+  ],
 };
 
 /**

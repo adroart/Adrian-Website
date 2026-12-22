@@ -271,34 +271,65 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
-  // Light tier: pictures baked from the 3D scene, chosen by the scroll.
   await page.goto('/making?tier=light');
   await expect(page.locator('#take-apart')).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Pull the layers apart' })).toHaveCount(0);
   const forming = page.locator('[data-forming]');
   const step = page.locator('[data-element="assembling"]');
   const scrollTo = (frac: number) => step.evaluate((el, f) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * f), frac);
-  await scrollTo(0.4);
+  // P39: one piece that never leaves its place. At the start of the painting one bare sheet stands where the drawing was;
+  // by its end the whole stack is there, painted; then the gluing splits that stack apart.
+  const paint = page.locator('[data-element="painting"]');
+  const stack = page.locator('[data-forming-stack]');
+  await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.6));
+  await expect(stack).toHaveAttribute('data-sheets', '1');
+  await expect(stack).toBeVisible();
+  await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height * 0.5));
+  expect(Number(await stack.getAttribute('data-sheets'))).toBeGreaterThan(2);
+  await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight * 0.95));
+  await expect(stack).toHaveAttribute('data-sheets', '6');
+  await expect(stack).toHaveAttribute('data-painted', '6');
+  // P44: the gluing is the painted stack itself, leaning back with its sheets lifting apart; no rendered stack takes its place.
+  await expect(page.locator('[data-forming-together]')).toHaveCount(0);
+  await scrollTo(-0.2);
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
-  await expect(forming).toHaveAttribute('data-apart', 'baked');
-  const together = page.locator('[data-forming-together]');
-  const open = Number(await together.getAttribute('data-spread'));
-  expect(open).toBeGreaterThan(20);
-  await expect(page.locator('[data-forming-together] [data-baked-frame]')).not.toHaveAttribute('data-baked-frame', 'frame-00.webp');
-  // Scrolling on closes them.
-  await scrollTo(0.02);
-  await expect(together).toHaveAttribute('data-spread', '0');
-  await expect(page.locator('[data-forming-together] [data-baked-frame]')).toHaveAttribute('data-baked-frame', 'frame-00.webp');
+  await expect(forming).toHaveAttribute('data-apart', 'sheets');
+  await expect(stack).toBeVisible();
+  expect(Number(await stack.getAttribute('data-spread'))).toBeGreaterThan(20);
+  await expect(stack.locator('.v2-forming-edge').first()).toBeAttached();
+  // Scrolling on seats them: home before the step ends, and then the photograph itself stands there.
+  await step.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height * 0.3));
+  expect(Number(await stack.getAttribute('data-spread'))).toBeGreaterThan(0);
+  await step.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight));
+  await expect(stack).toHaveAttribute('data-spread', '0');
+  await expect(stack).toBeHidden();
+  await expect(forming.locator('.v2-forming-photo')).toBeVisible();
+  await expect(forming.locator('.v2-forming-photo')).toHaveAttribute('src', /layers-SIG-105\/piece\.webp$/);
   await expect(step.locator('[data-honest-label="render"]')).toHaveText(/layer files/);
   await expect(step.locator('[data-roll]')).toHaveCount(0);
 
-  // Full tier: the real sheets in 3D, or the pictures without an error.
+  // P38: nothing runs on a clock. Halfway into the cutting the line of light stands mid-stage, the sketch to its right;
+  // at the end of the crystals all nine gemstones are set (eight and one in the centre, P39); and the page ends at the wall.
+  const at = (key: string, frac: number) => page.locator(`[data-element="${key}"]`).evaluate((el, f) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * f), frac);
+  await page.locator('[data-element="cutting"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height * 0.3));
+  // P40: the top sheet is traced in by the laser, part way through here, with the drawing still under it; no line crosses the stage.
+  await expect(page.locator('.v2-forming-laser')).toHaveCount(0);
+  const trace = Number(await page.locator('[data-forming-stack] [data-sheet="6"] [data-cut-trace]').getAttribute('data-cut-trace'));
+  expect(trace).toBeGreaterThan(10);
+  expect(trace).toBeLessThan(90);
+  await expect(page.locator('.v2-forming-sketch')).toBeVisible();
+  await page.locator('[data-element="crystals"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight));
+  await expect(page.locator('.v2-forming-stone[data-stone="set"]')).toHaveCount(9);
+  await expect(page.locator('.v2-forming-stone [data-gem]')).toHaveCount(9);
+  await at('crystals', 1.0);
+  await expect(page.locator('.v2-forming-stone[data-stone]')).toHaveCount(0);
+  await expect(page.locator('#journal-heading')).toHaveCount(0);
+  await expect(page.locator('[data-element="wall"] [data-making-journal]')).toBeVisible();
+
+  // Full tier: the same sheets, the same way, without an error.
   await page.goto('/making?tier=full');
-  await scrollTo(0.4);
-  await expect.poll(async () => {
-    if ((await forming.getAttribute('data-apart')) === 'baked') return 'fallback';
-    return page.locator('[data-take-apart-canvas="ready"]').count().then((n) => (n ? 'ready' : 'loading'));
-  }, { timeout: 15000 }).not.toBe('loading');
+  await scrollTo(-0.2);
+  await expect(forming).toHaveAttribute('data-apart', 'sheets');
   expect(errors).toEqual([]);
 });
 
@@ -307,7 +338,7 @@ test('with reduced motion the making shows the piece whole at the gluing, with n
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto('/making');
-  await page.locator('[data-step-word="assembling"]').click();
+  await page.locator('[data-element="assembling"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(page.locator('[data-forming]')).toHaveAttribute('data-phase', 'assembling');
   await expect(page.locator('[data-forming-together]')).toHaveCount(0);
   await expect(page.locator('[data-forming] .v2-forming-photo')).toHaveCSS('opacity', '1');
@@ -379,7 +410,9 @@ test('the menu has five words, Studio opens three, Commission sits apart', async
   await nav.getByRole('link', { name: 'Coming into form' }).click();
   await expect(page).toHaveURL(/\/making$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
-  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveText(['The sketch', 'The cutting', 'The painting', 'The layers, glued together', 'The crystals', 'On the wall']);
+  // No row of step links: one name, the step being read, stays under the piece (P41).
+  await expect(page.locator('[data-making-scroll] [data-step-word]')).toHaveCount(0);
+  await expect(page.locator('[data-making-scroll] [data-step-title]')).toHaveText('The sketch');
 });
 
 test('the phone bar is five line marks with no Menu step, Studio opens its three words (H14)', async ({ page }) => {
@@ -1647,7 +1680,7 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await expect(scroll.locator('.v2-forming-sketch')).toHaveAttribute('data-sketch', 'render');
   await expect(scroll.locator('.v2-forming-sketch img')).toHaveAttribute('src', /sketch-SIG-105\.webp$/);
   await expect(scroll.locator('[data-element="sketch"] [data-honest-label="render"]')).toHaveText(/pencil study/);
-  await expect(scroll.locator('.v2-forming-cut img')).toHaveAttribute('src', /cut-SIG-105\.webp$/);
+  await expect(scroll.locator('[data-forming-stack] [data-sheet="6"] img').first()).toHaveAttribute('src', /layers-SIG-105\/painted-6\.webp$/);
   const forming = scroll.locator('[data-forming]');
   await expect(forming).toHaveAttribute('data-phase', 'sketch');
   await expect(forming).toHaveAttribute('data-traced', 'true');
@@ -1656,14 +1689,14 @@ test('Coming into form is one scroll: a piece comes into form from its own outli
   await expect(forming).toHaveCSS('background-image', 'none');
   await expect(scroll.locator('[data-element="painting"] [data-honest-label="photograph"]')).toHaveText(/Airbrushing/);
   // At the gluing the piece's own layers take the photograph's place.
-  await scroll.locator('[data-step-word="assembling"]').click();
+  await scroll.locator('[data-element="assembling"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(forming).toHaveAttribute('data-phase', 'assembling');
-  await expect(forming.locator('[data-forming-together]')).toHaveCSS('opacity', '1');
+  await expect(forming).toHaveAttribute('data-apart', 'sheets');
   // The piece follows the reading; at the wall the view draws back and it hangs in a room (P32).
-  await scroll.locator('[data-step-word="painting"]').click();
+  await scroll.locator('[data-element="painting"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(forming).toHaveAttribute('data-phase', 'painting');
   await scroll.locator('[data-element="wall"]').scrollIntoViewIfNeeded();
-  await scroll.locator('[data-step-word="wall"]').click();
+  await scroll.locator('[data-element="wall"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.3));
   await expect(forming).toHaveAttribute('data-phase', 'wall');
   await expect(forming).toHaveAttribute('data-hung', 'room');
   await expect(forming.locator('.v2-forming-room')).toHaveCSS('opacity', '1');
