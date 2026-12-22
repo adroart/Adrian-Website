@@ -165,6 +165,21 @@ own locked meaning always showing. Under the title, the piece's own first paragr
 page's own link to its companion card on Mandala Codes. "Its dream" became "The dream it holds"
 (echoing his prompt "What dream will it hold for you?"). The sky line was removed.
 
+## Proposal: questions that grow from the piece's card (22 December 2026, waiting on Adrian)
+
+Adrian asked where a caretaker sees the piece's connection to its card ("show me this, help me with
+it"). The garden now links to the card. The proposal goes further: each Universal Language piece
+gets three more questions, one per time, drafted from its own finished card on Mandala Codes
+(`adroart/mandalacodes` `oracle/cards/NN.md`: the `meta.centre` line, CODE, the gift), and they
+sit on the ring as lights marked "From its card". Drafts for card 48 (Doorways of the Unknown):
+
+- Honoring the past: "When were you asked for more than you had, and found it anyway?"
+- Living in the present: "What are you being asked for now that you do not yet know how to give?"
+- Creating for the future: "What do you hope the people who come to you will find when they draw from you?"
+
+Pieces outside Universal Language have no card and keep the twelve. Pictures:
+`proposal-19-card-questions.jpg`, `desktop-20-card-question-in-garden.jpg` (a staged look, not built).
+
 ## Still his
 
 - Yes or changes to the twelve questions, their guidance lines, and the dream's prompt (the
