@@ -190,7 +190,7 @@ float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float ht(vec3 n){float g=tx(n).g;vec3 p=n*9.+20.;return g*1.25+smoothstep(.2,.8,g)*(ns(p)*.5+ns(p*2.3)*.26+ns(p*5.1)*.12);}
 mat3 transpose3(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]);}
 
-vec2 pools(vec3 n){float s=0.,f=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=min(P.w,1.2)*exp(-a*700./(.6+.4*P.w));f+=min(P.w,1.6)*exp(-a*900./(.3+.7*P.w));}return vec2(1.-exp(-s),1.-exp(-f));}
+vec2 pools(vec3 n){float s=0.,f=0.;for(int i=0;i<32;i++){vec4 P=PL[i];if(P.w<=0.)continue;float a=1.-dot(n,P.xyz);s+=min(P.w,1.2)*exp(-a*700./(.6+.4*P.w));float wv=.45+1.1*ns(n*11.+P.xyz*37.)*ns(n*4.+P.xyz*13.+3.);f+=min(P.w,1.6)*exp(-a*900.*(1.6-wv)/(.3+.7*P.w));}return vec2(1.-exp(-s),1.-exp(-f));}
 vec3 metal(vec3 v,vec3 n){vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);vec3 t=tx(n);float d=.0026;
 float hx=ht(normalize(n+e*d))-ht(normalize(n-e*d)),hy=ht(normalize(n+k*d))-ht(normalize(n-k*d));
 vec3 b=normalize(n-(e*hx+k*hy)*.45);float land=smoothstep(.44,.56,t.r);
@@ -208,7 +208,7 @@ float tex=.6+.7*f-.3*vein;
 vec3 L=LND*vec3(.5,.37,.3)*tex*(.25+.9*pow(dk,1.2))*(.12+.88*term)+CST*sp*.12*term;
 float so=pow(max(dot(v,hv),0.),24.),broad=pow(max(dot(v,hv),0.),5.);
 vec3 O=SEA*(.32+.3*term)+RIM*(so*.08+broad*.015);
-vec2 pw=pools(n);float pl=pw.x;float fl=texture2D(R,uv(n)).r*land;L+=LND*.025*fl*term;L*=1.+1.*pl;vec3 col=mix(O,L,land)+CST*coast*(.03+.09*term+.45*pl);col+=GLW*pl*(land*(.12+.22*tex)+coast*.4+.02);col+=GLW*fl*pw.y*1.6;
+vec2 pw=pools(n);float pl=pw.x;float fl=texture2D(R,uv(n)).r*land;L+=LND*.025*fl*term;L*=1.+1.*pl;vec3 col=mix(O,L,land)+CST*coast*(.03+.09*term+.45*pl);col+=GLW*pl*(land*(.12+.22*tex)+coast*.4+.02);float fr=pow(fl,1.5)*(.7+.6*ns(n*260.+7.));col+=mix(GLW*vec3(.8,.5,.28),GLW*1.2,pw.y*pw.y)*fr*pw.y*1.9;
 float rim=pow(1.-v.z,6.);col+=RIM*rim*(.08+.9*smoothstep(-.2,.7,dot(v,key)));
 return col;}
 vec3 glass(vec3 v,vec3 n){float px=1./C.z;float d=1.4*px;vec3 e=normalize(cross(vec3(0,1,0),n)+1e-5),k=cross(n,e);
