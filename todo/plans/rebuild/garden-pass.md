@@ -125,7 +125,7 @@ journey until he agrees the look, then the same data (place, review, homes) wire
 
 Pictures: `*-10-garden-piece.jpg`, `*-11-garden-writing.jpg`.
 
-## Fourth pass: a dream you feed, not work (22 December 2026, ruling G58)
+## Fourth pass: a dream you feed, not work (22 December 2026, ruling G60)
 
 Adrian, 13:09 UTC: "When I look at this, to me it feels like work. I don't want this to look like
 work. I want it to be a dream of empowering your life and putting it into something that you love
@@ -153,14 +153,23 @@ of your own", the homes and their bodies). New drafted lines (unapproved, on the
 "Every light is a piece, held by someone, fed by what they place in it.", "Touch a light to answer
 it", and the landed line. It still shows the sample and sends nothing; live wiring follows his yes.
 
-Pictures: `*-12-garden-sky.jpg`, `*-13-garden-writing.jpg`, `*-14-garden-placed.jpg`,
+Pictures after his notes: `*-16-garden-quieter.jpg`, `*-17-three-homes.jpg`, `*-18-what-it-carries.jpg`. Earlier: `*-12-garden-sky.jpg`, `*-13-garden-writing.jpg`, `*-14-garden-placed.jpg`,
 `desktop-15-light-whispers.jpg`, and the film `garden-placing.mp4`.
+
+Same day, 13:44 to 13:46, Adrian: the stars felt gimmicky ("they don't need to be as extreme. Maybe
+they're twinkling, maybe there's not as many"); "Let it shine. Keep it with the piece and seal it is
+kind of hard to understand"; and where does a caretaker see what the piece is connected to. So:
+the sky is now one small fixed light for every third piece, mostly faint, each brightening now and
+then. The three homes are three side-by-side choices under "Where these words go", each with its
+own locked meaning always showing. Under the title, the piece's own first paragraph and the piece
+page's own link to its companion card on Mandala Codes. "Its dream" became "The dream it holds"
+(echoing his prompt "What dream will it hold for you?"). The sky line was removed.
 
 ## Still his
 
 - Yes or changes to the twelve questions, their guidance lines, and the dream's prompt (the
   highest-stakes line in the flow: every guest reads its answer).
 - The small drafted labels: "Shining with the piece", "Kept with the piece", "Sealed", "Fold it away", the sample line, "Its dream", "Plant it", "Add to your dream", "Your own questions",
-  the landed line, the sky line ("Every light is a piece..."), "Touch a light to answer it", the third gathering screen's body, "Begin, with the code under it".
+  the landed line, "The dream it holds", "Touch a light to answer it", the third gathering screen's body, "Begin, with the code under it".
 - The four circles of a dream (self, family, community, planet) as a choice on the dream itself is
   still an open call; the future questions carry them for now.

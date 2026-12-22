@@ -54,7 +54,8 @@ test('G57: the for-sale page has no garden, and the garden is the piece, large, 
   const vp = page.viewportSize()!;
   // the piece is the centre of the page: large on desktop, over half the width on a phone, with the lights around it
   expect(box!.width).toBeGreaterThan(info.project.name === 'chromium' ? vp.height * 0.35 : vp.width * 0.5);
-  await expect(garden.locator('[data-garden-sky]')).toHaveCount(1);
+  await expect(garden.locator('[data-garden-about]')).toHaveCount(1);
+  await expect(garden.locator('[data-garden-card-door]')).toHaveAttribute('href', /mandalacodes/);
 
   await garden.locator('[data-garden-card="breath-away"]').click();
   await garden.locator('.gx-field').fill('The night the valley went silent.');

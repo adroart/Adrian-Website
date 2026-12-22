@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FULL_ARCHIVE } from '../../../data/mockData';
 
 import type { Artwork } from '../../../types';
-import { FULL_ARCHIVE } from '../../../data/mockData';
 import { img } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
 import { DREAM_PROMPT, GARDEN_TIMES, askedGardenQuestions, type GardenTime } from '../../../utils/gardenQuestions';
@@ -11,6 +11,7 @@ import { COPY } from '../../collector/copy';
 import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from '../../collector/garden';
 import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
+import { companionCardUrl } from '../../../utils/universalLanguage';
 
 /*
  * Feeding your piece (Adrian, 20 and 22 December 2026). Not a form: "a dream of
@@ -35,9 +36,10 @@ type Mode = 'garden' | 'write' | 'placing';
 
 /** Drafted 22 December 2026, not his. */
 const SAMPLE = 'Sample. Nothing here is sent.';
-const SKY_LINE = 'Every light is a piece, held by someone, fed by what they place in it.';
 const TOUCH = 'Touch a light to answer it';
-const DREAM_LABEL = 'Its dream';
+const DREAM_LABEL = 'The dream it holds';
+// the piece page's own words for its companion card (WordsLayer.tsx)
+const CARD_DOOR = 'Explore this piece’s companion card on Mandala Codes';
 const PLANT_IT = 'Plant it';
 const LANDED = 'Placed. It lives with the piece now, and its light is warmer.';
 const MARK: Record<DreamTier, string> = { shine: 'Shining with the piece', keep: 'Kept with the piece', seal: 'Sealed' };
@@ -62,8 +64,10 @@ function seeded(text: string, salt: number): number {
 }
 
 /**
- * The sky: one faint light for every piece in his archive, drifting very
- * slowly. Still under reduced motion.
+ * The sky: a scatter of small lights, one for some of the pieces in his
+ * archive, each fixed in place and twinkling now and then. Kept sparse and
+ * quiet (Adrian 22 December: "not as extreme... twinkling... not as many").
+ * Still under reduced motion.
  */
 const core0 = [255, 244, 222].join(', ');
 const soft0 = [243, 231, 207].join(', ');
@@ -74,8 +78,8 @@ const Sky: React.FC<{ ids: string[] }> = ({ ids }) => {
     const ctx = el?.getContext('2d');
     if (!el || !ctx) return undefined;
     const stars = ids.map((id) => ({
-      x: seeded(id, 1), y: seeded(id, 2), r: 0.7 + seeded(id, 3) * 1.5,
-      phase: seeded(id, 4) * Math.PI * 2, speed: 0.2 + seeded(id, 5) * 0.4,
+      x: seeded(id, 1), y: seeded(id, 2), r: 0.6 + seeded(id, 3) * 1.0,
+      phase: seeded(id, 4) * Math.PI * 2, speed: 0.15 + seeded(id, 5) * 0.35,
     }));
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // the light's colours live in master.css (--gx-star, --gx-star-soft) as "r, g, b"
@@ -90,15 +94,17 @@ const Sky: React.FC<{ ids: string[] }> = ({ ids }) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       const time = still ? 0 : t / 1000;
-      const small = w < 640 ? 0.55 : 1;
+      const small = w < 640 ? 0.75 : 1;
       for (const s of stars) {
-        const x = ((s.x + time * 0.002 * s.speed) % 1) * w;
-        const y = s.y * h + Math.sin(time * 0.12 * s.speed + s.phase) * 8;
-        const a = (0.22 + 0.4 * (0.5 + 0.5 * Math.sin(time * 0.7 * s.speed + s.phase))) * (small < 1 ? 0.8 : 1);
-        const reach = s.r * 6 * small;
+        const x = s.x * w;
+        const y = s.y * h;
+        // mostly faint; now and then one brightens and fades again
+        const pulse = 0.5 + 0.5 * Math.sin(time * s.speed + s.phase);
+        const a = 0.16 + 0.56 * pulse ** 6;
+        const reach = s.r * 3.5 * small * (1 + 0.4 * pulse ** 6);
         const g = ctx.createRadialGradient(x, y, 0, x, y, reach);
         g.addColorStop(0, `rgba(${core}, ${a})`);
-        g.addColorStop(0.25, `rgba(${soft}, ${a * 0.45})`);
+        g.addColorStop(0.3, `rgba(${soft}, ${a * 0.35})`);
         g.addColorStop(1, `rgba(${soft}, 0)`);
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(x, y, reach, 0, Math.PI * 2); ctx.fill();
@@ -147,8 +153,12 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
 
   const asked = useMemo(() => askedGardenQuestions(), []);
   const angles = useMemo(() => ringAngles(asked.map((q) => q.time)), [asked]);
-  const sky = useMemo(() => FULL_ARCHIVE.map((w) => w.id).filter((id) => id !== art.id), [art.id]);
   const warmth = gardenWarmth(placed.size + own.length);
+  // what the piece itself carries: its first paragraph, and its companion card
+  const about = (art.longDescription || art.description || '').split(/\n{2,}/).find(Boolean) ?? '';
+  const cardUrl = companionCardUrl(art);
+  // one light for every third piece in the archive: a few, never a crowd
+  const sky = useMemo(() => FULL_ARCHIVE.map((w) => w.id).filter((id, i) => id !== art.id && i % 3 === 0), [art.id]);
   const dream = placed.get(0);
 
   const begin = (slot: number) => {
@@ -284,7 +294,8 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
             <p key={o.question + o.body} className="gx-own-answer"><span>{o.question}</span>{o.body}</p>
           ))}
           <p className="gx-title"><span className="gx-eyebrow">{seriesLine(art)}</span><span className="gx-name">{displayTitle(art)}</span></p>
-          <p className="gx-sky-line">{SKY_LINE}</p>
+          {about && <p className="gx-about" data-garden-about>{about}</p>}
+          {cardUrl && <a className="gx-card" href={cardUrl} target="_blank" rel="noopener noreferrer" data-garden-card-door>{CARD_DOOR}</a>}
           <div className="gx-ways">
             <Link to={piecePath(art)} className="gx-back" data-caretaker-back>{COPY.page.back}</Link>
             <span className="gx-sample" data-garden-sample>{SAMPLE}</span>
@@ -317,14 +328,15 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
             <p className="gx-guide">{COPY.ritual.note}</p>
           ) : (
             <div className="gx-homes">
+              <p className="gx-eyebrow">{T.whereLabel}</p>
               <div className="gx-home-row" role="radiogroup" aria-label={T.whereLabel}>
                 {HOMES.map((h) => (
                   <button key={h} type="button" role="radio" aria-checked={tier === h} className="gx-home" data-on={tier === h ? '1' : '0'} onClick={() => setTier(h)}>
-                    <span className="gx-home-dot" />{HOME_TITLE[h]}
+                    <span className="gx-home-title"><span className="gx-home-dot" />{HOME_TITLE[h]}</span>
+                    <span className="gx-home-body">{HOME_BODY[h]}</span>
                   </button>
                 ))}
               </div>
-              <p className="gx-home-body" key={tier}>{HOME_BODY[tier]}</p>
             </div>
           )}
           <div className="gx-actions">
