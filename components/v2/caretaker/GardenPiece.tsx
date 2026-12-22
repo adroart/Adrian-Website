@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
+import { FULL_ARCHIVE } from '../../../data/mockData';
 import { img } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
-import { DREAM_PROMPT, GARDEN_TIMES, askedGardenQuestions } from '../../../utils/gardenQuestions';
+import { DREAM_PROMPT, GARDEN_TIMES, askedGardenQuestions, type GardenTime } from '../../../utils/gardenQuestions';
 import type { DreamTier } from '../../collector/api';
 import { COPY } from '../../collector/copy';
 import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from '../../collector/garden';
@@ -12,25 +13,32 @@ import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
 
 /*
- * The caretaker's own piece, large (Adrian, 20 December 2026: "it's this
- * center panel that you enter things into instead of a large beautiful piece
- * So it needs a newer design"; and the garden belongs only where someone has
- * a piece "to add it into to feed their fire", never on the page that sells it).
+ * Feeding your piece (Adrian, 20 and 22 December 2026). Not a form: "a dream of
+ * empowering your life and putting it into something that you love and feeding
+ * it ... not just like a text, but like a inspiring project that we are a part of."
  *
- * The piece leads, at its true shape and as large as the screen allows, lit
- * by what has been placed in it. Its dream sits under it, as guests read it
- * first. His questions sit beside it under his three times, as lines of the
- * page, not boxes in a panel; opening one turns that side into the writing,
- * with the piece still there. Every word is his (COPY, utils/gardenQuestions):
- * this file changes only the look. It shows his walk-through's sample and
- * sends nothing; the live garden keeps his wired journey until this look is
- * agreed.
+ * The piece sits at the heart, breathing a light that warms with everything
+ * placed in it. Around it, his questions are lights on a ring under his three
+ * times (honoring the past, living in the present, creating for the future);
+ * an answered one burns and is threaded to the piece. Behind it all, a sky
+ * with one faint light for every piece of his, each held by someone: the
+ * project the caretaker is part of. Opening a light is a quiet moment: the
+ * piece dims and rises, the question takes the room, and placing the words
+ * sends them into the piece as a spark, and its glow grows.
+ *
+ * Every word is his (COPY, utils/gardenQuestions); only the lines marked
+ * drafted below are new. It shows the sample and sends nothing.
  */
 
 type Placed = { body: string; tier: DreamTier };
+type Mode = 'garden' | 'write' | 'placing';
 
-/** Drafted 20 December 2026, not his. */
-const SAMPLE = 'Sample: a caretaker’s own piece. Nothing here is sent.';
+/** Drafted 22 December 2026, not his. */
+const SAMPLE = 'Sample. Nothing here is sent.';
+const SKY_LINE = 'Every light is a piece, held by someone, fed by what they place in it.';
+const TOUCH = 'Touch a light to answer it';
+const DREAM_LABEL = 'Its dream';
+const PLANT_IT = 'Plant it';
 const LANDED = 'Placed. It lives with the piece now, and its light is warmer.';
 const MARK: Record<DreamTier, string> = { shine: 'Shining with the piece', keep: 'Kept with the piece', seal: 'Sealed' };
 const HOMES: DreamTier[] = ['shine', 'keep', 'seal'];
@@ -46,166 +54,285 @@ function sampleGarden(): Map<number, Placed> {
   return out;
 }
 
-const Mark: React.FC<{ tier: DreamTier }> = ({ tier }) => (
-  <span className="v2-gp-mark" data-garden-mark={tier} data-lit={tier === 'shine' ? '1' : '0'}>{MARK[tier]}</span>
-);
+/** a stable 0..1 from a string, so each piece keeps its place in the sky */
+function seeded(text: string, salt: number): number {
+  let h = 2166136261 ^ salt;
+  for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 100000) / 100000;
+}
+
+/**
+ * The sky: one faint light for every piece in his archive, drifting very
+ * slowly. Still under reduced motion.
+ */
+const core0 = [255, 244, 222].join(', ');
+const soft0 = [243, 231, 207].join(', ');
+const Sky: React.FC<{ ids: string[] }> = ({ ids }) => {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = canvas.current;
+    const ctx = el?.getContext('2d');
+    if (!el || !ctx) return undefined;
+    const stars = ids.map((id) => ({
+      x: seeded(id, 1), y: seeded(id, 2), r: 0.7 + seeded(id, 3) * 1.5,
+      phase: seeded(id, 4) * Math.PI * 2, speed: 0.2 + seeded(id, 5) * 0.4,
+    }));
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // the light's colours live in master.css (--gx-star, --gx-star-soft) as "r, g, b"
+    const css = getComputedStyle(el);
+    const core = css.getPropertyValue('--gx-star').trim() || core0;
+    const soft = css.getPropertyValue('--gx-star-soft').trim() || soft0;
+    let frame = 0;
+    const draw = (t: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = el.clientWidth; const h = el.clientHeight;
+      if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const time = still ? 0 : t / 1000;
+      const small = w < 640 ? 0.55 : 1;
+      for (const s of stars) {
+        const x = ((s.x + time * 0.002 * s.speed) % 1) * w;
+        const y = s.y * h + Math.sin(time * 0.12 * s.speed + s.phase) * 8;
+        const a = (0.22 + 0.4 * (0.5 + 0.5 * Math.sin(time * 0.7 * s.speed + s.phase))) * (small < 1 ? 0.8 : 1);
+        const reach = s.r * 6 * small;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, reach);
+        g.addColorStop(0, `rgba(${core}, ${a})`);
+        g.addColorStop(0.25, `rgba(${soft}, ${a * 0.45})`);
+        g.addColorStop(1, `rgba(${soft}, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, reach, 0, Math.PI * 2); ctx.fill();
+      }
+      if (!still) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [ids]);
+  return <canvas ref={canvas} className="gx-sky" aria-hidden data-garden-sky={ids.length} />;
+};
+
+/**
+ * Where each question's light sits on the ring: three arcs, past to the
+ * left, present above, future to the right, and an open gap below.
+ * Degrees, 0 = straight up, clockwise.
+ */
+function ringAngles(times: GardenTime[]): number[] {
+  const arcs: Record<GardenTime, [number, number]> = { past: [-145, -50], present: [-30, 30], future: [50, 145] };
+  const count: Record<GardenTime, number> = { past: 0, present: 0, future: 0 };
+  times.forEach((t) => { count[t] += 1; });
+  const seen: Record<GardenTime, number> = { past: 0, present: 0, future: 0 };
+  return times.map((t) => {
+    const [a, b] = arcs[t];
+    const n = count[t];
+    const i = seen[t]++;
+    return n === 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1);
+  });
+}
+const TIME_ANGLE: Record<GardenTime, number> = { past: -97, present: 0, future: 97 };
 
 const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
   const [placed, setPlaced] = useState(sampleGarden);
   const [own, setOwn] = useState<Array<{ question: string; body: string }>>([]);
+  const [mode, setMode] = useState<Mode>('garden');
   const [open, setOpen] = useState<number | null>(null);
+  const [near, setNear] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [ownQuestion, setOwnQuestion] = useState('');
   const [tier, setTier] = useState<DreamTier>('shine');
-  const [landed, setLanded] = useState<number | null>(null);
+  const [flare, setFlare] = useState(0);
+  const [lit, setLit] = useState<number | null>(null);
+  const spark = useRef<HTMLSpanElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const heart = useRef<HTMLDivElement>(null);
+
   const asked = useMemo(() => askedGardenQuestions(), []);
-  const home = piecePath(art);
+  const angles = useMemo(() => ringAngles(asked.map((q) => q.time)), [asked]);
+  const sky = useMemo(() => FULL_ARCHIVE.map((w) => w.id).filter((id) => id !== art.id), [art.id]);
   const warmth = gardenWarmth(placed.size + own.length);
   const dream = placed.get(0);
 
   const begin = (slot: number) => {
     setOpen(slot);
-    setText(slot > 0 && placed.get(slot) ? placed.get(slot)!.body : slot === 0 ? dream?.body ?? '' : '');
+    setNear(null);
+    setText(placed.get(slot)?.body ?? '');
     setTier(placed.get(slot)?.tier ?? 'shine');
     setOwnQuestion('');
-    setLanded(null);
+    setMode('write');
   };
-  // Opening a question or returning to the garden keeps the side in view: on a phone the piece sits above it.
-  const side = useRef<HTMLElement>(null);
-  const first = useRef(true);
+  const close = () => { setMode('garden'); setOpen(null); };
+
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    const top = (side.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 64;
-    window.scrollTo({ top: window.matchMedia('(min-width: 1024px)').matches ? 0 : top, behavior: 'smooth' });
-  }, [open]);
+    if (mode !== 'write') return undefined;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMode('garden'); setOpen(null); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode]);
+
   const place = () => {
-    if (open === null || !text.trim()) return;
-    if (open === OWN_SLOT) {
-      if (!ownQuestion.trim()) return;
-      setOwn((was) => [...was, { question: ownQuestion.trim(), body: text.trim() }]);
-    } else {
-      setPlaced((was) => new Map(was).set(open, { body: text.trim(), tier: open === 0 ? 'shine' : tier }));
+    if (open === null || !text.trim() || (open === OWN_SLOT && !ownQuestion.trim())) return;
+    const slot = open;
+    const body = text.trim();
+    const question = ownQuestion.trim();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // the words become a spark and fly into the piece, which is in view
+    if (window.scrollY > 0) window.scrollTo({ top: 0 });
+    const from = field.current?.getBoundingClientRect();
+    const to = heart.current?.getBoundingClientRect();
+    const s = spark.current;
+    setMode('placing');
+    if (s && from && to && !still) {
+      s.style.transition = 'none';
+      s.style.transform = `translate(${from.left + from.width / 2}px, ${from.top + from.height / 2}px) scale(1.4)`;
+      s.style.opacity = '1';
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        s.style.transition = 'transform 1.05s cubic-bezier(.55,0,.25,1), opacity 1.05s cubic-bezier(.9,0,1,1)';
+        s.style.transform = `translate(${to.left + to.width / 2}px, ${to.top + to.height / 2}px) scale(.4)`;
+        s.style.opacity = '0';
+      }));
     }
-    setLanded(open);
-    setOpen(null);
+    window.setTimeout(() => {
+      if (slot === OWN_SLOT) setOwn((was) => [...was, { question, body }]);
+      else setPlaced((was) => new Map(was).set(slot, { body, tier: slot === 0 ? 'shine' : tier }));
+      setFlare((n) => n + 1);
+      setLit(slot);
+      setMode('garden');
+      setOpen(null);
+    }, still ? 0 : 1000);
   };
 
   const writing = open !== null ? slotQuestion(open) : null;
   const time = open !== null && open > 0 ? GARDEN_TIMES.find((t) => t.time === asked[open - 1]?.time)?.label : null;
+  const whisper = near !== null ? asked[near - 1] : null;
+  const whisperAnswer = near !== null ? placed.get(near) : undefined;
 
   return (
-    <div className="v2-gp" data-v2="garden-piece" data-writing={open === null ? undefined : String(open)} style={{ ['--gp-warmth' as string]: warmth.toFixed(2) }}>
-      {/* the piece, large, lit by what it holds */}
-      <section className="v2-gp-stage" aria-label={displayTitle(art)}>
-        <div className="v2-gp-art">
-          <span className="v2-gp-halo" aria-hidden data-garden-glow={warmth.toFixed(2)} />
-          {art.coverImage && <img src={img(art.coverImage, { w: 2000 })} alt={altFor(art)} />}
-        </div>
-        <div className="v2-gp-caption">
-          <p className="v2-data">{seriesLine(art)}</p>
-          <p className="v2-gp-title">{displayTitle(art)}</p>
-        </div>
-      </section>
+    <div className="gx" data-v2="garden-piece" data-mode={mode} style={{ ['--warmth' as string]: warmth.toFixed(3) }}>
+      <Sky ids={sky} />
+      <span ref={spark} className="gx-spark" aria-hidden />
 
-      <section ref={side} className="v2-gp-side" aria-label={COPY.page.rowGarden}>
-        <p className="v2-data v2-gp-sample" data-garden-sample>{SAMPLE}</p>
+      <div className="gx-stage" aria-hidden={mode !== 'garden' ? true : undefined}>
+        <div className="gx-heart-wrap">
+          <div ref={heart} className="gx-heart" data-garden-glow={warmth.toFixed(2)}>
+            <span key={`flare-${flare}`} className="gx-halo gx-halo-far" data-flare={flare > 0 ? '1' : '0'} aria-hidden />
+            <span className="gx-halo gx-halo-near" aria-hidden />
+            {art.coverImage && <img className="gx-art" src={img(art.coverImage, { w: 1600 })} alt={altFor(art)} />}
 
-        {writing ? (
-          <div className="v2-gp-write" data-garden-write>
-            <p className="v2-data">{open === 0 ? 'Its dream' : open === OWN_SLOT ? T.askOwn : time}</p>
-            {open === OWN_SLOT ? (
-              <input className="v2-gp-own" value={ownQuestion} onChange={(e) => setOwnQuestion(e.target.value)} placeholder={T.ownField} aria-label={T.ownField} maxLength={140} />
-            ) : (
-              <h1 className="v2-gp-question">{writing.text}</h1>
-            )}
-            <p className="v2-gp-guide">{writing.guide}</p>
-            <textarea className="v2-gp-field" value={text} onChange={(e) => setText(e.target.value)} placeholder={T.answerHint} rows={6} aria-label={writing.text} autoFocus />
-
-            {open === 0 ? (
-              <p className="v2-gp-note">{COPY.ritual.note}</p>
-            ) : (
-              <fieldset className="v2-gp-homes">
-                <legend className="v2-data">{T.whereLabel}</legend>
-                {HOMES.map((h) => (
-                  <label key={h} className="v2-gp-home" data-on={tier === h ? '1' : '0'}>
-                    <input type="radio" name="home" checked={tier === h} onChange={() => setTier(h)} />
-                    <span className="v2-gp-home-title">{HOME_TITLE[h]}</span>
-                    {tier === h && <span className="v2-gp-home-body">{HOME_BODY[h]}</span>}
-                  </label>
-                ))}
-              </fieldset>
-            )}
-
-            <div className="v2-gp-actions">
-              <button type="button" className="v2-link" onClick={() => setOpen(null)}>{T.finishLater}</button>
-              <button type="button" className="v2-gp-place" onClick={place} disabled={!text.trim() || (open === OWN_SLOT && !ownQuestion.trim())}>{T.place}</button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <h1 className="v2-heading v2-gp-head">{COPY.page.rowGarden}</h1>
-            <p className="v2-gp-guide">{T.note}</p>
-            {landed !== null && <p className="v2-gp-landed" data-garden-landed>{LANDED}</p>}
-
-            {/* the dream leads, as guests read it first */}
-            <button type="button" className="v2-gp-dream" data-garden-card="dream" onClick={() => begin(0)}>
-              <span className="v2-data">Its dream</span>
-              {dream ? (
-                <>
-                  <span className="v2-gp-dream-words">{dream.body}</span>
-                  <span className="v2-gp-cite">{COPY.page.dreamCite}</span>
-                </>
-              ) : (
-                <>
-                  <span className="v2-gp-dream-words">{DREAM_PROMPT.text}</span>
-                  <span className="v2-gp-guide">{DREAM_PROMPT.guide}</span>
-                </>
-              )}
-            </button>
+            <svg className="gx-threads" viewBox="-100 -100 200 200" aria-hidden>
+              {asked.map((q, i) => {
+                if (!placed.get(i + 1)) return null;
+                const a = (angles[i] * Math.PI) / 180;
+                return <line key={q.key} x1={Math.sin(a) * 58} y1={-Math.cos(a) * 58} x2={Math.sin(a) * 80} y2={-Math.cos(a) * 80} data-thread={q.key} data-tier={placed.get(i + 1)!.tier} />;
+              })}
+            </svg>
 
             {GARDEN_TIMES.map(({ time: t, label }) => (
-              <div key={t} className="v2-gp-time" data-garden-time={t}>
-                <p className="v2-data">{label}</p>
-                <ul>
-                  {asked.map((q, i) => {
-                    if (q.time !== t) return null;
-                    const slot = i + 1;
-                    const answer = placed.get(slot);
-                    return (
-                      <li key={q.key}>
-                        <button type="button" className="v2-gp-q" data-garden-card={q.key} data-answered={answer ? '1' : '0'} onClick={() => begin(slot)}>
-                          <span className="v2-gp-q-text">{q.text}</span>
-                          {answer && <span className="v2-gp-excerpt">{answer.body}</span>}
-                          {answer && <Mark tier={answer.tier} />}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+              <span key={t} className="gx-time" style={{ ['--a' as string]: `${TIME_ANGLE[t]}deg` }} data-garden-time={t}><span>{label}</span></span>
             ))}
 
-            <div className="v2-gp-time">
-              {own.length > 0 && <p className="v2-data">Your own questions</p>}
-              <ul>
-                {own.map((o) => (
-                  <li key={o.question + o.body} className="v2-gp-q" data-answered="1">
-                    <span className="v2-gp-q-text">{o.question}</span>
-                    <span className="v2-gp-excerpt">{o.body}</span>
-                  </li>
-                ))}
-                <li>
-                  <button type="button" className="v2-gp-q v2-gp-ask" data-garden-card="own" onClick={() => begin(OWN_SLOT)}>
-                    <span className="v2-gp-q-text">{T.own}</span>
-                  </button>
-                </li>
-              </ul>
-            </div>
+            {asked.map((q, i) => {
+              const slot = i + 1;
+              const answer = placed.get(slot);
+              return (
+                <button
+                  key={q.key}
+                  type="button"
+                  className="gx-seed"
+                  style={{ ['--a' as string]: `${angles[i]}deg` }}
+                  data-garden-card={q.key}
+                  data-answered={answer ? '1' : '0'}
+                  data-tier={answer?.tier}
+                  data-lit={lit === slot ? '1' : '0'}
+                  data-near={near === slot ? '1' : '0'}
+                  aria-label={answer ? `${q.text} (${MARK[answer.tier]})` : q.text}
+                  onClick={() => begin(slot)}
+                  onMouseEnter={() => setNear(slot)}
+                  onMouseLeave={() => setNear((n) => (n === slot ? null : n))}
+                  onFocus={() => setNear(slot)}
+                  onBlur={() => setNear((n) => (n === slot ? null : n))}
+                >
+                  <span className="gx-seed-core" />
+                  {answer && <span className="gx-mark" data-garden-mark={answer.tier}>{MARK[answer.tier]}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-            <Link to={home} className="v2-link v2-gp-back" data-caretaker-back>{COPY.page.back}</Link>
-          </>
-        )}
-      </section>
+        {/* under the piece: what a light asks as you come near it, otherwise the piece's dream */}
+        <div className="gx-words">
+          {whisper ? (
+            <div className="gx-whisper" data-garden-whisper key={whisper.key}>
+              <p className="gx-eyebrow">{GARDEN_TIMES.find((t) => t.time === whisper.time)?.label}</p>
+              <p className="gx-ask">{whisper.text}</p>
+              {whisperAnswer && <p className="gx-answer">{whisperAnswer.body}</p>}
+            </div>
+          ) : (
+            <button type="button" className="gx-dream" data-garden-card="dream" onClick={() => begin(0)}>
+              <span className="gx-eyebrow">{dream ? DREAM_LABEL : DREAM_PROMPT.text}</span>
+              <span className="gx-dream-words">{dream ? dream.body : DREAM_PROMPT.guide}</span>
+              <span className="gx-cite">{dream ? COPY.page.dreamCite : PLANT_IT}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="gx-foot">
+          {lit !== null && <p className="gx-landed" data-garden-landed key={`landed-${flare}`}>{LANDED}</p>}
+          <p className="gx-hint">{TOUCH}</p>
+          <button type="button" className="gx-own" data-garden-card="own" onClick={() => begin(OWN_SLOT)}>{T.own}</button>
+          {own.map((o) => (
+            <p key={o.question + o.body} className="gx-own-answer"><span>{o.question}</span>{o.body}</p>
+          ))}
+          <p className="gx-title"><span className="gx-eyebrow">{seriesLine(art)}</span><span className="gx-name">{displayTitle(art)}</span></p>
+          <p className="gx-sky-line">{SKY_LINE}</p>
+          <div className="gx-ways">
+            <Link to={piecePath(art)} className="gx-back" data-caretaker-back>{COPY.page.back}</Link>
+            <span className="gx-sample" data-garden-sample>{SAMPLE}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* the quiet moment: the question takes the room, the piece waits above it */}
+      {writing && mode !== 'garden' && (
+        <div className="gx-write" role="dialog" aria-modal="true" aria-label={writing.text} data-garden-write>
+          <p className="gx-eyebrow">{open === 0 ? DREAM_LABEL : open === OWN_SLOT ? T.askOwn : time}</p>
+          {open === OWN_SLOT ? (
+            <input className="gx-ask gx-ask-big gx-own-field" value={ownQuestion} onChange={(e) => setOwnQuestion(e.target.value)} placeholder={T.ownField} aria-label={T.ownField} maxLength={140} autoFocus />
+          ) : (
+            <h1 className="gx-ask gx-ask-big">{writing.text}</h1>
+          )}
+          <p className="gx-guide">{writing.guide}</p>
+          <textarea
+            ref={field}
+            className="gx-field"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={T.answerHint}
+            rows={4}
+            aria-label={writing.text}
+            autoFocus={open !== OWN_SLOT}
+            data-fading={mode === 'placing' ? '1' : '0'}
+          />
+          {open === 0 ? (
+            <p className="gx-guide">{COPY.ritual.note}</p>
+          ) : (
+            <div className="gx-homes">
+              <div className="gx-home-row" role="radiogroup" aria-label={T.whereLabel}>
+                {HOMES.map((h) => (
+                  <button key={h} type="button" role="radio" aria-checked={tier === h} className="gx-home" data-on={tier === h ? '1' : '0'} onClick={() => setTier(h)}>
+                    <span className="gx-home-dot" />{HOME_TITLE[h]}
+                  </button>
+                ))}
+              </div>
+              <p className="gx-home-body" key={tier}>{HOME_BODY[tier]}</p>
+            </div>
+          )}
+          <div className="gx-actions">
+            <button type="button" className="gx-later" onClick={close}>{T.finishLater}</button>
+            <button type="button" className="gx-place" onClick={place} disabled={mode === 'placing' || !text.trim() || (open === OWN_SLOT && !ownQuestion.trim())}>{T.place}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

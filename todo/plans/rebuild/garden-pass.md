@@ -125,11 +125,42 @@ journey until he agrees the look, then the same data (place, review, homes) wire
 
 Pictures: `*-10-garden-piece.jpg`, `*-11-garden-writing.jpg`.
 
+## Fourth pass: a dream you feed, not work (22 December 2026, ruling G58)
+
+Adrian, 13:09 UTC: "When I look at this, to me it feels like work. I don't want this to look like
+work. I want it to be a dream of empowering your life and putting it into something that you love
+and feeding it. It needs to look a hundred times better, more refined, not just like a text, but
+like a inspiring project that we are a part of."
+
+So the garden is no longer a page of questions beside a picture. `GardenPiece.tsx` and the `.gx`
+block in `src/master.css` now make it one scene:
+
+- The piece is the centre, breathing in a halo that warms with every answer (his `gardenWarmth`).
+- His twelve questions are lights on a ring around it, grouped by his three times (honoring the
+  past to the left, living in the present above, creating for the future to the right). An
+  unanswered question is a faint ring; an answered one is a light joined to the piece by a thin
+  thread, bright if it shines, softer if kept, dim if sealed (his three homes).
+- Behind it, a sky: one faint drifting light for every piece in his archive, so the caretaker sees
+  they are part of something larger. Still under reduced motion.
+- Touching a light whispers its question under the piece; touching again opens the writing. The
+  piece shrinks above, the question becomes the heading, the words go in, and the three homes are
+  chosen as quiet words, not a form.
+- "Place it" lifts the words off the page as a spark that flies into the piece. The halo flares,
+  the light appears on the ring, and the garden returns.
+
+Words: every locked line still comes from `copy.ts` ("Place it", "Finish later", "Ask it something
+of your own", the homes and their bodies). New drafted lines (unapproved, on the wording list):
+"Every light is a piece, held by someone, fed by what they place in it.", "Touch a light to answer
+it", and the landed line. It still shows the sample and sends nothing; live wiring follows his yes.
+
+Pictures: `*-12-garden-sky.jpg`, `*-13-garden-writing.jpg`, `*-14-garden-placed.jpg`,
+`desktop-15-light-whispers.jpg`, and the film `garden-placing.mp4`.
+
 ## Still his
 
 - Yes or changes to the twelve questions, their guidance lines, and the dream's prompt (the
   highest-stakes line in the flow: every guest reads its answer).
 - The small drafted labels: "Shining with the piece", "Kept with the piece", "Sealed", "Fold it away", the sample line, "Its dream", "Plant it", "Add to your dream", "Your own questions",
-  the landed line, the third gathering screen's body, "Begin, with the code under it".
+  the landed line, the sky line ("Every light is a piece..."), "Touch a light to answer it", the third gathering screen's body, "Begin, with the code under it".
 - The four circles of a dream (self, family, community, planet) as a choice on the dream itself is
   still an open call; the future questions carry them for now.
