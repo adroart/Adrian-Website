@@ -46,20 +46,24 @@ export const FOUND = {
   skip: 'Skip to its fire',
   tap: 'Tap to go on',
   found: 'You found a light.',
-  grid: 'It glows somewhere on Earth, among many.',
-  gridUnder: 'Each one burns with what people give it.',
-  fed: 'Others have left something of themselves here.',
-  unfed: 'Nobody has given it anything yet.',
-  you: 'Now you.',
+  foundUnder: 'We are drawn to these pieces by resonance.',
+  grid: 'A resonant grid across the planet.',
+  gridUnder: 'People who cherish what these pieces hold. Where they tend them, the land begins to glow.',
+  fed: 'Meaning is made by putting love into something.',
+  fedUnder: 'This is what others have placed in this one.',
+  unfed: 'Meaning is made by putting love into something.',
+  unfedUnder: 'Nobody has placed anything in this one yet.',
+  you: 'When you feed the fire, the fire grows.',
   hold: 'Hold to give it your light',
-  held: 'It carries a little of you now.',
+  held: 'It lives with the piece now, beyond any of our lives.',
   words: 'Leave it a few words',
-  wordsHint: 'What would you like it to hold?',
+  wordsHint: 'What do you love? What are you dreaming of?',
   place: 'Place them',
   placeSignIn: 'Sign in to place them',
   notNow: 'Not now',
   placed: 'Your words are in it now, for as long as it exists.',
-  deeper: 'Go deeper',
+  deeper: 'What we tend stays warm.',
+  deeperUnder: 'Go deeper',
   piece: 'This piece',
   pieceLine: 'Its story and how it was made',
   theGrid: 'The grid',
@@ -338,6 +342,7 @@ const FireFound: React.FC<{
           <div className="v2-found-scene v2-found-scene-first" data-found="light" data-found-arrived={arrived ? '1' : '0'}>
             <FirstLight art={art} onFormed={() => setArrived(true)} />
             <p className="v2-found-line v2-found-after">{FOUND.found}</p>
+            <p className="v2-found-under v2-found-after">{FOUND.foundUnder}</p>
             <p className="v2-found-name v2-found-after">{title}</p>
             {where && <p className="v2-found-under v2-found-after" data-wall-venue>{where}</p>}
           </div>
@@ -357,6 +362,7 @@ const FireFound: React.FC<{
             <Embers level={0.35} />
             {posts.length > 0 && <Rising posts={posts} />}
             <p className="v2-found-line">{posts.length ? FOUND.fed : FOUND.unfed}</p>
+            <p className="v2-found-under">{posts.length ? FOUND.fedUnder : FOUND.unfedUnder}</p>
           </div>
         )}
 
@@ -399,7 +405,7 @@ const FireFound: React.FC<{
                   </>
                 )}
                 {said && <p className="v2-found-said" role="status">{said}</p>}
-                {(placed || !open) && <button type="button" className="v2-found-quiet" onClick={next}>{FOUND.deeper}</button>}
+                {(placed || !open) && <button type="button" className="v2-found-quiet" onClick={next}>{FOUND.deeperUnder}</button>}
               </div>
             )}
           </div>
@@ -409,7 +415,7 @@ const FireFound: React.FC<{
           <div className="v2-found-scene" data-found="deeper">
             <Embers level={0.15} />
             <p className="v2-found-line">{FOUND.deeper}</p>
-            <nav className="v2-found-ways" aria-label={FOUND.deeper} data-wall-ways>
+            <nav className="v2-found-ways" aria-label={FOUND.deeperUnder} data-wall-ways>
               <Link to={piecePath(art)} className="v2-wall-way" data-wall-way="piece"><span className="v2-wall-way-name">{FOUND.piece}</span><span className="v2-wall-way-line">{FOUND.pieceLine}</span></Link>
               <Link to={atlasLightPath(art.id)} className="v2-wall-way" data-wall-way="grid"><span className="v2-wall-way-name">{FOUND.theGrid}</span><span className="v2-wall-way-line">{FOUND.theGridLine}</span></Link>
               <Link to="/creations" className="v2-wall-way" data-wall-way="own"><span className="v2-wall-way-name">{FOUND.own}</span><span className="v2-wall-way-line">{FOUND.ownLine}</span></Link>
