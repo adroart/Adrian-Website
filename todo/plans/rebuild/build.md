@@ -17,7 +17,7 @@ Exit · T00 passes. If cross-domain behavior cannot be verified, isolate it behi
 ## Before B1 · version 2 setup
 
 - [ ] Create the `v2` branch, the preview D1 database and `[env.preview]` bindings, and turn on Access for previews, per [v2](v2.md). All B1 to B5 work merges into `v2`, not `main`.
-- [ ] B1a: a runtime record of physical originals (review item R01 in [decisions](decisions.md#independent-review-15-december-2026)). Build it against the B0 fixtures first.
+- [ ] B1a: a runtime record of physical originals (review item RV01 in [decisions](decisions.md#independent-review-15-december-2026)). Build it against the B0 fixtures first.
 
 ## B1 · A trustworthy work page
 
@@ -53,7 +53,7 @@ Exit · T06 and T07. The accessible grid and existing public routes remain usabl
 
 ## B5 · Turn a saved idea into a conversation
 
-Depends on B1 + B3 (changed from B2 + B4 on 2026-12-15, review R05).
+Depends on B1 + B3 (changed from B2 + B4 on 2026-12-15, review RV05).
 
 - [ ] Reuse the existing inquiry flow and private viewing. Preserve the selected original, finish, work ID and explicitly saved clip time. Show a review step, cost drivers, expected reply and destination. Make an inquiry distinct from a hold.
 - [ ] Implement the two commission modes with a credited case each when cleared. Test one labeled room study using a known dimension and local sample image. Defer personal uploads until storage, deletion and privacy behavior are verified.

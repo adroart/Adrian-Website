@@ -1,5 +1,5 @@
 /**
- * Device tiers (framework features.md, Device tiers; backlog P6). Every
+ * Device tiers (framework features.md, Device tiers; backlog BP6). Every
  * signature feature picks one tier when it mounts:
  *   full  · WebGL2, 4 GB memory or more, no data saver: real time 3D
  *   light · older or low memory phones, or data saver on: pre-rendered frames

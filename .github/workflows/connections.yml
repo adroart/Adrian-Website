@@ -1,0 +1,31 @@
+name: Connections (advisory)
+
+# What a change touches, and links that no longer lead anywhere.
+# It warns and never blocks: tools/connections/README.md
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connections-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  connections:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - run: npm --prefix tools/connections ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix tools/connections test
+      - name: Report
+        run: node tools/connections/check.mjs --advise --since HEAD^1 | tee -a "$GITHUB_STEP_SUMMARY"

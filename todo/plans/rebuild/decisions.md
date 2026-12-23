@@ -43,19 +43,19 @@ A second model (Claude Fable) read the plan against the code on 15 December 2026
 
 | ID | Gap | Proposal |
 |---|---|---|
-| R01 | No physical original or runtime stock exists. Availability is three work-level states compiled into the bundle (`types.ts:1`), so a sale needs a deploy | Add **B1a**: a D1 inventory table keyed by physical id (design id, size, status, region, confirmed date, confirmed by) with an edit screen in the studio. Public pages read status at runtime; the catalogue keeps the description |
-| R02 | Build on the live site is risky | Build on the `v2` branch with its own preview database. See [v2](v2.md) |
-| R03 | Inquiry sends one piece by email and stores nothing (`functions/api/inquire.js`). Context travels in router state, so refresh and cross-domain arrivals lose it | B5 carries the selection in the URL (catalogue id, edition, size, original id, clip time), stores the inquiry in D1, and rechecks availability on the server |
-| R04 | "Saved" does not exist for guests. Saving needs an account | B5 adds a local short list on the device, no server sync in the pilot |
-| R05 | B5 depends on B2 + B4, yet T08 starts from the light study built in B3, and the inquiry does not need B4 | B5 depends on B1 + B3. Returning a saved selection across views is a B4 follow-up |
-| R06 | Film storage and the media record are undefined | Pilot film records are a typed file. Video in R2 at 720p, captions as WebVTT, transcript as markdown. The phone upload tool is deferred |
-| R07 | `/viewing/:token` is built around a reading chart (`migrations/003_viewings.sql`), not a short list of works | Confirm in B5 whether a viewing can show up to three works without a chart. If not, Adrian's reply is a plain email in the pilot |
-| R08 | Performance, share preview, accessibility and SEO rules have no test, and several tests have no pass threshold | Add T10 to T12 in [evidence](evidence.md). Add a unit test that fails on "wall art" anywhere and "oracle" on art-series pages, since the plan introduces a "Wall" view. Never put "Wall" beside "art" in titles or meta |
-| R09 | No moderation or takedown path for a public dream linked from a sales surface | No approval step: a dream shows when its caretaker places it, and Adrian tends after publication, never edits. Removal takes effect on the next request, and the record carries a contact line. Per Adrian's ruling "an approval step demotes the project" (`canon/rulings.md` G18). Rewritten 16 December 2026, replacing an approval step that came first |
-| R10 | Voice notes and photo uploads appear in experience.md and production.md while B5 defers uploads | Pilot accepts text and links only |
-| R11 | Light works have no data task; no record sets `illuminated`, so the Illuminated page grid is empty | B3 starts with Adrian listing the works with built-in light and the clip for each |
-| R12 | Scope is large for one person, and every fixture A to F waits on content | Pilot is B0, B1 with B1a, B2 with one existing clip, and Grid with Available. B3 starts after Adrian confirms a complete cut stack |
-| R13 | Small fixes: `/qr/:code` should read `/qr/<number>`; plan copy uses en dash ranges and bullet separators, which CLAUDE.md forbids in UI copy | Corrected in production.md. Normalise wording before it is copied into components |
+| RV01 | No physical original or runtime stock exists. Availability is three work-level states compiled into the bundle (`types.ts:1`), so a sale needs a deploy | Add **B1a**: a D1 inventory table keyed by physical id (design id, size, status, region, confirmed date, confirmed by) with an edit screen in the studio. Public pages read status at runtime; the catalogue keeps the description |
+| RV02 | Build on the live site is risky | Build on the `v2` branch with its own preview database. See [v2](v2.md) |
+| RV03 | Inquiry sends one piece by email and stores nothing (`functions/api/inquire.js`). Context travels in router state, so refresh and cross-domain arrivals lose it | B5 carries the selection in the URL (catalogue id, edition, size, original id, clip time), stores the inquiry in D1, and rechecks availability on the server |
+| RV04 | "Saved" does not exist for guests. Saving needs an account | B5 adds a local short list on the device, no server sync in the pilot |
+| RV05 | B5 depends on B2 + B4, yet T08 starts from the light study built in B3, and the inquiry does not need B4 | B5 depends on B1 + B3. Returning a saved selection across views is a B4 follow-up |
+| RV06 | Film storage and the media record are undefined | Pilot film records are a typed file. Video in R2 at 720p, captions as WebVTT, transcript as markdown. The phone upload tool is deferred |
+| RV07 | `/viewing/:token` is built around a reading chart (`migrations/003_viewings.sql`), not a short list of works | Confirm in B5 whether a viewing can show up to three works without a chart. If not, Adrian's reply is a plain email in the pilot |
+| RV08 | Performance, share preview, accessibility and SEO rules have no test, and several tests have no pass threshold | Add T10 to T12 in [evidence](evidence.md). Add a unit test that fails on "wall art" anywhere and "oracle" on art-series pages, since the plan introduces a "Wall" view. Never put "Wall" beside "art" in titles or meta |
+| RV09 | No moderation or takedown path for a public dream linked from a sales surface | No approval step: a dream shows when its caretaker places it, and Adrian tends after publication, never edits. Removal takes effect on the next request, and the record carries a contact line. Per Adrian's ruling "an approval step demotes the project" (`canon/rulings.md` G18). Rewritten 16 December 2026, replacing an approval step that came first |
+| RV10 | Voice notes and photo uploads appear in experience.md and production.md while B5 defers uploads | Pilot accepts text and links only |
+| RV11 | Light works have no data task; no record sets `illuminated`, so the Illuminated page grid is empty | B3 starts with Adrian listing the works with built-in light and the clip for each |
+| RV12 | Scope is large for one person, and every fixture A to F waits on content | Pilot is B0, B1 with B1a, B2 with one existing clip, and Grid with Available. B3 starts after Adrian confirms a complete cut stack |
+| RV13 | Small fixes: `/qr/:code` should read `/qr/<number>`; plan copy uses en dash ranges and bullet separators, which CLAUDE.md forbids in UI copy | Corrected in production.md. Normalise wording before it is copied into components |
 
 Not adopted yet, needs Adrian: whether Wall and Globe stay on mandalacodes while Grid and Available live here (the review's proposal; the B0 identifier map supports it).
 
@@ -63,7 +63,7 @@ Not adopted yet, needs Adrian: whether Wall and Globe stay on mandalacodes while
 
 2026-12-15 · D02/D03/D04 · Independent review identified that the earlier Direction PDF promoted a crowded composite while later feedback rejected it. V03 now governs the exploded midpoint only. The new pilot separates the signature film from the Universal Language fixture, replaces several competing play labels and removes the assumption that a globe marker indicates availability. Recheck T01 through T06.
 
-2026-12-15 · B0 · Adrian asked for a version 2 that keeps the live site up, and for an outside review of the plan · previous rule: build plan assumed work lands on `main` behind launch flags · replacement: build on the `v2` branch with a preview database ([v2](v2.md)), adopt review proposals R01 to R13 pending Adrian, add Q06 to Q08, record the B0 baseline ([baseline](baseline.md)) and the Claude and Astra split ([agents](agents.md)) · affects B1 to B6, T00, T08, new T10 to T12.
+2026-12-15 · B0 · Adrian asked for a version 2 that keeps the live site up, and for an outside review of the plan · previous rule: build plan assumed work lands on `main` behind launch flags · replacement: build on the `v2` branch with a preview database ([v2](v2.md)), adopt review proposals RV01 to RV13 pending Adrian, add Q06 to Q08, record the B0 baseline ([baseline](baseline.md)) and the Claude and Astra split ([agents](agents.md)) · affects B1 to B6, T00, T08, new T10 to T12.
 
 2026-12-15 · Q06 to Q08 · Adrian in the project thread · open questions · public prices stay, Adrian counts stock as time allows, Adrian owns every role · affects B1, B1a, T01.
 

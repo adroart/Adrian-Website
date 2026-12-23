@@ -45,7 +45,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | G15 | The invitation is the page itself. No line asks, no counts, bars, streaks, badges or "x of y" | "You feel something with your love, not because it wants something from you." | 2026-08-10 | WORDING:769 to 779 | Not enforced |
 | G16 | The dream leads the page; placing it is the choice to show it; it changes once a year | "a line anyone can edit at any time carries no weight" | 2026-08-10 | WORDING:816 to 829 | collectorDreams.js, yearly ritual |
 | G17 | Three homes for anything placed: Let it shine, Keep it with the piece, Seal it. Once it shines it stays shining | Locked names | 2026-08-10 | WORDING:982 to 996 | `functions/api/_lib/collectorDreams.js:547`. See conflict 13 |
-| G18 | No approval step before a dream shows. Adrian tends after, never edits | "an approval step demotes the project" | 2026-07-04 | MC-LEGACY:662, JOURNEY:284, WORDING:561 | DECISIONS R09 rewritten 16 December; tests/rulings-guard.test.ts |
+| G18 | No approval step before a dream shows. Adrian tends after, never edits | "an approval step demotes the project" | 2026-07-04 | MC-LEGACY:662, JOURNEY:284, WORDING:561 | DECISIONS RV09 rewritten 16 December; tests/rulings-guard.test.ts |
 | G19 | The caretaker is the one approver of what shines from their piece; family words pass through once | Adrian, same day | 2026-08-09 | WORDING:558 | Contributors flow |
 | G20 | No visible support counts, ever | "the fastest path to becoming social media for prayers" | 2026-06 | JOURNEY:285, JOURNEY:373 | Not enforced |
 | G21 | The code alone never moves a piece. A held claim writes to the caretaker; thirty silent days pass it; only a refusal reaches Adrian | Second walk ruling | 2026-08-20 | WORDING:1133 | tests/claim-silence.test.ts |
@@ -318,6 +318,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | H9 | Round 6 pictures: Adrian has not liked or disliked any yet. Two saved "likes" (E1-A, E8-A) were not his and are void | "I didn't go through and like and not like any of them yet." | 2026-12-16 | Thread message, 04:16 UTC 16 December 2026 | Like it / Not yet page |
 | H14 | One site: version 2 is the only site; the trial page is retired. Adrian's per-space picks (12 mix, the planet from the trial) and his full notes are in canon/blueprint/one-site-picks.md, which governs those spaces. Across the site: fonts at similar sizes; no text links under the opening piece; buying and beginning a commission lets you pick and watch the price rise; Spaces and hanging it in a room become one connected place; the menu is slim, with icons for the areas (Superseded in part: the menu icons are for phones only, see H15.) | "Okay, look at all of the 13 responses, please." (picks on the One site page, 10:25 to 10:48) | 2026-12-16 | One site pick page, 10:48 UTC 16 December 2026 | All build threads |
 | H15 | The menu: words on desktop, line marks on the phone in place of the Menu button. | "I like the text on the desktop, but then on the phone we can do something else" | 2026-12-16 | Adrian in the design thread, 11:20 | Design thread |
+| H16 | One way of naming and linking things across all his projects, checked with Atelier: a name is the project, then the thing (`art:part:piece`), and never changes. One project owns the check and the others carry copies. It warns at first, and no live site needs it to run. A decision number belongs to one decision only | Asked about adding Atelier here as a check: "Let's do all that, but let's integrate it all together so I create consistency amongst all of my projects." | 2026-12-23 | Thread message, 03:31 UTC 23 December 2026 | `tools/connections/check.mjs`, `connections.json`, [system/parts.md](system/parts.md) |
 
 ## Superseded
 
@@ -335,7 +336,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | Four privacy rings, everything off | Piece shines by default, person opts in | 2026-08-09 | WORDING:536 (marked) |
 | Caretaker, steward, holder for the person | G64 keeper (caretaker was G7, 9 August to 23 December 2026) | 2026-12-23 | MC-ATLAS:618 ratified words, MC screens (conflict 4). This site's visible words changed 23 December |
 | "You are the {ordinal} light", Founding Lights | G9 "You are Light 47" | 2026-08-09 | MC-ATLAS:628, MC screens, conflict 5 |
-| The thread from a work to its light | A15 grid lines | 2026-12-16 | atlas-woven.md:83 (marked); spaces.md:27, 51, 164, 283, features.md S17, framework README.md:130, 153, 181, 253 (marked 16 December) |
+| The thread from a work to its light | A15 grid lines | 2026-12-16 | atlas-woven.md:83 (marked); spaces.md:27, 51, 164, 283, features.md FS17, framework README.md:130, 153, 181, 253 (marked 16 December) |
 | Drawing / Layers / Finished control on every piece page | P1, P3 | 2026-12-16 | PICKS:8, framework README.md:42, 79, 161, 210 (marked 16 December) |
 | Doorways as the opening's first screen, a gold line drawing it | R1 film first | 2026-12-16 | spaces.md:51 to 55 body under its own settled box (marked 16 December) |
 | Serif headings in Fable's book; CLAUDE.md "three fonts and nothing else" | D1 Jost 300 capitals in v2 | 2026-12-15 | CLAUDE.md fonts entry (v2 exception added 16 December) |
@@ -365,12 +366,12 @@ Numbered as in the audit report. A = an override to fix. B = a later ruling, old
 ## Fixed 16 December
 
 1. Glow inputs (G2, G4). `feedingActs` counts only the caretaker's own acts: the dream placed, the dream shared, each yearly ritual. Letters (kin, anniversary, passing) no longer feed the light; `functions/api/atlas.js` no longer reads `collector_letters` for the glow; the PiecePage fallback drops letters. No table stores garden answers yet, so they are not counted. Thresholds lowered from [0, 3, 6, 10] to [0, 2, 4, 7], so planting and sharing a dream reaches the second step; the rendered steps stay 0.6, 0.83, 0.94, 1. GRID "Ruled" row corrected.
-3. DECISIONS R09 now reads: no approval step, Adrian tends after publication, removal takes effect on the next request (G18).
+3. DECISIONS RV09 now reads: no approval step, Adrian tends after publication, removal takes effect on the next request (G18).
 4. This site only: visible text under `components/v2`, `components/collector`, `components/AtlasPage.tsx` and `components/legacy` now says caretaker and dream. Left as is: Adrian's own lines using "intention" in its plain sense (the opening and the spaces door), and the walkthrough caption "two intentions, separated", which quotes WORDING:221.
 6. The v2 studio light rests at `GRID_EMBER_GLOW` (0.24).
 7. WORDING region and map default lines marked superseded at each line.
 8. CLAUDE.md fonts entry names the v2 Jost 300 capitals.
-10. Thread and old opening text marked superseded in spaces.md, features.md S17 and framework README.md; PICKS:8 marked.
+10. Thread and old opening text marked superseded in spaces.md, features.md FS17 and framework README.md; PICKS:8 marked.
 11. "Never bronze" (W14): `DESIGN.md` no longer calls the work bronze, and the framework's bronze globe descriptions are marked as the globe's colour, not the material of the work.
 
 12. The garden keeps many answers (was open conflict 17). Each answer is its own row in `collector_garden_answers` (migration 056, applied by hand), under the question it answered, in one of the three homes, and never edited or deleted. Every question answered, in any home, feeds the light once (`feedingActs` `gardenQuestions`): answering the same question again adds nothing (G5). The caretaker's garden screen places answers for every question but the first, which still carries the dream until Adrian writes the dream's own prompt.

@@ -16,7 +16,7 @@ His voice rulings live as rows in [rulings.md](../rulings.md), "Words and voice"
 
 ## The rulings, in short
 
-- Locked collector screens are used word for word (W1). The person is a caretaker (G7); what they place is a dream (W6).
+- Locked collector screens are used word for word (W1). The person is a keeper (G64, was caretaker, G7); what they place is a dream (W6).
 - The work is never bronze (W14). Universal Language pieces are multi-dimensional wooden sculptures (W10).
 - Never "wall art" (W8). Never "oracle" in search text for the art series pages (W9). "Ring" never appears in visitor copy (W7).
 - No em or en dashes; a middle dot between inline piece details (W11).

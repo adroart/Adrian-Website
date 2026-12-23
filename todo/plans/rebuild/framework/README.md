@@ -234,7 +234,7 @@ On the evening of 15 December a second page plan was written on Adrian's Mac bes
 
 Adrian answered seven questions on the decisions board and gave one design direction. All of it is recorded verbatim in [picks.md](../design/picks.md). What changed here because of it:
 
-1. **The Atlas is woven through the site.** Menu four words instead of five, All works and the globe as one place with three views, every work a light, the thread, and the In the Atlas band on every piece page. Proposed in [atlas-woven.md](atlas-woven.md), with its Phase 2 steps A1 to A10. No address moves.
+1. **The Atlas is woven through the site.** Menu four words instead of five, All works and the globe as one place with three views, every work a light, the thread, and the In the Atlas band on every piece page. Proposed in [atlas-woven.md](atlas-woven.md), with its Phase 2 steps AW1 to AW10. No address moves.
 2. **The take-apart is not for every piece** (pick 4). The real, layer by layer take-apart is built only where Adrian sends layer files. Some other pieces get a film or a few frames of the piece opened up, labelled PHOTOGRAPH. The rest keep the photograph. See [dissection-and-light.md](dissection-and-light.md).
 3. **Light Codes are engravings at launch** (pick 5). No Light Code gets a take-apart before launch.
 4. **The hotel lobby picture is preview only** (pick 3). At launch the For your space door carries a real photograph or no picture.
@@ -245,7 +245,7 @@ Adrian answered seven questions on the decisions board and gave one design direc
 
 ### To do in the code for the woven Atlas
 
-Not done yet. Steps A1 to A5 in [atlas-woven.md](atlas-woven.md) need nothing from Adrian and no 3D.
+Not done yet. steps AW1 to AW5 in [atlas-woven.md](atlas-woven.md) need nothing from Adrian and no 3D.
 
 - [ ] `foundation/V2Layout.tsx`: menu becomes Atlas `/creations` (All works `/creations?view=all`, The globe `/atlas`, Mandala Codes, link out) · Spaces · Studio · Commission.
 - [ ] `collection/CollectionPage.tsx` and `atlas/AtlasPage.tsx`: heading THE ATLAS on both, the switch WANDER · SEE ALL · GLOBE on both, `?view=globe` read as `/atlas`.
