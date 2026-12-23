@@ -28,7 +28,7 @@ const ROUTES: Array<[string, boolean]> = [
   [PIECE, true],
   ['/room/doorways-of-the-unknown-48', true],
   ['/gallery', true],
-  ['/making', true],
+  ['/making', false], // ends on the pull back to the globe, like the opening (P48)
   ['/atlas', false], // the Atlas is the globe
   ['/commission', true],
   ['/commission/spaces', true],

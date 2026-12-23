@@ -2,15 +2,14 @@ import React, { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { BENCH_ENTRIES, MAKING_LAYERS, MAKING_LEAD, MAKING_VOICE, processFor, SKETCH_WORK } from '../../../data/v2/making';
+import { BENCH_ENTRIES, MAKING_LEAD, MAKING_VOICE, processFor, SKETCH_WORK } from '../../../data/v2/making';
+import { cutoutFor } from '../../../data/v2/cutouts';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { img, mediaUrl } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
-import GlobeFoot from '../foundation/GlobeFoot';
+import PullBack from '../opening/PullBack';
 import HonestLabel from '../foundation/HonestLabel';
-import Placeholder from '../foundation/Placeholder';
 import { displayTitle } from '../workDisplay';
-import MakingHome from './MakingHome';
 import MakingScroll from './MakingScroll';
 import PieceExtra from './PieceExtra';
 
@@ -78,9 +77,7 @@ const MakingPage: React.FC = () => {
               )}
               <figcaption><HonestLabel kind="photograph">Adrian speaking · {MAKING_VOICE.label}</HonestLabel></figcaption>
             </figure>
-          ) : (
-            <Placeholder items={['C20', 'C37']} what="Adrian speaking, here: one short film or voice note about a piece and the bench, with the room's sound under it. Sound starts only with a tap." size="min-h-20" />
-          )
+          ) : null
               )}
               {step.key === 'wall' && (
                 BENCH_ENTRIES.length > 0 ? (
@@ -98,8 +95,15 @@ const MakingPage: React.FC = () => {
         />
 
       </div>
-      <MakingHome art={work} picture={MAKING_LAYERS[work.id]?.piece ?? img(work.coverImage, { w: 1200 })} />
-      <GlobeFoot work={{ id: work.id, title: displayTitle(work) }} />
+      {/* Off the wall and into the Atlas (P48), the same movement as the opening: the piece becomes its own light on the globe. */}
+      <PullBack work={work} heightCm={null} hang={false} picture={cutoutFor(work) ?? undefined} />
+      <p className="v2-data text-v2-ink-muted py-6 text-center">
+        <Link to="/account" className="hover:text-v2-ink" data-foot-account>Sign in</Link>
+        {' · '}
+        <Link to="/privacy" className="hover:text-v2-ink">Privacy</Link>
+        {' · '}
+        <Link to="/terms" className="hover:text-v2-ink">Terms</Link>
+      </p>
     </div>
   );
 };

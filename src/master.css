@@ -1774,16 +1774,12 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 }
 /* The crystals: each point of light comes in from above its place, lands, and stays (--v2-stone-in, 0 to 1, from the scroll). */
 .v2-forming-stone { position: absolute; left: calc(50% + (var(--v2-stone-x) - 0.5) * var(--v2-piece-w)); top: calc(50% + (var(--v2-stone-y) - 0.5) * var(--v2-piece-w) / var(--v2-piece-ratio, 1.23));
-  width: max(7px, 2.1cqmin); aspect-ratio: 1; pointer-events: none;
+  width: max(10px, 3.1cqmin); aspect-ratio: 1; pointer-events: none;
   /* Clear cut stones, seen close: each is lowered onto its place and catches the light once it is set. */
-  filter: drop-shadow(0 0.5px 0.5px rgb(0 0 0 / 0.6)) drop-shadow(0 0 calc(3px * var(--v2-stone-in)) color-mix(in srgb, #ffffff 55%, transparent));
   opacity: min(0.94, calc(var(--v2-stone-in) * 2.5));
   transform: translate(-50%, calc(-50% - 3cqh * (1 - var(--v2-stone-in)))) scale(calc(1.5 - 0.5 * var(--v2-stone-in))); }
-.v2-forming-stone > svg { display: block; width: 100%; height: 100%; }
+.v2-forming-stone > svg, .v2-forming-stone > img { display: block; width: 100%; height: 100%; }
 /* A cut gemstone from above: clear, cool facets so it reads as a stone against the warm wood. */
-.v2-gem-0 { fill: #ffffff; } .v2-gem-1 { fill: #d9ecf4; } .v2-gem-2 { fill: #9fc3d6; } .v2-gem-3 { fill: #6f9bb5; }
-.v2-gem-4 { fill: #b9d8e6; } .v2-gem-5 { fill: #eef8fb; } .v2-gem-6 { fill: #c7e0ea; } .v2-gem-7 { fill: #86afc6; }
-.v2-gem-girdle { fill: #5d8aa6; } .v2-gem-table { fill: #f4fbfd; } .v2-gem-line { fill: none; stroke: #2f5165; }
 /* Hung in a beautiful place (P32): the view draws back and the piece takes its place on the wall of a room. The room has soft edges, never a frame. */
 .v2-forming-room { overflow: hidden;
   -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 58%, transparent 100%);
@@ -1828,19 +1824,8 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .v2-making-step[data-long] .v2-making-step-pin { transform: translateY(calc((0.5 - var(--v2-hold, 0)) * 12svh)); }
 }
-/* After the wall the view keeps pulling back (P47): the piece grows small, becomes one light and settles toward the horizon that follows. */
-.v2-making-home { position: relative; height: 240svh; }
-.v2-making-home-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; place-items: center; }
-.v2-making-home-words { position: absolute; left: 50%; top: 14svh; transform: translateX(-50%); width: min(90vw, 40rem); display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; z-index: 2; }
-.v2-making-home-piece { position: absolute; left: 50%; top: 50%; width: min(70vw, 62svh); aspect-ratio: 1; transform: translate(-50%, calc(-50% + var(--v2-away, 0) * 44svh)) scale(calc(1 - 0.955 * var(--v2-away, 0))); }
-.v2-making-home-piece img { width: 100%; height: 100%; object-fit: contain; opacity: calc(1 - var(--v2-star, 0) * 0.85); }
-.v2-making-home-star { position: absolute; inset: -150%; border-radius: 50%; opacity: var(--v2-star, 0); background: radial-gradient(circle, var(--color-v2-title) 0, color-mix(in srgb, var(--color-v2-title) 45%, transparent) 9%, transparent 50%); }
-@media (prefers-reduced-motion: reduce) {
-  .v2-making-home { height: auto; }
-  .v2-making-home-stage { position: static; height: auto; padding: 4rem 0; overflow: visible; }
-  .v2-making-home-words { position: static; transform: none; }
-  .v2-making-home-piece { display: none; }
-}
+/* The painting (P48): colour blooms outward from the centre through each layer's soft mask, like an airbrush working its way out. */
+.v2-forming-paint > img[data-paint-sheet] { -webkit-mask-composite: source-in; mask-composite: intersect; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .v2-making-end { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1rem 0 1.5rem; }
 @media (prefers-reduced-motion: reduce) {
   .v2-making-step-body, .v2-forming-sketch[data-sketch='outline'] .v2-forming-outline { transition: none; }

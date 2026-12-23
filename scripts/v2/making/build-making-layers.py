@@ -89,8 +89,8 @@ lum=(rgb*np.array([0.299,0.587,0.114],np.float32)).sum(-1)
 inside=pa>0.5
 lo,hi=np.percentile(lum[inside],[2,98])
 t=np.clip((lum-lo)/(hi-lo),0,1)
-shade=(0.42+0.66*t)[...,None]
-bare=np.clip(np.array([224,198,158],np.float32)*shade*(1+grain*0.5)[...,None],0,255)
+shade=(0.66+0.4*t)[...,None]
+bare=np.clip(np.array([232,210,172],np.float32)*shade*(1+grain*0.5)[...,None],0,255)
 Image.fromarray(np.dstack([bare,pa*255]).astype(np.uint8),'RGBA').save(f'{out}/wood.webp',quality=88,method=6)
 photo.save(f'{out}/photo.webp',quality=90,method=6)
 for n,a in enumerate(alphas,1):

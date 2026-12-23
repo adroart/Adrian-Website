@@ -46,7 +46,9 @@ const PullBack: React.FC<{
   hang?: boolean;
   /** Adrian 17 Dec, 03:07: as the piece becomes its light, the Atlas tells its story here, high over the globe. */
   ending?: React.ReactNode;
-}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas }) => {
+  /** The piece as its own cut-out, with no ground around it, where the scene follows a dark page (the making, P48). */
+  picture?: string;
+}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas, picture }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -317,7 +319,9 @@ const PullBack: React.FC<{
           <div ref={pieceInner} className="relative">
             <MeasuredRule cm={heightCm} className="absolute right-full mr-3 md:mr-5 inset-y-0 py-4" />
             <Link to={piecePath(work)} className="block">
-              <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />
+              {picture
+                ? <img src={picture} alt={altFor(work)} className="w-full max-h-[60svh] object-contain" />
+                : <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />}
             </Link>
           </div>
           {/* Framed: the sides hang inside the piece's own frame of reference, so the three grow together and stay level. */}
