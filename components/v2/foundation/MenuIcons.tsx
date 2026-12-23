@@ -6,7 +6,7 @@ import React from 'react';
  * instead of word links"). Navigation marks only, never a state (D6). Each
  * link keeps its word as its name, shown beneath the mark on hover and focus.
  */
-export type MenuArea = 'works' | 'spaces' | 'atlas' | 'studio' | 'commission';
+export type MenuArea = 'works' | 'spaces' | 'atlas' | 'writings' | 'studio' | 'commission';
 
 const PATHS: Record<MenuArea, React.ReactNode> = {
   // Works: the grid of every work.
@@ -32,6 +32,13 @@ const PATHS: Record<MenuArea, React.ReactNode> = {
       <circle cx="12" cy="12" r="8.5" />
       <ellipse cx="12" cy="12" rx="3.6" ry="8.5" />
       <path d="M3.5 12h17" />
+    </>
+  ),
+  // Writings: an open book.
+  writings: (
+    <>
+      <path d="M12 6.5c-2.2-1.6-5-2-8.5-1.5v13c3.5-.5 6.3-.1 8.5 1.5 2.2-1.6 5-2 8.5-1.5v-13c-3.5-.5-6.3-.1-8.5 1.5z" />
+      <path d="M12 6.5v13" />
     </>
   ),
   // Studio: layers lifting apart, the way each piece is built.
