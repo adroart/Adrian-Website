@@ -30,6 +30,7 @@
  * with, so the two representations cannot drift apart.
  */
 
+import { askAdult } from './adultAsk';
 import { LAUNCH_FLAGS } from '../../launchFlags';
 import { isGridGlowStep } from '../../utils/resonantGrid';
 import { parseCollectorFieldResponse } from '../../utils/collectorField';
@@ -154,7 +155,21 @@ function outcomeError(status: number, body: unknown): { ok: false; status: numbe
 async function jsonRequest<T>(path: string, init?: RequestInit): Promise<ApiOutcome<T>> {
   const { status, ok, body } = await rawRequest(path, init);
   if (ok) return { ok: true, status, data: body as T };
-  return outcomeError(status, body);
+  const refused = outcomeError(status, body);
+  // Showing something in public needs an adult. Ask once, then send the same thing again.
+  if (refused.error === 'adult_status_required' && await askAdult() && await sayAdult()) {
+    const again = await rawRequest(path, init);
+    return again.ok ? { ok: true, status: again.status, data: again.body as T } : outcomeError(again.status, again.body);
+  }
+  return refused;
+}
+
+/** Records the yes to "Are you 18 or older?". True when the registry kept it. */
+async function sayAdult(): Promise<boolean> {
+  const { ok } = await rawRequest('/api/collector/onboarding', {
+    method: 'POST', body: JSON.stringify({ action: 'adult' }),
+  });
+  return ok;
 }
 
 /**
@@ -998,8 +1013,9 @@ export async function getCollectorCuratedCities(): Promise<ApiOutcome<CollectorC
 /**
  * PUT/POST /api/collector/privacy. `ring1` can never be sent (server rejects
  * it — it is not a choice). Opening `person` any-true or `piece.shareCity`
- * requires an on-file, 18+ birth profile; the server enforces this and
- * answers 404 adult_status_required / minor_publicity_forbidden.
+ * requires an adult: an 18+ birthday on file, or a yes to "Are you 18 or
+ * older?" (jsonRequest asks it). The server enforces this and answers
+ * adult_status_required / minor_publicity_forbidden.
  */
 export async function updateCollectorPrivacy(input: {
   person?: CollectorPersonPrivacy;

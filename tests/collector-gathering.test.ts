@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
+import { offerToAsk } from '../components/collector/adultAsk';
 import { persistCollectorGathering } from '../components/collector/gathering';
 
 const originalFetch = globalThis.fetch;
@@ -98,12 +99,15 @@ test('an account change during birth completion cannot issue another account pri
 });
 
 for (const status of ['missing', 'skipped']) {
-  test(`optional birth ${status} completes privately without opening requested public choices`, async () => {
+  test(`with no birthday (${status}) and no yes to the age question, it completes with every public choice closed`, async () => {
     profile = { status };
+    const normal = handler;
+    handler = async (path, method, body) => method === 'PUT' && body.person.shareIntention
+      ? response({ error: 'adult_status_required' }, 403) : normal(path, method, body);
     assert.deepEqual(await persistCollectorGathering({ ...input(), birth: null,
       privacy: { person, piece: { keeperPieceId: 'kp-test', shareCity: true, cityId: 'denpasar' } },
     }), { kind: 'saved', sharingPending: true });
-    assert.deepEqual(calls.map(call => call.method), ['GET', 'GET', 'PUT']);
+    assert.deepEqual(calls.map(call => call.method), ['GET', 'GET', 'PUT', 'PUT']);
     assert.deepEqual(calls.at(-1)?.body, {
       person: { shareIntention: false, shareName: false, shareFace: false,
         shareDerivedChart: false, shareBusiness: false, shareMission: false },
@@ -112,6 +116,22 @@ for (const status of ['missing', 'skipped']) {
   });
 }
 
+test('a yes to the age question opens what they chose, without a birthday, and asks once', async () => {
+  const named = { ...person, shareName: true };
+  let asked = 0; let adult = false;
+  const stop = offerToAsk(async () => { asked += 1; return true; });
+  const normal = handler;
+  handler = async (path, method, body) => {
+    if (body?.action === 'adult') { adult = true; return response({ status: 'adult' }); }
+    if (method === 'PUT' && !adult) return response({ error: 'adult_status_required' }, 403);
+    return normal(path, method, body);
+  };
+  assert.deepEqual(await persistCollectorGathering({ ...input(), birth: null, privacy: { person: named } }), { kind: 'saved' });
+  assert.equal(asked, 1);
+  assert.deepEqual(calls.filter(call => call.method === 'PUT').map(call => call.body), [{ person: named }, { person: named }]);
+  stop();
+});
+
 test('private completion still requires an accepted save and permits an explicit retry', async () => {
   const normal = handler;
   handler = async (path, method, body) => method === 'PUT'
@@ -119,7 +139,7 @@ test('private completion still requires an accepted save and permits an explicit
   assert.deepEqual(await persistCollectorGathering({ ...input(), birth: null }),
     { kind: 'rejected', stage: 'privacy', error: 'unavailable' });
   handler = normal;
-  assert.deepEqual(await persistCollectorGathering({ ...input(), birth: null }), { kind: 'saved', sharingPending: true });
+  assert.deepEqual(await persistCollectorGathering({ ...input(), birth: null }), { kind: 'saved' });
   assert.equal(calls.some(call => call.method === 'POST'), false);
 });
 
@@ -129,7 +149,7 @@ test('empty optional birth never erases an existing profile and closed choices c
   assert.equal(calls.some(call => call.method === 'POST'), false);
   profile = { status: 'missing' }; calls = [];
   const closed = Object.fromEntries(Object.keys(person).map(key => [key, false])) as typeof person;
-  assert.deepEqual(await persistCollectorGathering({ ...input(), birth: null, privacy: { person: closed } }), { kind: 'saved', sharingPending: true });
+  assert.deepEqual(await persistCollectorGathering({ ...input(), birth: null, privacy: { person: closed } }), { kind: 'saved' });
   assert.equal(calls.some(call => call.method === 'POST'), false);
 });
 

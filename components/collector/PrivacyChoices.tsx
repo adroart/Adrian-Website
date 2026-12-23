@@ -75,7 +75,7 @@ export function PrivacyChoices({
         const adulthood = 'error' in result
           && ['adult_status_required', 'minor_publicity_forbidden'].includes(result.error);
         setError(adulthood
-          ? 'Public choices stay closed until adulthood is confirmed.'
+          ? 'These are for people 18 or older, so nothing was opened.'
           : 'Your privacy choices could not be saved right now. Please try again.');
       }
     } catch {

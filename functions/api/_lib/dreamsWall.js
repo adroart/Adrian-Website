@@ -33,6 +33,7 @@
  */
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
 import { FULL_ARCHIVE } from '../../../data/mockData.ts';
+import { readAdults } from './adults.js';
 import { readSharedPeople, readTags } from './collectorLinks.js';
 import { GARDEN_QUESTIONS } from '../../../utils/gardenQuestions.ts';
 
@@ -60,14 +61,14 @@ const PIECE_COLUMNS = `
   piece.piece_id AS artwork_id, piece.public_code, piece.edition_number,
   piece.registration_status, ordinal.claim_ordinal, placed.city_id`;
 
-const PIECE_JOINS = `
+const pieceJoins = (adult) => `
   LEFT JOIN collector_claim_ordinals ordinal ON ordinal.keeper_piece_id = piece.id
   LEFT JOIN (
     SELECT privacy.keeper_piece_id, privacy.city_id
       FROM collector_piece_privacy AS privacy
       JOIN keeper_pieces AS held ON held.id = privacy.keeper_piece_id
       JOIN users AS account ON account.id = privacy.user_id
-      JOIN profiles AS profile ON profile.user_id = privacy.user_id
+      ${adult({ user: 'privacy.user_id', at: '?1' })}
       JOIN collector_curated_cities AS city ON city.id = privacy.city_id
      WHERE privacy.share_city = 1
        AND held.plate_status IN ('legacy', 'generated', 'active')
@@ -75,8 +76,6 @@ const PIECE_JOINS = `
        AND held.claimed_at IS NOT NULL
        AND held.released_at IS NULL
        AND city.active = 1
-       AND date(profile.birth_date) = profile.birth_date
-       AND date(profile.birth_date, '+18 years') <= date(?1)
   ) AS placed ON placed.keeper_piece_id = piece.id`;
 
 /*
@@ -86,7 +85,7 @@ const PIECE_JOINS = `
  * is a day stricter than the piece page's local-time check, so it can only
  * ever leave a dream out, never let one in early.
  */
-function dreamSql({ tier, removals, filter }) {
+function dreamSql({ tier, removals, filter, adult }) {
   return `
     SELECT 'dream' AS kind, dream.id, dream.body, NULL AS question,
            dream.public_shared_at AS shared_at,
@@ -100,10 +99,10 @@ function dreamSql({ tier, removals, filter }) {
       FROM collector_dreams dream
       JOIN keeper_pieces piece ON piece.id = dream.keeper_piece_id
       JOIN users author ON author.auth_user_id = dream.author_user_id
-      JOIN profiles author_profile ON author_profile.user_id = author.id
+      ${adult({ user: 'author.id', at: '?1', everywhere: true })}
       LEFT JOIN collector_person_privacy privacy ON privacy.user_id = author.id
       ${removals ? 'LEFT JOIN collector_shine_removals removal ON removal.content_id = dream.id' : ''}
-      ${PIECE_JOINS}
+      ${pieceJoins(adult)}
      WHERE dream.archived_at IS NULL
        AND dream.visibility IN ('anonymous', 'attributed')
        AND dream.public_shared_at IS NOT NULL
@@ -115,8 +114,6 @@ function dreamSql({ tier, removals, filter }) {
        AND piece.released_at IS NULL
        AND piece.plate_status NOT IN ('void', 'superseded')
        AND (dream.visibility = 'anonymous' OR privacy.share_name = 1)
-       AND date(author_profile.birth_date) = author_profile.birth_date
-       AND date(author_profile.birth_date, '+18 years', '+1 day') <= date(?1)
        ${filter}`;
 }
 
@@ -127,7 +124,7 @@ const OFF_WALL_KEYS_SQL = GARDEN_QUESTIONS.filter((q) => q.onWall === false).map
 
 /* A shining garden answer. Once it shines it stays shining (G17), so it
    outlives a passing of the piece; Adrian's removals leave it out (G18). */
-function answerSql({ filter }) {
+function answerSql({ filter, adult }) {
   return `
     SELECT 'answer' AS kind, answer.id, answer.body, answer.question_text AS question,
            answer.shone_at AS shared_at, NULL AS signed_name, NULL AS signer_key,
@@ -135,7 +132,7 @@ function answerSql({ filter }) {
       FROM collector_garden_answers answer
       JOIN keeper_pieces piece ON piece.id = answer.keeper_piece_id
       LEFT JOIN collector_garden_shine_removals removal ON removal.answer_id = answer.id
-      ${PIECE_JOINS}
+      ${pieceJoins(adult)}
      WHERE answer.tier = 'shine'
        AND removal.id IS NULL
        AND answer.question_key NOT IN (${OFF_WALL_KEYS_SQL})
@@ -152,10 +149,10 @@ function answerSql({ filter }) {
  * it is shine tier (which a writer cannot take back), it was closed at the
  * very moment it was archived, and no yearly ritual archived it (planting a
  * new dream is the caretaker's own choice to replace the old one). The
- * writer must still have a profile and be an adult, and Adrian's removals
+ * writer must still be an adult, and Adrian's removals
  * leave it out (G18). It rides with the piece as words with no question.
  */
-function pastDreamSql({ filter }) {
+function pastDreamSql({ filter, adult }) {
   return `
     SELECT 'answer' AS kind, dream.id, dream.body, NULL AS question,
            dream.public_shared_at AS shared_at, NULL AS signed_name, NULL AS signer_key,
@@ -164,9 +161,9 @@ function pastDreamSql({ filter }) {
       FROM collector_dreams dream
       JOIN keeper_pieces piece ON piece.id = dream.keeper_piece_id
       JOIN users author ON author.auth_user_id = dream.author_user_id
-      JOIN profiles author_profile ON author_profile.user_id = author.id
+      ${adult({ user: 'author.id', at: '?1', everywhere: true })}
       LEFT JOIN collector_shine_removals removal ON removal.content_id = dream.id
-      ${PIECE_JOINS}
+      ${pieceJoins(adult)}
      WHERE dream.archived_at IS NOT NULL
        AND dream.tier = 'shine'
        AND dream.public_shared_at IS NOT NULL
@@ -176,15 +173,13 @@ function pastDreamSql({ filter }) {
        AND NOT EXISTS (SELECT 1 FROM collector_dream_rituals ritual
                         WHERE ritual.prior_dream_id = dream.id AND ritual.action = 'plant-new')
        AND piece.plate_status NOT IN ('void', 'superseded')
-       AND date(author_profile.birth_date) = author_profile.birth_date
-       AND date(author_profile.birth_date, '+18 years', '+1 day') <= date(?1)
        ${filter}`;
 }
 
 /* Empty on a database without the tier column or the removals table. */
 async function readPastDreams(db, now, filter, binds) {
   try {
-    return rows(await db.prepare(pastDreamSql({ filter })).bind(now, ...binds).all());
+    return rows(await readAdults((adult) => db.prepare(pastDreamSql({ filter, adult })).bind(now, ...binds).all()));
   } catch (error) {
     if (missing(error, /no such (column|table)/i)) return [];
     throw error;
@@ -202,7 +197,7 @@ async function readDreams(db, now, filter, binds) {
   let lastError;
   for (const variant of variants) {
     try {
-      return rows(await db.prepare(dreamSql({ ...variant, filter })).bind(now, ...binds).all());
+      return rows(await readAdults((adult) => db.prepare(dreamSql({ ...variant, filter, adult })).bind(now, ...binds).all()));
     } catch (error) {
       if (!missing(error, /no such (column|table)/i)) throw error;
       lastError = error;
@@ -213,7 +208,7 @@ async function readDreams(db, now, filter, binds) {
 
 async function readAnswers(db, now, filter, binds) {
   try {
-    return rows(await db.prepare(answerSql({ filter })).bind(now, ...binds).all());
+    return rows(await readAdults((adult) => db.prepare(answerSql({ filter, adult })).bind(now, ...binds).all()));
   } catch (error) {
     if (missing(error, /no such table:\s*collector_garden/i)) return [];
     throw error;

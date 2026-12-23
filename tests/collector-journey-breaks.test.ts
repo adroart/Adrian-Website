@@ -211,7 +211,7 @@ describe('a refused dream says what is missing', () => {
     const review = readSource('components/collector/gardenReview.tsx');
     // the honest line, and the offline wording kept for actual network drops
     assert.match(review, /GARDEN_UNREADY_LINE/);
-    assert.match(review, /birth day, time and place/);
+    assert.match(review, /18 or older/);
     assert.match(review, /COPY\.states\.offlineBody/);
   });
 });

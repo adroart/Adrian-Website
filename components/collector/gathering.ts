@@ -48,7 +48,6 @@ export async function persistCollectorGathering(input: {
     if (!privacy.ok || !privacy.data?.ring1 || !privacy.data?.ring2 || !privacy.data?.ring3 || !privacy.data?.ring4) {
       return { kind: 'rejected', stage, error: 'invalid_privacy_state' };
     }
-    const sharingPending = !input.birth && profile.data.status !== 'current';
     if (input.birth) {
       stage = 'birth';
       // Retrying a refused privacy write must not create another birth revision.
@@ -61,16 +60,27 @@ export async function persistCollectorGathering(input: {
       }
     }
     stage = 'privacy';
-    // Optional birth can be added later. Without eligibility, complete with
-    // closed sharing choices, using the server's private-city representation.
-    const choices = sharingPending ? {
-      person: { shareIntention: false, shareName: false, shareFace: false,
-        shareDerivedChart: false, shareBusiness: false, shareMission: false },
-      ...(input.privacy.piece ? { piece: { ...input.privacy.piece, shareCity: false, cityId: null } } : {}),
-    } : input.privacy;
-    const saved = await updateCollectorPrivacy(choices);
+    // Shared intentions start open, unlike everything else here, and nobody on
+    // this walk ticked them. That alone is no reason to ask someone their age.
+    const noBirthday = !input.birth && profile.data.status !== 'current';
+    const { shareIntention: _open, ...ticked } = input.privacy.person;
+    const choseToShow = input.privacy.piece?.shareCity === true || Object.values(ticked).some(Boolean);
+    const saved = await updateCollectorPrivacy(noBirthday && !choseToShow
+      ? { ...input.privacy, person: { ...ticked, shareIntention: false } }
+      : input.privacy);
     if (!input.isCurrent()) return { kind: 'cancelled' };
-    return refusal(saved, stage) ?? (sharingPending ? { kind: 'saved', sharingPending: true } : { kind: 'saved' });
+    // They were asked whether they are 18 or older and did not say yes. Finish
+    // with everything closed; any of it can be opened later.
+    if ('error' in saved && saved.error === 'adult_status_required') {
+      const closed = await updateCollectorPrivacy({
+        person: { shareIntention: false, shareName: false, shareFace: false,
+          shareDerivedChart: false, shareBusiness: false, shareMission: false },
+        ...(input.privacy.piece ? { piece: { ...input.privacy.piece, shareCity: false, cityId: null } } : {}),
+      });
+      if (!input.isCurrent()) return { kind: 'cancelled' };
+      return refusal(closed, stage) ?? { kind: 'saved', sharingPending: true };
+    }
+    return refusal(saved, stage) ?? { kind: 'saved' };
   } catch (cause) {
     if (!input.isCurrent()) return { kind: 'cancelled' };
     return { kind: cause instanceof CollectorApiNetworkError ? 'network' : 'rejected', stage };

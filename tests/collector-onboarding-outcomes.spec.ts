@@ -91,9 +91,11 @@ async function bindAndReachProfile(page: Page, stopAtPrivateRead = false, shareN
   await page.getByLabel('Date').fill('12/06/1990');
   await page.getByLabel('Time').fill('09:30');
   await page.getByLabel('Place of birth').fill('Denpasar');
-  if (shareName) await page.getByText('Your name', { exact: true }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('Your links')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('What shows', { exact: true })).toBeVisible();
+  if (shareName) await page.getByText('Your name', { exact: true }).click();
 }
 
 test('a private-profile read failure is retryable and never becomes a destructive save', async ({ page }) => {
@@ -168,7 +170,7 @@ test('profile lands before privacy starts, refusal preserves a retryable authore
   await expect(page.getByText('Your privacy choices could not be saved right now. Please try again.')).toBeVisible();
   await expect(page.getByText(/You are Light 47/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('Your links')).toBeVisible();
+  await expect(page.getByText('What shows', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(/You are Light 47/)).toBeVisible();
   expect(privacyAttempts).toBe(2);
@@ -234,8 +236,10 @@ for (const useSkip of [false, true]) {
     }
     await expect(page.getByText('Your links', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('What shows', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText(/You are Light 47/)).toBeVisible();
-    await expect(page.getByText('Birth details remain optional. Public choices stay closed until adulthood is confirmed.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Your artwork is registered. Its location stays off the grid until you choose to place it.', { exact: true })).toBeVisible();
     await expect(page.getByText(/now shines at city level/)).toHaveCount(0);
     expect(birthPosts).toBe(0);
     expect(privacyBodies).toEqual([{
@@ -277,5 +281,44 @@ for (const placeOnGrid of [false, true]) for (const shareName of [false, true]) 
     });
     expect(writes[0].person.shareName).toBe(shareName);
     expect(writes[0].person.shareFace).toBe(false);
+  });
+}
+
+for (const yes of [true, false]) {
+  test(`sharing without a birthday asks only "Are you 18 or older?", answered ${yes ? 'yes' : 'no'}`, async ({ page }, testInfo) => {
+    let bound = false;
+    let adult = false;
+    const writes: any[] = [];
+    await mount(page, () => 'adult', () => bound);
+    await page.route('**/api/keeper/bind', async route => { bound = true; await json(route, { ok: true, keeper: { pieceId: 'MD-905', editionNumber: 1 } }); });
+    await page.route('**/api/collector/onboarding', route => {
+      if (route.request().method() === 'POST' && route.request().postDataJSON().action === 'adult') {
+        adult = true;
+        return json(route, { status: 'adult' });
+      }
+      return json(route, { status: 'missing' });
+    });
+    await page.route('**/api/collector/privacy', route => {
+      const body = route.request().postDataJSON();
+      const opens = body.piece?.shareCity || Object.values(body.person ?? {}).some(Boolean);
+      if (opens && !adult) return json(route, { error: 'adult_status_required' }, 403);
+      writes.push(body);
+      return json(route, { ring1: { privateRecord: true }, ring2: { shareCity: false, cityId: null }, ring3: {}, ring4: {} });
+    });
+    await bindAndReachProfile(page, true, false, true);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('Your links', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('What shows', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    const question = page.getByRole('dialog', { name: 'Are you 18 or older?' });
+    await expect(question).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('adult-question.png') });
+    await question.getByRole('button', { name: yes ? 'Yes, I am' : 'No, keep it private' }).click();
+    await expect(page.getByText(/You are Light 47/)).toBeVisible();
+    await expect(question).toBeHidden();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].piece.shareCity).toBe(yes);
+    expect(adult).toBe(yes);
   });
 }

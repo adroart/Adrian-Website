@@ -1,5 +1,6 @@
 import { buildHologeneticProfile } from '../../../lib/astrology/profile.ts';
 import { placeToUtc } from '../../../lib/astrology/places.ts';
+import { sayAdult } from './adults.js';
 import { ensureUser } from './db.js';
 
 function requiredDatabase(env) {
@@ -62,6 +63,15 @@ export async function readCollectorOnboarding(env, { userId }) {
 
 export function skipCollectorBirthProfile() {
   return { status: 'skipped' };
+}
+
+/** They answered yes to "Are you 18 or older?". A birthday they gave still decides. */
+export async function answerAdult(env, { userId, email, now = new Date().toISOString() }) {
+  const db = requiredDatabase(env);
+  const user = await ensureUser(db, { userId, email });
+  if (!user) throw new Error('user_not_synced');
+  await sayAdult(db, { internalUserId: user.id, now });
+  return { status: 'adult' };
 }
 
 export async function saveCollectorBirthProfile(env, {

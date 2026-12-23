@@ -1,4 +1,5 @@
 import { COLLECTOR_UL_KINSHIP } from '../../../data/collectorKinship.ts';
+import { readAdults } from './adults.js';
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
 
 const LETTER_KINDS = new Set(['kin-claim', 'anniversary', 'transfer']);
@@ -114,14 +115,11 @@ async function generateKinLetters(db, keeperPieceId, now) {
   const replay = await lettersForEvent(db, eventKey);
   if (replay.length > 0) return replay;
 
-  const cityRow = await db.prepare(`
+  const cityRow = await readAdults((adult) => db.prepare(`
     SELECT privacy.city_id
       FROM keeper_pieces AS piece
       JOIN users AS account ON account.auth_user_id = piece.keeper_user_id
-      JOIN profiles AS profile
-        ON profile.user_id = account.id
-       AND date(profile.birth_date) = profile.birth_date
-       AND date(profile.birth_date, '+18 years') <= date(?2)
+      ${adult({ user: 'account.id', at: '?2' })}
       JOIN collector_piece_privacy AS privacy
         ON privacy.keeper_piece_id = piece.id AND privacy.user_id = account.id
        AND privacy.share_city = 1
@@ -129,27 +127,24 @@ async function generateKinLetters(db, keeperPieceId, now) {
         ON city.id = privacy.city_id AND city.active = 1
      WHERE piece.id = ?1 AND piece.claimed_at IS NOT NULL
        AND piece.released_at IS NULL
-  `).bind(source.id, now).first();
+  `).bind(source.id, now).first());
   const city = pinnedCityLabel(cityRow?.city_id);
   if (!city || !Number.isSafeInteger(Number(source.claim_ordinal))
     || Number(source.claim_ordinal) < 1) return [];
 
-  const recipientsResult = await db.prepare(`
+  const recipientsResult = await readAdults((adult) => db.prepare(`
     SELECT piece.id, piece.piece_id
       FROM keeper_pieces AS piece
       JOIN users AS account ON account.auth_user_id = piece.keeper_user_id
       JOIN collector_person_privacy AS privacy
         ON privacy.user_id = account.id AND privacy.share_derived_chart = 1
-      JOIN profiles AS profile
-        ON profile.user_id = account.id
-       AND date(profile.birth_date) = profile.birth_date
-       AND date(profile.birth_date, '+18 years') <= date(?1)
+      ${adult({ user: 'account.id', at: '?1' })}
      WHERE piece.keeper_user_id IS NOT NULL
        AND piece.claimed_at IS NOT NULL
        AND piece.released_at IS NULL
        AND piece.plate_status NOT IN ('void', 'superseded')
      ORDER BY piece.id
-  `).bind(now).all();
+  `).bind(now).all());
   const records = [];
   for (const recipient of recipientsResult?.results ?? []) {
     if (recipient.id === source.id || recipient.piece_id === source.piece_id) continue;
@@ -172,14 +167,11 @@ async function generateKinLetters(db, keeperPieceId, now) {
 }
 
 async function currentPublicCity(db, keeperPieceId, now) {
-  const row = await db.prepare(`
+  const row = await readAdults((adult) => db.prepare(`
     SELECT privacy.city_id
       FROM keeper_pieces AS piece
       JOIN users AS account ON account.auth_user_id = piece.keeper_user_id
-      JOIN profiles AS profile
-        ON profile.user_id = account.id
-       AND date(profile.birth_date) = profile.birth_date
-       AND date(profile.birth_date, '+18 years') <= date(?2)
+      ${adult({ user: 'account.id', at: '?2' })}
       JOIN collector_piece_privacy AS privacy
         ON privacy.keeper_piece_id = piece.id AND privacy.user_id = account.id
        AND privacy.share_city = 1
@@ -187,7 +179,7 @@ async function currentPublicCity(db, keeperPieceId, now) {
         ON city.id = privacy.city_id AND city.active = 1
      WHERE piece.id = ?1 AND piece.claimed_at IS NOT NULL
        AND piece.released_at IS NULL
-  `).bind(keeperPieceId, now).first();
+  `).bind(keeperPieceId, now).first());
   return pinnedCityLabel(row?.city_id);
 }
 

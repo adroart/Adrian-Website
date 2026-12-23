@@ -47,6 +47,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { useAccount } from '../../lib/account/useAccount';
 import SignInModal from '../account/SignInModal';
 import { C } from './tokens';
+import AdultQuestion from './AdultQuestion';
 import { COPY, PIECE, PLACEHOLDERS } from './copy';
 import { CollectorStyles } from './styles';
 import { Ground } from './ui';
@@ -138,7 +139,7 @@ const G = COPY.gathering;
 const PRIVATE_READ_ERROR = 'Your private choices could not be opened right now. Please try again.';
 const BIRTH_SAVE_ERROR = 'Your birth details could not be saved right now. You can skip and add them later.';
 const PRIVACY_SAVE_ERROR = 'Your privacy choices could not be saved right now. Please try again.';
-const PRIVACY_PENDING = 'Birth details remain optional. Public choices stay closed until adulthood is confirmed.';
+const PRIVACY_PENDING = 'Everything you chose is kept private for now. You can open any of it later.';
 
 /**
  * Strings no copy.ts key exists for yet. copy.ts is frozen this pass, so they
@@ -1985,6 +1986,7 @@ const WiredCollectorArrival: React.FC<WiredCollectorArrivalProps> = ({
             overflow: 'hidden',
           }}
         >
+          <AdultQuestion />
           <WiredJourney identity={identity} story={story} beginClaim={beginClaim} />
         </div>
       </div>
@@ -2019,6 +2021,7 @@ export const WiredByCode: React.FC<{
   if (identity.status === 'ready' && identity.data) {
     return (
       <PendingBindProvider>
+        <AdultQuestion />
         <WiredJourney identity={identity.data} story={story} beginClaim={beginClaim} onStepChange={onStepChange} startRoom={startRoom} />
       </PendingBindProvider>
     );

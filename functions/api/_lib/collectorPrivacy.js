@@ -1,3 +1,5 @@
+import { saidAdult } from './adults.js';
+
 const PERSON_DEFAULTS = Object.freeze({
   shareDerivedChart: false,
   shareFace: false,
@@ -140,8 +142,8 @@ export async function updateCollectorPrivacy(env, input) {
     const profile = await db.prepare(
       'SELECT birth_date FROM profiles WHERE user_id = ?1',
     ).bind(user.id).first();
-    if (!profile) throw new Error('adult_status_required');
-    if (!establishedAdult(profile.birth_date, input.changedAt)) {
+    if (!profile && !await saidAdult(db, user.id)) throw new Error('adult_status_required');
+    if (profile && !establishedAdult(profile.birth_date, input.changedAt)) {
       throw new Error('minor_publicity_forbidden');
     }
   }

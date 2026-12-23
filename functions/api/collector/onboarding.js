@@ -1,5 +1,6 @@
 import { requireUser, jsonResponse } from '../_lib/auth.js';
 import {
+  answerAdult,
   readCollectorOnboarding,
   saveCollectorBirthProfile,
   skipCollectorBirthProfile,
@@ -28,6 +29,10 @@ export async function onRequest(context) {
     }
     if (body?.action === 'skip') {
       return jsonResponse(skipCollectorBirthProfile(), { status: 200 }, request, env);
+    }
+    if (body?.action === 'adult') {
+      const result = await answerAdult(env, { userId: auth.userId, email: auth.email });
+      return jsonResponse(result, { status: 200 }, request, env);
     }
     if (body?.action !== 'save') {
       return jsonResponse({ error: 'invalid_action' }, { status: 400 }, request, env);

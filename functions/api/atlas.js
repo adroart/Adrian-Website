@@ -1,4 +1,5 @@
 import { FULL_ARCHIVE } from '../../data/mockData.ts';
+import { readAdults } from './_lib/adults.js';
 import { buildLineageEvent } from './_lib/lineage.js';
 import { projectCollectorField } from './_lib/collectorField.js';
 import { readPublicPieceLights } from './_lib/pieceLight.js';
@@ -267,7 +268,7 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
          FROM registry_catalog_membership
         ORDER BY artwork_id ASC`,
     ).all(),
-    env.DB.prepare(
+    readAdults((adult) => env.DB.prepare(
       `SELECT privacy.keeper_piece_id, privacy.city_id, city.label AS city_label,
               CASE WHEN identity_privacy.share_name = 1 AND keeper.emailVerified = 1
                    THEN substr(trim(keeper.name), 1, 200) END AS placed_by
@@ -276,7 +277,7 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
          JOIN users AS account ON account.id = privacy.user_id
          LEFT JOIN collector_person_privacy AS identity_privacy ON identity_privacy.user_id = account.id
          LEFT JOIN user AS keeper ON keeper.id = account.auth_user_id
-         JOIN profiles AS profile ON profile.user_id = privacy.user_id
+         ${adult({ user: 'privacy.user_id', at: '?1' })}
          JOIN collector_curated_cities AS city ON city.id = privacy.city_id
         WHERE privacy.share_city = 1
           AND piece.plate_status IN ('legacy', 'generated', 'active')
@@ -284,10 +285,8 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
           AND piece.claimed_at IS NOT NULL
           AND piece.released_at IS NULL
           AND city.active = 1
-          AND date(profile.birth_date) = profile.birth_date
-          AND date(profile.birth_date, '+18 years') <= date(?1)
         ORDER BY privacy.keeper_piece_id ASC`,
-    ).bind(generatedAt).all(),
+    ).bind(generatedAt).all()),
   ]);
   const pieces = rows(pieceResult);
   const catalogRows = rows(catalogResult);

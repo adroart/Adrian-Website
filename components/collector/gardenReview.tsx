@@ -66,7 +66,7 @@ PLACEHOLDERS.add(GARDEN_HELD_LINE);
 /* The piece answered, and asked for something first. Saying it plainly is the
  * point: the words are safe, and the caretaker knows what clears it. */
 export const GARDEN_UNREADY_LINE =
-  'Your words are here and nothing is lost. The piece asks for your birth day, time and place before words can be placed in it. That question lives in the walk through your record.';
+  'Your words are here and nothing is lost. Letting anyone see them is for people 18 or older. You can keep them with the piece instead.';
 PLACEHOLDERS.add(GARDEN_UNREADY_LINE);
 
 const T = COPY.garden;

@@ -1,3 +1,4 @@
+import { saidAdult } from './adults.js';
 import { legacyEnabled } from './keeper.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 
@@ -209,7 +210,10 @@ export async function requireAdult(db, userId, now) {
   const profile = await db.prepare(
     'SELECT birth_date, tz_id FROM profiles WHERE user_id = ?1',
   ).bind(user.id).first();
-  if (!profile) throw new Error('adult_status_required');
+  if (!profile) {
+    if (await saidAdult(db, user.id)) return;
+    throw new Error('adult_status_required');
+  }
   if (!establishedAdult(profile.birth_date, now, profile.tz_id)) {
     throw new Error('minor_publicity_forbidden');
   }

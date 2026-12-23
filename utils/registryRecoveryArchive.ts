@@ -1385,6 +1385,35 @@ BEGIN
   );
 END;`;
 
+/* The adult guards of migration 068 ask collector_adults, which reads who
+ * answered yes. This archive does not carry those answers, so restoring a
+ * public choice would be refused. They are set aside while the choices go back
+ * in, then stand again. Every public read asks the same question, so nothing
+ * shows until that person says yes again. */
+const ADULT_PRIVACY_GUARDS_SQL: readonly (readonly [string, string])[] = [
+  ['collector_adult_person_privacy_insert_guard', `CREATE TRIGGER collector_adult_person_privacy_insert_guard
+BEFORE INSERT ON collector_person_privacy
+WHEN (
+  NEW.share_derived_chart = 1 OR NEW.share_face = 1 OR NEW.share_name = 1
+  OR NEW.share_intention = 1 OR NEW.share_business = 1 OR NEW.share_mission = 1
+) AND NOT EXISTS (
+  SELECT 1 FROM collector_adults adult
+   WHERE adult.user_id = NEW.user_id AND adult.adult_from <= date(NEW.updated_at)
+)
+BEGIN
+  SELECT RAISE(ABORT, 'adult status is required for publicity');
+END;`],
+  ['collector_adult_piece_privacy_insert_guard', `CREATE TRIGGER collector_adult_piece_privacy_insert_guard
+BEFORE INSERT ON collector_piece_privacy
+WHEN NEW.share_city = 1 AND NOT EXISTS (
+  SELECT 1 FROM collector_adults adult
+   WHERE adult.user_id = NEW.user_id AND adult.adult_from <= date(NEW.updated_at)
+)
+BEGIN
+  SELECT RAISE(ABORT, 'adult status is required for publicity');
+END;`],
+];
+
 const DREAM_INSERT_KEEPER_TRIGGER_SQL = `CREATE TRIGGER collector_dreams_insert_current_keeper
 BEFORE INSERT ON collector_dreams BEGIN
   SELECT RAISE(ABORT, 'dream requires current keeper') WHERE NOT EXISTS (
@@ -1398,9 +1427,9 @@ BEFORE INSERT ON collector_dreams BEGIN
   SELECT RAISE(ABORT, 'public dream requires established adult') WHERE NEW.visibility IN ('anonymous', 'attributed')
     AND NOT EXISTS (
       SELECT 1 FROM users person
-      JOIN profiles profile ON profile.user_id = person.id
+      JOIN collector_adults adult ON adult.user_id = person.id
        WHERE person.auth_user_id = NEW.author_user_id
-         AND date(profile.birth_date, '+18 years') <= date(NEW.created_at)
+         AND adult.adult_from <= date(NEW.created_at)
     );
   SELECT RAISE(ABORT, 'attributed dream requires name consent') WHERE NEW.visibility = 'attributed'
     AND NOT EXISTS (
@@ -2198,10 +2227,12 @@ function buildRegistryRestoreSqlInternal(
     'certificate_artwork_assignments',
   ]);
   statements.push(...certificateRestoreStatements(payload));
+  statements.push(...ADULT_PRIVACY_GUARDS_SQL.map(([name]) => `DROP TRIGGER ${name};`));
   insertTables([
     'collector_curated_cities', 'collector_person_privacy',
     'collector_piece_privacy', 'collector_consent_history',
   ]);
+  statements.push(...ADULT_PRIVACY_GUARDS_SQL.map(([, sql]) => sql));
   statements.push('DROP TRIGGER collector_dreams_insert_current_keeper;');
   statements.push('DROP TRIGGER collector_dream_markers_current_keeper;');
   statements.push('DROP TRIGGER collector_dream_rituals_valid_completion;');
