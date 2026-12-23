@@ -215,7 +215,8 @@ const Conversation: React.FC<{
   return (
     <form className="v2c-form" onSubmit={submit} noValidate data-conversation>
       <div className="v2c-form-main flex flex-col gap-10">
-        {part(reference ? reference.title : INQUIRE_WORDS.formTitle, null, required.map(field))}
+        {/* The size chosen in the room travels with the piece's name (Adrian, 23 December 15:31). */}
+        {part(reference ? (initial?.size ? `${reference.title} · ${initial.size}` : reference.title) : INQUIRE_WORDS.formTitle, null, required.map(field))}
         {showEstimate && part(
           ESTIMATE_WORDS.title,
           null,
@@ -229,7 +230,7 @@ const Conversation: React.FC<{
         <h3 id="yours-heading" className="v2c-label !text-v2-ink">This is what will be sent</h3>
         <dl className="flex flex-col">
           <div className="v2c-said"><dt>For</dt><dd>{forText.replace(/^For /, '').replace(/^./, (c) => c.toUpperCase())}</dd></div>
-          {reference && <div className="v2c-said"><dt>About</dt><dd>{reference.title}</dd></div>}
+          {reference && <div className="v2c-said"><dt>About</dt><dd>{reference.title}{initial?.size ? ` · ${initial.size}` : ''}</dd></div>}
           {said.map((x) => (
             <div key={x.key} className="v2c-said"><dt>{x.prompt}</dt><dd className="whitespace-pre-wrap">{(answers[x.key] ?? '').trim()}</dd></div>
           ))}
