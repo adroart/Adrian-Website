@@ -1,6 +1,6 @@
 -- 068: the letter a keeper gets when someone feeds their piece's fire.
 --
--- Adrian, 12:01 UTC 23 December 2026 (canon/rulings.md, G69): "You can email
+-- Adrian, 12:01 UTC 23 December 2026 (canon/rulings.md, G70): "You can email
 -- the owner when someone feeds it with the easy way to stop it right from the
 -- email."
 --

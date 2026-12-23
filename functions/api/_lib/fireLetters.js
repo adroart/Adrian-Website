@@ -1,6 +1,6 @@
 /**
  * The letter a keeper gets when someone feeds their piece's fire (migration
- * 068, canon/rulings.md G69). It carries the words themselves, gathers what
+ * 068, canon/rulings.md G70). It carries the words themselves, gathers what
  * comes within a day into one letter, never says how many, and has one link
  * that stops these letters for this piece.
  *

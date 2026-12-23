@@ -7,7 +7,7 @@ import { runFireLetterSweep, tellKeeperOfFire } from '../functions/api/_lib/fire
 import { GUEST_PER_PLACE_HOUR, postAsGuest, postToWall, setPieceFire } from '../functions/api/_lib/pieceWall.js';
 import { onRequest } from '../functions/api/fire-letters.js';
 
-/* The letter a keeper gets when their fire is fed (canon/rulings.md, G69). */
+/* The letter a keeper gets when their fire is fed (canon/rulings.md, G70). */
 
 const migrationsDir = new URL('../migrations/', import.meta.url);
 const all = readdirSync(migrationsDir).filter((n) => n.endsWith('.sql')).sort()

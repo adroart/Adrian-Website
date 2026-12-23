@@ -159,7 +159,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/067_guest_book_ways.sql`
 
 - `068_fire_letters.sql` (the letter a keeper gets when their piece's fire is
-  fed, Adrian 23 December 2026, canon/rulings.md G69). One table,
+  fed, Adrian 23 December 2026, canon/rulings.md G70). One table,
   `fire_letters`: for each keeper and piece, when the last letter went, whether
   they stopped them, and the random key in the stop link. Safe to run twice.
   Until it is applied, fires work as before and no letter is sent. Not yet

@@ -1,5 +1,5 @@
 /**
- * The link at the foot of a keeper's fire letter (canon/rulings.md, G69).
+ * The link at the foot of a keeper's fire letter (canon/rulings.md, G70).
  *
  * GET  /api/fire-letters?stop=<token>   the page the link opens. It stops the letters by itself.
  * POST /api/fire-letters?stop=<token>   stops them. Also what a mail app's own Unsubscribe button calls.
