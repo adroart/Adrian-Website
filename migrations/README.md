@@ -129,6 +129,16 @@ Some migrations are applied to production by hand, on purpose, after review:
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/064_piece_fires.sql`
 
+- `065_piece_wall_guests.sql` (guests leave words with no account, Adrian 23
+  December 2026, canon/rulings.md G62). One table, `piece_wall_guests`: the
+  first name and optional Instagram handle a guest shows beside their words,
+  and a one-way hash of where the words came from to slow floods (never read
+  back). The words themselves stay ordinary `piece_wall_posts` rows. Safe to
+  run twice. Apply right after 064. Until it is, guests are asked to sign in
+  as before. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/065_piece_wall_guests.sql`
+
 - `066_short_links.sql` (what the codes engraved in wood open, Adrian 23
   December 2026). `short_links` maps a four character code to a page, and
   `short_link_changes` keeps every change of direction. A link is never

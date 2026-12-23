@@ -18,6 +18,7 @@ import NotFound from '../../NotFound';
 import { img } from '../../../utils/media';
 import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine, swapsFor, useRealPieceWords } from './realPiece';
+import GardenPiece from './GardenPiece';
 
 /*
  * Adrian's own caretaker journey, inside the new site (Adrian, 18 December:
@@ -112,6 +113,9 @@ const CaretakerHouse: React.FC<{ start: Start }> = ({ start }) => {
 
   if (!art) return <NotFound />;
   const home = piecePath(art);
+  // 20 December: the caretaker's garden is a large piece, not a panel. Until
+  // the look is agreed it shows his sample; the live garden keeps his journey.
+  if (start === 'garden' && !live) return <GardenPiece art={art} />;
 
   return (
     <div ref={house} className="v2-caretaker-house" data-v2="caretaker-house" data-house-start={start} data-house-mode={live ? 'live' : 'walk'}>
