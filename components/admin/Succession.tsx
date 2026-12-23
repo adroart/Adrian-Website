@@ -137,12 +137,18 @@ type ConfigStatus = {
   recoveryExportConfigured: boolean;
   recordsBucketConfigured: boolean;
   driveConfigured: boolean;
+  /** The last report of the daily safe copies job; null when it has never run. */
+  safeCopies: {
+    at: string; ok: boolean; lastGoodAt: string | null; late: boolean;
+    places: { name: string; ok: boolean; files: number; waiting: number }[];
+  } | null;
 };
 
 const emptyConfigStatus: ConfigStatus = {
   recoveryExportConfigured: false,
   recordsBucketConfigured: false,
   driveConfigured: false,
+  safeCopies: null,
 };
 
 function messageFor(error: unknown, fallback: string): string {
@@ -256,6 +262,7 @@ const Succession: React.FC = () => {
         recoveryExportConfigured: Boolean(data.recoveryExportConfigured),
         recordsBucketConfigured: Boolean(data.recordsBucketConfigured),
         driveConfigured: Boolean(data.driveConfigured),
+        safeCopies: data.safeCopies ?? null,
       });
     } catch (error) {
       setLoadError(messageFor(error, 'Could not load the succession state.'));
@@ -520,6 +527,20 @@ const Succession: React.FC = () => {
                           {config.driveConfigured ? 'Configured' : 'Not configured'}
                         </Reading>
                       }
+                    />
+                    <Line
+                      title="Daily safe copies"
+                      state={
+                        <Reading tone={!config.safeCopies ? 'quiet' : config.safeCopies.ok && !config.safeCopies.late ? 'warm' : 'wrong'}>
+                          {!config.safeCopies ? 'Not switched on yet'
+                            : config.safeCopies.lastGoodAt
+                              ? `Last complete ${new Date(config.safeCopies.lastGoodAt).toLocaleDateString()}`
+                              : 'Not complete yet'}
+                        </Reading>
+                      }
+                      note={config.safeCopies
+                        ? config.safeCopies.places.map((place) => `${place.name}: ${place.ok ? `${place.files} files` : 'failed'}${place.waiting ? `, ${place.waiting} still to come` : ''}`).join(' · ')
+                        : 'Everything leaves Cloudflare each night, for your Google Drive and one more place.'}
                     />
                     <Line
                       title="Handbook blanks"

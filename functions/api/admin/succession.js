@@ -20,6 +20,7 @@
 import { jsonResponse, requireRegistryUnlock, requireDb } from '../_lib/admin.js';
 import { isMissingTableError } from '../_lib/keeper.js';
 import { isDriveSyncConfigured } from '../_lib/driveSync.js';
+import { daysSilent, readReceipt, SILENCE_DAYS } from '../_lib/safeCopies.js';
 import { sanitizeSuccessionRecord, emptySuccessionRecord } from '../../../utils/adminSuccession.ts';
 
 function migrationNotApplied() {
@@ -37,6 +38,16 @@ function configurationStatus(env) {
     recordsBucketConfigured: Boolean(env.ARTWORK_REGISTRY_BACKUP),
     driveConfigured: isDriveSyncConfigured(env),
   };
+}
+
+/** What the daily job last reported, or null when it has never run. */
+async function safeCopiesStatus(env) {
+  try {
+    const receipt = await readReceipt(env);
+    return receipt && { ...receipt, late: daysSilent(receipt) >= SILENCE_DAYS };
+  } catch {
+    return null;
+  }
 }
 
 function fieldsFromRow(row) {
@@ -74,6 +85,7 @@ export async function onRequest({ request, env }) {
         ok: true,
         fields: fieldsFromRow(row),
         ...configurationStatus(env),
+        safeCopies: await safeCopiesStatus(env),
       });
     }
 

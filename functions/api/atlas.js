@@ -3,6 +3,7 @@ import { buildLineageEvent } from './_lib/lineage.js';
 import { projectCollectorField } from './_lib/collectorField.js';
 import { readPublicPieceLights } from './_lib/pieceLight.js';
 import { readGuestFeeding } from './_lib/pieceWall.js';
+import { warnIfCopiesStopped } from './_lib/safeCopies.js';
 import {
   canonicalizeAtlasSourceEvent,
   verifyAtlasSourceChains,
@@ -362,10 +363,14 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
   });
 }
 
-export async function onRequest({ request, env }) {
+/** @param {{ request: any, env: any, waitUntil?: (work: Promise<unknown>) => void }} context */
+export async function onRequest({ request, env, waitUntil }) {
   if (request.method !== 'GET') {
     return json({ ok: false, error: 'method_not_allowed' }, 405);
   }
+  // This page is asked for every day, so it also notices when the daily safe
+  // copies have stopped (at most one look an hour, after the visitor is served).
+  if (typeof waitUntil === 'function') waitUntil(warnIfCopiesStopped(env));
   if (!env?.DB) return json({ ok: false, error: 'atlas_unavailable' }, 503);
   try {
     const state = await buildPublicAtlasState(env);
