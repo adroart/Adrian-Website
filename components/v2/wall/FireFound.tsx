@@ -47,6 +47,9 @@ import { altFor, displayTitle } from '../workDisplay';
  * Every line here is drafted, not Adrian's yet (FOUND).
  */
 
+/** Who left the words, when they gave no name: the dream board's own word. */
+const SOMEONE = 'Someone';
+
 export const FOUND = {
   skip: 'Skip to its fire',
   tap: 'Tap to go on',
@@ -218,20 +221,40 @@ const Embers: React.FC<{ level: number; toward?: 'up' | 'centre' }> = ({ level, 
   return <canvas ref={canvas} className="v2-found-embers" aria-hidden="true" />;
 };
 
-/** A few words others left, rising slowly like embers: the first line of each, never a name. */
-const Rising: React.FC<{ posts: WallThread[] }> = ({ posts }) => {
-  const lines = posts.slice(0, 6).map((p) => {
-    const first = p.body.split('\n')[0].trim();
-    return first.length > 72 ? `${first.slice(0, 70).trimEnd()}…` : first;
-  });
+/**
+ * Words on the dream board's own card (Adrian, 11:51 UTC 23 December 2026: "I
+ * like the card type of view. Like the page with all the dreams... instead of
+ * having it free-floating"): the same craft paper, the words, and who left them.
+ */
+const WordsCard: React.FC<{ words: string; name: string }> = ({ words, name }) => {
+  const text = useRef<HTMLSpanElement>(null);
+  // The board's fade at the foot of a card is only for words that run on past it.
+  const [runsOn, setRunsOn] = useState(false);
+  useEffect(() => {
+    const el = text.current;
+    if (!el) return undefined;
+    const measure = () => setRunsOn(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [words]);
   return (
-    <ul className="v2-found-rising" aria-label="Words others have left in it">
-      {lines.map((line, i) => (
-        <li key={`${i}-${line}`} style={{ '--i': i, '--x': `${8 + ((i * 37) % 60)}%` } as React.CSSProperties}>{line}</li>
-      ))}
-    </ul>
+    <div className="v2-paper v2-kraft v2-dream-card v2-fire-card" data-fire-card data-runs-on={runsOn ? '1' : '0'}>
+      <span ref={text} className="v2-dream-card-words">{words}</span>
+      <span className="v2-dream-card-sign">{name}</span>
+    </div>
   );
 };
+
+/** The newest words others left, each card rising out of the embers and settling. */
+const Rising: React.FC<{ posts: WallThread[] }> = ({ posts }) => (
+  <ul className="v2-found-cards" aria-label="Words others have left in it" data-count={Math.min(posts.length, 3)}>
+    {posts.slice(0, 3).map((p, i) => (
+      <li key={p.id} style={{ '--i': i } as React.CSSProperties}><WordsCard words={p.body} name={p.writer.name} /></li>
+    ))}
+  </ul>
+);
 
 /**
  * The first contact: a glow in the dark, and the piece gathering out of it,
@@ -572,7 +595,7 @@ const FireFound: React.FC<{
 
             {phase === 'hold' && (
               <>
-                <blockquote className="v2-found-quote" data-found-quote>{body}</blockquote>
+                <blockquote className="v2-found-mine" data-found-quote><WordsCard words={body} name={mark.name.trim() || SOMEONE} /></blockquote>
                 <button
                   type="button"
                   className="v2-found-hold"
@@ -599,6 +622,7 @@ const FireFound: React.FC<{
               <div className="v2-found-words" data-found-placed>
                 <div className="v2-found-bloom"><SoftGlow level={1} /></div>
                 <p className="v2-found-line">{FOUND.held}</p>
+                {left && <div className="v2-found-mine" data-found-left><WordsCard words={left.words} name={left.name ?? SOMEONE} /></div>}
                 {said && <p className="v2-found-said" role="status">{said}</p>}
                 {left && <button type="button" className="v2-found-place" onClick={shareWords} data-found-share-words>{FOUND.shareWords}</button>}
                 {/* The purpose of the whole flow (Adrian, 00:38 UTC 23 December 2026): they leave with a practice
