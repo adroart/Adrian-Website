@@ -240,43 +240,51 @@ test('a piece page link names the work, and the Atlas opens that piece on the bo
   await expect(page.locator('[data-board-record]')).toHaveCount(1);
 });
 
-test('A21: zoomed in, the Atlas says what is here, and a work there opens its record on the board', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await stub(page, WALL);
-  await page.goto('/atlas');
-  const globe = page.locator('#atlas-globe [data-globe-canvas="atlas"]');
-  await expect(globe).toHaveAttribute('data-globe-state', /.+/);
-  await page.waitForTimeout(1500);
-  await expect(page.locator('[data-atlas-here]')).toHaveCount(0);
-  // Zoom in on the brightest place: the studio's crowd of lights.
-  const hit = await page.evaluate(() => {
-    const c = document.querySelectorAll<HTMLCanvasElement>('#atlas-globe [data-globe-canvas="atlas"] canvas')[1];
-    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    let best = 0, bx = 0, by = 0;
-    for (let y = 12; y < c.height - 12; y += 4) for (let x = 12; x < c.width - 12; x += 4) {
-      let v = 0;
-      for (let dy = -12; dy <= 12; dy += 4) for (let dx = -12; dx <= 12; dx += 4) v += d[((y + dy) * c.width + (x + dx)) * 4 + 3];
-      if (v > best) { best = v; bx = x; by = y; }
+test.describe('on a desktop', () => {
+  // These two set a 1440 wide window. Under the Mobile Chrome project that window kept the phone's
+  // 2.75 pixel ratio and touch, a device that does not exist: the full screen globe then draws about
+  // 5 million pixels a frame in the software renderer and the page stops answering. Measured 23 Dec:
+  // both pass at the window's real desktop settings, and fail on v2 before any recent globe change.
+  test.use({ isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+
+  test('A21: zoomed in, the Atlas says what is here, and a work there opens its record on the board', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await stub(page, WALL);
+    await page.goto('/atlas');
+    const globe = page.locator('#atlas-globe [data-globe-canvas="atlas"]');
+    await expect(globe).toHaveAttribute('data-globe-state', /.+/);
+    await page.waitForTimeout(1500);
+    await expect(page.locator('[data-atlas-here]')).toHaveCount(0);
+    // Zoom in on the brightest place: the studio's crowd of lights.
+    const hit = await page.evaluate(() => {
+      const c = document.querySelectorAll<HTMLCanvasElement>('#atlas-globe [data-globe-canvas="atlas"] canvas')[1];
+      const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let best = 0, bx = 0, by = 0;
+      for (let y = 12; y < c.height - 12; y += 4) for (let x = 12; x < c.width - 12; x += 4) {
+        let v = 0;
+        for (let dy = -12; dy <= 12; dy += 4) for (let dx = -12; dx <= 12; dx += 4) v += d[((y + dy) * c.width + (x + dx)) * 4 + 3];
+        if (v > best) { best = v; bx = x; by = y; }
+      }
+      const r = c.getBoundingClientRect();
+      return [r.left + (bx * r.width) / c.width, r.top + (by * r.height) / c.height];
+    });
+    await page.mouse.move(hit[0], hit[1]);
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.wheel(0, -200);
+      await page.waitForTimeout(150);
     }
-    const r = c.getBoundingClientRect();
-    return [r.left + (bx * r.width) / c.width, r.top + (by * r.height) / c.height];
+    const here = page.locator('[data-atlas-here]');
+    await expect(here).toBeVisible({ timeout: 10000 });
+    await expect(here.locator('[data-here-place]')).not.toBeEmpty();
+    // Let the zoom settle before reaching for the panel.
+    await page.waitForTimeout(1500);
+    const open = here.locator('[data-here-open]').first();
+    if (await open.count()) {
+      await open.click();
+      await expect(page.locator('[data-board-record]')).toHaveCount(1);
+    }
+    await expect(here.locator('[data-here-wider]')).toHaveText('Zoom out');
   });
-  await page.mouse.move(hit[0], hit[1]);
-  for (let i = 0; i < 6; i++) {
-    await page.mouse.wheel(0, -200);
-    await page.waitForTimeout(150);
-  }
-  const here = page.locator('[data-atlas-here]');
-  await expect(here).toBeVisible({ timeout: 10000 });
-  await expect(here.locator('[data-here-place]')).not.toBeEmpty();
-  // Let the zoom settle before reaching for the panel.
-  await page.waitForTimeout(1500);
-  const open = here.locator('[data-here-open]').first();
-  if (await open.count()) {
-    await open.click();
-    await expect(page.locator('[data-board-record]')).toHaveCount(1);
-  }
-  await expect(here.locator('[data-here-wider]')).toHaveText('Zoom out');
 });
 
 test('desktop: the Atlas globe beside the board turns to the dream you read, with no second globe', async ({ page }) => {
@@ -308,26 +316,34 @@ test('phone: one bar holds the three faces and a folded filter, and stays under 
   expect((await bar.boundingBox())?.y ?? 999).toBeLessThan(80);
 });
 
-test('H14: the planet and the dreams are one place; the globe takes the room and the board slides back', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await stub(page, WALL);
-  await page.goto('/atlas');
-  const world = page.locator('[data-atlas-face]');
-  await expect(world).toHaveAttribute('data-atlas-face', 'dreams');
-  await expect(page.locator('[data-world-wall]')).toBeVisible();
-  const before = await page.locator('#atlas-globe').boundingBox();
-  expect(before!.width).toBeLessThan(720);
-  await page.locator('[data-face-to="planet"]').click();
-  await expect(page).toHaveURL(/face=planet/);
-  await expect(page.locator('[data-world-wall]')).toBeHidden();
-  await expect.poll(async () => (await page.locator('#atlas-globe').boundingBox())!.width).toBeGreaterThan(1200);
-  // The trial's words: closer, further and the whole planet; lights only, no art on the globe (A34).
-  await page.locator('[data-globe-closer]').click();
-  await page.locator('[data-globe-home]').click();
-  await expect(page.locator('#atlas-globe img')).toHaveCount(0);
-  await page.locator('[data-face-to="dreams"]').click();
-  await expect(page).not.toHaveURL(/face=planet/);
-  await expect(page.locator('[data-world-wall]')).toBeVisible();
+test.describe('on a desktop', () => {
+  // These two set a 1440 wide window. Under the Mobile Chrome project that window kept the phone's
+  // 2.75 pixel ratio and touch, a device that does not exist: the full screen globe then draws about
+  // 5 million pixels a frame in the software renderer and the page stops answering. Measured 23 Dec:
+  // both pass at the window's real desktop settings, and fail on v2 before any recent globe change.
+  test.use({ isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+
+  test('H14: the planet and the dreams are one place; the globe takes the room and the board slides back', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await stub(page, WALL);
+    await page.goto('/atlas');
+    const world = page.locator('[data-atlas-face]');
+    await expect(world).toHaveAttribute('data-atlas-face', 'dreams');
+    await expect(page.locator('[data-world-wall]')).toBeVisible();
+    const before = await page.locator('#atlas-globe').boundingBox();
+    expect(before!.width).toBeLessThan(720);
+    await page.locator('[data-face-to="planet"]').click();
+    await expect(page).toHaveURL(/face=planet/);
+    await expect(page.locator('[data-world-wall]')).toBeHidden();
+    await expect.poll(async () => (await page.locator('#atlas-globe').boundingBox())!.width).toBeGreaterThan(1200);
+    // The trial's words: closer, further and the whole planet; lights only, no art on the globe (A34).
+    await page.locator('[data-globe-closer]').click();
+    await page.locator('[data-globe-home]').click();
+    await expect(page.locator('#atlas-globe img')).toHaveCount(0);
+    await page.locator('[data-face-to="dreams"]').click();
+    await expect(page).not.toHaveURL(/face=planet/);
+    await expect(page.locator('[data-world-wall]')).toBeVisible();
+  });
 });
 
 test('G50, G52: Walk the garden opens his own garden, inside the new site', async ({ page }) => {
