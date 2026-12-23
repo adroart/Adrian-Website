@@ -72,7 +72,7 @@ const HandoverCards: React.FC = () => {
 
   const start = async () => {
     if (!fresh) return;
-    if (typed.toLowerCase().split(/[^a-z]+/).filter(Boolean).join(' ') !== fresh.cards[fresh.ask].slice(0, 4).join(' ')) {
+    if (typed.toLowerCase().split(/[^a-z]+/).filter(Boolean).join(' ') !== fresh.cards[fresh.ask].slice(-4).join(' ')) {
       setSaid('That is not what the paper should say. Check it, or print again.');
       return;
     }
@@ -128,10 +128,10 @@ const HandoverCards: React.FC = () => {
       {fresh && (
         <>
           <p className="admin-say">
-            When they are printed, type the first four words of card {fresh.ask + 1} from the paper. The words are
+            When they are printed, type the last four words of card {fresh.ask + 1} from the paper. The words are
             not shown again, and these cards do nothing until you have done this.
           </p>
-          <div className="mt-6 max-w-sm"><Field label="The four words" value={typed} onChange={setTyped} /></div>
+          <div className="mt-6 max-w-sm"><Field label="The last four words" value={typed} onChange={setTyped} /></div>
           <div className="admin-shelf mt-6">
             <Brass onClick={() => void start()}>{busy ? 'Saving' : 'Use these cards'}</Brass>
             <Quiet onClick={() => void printCards(fresh)}>Print again</Quiet>

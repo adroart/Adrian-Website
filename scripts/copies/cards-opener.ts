@@ -60,7 +60,7 @@ $('print').addEventListener('click', async () => {
     const made = await makeCards({ count, needed });
     fresh = { ...made, needed, keyId: newKeyId(day), madeAt: day, ask: crypto.getRandomValues(new Uint8Array(1))[0] % count };
   } catch { $('renewed').textContent = 'At least two cards must open it together, with at least one to spare, and nine cards at most.'; return; }
-  $('ask').textContent = `When they are printed, type the first four words of card ${fresh.ask + 1} from the paper. The words are not shown again.`;
+  $('ask').textContent = `When they are printed, type the last four words of card ${fresh.ask + 1} from the paper. The words are not shown again.`;
   $<HTMLInputElement>('typed').value = '';
   $('proof').hidden = false;
   await printCards(fresh);
@@ -69,7 +69,7 @@ $('print').addEventListener('click', async () => {
 $('keep').addEventListener('click', async () => {
   if (!fresh || !opened) return;
   const typed = $<HTMLInputElement>('typed').value.toLowerCase().split(/[^a-z]+/).filter(Boolean).join(' ');
-  if (typed !== fresh.cards[fresh.ask].slice(0, 4).join(' ')) { $('renewed').textContent = 'That is not what the paper should say. Check it, or print again.'; return; }
+  if (typed !== fresh.cards[fresh.ask].slice(-4).join(' ')) { $('renewed').textContent = 'That is not what the paper should say. Check it, or print again.'; return; }
   const file = await lockDatabase(opened, { key: fresh.key, keyId: fresh.keyId });
   save(`handover-${fresh.madeAt}.locked`, file as unknown as BlobPart, 'application/octet-stream');
   fresh = null;

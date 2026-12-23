@@ -277,7 +277,7 @@ await page.waitForFunction(() => document.querySelector('#cards-to-print')?.cont
 const next = await page.evaluate(() => [...document.querySelector('#cards-to-print').contentDocument.querySelectorAll('section')].map((s) => [...s.querySelectorAll('ol li')].map((li) => li.textContent)));
 if (SHOTS) writeFileSync(join(SHOTS, 'cards.html'), await page.evaluate(() => document.querySelector('#cards-to-print').srcdoc));
 const asked = Number(/card (\d)/.exec(await page.locator('#ask').innerText())[1]);
-await page.fill('#typed', next[asked - 1].slice(0, 4).join(' '));
+await page.fill('#typed', next[asked - 1].slice(-4).join(' '));
 const [renewed] = await Promise.all([page.waitForEvent('download'), page.click('#keep')]);
 const nextFile = join(small, 'handover', renewed.suggestedFilename());
 await renewed.saveAs(nextFile);
