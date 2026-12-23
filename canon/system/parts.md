@@ -22,7 +22,7 @@ A name never changes once another row uses it. The files behind it can move: cha
 | piece | One physical object, with its permanent public code. The registry is its record | `art:part:work` `art:ruling:G28` `art:ruling:P10` | `functions/api/_lib/artworkRegistration.js` |
 | plate | The engraved plate on a piece. Its `/qr/` address opens the piece's page | `art:part:piece` `art:ruling:P10` | `functions/qr/[number].js` |
 | gateway | The code engraved in wood beside a piece. It holds only a short address, `/Q/` and four characters, which never changes. The directory decides where it leads | `art:part:piece` `art:part:hearth` `art:ruling:D18` `art:ruling:D19` | `functions/Q/[code].js` |
-| hearth | Where a guest who scanned leaves words in a piece's fire. The words stay with the piece through every home | `art:part:piece` `art:part:keeper` `art:ruling:G58` `art:ruling:G59` | `functions/api/_lib/pieceWall.js` |
+| hearth | Where a guest who scanned leaves words in a piece's fire. The words stay with the piece through every home | `art:part:piece` `art:part:keeper` `art:ruling:G58` `art:ruling:G59` `art:ruling:G67` | `functions/api/_lib/pieceWall.js`, `components/v2/wall/GuestBook.tsx` |
 | account | A person signed in, the same on both sites. It never means they hold a piece | `art:ruling:G27` | `functions/api/_lib/auth.js` |
 | keeper | The person who holds a piece, joined to it by claiming or by a passing | `art:part:piece` `art:part:account` `art:ruling:G64` `art:ruling:G11` | `functions/api/_lib/keeperClaim.js` |
 | dream | What a keeper places in their piece, once a year | `art:part:piece` `art:part:keeper` `art:ruling:W6` `art:ruling:G17` | `functions/api/_lib/collectorDreams.js` |
