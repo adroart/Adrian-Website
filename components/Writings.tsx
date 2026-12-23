@@ -264,9 +264,12 @@ export const WritingArticle: React.FC = () => {
                 </div>
 
                 <div className="text-center mb-16">
+                    {/* On version 2 the chapter already shows in the line above, and a pill reads as a badge. */}
+                    {!V2 && (
                     <span className="inline-block px-4 py-1.5 border border-bronze-200 rounded-full font-label text-label uppercase tracking-[0.2em] text-bronze-600 mb-6 font-semibold">
                         {story.category}
                     </span>
+                    )}
                     <h1 className="font-serif text-4xl md:text-6xl text-wood-900 leading-[1.1] mb-6 font-medium">
                         {story.title}
                     </h1>

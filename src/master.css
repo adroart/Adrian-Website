@@ -3025,3 +3025,7 @@ html:not([data-v2-notes]) [data-honest-label="placeholder"] { visibility: hidden
 .v2-wrow-min { display: none; text-align: right; }
 @media (min-width: 48rem) { .v2-wrow-min { display: block; } }
 .v2-wrow:hover .v2-wrow-title, .v2-wrow:focus-visible .v2-wrow-title { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
+/* A writing read on version 2: a reading size, his words brighter than the chrome, the subtitle in the body face. */
+[data-v2-worn] .article-prose { font-size: 1.125rem; line-height: 1.8; color: var(--color-v2-ink); }
+@media (min-width: 48rem) { [data-v2-worn] .article-prose { font-size: 1.25rem; } }
+[data-v2-worn] article h1 + p { font-family: var(--font-body); font-style: italic; font-size: clamp(1.125rem, 2vw, 1.5rem); color: var(--color-v2-ink-muted); }
