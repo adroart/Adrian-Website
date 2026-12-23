@@ -27,12 +27,12 @@ export function safePath(path) {
  * The part that may be shared one day: what visitors can already read. A list
  * of what goes in, so anything new stays out until someone adds it here.
  * A repository made public shows its whole past, so nothing private or locked
- * may ever be put in this one, not even for a night. That rules out the ledger
- * too: it is safe to show today, but each piece's line carries its Ownership
- * Code sealed, and a sealed thing in public can be tried on forever.
+ * may ever be put in this one, not even for a night. That rules out the
+ * registry's own ledger, whose lines carry each Ownership Code sealed: a sealed
+ * thing in public can be tried on forever. the-ledger.html is the open one.
  */
 export const SHAREABLE = [
-  'START-HERE.html', 'successors-handbook.html',
+  'START-HERE.html', 'the-ledger.html', 'successors-handbook.html',
   'records/', 'the-works/', 'the-writings/', 'site/',
 ];
 

@@ -3,9 +3,9 @@
  * they open the copy (canon/system/permanence.md).
  *
  *   START-HERE.html                       the one page guide
+ *   the-ledger.html                       the open ledger: read it, add a line, pass it on
  *   the-works/, the-writings/, records/   to read, on any computer, offline
  *   open-the-private-records.html         opens the locked files with the six words
- *   open-with-cards.html                  opens the handover file with the cards
  *   site/                                 the website as plain files, for any host
  *
  * site/ needs no program behind it. What only a running server can do (signing
@@ -17,6 +17,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { cleanDestination } from '../../functions/api/_lib/shortLinks.js';
+import { ledgerData, ledgerHtml, openEntries, openLedger } from '../../utils/openLedger.ts';
 import { renderHandbookMarkdown, renderSuccessorHandbookHtml } from '../../functions/api/_lib/successorHandbook.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -165,20 +166,29 @@ ${s.lyrics?.length ? `<p>${s.lyrics.map(esc).join('<br>')}</p>` : ''}</article>`
 <ul>${stories.map((s) => `<li><a href="#${esc(s.slug)}">${esc(s.title)}</a></li>`).join('')}</ul>${stories.map(one).join('\n')}`);
 }
 
-/** Each opener is one file with its program inside it, so it works from a disk with no internet. */
-export async function openerPage(name = 'opener', title = 'Open the private records') {
+/** One file with its program inside it, so it works from a disk with no internet. */
+async function pageWithProgram(name, title, fill = (html) => html) {
   const { outputFiles } = await build({
     entryPoints: [join(HERE, `${name}.ts`)], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020', minify: true, charset: 'utf8',
   });
   const program = outputFiles[0].text.replaceAll('</script', '<\\/script');
-  return page(title, readFileSync(join(HERE, `${name}.html`), 'utf8')).replace('</main>', () => `</main><script>${program}</script>`);
+  return page(title, fill(readFileSync(join(HERE, `${name}.html`), 'utf8'))).replace('</main>', () => `</main><script>${program}</script>`);
+}
+
+export const openerPage = () => pageWithProgram('opener', 'Open the private records');
+
+/** Everything a visitor can already read about the pieces, as one file that can be added to by hand. */
+export async function openLedgerPage(ledger, titles) {
+  const lines = await openLedger(openEntries(ledger.lines, titles));
+  return pageWithProgram('open-ledger', 'The ledger of Adrian Rasmussen', (html) => html
+    .replace('<!--lines-->', () => ledgerHtml(lines)).replace('[]', () => ledgerData(lines)));
 }
 
 export function startPage(today) {
   const guide = readFileSync(join(REPO, 'docs/if-cloudflare-disappears.md'), 'utf8');
   const html = renderHandbookMarkdown(guide)
     // The guide names these; on the page they open.
-    .replace(/<code>((?:the-works|the-writings|records)\/index\.html|open-the-private-records\.html|open-with-cards\.html|successors-handbook\.html)<\/code>/g, '<a href="$1">$1</a>');
+    .replace(/<code>((?:the-works|the-writings|records)\/index\.html|the-ledger\.html|open-the-private-records\.html|successors-handbook\.html)<\/code>/g, '<a href="$1">$1</a>');
   return page('Start here · Adrian Rasmussen', `${html}\n<p class="quiet">This copy was made on ${esc(today)}.</p>`);
 }
 
@@ -189,9 +199,15 @@ export async function plainFolder({ dist, ledger, pictures, open, today }) {
   const add = (path, text) => files.push({ path, bytes: Buffer.from(text) });
   add('START-HERE.html', startPage(today));
   add('successors-handbook.html', renderSuccessorHandbookHtml());
+  const catalogue = new Map(FULL_ARCHIVE.map((a) => [a.id, a.title]));
+  const registry = new Map(files.filter((f) => f.path.startsWith('site/api/registry/')).map((f) => [f.path.split('/')[3], f.bytes]));
+  add('the-ledger.html', await openLedgerPage(ledger, (id, code) => {
+    // A piece registered after the catalogue was printed is named only by its own page.
+    if (catalogue.has(id)) return catalogue.get(id);
+    try { return JSON.parse(registry.get(code)).identity.title; } catch { return undefined; }
+  }));
   add('the-works/index.html', worksPage(FULL_ARCHIVE, pictures));
   add('the-writings/index.html', writingsPage(STORIES));
   add('open-the-private-records.html', await openerPage());
-  add('open-with-cards.html', await openerPage('cards-opener', 'Open with the cards'));
   return { files, missing };
 }

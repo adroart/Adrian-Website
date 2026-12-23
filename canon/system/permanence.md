@@ -61,7 +61,7 @@ Tried on 23 December 2026 with practice pieces: a copy was taken, the site throw
 
 **Until the copies are switched on ([how](../../docs/safe-copies-setup.md)) and one bring-back has worked with the real data, do not tell anyone the project survives without Cloudflare.**
 
-Two repositories, never one. The whole copy stays private for good. Adrian may want to share the GitHub copy one day, so the readable part can go to a second repository that never holds anything locked, the ledger included.
+Two repositories, never one. The whole copy stays private for good. Adrian may want to share the GitHub copy one day, so the readable part, with [the open ledger](#the-open-ledger), can go to a second repository that never holds anything locked.
 
 What stays out of any copy's reach: the domain, which must be paid for and in reach of the family, and the six words on paper. A copy nobody can open is no copy.
 
@@ -69,33 +69,29 @@ When something new is stored:
 - A new table is copied by itself. To leave one out, name it in `LEFT_OUT` with the reason.
 - A new file store must be added to `COPIED_BUCKETS` in [safeCopies.js](../../functions/api/_lib/safeCopies.js).
 
-## The part that is handed on
-Adrian, 23 December 2026: "Part of this process is being able to hand them and pass them" (H18). So the private part can open, but not all of it, and not for one person alone.
+## The open ledger
+Adrian, 23 December 2026, on printed cards that would open a locked file: "It's too much security. I think AI will be able to crack this before this happens. This is an art project. That allows a ledger to live." The cards are gone (they were built the same day and never used). Nothing that must last is behind a lock.
 
-| | The whole copy | The handover file |
-|---|---|---|
-| Holds | Everything | Accounts, pieces, who keeps each one, their history, what each keeper chose to show. The list, with a reason for all that stays behind: [utils/handover.ts](../../utils/handover.ts) |
-| Opens with | The envelope and six words | Some of the cards together, three of five unless he chooses otherwise |
-| Is for | Adrian, and whoever settles his affairs | Whoever carries the work on |
+`the-ledger.html` is the whole ledger in one file. Anyone can open it without internet, read it, add a line, save it and give it to the next person. It is made every night from the registry ([utils/openLedger.ts](../../utils/openLedger.ts), [the page](../../scripts/copies/open-ledger.html)).
 
-- Cards are made and printed at `/admin/succession`. The words are never sent anywhere.
-- The nightly job adds the file under `handover/` once cards exist. It goes only to the private places, never to the shareable one.
-- The page `open-with-cards.html` opens it with no internet. It can also make new cards and lock the file again for the next people, so no company and no website is needed to hand it on.
-- New cards do not undo old ones. Old cards still open the files of their own time.
-- The words follow SLIP-39, a published standard, and each card says in print how the key is made. Tried both ways against the standard's own program.
-- What keepers wrote and their photographs stay behind. They have not been asked whether that may be handed on.
-- A new table stays out until someone decides. `tests/handover.test.ts` fails until they do.
+| Shows | Leaves out |
+|---|---|
+| Each registered piece, its number, its code and its engraved code | Keepers' names, email addresses and places |
+| The day it was registered, found its first keeper, or passed on | What keepers wrote, letters, photographs |
+| What people add by hand, with a name only if that person wants it there | Prices, invoices, and every Ownership Code, the sealed ones too |
 
-Tried with practice pieces on 23 December 2026: from the file and three cards alone, a site came back, a keeper signed in with their old password and passed a piece to someone new, and the history still verified. **No cards exist, and it has never been tried with the real registry.**
+- **Passing a piece today** is done on the website, as before.
+- **Without the website**, whoever has the piece is its keeper. The two people write a line in the ledger. No account, no code to check.
+- Anyone can write a line, so it can hold a mistake or a lie. Each line carries a mark made from the line before, so a line changed or removed in one copy shows. The proof is the piece in someone's hands, and the other copies.
+- A new kind of record stays out until it is named in `openEntries`. `tests/open-ledger.test.ts` guards what must not show.
+- The registry's own `registry-ledger.jsonl` is not the open one: its lines carry each Ownership Code sealed. It stays in the private places.
+
+The locked nightly copy is only for bringing the whole site back, accounts included, and for settling Adrian's affairs. The work does not depend on anyone opening it.
+
+Tried with practice pieces on 23 December 2026: the site deleted, the ledger opened from the disk, a piece passed on, the file saved, and the saved copy opened again with the line in it.
 
 ## Seven generations
-Adrian, 23 December 2026: "for it to survive it has to have at least seven generations in the plan built in" (H18). That is about 175 to 200 years. Ask this of anything new that the work will depend on:
-
-1. Who holds it, and how do they choose the next?
-2. What happens when a whole generation drops it?
-3. How does someone pick it up again who never met any of us?
-
-Companies, web addresses, file types and today's locks are bridges. They serve the first generation or two, and nothing may depend on one of them alone. What can last the whole way is the wood, words anyone can read, paper, many copies, and people who hand it on. The full plan is Adrian's to decide: "How the work outlives us", his private doc.
+Adrian, 23 December 2026: "for it to survive it has to have at least seven generations in the plan built in" (H18). That is about 175 to 200 years. Ask of anything new that the work will depend on: who holds it, what happens when a generation drops it, and how someone who never met us picks it up. Companies, web addresses and file types are bridges, and nothing may depend on one of them alone. The plan is Adrian's to decide: "How the work outlives us", his private doc.
 
 ## The name
 **It is at Cloudflare too.** Looked up in the public registry of .com names on 23 December 2026: adrianrasmussen.com is registered with Cloudflare, paid until 28 January 2027, set to renew by itself on 29 December 2026 (seen in his account the same day). So one company holds both the site and the address in the wood. While it is registered there, it can only use [Cloudflare's own nameservers](https://developers.cloudflare.com/registrar/faq/), so the name cannot point anywhere without a working Cloudflare account.

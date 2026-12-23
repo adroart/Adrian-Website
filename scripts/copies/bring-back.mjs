@@ -6,11 +6,7 @@
  *   npm ci && npm run build
  *   npm run copies:bring-back -- --copy <the folder> --envelope custody-envelope.json --to ./brought-back
  *
- * Or, with the cards instead of the envelope (only accounts, pieces and history come back):
- *
- *   npm run copies:bring-back -- --copy <the folder> --cards --to ./brought-back
- *
- * It asks for the words, opens the newest database copy, rebuilds the
+ * It asks for the six words, opens the newest database copy, rebuilds the
  * database and the file stores in --to, and prints the command that starts the
  * site. The engine that runs it (workerd, inside wrangler) is open source and
  * runs here, not at Cloudflare.
@@ -22,10 +18,8 @@ import { createInterface } from 'node:readline/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { Miniflare } from 'miniflare';
-import { keyFromCards } from '../../utils/cards.ts';
-import { cardTrouble } from '../../utils/cardsPaper.ts';
 import { openCustodyEnvelope } from '../../utils/custodyEnvelope.ts';
-import { lockedHeader, openDatabase, openFile, restoreStatements } from '../../utils/wholeCopy.ts';
+import { openDatabase, openFile, restoreStatements } from '../../utils/wholeCopy.ts';
 import { COPIED_BUCKETS } from '../../functions/api/_lib/safeCopies.js';
 
 const REPO = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -48,17 +42,12 @@ export function rebuildDatabase(file, copy) {
   } finally { db.close(); }
 }
 
-export async function bringBack({ copyDir, envelope, passphrase, cards, to, log = console.log }) {
-  const folder = cards ? 'handover' : 'private/database';
-  const newest = existsSync(join(copyDir, folder)) && readdirSync(join(copyDir, folder)).filter((n) => n.endsWith('.locked')).sort().at(-1);
-  if (!newest) throw new Error(`There is no locked copy in ${folder}.`);
-  const locked = readFileSync(join(copyDir, folder, newest));
-  // The cards open the handover file and nothing else, so the new site starts with its own fresh keys.
-  const keys = cards
-    ? { registryRecoveryExportKeyB64: randomBytes(32).toString('base64'), registryRecoveryExportKeyId: 'new-1', ownershipCodeKeys: [{ version: 1, keyB64: randomBytes(32).toString('base64') }] }
-    : await openCustodyEnvelope({ passphrase, envelope });
+export async function bringBack({ copyDir, envelope, passphrase, to, log = console.log }) {
+  const keys = await openCustodyEnvelope({ passphrase, envelope });
   const key = { key: keys.registryRecoveryExportKeyB64, keyId: keys.registryRecoveryExportKeyId };
-  const copy = await openDatabase(locked, cards ? { key: await keyFromCards(cards), keyId: lockedHeader(locked).header.keyId } : key);
+  const newest = readdirSync(join(copyDir, 'private/database')).filter((n) => n.endsWith('.locked')).sort().at(-1);
+  if (!newest) throw new Error('There is no database copy in private/database.');
+  const copy = await openDatabase(readFileSync(join(copyDir, 'private/database', newest)), key);
 
   if (existsSync(to) && readdirSync(to).length) throw new Error('Choose an empty or new folder for --to.');
   mkdirSync(to, { recursive: true });
@@ -79,10 +68,10 @@ export async function bringBack({ copyDir, envelope, passphrase, cards, to, log 
       await bucket.put(name, bytes, { httpMetadata: { contentType: type } });
       files += 1;
     };
-    const lockedFiles = join(copyDir, 'private/files');
-    for (const name of !cards && existsSync(lockedFiles) ? readdirSync(lockedFiles) : []) {
+    const locked = join(copyDir, 'private/files');
+    for (const name of existsSync(locked) ? readdirSync(locked) : []) {
       if (!name.endsWith('.locked')) continue;
-      const file = await openFile(readFileSync(join(lockedFiles, name)), key);
+      const file = await openFile(readFileSync(join(locked, name)), key);
       await put('private', file.key, file.type, file.bytes);
     }
     const index = existsSync(join(copyDir, 'file-names.json')) ? JSON.parse(readFileSync(join(copyDir, 'file-names.json'), 'utf8')) : {};
@@ -135,40 +124,27 @@ export const startArgs = ({ app, state, port = 8788, ip = '127.0.0.1' }) => [
   '--compatibility-date', '2024-09-23', '--compatibility-flag', 'nodejs_compat', '--compatibility-flag', 'enable_request_signal',
 ];
 
-async function words(question) {
+async function words() {
+  if (process.env.COPY_WORDS) return process.env.COPY_WORDS;
   const ask = createInterface({ input: process.stdin, output: process.stderr });
-  const said = await ask.question(question);
+  const said = await ask.question('The six words, with a space between each: ');
   ask.close();
   return said.trim();
-}
-
-async function cardWords() {
-  const cards = [];
-  for (;;) {
-    const said = await words(`Card ${cards.length + 1}, all twenty words (or just press Enter when there are no more): `);
-    if (!said) return cards;
-    cards.push(said);
-  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const at = (name) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? null : process.argv[i + 1]; };
   const [copyDir, envelope, to] = [at('copy'), at('envelope'), at('to')].map((p) => p && resolve(p));
-  const withCards = process.argv.includes('--cards');
-  if (!copyDir || !(envelope || withCards) || !to) {
-    console.error('Use: npm run copies:bring-back -- --copy <folder> --envelope <custody-envelope.json> --to <new folder>\n or: npm run copies:bring-back -- --copy <folder> --cards --to <new folder>');
+  if (!copyDir || !envelope || !to) {
+    console.error('Use: npm run copies:bring-back -- --copy <folder> --envelope <custody-envelope.json> --to <new folder>');
     process.exit(1);
   }
   if (!existsSync(join(REPO, 'dist/index.html'))) { console.error('Run "npm run build" first.'); process.exit(1); }
   try {
-    const { app, state } = await bringBack({
-      copyDir, to,
-      ...(withCards ? { cards: await cardWords() }
-        : { envelope: JSON.parse(readFileSync(envelope, 'utf8')), passphrase: process.env.COPY_WORDS || await words('The six words, with a space between each: ') }),
-    });
+    const { app, state } = await bringBack({ copyDir, envelope: JSON.parse(readFileSync(envelope, 'utf8')), passphrase: await words(), to });
     console.log(`\nOpen ${join(app, '.dev.vars')} and put your own email in ADMIN_EMAILS. Keep that file private.\nThen start the site:\n\n  cd ${app} && npx wrangler ${startArgs({ app, state }).join(' ')}\n\nand open http://localhost:8788`);
   } catch (error) {
-    console.error(error.message === 'custody_envelope_cannot_open' ? 'The envelope did not open. Check each word against the paper.' : /^cards?_/.test(error.message) ? cardTrouble(error) : error.message);
+    console.error(error.message === 'custody_envelope_cannot_open' ? 'The envelope did not open. Check each word against the paper.' : error.message);
     process.exit(1);
   }
 }

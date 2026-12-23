@@ -14,26 +14,18 @@
  *    opens pages and codes in a browser that may talk to nothing else.
  * 4. Opens the private records from the disk in that browser, with the words.
  * 5. Rebuilds the living site from the copy, compares every row and file, and uses it.
- * 6. Starts again with nothing but the small handover file and three of five
- *    cards. Those three make new cards for the next people, with no internet,
- *    and three of those bring back a site where a keeper signs in with their
- *    old password and passes their piece to someone new.
  */
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { hashPassword } from 'better-auth/crypto';
 import { Miniflare } from 'miniflare';
 import sharp from 'sharp';
 import { FULL_ARCHIVE } from '../../data/mockData.ts';
 import { buildCustodyEnvelope } from '../../utils/custodyEnvelope.ts';
-import { makeCards } from '../../utils/cards.ts';
-import { HANDED_ON } from '../../utils/handover.ts';
 import { LEFT_OUT } from '../../utils/wholeCopy.ts';
 import { bringBack, startArgs } from './bring-back.mjs';
 import { folderPlace, SHAREABLE } from './places.mjs';
@@ -74,23 +66,6 @@ async function run(cwd, args, port) {
   throw new Error(`The site did not start.\n${said.slice(-2000)}`);
 }
 
-/** Someone with a browser: keeps their cookies, and speaks to one site. */
-function person(base) {
-  const cookies = new Map();
-  return async (method, path, body) => {
-    const answer = await fetch(`${base}${path}`, {
-      method, redirect: 'manual', body: body && JSON.stringify(body),
-      headers: { Origin: base, 'Content-Type': 'application/json', Cookie: [...cookies].map((c) => c.join('=')).join('; ') },
-    });
-    for (const line of answer.headers.getSetCookie()) { const [name, ...value] = line.split(';')[0].split('='); cookies.set(name, value.join('=')); }
-    const bytes = Buffer.from(await answer.arrayBuffer());
-    let json = null;
-    try { json = JSON.parse(bytes); } catch { /* a file */ }
-    return { status: answer.status, json, bytes };
-  };
-}
-const PASSWORD = 'Practice-word-77';
-
 rmSync(ROOT, { recursive: true, force: true });
 mkdirSync(ROOT, { recursive: true });
 const state = join(ROOT, 'old-site');
@@ -104,8 +79,6 @@ const secrets = Object.fromEntries(readFileSync(join(OLD, 'tree/.dev.vars'), 'ut
   const code = db.prepare('SELECT public_code FROM keeper_pieces WHERE public_code IS NOT NULL LIMIT 1').get().public_code;
   db.prepare('INSERT INTO short_links (code, destination, label, created_at, updated_at) VALUES (?,?,?,?,?)').run('ABCD', '/creations/UL-1', 'practice', now, now);
   db.prepare('INSERT INTO short_links (code, destination, label, created_at, updated_at) VALUES (?,?,?,?,?)').run('WXYZ', `/works/${code}`, 'practice two', now, now);
-  // The practice accounts have passwords nobody kept. Give them one we know.
-  db.prepare("UPDATE account SET password = ? WHERE providerId = 'credential'").run(await hashPassword(PASSWORD));
   db.close();
 }
 const works = FULL_ARCHIVE.filter((w) => w.coverImage).slice(0, 12);
@@ -137,18 +110,6 @@ const stopOld = await run(join(OLD, 'tree'), startArgs({ app: OLD, state, port: 
 const copyDir = join(ROOT, 'copy');
 const sharedDir = join(ROOT, 'shared');
 const source = siteSource({ base: 'http://localhost:8793', key: SERVICE_KEY });
-const cards = await makeCards({ count: 5, needed: 3 });
-{
-  const admin = person('http://localhost:8793');
-  await admin('POST', '/api/auth/sign-in/email', { email: 'env-admin@rehearsal.invalid', password: PASSWORD });
-  const wanted = { key: cards.key, keyId: 'cards-practice', count: 5, needed: 3 };
-  check('cards are refused before the registry is unlocked', (await admin('POST', '/api/admin/handover', wanted)).status === 403);
-  await admin('POST', '/api/admin/registry-unlock', { secret: secrets.REGISTRY_STEP_UP_SECRET });
-  const used = await admin('POST', '/api/admin/handover', wanted);
-  check('the studio starts using five cards', used.json?.cards?.count === 5 && !JSON.stringify(used.json).includes(cards.key), `status ${used.status} ${used.json?.error ?? ''}`);
-  const file = await admin('GET', '/api/admin/handover?file');
-  check('and gives him the file for the card holders', file.status === 200 && file.bytes.includes('adrian-locked-copy'), `${file.bytes.length} bytes`);
-}
 const report = await safeCopy({ source, places: [folderPlace({ dir: copyDir }), folderPlace({ dir: sharedDir, name: 'the shareable part', only: SHAREABLE })], dist: join(REPO, 'dist') });
 check('the night finished without a problem', report.ok, JSON.stringify(report.problems));
 check('the site knows when it last happened', (await (await source.receipt(report)).json()).receipt.lastGoodAt !== null);
@@ -228,6 +189,27 @@ await page.click('text=the-works/index.html');
 await page.waitForTimeout(1500);
 check('the works open from the disk, with pictures', await page.evaluate(() => document.querySelectorAll('.works li').length > 50 && document.images[0].naturalWidth > 0));
 await shot('5-the-works');
+// The ledger lives on without the site: open it, pass a piece, save, and the saved copy is a whole ledger again.
+await page.goto(disk('the-ledger.html'));
+await page.waitForFunction(() => /as it was written/.test(document.getElementById('whole').textContent));
+check('the open ledger shows every registered piece', (await page.locator('#lines').innerText()).includes(registered), await page.locator('#whole').innerText());
+await page.fill('#piece', registered.toLowerCase());
+await page.fill('#on', '2091-05-04');
+await page.fill('#words', 'Given to <b>my</b> granddaughter');
+await page.click('text=Add the line');
+await page.waitForSelector('#keep:not([hidden])');
+const [ledgerFile] = await Promise.all([page.waitForEvent('download'), page.click('text=Save the ledger')]);
+const passedOn = join(ROOT, 'the-ledger-passed-on.html');
+await ledgerFile.saveAs(passedOn);
+await page.goto(pathToFileURL(passedOn).href);
+await page.waitForFunction(() => document.getElementById('whole').textContent);
+check('a piece is passed on in it, and the saved copy holds the line', /^\d+ lines\. Every one is as it was written\.$/.test(await page.locator('#whole').innerText())
+  && (await page.locator(`[data-piece="${registered}"]`).innerText()).includes('Given to <b>my</b> granddaughter'), await page.locator('#whole').innerText());
+await shot('8-the-ledger');
+writeFileSync(passedOn, readFileSync(passedOn, 'utf8').replaceAll('2091-05-04', '2090-05-04'));
+await page.reload();
+await page.waitForFunction(() => document.getElementById('whole').textContent);
+check('a line changed by hand shows', /is not as it was written/.test(await page.locator('#whole').innerText()));
 await page.goto(disk('open-the-private-records.html'));
 const newest = readdirSync(join(copyDir, 'private/database')).sort().at(-1);
 const photo = readdirSync(join(copyDir, 'private/files')).map((n) => join(copyDir, 'private/files', n));
@@ -250,40 +232,6 @@ const saved = new DatabaseSync(':memory:');
 saved.exec(readFileSync(await download.path(), 'utf8'));
 check('the file it saves rebuilds the registry', saved.prepare('SELECT count(*) AS n FROM keeper_pieces').get().n === JSON.parse(before.rows.keeper_pieces).length);
 check('opening it asked the internet for nothing', strangers.size === 0, [...strangers].join(', '));
-
-/* ── the cards, still from the disk ─────────────────────────────────── */
-const small = join(ROOT, 'only-the-handover');
-mkdirSync(join(small, 'handover'), { recursive: true });
-cpSync(join(copyDir, 'open-with-cards.html'), join(small, 'open-with-cards.html'));
-const handed = join(copyDir, 'handover', readdirSync(join(copyDir, 'handover')).at(-1));
-await page.goto(pathToFileURL(join(small, 'open-with-cards.html')).href);
-async function openWith(file, words) {
-  await page.setInputFiles('#locked', file);
-  for (const [i, card] of words.entries()) await page.locator('#cards textarea').nth(i).fill(card.join(' '));
-  for (let i = words.length; i < 3; i += 1) await page.locator('#cards textarea').nth(i).fill('');
-  await page.click('button:text-is("Open")');
-  await page.waitForTimeout(1500);
-  return page.locator('#said').innerText();
-}
-check('two cards open nothing', /need three/.test(await openWith(handed, cards.cards.slice(0, 2))), await page.locator('#said').innerText());
-const three = [cards.cards[4], cards.cards[1], cards.cards[2]];
-check('three cards open the handover file', await openWith(handed, three) === 'The cards opened it.', await page.locator('#said').innerText());
-await page.click('summary:has-text("Registered pieces and who holds them")');
-const small1 = await page.locator('#found').innerText();
-check('it holds the keepers, and no invoices, inquiries or letters', /People with an account/.test(small1) && !/Invoices|Inquiries|Letters|Sales|Intentions/.test(small1));
-await shot('7-the-cards');
-await page.click('#print');
-await page.waitForFunction(() => document.querySelector('#cards-to-print')?.contentDocument?.querySelectorAll('section').length === 5);
-const next = await page.evaluate(() => [...document.querySelector('#cards-to-print').contentDocument.querySelectorAll('section')].map((s) => [...s.querySelectorAll('ol li')].map((li) => li.textContent)));
-if (SHOTS) writeFileSync(join(SHOTS, 'cards.html'), await page.evaluate(() => document.querySelector('#cards-to-print').srcdoc));
-const asked = Number(/card (\d)/.exec(await page.locator('#ask').innerText())[1]);
-await page.fill('#typed', next[asked - 1].slice(-4).join(' '));
-const [renewed] = await Promise.all([page.waitForEvent('download'), page.click('#keep')]);
-const nextFile = join(small, 'handover', renewed.suggestedFilename());
-await renewed.saveAs(nextFile);
-check('the old cards do not open the new file', /not with this file/.test(await openWith(nextFile, three)), await page.locator('#said').innerText());
-check('three of the new cards do', await openWith(nextFile, [next[0], next[3], next[2]]) === 'The cards opened it.');
-check('and none of it asked the internet for anything', strangers.size === 0 && errors.length === 0, [...strangers, ...errors].join(', '));
 await browser.close();
 
 /* ── 5. the living site, rebuilt ────────────────────────────────────── */
@@ -307,56 +255,6 @@ const signUp = (path, body) => fetch(`http://localhost:8795/api/auth/${path}`, {
 const joined = await signUp('sign-up/email', { email: 'new@rehearsal.invalid', password: 'Practice-word-77', name: 'New Person' });
 check('someone new can make an account', joined.status === 200, `status ${joined.status}`);
 await stopNew();
-
-/* ── 6. from the cards alone, a generation later ────────────────────── */
-cpSync(join(copyDir, 'file-names.json'), join(small, 'file-names.json'));
-const again = await bringBack({ copyDir: small, cards: [next[4], next[2], next[1]].map((c) => c.join(' ')), to: join(ROOT, 'from-the-cards') });
-const kept = everything(again.state);
-const spare = Object.keys(kept.rows).filter((t) => !(t in HANDED_ON) && kept.rows[t] !== '[]');
-check('only what may be handed on came back, and every guard', spare.length === 0 && kept.guards === before.guards, spare.join(', '));
-const settings = join(again.app, '.dev.vars');
-writeFileSync(settings, readFileSync(settings, 'utf8').replace('http://localhost:8788', 'http://localhost:8796'));
-// Passing on is behind a switch that is still off in the code (launchFlags.ts). As in the
-// chain rehearsal, it is turned on in a throwaway copy of the program only.
-for (const name of ['functions', 'components', 'utils', 'lib', 'data', 'types.ts', 'launchFlags.ts', 'keystatic.config.ts']) {
-  rmSync(join(again.app, name), { force: true });
-  cpSync(join(REPO, name), join(again.app, name), { recursive: true });
-}
-writeFileSync(join(again.app, 'launchFlags.ts'), readFileSync(join(REPO, 'launchFlags.ts'), 'utf8').replace(/livingLegacy:\s*false/, 'livingLegacy: true'));
-const held = (() => {
-  const db = new DatabaseSync(sqliteIn(again.state));
-  const row = db.prepare(`SELECT k.id, u.email FROM keeper_pieces k JOIN user u ON u.id = k.keeper_user_id
-    WHERE k.released_at IS NULL AND k.plate_status = 'active' LIMIT 1`).get();
-  db.close();
-  return row;
-})();
-const stopLast = await run(again.app, startArgs({ ...again, port: 8796 }), 8796);
-const keeper = person('http://localhost:8796');
-const signedIn = await keeper('POST', '/api/auth/sign-in/email', { email: held.email, password: PASSWORD });
-check('a keeper signs in with the password they always had', signedIn.status === 200, `status ${signedIn.status}`);
-const heir = person('http://localhost:8796');
-await heir('POST', '/api/auth/sign-up/email', { email: 'heir@rehearsal.invalid', password: PASSWORD, name: 'The Next Keeper' });
-{
-  const db = new DatabaseSync(sqliteIn(again.state)); // the email that would prove the address is off here
-  db.prepare("UPDATE user SET emailVerified = 1 WHERE email = 'heir@rehearsal.invalid'").run();
-  db.close();
-}
-const passing = await keeper('POST', '/api/keeper/passing', {
-  action: 'create', keeperPieceId: held.id, recipientEmail: 'heir@rehearsal.invalid', confirmedRecipientEmail: 'heir@rehearsal.invalid', transferKind: 'gift', idempotencyKey: 'a-generation-later',
-});
-check('they pass their piece on', passing.status < 300, `status ${passing.status} ${passing.json?.error ?? ''}`);
-const stepUp = /REGISTRY_STEP_UP_SECRET=(.+)/.exec(readFileSync(settings, 'utf8'))[1];
-const token = createHmac('sha256', stepUp).update(`caretaker-passing:v1:${passing.json?.passing?.id}`).digest('hex');
-const accepted = await heir('POST', '/api/keeper/passing', { action: 'accept', token });
-check('the next keeper accepts it', accepted.status < 300, `status ${accepted.status} ${accepted.json?.error ?? ''}`);
-const history = (await person('http://localhost:8796')('GET', '/api/atlas')).json;
-await stopLast();
-{
-  const db = new DatabaseSync(sqliteIn(again.state));
-  const now = db.prepare('SELECT u.email FROM keeper_pieces k JOIN user u ON u.id = k.keeper_user_id WHERE k.id = ?').get(held.id);
-  db.close();
-  check('the registry names the new keeper, and the history still verifies', now?.email === 'heir@rehearsal.invalid' && history?.ok === true, now?.email);
-}
 
 console.log(failures ? `\n${failures} failed` : '\nThe project came back without Cloudflare.');
 process.exit(failures ? 1 : 0);

@@ -48,7 +48,6 @@ export function siteSource({ base, key, fetchImpl = fetch, wait = pause }) {
   const bytes = async (answer) => Buffer.from(await answer.arrayBuffer());
   return {
     database: async () => bytes(await locked('database')),
-    handover: async () => bytes(await locked('handover')),
     ledger: async () => (await locked('ledger')).text(),
     records: async () => bytes(await locked('records')),
     file: async (bucket, name) => bytes(await locked(`file?${new URLSearchParams({ bucket, key: name })}`)),
@@ -118,17 +117,6 @@ export async function safeCopy({
     const bytes = await source.database();
     if (lockedHeader(bytes).header.what !== 'database') throw new Error('not_a_database_copy');
     await keep(`private/database/${today}.locked`, sha(bytes), async () => bytes, bytes.length);
-  });
-
-  // The small file the cards open. Until Adrian has made cards there is none, and that is not a fault.
-  await part('the handover file', async () => {
-    let bytes;
-    try { bytes = await source.handover(); } catch (error) {
-      if (code(error) === 'handover_not_made') return;
-      throw error;
-    }
-    if (!lockedHeader(bytes).header.keyId.startsWith('cards-')) throw new Error('not_a_handover_file');
-    await keep(`handover/handover-${today}.locked`, sha(bytes), async () => bytes, bytes.length);
   });
 
   let ledger = null;
@@ -206,13 +194,10 @@ export async function safeCopy({
   for (const place of places) {
     if (broken.has(place.name)) continue;
     try {
-      const leaving = [];
-      for (const start of ['private/database/', 'handover/handover-']) {
-        const dated = Object.keys(place.files).filter((p) => p.startsWith(start));
-        const day = (path) => path.slice(start.length, -'.locked'.length);
-        const keepDates = datesToKeep(dated.map(day), today);
-        leaving.push(...dated.filter((path) => !keepDates.has(day(path))));
-      }
+      const dated = Object.keys(place.files).filter((p) => p.startsWith('private/database/'));
+      const day = (path) => path.slice('private/database/'.length, -'.locked'.length);
+      const keepDates = datesToKeep(dated.map(day), today);
+      const leaving = dated.filter((path) => !keepDates.has(day(path)));
       for (const [prefix, complete] of whole) {
         if (!complete) continue;
         if (prefix === 'site/') leaving.push(...Object.keys(place.files).filter((p) => p.startsWith(prefix) && !seen.has(p)));

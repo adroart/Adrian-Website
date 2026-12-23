@@ -1,6 +1,6 @@
 # If the website is gone
 
-You are holding a complete copy of Adrian Rasmussen's work: the art, the writings, and the record of every piece and who keeps it. Nothing is lost. You do not need to be technical for steps 1 to 4, and there is no hurry.
+You are holding a complete copy of Adrian Rasmussen's work: the art, the writings, and the ledger of every piece. Nothing is lost. You do not need to be technical for steps 1, 2, 4 and 5, and there is no hurry.
 
 ## 1. Keep this folder safe
 
@@ -10,17 +10,22 @@ Copy the whole folder to a second place before anything else, such as a USB disk
 
 Double-click these. They open on any computer, without internet.
 
+- `the-ledger.html` is the ledger: every piece, its codes and its history. You can add a line to it and save it.
 - `the-works/index.html` shows every work, with its picture.
 - `the-writings/index.html` holds the writings.
 - `records/index.html` has one page for each registered piece.
 
 ## 3. Open the private part
 
-Names, letters and invoices are locked. Open `open-the-private-records.html` and follow its three steps. You need the small file `custody-envelope.json` and six words written on paper. Never keep the paper and this folder together, and never type the words into a website or an email.
+You can skip this. The ledger, the works and the website do not need it. It holds people's email addresses, letters and invoices, and it is there for whoever settles Adrian's affairs.
 
-If you have cards instead, open `open-with-cards.html`. Several people bring their cards, and together they open a smaller file from the folder **handover**: the pieces, who keeps each one, and how keepers sign in. It is enough to bring the living website back.
+Open `open-the-private-records.html` and follow its three steps. You need the small file `custody-envelope.json` and six words written on paper. Never keep the paper and this folder together, and never type the words into a website or an email.
 
-## 4. Put the website up again
+## 4. Keep the ledger going
+
+Whoever has a piece is its keeper. When it passes to someone else, open `the-ledger.html`, add a line, save it, and give the new copy to that person and to other keepers. That needs no website and no password.
+
+## 5. Put the website up again
 
 The folder called **site** is the website. Any company that hosts plain websites can show it.
 
@@ -31,7 +36,7 @@ The folder called **site** is the website. Any company that hosts plain websites
 
 People cannot sign in, send a form or leave words on this version. For now they can write to the studio by email.
 
-## 5. Bring back the rest
+## 6. Bring back the rest
 
 For sign in, forms and the registry, ask a web developer for a day of work. Give them this folder, and tell them to start with "How to restore everything from nothing" in `successors-handbook.html`.
 

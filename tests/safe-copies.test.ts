@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { datesToKeep, openPath, settleGone } from '../scripts/copies/keep.mjs';
 import { drivePlace, folderPlace, safePath, SHAREABLE } from '../scripts/copies/places.mjs';
-import { codePages, openerPage, readStoredZip, startPage } from '../scripts/copies/plain-folder.mjs';
+import { codePages, openerPage, openLedgerPage, readStoredZip, startPage } from '../scripts/copies/plain-folder.mjs';
 import { safeCopy, siteSource, warningEmail } from '../scripts/copies/run.mjs';
 import { lock } from '../utils/wholeCopy';
 import { computeLedgerLines, serializeLedgerJsonl } from '../utils/registryLedger';
@@ -32,7 +32,6 @@ function fakeSource(over: Record<string, unknown> = {}, files: Record<string, Fi
   return {
     asked,
     database: async () => Buffer.from(await lock('database', Buffer.from('{}'), KEY)),
-    handover: async () => { throw new Error('handover_not_made'); },
     ledger: () => ledgerText(['ABCD', '/works/UL-1'], ['EFGH', '/wall/AR-ABCDEFGH']),
     records: async () => Buffer.from(buildStoredZip([{ name: 'records/index.html', bytes: Buffer.from('all') }])),
     files: async (b: string) => Object.entries(files[b] ?? {}).map(([key, f]) => ({ key, etag: f.etag, type: f.type, size: f.body.length })),
@@ -126,7 +125,7 @@ describe('one night of copying', () => {
     const shared = folderPlace({ dir: root, name: 'shared', only: SHAREABLE });
     const report = await safeCopy({ source: fakeSource({}, files), places: [folderPlace({ dir: join(dir, 'whole') }), shared], dist: fakeDist(dir), log: quiet } as never);
     assert.deepEqual(report.problems, []);
-    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'records', 'site', 'state.json', 'successors-handbook.html', 'the-works', 'the-writings']);
+    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'records', 'site', 'state.json', 'successors-handbook.html', 'the-ledger.html', 'the-works', 'the-writings']);
     for (const name of readdirSync(root, { recursive: true }) as string[]) {
       const full = join(root, name);
       if (!statSync(full).isFile()) continue;
@@ -191,14 +190,14 @@ describe('the plain folder', () => {
 
   it('has a guide that fits what is in the folder, and an opener that never calls out', async () => {
     const guide = startPage('2026-12-23');
-    for (const link of ['the-works/index.html', 'the-writings/index.html', 'records/index.html', 'open-the-private-records.html', 'successors-handbook.html']) {
+    for (const link of ['the-ledger.html', 'the-works/index.html', 'the-writings/index.html', 'records/index.html', 'open-the-private-records.html', 'successors-handbook.html']) {
       assert.ok(guide.includes(`<a href="${link}">`), link);
     }
     assert.doesNotMatch(guide, /—/);
-    for (const opener of [await openerPage(), await openerPage('cards-opener', 'Open with the cards')]) {
-      assert.doesNotMatch(opener, /fetch\(|XMLHttpRequest|https?:\/\//);
-      assert.equal(opener.match(/<\/script/g)?.length, 1);
-      assert.doesNotMatch(opener, /—/);
+    for (const [html, scripts] of [[await openerPage(), 1], [await openLedgerPage({ lines: [] } as never, () => undefined), 2]] as const) {
+      assert.doesNotMatch(html, /fetch\(|XMLHttpRequest|https?:\/\//);
+      assert.equal(html.match(/<\/script/g)?.length, scripts);
+      assert.doesNotMatch(html, /—/);
     }
   });
 

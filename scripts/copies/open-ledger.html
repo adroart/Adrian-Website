@@ -1,0 +1,25 @@
+<p class="screen"><a href="START-HERE.html">Back to the start</a></p>
+<h1>The ledger</h1>
+<p>Every piece that Adrian Rasmussen wrote into the record, and what has happened to it since. It is open. Read it, copy it, keep it, and add to it.</p>
+<p id="whole" class="quiet" role="status"></p>
+<div id="lines"><!--lines--></div>
+<div class="screen">
+<h2>Add a line</h2>
+<p>When a piece passes to someone, both of you write it here. If you found a piece, write that.</p>
+<form id="add">
+<p><label>The code on the piece<br><input id="piece" list="codes" required maxlength="60" autocomplete="off"></label></p>
+<datalist id="codes"></datalist>
+<p><label>What happened<br><select id="what"><option>Passed to a new keeper</option><option>Found again</option><option>Moved to a new place</option><option>Words for it</option></select></label></p>
+<p><label>The day<br><input id="on" type="date" required></label></p>
+<p><label>A name, only if that person wants it here. Anyone can read this.<br><input id="name" maxlength="120" autocomplete="off"></label></p>
+<p><label>Words, if you have some<br><textarea id="words" rows="4" maxlength="2000"></textarea></label></p>
+<p><button>Add the line</button></p>
+</form>
+<p id="said" role="status" aria-live="polite"></p>
+<p id="keep" hidden><button type="button" id="save">Save the ledger</button></p>
+<h2>How it stays alive</h2>
+<p>This page is the whole ledger, in one file. It needs no website, no password and no company. When you save it, you have a new copy with your line in it. Give that copy to the person who has the piece now, and to anyone else who keeps one.</p>
+<p>Each line holds a mark made from the line before. If a line in one copy is changed or taken out, that page says so. Then look at another copy.</p>
+</div>
+<style>#add input,#add select,#add textarea{font:inherit;width:100%;max-width:28rem;padding:.5rem;margin-top:.25rem}button{font:inherit;padding:.6rem 1.5rem;cursor:pointer}</style>
+<script type="application/json" id="ledger">[]</script>
