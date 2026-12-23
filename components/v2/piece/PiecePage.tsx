@@ -30,6 +30,7 @@ import { placeWords } from './PieceOnGlobe';
 import { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import MakingDoor from './MakingDoor';
 import PieceWayfinder from './PieceWayfinder';
+import BackToBoard from './BackToBoard';
 import Configurator from '../buy/Configurator';
 import { usePullBackOut, useZoomOut } from './ZoomOut';
 
@@ -129,6 +130,7 @@ const PiecePage: React.FC = () => {
         custom and everything else. The side columns are fixed rails so the art
         has the room. On a phone it is one column (order below).
       */}
+      <BackToBoard onOut={zoomOut} />
       <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,22rem)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,24rem)] lg:gap-7 xl:gap-10 2xl:gap-14" data-piece-stage>
         <div ref={workCol} className="max-lg:contents lg:col-start-2 lg:row-start-1" data-piece-centre>
           <div className="max-lg:order-1">
