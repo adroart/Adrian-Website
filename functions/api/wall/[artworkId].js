@@ -35,6 +35,7 @@ import {
   removeOwnWallPost,
   setPieceFire,
 } from '../_lib/pieceWall.js';
+import { tellKeeperOfFire } from '../_lib/fireLetters.js';
 import { isAdminEmail } from '../_lib/staff.js';
 import { isV2Request } from '../../gallery.js';
 
@@ -73,7 +74,14 @@ function exact(body) {
     && keys.every((k) => fields.required.includes(k) || fields.optional.includes(k));
 }
 
-export async function onRequest({ request, env, params }) {
+/** Lets the keeper know their fire was fed, after the answer has gone back to the person who fed it. */
+function letterAfter(waitUntil, env, input) {
+  const letter = tellKeeperOfFire(env, input);
+  if (typeof waitUntil === 'function') waitUntil(letter);
+  return letter;
+}
+
+export async function onRequest({ request, env, params, waitUntil }) {
   if (!isV2Request(request, env)) return new Response('Not found', { status: 404 });
   const artworkId = typeof params?.artworkId === 'string' ? params.artworkId : '';
   if (request.method !== 'GET' && request.method !== 'POST') {
@@ -116,6 +124,7 @@ export async function onRequest({ request, env, params }) {
           ipHash: await ipHashFor(clientIp(request)),
           now,
         });
+        if (result.id) letterAfter(waitUntil, env, { publicCode: artworkId, now });
       } else {
         const guestId = await guestIdFor(token);
         if (!guestId) return jsonResponse({ error: 'invalid_input' }, { status: 400 }, request, env);
@@ -139,6 +148,7 @@ export async function onRequest({ request, env, params }) {
         studio,
         now,
       });
+      letterAfter(waitUntil, env, { publicCode: artworkId, by: auth.userId, now });
     } else if (body.action === 'remove') {
       result = await removeOwnWallPost(env, { userId: auth.userId, postId: body.postId, now });
     } else if (body.action === 'flag') {

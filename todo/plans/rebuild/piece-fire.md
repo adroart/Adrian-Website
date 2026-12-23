@@ -42,9 +42,14 @@ with no sign in, sees what others left first ("be the first" when empty, the fir
 marked for good), shows a first name and, if they like, an Instagram handle beside their
 words on the public wall, and can share a story card of their words beside the piece. No
 likes, no counts, no messages from the artist. Without accounts: a hashed device token
-(so they can take their own words down), a hidden field for machines, six posts an hour
-from one place. Migration 065 `piece_wall_guests`; until it is applied, guests are asked
+(so they can take their own words down), a hidden field for machines, sixty posts an hour
+from one connection (raised from six, 23 December, so a full gallery fits). Migration 065 `piece_wall_guests`; until it is applied, guests are asked
 to sign in as before. The hold is about one second.
+
+23 December, 12:01 (G69): the keeper gets a letter when someone feeds the fire, with the words
+in it and one link to stop. The first words go at once; what comes in the next day is gathered
+into one. Words that nothing follows wait for the timed run (`collector/letters-runner.js`),
+which has to be switched on at launch.
 
 ## How it works
 

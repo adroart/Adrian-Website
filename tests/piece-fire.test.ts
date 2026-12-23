@@ -4,6 +4,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { describe, it } from 'node:test';
 
 import {
+  GUEST_PER_PLACE_HOUR,
   cleanInstagram,
   flagWallPost,
   guestIdFor,
@@ -228,10 +229,10 @@ describe('a guest with no account (Adrian, 23 December 2026, G62)', () => {
   it('slows a flood from one place, and can take their own words down from the same device', async () => {
     const { env } = setup();
     await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
-    for (let i = 0; i < 6; i += 1) {
-      await postAsGuest(env, { token: `token-${i}-cccccccccccccccccccccccc`, artworkId: HOME, body: `Words ${i}.`, ipHash: IP, now: T(2 + i) });
+    for (let i = 0; i < GUEST_PER_PLACE_HOUR; i += 1) {
+      await postAsGuest(env, { token: `token-${i}-cccccccccccccccccccccccc`, artworkId: HOME, body: `Words ${i}.`, ipHash: IP, now: T(2 + (i % 6)) });
     }
-    await assert.rejects(postAsGuest(env, { token: 'token-7-cccccccccccccccccccccccc', artworkId: HOME, body: 'One more.', ipHash: IP, now: T(9) }), /wall_slow_down/);
+    await assert.rejects(postAsGuest(env, { token: 'token-last-cccccccccccccccccccccccc', artworkId: HOME, body: 'One more.', ipHash: IP, now: T(9) }), /wall_slow_down/);
     const mine = await leave(env, 'Mine.', 10, { ipHash: 'e'.repeat(64) });
     const me = await guestIdFor(TOKEN);
     assert.equal((await readWall(env, { artworkId: HOME, viewer: me })).posts[0].mine, true);
