@@ -189,7 +189,8 @@ const SiteShell: React.FC = () => {
         </p>
       )}
 
-      <main id="main-content">
+      {/* Site review 23 Dec: the older pages that wear the version 2 bar take its headings and buttons too (data-v2-worn in master.css). */}
+      <main id="main-content" data-v2-worn={wearsBar || undefined}>
         <div key={location.pathname} className="route-fade-in">
           <Routes>
             {V2 ? (
