@@ -16,7 +16,7 @@ The copies run only from `main`. Merging to `v2` starts nothing.
 
 ## The name, apart from the copies
 
-adrianrasmussen.com is registered at Cloudflare and paid until 28 January 2027. Check that automatic renewal is on and the card works (Cloudflare tries about 30 days before). Moving the name to another company is Adrian's decision: see [permanence](../canon/system/permanence.md).
+adrianrasmussen.com is registered at Cloudflare and paid until 28 January 2027. Automatic renewal is on, for 29 December 2026 (seen 23 December). Afterwards, check that it went through. Moving the name to another company is Adrian's decision: see [permanence](../canon/system/permanence.md).
 
 ## The first night, check all of this
 

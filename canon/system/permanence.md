@@ -69,7 +69,7 @@ When something new is stored:
 - A new table is copied by itself. To leave one out, name it in `LEFT_OUT` with the reason.
 - A new file store must be added to `COPIED_BUCKETS` in [safeCopies.js](../../functions/api/_lib/safeCopies.js).
 
-**The name is at Cloudflare too.** Looked up in the public registry of .com names on 23 December 2026: adrianrasmussen.com is registered with Cloudflare, paid until 28 January 2027. So one company holds both the site and the address in the wood. While it is registered there, it can only use [Cloudflare's own nameservers](https://developers.cloudflare.com/registrar/faq/), so the name cannot point anywhere without a working Cloudflare account.
+**The name is at Cloudflare too.** Looked up in the public registry of .com names on 23 December 2026: adrianrasmussen.com is registered with Cloudflare, paid until 28 January 2027, set to renew by itself on 29 December 2026 (seen in his account the same day). So one company holds both the site and the address in the wood. While it is registered there, it can only use [Cloudflare's own nameservers](https://developers.cloudflare.com/registrar/faq/), so the name cannot point anywhere without a working Cloudflare account.
 - If Cloudflare went out of business, ICANN would [hand its names to another registrar](https://icann.org/resources/pages/bulk-transfers-2017-10-06-en) and Adrian would keep the name. That takes time.
 - If only his account were locked or lost, nobody would step in. That is the likelier trouble.
 - The remedy is to [move the name](https://developers.cloudflare.com/registrar/account-options/transfer-out-from-cloudflare/) to a registrar that does nothing else for the site. It needs Adrian's yes. Renew first, copy every DNS record, then move.
