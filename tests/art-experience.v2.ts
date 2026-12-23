@@ -1894,3 +1894,14 @@ test('A34: related pieces are one plain row under the globe, never art on it, an
   await items.first().hover();
   await expect(items.first()).toHaveAttribute('href', /^\/creations\//);
 });
+
+test('P49: from anywhere on a piece page, one button in reach leads back to the board of all works', async ({ page }) => {
+  await page.goto('/creations/doorways-of-the-unknown-48');
+  const back = page.locator('[data-board-back]');
+  await expect(back).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+  await expect(back).toBeInViewport();
+  await back.click();
+  await expect(page).toHaveURL(/\/creations\?view=wander/);
+  await expect(back).toHaveCount(0);
+});
