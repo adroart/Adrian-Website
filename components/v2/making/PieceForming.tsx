@@ -23,7 +23,7 @@ const TakeApart3D = lazy(() => import('../three/TakeApart3D'));
  * December 2026: "At no point is it coming out of connection"):
  *   the sketch       a pencil render of the piece (SKETCH_RENDERS), or its traced outline;
  *   the cutting      the drawing does not move: a blank of wood stands on it, the laser traces each opening of the top sheet and the cut-outs drop away;
- *   the painting     the other sheets join beneath it, one by one, each painted as it joins;
+ *   the painting     the other sheets join beneath it in bare wood, then each is painted in turn;
  *   glued together   the painted stack splits apart, so every sheet is seen, then seats, slowly, with no shadows;
  *   the crystals     eight cut gemstones are set around the centre, then one in the centre;
  *   the wall         the view draws back and the piece hangs in a room.
@@ -74,11 +74,15 @@ export function paintingAt(stage: StepStage | undefined): number {
   return clamp01(stage.in * 0.14 + stage.hold * 0.9);
 }
 
-/** One sheet in the growing stack: how far it has landed and how far it is painted, 0 to 1 each. The first sheet is already there; the others join in `order`. */
+/**
+ * One sheet of the stack through the painting: how far it has arrived and how far it is painted, 0 to 1 each.
+ * The whole piece stands first in bare wood (Adrian, 23 December 2026: "the vector with the basic wood color on it
+ * and then each one being painted till it comes more and more into focus"): every sheet is in place early, and
+ * then each is painted in turn, so there is never a dark gap where a sheet has yet to come.
+ */
 export function sheetAt(q: number, place: number): { land: number; paint: number } {
-  if (place === 0) return { land: 1, paint: clamp01(q / 0.14) };
-  const t = clamp01((q - (0.1 + (place - 1) * 0.15)) / 0.24);
-  return { land: clamp01(t / 0.4), paint: clamp01((t - 0.4) / 0.6) };
+  const land = place === 0 ? 1 : clamp01((q - 0.015 * place) / 0.07);
+  return { land, paint: clamp01((q - (0.15 + place * 0.14)) / 0.14) };
 }
 
 /** A cut gemstone seen from above: girdle, table and the facets between them, drawn as a vector. */

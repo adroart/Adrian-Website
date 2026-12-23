@@ -282,10 +282,13 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   const paint = page.locator('[data-element="painting"]');
   const stack = page.locator('[data-forming-stack]');
   await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.6));
-  await expect(stack).toHaveAttribute('data-sheets', '1');
+  await expect(stack).toHaveAttribute('data-painted', '0');
   await expect(stack).toBeVisible();
   await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height * 0.5));
-  expect(Number(await stack.getAttribute('data-sheets'))).toBeGreaterThan(2);
+  // 23 December 2026: by the middle the whole piece stands in bare wood and is being painted sheet by sheet.
+  await expect(stack).toHaveAttribute('data-sheets', '6');
+  expect(Number(await stack.getAttribute('data-painted'))).toBeGreaterThan(0);
+  expect(Number(await stack.getAttribute('data-painted'))).toBeLessThan(6);
   await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight * 0.95));
   await expect(stack).toHaveAttribute('data-sheets', '6');
   await expect(stack).toHaveAttribute('data-painted', '6');

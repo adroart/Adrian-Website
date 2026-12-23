@@ -5,7 +5,6 @@ import { takeApartFor } from '../../../data/v2/takeApart';
 import type { Artwork } from '../../../types';
 import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
-import Placeholder from '../foundation/Placeholder';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { displayTitle } from '../workDisplay';
 import ChapterFilm from './ChapterFilm';
@@ -21,13 +20,6 @@ import PieceForming, { cuttingAt, layersApart, paintingAt, sheetAt, type Stages,
  * much different from the making"): only the piece changes, and with it the
  * steps its material supports (makingFor, P28).
  */
-/** What each waiting step says on the preview, where it is not simply "one roll of this step". */
-const WAITING: Partial<Record<ElementKey, string>> = {
-  sketch: 'A pencil sketch of the piece, rendered by Astra from its photograph, goes beside these words and fades into the piece. Until then the page draws its outline.',
-  assembling: 'One roll of the layers being glued can sit here. Beside these words the real layers split apart and come together as you scroll.',
-  crystals: 'One roll of the stones being set takes the place of the short clip, and the points of light can then sit on the real stones.',
-};
-
 /** A step begins to arrive when its words are this far down the reading room, and has arrived this much further up. */
 const ARRIVE_FROM = 0.92;
 const ARRIVE_OVER = 0.62;
@@ -48,9 +40,9 @@ export function nowFor(key: ElementKey, st: StepStage | undefined, sheets: numbe
   }
   if (key === 'painting') {
     const q = paintingAt(st);
-    let joined = 1;
-    for (let place = 1; place < sheets; place++) if (sheetAt(q, place).land >= 1) joined++;
-    return { figure: `${joined} / ${sheets}`, says: 'Layers · joined and painted', done: q };
+    let painted = 0;
+    for (let place = 0; place < sheets; place++) if (sheetAt(q, place).paint >= 1) painted++;
+    return { figure: `${painted} / ${sheets}`, says: 'Layers · painted', done: q };
   }
   if (key === 'assembling') {
     return { figure: `${sheets}`, says: layersApart(st) > 0.5 ? 'Layers · apart' : 'Layers · together', done: clamp01(st.hold) };
@@ -185,13 +177,6 @@ const MakingScroll: React.FC<{
                 {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}
                 {s.key === 'crystals' && CRYSTAL_POINTS[art.id] && <HonestLabel kind="render">Beside these words · the gemstones are drawn, not photographed</HonestLabel>}
                 {extra?.(s)}
-                {s.waitsFor && !(s.key === 'sketch' && SKETCH_RENDERS[art.id]) && (
-                  <Placeholder
-                    items={[s.waitsFor]}
-                    what={WAITING[s.key] ?? 'One roll of this step, filmed for the site, takes the place of the short clip from the studio film.'}
-                    size="min-h-16"
-                  />
-                )}
             </div>
           </li>
         ))}
