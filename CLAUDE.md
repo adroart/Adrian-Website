@@ -83,7 +83,9 @@ remains discoverable; oracle framing belongs on mandalacodes, not here.
   components referenced it and were silently falling back to Helvetica.)
 - Version 2 headings are the exception: Jost 300 capitals, 0.2em tracking (`.v2-title`,
   `.v2-heading` in `src/master.css`), Adrian's pick of 16 December 2026 (canon/rulings.md D1).
-  The three roles above still hold for reading text, labels and data on version 2.
+  Inside version 2 there are only two faces (canon/rulings.md D20, 23 December 2026): Jost for titles,
+  headings, labels, buttons and figures, Lora upright for everything read; no italic, no Karla, no Cormorant,
+  no monospace. The type pass block at the end of `src/master.css` enforces it.
 - Text colour starts at the 600 step. The 300/400/500 steps of the wood and bronze
   scales fail WCAG AA on the light grounds (measured 1.52:1 to 3.91:1) and are border
   and background colours only. Inside a `.dark-preserve` band the scale is NOT

@@ -1,6 +1,6 @@
 /**
  * The ledger as a plain text file: one line for each thing that happened, that
- * anyone can read, print, add to and pass on (canon/rulings.md H18, H20;
+ * anyone can read, print, add to and pass on (canon/rulings.md H18, H21;
  * todo/plans/plain-ledger.md).
  *
  * Adrian, 23 December 2026: "This is an art project. That allows a ledger to live."

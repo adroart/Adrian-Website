@@ -1,6 +1,6 @@
 /**
  * Keeps the ledger where Cloudflare has no part in it: ledger.txt, a plain
- * text file in a GitHub repository of its own (canon/rulings.md H20;
+ * text file in a GitHub repository of its own (canon/rulings.md H21;
  * todo/plans/plain-ledger.md).
  *
  * The database decides who may register or pass on a piece. Right after it

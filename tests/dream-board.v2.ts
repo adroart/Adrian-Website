@@ -84,7 +84,7 @@ test('a public code alone opens its piece', async ({ page }) => {
 
 test('with nothing shining yet the preview lays labelled sample words on real works', async ({ page }) => {
   await stub(page, 'down');
-  await page.goto('/atlas');
+  await page.goto('/atlas?notes=1');
   const board = page.locator('[data-v2="dream-board"]');
   await expect(board.locator('[data-sample-stamp]').first()).toBeVisible();
   await board.locator('[data-holds-words] button').first().click();

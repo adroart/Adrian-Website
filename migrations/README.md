@@ -147,3 +147,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   Not yet applied anywhere. Apply to production before anything is engraved.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/066_short_links.sql`
+
+- `067_guest_book_ways.sql` (the ways a guest leaves for people to reach them,
+  Adrian 23 December 2026, canon/rulings.md G67 and G68). `piece_wall_guest_ways`
+  holds a website, shown, and an email, never shown and only used once its owner
+  says yes from their inbox; `piece_wall_link_removals` holds one link taken down
+  as abuse while the words stay; `piece_wall_letters` counts letters passed on,
+  never their words. Safe to run twice. Apply right after 065. Until it is,
+  guests can still leave a name and an Instagram. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/067_guest_book_ways.sql`

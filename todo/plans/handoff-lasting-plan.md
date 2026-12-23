@@ -17,7 +17,7 @@ This page is a snapshot. Where it and [the rulings](../../canon/rulings.md) diff
 | Part | What it is | Where it lives |
 |---|---|---|
 | The ledger | What exists: every registered piece, its codes, the day it was registered, found its first keeper, or passed on. One plain text file, one line for each thing that happened, only ever added to | `ledger.txt` in a GitHub repository of its own (not made yet) |
-| The book | What it means: his stories, writings and teachings, once. Web pages, videos and posts draw from it. Only text he approved reaches the site | `adroart/body-of-work`, private. Kept by the thread "Build my body of work" |
+| The book | What it means: his stories, writings and teachings, once. Web pages, videos and posts draw from it. Only text he approved reaches the site | `adroart/artistdreams`, private (called `body-of-work` until 23 December). Kept by the thread "Build my body of work" |
 | The website | Where people meet the work. Its database checks who may pass a piece on and keeps what is private, then writes the line in the ledger | This repository |
 | The private copy | Accounts, keepers' names, letters, dreams, invoices. Locked, outside Cloudflare, saved only when something changed | Google Drive and a private GitHub repository. Never public |
 | The wood | An engraved dandelion code beside each piece. It holds only `https://adrianrasmussen.com/Q/<four characters>`, which never changes | `functions/Q/[code].js`, [permanence](../../canon/system/permanence.md) |
@@ -27,9 +27,9 @@ The ledger and the book are joined by the catalogue number, such as `UL-102`. A 
 **If the website is gone,** whoever has the piece is its keeper. The two people write a line in the ledger. No account and no code to check.
 
 ## What is settled
-- One ledger and one book. Everything else is a copy (H20).
-- The ledger does not rely on Cloudflare's database. It is low-tech (H20). The way it is done, a text file on GitHub that the site writes in, was chosen by Claude. Adrian was shown it and has not objected or formally approved it.
-- No nightly copies (H20).
+- One ledger and one book. Everything else is a copy (H21).
+- The ledger does not rely on Cloudflare's database. It is low-tech (H21). The way it is done, a text file on GitHub that the site writes in, was chosen by Claude. Adrian was shown it and has not objected or formally approved it.
+- No nightly copies (H21).
 - Seven generations. No will now. No printed cards, shared keys or custodians: they were built and he refused them (H18).
 - An engraved code works for good and is never reused (D19). The dandelion is the chosen design (D18).
 - The person who holds a piece is its **keeper** (G64).

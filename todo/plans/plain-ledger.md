@@ -1,6 +1,6 @@
 # The ledger as a plain file
 
-Status: **built on version 2 and tried with practice pieces. Not switched on.** The repository, its key and anything public each wait for Adrian's yes. Written 23 December 2026. His words and what is settled: [rulings](../../canon/rulings.md) H20. How to switch it on: [setup](../../docs/safe-copies-setup.md).
+Status: **built on version 2 and tried with practice pieces. Not switched on.** The repository, its key and anything public each wait for Adrian's yes. Written 23 December 2026. His words and what is settled: [rulings](../../canon/rulings.md) H21. How to switch it on: [setup](../../docs/safe-copies-setup.md).
 
 Adrian, 23 December 2026: "the thing probably shouldn't be saved in a Cloudflare database because then it's reliant on Cloudflare, there's no way to have it be low-tech."
 

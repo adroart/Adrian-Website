@@ -1114,9 +1114,9 @@ html, body {
   min-height: 40px;
   color: var(--admin-accent);
   cursor: pointer;
-  font-family: var(--font-tabular);
-  font-size: var(--text-caption);
-  letter-spacing: 0.1em;
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   list-style: none;
 }
@@ -1152,9 +1152,15 @@ html, body {
 
 .admin-page .admin-word {
   color: var(--admin-ink);
-  font-family: var(--font-tabular);
-  font-size: var(--text-body-lg);
+  font-family: var(--font-body);
+  font-size: var(--text-title-sm);
   letter-spacing: 0.02em;
+}
+
+.admin-page .admin-word-n {
+  color: var(--admin-ink-dim);
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
 }
 
 /* A quotation. The rule is the whole ornament. */
@@ -1175,6 +1181,158 @@ html, body {
   align-items: center;
   gap: 1rem;
 }
+
+/* Succession (/admin/succession). Short on purpose: a title, one line, a
+   count, four rows that open one at a time, one rule, a row of links.
+   Cormorant for the title, Lora for reading, Karla for labels. */
+.admin-page .succ-page { max-width: 38rem; padding-top: 1rem; }
+
+.admin-page .succ-title {
+  margin: 0;
+  color: var(--admin-ink);
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: var(--text-title-lg);
+  line-height: 1.1;
+}
+
+.admin-page .succ-lede,
+.admin-page .succ-line {
+  margin: 0.75rem 0 0;
+  color: var(--admin-ink-quiet);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.admin-page .succ-row-body > .succ-line:first-child { margin-top: 0; }
+
+.admin-page .succ-small {
+  margin: 0.75rem 0 0;
+  color: var(--admin-ink-dim);
+  font-family: var(--font-body);
+  font-size: var(--text-meta);
+  line-height: 1.6;
+}
+
+.admin-page .succ-count {
+  margin: 2.25rem 0 0.75rem;
+  color: var(--admin-ink-dim);
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-page .succ-locked {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--admin-rule-strong);
+  border-radius: 8px;
+}
+
+.admin-page .succ-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--admin-rule-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.admin-page .succ-row + .succ-row { border-top: 1px solid var(--admin-rule-strong); }
+.admin-page .succ-row-open { background: var(--admin-fill); }
+
+.admin-page .succ-row-head {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0 1rem;
+  align-items: center;
+  width: 100%;
+  padding: 1.1rem 1.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--admin-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.admin-page .succ-row-head:hover .succ-row-title { color: var(--admin-accent); }
+
+.admin-page .succ-row-title {
+  font-family: var(--font-body);
+  font-size: var(--text-body-lg);
+}
+
+.admin-page .succ-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--admin-edge);
+  border-radius: 50%;
+  color: var(--admin-ink-quiet);
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
+}
+
+.admin-page .succ-dot-done {
+  border-color: var(--admin-warm);
+  background: var(--admin-warm);
+  color: var(--admin-void);
+}
+
+.admin-page .succ-row-body { padding: 0 1.25rem 1.5rem 4.25rem; }
+
+.admin-page .succ-status {
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-page .succ-status-done { color: var(--admin-warm); }
+.admin-page .succ-status-todo { color: var(--admin-accent); }
+.admin-page .succ-status-off { color: var(--admin-wrong); }
+
+.admin-page .succ-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-page .succ-rule {
+  margin: 1.5rem 0 0;
+  color: var(--admin-ink-quiet);
+  font-family: var(--font-body);
+  font-size: var(--text-meta);
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.admin-page .succ-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--admin-rule);
+}
+
+.admin-page .succ-foot > button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--admin-ink-dim);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--text-meta);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.admin-page .succ-foot > button:hover { color: var(--admin-accent); }
 
 .admin-empty-state {
   padding: 3rem 1.5rem;

@@ -5,6 +5,12 @@ import { requireAdmin as authorizeAdmin } from './auth.js';
 export const REGISTRY_UNLOCK_COOKIE_NAME = 'registry_unlock';
 export const REGISTRY_UNLOCK_TTL_SECONDS = 60 * 10;
 export const REGISTRY_UNLOCK_ABSOLUTE_CAP_SECONDS = 60 * 60;
+/**
+ * A sign-in this recent counts as the step-up on its own. Signing in again
+ * (Google, email code or password) proves the administrator is present just as
+ * typing the registry secret does, without a secret to find and paste.
+ */
+export const REGISTRY_FRESH_SIGN_IN_SECONDS = 60 * 10;
 const REGISTRY_UNLOCK_DOMAIN = 'adrian-website:registry-unlock:v1';
 
 export function getCookie(request, name) {
@@ -119,6 +125,21 @@ export function registryStepUpSecret(env) {
   return typeof env?.UPLOAD_SECRET === 'string' && env.UPLOAD_SECRET
     ? env.UPLOAD_SECRET
     : null;
+}
+
+/**
+ * True when the administrator's login session began within the fresh sign-in
+ * window. A session's createdAt never moves when Better Auth slides its
+ * expiry, so only a real new sign-in starts the window again. A session with
+ * no readable creation time, or one stamped in the future, is never fresh.
+ */
+export function sessionSignedInRecently(identity, nowMs = Date.now()) {
+  const created = identity?.session?.createdAt;
+  if (created === undefined || created === null || created === '') return false;
+  const createdMs = created instanceof Date ? created.getTime() : new Date(created).getTime();
+  if (!Number.isFinite(createdMs)) return false;
+  const age = nowMs - createdMs;
+  return age >= -60 * 1000 && age <= REGISTRY_FRESH_SIGN_IN_SECONDS * 1000;
 }
 
 export async function verifyRegistryStepUpSecret(env, candidate) {

@@ -1,4 +1,5 @@
 import { v2Mode } from '../../../utils/v2/launch';
+import { siteHost } from '../../../utils/v2/mount';
 
 /**
  * The v2 preview: the branch preview host (v2.*) and builds with
@@ -12,7 +13,7 @@ import { v2Mode } from '../../../utils/v2/launch';
  */
 export function isPreview(): boolean {
   return v2Mode(
-    typeof window !== 'undefined' ? window.location.hostname : undefined,
+    siteHost(),
     (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ART_EXPERIENCE,
   ) === 'preview';
 }

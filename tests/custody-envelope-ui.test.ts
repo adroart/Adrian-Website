@@ -64,6 +64,11 @@ describe('custody envelope ceremony (components/admin/CustodyEnvelope.tsx)', () 
     }
   });
 
+  it('steps back to a quiet button once an envelope has been made before', () => {
+    assert.match(page, /again\?: boolean/);
+    assert.match(page, /again \? \(/);
+  });
+
   it('never uses an em dash', () => {
     assert.doesNotMatch(page, /—/);
     assert.doesNotMatch(page, /--/);
