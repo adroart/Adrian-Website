@@ -32,6 +32,7 @@ function fakeSource(over: Record<string, unknown> = {}, files: Record<string, Fi
   return {
     asked,
     database: async () => Buffer.from(await lock('database', Buffer.from('{}'), KEY)),
+    handover: async () => { throw new Error('handover_not_made'); },
     ledger: () => ledgerText(['ABCD', '/works/UL-1'], ['EFGH', '/wall/AR-ABCDEFGH']),
     records: async () => Buffer.from(buildStoredZip([{ name: 'records/index.html', bytes: Buffer.from('all') }])),
     files: async (b: string) => Object.entries(files[b] ?? {}).map(([key, f]) => ({ key, etag: f.etag, type: f.type, size: f.body.length })),
@@ -194,9 +195,11 @@ describe('the plain folder', () => {
       assert.ok(guide.includes(`<a href="${link}">`), link);
     }
     assert.doesNotMatch(guide, /—/);
-    const opener = await openerPage();
-    assert.doesNotMatch(opener, /fetch\(|XMLHttpRequest|https?:\/\//);
-    assert.equal(opener.match(/<\/script/g)?.length, 1);
+    for (const opener of [await openerPage(), await openerPage('cards-opener', 'Open with the cards')]) {
+      assert.doesNotMatch(opener, /fetch\(|XMLHttpRequest|https?:\/\//);
+      assert.equal(opener.match(/<\/script/g)?.length, 1);
+      assert.doesNotMatch(opener, /—/);
+    }
   });
 
   it('reads the records zip and refuses one cut short', () => {

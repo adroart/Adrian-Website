@@ -35,6 +35,7 @@ import { Link } from 'react-router-dom';
 import { AdminAlert, AdminPage, AdminPageHeader, AdminSection, adminUI } from './AdminPage';
 import AdminAside from './AdminAside';
 import CustodyEnvelope from './CustodyEnvelope';
+import HandoverCards from './HandoverCards';
 import {
   emptySuccessionRecord,
   fillHandbookBlanks,
@@ -593,6 +594,8 @@ const Succession: React.FC = () => {
                       custodyEnvelopeMadeAt: sanitizeSuccessionField(date),
                     }))}
                   />
+
+                  <HandoverCards />
 
                   <h3>Where the paper is, and who to call</h3>
                   <p className="admin-say">

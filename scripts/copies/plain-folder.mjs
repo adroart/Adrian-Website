@@ -5,6 +5,7 @@
  *   START-HERE.html                       the one page guide
  *   the-works/, the-writings/, records/   to read, on any computer, offline
  *   open-the-private-records.html         opens the locked files with the six words
+ *   open-with-cards.html                  opens the handover file with the cards
  *   site/                                 the website as plain files, for any host
  *
  * site/ needs no program behind it. What only a running server can do (signing
@@ -164,20 +165,20 @@ ${s.lyrics?.length ? `<p>${s.lyrics.map(esc).join('<br>')}</p>` : ''}</article>`
 <ul>${stories.map((s) => `<li><a href="#${esc(s.slug)}">${esc(s.title)}</a></li>`).join('')}</ul>${stories.map(one).join('\n')}`);
 }
 
-/** The opener is one file with its program inside it, so it works from a disk with no internet. */
-export async function openerPage() {
+/** Each opener is one file with its program inside it, so it works from a disk with no internet. */
+export async function openerPage(name = 'opener', title = 'Open the private records') {
   const { outputFiles } = await build({
-    entryPoints: [join(HERE, 'opener.ts')], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020', minify: true, charset: 'utf8',
+    entryPoints: [join(HERE, `${name}.ts`)], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020', minify: true, charset: 'utf8',
   });
   const program = outputFiles[0].text.replaceAll('</script', '<\\/script');
-  return page('Open the private records', readFileSync(join(HERE, 'opener.html'), 'utf8')).replace('</main>', () => `</main><script>${program}</script>`);
+  return page(title, readFileSync(join(HERE, `${name}.html`), 'utf8')).replace('</main>', () => `</main><script>${program}</script>`);
 }
 
 export function startPage(today) {
   const guide = readFileSync(join(REPO, 'docs/if-cloudflare-disappears.md'), 'utf8');
   const html = renderHandbookMarkdown(guide)
     // The guide names these; on the page they open.
-    .replace(/<code>((?:the-works|the-writings|records)\/index\.html|open-the-private-records\.html|successors-handbook\.html)<\/code>/g, '<a href="$1">$1</a>');
+    .replace(/<code>((?:the-works|the-writings|records)\/index\.html|open-the-private-records\.html|open-with-cards\.html|successors-handbook\.html)<\/code>/g, '<a href="$1">$1</a>');
   return page('Start here · Adrian Rasmussen', `${html}\n<p class="quiet">This copy was made on ${esc(today)}.</p>`);
 }
 
@@ -191,5 +192,6 @@ export async function plainFolder({ dist, ledger, pictures, open, today }) {
   add('the-works/index.html', worksPage(FULL_ARCHIVE, pictures));
   add('the-writings/index.html', writingsPage(STORIES));
   add('open-the-private-records.html', await openerPage());
+  add('open-with-cards.html', await openerPage('cards-opener', 'Open with the cards'));
   return { files, missing };
 }
