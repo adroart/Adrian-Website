@@ -47,7 +47,7 @@ describe('v2 cut-outs for rooms', () => {
 
   it('leaves no white around an object (A33), in the full file and the small one', async () => {
     for (const id of Object.keys(CUTOUTS).filter(isObject)) {
-      for (const folder of ['cutouts', 'cutouts-small']) {
+      for (const folder of ['cutouts', 'cutouts-small', 'cutouts-tiny']) {
         const { data, info } = await sharp(`public/v2/${folder}/${id}.webp`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
         const alpha = (x: number, y: number) => data[(y * info.width + x) * 4 + 3];
         for (const [x, y] of [[0, 0], [info.width - 1, 0], [0, info.height - 1], [info.width - 1, info.height - 1]]) {
