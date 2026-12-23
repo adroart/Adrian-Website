@@ -148,11 +148,21 @@ Some migrations are applied to production by hand, on purpose, after review:
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/066_short_links.sql`
 
-- `067_fire_letters.sql` (the letter a keeper gets when their piece's fire is
+- `067_guest_book_ways.sql` (the ways a guest leaves for people to reach them,
+  Adrian 23 December 2026, canon/rulings.md G67 and G68). `piece_wall_guest_ways`
+  holds a website, shown, and an email, never shown and only used once its owner
+  says yes from their inbox; `piece_wall_link_removals` holds one link taken down
+  as abuse while the words stay; `piece_wall_letters` counts letters passed on,
+  never their words. Safe to run twice. Apply right after 065. Until it is,
+  guests can still leave a name and an Instagram. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/067_guest_book_ways.sql`
+
+- `068_fire_letters.sql` (the letter a keeper gets when their piece's fire is
   fed, Adrian 23 December 2026, canon/rulings.md G69). One table,
   `fire_letters`: for each keeper and piece, when the last letter went, whether
   they stopped them, and the random key in the stop link. Safe to run twice.
   Until it is applied, fires work as before and no letter is sent. Not yet
   applied anywhere.
 
-  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/067_fire_letters.sql`
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/068_fire_letters.sql`

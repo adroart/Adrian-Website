@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
 import { piecePath } from '../../../utils/pieceSlug';
-import type { WallThread } from '../../../utils/pieceWall';
+import type { WallThread, WallWriter } from '../../../utils/pieceWall';
 import { cutoutFor } from '../../../data/v2/cutouts';
 import ArtImage from '../../ArtImage';
 import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
@@ -13,7 +13,8 @@ import { resolveStory } from '../../../data/v2/stories';
 import FormingParticles, { type FormingHandle } from '../opening/FormingParticles';
 import SoftGlow from './SoftGlow';
 import { wordsCard } from './wordsCard';
-import { instagramHandle } from '../../../utils/fireGuest';
+import { instagramHandle, websiteAddress } from '../../../utils/fireGuest';
+import { GlassCard, GuestReader, PieceRoom, type Reading, type SendLetter } from './GuestBook';
 import { imageSrc } from '../../../utils/media';
 import { atlasLightPath } from '../foundation/v2Paths';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -76,7 +77,10 @@ export const FOUND = {
   placeSignIn: 'Sign in to place them',
   name: 'Your first name, if you like',
   instagram: 'Your Instagram, if you like',
-  seen: 'Your words, your name and your Instagram are shown with this piece, for everyone who finds it.',
+  website: 'Your website, if you like',
+  email: 'Your email, if people may write to you',
+  seen: 'Your words, your name and your links are shown with this piece, here and on the globe, for everyone who finds it. Your email is never shown.',
+  asked: 'We sent you one email. Say yes there, and people can write to you.',
   first: 'The first words this piece has held.',
   shareWords: 'Share your words',
   // Adrian, 00:17 UTC 23 December 2026: the second part is "staying connected not only to the piece
@@ -127,6 +131,8 @@ export const FOUND = {
   invite: 'An invitation, not a sale',
   inviteLine: 'If you feel deeply called to this, you can become part of the resonant grid. A piece of your own becomes a light on the planet that holds your dream and slowly reminds you of it, and its story becomes yours to carry.',
   inviteWay: 'Become part of the grid',
+  badWebsite: 'That does not look like a web address. Something like yourname.com.',
+  badEmail: 'That does not look like an email address.',
   badInstagram: 'That does not look like an Instagram name. Letters, numbers, dots and underscores.',
   story: 'Its story',
   onward: 'See where it glows',
@@ -222,37 +228,16 @@ const Embers: React.FC<{ level: number; toward?: 'up' | 'centre' }> = ({ level, 
   return <canvas ref={canvas} className="v2-found-embers" aria-hidden="true" />;
 };
 
-/**
- * Words on the dream board's own card (Adrian, 11:51 UTC 23 December 2026: "I
- * like the card type of view. Like the page with all the dreams... instead of
- * having it free-floating"): the same craft paper, the words, and who left them.
- */
-const WordsCard: React.FC<{ words: string; name: string }> = ({ words, name }) => {
-  const text = useRef<HTMLSpanElement>(null);
-  // The board's fade at the foot of a card is only for words that run on past it.
-  const [runsOn, setRunsOn] = useState(false);
-  useEffect(() => {
-    const el = text.current;
-    if (!el) return undefined;
-    const measure = () => setRunsOn(el.scrollHeight > el.clientHeight + 1);
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [words]);
-  return (
-    <div className="v2-paper v2-kraft v2-dream-card v2-fire-card" data-fire-card data-runs-on={runsOn ? '1' : '0'}>
-      <span ref={text} className="v2-dream-card-words">{words}</span>
-      <span className="v2-dream-card-sign">{name}</span>
-    </div>
-  );
-};
-
-/** The newest words others left, each card rising out of the embers and settling. */
-const Rising: React.FC<{ posts: WallThread[] }> = ({ posts }) => (
+/** The newest words others left, each card of dark glass rising out of the embers and settling (G67). */
+const Rising: React.FC<{ posts: WallThread[]; onRead: (post: WallThread, writing?: boolean) => void }> = ({ posts, onRead }) => (
+  // A tap on a card's own buttons is not a tap on the story.
   <ul className="v2-found-cards" aria-label="Words others have left in it" data-count={Math.min(posts.length, 3)}>
     {posts.slice(0, 3).map((p, i) => (
-      <li key={p.id} style={{ '--i': i } as React.CSSProperties}><WordsCard words={p.body} name={p.writer.name} /></li>
+      <li key={p.id} style={{ '--i': i } as React.CSSProperties}
+        onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) e.stopPropagation(); }}
+        onKeyDown={(e) => { if ((e.target as HTMLElement).closest('a, button')) e.stopPropagation(); }}>
+        <GlassCard words={p.body} writer={p.writer} onRead={() => onRead(p)} onWrite={() => onRead(p, true)} />
+      </li>
     ))}
   </ul>
 );
@@ -348,7 +333,34 @@ function useHold(onDone: () => void) {
 }
 
 /** What a guest shows beside their words (G62), and the field no person sees. */
-export type GuestMark = { name: string; instagram: string; website: string };
+export type GuestMark = { name: string; instagram: string; website: string; email: string; fax: string };
+const NO_MARK: GuestMark = { name: '', instagram: '', website: '', email: '', fax: '' };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** What a guest typed about themselves, shaped as it will show; or what to say when a part of it is not right. */
+function readMark(mark: GuestMark): { mark: GuestMark } | { wrong: string } {
+  const instagram = instagramHandle(mark.instagram);
+  if (instagram === undefined) return { wrong: FOUND.badInstagram };
+  const website = websiteAddress(mark.website);
+  if (website === undefined) return { wrong: FOUND.badWebsite };
+  const email = mark.email.trim();
+  if (email && !EMAIL.test(email)) return { wrong: FOUND.badEmail };
+  return { mark: { name: mark.name.trim(), instagram: instagram ?? '', website: website ?? '', email, fax: mark.fax } };
+}
+
+/** Their own card, as everyone else will see it. */
+function asWriter(mark: GuestMark): WallWriter {
+  const instagram = instagramHandle(mark.instagram) || null;
+  const website = websiteAddress(mark.website) || null;
+  return {
+    name: mark.name.trim() || SOMEONE,
+    tag: instagram,
+    links: [
+      ...(instagram ? [{ kind: 'instagram' as const, url: `https://www.instagram.com/${instagram}/` }] : []),
+      ...(website ? [{ kind: 'website' as const, url: website }] : []),
+    ],
+  };
+}
 
 const FireFound: React.FC<{
   art: Artwork;
@@ -356,8 +368,10 @@ const FireFound: React.FC<{
   /** whether the fire takes new words now */
   open: boolean;
   signedIn: boolean;
-  /** places their words; null when it worked, else what to say */
-  onPlace: (body: string, mark: GuestMark) => Promise<string | null>;
+  /** places their words; `failed` says what went wrong, `asked` that an email went out for their yes */
+  onPlace: (body: string, mark: GuestMark) => Promise<{ failed: string | null; asked?: boolean }>;
+  /** passes a letter to someone who left words here */
+  onLetter: SendLetter;
   onSignIn: () => void;
   /** the draft is kept here across a sign in */
   draftKey: string;
@@ -367,7 +381,9 @@ const FireFound: React.FC<{
   startAt?: number;
   /** they scanned the card beside the piece, so they are standing with it and may feed it (G63) */
   here?: boolean;
-}> = ({ art, posts, open, signedIn, onPlace, onSignIn, draftKey, where = null, startAt = 0, here = true }) => {
+  /** whether a website and an email can be left too: a guest with no account, on a piece's fire (G67) */
+  ways?: boolean;
+}> = ({ art, posts, open, signedIn, onPlace, onLetter, onSignIn, draftKey, where = null, startAt = 0, here = true, ways = false }) => {
   const [step, setStep] = useState(startAt);
   const [arrived, setArrived] = useState(false);
   // Their turn, in order: choose (write now, or its story first), story, write, sign, hold, placed.
@@ -376,8 +392,9 @@ const FireFound: React.FC<{
   const [said, setSaid] = useState<string | null>(null);
   const [placed, setPlaced] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [mark, setMark] = useState<GuestMark>({ name: '', instagram: '', website: '' });
-  const [left, setLeft] = useState<{ words: string; name: string | null } | null>(null);
+  const [mark, setMark] = useState<GuestMark>(NO_MARK);
+  const [left, setLeft] = useState<{ words: string; name: string | null; writer: WallWriter } | null>(null);
+  const [reading, setReading] = useState<Reading>(null);
   const [email, setEmail] = useState('');
   const [close, setClose] = useState<'idle' | 'busy' | 'done' | string>('idle');
   const firstToCome = posts.length === 0;
@@ -424,25 +441,26 @@ const FireFound: React.FC<{
   const place = async () => {
     if (!body.trim() || busy) return;
     if (!signedIn) { onSignIn(); return; }
-    const handle = instagramHandle(mark.instagram);
-    if (handle === undefined) { setSaid(FOUND.badInstagram); setPhase('sign'); return; }
+    const read = readMark(mark);
+    if ('wrong' in read) { setSaid(read.wrong); setPhase('sign'); return; }
     setBusy(true);
-    const failed = await onPlace(body, { ...mark, name: mark.name.trim(), instagram: handle ?? '' });
+    const { failed, asked } = await onPlace(body, read.mark);
     setBusy(false);
     if (failed) { setSaid(failed); hold.reset(); setPhase('sign'); return; }
-    setLeft({ words: body, name: mark.name.trim() || null });
+    setLeft({ words: body, name: read.mark.name || null, writer: asWriter(read.mark) });
     setBody('');
     setPlaced(true);
     setPhase('placed');
-    setSaid(firstToCome ? `${FOUND.placed} ${FOUND.first}` : FOUND.placed);
+    setSaid([FOUND.placed, firstToCome && FOUND.first, asked && FOUND.asked].filter(Boolean).join(' '));
   };
 
   placeRef.current = () => { void place(); };
-  // Signing checks their Instagram name before the hold, so the hold never fails on it.
+  // Signing checks their links before the hold, so the hold never fails on it.
   const toHold = () => {
     setSaid(null);
     if (!signedIn) { onSignIn(); return; }
-    if (instagramHandle(mark.instagram) === undefined) { setSaid(FOUND.badInstagram); return; }
+    const read = readMark(mark);
+    if ('wrong' in read) { setSaid(read.wrong); return; }
     setPhase('hold');
   };
 
@@ -507,8 +525,9 @@ const FireFound: React.FC<{
 
         {step === 1 && (
           <div className="v2-found-scene" data-found="fed">
+            <PieceRoom art={art} />
             <Embers level={0.35} />
-            {posts.length > 0 && <Rising posts={posts} />}
+            {posts.length > 0 && <Rising posts={posts} onRead={(post, writing) => setReading({ post, writing })} />}
             <p className="v2-found-line">{posts.length ? FOUND.fed : FOUND.unfed}</p>
             <p className="v2-found-under">{posts.length ? FOUND.fedUnder : FOUND.unfedUnder}</p>
           </div>
@@ -581,9 +600,20 @@ const FireFound: React.FC<{
                   <label className="sr-only" htmlFor="found-instagram">{FOUND.instagram}</label>
                   <input id="found-instagram" value={mark.instagram} onChange={(e) => setMark({ ...mark, instagram: e.target.value })} maxLength={60}
                     placeholder={FOUND.instagram} autoCapitalize="none" autoCorrect="off" spellCheck={false} className="v2-found-input" data-found-instagram />
+                  {/* An account shows its own links, chosen in its settings; these are for someone with none. */}
+                  {ways && (
+                    <>
+                      <label className="sr-only" htmlFor="found-website">{FOUND.website}</label>
+                      <input id="found-website" value={mark.website} onChange={(e) => setMark({ ...mark, website: e.target.value })} maxLength={300} inputMode="url"
+                        placeholder={FOUND.website} autoComplete="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="v2-found-input" data-found-website />
+                      <label className="sr-only" htmlFor="found-reach">{FOUND.email}</label>
+                      <input id="found-reach" type="email" value={mark.email} onChange={(e) => setMark({ ...mark, email: e.target.value })} maxLength={254}
+                        placeholder={FOUND.email} autoComplete="email" className="v2-found-input" data-found-reach />
+                    </>
+                  )}
                   {/* No person sees this field; a machine that fills it is quietly dropped. */}
-                  <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="website" value={mark.website}
-                    onChange={(e) => setMark({ ...mark, website: e.target.value })} className="v2-found-trap" />
+                  <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="fax" value={mark.fax}
+                    onChange={(e) => setMark({ ...mark, fax: e.target.value })} className="v2-found-trap" />
                 </div>
                 <p className="v2-found-seen">{FOUND.seen}</p>
                 {said && <p className="v2-found-said" role="alert">{said}</p>}
@@ -596,7 +626,7 @@ const FireFound: React.FC<{
 
             {phase === 'hold' && (
               <>
-                <blockquote className="v2-found-mine" data-found-quote><WordsCard words={body} name={mark.name.trim() || SOMEONE} /></blockquote>
+                <blockquote className="v2-found-mine" data-found-quote><GlassCard words={body} writer={asWriter(mark)} /></blockquote>
                 <button
                   type="button"
                   className="v2-found-hold"
@@ -623,7 +653,7 @@ const FireFound: React.FC<{
               <div className="v2-found-words" data-found-placed>
                 <div className="v2-found-bloom"><SoftGlow level={1} /></div>
                 <p className="v2-found-line">{FOUND.held}</p>
-                {left && <div className="v2-found-mine" data-found-left><WordsCard words={left.words} name={left.name ?? SOMEONE} /></div>}
+                {left && <div className="v2-found-mine" data-found-left><GlassCard words={left.words} writer={left.writer} onRead={() => setReading({ post: { id: 'mine', body: left.words, createdAt: new Date().toISOString(), writer: left.writer } })} /></div>}
                 {said && <p className="v2-found-said" role="status">{said}</p>}
                 {left && <button type="button" className="v2-found-place" onClick={shareWords} data-found-share-words>{FOUND.shareWords}</button>}
                 {/* The purpose of the whole flow (Adrian, 00:38 UTC 23 December 2026): they leave with a practice
@@ -704,6 +734,7 @@ const FireFound: React.FC<{
 
         {tapOn && <p className="v2-found-tap" aria-hidden="true"><span data-found-cue="tap">{FOUND.tap}</span><span data-found-cue="click">{FOUND.click}</span></p>}
       </div>
+      <GuestReader reading={reading} onClose={() => setReading(null)} onSend={onLetter} />
     </section>
   );
 };

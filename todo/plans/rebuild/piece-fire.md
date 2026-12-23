@@ -90,18 +90,31 @@ which has to be switched on at launch.
 - Guests warm the glow, capped at two.
 - The five screens, their order and the hold to feed (G59), and every line on them.
 
+## The guest book (G67, G68, 23 December 2026)
+
+Dark glass, his pick of ten, in two places: the scanning screens with the page under them, and the globe
+(`/atlas?face=planet&book=<key>`). Decided on his behalf, any of these can change:
+
+- A light whose guests left words opens its book when touched, with "Read its dream" to its record. Any other light opens its record as before.
+- A piece in someone's home shows its book on the globe only if its keeper placed it on the map.
+- Words are read on the globe, never left there (G63).
+- A guest may leave Instagram, a website and an email. The address is never shown: people see "Write to Mara". One email asks its owner first, and every letter carries the way to stop. Letters are passed on, never kept.
+- The holder can take down one link as abuse and leave the words. The studio can put it back.
+
 ## Waiting on Adrian
 
 - His words for the five screens (`FOUND` in `components/v2/wall/FireFound.tsx`), the card
   (`FIRE_CARD_WORDS` in `utils/fireCard.ts`) and the holder's panel (`FIRE` in
   `components/v2/wall/WallPage.tsx`).
 - ~~Whether guests should be able to feed without an account (a name only). Today they need one.~~ Superseded 23 December 2026: they do, with a first name and an optional Instagram handle (G62, below).
-- Migrations 063 and 064 applied (preview first), with his typed yes.
+- Migrations 063 to 068 applied (preview first), with his typed yes. Until then nothing real can be left or sent.
+- The guest book's drafted words (`BOOK` in `GuestBook.tsx`, `WORDS` in `AtlasBook.tsx`, the letters lines in `WallPage.tsx`) and the two emails in `guestWays.js`.
 
 ## Where
 
 - Rules: `functions/api/_lib/pieceWall.js`; API `functions/api/wall/[artworkId].js`.
 - Page: `components/v2/wall/WallPage.tsx`; preview samples `/wall/<work id>?as=guest` and `?as=keeper`.
+- Guest book: `components/v2/wall/GuestBook.tsx`, `components/v2/atlas/AtlasBook.tsx`, `functions/api/_lib/guestWays.js`, `GET /api/wall` (which pieces have words).
 - Card: `utils/fireCard.ts`. The caretaker's way there: `components/v2/wall/PieceFireDoor.tsx`,
   to be placed on their own piece's page (`components/v2/caretaker/GardenPiece.tsx`, the
   garden thread's new page).

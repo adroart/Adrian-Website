@@ -10,10 +10,12 @@ import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
 import { WORKS_VIEWS } from '../collection/filters';
 import TextSwitch from '../foundation/TextSwitch';
+import AtlasBook, { bookKeyOf, useGuestBooks } from './AtlasBook';
 import DreamBoard from './DreamBoard';
 import FeedYourPiece from './FeedYourPiece';
 import HerePanel from './HerePanel';
 import { useDreamBoard } from './useDreamBoard';
+import { publicVenueFor } from '../../../data/v2/globe/venues';
 import type { BoardCard } from '../../../utils/dreamBoard';
 
 /**
@@ -86,6 +88,19 @@ const AtlasPage: React.FC = () => {
     board.open(key);
     document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  // A piece's guest book opens over the globe (Adrian, 14:27 UTC 23 December 2026), and
+  // lives in the address, so it can be shared and the back button closes it.
+  const books = useGuestBooks();
+  const book = params.get('book');
+  const setBook = (key: string | null) =>
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (key) p.set('book', key);
+      else p.delete('book');
+      return p;
+    }, { replace: !key, preventScrollReset: true });
+  const bookCard = book ? board.cards.find((c) => bookKeyOf(c) === book) : undefined;
+  const bookArt = bookCard ? FULL_ARCHIVE.find((a) => a.id === bookCard.artworkId) : undefined;
   const toGlobe = (card: BoardCard) => {
     setSent(card);
     document.getElementById('atlas-globe')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -123,14 +138,17 @@ const AtlasPage: React.FC = () => {
           className="v2-atlas-globe"
           work={focus}
           onPickWork={(id) => {
-            const card = board.cards.find((c) => c.artworkId === id);
-            if (card) openOnBoard(card.key);
+            const cards = board.cards.filter((c) => c.artworkId === id);
+            // A light whose guests left words opens its guest book; any other opens its record.
+            const written = cards.find((c) => books.has(bookKeyOf(c)));
+            if (written) setBook(bookKeyOf(written));
+            else if (cards[0]) openOnBoard(cards[0].key);
           }}
           onHere={setHere}
           zoomWords={false}
         />
         {/* Zoomed in, what is here and how it joins the dreams (ruling A21). */}
-        {here && <HerePanel here={here} cards={board.cards} onOpen={openOnBoard} onWider={() => globeRef.current?.zoomBy(1 / 3)} />}
+        {here && <HerePanel here={here} cards={board.cards} onOpen={openOnBoard} onWider={() => globeRef.current?.zoomBy(1 / 3)} hasBook={books.has} onBook={setBook} />}
         {/* The trial's controls (H14): plain words, each plainly a button. */}
         <div className="v2-world-ctl" role="group" aria-label="The planet">
           <button type="button" className="v2-word text-xs" data-ctl="zoom" onClick={() => globeRef.current?.zoomBy(1.9)} data-globe-closer>Closer</button>
@@ -170,6 +188,8 @@ const AtlasPage: React.FC = () => {
             board={board}
             onGlobe={toGlobe}
             onHot={setHot}
+            hasBook={books.has}
+            onBook={setBook}
             onFeed={() => document.querySelector('[data-v2="feed-your-piece"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           />
           <FeedYourPiece />
@@ -211,6 +231,21 @@ const AtlasPage: React.FC = () => {
           </a>
         </p>
       </div>
+      <AtlasBook
+        bookKey={bookCard ? book : null}
+        art={bookArt}
+        place={bookCard?.place ? `${bookCard.place.city}, ${bookCard.place.country}` : bookCard && publicVenueFor(bookCard.artworkId)?.city || null}
+        onClose={() => setBook(null)}
+        onDream={bookCard?.dream || bookCard?.answers.length ? () => {
+          setParams((prev) => {
+            const p = new URLSearchParams(prev);
+            p.delete('book');
+            p.delete('face');
+            p.set('light', bookCard.key);
+            return p;
+          });
+        } : undefined}
+      />
       <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-16" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
     </div>
   );

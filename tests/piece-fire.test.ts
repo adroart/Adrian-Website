@@ -17,7 +17,12 @@ import {
   removeOwnWallPost,
   restoreKeeperRemoval,
   setPieceFire,
+  keeperRemoveLink,
+  listGuestBooks,
+  restoreLink,
+  writeToGuest,
 } from '../functions/api/_lib/pieceWall.js';
+import { answerGuestLetters, cleanEmail, cleanWebsite, lettersToken } from '../functions/api/_lib/guestWays.js';
 import { wallErrorStatus } from '../functions/api/wall/[artworkId].js';
 import { GUEST_FEEDING_CAP, feedingActs } from '../utils/resonantGrid.ts';
 
@@ -246,5 +251,105 @@ describe('a guest with no account (Adrian, 23 December 2026, G62)', () => {
     const spam = await leave(env, 'Follow me for deals', 2, { instagram: 'deals.now' });
     await keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: spam.id!, abuse: 'spam', now: T(3) });
     assert.equal((await readWall(env, { artworkId: HOME })).posts.length, 0);
+  });
+});
+
+describe('the ways a guest leaves to be reached (Adrian, 23 December 2026, G67 and G68)', () => {
+  const TOKEN = 'guest-token-aaaaaaaaaaaaaaaaaaaa';
+  const IP = 'f'.repeat(64);
+  const NOOR = { name: 'Noor', instagram: 'noor.k', website: 'noor.example', email: 'noor@example.com' };
+
+  /** a fire open to guests, letters switched on, and every email caught instead of sent */
+  async function open(t: { mock: { method: typeof import('node:test').mock.method } }) {
+    const { db, env } = setup();
+    const mail: { to: string[]; subject: string; text: string; reply_to?: string }[] = [];
+    t.mock.method(globalThis, 'fetch', (async (url: string, init: { body: string }) => {
+      assert.equal(url, 'https://api.resend.com/emails');
+      mail.push(JSON.parse(init.body));
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch);
+    const live = { ...env, RESEND_API_KEY: 're_test', CARETAKER_PASSING_SECRET: 's'.repeat(40) };
+    await setPieceFire(live, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    const left = await postAsGuest(live, { token: TOKEN, artworkId: HOME, body: 'It opens from the middle.', ipHash: IP, now: T(2), ...NOOR });
+    const writer = async () => (await readWall(live, { artworkId: HOME })).posts[0].writer;
+    return { db, env: live, mail, id: left.id as string, asked: left.asked, writer };
+  }
+
+  it('shows a website and an Instagram, never the email, and nobody can write until they say yes from their inbox', async (t) => {
+    const { env, mail, id, asked, writer } = await open(t);
+    assert.equal(asked, true);
+    assert.deepEqual(mail[0].to, ['noor@example.com']);
+    assert.deepEqual((await writer()).links.map((l: { kind: string }) => l.kind), ['instagram', 'website']);
+    assert.equal((await writer()).letters, undefined);
+    const letter = { key: HOME, postId: id, from: 'ben@example.com', name: 'Ben', words: 'It did that for me too.', ipHash: IP };
+    await assert.rejects(writeToGuest(env, { ...letter, now: T(3) }), /letters_closed/);
+    await assert.rejects(answerGuestLetters(env, { postId: id, token: 'f'.repeat(64), allow: true, now: T(3) }), /letters_link_invalid/);
+    const token = await lettersToken(env, id);
+    assert.ok(mail[0].text.includes(`/wall/${HOME}?letters=${id}.${token}`));
+    await answerGuestLetters(env, { postId: id, token, allow: true, now: T(4) });
+    assert.equal((await writer()).letters, true);
+    assert.ok(!JSON.stringify(await readWall(env, { artworkId: HOME, viewer: 'auth-a' })).includes('noor@example.com'));
+    await writeToGuest(env, { ...letter, now: T(5) });
+    assert.deepEqual([mail[1].to, mail[1].reply_to], [['noor@example.com'], 'ben@example.com']);
+    assert.ok(mail[1].text.includes('It did that for me too.') && mail[1].text.includes(token));
+  });
+
+  it('forgets the address when they say no, and when they take their words down', async (t) => {
+    const { db, env, id, writer } = await open(t);
+    const token = await lettersToken(env, id);
+    await answerGuestLetters(env, { postId: id, token, allow: true, now: T(3) });
+    await answerGuestLetters(env, { postId: id, token, allow: false, now: T(4) });
+    assert.equal((await writer()).letters, undefined);
+    assert.equal((db.prepare('SELECT email FROM piece_wall_guest_ways').get() as { email: string | null }).email, null);
+    await assert.rejects(answerGuestLetters(env, { postId: id, token, allow: true, now: T(5) }), /letters_link_invalid/);
+    const again = await postAsGuest(env, { token: TOKEN, artworkId: HOME, body: 'Again.', ipHash: IP, email: 'noor@example.com', now: T(6) });
+    await removeOwnWallPost(env, { userId: (await guestIdFor(TOKEN))!, postId: again.id!, now: T(7) });
+    assert.equal((db.prepare('SELECT COUNT(email) AS n FROM piece_wall_guest_ways').get() as { n: number }).n, 0);
+  });
+
+  it('lets whoever holds the piece take down one link as abuse and leave the words, and the studio put it back', async (t) => {
+    const { env, id, writer } = await open(t);
+    const down = { userId: 'auth-a', key: HOME, postId: id, link: 'website', abuse: 'spam', now: T(4) };
+    await assert.rejects(keeperRemoveLink(env, { ...down, abuse: 'dislike' }), /abuse_required/);
+    await assert.rejects(keeperRemoveLink(env, { ...down, link: 'words' }), /invalid_request/);
+    await assert.rejects(keeperRemoveLink(env, { ...down, userId: 'auth-b' }), /not_keeper/);
+    await keeperRemoveLink(env, down);
+    assert.deepEqual((await writer()).links.map((l: { kind: string }) => l.kind), ['instagram']);
+    assert.equal((await readWall(env, { artworkId: HOME })).posts[0].body, 'It opens from the middle.');
+    await restoreLink(env, { postId: id, link: 'website', now: T(5) });
+    assert.equal((await writer()).links.length, 2);
+    // Without the email link nobody can write to them either, even after their yes.
+    await answerGuestLetters(env, { postId: id, token: await lettersToken(env, id), allow: true, now: T(6) });
+    await keeperRemoveLink(env, { ...down, link: 'email', now: T(7) });
+    assert.equal((await writer()).letters, undefined);
+    await assert.rejects(writeToGuest(env, { key: HOME, postId: id, from: 'ben@example.com', words: 'Hi', ipHash: IP, now: T(8) }), /letters_closed/);
+  });
+
+  it('slows a flood of letters, drops a machine, and refuses an address that could reach a mail header', async (t) => {
+    const { env, mail, id } = await open(t);
+    await answerGuestLetters(env, { postId: id, token: await lettersToken(env, id), allow: true, now: T(3) });
+    const letter = { key: HOME, postId: id, from: 'ben@example.com', words: 'Hello.', ipHash: IP };
+    await writeToGuest(env, { ...letter, trap: 'x', now: T(4) });
+    assert.equal(mail.length, 1);
+    for (let i = 0; i < 4; i += 1) await writeToGuest(env, { ...letter, now: T(5 + i) });
+    await assert.rejects(writeToGuest(env, { ...letter, now: T(10) }), /wall_slow_down/);
+    assert.throws(() => cleanEmail('a@b.com, c@d.com'), /invalid_email/);
+    assert.throws(() => cleanEmail('a@b.com\nBcc: c@d.com'), /invalid_email/);
+    assert.throws(() => cleanWebsite('javascript:alert(1)'), /invalid_website/);
+    assert.equal(cleanWebsite('noor.example'), 'https://noor.example/');
+  });
+
+  it('says which pieces have a guest book with words in it, by key only', async (t) => {
+    const { env } = await open(t);
+    assert.deepEqual(await listGuestBooks(env), [HOME]);
+  });
+
+  it('before 067 is applied, words with only a name and Instagram still land', async () => {
+    const { db, env } = setup();
+    db.exec('DROP TABLE piece_wall_letters; DROP TABLE piece_wall_guest_ways; DROP TRIGGER piece_wall_link_removals_kept; DROP TABLE piece_wall_link_removals;');
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    await postAsGuest(env, { token: TOKEN, artworkId: HOME, body: 'Hello.', ipHash: IP, instagram: 'noor.k', now: T(2) });
+    assert.equal((await readWall(env, { artworkId: HOME })).posts.length, 1);
+    await assert.rejects(postAsGuest(env, { token: TOKEN, artworkId: HOME, body: 'Hello.', ipHash: IP, website: 'noor.example', now: T(3) }), /ways_unavailable/);
   });
 });
