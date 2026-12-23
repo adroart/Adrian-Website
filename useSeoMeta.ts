@@ -199,12 +199,15 @@ export function useSeoMeta(pathname: string) {
     const config = resolveConfig(pathname);
     const canonicalUrl = resolveCanonical(pathname);
 
-    document.title = config.title;
-    setMeta('meta[name="description"]', config.description);
-    setMeta('meta[property="og:title"]', config.title);
-    setMeta('meta[property="og:description"]', config.description);
-    setMeta('meta[name="twitter:title"]', config.title);
-    setMeta('meta[name="twitter:description"]', config.description);
+    // A page that set its own title and description (useMetaTags) keeps them.
+    if (document.documentElement.dataset.pageTitle !== pathname) {
+      document.title = config.title;
+      setMeta('meta[name="description"]', config.description);
+      setMeta('meta[property="og:title"]', config.title);
+      setMeta('meta[property="og:description"]', config.description);
+      setMeta('meta[name="twitter:title"]', config.title);
+      setMeta('meta[name="twitter:description"]', config.description);
+    }
     setCanonical(canonicalUrl);
     setOgUrl(canonicalUrl);
     setRobots(robotsFor(pathname, config.robots, notFoundMounted > 0));
