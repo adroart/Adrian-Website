@@ -30,9 +30,10 @@ The wood holds only `https://adrianrasmussen.com/Q/<four characters>`. That addr
 |---|---|---|
 | The directory | Table `short_links` in the site's database, with every past change in `short_link_changes`. The database itself refuses a delete | On every save |
 | Second copy | The private backup bucket: `short-links/current/<code>.json` and `short-links/history/<code>/<time>.json` | On every save. `/Q/` reads it when the database is down or has lost the row |
-| Third copy | The list downloaded from the private `/qr` page, kept with Adrian's own files, away from Cloudflare | By hand, whenever new codes are engraved |
+| The ledger | `registry-ledger.jsonl`, the chained file of the whole registry, now with every engraved code and where it leads. Kept in Adrian's own folders and Google Drive, away from Cloudflare | By hand today, with the download and sync buttons in the admin pages |
+| The list | The list downloaded from the private `/qr` page, kept with Adrian's own files, away from Cloudflare | By hand, whenever new codes are engraved |
 
-The first two are in one Cloudflare account. Only the third survives losing that account.
+The first two are in one Cloudflare account. Only the ledger and the list survive losing it.
 
 ## When something moves
 - **A page moves or goes away.** Lead its codes to the new address on `/qr`, or leave a redirect. Do this before the old page is removed. Guests' walls are `/wall/<code>` and works are `/works/<id>`: those two addresses stay.
@@ -42,8 +43,20 @@ The first two are in one Cloudflare account. Only the third survives losing that
 
 ## What no code can promise
 - The domain must stay registered and in Adrian's hands. If it lapses, every engraved code dies, and someone else could own where they lead.
-- The hosting account must stay open and its sign-in recoverable.
+- Some host must answer the address. Today that is Cloudflare. It can be another, but someone has to set it up.
 - Someone must be able to do both when Adrian cannot: see [the custodian guide](../../docs/registry-custodian-guide.md).
+
+## If Cloudflare disappeared
+Adrian, 23 December 2026: "a company could go under and I would lose the whole project. This is why I wanted the digital ledger"; "Also not everyone know how to do the cloud flare."
+
+What exists: one readable page per registered piece, the chained ledger, an encrypted copy of the private registry, and [the guide for whoever takes over](../../docs/registry-custodian-guide.md). The site's code is on GitHub.
+
+What is missing, found 23 December 2026:
+1. Nothing leaves Cloudflare on its own. Every outside copy waits for someone to press a button.
+2. The encrypted copy leaves out what was added since it was designed: words left at a piece and its fires (063, 064), garden answers (056), the letters and door for past caretakers (057, 059), the counted originals (053), a piece's added media (039), invoices, inquiries, and these codes (066).
+3. A non-technical person can read the copies but cannot put a site back up from them.
+
+Until all three are closed, do not tell anyone the project survives without Cloudflare.
 
 ## Before the first piece is engraved
 1. Migration 066 is on the live database and this route is on the live site.
