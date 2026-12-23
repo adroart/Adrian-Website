@@ -146,7 +146,7 @@ Looks to pick from (renders, preview only, never shipped):
 - **Intention:** When a dream is shared, its words burst apart and come back together, so people understand what it is.
 - **Adrian:** "Like Web 3.0 words kind of exploding and coming back together."
 - **Rulings:** G35
-- **Status:** Built, look to pick · **Next:** Round 7 (G40): the fire picture is gone. Feed your piece is the real act: a paragraph on how (placeholder until Adrian writes it), the garden questions, and where words live (shine, keep, seal), with the way into the garden. What shines joins the dream board. Adrian writes the paragraph and the questions. · **Owner:** Dreams wall and garden
+- **Status:** Built, look to pick · **Next:** Dreams and the opened record stand on dark glass (G69). Feed your piece shows how a piece is fed in four drawn, moving steps around a piece, and leads to the scanning and to the garden; nothing is fed from the Atlas. Adrian approves its words. · **Owner:** Dreams wall and garden
 
 ![Spreading a dream desktop](blueprint/screens/feed-your-piece-desktop.jpg) ![Spreading a dream phone](blueprint/screens/feed-your-piece-phone.jpg)
 
