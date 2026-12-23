@@ -2983,3 +2983,15 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 [data-v2-worn] h1 { font-family: "Jost", "Helvetica Neue", Arial, sans-serif; font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; line-height: 1.15; font-size: clamp(1.75rem, 3.2vw, 2.25rem); color: var(--color-v2-title); margin-right: -0.2em; }
 [data-v2-worn] .btn-primary { background: transparent; color: var(--color-v2-title); border: 1px solid color-mix(in srgb, var(--color-v2-title) 55%, transparent); box-shadow: none; }
 [data-v2-worn] .btn-primary:hover, [data-v2-worn] .btn-primary:focus-visible { background: color-mix(in srgb, var(--color-v2-title) 8%, transparent); border-color: var(--color-v2-title); color: var(--color-v2-title); }
+/* D11 on the worn pages too (the buy and inquiry form): a field is a box, never a line to type on. */
+[data-v2-worn] :is(input:not([type='checkbox']):not([type='radio']):not([type='hidden']), textarea, select) {
+  background: var(--color-v2-raised); color: var(--color-v2-ink);
+  border: 1px solid var(--color-v2-line-strong); border-radius: 2px;
+  padding: 0.75rem 0.9rem; min-height: 3rem;
+}
+[data-v2-worn] :is(input, textarea, select):focus { outline: none; border-color: var(--color-v2-title); box-shadow: 0 0 0 1px var(--color-v2-title); }
+[data-v2-worn] :is(input, textarea)::placeholder { color: var(--color-v2-ink-muted); }
+/* Its floating labels sit above the box, not on its edge. */
+[data-v2-worn] .relative:has(> input + label.absolute) { padding-top: 1.6rem; }
+[data-v2-worn] input + label.absolute { top: 0; font-size: var(--text-label-lg, 0.75rem); color: var(--color-v2-ink-muted); }
+[data-v2-worn] .relative:has(> input + label.absolute) > svg.absolute { top: 2.6rem; right: 0.9rem; }
