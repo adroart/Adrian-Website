@@ -2392,6 +2392,8 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 [data-found-arrived="1"] .v2-found-after { opacity: 1; transform: none; }
 .v2-found-bloom { width: min(80vw, 22rem); height: min(80vw, 22rem); margin: -4rem 0 -3rem; animation: v2-found-bloom 1.6s ease-out both; }
 .v2-found-tap { position: absolute; bottom: 1.4rem; left: 0; right: 0; text-align: center; font-family: var(--font-label); font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-ink-muted); animation: v2-found-breathe 3s ease-in-out infinite; }
+[data-found-cue="click"] { display: none; }
+@media (hover: hover) and (pointer: fine) { [data-found-cue="tap"] { display: none; } [data-found-cue="click"] { display: inline; } }
 @keyframes v2-found-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes v2-found-breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.86; transform: scale(1.04); } }
 @keyframes v2-found-bloom { from { opacity: 0; transform: scale(0.5); } 60% { opacity: 1; transform: scale(1.15); } to { transform: scale(1); } }

@@ -50,6 +50,9 @@ import { altFor, displayTitle } from '../workDisplay';
 export const FOUND = {
   skip: 'Skip to its fire',
   tap: 'Tap to go on',
+  // the same cue where there is a mouse and nothing to tap
+  click: 'Click to go on',
+  on: 'Go on',
   found: 'You found a light.',
   // The settled pillar (collector-screen-wording.md): "We are drawn to these pieces by resonance... a resonant grid across the planet, people who cherish what these pieces hold."
   grid: 'We are drawn to these pieces by resonance.',
@@ -466,7 +469,7 @@ const FireFound: React.FC<{
 
       <div className="v2-found-stage" onClick={tapOn} role={tapOn ? 'button' : undefined} tabIndex={tapOn ? 0 : undefined}
         onKeyDown={tapOn ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapOn(); } } : undefined}
-        aria-label={tapOn ? FOUND.tap : undefined}>
+        aria-label={tapOn ? FOUND.on : undefined}>
 
         {step === 0 && (
           <div className="v2-found-scene v2-found-scene-first" data-found="light" data-found-arrived={arrived ? '1' : '0'}>
@@ -674,7 +677,7 @@ const FireFound: React.FC<{
           </div>
         )}
 
-        {tapOn && <p className="v2-found-tap" aria-hidden="true">{FOUND.tap}</p>}
+        {tapOn && <p className="v2-found-tap" aria-hidden="true"><span data-found-cue="tap">{FOUND.tap}</span><span data-found-cue="click">{FOUND.click}</span></p>}
       </div>
     </section>
   );
