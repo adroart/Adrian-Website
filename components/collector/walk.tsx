@@ -164,7 +164,7 @@ const ph = (s: string): string => {
  * line ("Your name and face") stays in copy.ts untouched for Adrian to
  * resettle. There is NO links lamp — no privacy field exists for links. */
 const LAMP_NAME = ph('Your name');
-const LAMP_NAME_NOTE = ph('Show your name as the caretaker who placed this artwork. Off until you tick it. Your face is a separate choice.');
+const LAMP_NAME_NOTE = ph('Show your name as the keeper who placed this artwork. Off until you tick it. Your face is a separate choice.');
 const LAMP_FACE = ph('Your face');
 /** Drafted 19 December 2026: the body of the third gathering screen. */
 const WHO3_BODY = ph('Who you are shows only if you choose. Each of these stays off until you tick it.');
@@ -294,7 +294,7 @@ export const WALK = {
     foreLink: CODETRUE_FORK_LINE,
     foreLinkTo: 'fork',
     light: 'c',
-    caption: 'Code confirmed · first caretaker · a question above the foot, Continue at right',
+    caption: 'Code confirmed · first keeper · a question above the foot, Continue at right',
   },
 
   fork: {
@@ -721,7 +721,7 @@ export const WALK = {
     link: COPY.passing.acceptNot,
     linkTo: '__home',
     light: 'l',
-    caption: 'The passing · what the next caretaker sees',
+    caption: 'The passing · what the next keeper sees',
   },
 
   /* ── asking someone on ───────────────────────────────────────── */
@@ -736,7 +736,7 @@ export const WALK = {
     link: COPY.threshold.transferNot,
     linkTo: '__home',
     light: 'l',
-    caption: 'The invitation · the caretaker’s side',
+    caption: 'The invitation · the keeper’s side',
   },
 
   invitesent: {
@@ -797,7 +797,7 @@ export const WALK = {
     pill: COPY.four.carriesBegin,
     to: 'joinwho',
     light: 'a',
-    caption: 'A collaborator arrives · not a stranger, not the caretaker',
+    caption: 'A collaborator arrives · not a stranger, not the keeper',
   },
 
   joinwho: {
@@ -892,7 +892,7 @@ export const WALK = {
     link: COPY.returning.welcomeForgot,
     linkTo: 'forgot',
     light: 'j',
-    caption: 'Signing in again · a returning caretaker',
+    caption: 'Signing in again · a returning keeper',
   },
 
   forgot: {

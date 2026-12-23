@@ -16,6 +16,10 @@
 > **"Now" quotes** are pulled verbatim from `git show HEAD:components/collector/copy.ts` (or
 > the named file) as it stood at the start of this session, 2026-08-20. Locked lines are
 > marked **(LOCKED)**; drafted-not-yet-Adrian's lines are marked **(placeholder)**.
+>
+> **Where Adrian answers (21 December 2026).** The entries still open here are in the tab
+> "You flagged these" of [Words waiting for your yes](https://claude.ai/artifact/FffivaRbTKfwEcza3nn8ph), with the words the
+> code shows today. Read his picks there first, then settle them here and in `copy.ts`.
 
 ---
 

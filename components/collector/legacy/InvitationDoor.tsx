@@ -19,7 +19,7 @@ function messageFor(error: unknown) {
   if (error.message === 'invitation_expired') return 'This invitation has expired.';
   if (error.message === 'invitation_revoked') return 'This invitation is no longer available.';
   if (error.message === 'piece_already_held') {
-    return 'This piece already has a caretaker. Its care remains protected.';
+    return 'This piece already has a keeper. Its care remains protected.';
   }
   return 'The invitation could not be opened.';
 }
@@ -112,7 +112,7 @@ export const InvitationDoor: React.FC<InvitationDoorProps> = ({
               disabled={busy}
               className="mt-5 min-h-11 font-label text-[11px] uppercase tracking-[0.16em] text-paper-50 bg-bronze-700 px-5 py-2.5 hover:bg-bronze-800 disabled:opacity-50 transition-colors"
             >
-              {busy ? 'Registering' : 'Register as caretaker'}
+              {busy ? 'Registering' : 'Register as keeper'}
             </button>
           ) : (
             <p className="font-serif text-lg text-wood-600 mt-4">

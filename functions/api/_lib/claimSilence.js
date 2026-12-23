@@ -175,7 +175,7 @@ function reminderEmail(pieceLabel) {
     html: `
 <div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#3d3024">
   <h2 style="font-size:22px;font-weight:400;margin-bottom:24px">A passing begins</h2>
-  <p style="line-height:1.7">Someone holding ${safe} has asked to become its caretaker.
+  <p style="line-height:1.7">Someone holding ${safe} has asked to become its keeper.
   Nothing moves without you. Sign in to your account to confirm the letting go,
   or to say the piece is still yours.</p>
   <p style="line-height:1.7">If we do not hear from you within thirty days of the request,

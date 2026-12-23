@@ -382,7 +382,7 @@ const Rehearsal: React.FC = () => {
         <StepShell
           number={3}
           name="Add to the piece"
-          description="Attach a photograph, story, or a message for its caretaker."
+          description="Attach a photograph, story, or a message for its keeper."
           status={statuses[2]}
         >
           <Link
@@ -459,7 +459,7 @@ const Rehearsal: React.FC = () => {
 
         <StepShell
           number={7}
-          name="See it as its caretaker"
+          name="See it as its keeper"
           description="The same public record, revisited without the claim step. Shares step 5's detection signal, since the admin side cannot independently tell the two visits apart."
           status={statuses[6]}
         >
@@ -469,10 +469,10 @@ const Rehearsal: React.FC = () => {
             </p>
           ) : caretakerHref ? (
             <Link to={caretakerHref} target="_blank" rel="noreferrer" className={linkClassFor(statuses[6])}>
-              Open as caretaker
+              Open as keeper
             </Link>
           ) : (
-            <span className={disabledLinkClass}>Open as caretaker</span>
+            <span className={disabledLinkClass}>Open as keeper</span>
           )}
         </StepShell>
 
