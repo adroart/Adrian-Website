@@ -2349,6 +2349,13 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-found-quiet { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink-muted); border-bottom: 1px solid var(--color-v2-line-strong); padding-bottom: 2px; }
 .v2-found-quiet:hover { color: var(--color-v2-title); }
 .v2-found-said { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink); }
+.v2-found-mark { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
+@media (max-width: 380px) { .v2-found-mark { grid-template-columns: 1fr; } }
+.v2-found-input { background: transparent; border: 0; border-bottom: 1px solid var(--color-v2-line); color: var(--color-v2-ink); font-family: var(--font-body); font-size: 1rem; padding: 0.55rem 0.1rem; outline: none; min-width: 0; }
+.v2-found-input:focus { border-bottom-color: var(--color-v2-ink-muted); }
+.v2-found-input::placeholder { color: var(--color-v2-ink-muted); }
+.v2-found-trap { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.v2-found-seen { font-family: var(--font-body); font-size: 0.85rem; color: var(--color-v2-ink-muted); max-width: 26rem; }
 .v2-found-count { font-family: var(--font-label); font-size: var(--v2-text-xs, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-quiet); margin-top: 0.4rem; }
 .v2-found-kin { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
 .v2-found-kin-label { font-family: var(--font-label); font-size: var(--v2-text-xs, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-quiet); }

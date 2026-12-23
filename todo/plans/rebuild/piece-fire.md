@@ -37,6 +37,15 @@ you" on the last screen. Open: what follows after they leave (proposed: "Tell me
 fire grows" by email through the Kit list, and greeting a returning guest by their light),
 waiting on Adrian's yes.
 
+23 December, 00:04 and 00:08 (G62): the goal is not an account. A guest leaves their mark
+with no sign in, sees what others left first ("be the first" when empty, the first words
+marked for good), shows a first name and, if they like, an Instagram handle beside their
+words on the public wall, and can share a story card of their words beside the piece. No
+likes, no counts, no messages from the artist. Without accounts: a hashed device token
+(so they can take their own words down), a hidden field for machines, six posts an hour
+from one place. Migration 065 `piece_wall_guests`; until it is applied, guests are asked
+to sign in as before. The hold is about one second.
+
 ## How it works
 
 1. **The card.** The caretaker downloads a small standing card (100 by 140 mm) from their
@@ -81,7 +90,7 @@ waiting on Adrian's yes.
 - His words for the five screens (`FOUND` in `components/v2/wall/FireFound.tsx`), the card
   (`FIRE_CARD_WORDS` in `utils/fireCard.ts`) and the holder's panel (`FIRE` in
   `components/v2/wall/WallPage.tsx`).
-- Whether guests should be able to feed without an account (a name only). Today they need one.
+- ~~Whether guests should be able to feed without an account (a name only). Today they need one.~~ Superseded 23 December 2026: they do, with a first name and an optional Instagram handle (G62, below).
 - Migrations 063 and 064 applied (preview first), with his typed yes.
 
 ## Where

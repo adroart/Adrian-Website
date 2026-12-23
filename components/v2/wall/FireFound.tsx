@@ -10,6 +10,9 @@ import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import { neighboursOf } from '../piece/neighbours';
 import FormingParticles, { type FormingHandle } from '../opening/FormingParticles';
 import SoftGlow from './SoftGlow';
+import { wordsCard } from './wordsCard';
+import { instagramHandle } from '../../../utils/fireGuest';
+import { imageSrc } from '../../../utils/media';
 import { atlasLightPath } from '../foundation/v2Paths';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor, displayTitle } from '../workDisplay';
@@ -55,7 +58,7 @@ export const FOUND = {
   // Adrian, 19 December 2026 (canon/why/grid-story.md).
   fedUnder: 'When we do it together, we feel the love of those around us.',
   unfed: 'Meaning is made by putting love into something.',
-  unfedUnder: 'Nobody has placed anything in this one yet.',
+  unfedUnder: 'Nobody has placed anything in this one yet. Be the first.',
   you: 'When you feed the fire, the fire grows.',
   hold: 'Hold to give it your light',
   // The locked collector wording (collector-screen-wording.md, "It carries on").
@@ -65,6 +68,12 @@ export const FOUND = {
   wordsHint: 'What lights you up?',
   place: 'Place them',
   placeSignIn: 'Sign in to place them',
+  name: 'Your first name, if you like',
+  instagram: 'Your Instagram, if you like',
+  seen: 'Your words, your name and your Instagram are shown with this piece, for everyone who finds it.',
+  first: 'The first words this piece has held.',
+  shareWords: 'Share your words',
+  shareMade: 'Your card is saved.',
   notNow: 'Not now',
   placed: 'Your words are in it now, for as long as it exists.',
   // Adrian, 19 December 2026 (canon/why/grid-story.md).
@@ -270,6 +279,9 @@ function useHold(onDone: () => void) {
   return { progress, start, stop, done: finished.current };
 }
 
+/** What a guest shows beside their words (G62), and the field no person sees. */
+export type GuestMark = { name: string; instagram: string; website: string };
+
 const FireFound: React.FC<{
   art: Artwork;
   posts: WallThread[];
@@ -277,20 +289,25 @@ const FireFound: React.FC<{
   open: boolean;
   signedIn: boolean;
   /** places their words; null when it worked, else what to say */
-  onPlace: (body: string) => Promise<string | null>;
+  onPlace: (body: string, mark: GuestMark) => Promise<string | null>;
   onSignIn: () => void;
   /** the draft is kept here across a sign in */
   draftKey: string;
   /** where it stands, for a piece Adrian placed in public */
   where?: string | null;
-}> = ({ art, posts, open, signedIn, onPlace, onSignIn, draftKey, where = null }) => {
-  const [step, setStep] = useState(0);
+  /** the screen to open on: their own turn, when they come back to feed it from the fire below */
+  startAt?: number;
+}> = ({ art, posts, open, signedIn, onPlace, onSignIn, draftKey, where = null, startAt = 0 }) => {
+  const [step, setStep] = useState(startAt);
   const [arrived, setArrived] = useState(false);
   const [fed, setFed] = useState(false);
   const [body, setBody] = useState(() => (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(draftKey) ?? '' : ''));
   const [said, setSaid] = useState<string | null>(null);
   const [placed, setPlaced] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [mark, setMark] = useState<GuestMark>({ name: '', instagram: '', website: '' });
+  const [left, setLeft] = useState<{ words: string; name: string | null } | null>(null);
+  const firstToCome = posts.length === 0;
   const hold = useHold(useCallback(() => setFed(true), []));
   const title = displayTitle(art);
   // The scale of the whole: every piece is a light (G6), so the count is every light but the preview's samples.
@@ -317,13 +334,34 @@ const FireFound: React.FC<{
   const place = async () => {
     if (!body.trim() || busy) return;
     if (!signedIn) { onSignIn(); return; }
+    const handle = instagramHandle(mark.instagram);
+    if (handle === undefined) { setSaid('That does not look like an Instagram name. Letters, numbers, dots and underscores.'); return; }
     setBusy(true);
-    const failed = await onPlace(body);
+    const failed = await onPlace(body, { ...mark, name: mark.name.trim(), instagram: handle ?? '' });
     setBusy(false);
     if (failed) { setSaid(failed); return; }
+    setLeft({ words: body, name: mark.name.trim() || null });
     setBody('');
     setPlaced(true);
-    setSaid(FOUND.placed);
+    setSaid(firstToCome ? `${FOUND.placed} ${FOUND.first}` : FOUND.placed);
+  };
+
+  // Their words as a story sized picture, to share where their friends will see it.
+  const shareWords = async () => {
+    if (!left) return;
+    const address = typeof window !== 'undefined' ? window.location.href.split('?')[0] : '';
+    const blob = await wordsCard({ art: art.coverImage ? imageSrc(art.coverImage, { w: 1000, format: 'jpg' }) : '', title, words: left.words, name: left.name, address });
+    if (!blob) return;
+    const file = new File([blob], `${art.id.toLowerCase()}-my-words.jpg`, { type: 'image/jpeg' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title }); return; }
+    } catch { return; }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    setSaid(FOUND.shareMade);
   };
 
   const share = async () => {
@@ -403,6 +441,18 @@ const FireFound: React.FC<{
                     <label className="sr-only" htmlFor="found-words">{FOUND.words}</label>
                     <textarea id="found-words" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={3}
                       placeholder={FOUND.wordsHint} className="v2-found-field" />
+                    <div className="v2-found-mark">
+                      <label className="sr-only" htmlFor="found-name">{FOUND.name}</label>
+                      <input id="found-name" value={mark.name} onChange={(e) => setMark({ ...mark, name: e.target.value })} maxLength={40}
+                        placeholder={FOUND.name} autoComplete="given-name" className="v2-found-input" data-found-name />
+                      <label className="sr-only" htmlFor="found-instagram">{FOUND.instagram}</label>
+                      <input id="found-instagram" value={mark.instagram} onChange={(e) => setMark({ ...mark, instagram: e.target.value })} maxLength={60}
+                        placeholder={FOUND.instagram} autoCapitalize="none" autoCorrect="off" spellCheck={false} className="v2-found-input" data-found-instagram />
+                      {/* No person sees this field; a machine that fills it is quietly dropped. */}
+                      <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="website" value={mark.website}
+                        onChange={(e) => setMark({ ...mark, website: e.target.value })} className="v2-found-trap" />
+                    </div>
+                    <p className="v2-found-seen">{FOUND.seen}</p>
                     <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
                       <button type="button" className="v2-found-place" disabled={!body.trim() || busy} onClick={place} data-found-place>
                         {signedIn ? FOUND.place : FOUND.placeSignIn}
@@ -412,6 +462,7 @@ const FireFound: React.FC<{
                   </>
                 )}
                 {said && <p className="v2-found-said" role="status">{said}</p>}
+                {placed && left && <button type="button" className="v2-found-place" onClick={shareWords} data-found-share-words>{FOUND.shareWords}</button>}
                 {(placed || !open) && <button type="button" className="v2-found-quiet" onClick={next}>{FOUND.deeperUnder}</button>}
               </div>
             )}

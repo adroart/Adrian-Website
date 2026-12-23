@@ -130,9 +130,36 @@ test('a piece\'s fire, as a guest: it opens on finding the light, then the fire,
   const wall = page.locator('[data-v2="wall"]');
   await expect(wall.locator('[data-found="light"]')).toBeVisible();
   await expect(wall.getByRole('heading', { name: 'Its fire' })).toBeAttached();
-  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Sign in or join to feed its fire');
+  // No account is asked of a guest on a piece's fire (G62).
+  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Feed its fire');
   await expect(wall.locator('[data-wall-keeper]')).toHaveCount(0);
   await expect(wall.locator('[data-wall-keep-remove]')).toHaveCount(0);
+});
+
+test('a guest leaves their words with no account: first name, Instagram, the hidden field, and their device token (Adrian, 23 December)', async ({ page }) => {
+  const posted: unknown[] = [];
+  const tokens: (string | undefined)[] = [];
+  await stubFire(page, { status: 200, body: FIRE_WALL }, posted);
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/api/wall/')) tokens.push(r.headers()['x-fire-guest']); });
+  await page.goto(`/wall/${FIRE_CODE}`);
+  const wall = page.locator('[data-v2="wall"]');
+  await wall.locator('[data-wall-sign-in]').click();
+  const found = page.locator('[data-wall-found]');
+  await expect(found.locator('[data-found-hold]')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const hold = await found.locator('[data-found-hold]').boundingBox();
+  await page.mouse.move(hold!.x + hold!.width / 2, hold!.y + hold!.height / 2);
+  await page.mouse.down();
+  await expect(found.locator('[data-found-words]')).toBeVisible({ timeout: 4000 });
+  await page.mouse.up();
+  await found.locator('#found-words').fill('For every dinner under it.');
+  await found.locator('[data-found-name]').fill('Mara');
+  await found.locator('[data-found-instagram]').fill('@Mara.K');
+  await expect(found.locator('[data-found-place]')).toHaveText('Place them');
+  await found.locator('[data-found-place]').click();
+  await expect(found.locator('[data-found-share-words]')).toBeVisible();
+  expect(posted).toEqual([{ action: 'guest-post', body: 'For every dinner under it.', name: 'Mara', instagram: 'mara.k' }]);
+  expect(tokens[0]).toMatch(/^[A-Za-z0-9_-]{24,64}$/);
 });
 
 test('a piece\'s fire closed to new words still shows what it holds', async ({ page }) => {

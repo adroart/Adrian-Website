@@ -4,7 +4,10 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { describe, it } from 'node:test';
 
 import {
+  cleanInstagram,
   flagWallPost,
+  guestIdFor,
+  postAsGuest,
   keeperRemoveWallPost,
   listWallPostsForStudio,
   postToWall,
@@ -182,5 +185,63 @@ describe('the card that stands beside the piece', async () => {
     assert.ok(svg.includes('Doorways &lt;&amp; more&gt;'));
     assert.ok(svg.includes('adrianrasmussen.com/wall/AR-HHHHHHHH'));
     assert.ok(!/[\u2013\u2014]/.test(svg));
+  });
+});
+
+describe('a guest with no account (Adrian, 23 December 2026, G62)', () => {
+  const TOKEN = 'guest-token-aaaaaaaaaaaaaaaaaaaa';
+  const IP = 'f'.repeat(64);
+  const leave = (env: object, body: string, minute: number, extra: Record<string, unknown> = {}) =>
+    postAsGuest(env, { token: TOKEN, artworkId: HOME, body, ipHash: IP, now: T(minute), ...extra });
+
+  it('leaves words on an open fire, shown at once with their first name and Instagram, and the first words stay marked', async () => {
+    const { env } = setup();
+    await assert.rejects(leave(env, 'Hello.', 1), /fire_closed/);
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(2) });
+    await leave(env, 'For every dinner under it.', 3, { name: '  Mara ', instagram: '@Mara.K' });
+    await postAsGuest(env, { token: 'other-token-bbbbbbbbbbbbbbbbbbbb', artworkId: HOME, body: 'Light from here too.', ipHash: IP, now: T(4) });
+    const wall = await readWall(env, { artworkId: HOME });
+    assert.deepEqual(wall.posts.map((p: { body: string }) => p.body), ['Light from here too.', 'For every dinner under it.']);
+    const first = wall.posts[1];
+    assert.equal(first.first, true);
+    assert.equal(wall.posts[0].first, undefined);
+    assert.deepEqual(first.writer, { name: 'Mara', tag: 'mara.k', links: [{ kind: 'instagram', url: 'https://www.instagram.com/mara.k/' }], guest: true });
+    assert.equal(wall.posts[0].writer.name, 'Someone');
+  });
+
+  it('only on a piece\'s fire, never on a wall that needs an account', async () => {
+    const { env } = setup();
+    await assert.rejects(postAsGuest(env, { token: TOKEN, artworkId: 'UL-102', body: 'Hi.', ipHash: IP, now: T(1) }), /guests_not_here/);
+  });
+
+  it('drops what a machine fills in the field no person sees, and refuses a handle Instagram would not take', async () => {
+    const { db, env } = setup();
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    assert.deepEqual(await leave(env, 'Buy now', 2, { trap: 'http://spam.example' }), { id: null, waiting: false });
+    assert.equal((db.prepare('SELECT COUNT(*) AS n FROM piece_wall_posts').get() as { n: number }).n, 0);
+    await assert.rejects(leave(env, 'Hi.', 3, { instagram: 'not a handle!' }), /invalid_instagram/);
+    assert.equal(cleanInstagram('https://www.instagram.com/Lena.Walks/?hl=en'), 'lena.walks');
+  });
+
+  it('slows a flood from one place, and can take their own words down from the same device', async () => {
+    const { env } = setup();
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    for (let i = 0; i < 6; i += 1) {
+      await postAsGuest(env, { token: `token-${i}-cccccccccccccccccccccccc`, artworkId: HOME, body: `Words ${i}.`, ipHash: IP, now: T(2 + i) });
+    }
+    await assert.rejects(postAsGuest(env, { token: 'token-7-cccccccccccccccccccccccc', artworkId: HOME, body: 'One more.', ipHash: IP, now: T(9) }), /wall_slow_down/);
+    const mine = await leave(env, 'Mine.', 10, { ipHash: 'e'.repeat(64) });
+    const me = await guestIdFor(TOKEN);
+    assert.equal((await readWall(env, { artworkId: HOME, viewer: me })).posts[0].mine, true);
+    await removeOwnWallPost(env, { userId: me!, postId: mine.id!, now: T(11) });
+    assert.equal((await readWall(env, { artworkId: HOME })).posts.some((p: { body: string }) => p.body === 'Mine.'), false);
+  });
+
+  it('is taken down by the holder only as abuse, like any words', async () => {
+    const { env } = setup();
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    const spam = await leave(env, 'Follow me for deals', 2, { instagram: 'deals.now' });
+    await keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: spam.id!, abuse: 'spam', now: T(3) });
+    assert.equal((await readWall(env, { artworkId: HOME })).posts.length, 0);
   });
 });
