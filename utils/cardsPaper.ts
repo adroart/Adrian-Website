@@ -28,10 +28,10 @@ export function cardsPaper({ cards, needed, keyId, madeAt }: CardSet): string {
 <p class="tiny">If the page no longer works, a programmer can still open the file. The words follow the published standard SLIP-39, one group, no passphrase. ${some[0].toUpperCase()}${some.slice(1)} cards give 16 bytes. The SHA-256 of the text ${CARD_KEY_TEXT} followed by those bytes is the key. The file is one line of plain text, then AES-256-GCM data. That line, with its line ending, is the additional data, and it holds the nonce in base64. Inside is JSON with every table. Set ${keyId}, made ${longDate(madeAt)}.</p>
 </section>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cards</title><style>
-@page{size:A5;margin:9mm 11mm}*{box-sizing:border-box}body{margin:0;color:#000;background:#fff;font:10pt/1.4 Georgia,'Times New Roman',serif}
+@page{size:A5;margin:9mm 11mm}*{box-sizing:border-box}body{margin:0;font:10pt/1.4 Georgia,'Times New Roman',serif}
 section{break-after:page;max-width:126mm}section:last-child{break-after:auto}h1{font-size:20pt;font-weight:400;margin:0 0 2mm}h2{font-size:10pt;margin:3mm 0 0}p{margin:0 0 1.5mm}
-.small{font-size:9pt}.tiny{font-size:7pt;line-height:1.3;margin-top:2.5mm}ol{columns:4;column-gap:3mm;margin:2mm 0;padding:2mm 0 2mm 6mm;border:solid #000;border-width:.3mm 0;font-size:10.5pt;line-height:1.8}
-li::marker{font-size:7pt}table{width:100%;border-collapse:collapse;margin-top:1mm;font-size:8.5pt}th{font-weight:400;text-align:left;white-space:nowrap;padding:2.2mm 1mm 0 0;width:1%}td{border-bottom:.2mm solid #000}.year{width:16mm}
+.small{font-size:9pt}.tiny{font-size:7pt;line-height:1.3;margin-top:2.5mm}ol{columns:4;column-gap:3mm;margin:2mm 0;padding:2mm 0 2mm 6mm;border:solid;border-width:.3mm 0;font-size:10.5pt;line-height:1.8}
+li::marker{font-size:7pt}table{width:100%;border-collapse:collapse;margin-top:1mm;font-size:8.5pt}th{font-weight:400;text-align:left;white-space:nowrap;padding:2.2mm 1mm 0 0;width:1%}td{border-bottom:.2mm solid}.year{width:16mm}
 </style></head><body>${cards.map(page).join('\n')}</body></html>`;
 }
 
