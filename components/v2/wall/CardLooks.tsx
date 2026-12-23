@@ -220,7 +220,8 @@ const Around: React.FC<LookProps> = ({ src, alt, live, onRead }) => {
         const a = angle + (i / cards.length) * Math.PI * 2;
         const near = (Math.cos(a) + 1) / 2; // 1 in front, 0 behind the piece
         c.style.transform = `translate(-50%, -50%) translate(${Math.sin(a) * rx}px, ${Math.cos(a) * ry}px) scale(${0.62 + near * 0.38})`;
-        c.style.opacity = String(Math.max(0, Math.min(1, (near - 0.18) * 1.9)));
+        // on a phone there is room for one card at a time, so each passes in front and hands over to the next
+        c.style.opacity = String(Math.max(0, Math.min(1, w < 640 ? (near - 0.86) * 9 : (near - 0.18) * 1.9)));
         c.style.zIndex = String(near > 0.42 ? 10 + Math.round(near * 10) : 1);
         c.style.pointerEvents = near > 0.6 ? 'auto' : 'none';
       });

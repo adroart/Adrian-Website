@@ -1646,7 +1646,7 @@ html[data-zoom='out']::view-transition-new(root) { animation: v2-zoom-words 300m
 .v2-cfg-custom input { accent-color: var(--color-v2-title); width: 100%; }
 .v2-cfg-total { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.25rem; }
 /* The piece still to come: it fills in from a faint drawing, a gift being made. */
-.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.8125rem; white-space: nowrap; margin-top: 0.75rem; transition: background-color 0.2s ease; }
+.v2-cfg-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-v2-title); color: var(--color-v2-title); font-family: "Jost", "Helvetica Neue", Arial, sans-serif; font-weight: 300; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.8125rem; white-space: nowrap; margin-top: 0.75rem; transition: background-color 0.2s ease; }
 .v2-cfg-go:hover { background: color-mix(in srgb, var(--color-v2-title) 10%, transparent); }
 .v2-cfg-go [data-config-price] { letter-spacing: 0.05em; font-size: 1.125rem; }
 /* The smallest data line: a piece's place in its family, a size under its square, the globe line. */
@@ -3019,6 +3019,24 @@ html:not([data-v2-notes]) .v2-placeholder { display: none !important; }
    made its layout settle again every frame (measured 23 Dec, 3 frames a second). */
 html:not([data-v2-notes]) [data-honest-label="placeholder"] { visibility: hidden; }
 
+/* The way back to the board of all works from a piece (23 Dec 2026): a button that stays in reach at the
+   lower left, above the Held tray when it shows. */
+.v2-board-back {
+  position: fixed; left: 1.25rem; bottom: 1.25rem; z-index: 35;
+  display: inline-flex; align-items: center; gap: 0.75rem; min-height: 3rem; padding: 0 1.25rem 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-v2-title) 55%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--color-v2-ground) 88%, transparent); backdrop-filter: blur(8px);
+  color: var(--color-v2-title); font-family: "Jost", "Helvetica Neue", Arial, sans-serif; font-weight: 300; text-transform: uppercase;
+  letter-spacing: 0.2em; font-size: 0.875rem;
+  box-shadow: 0 8px 24px color-mix(in srgb, black 45%, transparent);
+  transition: border-color 160ms, background 160ms;
+}
+.v2-board-back:hover, .v2-board-back:focus-visible { border-color: var(--color-v2-title); background: var(--color-v2-raised); }
+.v2-board-back:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: 2px; }
+.v2-board-mark { display: grid; grid-template-columns: repeat(2, 0.45rem); gap: 0.2rem; }
+.v2-board-mark i { width: 0.45rem; height: 0.45rem; border: 1px solid currentColor; }
+@media (min-width: 64rem) { .v2-board-back { left: 2rem; bottom: 2rem; } }
+body:has([data-held-tray]) .v2-board-back { bottom: 6rem; }
 /* Writings on version 2 (23 Dec 2026, "just look like a block grid of text"): one writing leads with its
    picture and his line, then the four chapters as rows of picture, title and first line. Pictures whole (A43). */
 .v2-wpage { padding: 0 1.25rem 4rem; max-width: 80rem; margin: 0 auto; background: transparent; }
@@ -3235,3 +3253,23 @@ html:not([data-v2-notes]) [data-honest-label="placeholder"] { visibility: hidden
 }
 @media (prefers-reduced-motion: reduce) { .gb *, .gb *::before, .gb *::after { animation: none !important; transition: none !important; } }
 /* <<< Ten looks for the guest book cards */
+[data-v2-worn] article h1 + p { font-family: var(--font-body); font-size: clamp(1.125rem, 2vw, 1.5rem); color: var(--color-v2-ink-muted); }
+/* Type pass, 23 Dec 2026 (Adrian: "too many fonts and too many font styles ... make everything readable.
+   Less italics, less font styles"; canon D20). Inside version 2 there are two faces: Jost for titles,
+   headings, labels, buttons and figures, Lora upright for everything read. The older names (serif, label,
+   mono, tabular) are declared again here because a name set at the root keeps the root's face. */
+.v2, body:has([data-v2-shell], [data-v2-worn]) {
+  --font-display: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-label: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Lora", Georgia, serif;
+  --font-mono: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-tabular: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --btn-font: "Jost", "Helvetica Neue", Arial, sans-serif;
+}
+.v2 :where(*) { font-variant-numeric: tabular-nums; }
+.v2, .v2 *, .v2 *::placeholder { font-style: normal !important; }
+/* The keeper screens (components/collector, ceremony theme) set their faces inline; inside version 2 they
+   take the same two: Jost where they asked for Cormorant, Karla or a mono, Lora stays. */
+.v2 [style*="Cormorant"], .v2 [style*="Karla"], .v2 [style*="Plex Mono"] { font-family: "Jost", "Helvetica Neue", Arial, sans-serif !important; }
+.v2 [style*="Cormorant"] { font-weight: 300 !important; }
