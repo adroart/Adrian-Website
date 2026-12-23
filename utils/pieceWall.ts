@@ -6,7 +6,7 @@
  */
 import { readLine, readSharedLinks, type SharedLink } from './sharedLinks';
 
-export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string; /** left with no account (G62) */ guest?: boolean };
+export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string; /** left with no account (G62) */ guest?: boolean; /** they said yes to being written to; the address never leaves the server (G67) */ letters?: boolean };
 export type WallPost = {
   id: string; body: string; createdAt: string; writer: WallWriter; mine?: boolean;
   /** the first words this piece ever held (G62) */
@@ -66,6 +66,7 @@ function writer(v: unknown): WallWriter {
   if (about) out.about = about;
   if (openTo) out.openTo = openTo;
   if (w.guest === true) out.guest = true;
+  if (w.letters === true) out.letters = true;
   return out;
 }
 
@@ -111,6 +112,12 @@ export function readPieceWall(value: unknown): PieceWall | null {
   return out;
 }
 
+/** The walls and fires that hold words now, by key (/api/wall). */
+export function readGuestBooks(value: unknown): string[] {
+  const books = value && typeof value === 'object' ? (value as Record<string, unknown>).books : null;
+  return Array.isArray(books) ? books.filter((key): key is string => typeof key === 'string' && key.length > 0 && key.length <= 64) : [];
+}
+
 /** "@tag" when they chose one, else nothing. */
 export function tagLabel(w: Pick<WallWriter, 'tag'>): string | null {
   return w.tag ? `@${w.tag}` : null;
@@ -141,6 +148,13 @@ export const WALL_ERRORS: Record<string, string> = {
   not_keeper: 'Only whoever holds this piece can do that.',
   before_your_time: 'These words were left before the piece came to you. They stay with it.',
   abuse_required: 'Say which kind of abuse it is.',
+  invalid_website: 'That does not look like a web address. Something like yourname.com.',
+  invalid_email: 'That does not look like an email address.',
+  ways_unavailable: 'Websites and emails are not open yet. Leave your words without them for now.',
+  letters_unavailable: 'Letters are not open yet.',
+  letters_closed: 'They are not taking letters right now.',
+  letters_link_invalid: 'This link no longer works.',
+  letter_failed: 'Your letter did not go through. Try again in a moment.',
   invalid_instagram: 'That does not look like an Instagram name. Letters, numbers, dots and underscores.',
   guests_not_here: 'Sign in to leave your words here.',
   guests_unavailable: 'Words from guests are not open yet. Sign in to leave yours.',
@@ -190,14 +204,14 @@ export function sampleFire(artworkId: string, { keeper = false, now = Date.now()
   const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
   const posts: WallThread[] = [
     {
-      id: 'fire-1', createdAt: at(40), body: 'We sat under it all night talking about Dad. I want some of that evening to stay in here with it.',
-      writer: { name: 'Mara', tag: 'mara.k', links: [] },
+      id: 'fire-1', createdAt: at(40), body: 'We sat under it all night talking about Dad.\n\nI kept finding new doorways in it. Every time the conversation went quiet, one of us would point at another one. By the end we were laughing the way he used to make us laugh.\n\nI want some of that evening to stay in here with it.',
+      writer: { name: 'Mara', tag: 'mara.k', links: [{ kind: 'instagram', url: 'https://example.com/@mara.k' }], guest: true, letters: true },
       answers: [],
       ...(keeper ? { canTakeDown: true } : {}),
     },
     {
       id: 'fire-2', createdAt: at(60 * 30), body: 'For the two of you, and the house you are building. May it hold every dinner, every argument and every making up.\n\nWith love from the other side of the table.',
-      writer: { name: 'Tom and Ines', tag: null, links: [], openTo: 'Dinner next time, at ours.' },
+      writer: { name: 'Tom and Ines', tag: null, links: [{ kind: 'website', url: 'https://example.org/' }], guest: true },
       answers: [
         { id: 'fire-3', createdAt: at(60 * 22), body: 'This made me cry. Thank you.', writer: { name: 'Lia', tag: 'lia', links: [] }, ...(keeper ? { canTakeDown: true } : {}) },
       ],
