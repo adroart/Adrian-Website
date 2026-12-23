@@ -40,6 +40,10 @@ export function useMetaTags({ title, description, image }: MetaTagOptions) {
     const pageImage = image || DEFAULT_IMAGE;
 
     document.title = pageTitle;
+    // Tells the route defaults (useSeoMeta in App) that this page owns its title,
+    // so they do not write over it when a redirect lands here (/gallery to /room).
+    const owner = window.location.pathname;
+    document.documentElement.dataset.pageTitle = owner;
     setMeta('description', pageDesc);
     setMeta('og:title', pageTitle);
     setMeta('og:description', pageDesc);
@@ -49,6 +53,7 @@ export function useMetaTags({ title, description, image }: MetaTagOptions) {
     setMeta('twitter:image', pageImage);
 
     return () => {
+      if (document.documentElement.dataset.pageTitle === owner) delete document.documentElement.dataset.pageTitle;
       document.title = DEFAULT_TITLE;
       setMeta('description', DEFAULT_DESCRIPTION);
       setMeta('og:title', DEFAULT_TITLE);

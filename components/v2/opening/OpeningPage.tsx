@@ -1,3 +1,4 @@
+import FootLine from '../foundation/FootLine';
 import React, { useEffect } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
@@ -197,11 +198,7 @@ const OpeningPage: React.FC = () => {
       {/* The globe was told above, so no second globe here. */}
       <footer className="border-t border-v2-line py-6 text-center" data-opening-foot>
         <p className="v2-data text-v2-ink-muted">
-          <Link to="/account" className="hover:text-v2-ink" data-foot-account>{isSignedIn ? 'Your account' : 'Sign in'}</Link>
-          {' · '}
-          <Link to="/privacy" className="hover:text-v2-ink">Privacy</Link>
-          {' · '}
-          <Link to="/terms" className="hover:text-v2-ink">Terms</Link>
+          <FootLine isSignedIn={isSignedIn} />
         </p>
       </footer>
     </div>

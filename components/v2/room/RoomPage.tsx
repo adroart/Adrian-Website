@@ -592,7 +592,7 @@ const RoomPage: React.FC = () => {
             <button
               type="button"
               aria-expanded={open}
-              aria-controls={`shelf-${sh.id}`}
+              aria-controls={`shelf-${sh.id.replace(/\s+/g, '-')}`}
               onClick={() => setShelf(open ? 'none' : sh.id)}
               className="v2-shelf-head"
               data-art-shelf={sh.id}
@@ -603,7 +603,7 @@ const RoomPage: React.FC = () => {
               <span className="v2-shelf-name">{sh.name}<span className="v2-shelf-count"> {sh.items.length}</span></span>
             </button>
             {open && (
-              <ul id={`shelf-${sh.id}`} aria-label={sh.name} className="v2-side-grid v2-side-grid-art v2-shelf-body">
+              <ul id={`shelf-${sh.id.replace(/\s+/g, '-')}`} aria-label={sh.name} className="v2-side-grid v2-side-grid-art v2-shelf-body">
                 {rest.map(pick)}
               </ul>
             )}
