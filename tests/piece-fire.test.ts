@@ -180,6 +180,8 @@ describe('the card that stands beside the piece', async () => {
   const { fireCardSvg, fireUrl } = await import('../utils/fireCard.ts');
   it('opens the piece\'s fire on the site\'s own address and escapes the title', () => {
     assert.equal(fireUrl('AR-HHHHHHHH'), 'https://adrianrasmussen.com/wall/AR-HHHHHHHH');
+    // Only the printed card's QR says its reader is standing with the piece (G63).
+    assert.equal(fireUrl('AR-HHHHHHHH', { scanned: true }), 'https://adrianrasmussen.com/wall/AR-HHHHHHHH?here');
     assert.throws(() => fireUrl('UL-102'));
     const svg = fireCardSvg('AR-HHHHHHHH', 'Doorways <& more>');
     assert.ok(svg.includes('Doorways &lt;&amp; more&gt;'));

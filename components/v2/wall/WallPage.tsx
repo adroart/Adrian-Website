@@ -161,6 +161,22 @@ const WallPage: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [takingDown, setTakingDown] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
+  // Standing with the piece (G63): the card's QR opens /wall/<code>?here. Kept for this visit, and
+  // dropped from the address bar at once so a shared address never carries it.
+  const [here] = useState(() => {
+    if (!fireKey) return true;
+    const mark = `fire-here:${id}`;
+    try {
+      if (params.has('here')) { sessionStorage.setItem(mark, '1'); return true; }
+      return sessionStorage.getItem(mark) === '1';
+    } catch { return params.has('here'); }
+  });
+  useEffect(() => {
+    if (!params.has('here') || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('here');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [params]);
   const loadedWork = load.state === 'ready' ? load.wall.artworkId : load.state === 'closed' ? load.artworkId : undefined;
   const art = archiveById.get(fireKey ? loadedWork ?? '' : id);
   const key = fireKey ? id : art?.id ?? id;
@@ -250,7 +266,9 @@ const WallPage: React.FC = () => {
   const fire = wall?.fire;
   const canWrite = account.isSignedIn || (load.state === 'ready' && load.sample && fireSample === 'keeper');
   // A piece's fire needs no account (G62): a guest goes back to their own turn, the hold and their words.
-  const signIn = isFire ? (
+  const signIn = isFire && !here ? (
+    <p className="font-body text-v2-ink-muted" data-wall-sign-in>Its fire is fed by those who stand with it. Find it, and scan the card beside it.</p>
+  ) : isFire ? (
     <button type="button" onClick={() => { setAgain((n) => n + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
       className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
       {FIRE.feed}
@@ -313,6 +331,7 @@ const WallPage: React.FC = () => {
       <FireFound
         key={again}
         startAt={again ? 3 : 0}
+        here={here}
         art={art}
         posts={posts}
         open={isFire ? fire?.open === true : true}

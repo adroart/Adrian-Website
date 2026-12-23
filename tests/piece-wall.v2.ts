@@ -126,7 +126,9 @@ async function stubFire(page: Page, answer: { status: number; body: unknown }, p
 
 test('a piece\'s fire, as a guest: it opens on finding the light, then the fire, with no holder controls', async ({ page }) => {
   await stubFire(page, { status: 200, body: FIRE_WALL });
-  await page.goto(`/wall/${FIRE_CODE}`);
+  await page.goto(`/wall/${FIRE_CODE}?here`);
+  // The card's mark is dropped from the address at once, so a shared address never carries it (G63).
+  await expect(page).toHaveURL(new RegExp(`/wall/${FIRE_CODE}$`));
   const wall = page.locator('[data-v2="wall"]');
   await expect(wall.locator('[data-found="light"]')).toBeVisible();
   await expect(wall.getByRole('heading', { name: 'Its fire' })).toBeAttached();
@@ -141,7 +143,7 @@ test('a guest leaves their words with no account: first name, Instagram, the hid
   const tokens: (string | undefined)[] = [];
   await stubFire(page, { status: 200, body: FIRE_WALL }, posted);
   page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/api/wall/')) tokens.push(r.headers()['x-fire-guest']); });
-  await page.goto(`/wall/${FIRE_CODE}`);
+  await page.goto(`/wall/${FIRE_CODE}?here`);
   const wall = page.locator('[data-v2="wall"]');
   await wall.locator('[data-wall-sign-in]').click();
   const found = page.locator('[data-wall-found]');
@@ -163,6 +165,18 @@ test('a guest leaves their words with no account: first name, Instagram, the hid
   await expect(found.locator('[data-found-close] [data-found-email]')).toBeVisible();
   expect(posted).toEqual([{ action: 'guest-post', body: 'For every dinner under it.', name: 'Mara', instagram: 'mara.k' }]);
   expect(tokens[0]).toMatch(/^[A-Za-z0-9_-]{24,64}$/);
+});
+
+test('someone who arrives by a shared link reads the fire but only those standing with the piece feed it (Adrian, 23 December)', async ({ page }) => {
+  await stubFire(page, { status: 200, body: FIRE_WALL });
+  await page.goto(`/wall/${FIRE_CODE}`);
+  const wall = page.locator('[data-v2="wall"]');
+  await expect(wall.locator('[data-wall-post="pwp-1"]')).toContainText('Standing here in the rain.');
+  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Its fire is fed by those who stand with it. Find it, and scan the card beside it.');
+  const stage = page.locator('.v2-found-stage');
+  for (let i = 0; i < 3; i += 1) await stage.click({ position: { x: 10, y: 10 } });
+  await expect(page.locator('[data-found="away"]')).toBeVisible();
+  await expect(page.locator('[data-found-hold]')).toHaveCount(0);
 });
 
 test('a piece\'s fire closed to new words still shows what it holds', async ({ page }) => {

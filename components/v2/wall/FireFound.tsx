@@ -82,6 +82,9 @@ export const FOUND = {
   closeSend: 'Keep me close',
   closeDone: 'Thank you. Look for one email to confirm.',
   closePrivate: 'Your email stays private. It is never shown with your words.',
+  // Drafted: someone who arrived by a shared link, not standing with the piece (G63).
+  away: 'Its fire is fed by those who stand with it.',
+  awayUnder: 'Find it, and scan the card beside it.',
   shareMade: 'Your card is saved.',
   notNow: 'Not now',
   placed: 'Your words are in it now, for as long as it exists.',
@@ -306,7 +309,9 @@ const FireFound: React.FC<{
   where?: string | null;
   /** the screen to open on: their own turn, when they come back to feed it from the fire below */
   startAt?: number;
-}> = ({ art, posts, open, signedIn, onPlace, onSignIn, draftKey, where = null, startAt = 0 }) => {
+  /** they scanned the card beside the piece, so they are standing with it and may feed it (G63) */
+  here?: boolean;
+}> = ({ art, posts, open, signedIn, onPlace, onSignIn, draftKey, where = null, startAt = 0, here = true }) => {
   const [step, setStep] = useState(startAt);
   const [arrived, setArrived] = useState(false);
   const [fed, setFed] = useState(false);
@@ -434,7 +439,16 @@ const FireFound: React.FC<{
           </div>
         )}
 
-        {step === 3 && (
+        {step === 3 && !here && (
+          <div className="v2-found-scene" data-found="away">
+            <Embers level={0.2} />
+            <p className="v2-found-line">{FOUND.away}</p>
+            <p className="v2-found-under">{FOUND.awayUnder}</p>
+            <button type="button" className="v2-found-quiet" onClick={next}>{FOUND.deeperUnder}</button>
+          </div>
+        )}
+
+        {step === 3 && here && (
           <div className="v2-found-scene" data-found="you">
             <Embers level={fed ? 0.6 : hold.progress} toward="centre" />
             <p className="v2-found-line">{fed ? FOUND.held : FOUND.you}</p>

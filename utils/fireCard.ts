@@ -21,9 +21,17 @@ export const FIRE_CARD_WORDS = {
   under: 'Scan to leave your words in this piece. They stay with it, always.',
 };
 
-export function fireUrl(publicCode: string): string {
+/**
+ * The address of a piece's fire. The printed card's QR carries `?here`: whoever
+ * scans it is standing with the piece, and only they can feed it (Adrian, 00:31
+ * UTC 23 December 2026: "If you are in the presence of a piece and it has a QR
+ * there, you can feed its fire"). A shared link has no `?here`, so it reads the
+ * fire without feeding it. The page drops `?here` from the address bar at once,
+ * so a copied address never carries it.
+ */
+export function fireUrl(publicCode: string, { scanned = false } = {}): string {
   if (!PUBLIC_CODE.test(publicCode)) throw new Error('Invalid public code');
-  return `${SITE}/wall/${publicCode}`;
+  return `${SITE}/wall/${publicCode}${scanned ? '?here' : ''}`;
 }
 
 function escapeXml(value: string): string {
@@ -32,7 +40,7 @@ function escapeXml(value: string): string {
 
 /** A standing card, 100 by 140 mm, as one SVG: print it, fold it, set it beside the piece. */
 export function fireCardSvg(publicCode: string, title: string): string {
-  const url = fireUrl(publicCode);
+  const url = fireUrl(publicCode, { scanned: true });
   const qr = QRCode.create(url, { errorCorrectionLevel: 'M' });
   const size = qr.modules.size;
   const parts: string[] = [];
