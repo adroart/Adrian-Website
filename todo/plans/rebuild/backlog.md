@@ -1,6 +1,6 @@
 # Version 2 · the build backlog
 
-**Sections built, 16 December 2026 (machinery, on placeholders):** 2B.2 story slot (`data/v2/stories.ts`: own, then series, then studio story; every catalogue work gets one of the seven writings; film and voice are data in `STORY_MEDIA`), 2F.1 and 2F.2 (`data/v2/rooms.ts` six rooms, `utils/v2/roomScale.ts` placement that clears furniture and refuses sizes that do not fit, `utils/v2/trueSize.ts` bank card calibration kept on the device; drawn rooms themed in `src/master.css` `.v2-room-*`), 2I stations (`data/v2/making.ts` five stations in Adrian's own sentences, scroll engine `activeStation`), commission doors as data (`DoorFlow` in `components/v2/commission/doors.ts`), and P4 inquiry storage (migration `058_inquiries.sql`, `functions/api/_lib/inquiryStore.js`, availability rechecked at send). Screens in `screens/sections/`. A real wall photo, station photo or film drops in as data with no code change.
+**Sections built, 16 December 2026 (machinery, on placeholders):** 2B.2 story slot (`data/v2/stories.ts`: own, then series, then studio story; every catalogue work gets one of the seven writings; film and voice are data in `STORY_MEDIA`), 2F.1 and 2F.2 (`data/v2/rooms.ts` six rooms, `utils/v2/roomScale.ts` placement that clears furniture and refuses sizes that do not fit, `utils/v2/trueSize.ts` bank card calibration kept on the device; drawn rooms themed in `src/master.css` `.v2-room-*`), 2I stations (`data/v2/making.ts` five stations in Adrian's own sentences, scroll engine `activeStation`), commission doors as data (`DoorFlow` in `components/v2/commission/doors.ts`), and BP4 inquiry storage (migration `058_inquiries.sql`, `functions/api/_lib/inquiryStore.js`, availability rechecked at send). Screens in `screens/sections/`. A real wall photo, station photo or film drops in as data with no code change.
 
 **Phase 1 check, 16 December 2026 (ticket 0.1):** `v2` with `main` merged in. Build passes, typecheck passes, unit tests 1523 of 1523 after one fix (the collector wording guard in `tests/v2-framework.test.ts` now pins the wording as it stands on `main`, which added the decline screens on 15 December), `npm run test:v2` 48 of 48. In the cloud container, install sqlite3 first and run the page tests with `PW_CHROMIUM=/opt/pw-browsers/chromium`. No other gaps found beyond those the framework README lists.
 
@@ -8,13 +8,13 @@
 
 Adrian asked for "a detailed list of all the things we're going to have to build to make this work really well. Structures, formats, all of this. So that when I reset my usage limits, you can just start going and build it tomorrow." This is that list.
 
-**How it fits with the framework.** The [framework](framework/README.md) (written by Fable on 15 December) decides *what* version 2 is: spaces, features F1 to F10 and S1 to S15, routes, the data model, and Adrian's creation list C01 to C35. Its **Phase 1, the skeleton with placeholders, is being built tonight** on `claude/project-thread-agbsvd` and merged into `v2`. This backlog is the *order of work after that*: every ticket for framework Phases 2 and 3, plus the platform, studio and quality work the framework does not ticket. Where the two ever disagree, the framework wins on design and data shape; this file wins on sequence and done-when.
+**How it fits with the framework.** The [framework](framework/README.md) (written by Fable on 15 December) decides *what* version 2 is: spaces, features F1 to F10 and FS1 to FS15, routes, the data model, and Adrian's creation list C01 to C35. Its **Phase 1, the skeleton with placeholders, is being built tonight** on `claude/project-thread-agbsvd` and merged into `v2`. This backlog is the *order of work after that*: every ticket for framework Phases 2 and 3, plus the platform, studio and quality work the framework does not ticket. Where the two ever disagree, the framework wins on design and data shape; this file wins on sequence and done-when.
 
 Claude starts at **ticket 0.1** and works down. Each ticket says what to build, where, what it waits on, and how we know it is done.
 
 ## Rules every ticket follows
 
-1. **Version 2 only.** Branch from `v2`, merge into `v2`. `main` and the live site are never touched. Commits carry `[CF-Pages-Skip]` until the preview database exists (P1).
+1. **Version 2 only.** Branch from `v2`, merge into `v2`. `main` and the live site are never touched. Commits carry `[CF-Pages-Skip]` until the preview database exists (BP1).
 2. **Design leads, content follows.** A feature is built and approved on placeholders, then real content drops in through data, never new code per piece.
 3. **Evolve Adrian's wording.** Reuse his sentences. The collector wording is locked and never paraphrased.
 4. **Light Codes are engravings.** Their control is DRAWING · ENGRAVED. Never glow, never in After Dark.
@@ -40,17 +40,17 @@ Claude starts at **ticket 0.1** and works down. Each ticket says what to build, 
 | Block | What | Waits on | Rough size |
 |---|---|---|---|
 | 0 | Check Phase 1 landed, close its gaps | tonight's merge | half a day |
-| P | Platform: preview, media Worker, data checks, inquiry storage, prerender | 0 (P1 needs the token) | 1 to 2 days, in between other work |
-| 2A | Light study and close ups (S3, S4) | 0 | 1 day |
-| 2B | Story slot and one player (S5, F8) | 0 | 1 day |
-| 2C | 3D runtime and Dissection (F9, S2), then the parting on the opening | 0, P3 | 3 days |
-| 2D | Wander final (S6) | 0, cut outs | 1 day |
-| 2E | Live globe (S11) | 2C runtime | 1 to 2 days |
-| 2F | Room view and True size (S9, S8) | 0 | 1 day |
-| 2G | Held (S13) and the conversation upgrade | P4 | 1 day |
-| 2H | The Hall (S10) | 2C runtime | 2 days |
-| 2I | The Making and stations (S14), cabinet drawers (S15) | 0 | 1 day |
-| ST | Studio screens for Adrian | P4, 2A, 2B | 2 days |
+| P | Platform: preview, media Worker, data checks, inquiry storage, prerender | 0 (BP1 needs the token) | 1 to 2 days, in between other work |
+| 2A | Light study and close ups (FS3, FS4) | 0 | 1 day |
+| 2B | Story slot and one player (FS5, F8) | 0 | 1 day |
+| 2C | 3D runtime and Dissection (F9, FS2), then the parting on the opening | 0, BP3 | 3 days |
+| 2D | Wander final (FS6) | 0, cut outs | 1 day |
+| 2E | Live globe (FS11) | 2C runtime | 1 to 2 days |
+| 2F | Room view and True size (FS9, FS8) | 0 | 1 day |
+| 2G | Held (FS13) and the conversation upgrade | BP4 | 1 day |
+| 2H | The Hall (FS10) | 2C runtime | 2 days |
+| 2I | The Making and stations (FS14), cabinet drawers (FS15) | 0 | 1 day |
+| ST | Studio screens for Adrian | BP4, 2A, 2B | 2 days |
 | 3 | Content fill and later features | Adrian's assets | ongoing |
 | Q | Speed, accessibility, sharing, rehearsal, launch readiness | all | 1 to 2 days, then every ticket |
 
@@ -82,28 +82,28 @@ Q runs on every ticket, and as a block before rehearsal
 
 ## P · Platform
 
-**P1 Preview environment.** Preview D1 `adrian-website-preview` with every migration applied, `[env.preview]` in `wrangler.toml` repeating every non inheritable binding (D1, R2, Durable Object), Cloudflare Access on preview deployments, optional `v2.adrianrasmussen.com`. Steps in [v2](v2.md).
+**BP1 Preview environment.** Preview D1 `adrian-website-preview` with every migration applied, `[env.preview]` in `wrangler.toml` repeating every non inheritable binding (D1, R2, Durable Object), Cloudflare Access on preview deployments, optional `v2.adrianrasmussen.com`. Steps in [v2](v2.md).
 - Waits on: a Cloudflare API token in the cloud environment and `api.cloudflare.com` allowed (morning list 1).
 - Done when: a `v2` deploy opens at its preview address only through Access, `/api/originals` reads the preview database, production D1 shows no writes from it, and commits stop needing `[CF-Pages-Skip]`.
 
-**P2 Media Worker for v2.** The three changes in [structure, Where media lives](framework/structure.md): add widths 900, 1600, 2400 to `SIZES`; pass `Range` through to R2 for non image keys (film and GLB need it); confirm year long cache and the never overwrite rule (`-v1` names). Worker is deployed by hand (`wrangler.media.toml`).
+**BP2 Media Worker for v2.** The three changes in [structure, Where media lives](framework/structure.md): add widths 900, 1600, 2400 to `SIZES`; pass `Range` through to R2 for non image keys (film and GLB need it); confirm year long cache and the never overwrite rule (`-v1` names). Worker is deployed by hand (`wrangler.media.toml`).
 - Done when: a unit test for `workers/media.js` covers a ranged request returning 206 with the right bytes; `curl -r 0-99` against a test key returns 206 after deploy (Adrian or a token holder deploys).
 
-**P3 `check-experience`.** `scripts/v2/check-experience.ts`, run in `npm run build` on `v2`. Fails when: a model has no `approvedOn`; a ring is not eight frames; a media key is missing from the R2 listing (skipped offline with a warning); a layer stack disagrees with `pricingFactors.layerCount`; a speech story has no captions; any key ends in `.svg` under `model/` or points into a private folder; a Light Codes work has `layers`.
+**BP3 `check-experience`.** `scripts/v2/check-experience.ts`, run in `npm run build` on `v2`. Fails when: a model has no `approvedOn`; a ring is not eight frames; a media key is missing from the R2 listing (skipped offline with a warning); a layer stack disagrees with `pricingFactors.layerCount`; a speech story has no captions; any key ends in `.svg` under `model/` or points into a private folder; a Light Codes work has `layers`.
 - Done when: each rule has a failing fixture in `tests/v2/check-experience.test.ts`.
 
-**P4 Store inquiries.** Migration `054_inquiries.sql`: `id, door ('original','spaces','personal','viewing'), work_id, size, original_id, show, light, clip_t, held_json, answers_json, name, email, created_at, status ('new','replied','closed'), availability_at_submit`. `/api/inquire` writes the row, rechecks availability with `availabilityFor`, and still sends the email as today. Rate limit reuses `003_rate_limit.sql`.
+**BP4 Store inquiries.** Migration `054_inquiries.sql`: `id, door ('original','spaces','personal','viewing'), work_id, size, original_id, show, light, clip_t, held_json, answers_json, name, email, created_at, status ('new','replied','closed'), availability_at_submit`. `/api/inquire` writes the row, rechecks availability with `availabilityFor`, and still sends the email as today. Rate limit reuses `003_rate_limit.sql`.
 - Done when: a unit test submits each door; a piece sold between page load and submit is stored and emailed as "confirm availability"; no private field ever reaches a public response.
 
-**P5 Prerender and sitemap for new routes.** Extend `scripts/prerender-meta.ts` and `public/sitemap.xml` generation for `/room/:slug`, `/gallery`, `/making`, `/making/:entry`, `/commission/*`. Each gets its own title, description and share image; Universal Language descriptions mention mandalacodes.com.
+**BP5 Prerender and sitemap for new routes.** Extend `scripts/prerender-meta.ts` and `public/sitemap.xml` generation for `/room/:slug`, `/gallery`, `/making`, `/making/:entry`, `/commission/*`. Each gets its own title, description and share image; Universal Language descriptions mention mandalacodes.com.
 - Done when: raw HTML of each route carries its own head (T11), and token pages are noindex (fixes the baseline finding).
 
-**P6 Device tiers hook.** Confirm `useCapability()` (framework) returns Full, Light or Still from WebGL2, `navigator.deviceMemory`, `saveData` and reduced motion, and can be forced with `?tier=` in preview for testing.
+**BP6 Device tiers hook.** Confirm `useCapability()` (framework) returns Full, Light or Still from WebGL2, `navigator.deviceMemory`, `saveData` and reduced motion, and can be forced with `?tier=` in preview for testing.
 - Done when: Playwright runs each signature feature once per forced tier.
 
 ---
 
-## 2A · Light study and close ups (S3, S4)
+## 2A · Light study and close ups (FS3, FS4)
 
 First, because it needs only photographs, so the day Adrian shoots (C11, C12) a page becomes real.
 
@@ -115,15 +115,15 @@ First, because it needs only photographs, so the day Adrian shoots (C11, C12) a 
 - Waits on: 0. Real content waits on C11, C12, C13.
 - Done when: on the placeholder set, switching moods is instant after first load and moves nothing on screen (zero layout shift); the ring dissolve shows no double shadow in frame by frame screenshots; a work with no light set shows no light words at all; a Light Codes work never shows ember or glow words (test).
 
-## 2B · Story slot and one player (S5, F8)
+## 2B · Story slot and one player (FS5, F8)
 
 - **2B.1 One player.** Grow `components/MiniPlayer.tsx` into `components/v2/player/OnePlayer`: one active source across film, voice and poetry; real duration printed before the tap; captions on by default for speech; time kept on return; nothing plays without a tap.
 - **2B.2 Story slot.** Lookup order: the work's own `storyIds`, then a story whose `scope.series` matches, then `relatedStorySlug` as a text story. The slot names what it is and says when it is a series story. Absent when empty.
 - **2B.3 Story pipeline.** `scripts/v2/build-story.ts`: from a phone video or voice memo, makes 720p H.264 MP4 (or 128 kbps M4A), a poster, WebVTT captions and a markdown transcript (speech to text run on Creation; Adrian checks the text), and writes the `Story` record.
-- Waits on: 0, P2 for range requests on real film.
+- Waits on: 0, BP2 for range requests on real film.
 - Done when: T03 passes on the placeholder clip; one mandala series story appears on every mandala; narration and poetry never overlap.
 
-## 2C · 3D runtime and Dissection (F9, S2)
+## 2C · 3D runtime and Dissection (F9, FS2)
 
 The headline feature. Built and approved on the placeholder first; Adrian's vector files drop in later.
 
@@ -145,43 +145,43 @@ The headline feature. Built and approved on the placeholder first; Adrian's vect
   3. Only a **display mesh** ships: outlines simplified past cutting accuracy (step 3 above), alignment holes and joinery removed, layers merged into one buffer with a vertex attribute for the layer index, Meshopt compressed, so an extracted file is not cuttable.
   4. Phones and the Light tier get baked frames (WebP sequence), never the mesh.
   5. Tests: `dist/` and `public/` contain no `.svg`, `.ai`, `.dxf`, `.glb` or layer picture once a model exists for that work; the Worker refuses a GLB request without a valid token or from another origin.
-- Waits on: 0, P3. Real content waits on C05, C06, C08 and the morning questions 1 and 4.
+- Waits on: 0, BP3. Real content waits on C05, C06, C08 and the morning questions 1 and 4.
 - Done when: the placeholder parts and closes at 60 fps on desktop and a steady 30 on a four year old phone (or drops a tier); with WebGL blocked the page shows the Still tier and no error; `dist/` contains no SVG layer file, RAW or `.blend` (test); the first screen of the piece page loads no 3D code.
 
-## 2D · Wander final (S6)
+## 2D · Wander final (FS6)
 
 - **2D.1 Cut outs.** `scripts/v2/cutout.ts`: background removal for the white backdrop photographs (mandalas, Lotus Stands), PNG with alpha, served as WebP. Adrian looks through them once (C16).
 - **2D.2 `build-hang`.** `scripts/v2/build-hang.ts` lays out `data/v2/hang.ts` by series and true size with the spacing rule (gap at least 1.5 times the larger width), then hand adjustable.
 - **2D.3 Final canvas.** Zoom steps image sizes 200, 400, 800, 1600; only works near the view mount; arrow key order; "See all" always one tap away.
 - Done when: the spacing test passes; 173 works pan smoothly on a mid range phone; Back returns to the same place and zoom.
 
-## 2E · Live globe (S11)
+## 2E · Live globe (FS11)
 
 - Gold lines on bronze, 15 degree graticule, Natural Earth 1:110m coastlines (`data/v2/globe/`), one light per public placement from `/api/atlas`, the studio ember and Adrian's venue list (`venues.ts`) as a separately labelled source. Globe foot as six pre-rendered rotations with lights drawn on a 2D canvas.
 - Waits on: 2C.1 runtime. Venue list waits on C33.
 - Done when: T06 and T07 pass; Available mode never changes a light (test); the foot never loads 3D; no idle turning under reduced motion.
 
-## 2F · Room view and True size (S9, S8)
+## 2F · Room view and True size (FS9, FS8)
 
 - **2F.1 Room view** at `/room/:slug`: the cut out on a real photographed wall at computed scale, day or evening, shadow matched to the room's light. Label `ROOM STUDY`. Rooms in `data/v2/rooms.ts` with wall width and two reference points.
 - **2F.2 True size**: a region at real size after a one time bank card calibration stored on the device; `APPROXIMATE SIZE` until then.
 - Waits on: 0. Real rooms wait on C26.
 - Done when: a 10 cm detail measures 10 cm on a calibrated phone (within 3 mm); only valid sizes can be hung.
 
-## 2G · Held and the conversation upgrade (S13, S12)
+## 2G · Held and the conversation upgrade (FS13, FS12)
 
 - **2G.1 Held tray**: `localStorage` key `v2.held` `{ v: 1, items: [{ workId, size, show, light, clipT, addedAt }] }`, at most twelve, appears after the first save, never in collector spaces, shows exactly what will be sent.
-- **2G.2 Doors write to P4**: both doors and "Ask about this original" store the inquiry with its door, piece, size, view, light and held items.
-- Waits on: P4.
+- **2G.2 Doors write to BP4**: both doors and "Ask about this original" store the inquiry with its door, piece, size, view, light and held items.
+- Waits on: BP4.
 - Done when: T08 passes; nothing is sent without the review step; a commission never creates a hold; an unknown tray version is discarded safely.
 
-## 2H · The Hall (S10)
+## 2H · The Hall (FS10)
 
 - One hall model with baked light (`model/hall/<id>-v1.glb`, about 1 MB, built in Blender on Creation), `data/v2/halls.ts` with up to twelve works and wall positions, camera on a spline driven by scroll or drag, only the three nearest works at full texture. Light and Still tiers get the strip on a wall image. Label `VIRTUAL HALL`.
 - Waits on: 2C.1.
 - Done when: comfortable on a phone (no camera roll, no sudden speed); Forward and Back are real buttons; each stop is a link in document order.
 
-## 2I · The Making and the drawers (S14, S15)
+## 2I · The Making and the drawers (FS14, FS15)
 
 - Five stations Drawn · Cut · Painted · Assembled · Lit with a sticky figure and scroll driven cross fades; the Dissection embedded at Assembled when the station work has one. The Bench journal as dated entries under `/making/:entry`. Cabinet drawers on `details` elements for Light Codes.
 - Waits on: 0. Real content waits on C18, C21, C30.
@@ -196,7 +196,7 @@ Under `/admin`, using the existing admin session. Phone first, one task per scre
 | Ticket | Screen | Does | Writes |
 |---|---|---|---|
 | ST1 | Stock (exists) | Count a piece, change status, a few at a time | `physical_originals` |
-| ST2 | Inquiries | Read, mark replied, see the exact piece, size, view, light and held items | `inquiries` (P4) |
+| ST2 | Inquiries | Read, mark replied, see the exact piece, size, view, light and held items | `inquiries` (BP4) |
 | ST3 | Approvals | See each new model, drawing and cut out over its photograph on the phone, tap yes or not yet | sets `approvedOn` through a D1 overlay `experience_approvals` (migration 055) read by the build |
 | ST4 | Stories | Upload a voice memo or film, check the transcript, attach to works or a series | R2 plus `stories` overlay |
 | ST5 | What is missing | For each work, which creation list items exist and which feature each would unlock next | read only |
@@ -231,7 +231,7 @@ From the framework's Phase 3, ticketed:
 
 **Q4 Visual snapshots.** Playwright screenshots of every space at 360, 390 and 1440 px on placeholder data, compared on each PR so an unrelated change cannot quietly break a space.
 
-**Q5 Phone rehearsal.** On the preview (P1), through Access: a buyer, an earlier caretaker, a patron and a designer, each sent only the link (B6). First confusion recorded and fixed.
+**Q5 Phone rehearsal.** On the preview (BP1), through Access: a buyer, an earlier caretaker, a patron and a designer, each sent only the link (B6). First confusion recorded and fixed.
 
 **Q6 Launch readiness, not launch.** Route parity against the B0 matrix, QR redirects, old article links, the flag flip as one reversible line. Launch is Adrian's call and is not in this backlog.
 
@@ -254,7 +254,7 @@ What every pipeline above produces, so nothing is guessed on the day.
 | Voice | M4A AAC 128 kbps, captions, transcript | about 1 MB a minute | `build-story` |
 | Globe | Natural Earth 1:110m TopoJSON | about 100 KB | once |
 | Records | `data/v2/experience.ts`, `stories.ts`, `hang.ts`, `halls.ts`, `rooms.ts`, `making.ts`, `globe/venues.ts` (framework data model) | | Claude, checked by `check-experience` |
-| Inquiries, approvals, bench | D1 migrations 054 and 055 | | P4, ST |
+| Inquiries, approvals, bench | D1 migrations 054 and 055 | | BP4, ST |
 | Visitor state | URL (`?view ?show ?light ?size`) and `localStorage` `v2.held` v1 | | 2G |
 
 ---

@@ -123,7 +123,7 @@ Short names used below:
 
 ### 1.3 Caretakers and passing
 
-- [L] The word: "Caretaker / caretake. LOCKED, Adrian confirmed 2026-08-09... Not holder, not keeper, not steward. Arrived unprompted in his most emotional sentence, which is why it is the true one." WORDING line 362 to 364 (the explanation is an agent's [S]; the word is his). RULINGS G7.
+- [L] The word: "Caretaker / caretake. LOCKED, Adrian confirmed 2026-08-09... Not holder, not keeper, not steward. Arrived unprompted in his most emotional sentence, which is why it is the true one." WORDING line 362 to 364 (the explanation is an agent's [S]; the word is his). RULINGS G7 (now keeper, G64).
 - [A] The code: "We want people to keep that key really safe." WORDING line 398; RULINGS G11.
 - [A] "We don't need two different home places." WORDING line 512; RULINGS G10.
 - [A] "If you don't complete registration, it's not registered. It doesn't mean you have to answer questions. Those are optional." WORDING line 972; RULINGS G12.
@@ -200,7 +200,7 @@ Short names used below:
 | A fire picture with floating words as marketing | [A] G40 (feeding is a real act) | RULINGS G40 |
 | Dreams shown as one line | [A] "None of the dreams are one line like that" | RULINGS G41 |
 | Rotating dreams on the globe, dream hopping, timed hints | [L] his picks "Only in the opened piece card", "Retire dream-hopping and temporary hints" | mandalacodes `todo/plans/atlas-simplification-2026-11-16.md` |
-| Words: steward, keeper, holder, collector, intention, anchored, Ring, Founding Lights | [L] caretaker locked; dream not intention; "alive" not "anchored" | WORDING 362; RULINGS G7, W6, W7, A11 |
+| Words: steward, keeper, holder, collector, intention, anchored, Ring, Founding Lights | [L] caretaker locked; dream not intention; "alive" not "anchored" | WORDING 362; RULINGS G7 (now keeper, G64), W6, W7, A11 |
 | Address-level or region location | [A] "Never the address. It makes it safe." Region removed 20 Aug 2026 | WORDING 548, 1110 |
 | An NFT or token | [S/L] "It is not an NFT, a public list of private owners, or a password that lets anyone silently seize an artwork." | CHARTER "What it is not" |
 | Promising "forever" hosting | [S] "Forever is a claim a solo artist on rented infrastructure cannot underwrite." (The record travels with the piece; "forever" stays allowed in his voice.) | MC-LEGACY wording note; JOURNEY 293 |
@@ -220,7 +220,7 @@ Grid and caretakers
 - G4 Two axes that never combine: years held deepen the ground, what is placed brightens the light.
 - G5 Glow cannot be farmed (no visits, clicks or word count).
 - G6 Unregistered works rest as a dim ember at the studio in Bali from the day they are made.
-- G7 The word is caretaker.
+- G7 (now keeper, G64) The word is caretaker.
 - G8 The living artwork is named the Resonant Grid.
 - G9 First registration gives a permanent number in claim order across all series: "You are Light 47".
 - G10 One page, ever: the piece page is home, dressed by who is looking.

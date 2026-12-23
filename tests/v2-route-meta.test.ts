@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { v2RouteMeta, v2RoutesInBuild } from '../data/v2/routeMeta';
 import { sitemapEntries } from '../scripts/generate-sitemap';
 
-describe('version 2 route heads and sitemap (backlog P5)', () => {
+describe('version 2 route heads and sitemap (backlog BP5)', () => {
   it('names every new room with its own title and description, no dashes', () => {
     const routes = v2RouteMeta();
     for (const p of ['gallery', 'making', 'commission', 'commission/spaces', 'commission/personal']) {

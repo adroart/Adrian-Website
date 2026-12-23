@@ -1,5 +1,5 @@
 /**
- * Held (features.md S13): what a visitor saved, on their device only. No
+ * Held (features.md FS13): what a visitor saved, on their device only. No
  * account, no server. It becomes the inquiry, and the inquiry shows exactly
  * what will be sent. Pure functions over a storage, so the tray, the piece
  * page and the conversation all read one list.

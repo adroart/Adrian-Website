@@ -8,7 +8,7 @@ function memoryStore() {
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 }
 
-describe('v2 Held (S13)', () => {
+describe('v2 Held (FS13)', () => {
   it('holds a work and size once, newest first, and releases it', () => {
     const s = memoryStore();
     hold(s, 'UL-102', '90 cm', 1);

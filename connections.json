@@ -1,0 +1,50 @@
+{
+  "project": "art",
+  "neighbours": [
+    "mandala",
+    "teajia",
+    "i64os",
+    "ar-create",
+    "led"
+  ],
+  "pages": [
+    "canon/**/*.md",
+    "docs/*.md"
+  ],
+  "registers": [
+    {
+      "file": "canon/rulings.md",
+      "kind": "ruling",
+      "key": "#",
+      "overruled": "\\| SUPERSEDED by ([A-Z]\\d+)"
+    },
+    {
+      "file": "canon/system/parts.md",
+      "kind": "part",
+      "key": "Part",
+      "dependsOn": "Relies on",
+      "home": "Its home"
+    }
+  ],
+  "citations": [
+    {
+      "files": [
+        "canon/**/*.md",
+        "todo/plans/**/*.md",
+        "tests/*.ts",
+        "tests/*.mjs",
+        "components/**/*.{ts,tsx}",
+        "functions/**/*.js",
+        "utils/**/*.ts",
+        "data/**/*.ts",
+        "scripts/**/*.{ts,mjs,py}"
+      ],
+      "ignore": [
+        "todo/plans/archive/",
+        "todo/plans/rebuild/mockups/",
+        "todo/plans/rebuild/design/renders/",
+        "canon/blueprint/looks/"
+      ]
+    }
+  ]
+}

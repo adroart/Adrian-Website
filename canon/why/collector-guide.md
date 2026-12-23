@@ -10,7 +10,7 @@ superseded_by: none
 
 # The collector guide · A Living Lineage
 
-> The one page guide that goes with the charter, for the person who lives with a piece. Original: [Artwork Registry - A Living Lineage - Collector Guide.docx](../../docs/Artwork%20Registry%20-%20A%20Living%20Lineage%20-%20Collector%20Guide.docx). Copied word for word on 16 December 2026 so it can be searched and linked by line. The Word file stays the original; if the two ever differ, the Word file wins. Later rulings changed some words: "steward" is now **caretaker** (canon/rulings.md G7).
+> The one page guide that goes with the charter, for the person who lives with a piece. Original: [Artwork Registry - A Living Lineage - Collector Guide.docx](../../docs/Artwork%20Registry%20-%20A%20Living%20Lineage%20-%20Collector%20Guide.docx). Copied word for word on 16 December 2026 so it can be searched and linked by line. The Word file stays the original; if the two ever differ, the Word file wins. Later rulings changed some words: "steward" is now **caretaker** (canon/rulings.md G7 (now keeper, G64)).
 
 ADRIAN RASMUSSEN  /  ARTWORK REGISTRY
 
