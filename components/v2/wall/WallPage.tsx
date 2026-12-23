@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
@@ -461,4 +461,14 @@ const WallPage: React.FC = () => {
   );
 };
 
-export default WallPage;
+// Preview only: ten looks for the guest book's cards, for Adrian to pick from (23 December 2026).
+const CardLooks = lazy(() => import('./CardLooks'));
+
+const WallRoute: React.FC = () => {
+  const { id = '' } = useParams();
+  const [params] = useSearchParams();
+  const art = isPreview() && params.get('cards') === 'ten' ? archiveById.get(id) : undefined;
+  return art ? <Suspense fallback={<div className="py-24" aria-busy="true" />}><CardLooks art={art} /></Suspense> : <WallPage />;
+};
+
+export default WallRoute;
