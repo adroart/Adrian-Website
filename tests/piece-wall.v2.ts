@@ -136,8 +136,8 @@ async function stubFire(page: Page, answer: { status: number; body: unknown }, p
 
 test('a piece\'s fire, as a guest: it opens on finding the light, then the fire, with no holder controls', async ({ page }) => {
   await stubFire(page, { status: 200, body: FIRE_WALL });
-  await page.goto(`/wall/${FIRE_CODE}?here`);
-  // The card's mark is dropped from the address at once, so a shared address never carries it (G63).
+  await page.goto(`/wall/${FIRE_CODE}?here#0123456789`);
+  // The card's mark (and a mandala code's digit padding) is dropped from the address at once, so a shared address never carries it (G63).
   await expect(page).toHaveURL(new RegExp(`/wall/${FIRE_CODE}$`));
   const wall = page.locator('[data-v2="wall"]');
   await expect(wall.locator('[data-found="light"]')).toBeVisible();

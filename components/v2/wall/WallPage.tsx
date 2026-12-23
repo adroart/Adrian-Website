@@ -175,7 +175,9 @@ const WallPage: React.FC = () => {
     if (!params.has('here') || typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     url.searchParams.delete('here');
-    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    // A round mandala code pads the address with "#" and digits (PR 395); those go with ?here.
+    const hash = /^#\d+$/.test(url.hash) ? '' : url.hash;
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${hash}`);
   }, [params]);
   const loadedWork = load.state === 'ready' ? load.wall.artworkId : load.state === 'closed' ? load.artworkId : undefined;
   const art = archiveById.get(fireKey ? loadedWork ?? '' : id);
