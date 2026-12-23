@@ -30,7 +30,7 @@ function restingLine(atRest: number, total: number): string {
     ? 'One piece rests at the studio in Bali.'
     : `${atStudio} pieces rest at the studio in Bali.`;
   if (atRest === 0) return atStudio > 0 ? studio : 'No piece has come to rest yet.';
-  const kept = atRest === 1 ? 'One piece has come to rest with its caretaker.' : `${atRest} pieces have come to rest with their caretakers.`;
+  const kept = atRest === 1 ? 'One piece has come to rest with its keeper.' : `${atRest} pieces have come to rest with their keepers.`;
   return atStudio > 0 ? `${kept} ${studio}` : kept;
 }
 
@@ -63,7 +63,7 @@ const AtlasPage: React.FC = () => {
         <h1 className="font-serif text-5xl text-wood-900 mb-8 font-medium">Atlas</h1>
 
         <p className="font-serif text-xl text-wood-700 leading-prose font-light max-w-[62ch]">
-          Every piece is on a shared map from the day it is made. It begins at the studio in Bali, and comes to rest in the place its caretaker calls home.
+          Every piece is on a shared map from the day it is made. It begins at the studio in Bali, and comes to rest in the place its keeper calls home.
         </p>
 
         {counts !== null && (
@@ -73,7 +73,7 @@ const AtlasPage: React.FC = () => {
         )}
 
         <p className="font-serif text-base text-wood-600 mt-6 max-w-[62ch]">
-          The map itself is kept on Mandala Codes, as a globe you can turn. Caretaker registration is not open yet.
+          The map itself is kept on Mandala Codes, as a globe you can turn. Keeper registration is not open yet.
         </p>
 
         <div className="mt-12 flex flex-wrap gap-x-10 gap-y-4">

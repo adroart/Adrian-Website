@@ -129,7 +129,7 @@ const plateCeremonyChapter: CeremonyChapter = {
     {
       step: 'underside',
       label: 'The underside',
-      notice: 'The code only its caretaker sees, engraved where a stranger holding the piece never looks.',
+      notice: 'The code only its keeper sees, engraved where a stranger holding the piece never looks.',
     },
     {
       step: 'closing',
@@ -166,7 +166,7 @@ const addToPieceCeremonyChapter: CeremonyChapter = {
     {
       step: 'message',
       label: 'A message',
-      notice: 'Sealed for the piece’s caretaker, met only when they unlock it.',
+      notice: 'Sealed for the piece’s keeper, met only when they unlock it.',
     },
   ],
 };

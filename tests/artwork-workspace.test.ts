@@ -519,8 +519,8 @@ describe('read-only artwork workspace projection', () => {
       `);
       const active = await getArtworkWorkspace(f.env, { keeperPieceId: 'keeper-linked' }, now);
       assert.equal(active.caretaker.state, 'active');
-      assert.notEqual(active.nextAction?.label, 'Resolve caretaker invitation');
-      assert.notEqual(active.nextAction?.label, 'Create caretaker invitation');
+      assert.notEqual(active.nextAction?.label, 'Resolve keeper invitation');
+      assert.notEqual(active.nextAction?.label, 'Create keeper invitation');
       assert.equal(active.nextAction?.href, '/works/SIG-100?instance=AR-7KQ9M2WX');
       const { parseArtworkWorkspaceResponse } = await import('../utils/artworkWorkspace.ts');
       assert.deepEqual(parseArtworkWorkspaceResponse({ ok: true, workspace: active }), active);
@@ -544,8 +544,8 @@ describe('read-only artwork workspace projection', () => {
       `);
       const released = await getArtworkWorkspace(f.env, { keeperPieceId: 'keeper-linked' }, now);
       assert.equal(released.caretaker.state, 'released');
-      assert.notEqual(released.nextAction?.label, 'Resolve caretaker invitation');
-      assert.notEqual(released.nextAction?.label, 'Create caretaker invitation');
+      assert.notEqual(released.nextAction?.label, 'Resolve keeper invitation');
+      assert.notEqual(released.nextAction?.label, 'Create keeper invitation');
     } finally { f.database.close(); }
   });
 

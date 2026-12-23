@@ -107,9 +107,9 @@ export async function readArtworkInvitationProjection(env, keeperPieceId, now, {
   return {
     invitation,
     activity: rows.flatMap((row) => [
-      ['invitation_created', row.created_at, 'Caretaker invitation created'],
-      ['invitation_revoked', row.revoked_at, 'Caretaker invitation revoked'],
-      ['invitation_redeemed', row.redeemed_at, 'Caretaker invitation redeemed'],
+      ['invitation_created', row.created_at, 'Keeper invitation created'],
+      ['invitation_revoked', row.revoked_at, 'Keeper invitation revoked'],
+      ['invitation_redeemed', row.redeemed_at, 'Keeper invitation redeemed'],
     ]),
   };
 }

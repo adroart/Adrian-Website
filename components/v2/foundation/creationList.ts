@@ -36,7 +36,7 @@ export const CREATION_ITEMS = {
   C31: 'One commission story',
   C32: 'Approve new lines',
   C33: 'Works in public places',
-  C34: 'Invite earlier caretakers',
+  C34: 'Invite earlier keepers',
   C35: 'Light works, off and on',
   C36: 'Drawing time lapse',
   C37: 'Bench sound',

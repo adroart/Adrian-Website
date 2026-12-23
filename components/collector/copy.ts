@@ -127,7 +127,7 @@ export const COPY = {
    * ---------------------------------------------------------------- */
   code: {
     help: locked(
-      'Turn the piece over. The code is written on its underside, and only its caretaker can see it.',
+      'Turn the piece over. The code is written on its underside, and only its keeper can see it.',
     ),
     warn: locked('Whoever holds the code holds access. Keep it safe.'),
     noCode: locked('I don’t have a code'),
@@ -165,7 +165,7 @@ export const COPY = {
 
     heldHead: ph('This piece is held'),
     heldBody: ph(
-      'Someone is already its caretaker. If it has come to you, the passing is theirs to open from the inside, and Adrian can settle it when they cannot.',
+      'Someone is already its keeper. If it has come to you, the passing is theirs to open from the inside, and Adrian can settle it when they cannot.',
     ),
     heldBody2: ph('The piece keeps what it holds either way. Nothing is lost by waiting.'),
     heldWrite: ph('Write to Adrian'),
@@ -200,10 +200,10 @@ export const COPY = {
     forkHead: locked('For someone else'),
     forkGift: locked('Giving it as a gift'),
     forkGiftNote: locked(
-      'leave your wishes with the piece; they are sealed until its new caretaker unlocks it',
+      'leave your wishes with the piece; they are sealed until its new keeper unlocks it',
     ),
     forkPass: locked('Passing on my own piece'),
-    forkPassNote: locked('begin handing your caretakership to another'),
+    forkPassNote: locked('begin handing its keeping to another'),
 
     giftHead: locked('Leave your wishes with it'),
     giftBody: locked(
@@ -219,17 +219,17 @@ export const COPY = {
 
     transferHead: locked('Passing it on'),
     transferBody: locked(
-      'You are releasing Earth’s Breath to its next caretaker. Everything you placed in it stays with the piece forever, as its story. When they accept, your hold ends and theirs begins.',
+      'You are releasing Earth’s Breath to its next keeper. Everything you placed in it stays with the piece forever, as its story. When they accept, your hold ends and theirs begins.',
     ),
     transferBegin: locked('Begin the passing'),
     transferNot: locked('Not now'),
 
     receivingHead: locked('A passing begins'),
     receivingBody: locked(
-      'Earth’s Breath is real, and it is in your hands. But it is held by another caretaker, and nothing moves without them. We will ask them to let go; when they do, it becomes yours to carry.',
+      'Earth’s Breath is real, and it is in your hands. But it is held by another keeper, and nothing moves without them. We will ask them to let go; when they do, it becomes yours to carry.',
     ),
 
-    writtenHead: locked('We have written to its caretaker'),
+    writtenHead: locked('We have written to its keeper'),
     writtenBody: locked(
       'Earth’s Breath is registered to someone. They will confirm the letting go. If thirty days pass in silence, with reminders along the way, the piece passes to you and both of you are told.',
     ),
@@ -415,16 +415,16 @@ export const COPY = {
     /* the full record, caretaker-only, and the one place price appears. §6 */
     infoNote: locked('The full record. What was paid appears here and nowhere else.'),
     infoFoot: locked(
-      'Everything above except what was paid and the first caretaker is on the public certificate. Being named as the one who brought it to life is yours to open, on What shows.',
+      'Everything above except what was paid and the first keeper is on the public certificate. Being named as the one who brought it to life is yours to open, on What shows.',
     ),
 
-    dreamsNote: locked('What other caretakers chose to let shine. Words with no name.'),
+    dreamsNote: locked('What other keepers chose to let shine. Words with no name.'),
     dreamsFoot: locked(
       'Every one of these was placed by someone who chose to let it shine. None of them carries a name.',
     ),
 
     historyNote: locked(
-      'The public spine. Names appear only where a caretaker chose to be seen.',
+      'The public spine. Names appear only where a keeper chose to be seen.',
     ),
 
     familyNote: locked(
@@ -510,7 +510,7 @@ export const COPY = {
     ),
     tierSealTitle: locked('Seal it'),
     tierSealBody: locked(
-      'Nobody opens it again. Not the next caretaker, not your family, not ever. The piece still holds it.',
+      'Nobody opens it again. Not the next keeper, not your family, not ever. The piece still holds it.',
     ),
 
     /* the heirs' sub-choice, on by default, hidden when the tier is Seal
@@ -668,10 +668,10 @@ export const COPY = {
     /* the receiving side of a release. No locked line exists for it. */
     acceptHead: ph('Earth’s Breath is being passed to you'),
     acceptBody: ph(
-      'Its caretaker since 2026 is releasing it. Everything placed in it comes with it: the dream it holds, what was written into it, and the names of everyone who loved it before you.',
+      'Its keeper since 2026 is releasing it. Everything placed in it comes with it: the dream it holds, what was written into it, and the names of everyone who loved it before you.',
     ),
     acceptNote: ph(
-      'Accepting makes you its caretaker and adds your name to the history. What you place in it from today is yours.',
+      'Accepting makes you its keeper and adds your name to the history. What you place in it from today is yours.',
     ),
     acceptPill: ph('Accept it'),
     acceptNot: ph('This is not for me'),
@@ -680,7 +680,7 @@ export const COPY = {
        the sender's two lines for the email and a test keeps them in step. */
     declinedHead: ph('It stays where it is'),
     declinedBody: ph(
-      'Nothing moved. Its caretaker still holds it, and can begin again if you change your mind.',
+      'Nothing moved. Its keeper still holds it, and can begin again if you change your mind.',
     ),
     declinedSenderHead: ph('It was not accepted'),
     declinedSenderBody: ph(

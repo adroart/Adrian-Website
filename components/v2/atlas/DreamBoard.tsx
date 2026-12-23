@@ -532,7 +532,7 @@ const Record: React.FC<{
                     />
                   </article>
                 ) : (
-                  <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its caretaker.' : 'Waiting for a dream.'}</p>
+                  <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its keeper.' : 'Waiting for a dream.'}</p>
                 )}
                 {card.answers.length > 0 && (
                   <ul className="flex flex-col gap-7 border-t border-v2-line pt-6" data-record-answers>

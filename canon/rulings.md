@@ -33,7 +33,8 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | G4 | Growth has two axes that never combine: years held deepen the ground, what is placed brightens the light | Adrian's test: "could two caretakers compare pieces and one feel behind? If yes, it is a level, and it is wrong." | 2026-08-10 | WORDING:782 to 799 | Letters and years held no longer feed the glow; tests/rulings-guard.test.ts |
 | G5 | Glow cannot be farmed: never visits, clicks or word count | "a definition that cannot be farmed" | 2026-08 | JOURNEY:274 | `feedingActs` |
 | G6 | Unregistered works rest as a dim ember at the studio in Bali from the day they are made, with nothing attached | "The moment that piece is created, regardless of if it's owned or not, it should be on the map somewhere" | 2026-12-02 | MC-THINK:262 to 266 | MC globe. v2 studio at `GRID_EMBER_GLOW` (fixed 16 December), tests/v2-globe-network.test.ts, tests/rulings-guard.test.ts |
-| G7 | The word is caretaker. Not holder, not keeper, not steward | LOCKED, "confirmed" | 2026-08-09 | WORDING:363 | tests/rulings-guard.test.ts (visible text in `components/v2`, `components/collector`). MC screens still open, conflict 4 |
+| G7 | SUPERSEDED by G64. The word was caretaker. Not holder, not keeper, not steward | LOCKED, "confirmed" | 2026-08-09 | WORDING, Vocabulary | none; see G64 |
+| G64 | The person who holds a piece is its **keeper**, in everything people read: screens, letters, emails, the studio. The three words of the fire are the gateway, the hearth and the keeper. Code, data and address names (`caretaker_*`, `CaretakerHouse`, `/api/caretaker-door`) stay. Rows here, plans and the why written before this date say caretaker and mean the keeper; his quoted words are left as he said them | "The third one should be called the keeper." Then, asked if keeper should replace caretaker everywhere so one person has one name: "Yes" | 2026-12-23 | Project chat, 00:43 and 00:44 UTC 23 December 2026 | tests/rulings-guard.test.ts (visible text in `components/v2`, `components/collector`) |
 | G8 | The living artwork is named the Resonant Grid | LOCKED | 2026-08-09 | WORDING:366 | Collector copy |
 | G9 | First registration gives a permanent number in claim order across all series, shown as "You are Light 47" | Locked headline. Scope "all pieces, all series" | 2026-06-10, 2026-08-09 | MC-LEGACY:568, WORDING section 3 | Claim ordinals table. MC wording differs, conflict 5 |
 | G10 | One page, ever: the piece page is home, dressed by who is looking | "We don't need two different home places." | 2026-08-09 | WORDING:509 | Collector piece page |
@@ -331,7 +332,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 | The light on the map is on by default | A1 placement starts off | 2026-11-19 | WORDING:544, WORDING:1086 (marked 16 December) |
 | Widen to region; small town floor at the region | A2 city only | 2026-08-20 | WORDING:419, 465, 475, 548 (marked 16 December) |
 | Four privacy rings, everything off | Piece shines by default, person opts in | 2026-08-09 | WORDING:536 (marked) |
-| Steward, keeper, holder for the person | G7 caretaker | 2026-08-09 | MC-ATLAS:618 ratified words, MC screens (conflict 4). This site's visible screens fixed 16 December |
+| Caretaker, steward, holder for the person | G64 keeper (caretaker was G7, 9 August to 23 December 2026) | 2026-12-23 | MC-ATLAS:618 ratified words, MC screens (conflict 4). This site's visible words changed 23 December |
 | "You are the {ordinal} light", Founding Lights | G9 "You are Light 47" | 2026-08-09 | MC-ATLAS:628, MC screens, conflict 5 |
 | The thread from a work to its light | A15 grid lines | 2026-12-16 | atlas-woven.md:83 (marked); spaces.md:27, 51, 164, 283, features.md S17, framework README.md:130, 153, 181, 253 (marked 16 December) |
 | Drawing / Layers / Finished control on every piece page | P1, P3 | 2026-12-16 | PICKS:8, framework README.md:42, 79, 161, 210 (marked 16 December) |
@@ -349,7 +350,7 @@ Short names: WORDING = `todo/plans/collector-screen-wording.md` · JOURNEY = `to
 Numbered as in the audit report. A = an override to fix. B = a later ruling, old text to mark. C = needs Adrian. Items fixed on this site are listed under Fixed 16 December below.
 
 2. A · MC globe ignores the feed's `markerSize` and `brightness` and puts size band, price and city count into brightness. Fixed in mandalacodes PR 460 (adroart/mandalacodes#460), open for Adrian's look before it goes live.
-4. A · Retired words on Mandala Codes screens: keeper, steward, intention, collector, Founding Light. Fixed on this site; MC still open. One server text here also remains: the kin letter body in `functions/api/_lib/collectorLetters.js` says "Founding Light" (tests/collector-letters.test.ts asserts it).
+4. A · Retired words on Mandala Codes screens: caretaker (keeper is right again since G64), steward, intention, collector, Founding Light. Fixed on this site; MC still open. One server text here also remains: the kin letter body in `functions/api/_lib/collectorLetters.js` says "Founding Light" (tests/collector-letters.test.ts asserts it).
 5. A · MC ordinal wording against "You are Light 47". Fixed in mandalacodes PR 460, open for review. Kin letter templates there still say "the 7th light" (MC writes frozen, G28).
 9. B or C · Take-apart: "Creation Unfolding only" (creation-list.md:19) against "built where Adrian sends layer files" (PICKS:46).
 11. C · v2 joins every light; MC joins kin only. One rule for both globes?

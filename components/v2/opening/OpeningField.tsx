@@ -17,6 +17,11 @@ const NARROW = { cols: 7, rows: 11 }; // odd both ways, so the one piece sits in
 const narrowNow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99rem)').matches;
 /** Adrian 19 Dec 23:23: the centre piece no longer pops in alone and different; it arrives with the first ring and grows into its larger size. */
 const CENTRE_D = 0.2;
+/** The field arrives in this many rings, centre outward; ring k is reached when the field's arrival passes it. */
+const RINGS = 8;
+/** Works this far out (of 1) are dim, so they load the small file. */
+const OUTER = 0.5;
+const ringOf = (d: number) => Math.min(RINGS, Math.max(1, Math.ceil(d * RINGS)));
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** The address of the endless canvas, opened on one work (the grid thread reads `wo`). */
@@ -41,6 +46,8 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
   const field = useRef<HTMLDivElement>(null);
   const door = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLAnchorElement>(null);
+  const veil = useRef<HTMLDivElement>(null);
+  const shown = useRef(-1);
   const navigate = useNavigate();
   const toCanvas = () => navigate(wanderOn(work.id), { state: { from: '/' } });
   usePinchOut(door, toCanvas);
@@ -72,6 +79,23 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
     return out;
   }, [work, COLS, ROWS]);
 
+  // 23 Dec (Adrian: "is this because of how much it has to load"): fetch and decode the field's pictures
+  // before it scrolls in, off the scroll, so no picture is decoded in the middle of the movement.
+  useEffect(() => {
+    const s = section.current;
+    if (!s || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((seen) => {
+      if (!seen.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      s.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => {
+        img.loading = 'eager';
+        img.decode?.().catch(() => undefined);
+      });
+    }, { rootMargin: '150% 0px' });
+    io.observe(s);
+    return () => io.disconnect();
+  }, [cells]);
+
   useEffect(() => {
     if (reduced) return undefined;
     let raf = 0;
@@ -90,8 +114,16 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
       // Adrian 19 Dec 14:21: the works come in as the grid forms, not all at once. The one piece
       // first, then ring by ring outward (each cell reads --grow against its own distance, --d).
       f.style.opacity = String(Math.min(1, e * 3));
-      f.style.setProperty('--grow', (t * 1.15).toFixed(3));
-      s.style.setProperty('--edge', `${((1 - e) * 45).toFixed(1)}svh`);
+      // 23 Dec (Adrian: "not smooth at all"): the rings no longer recompute every cell on every frame.
+      // A cell is only told once, when its ring is reached, and then eases in by itself on the compositor.
+      const grow = t * 1.15;
+      const ring = Math.min(RINGS, Math.floor((grow / 0.8) * RINGS + 0.0001));
+      if (ring !== shown.current) {
+        shown.current = ring;
+        f.dataset.ring = String(ring);
+      }
+      // The soft top edge is a gradient laid over the field that fades, not a mask redrawn every frame.
+      if (veil.current) veil.current.style.opacity = (1 - e).toFixed(3);
       // Adrian 17 Dec, 03:07: a button appears as the field settles, in the opening's tag box.
       if (tag.current) {
         const show = clamp01((t - 0.72) / 0.22);
@@ -115,6 +147,7 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
 
   return (
     <section ref={section} aria-label="Every work" className="v2-opening-field" data-opening-field>
+      <div ref={veil} className="v2-opening-field-veil" aria-hidden="true" />
       <div ref={door} className="v2-opening-field-door" onClick={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.fieldGap) toCanvas(); }}>
         <div ref={field} className="v2-opening-field-grid" data-field-gap style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
           {cells.map((c, i) => (
@@ -125,10 +158,10 @@ const OpeningField: React.FC<{ work: Artwork }> = ({ work }) => {
                 className="v2-opening-field-cell"
                 data-centre={c.dist === 0 || undefined}
                 data-field-work={c.art.id}
-                style={{ '--d': (c.dist === 0 ? CENTRE_D : c.dist).toFixed(3) } as React.CSSProperties}
+                data-ring={ringOf(c.dist === 0 ? CENTRE_D : c.dist)}
                 aria-label={displayTitle(c.art)}
               >
-                <img src={cutoutAt(c.art, 300)!} alt="" loading="lazy" decoding="async" style={{ opacity: (1 - 0.8 * c.dist).toFixed(2) }} />
+                <img src={cutoutAt(c.art, c.dist < OUTER ? 300 : 128)!} alt="" loading="lazy" decoding="async" style={{ opacity: (1 - 0.8 * c.dist).toFixed(2) }} />
               </Link>
             ) : (
               <span key={`empty-${i}`} className="v2-opening-field-cell" data-field-gap="1" />
