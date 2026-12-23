@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
+import { OPEN_BOOK, bookKeyOf } from './AtlasBook';
 import type { BoardCard } from '../../../utils/dreamBoard';
 import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
@@ -32,12 +33,20 @@ const HerePanel: React.FC<{
   cards: BoardCard[];
   onOpen: (key: string) => void;
   onWider: () => void;
-}> = ({ here, cards, onOpen, onWider }) => {
+  /** whether a piece's guest book holds words, and opening it (canon G67) */
+  hasBook: (key: string | null) => boolean;
+  onBook: (key: string) => void;
+}> = ({ here, cards, onOpen, onWider, hasBook, onBook }) => {
   const works = here.workIds
-    .map((id) => ({ id, art: FULL_ARCHIVE.find((a) => a.id === id), card: cards.find((c) => c.artworkId === id) }))
+    .map((id) => ({
+      id,
+      art: FULL_ARCHIVE.find((a) => a.id === id),
+      card: cards.find((c) => c.artworkId === id && hasBook(bookKeyOf(c))) ?? cards.find((c) => c.artworkId === id),
+    }))
     .filter((w) => w.art || w.card)
     // The works holding a dream come first: they are what the board turns to.
-    .sort((a, b) => Number(!!b.card?.dream) - Number(!!a.card?.dream));
+    .sort((a, b) => Number(!!b.card?.dream) - Number(!!a.card?.dream)
+      || Number(!!b.card && hasBook(bookKeyOf(b.card))) - Number(!!a.card && hasBook(bookKeyOf(a.card))));
   const shown = works.slice(0, HERE_MAX);
   const dreams = works.filter((w) => w.card?.dream).length;
 
@@ -66,6 +75,9 @@ const HerePanel: React.FC<{
                   <button type="button" className="v2-link font-body text-sm" onClick={() => onOpen(card.key)} data-here-open>
                     {card.dream ? 'Read its dream' : 'Open its record'}
                   </button>
+                )}
+                {card && hasBook(bookKeyOf(card)) && (
+                  <button type="button" className="v2-link font-body text-sm" onClick={() => onBook(bookKeyOf(card) as string)} data-here-book>{OPEN_BOOK}</button>
                 )}
                 {art && <Link to={piecePath(art)} className="v2-link font-body text-sm">See the piece</Link>}
               </span>

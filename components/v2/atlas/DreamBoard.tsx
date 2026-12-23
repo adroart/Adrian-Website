@@ -18,6 +18,7 @@ import {
 } from '../../../utils/dreamBoard';
 import { piecePath } from '../../../utils/pieceSlug';
 import { whenSaid } from '../../../utils/pieceWall';
+import { bookKeyOf } from './AtlasBook';
 import { publicVenueFor } from '../../../data/v2/globe/venues';
 import { LINK_PLACE, linkLabel, type Signature } from '../../../utils/sharedLinks';
 import ArtImage from '../../ArtImage';
@@ -447,7 +448,8 @@ const Record: React.FC<{
   onStep: (dir: 1 | -1) => void;
   onClose: () => void;
   onGlobe: () => void;
-}> = ({ card, span, sample, kin, onOpenKin, onWord, hasPrev, hasNext, onStep, onClose, onGlobe }) => {
+  onBook?: () => void;
+}> = ({ card, span, sample, kin, onOpenKin, onWord, hasPrev, hasNext, onStep, onClose, onGlobe, onBook }) => {
   const art = archiveById.get(card.artworkId);
   const [face, setFace] = useState<'words' | 'art'>(holdsWords(card) ? 'words' : 'art');
   const panel = useRef<HTMLDivElement>(null);
@@ -594,8 +596,8 @@ const Record: React.FC<{
           <span className="mx-auto flex items-center gap-6">
             {card.city && <button type="button" className="v2-link font-body text-sm" onClick={onGlobe}>on the globe</button>}
             {href && <Link to={href} className="v2-link font-body text-sm">its page</Link>}
-            {/* The wall is the public piece's own experience (Adrian, 23:41 16 December): only a piece standing in a public place has one. */}
-            {publicVenueFor(card.artworkId) && <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall>its wall</Link>}
+            {/* A piece standing in public always has its book; a held one shows it once guests have left words in it (G63, G67). */}
+            {onBook && <button type="button" className="v2-link font-body text-sm" onClick={onBook} data-record-book>its guest book</button>}
             <button type="button" className="v2-word" onClick={onClose}>close</button>
           </span>
           <button type="button" className="v2-word" disabled={!hasNext} onClick={() => onStep(1)} aria-label="The piece after">after</button>
@@ -624,7 +626,10 @@ const DreamBoard: React.FC<{
   onFeed?: () => void;
   /** The piece being read or pointed at, so the planet beside the board turns to it */
   onHot?: (card: BoardCard) => void;
-}> = ({ board, onGlobe, onFeed, onHot }) => {
+  /** whether a piece's guest book holds words, and opening it over the globe */
+  hasBook?: (key: string | null) => boolean;
+  onBook?: (key: string) => void;
+}> = ({ board, onGlobe, onFeed, onHot, hasBook, onBook }) => {
   const reduced = useReducedMotion();
   const list = useRef<HTMLUListElement>(null);
   const { shown, leaving } = useDroppingList(board.visible, reduced);
@@ -636,6 +641,10 @@ const DreamBoard: React.FC<{
   const view = board.view;
   const wordsShown = shown.filter(holdsWords);
 
+  const bookOf = (card: BoardCard) => {
+    const key = bookKeyOf(card);
+    return onBook && key && (hasBook?.(key) || publicVenueFor(card.artworkId)) ? () => onBook(key) : undefined;
+  };
   const renderRecord = (card: BoardCard, span: string) => (
     <Record
       key="__record"
@@ -650,6 +659,7 @@ const DreamBoard: React.FC<{
       onStep={board.step}
       onClose={board.close}
       onGlobe={() => onGlobe(card)}
+      onBook={bookOf(card)}
     />
   );
   const [typed, setTyped] = useState(board.query.search);

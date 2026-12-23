@@ -29,6 +29,19 @@ export function guestToken(): string | null {
   }
 }
 
+/** A website as typed ("noor.com" or a full address), as https; null when empty, undefined when it is not one. */
+export function websiteAddress(value: string): string | null | undefined {
+  const raw = value.trim();
+  if (!raw) return null;
+  if (/\s/.test(raw)) return undefined;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw.replace(/^http:/i, 'https:') : `https://${raw}`);
+    return url.protocol === 'https:' && !url.username && !url.port && /\.[a-z]{2,}$/i.test(url.hostname) ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** An Instagram handle as typed (with or without @, or a profile link), shaped as Instagram spells it, or null if it is not one. */
 export function instagramHandle(value: string): string | null | undefined {
   const handle = value.trim().toLowerCase()
