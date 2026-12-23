@@ -199,7 +199,9 @@ const PullBack: React.FC<{
       // as the piece forms; the name settles in after them, once the photograph is whole and the page moves.
       if (before.current) {
         const named = Math.min(ramp(formed, 0.96, 1), ramp(progress, 0.005, 0.09));
-        before.current.style.opacity = String(Math.min(Number(fade), named));
+        // Site review 23 Dec: on a phone the name stays with the piece until the piece itself begins to go.
+        const kept = wide ? Number(fade) : 1 - ramp(progress, 0.3, 0.4);
+        before.current.style.opacity = String(Math.min(kept, named));
         before.current.style.setProperty('--named', named.toFixed(3));
       }
       if (captionRef.current) captionRef.current.style.opacity = fade;
