@@ -1924,7 +1924,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-size-range:active::-webkit-slider-thumb { transform: scale(1.12); }
 .v2-size-range:focus-visible { outline: none; }
 .v2-size-marks { position: absolute; left: 10px; right: 10px; top: 7px; height: 10px; pointer-events: none; }
-.v2-size-mark { position: absolute; top: 0; width: 14px; height: 10px; transform: translateX(-50%); pointer-events: auto; cursor: pointer; }
+.v2-size-mark { position: absolute; top: 0; width: 14px; height: 10px; transform: translateX(-50%); pointer-events: none; }
 .v2-size-mark::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: color-mix(in srgb, var(--color-v2-ink) 45%, transparent); }
 .v2-size-mark.v2-mark-on::before { background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); }
 .v2-mark-under::before { opacity: 0; }
@@ -3172,3 +3172,46 @@ button.v2-glass-way { padding: 0; line-height: inherit; }
    take the same two: Jost where they asked for Cormorant, Karla or a mono, Lora stays. */
 .v2 [style*="Cormorant"], .v2 [style*="Karla"], .v2 [style*="Plex Mono"] { font-family: "Jost", "Helvetica Neue", Arial, sans-serif !important; }
 .v2 [style*="Cormorant"] { font-weight: 300 !important; }
+
+/* Arriving at a piece (Adrian, 23 December 2026, 15:31; components/v2/piece/arrival.ts). The picture lands,
+   light passes once over it and a fine line fills along its foot while the page holds still; then the
+   words and the two columns come in around it. Only opacity and transform move. */
+.v2-piece-frame::before, .v2-piece-frame::after { content: ""; position: absolute; pointer-events: none; opacity: 0; z-index: 2; }
+.v2-piece-frame::before { inset: -10% -60%; background: linear-gradient(100deg, transparent 38%, rgb(255 238 210 / 0.20) 50%, transparent 62%); transform: translateX(-70%); }
+.v2-piece-frame::after { left: 0; bottom: 0; height: 2px; width: 100%; background: var(--color-v2-title); transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 10px rgb(255 226 180 / 0.6); }
+html[data-piece-hold='on'] .v2-piece-frame::before { animation: v2-arrive-sheen 1500ms 300ms cubic-bezier(.45, 0, .2, 1) both; }
+html[data-piece-hold='on'] .v2-piece-frame::after { animation: v2-arrive-line 1300ms 200ms cubic-bezier(.3, .1, .2, 1) both; }
+@keyframes v2-arrive-sheen { 0% { opacity: 0; transform: translateX(-70%); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(70%); } }
+@keyframes v2-arrive-line { 0% { opacity: 0.9; transform: scaleX(0); } 85% { opacity: 0.9; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1); } }
+[data-v2='piece'] [data-piece-side] > *, [data-v2='piece'] [data-piece-story], [data-v2='piece'] [data-piece-centre] > .lg\:hidden {
+  transition: opacity 700ms cubic-bezier(.2, .7, .2, 1), transform 900ms cubic-bezier(.2, .7, .2, 1);
+}
+html[data-piece-hold] [data-v2='piece'] [data-piece-side] > *, html[data-piece-hold] [data-v2='piece'] [data-piece-story], html[data-piece-hold] [data-v2='piece'] [data-piece-centre] > .lg\:hidden { opacity: 0; }
+html[data-piece-hold='on'] [data-v2='piece'] [data-piece-side='talk'] > * { transform: translateX(-28px); }
+html[data-piece-hold='on'] [data-v2='piece'] [data-piece-side='page'] > * { transform: translateX(28px); }
+html[data-piece-hold='on'] [data-v2='piece'] [data-piece-story], html[data-piece-hold='on'] [data-v2='piece'] [data-piece-centre] > .lg\:hidden { transform: translateY(28px); }
+/* One after another as the hold lets go: the page on the right, then how it is made, then his words. */
+[data-v2='piece'] [data-piece-side='talk'] > * { transition-delay: 120ms; }
+[data-v2='piece'] [data-piece-story] { transition-delay: 240ms; }
+/* Below the piece, each block rises and clears as it is reached. */
+[data-v2='piece'] [data-reveal] { transition: opacity 800ms cubic-bezier(.2, .7, .2, 1), transform 1000ms cubic-bezier(.2, .7, .2, 1); }
+[data-v2='piece'] [data-reveal]:not([data-revealed]) { opacity: 0; transform: translateY(40px); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-piece-hold] .v2-piece-frame::before, html[data-piece-hold] .v2-piece-frame::after { animation: none; }
+  [data-v2='piece'] [data-piece-side] > *, [data-v2='piece'] [data-piece-story], [data-v2='piece'] [data-reveal] { transition: opacity 300ms linear; transform: none !important; }
+}
+
+/* "All works" lit (Adrian, 15:33: "really light up all works ... maybe it's glowing and shining a bit"):
+   a warm glow that breathes and a shine that crosses it now and then. Only opacity and a small
+   background move, so it costs nothing while the page scrolls. */
+.v2-board-back { border-color: color-mix(in srgb, var(--color-v2-title) 80%, transparent); }
+.v2-board-back::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  box-shadow: 0 0 0 1px rgb(255 226 180 / 0.45), 0 0 22px rgb(255 200 130 / 0.45), 0 0 54px rgb(240 160 80 / 0.25);
+  opacity: 0.55; animation: v2-board-glow 4.2s ease-in-out infinite; }
+.v2-board-back::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgb(255 240 215 / 0.38) 50%, transparent 65%) no-repeat;
+  background-size: 260% 100%; background-position: 150% 0; animation: v2-board-shine 7s 1.2s ease-in-out infinite; }
+.v2-board-back:hover::before, .v2-board-back:focus-visible::before { opacity: 1; animation: none; }
+@keyframes v2-board-glow { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+@keyframes v2-board-shine { 0%, 78% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .v2-board-back::before { animation: none; opacity: 0.8; } .v2-board-back::after { display: none; } }
