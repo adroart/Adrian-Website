@@ -84,6 +84,16 @@ describe('connections check', () => {
     assert.match(stdout, /two:card/);
   });
 
+  it('names a set of numbered files without a kg: header', () => {
+    write('two/connections.json', JSON.stringify({ project: 'two', neighbours: ['one'], pages: ['*.md'], series: [{ files: ['cards/*.md'], kind: 'card', key: 'number', title: 'card_name' }] }));
+    write('two/cards/08.md', '---\nnumber: 8\ncard_name: "The Well"\n---\n');
+    write('one/docs/link.md', page('one:link', '  relations:\n    depends_on: ["two:card:8"]\n'));
+    assert.match(run('--with', join(root, 'two')).stdout, /0 broken/);
+    assert.match(run('--with', join(root, 'two'), '--on', 'two:card:8').stdout, /two:card:8: The Well\n- one:link/);
+    write('two/cards/09.md', 'No header.\n');
+    assert.match(run('--with', join(root, 'two')).stdout, /09\.md: no "number"/);
+  });
+
   it('says when another project has not joined yet', () => {
     rmSync(join(root, 'two/connections.json'));
     const { status, stdout } = run('--with', join(root, 'two'));

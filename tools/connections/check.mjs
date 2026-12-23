@@ -30,7 +30,7 @@ const cells = (line) => line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.
 /** Everything one project names, and every link it states. */
 export function readProject(root) {
   const config = JSON.parse(readFileSync(join(root, 'connections.json'), 'utf8'));
-  const { project, neighbours = [], pages = [], registers = [], citations = [] } = config;
+  const { project, neighbours = [], pages = [], series = [], registers = [], citations = [] } = config;
   const things = new Map();
   const problems = [];
   const warnings = [];
@@ -52,6 +52,19 @@ export function readProject(root) {
     const { title, kg } = parseFrontmatterYaml(header);
     add({ name: String(kg.id), title: title ?? path, path, status: kg.status, digest: digest(body),
       dependsOn: list(kg.relations?.depends_on), supersedes: list(kg.relations?.supersedes) });
+  }
+
+  // Sets of files that already say what they are, such as the 64 cards.
+  for (const { files: patterns, kind, key, title } of series) {
+    const found = files(patterns);
+    if (!found.length) problems.push(`No files match ${patterns.join(', ')}`);
+    for (const path of found) {
+      const body = text(path);
+      const header = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(body)?.[1] ?? '';
+      const field = (name) => new RegExp(`^${name}:[ \\t]*(.+?)[ \\t]*\\r?$`, 'm').exec(header)?.[1].replace(/^(["'])(.*)\1$/, '$2');
+      if (!field(key)) { problems.push(`${path}: no "${key}", so it has no name`); continue; }
+      add({ name: `${project}:${kind}:${field(key)}`, title: field(title) ?? path, path, digest: digest(body) });
+    }
   }
 
   // Tables whose rows are things: decisions, or the parts of a system.

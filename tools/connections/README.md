@@ -33,6 +33,8 @@ kg:
 
 A table can name one thing per row. List it under `registers` in `connections.json`. This project names its decisions that way (`canon/rulings.md`) and its parts (`canon/system/parts.md`).
 
+A set of files that already say what they are needs no `kg:` header. List it under `series` with the field that holds its lasting number, and each file gets its name from that: the 64 cards of Mandala Codes are `mandala:card:1` to `mandala:card:64`.
+
 A register whose rows are numbered (G58, D19) owns those numbers. The check says so when another page gives one its own meaning.
 
 ## Running it
@@ -56,6 +58,6 @@ On GitHub it runs on each pull request and writes its report on the run's summar
 
 Lightweaver (`led`) has a name reserved and nothing linked yet.
 
-Adrian's library (`library`) holds the stories, teachings and meaning behind the works. It is private and kept outside GitHub, so CI never reads it; run the check with `--with` and its folder. Links go one way: the library points to the names here, and nothing in a public project names a library page. The story of a single work is `library:piece:` and its catalogue number (`UL-102`). The number is already the work's lasting name, so works and cards get no second one.
+Adrian's library (`library`) holds the stories, teachings and meaning behind the works. It is private, so this project's CI never reads it; run the check with `--with` and its folder. Links go one way: the library points to the names here, and nothing in a public project names a library page. Read together, `--on` still shows which stories lead to a thing. The story of a single work is `library:piece:` and its catalogue number (`UL-102`). The number is already the work's lasting name, so works get no second one.
 
 Keep out of it: customers, keepers, guests' words, stock and anything else that lives in a database. Names here are for pages, decisions and parts.

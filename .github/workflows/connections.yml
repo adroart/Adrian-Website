@@ -33,7 +33,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/beside"
           for repo in adroart/mandalacodes storyoftheleaf/teajia technicianofthesacred/ar-create; do
             timeout 60 git clone -q --depth 1 --filter=blob:none --sparse "https://github.com/$repo" "$RUNNER_TEMP/beside/${repo#*/}" &&
-              git -C "$RUNNER_TEMP/beside/${repo#*/}" sparse-checkout set docs || echo "::warning::Could not read $repo"
+              git -C "$RUNNER_TEMP/beside/${repo#*/}" sparse-checkout set docs oracle/cards || echo "::warning::Could not read $repo"
           done
       - name: Report
         run: |
