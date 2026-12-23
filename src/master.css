@@ -2776,3 +2776,22 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .v2-label-media .v2-tag-title { grid-area: title; }
   .v2-label-media .v2-tag-body { grid-area: body; border-left: 0; margin-left: 0; padding-left: 0; max-width: 34rem; }
 }
+
+/* Adrian 23 Dec 09:09 ("how can we do this significantly better"): the held Metamorphosis frame as a gallery wall.
+   No rules running the width of the page; the piece hangs alone; the name, what it is and its words make one label
+   on the right; the making sits on the left, both centred on the art and only as tall as they need to be. */
+.v2-plate-title, .v2-plate-meta { display: none; }
+@media (min-width: 64rem) {
+  [data-frame] .v2-plate { border-block: 0; }
+  [data-frame] .v2-plate::after { display: none; }
+  [data-frame] .v2-hang-body { min-height: 0; }
+  [data-frame] .v2-pullback-name { clip-path: inset(50%); }
+  [data-frame] .v2-pullback-caption-wide { display: none; }
+  [data-frame] .v2-opening-enter > .v2-plate-head { display: none; }
+  [data-frame] .v2-plate-title { display: block; margin: 0; font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.16em; font-size: clamp(1.2rem, 1.6vw, 1.6rem); line-height: 1.2; color: var(--color-v2-title); margin-right: -0.16em; }
+  [data-frame] .v2-plate-meta { display: block; margin: 0.6rem 0 1.6rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--color-v2-line); color: var(--color-v2-ink-muted); line-height: 1.7; }
+  [data-frame] .v2-invocation { margin-bottom: 1.25rem; }
+  [data-frame] .v2-pullback-right .v2-plate-go { border-top: 0; }
+  /* "Lines upon lines" again: the steps part by space, the lit one by its brighter name. */
+  [data-frame] .v2-made-step, [data-frame] .v2-made-steps + .v2-plate-go { border-top-color: transparent; }
+}
