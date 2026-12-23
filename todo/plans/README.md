@@ -51,6 +51,7 @@ This is a map, not a list of decisions. **What Adrian has decided is in [canon/r
 | `todo/plans/oracle-accounts-decision.md` | Oracle accounts |
 | `todo/plans/configurator-fixes.md` | Piece options, completed |
 | `todo/plans/jewelry-gallery-release.md` | Jewelry gallery |
+| `todo/plans/plain-ledger.md` | The ledger as a plain text file on GitHub instead of in Cloudflare's database (H20). Design, waiting for his yes |
 | `todo/plans/photography.md` | Photographs to take |
 | `todo/plans/shop-launch.md` | Turning the shop on |
 | `todo/plans/taxonomy/taxonomy.md` | Proposed structure for all his documents, waiting for his yes |

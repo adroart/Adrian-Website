@@ -8,6 +8,8 @@ Living list of outstanding work on the artist portfolio + shop. See `CLAUDE.md` 
 - [ ] Build the mobile artwork and Atlas pilot in [the living rebuild plan](todo/plans/art-experience.md), B0 is verified, so next set up the version 2 preview and build B1a, recording evidence there _(band: agent-runnable)_ _(effort: deep)_
 - [ ] Set up Codex sign-in and the Claude plugin on the hands-on computer, and the Codex app plus an Astra-only clone on the workshop computer, per [agents](todo/plans/rebuild/agents.md) _(band: human)_ _(effort: quick)_
 - [ ] Decide the plan for how the work carries on after Adrian (rulings H18), for seven generations: where the open ledger is published, guardians of the address, the heartbeat, the letter, and what is engraved beside the code _(band: human)_ _(effort: moderate)_
+- [ ] Say yes or no to the ledger as [a plain text file on GitHub](todo/plans/plain-ledger.md), with Cloudflare's database as a working copy only (H20) _(band: human)_ _(effort: quick)_
+- [ ] Take the nightly timer out of the safe copies and copy only when something changed (H20), before they are ever switched on _(band: agent-runnable)_ _(effort: moderate)_
 - [ ] Switch on the daily safe copies that leave Cloudflare, following [the setup page](docs/safe-copies-setup.md), once this is on `main` and Adrian has said yes _(band: human)_ _(effort: moderate)_
 - [ ] Add a Cloudflare API token to the agent environment so the v2 preview can be set up, see [v2](todo/plans/rebuild/v2.md) _(band: human)_ _(effort: quick)_
 - [ ] Count physical stock a few records at a time so v2 can show them as available _(band: human)_ _(effort: ongoing)_

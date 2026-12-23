@@ -70,6 +70,8 @@ When something new is stored:
 - A new file store must be added to `COPIED_BUCKETS` in [safeCopies.js](../../functions/api/_lib/safeCopies.js).
 
 ## The open ledger
+**Changing (H20, 23 December 2026):** Adrian wants the ledger low-tech and not reliant on Cloudflare's database, and no nightly copies. The proposed design, not built: [plain-ledger.md](../../todo/plans/plain-ledger.md). What follows is what exists today.
+
 Adrian, 23 December 2026, on printed cards that would open a locked file: "It's too much security. I think AI will be able to crack this before this happens. This is an art project. That allows a ledger to live." The cards are gone (they were built the same day and never used). Nothing that must last is behind a lock.
 
 `the-ledger.html` is the whole ledger in one file. Anyone can open it without internet, read it, add a line, save it and give it to the next person. It is made every night from the registry ([utils/openLedger.ts](../../utils/openLedger.ts), [the page](../../scripts/copies/open-ledger.html)).
