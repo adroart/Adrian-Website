@@ -80,6 +80,8 @@ test('whoever scans the card finds the piece, what others left, their own turn w
   // Two taps to the invitation: the piece, then what others left.
   await stage.click({ position: { x: 10, y: 10 } });
   await expect(found.locator('[data-found="fed"]')).toBeVisible();
+  // What others left stands on the dream board's card, signed (Adrian, 11:51 23 December).
+  await expect(found.locator('[data-found="fed"] .v2-kraft .v2-dream-card-sign').first()).toBeVisible();
   await stage.click({ position: { x: 10, y: 10 } });
   await expect(found.locator('[data-found-write-now]')).toBeVisible();
   // Once they want to leave a mark, they choose: write now, or the piece's story first (00:35, 23 December).
