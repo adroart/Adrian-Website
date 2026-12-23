@@ -33,6 +33,7 @@ import PieceWayfinder from './PieceWayfinder';
 import BackToBoard from './BackToBoard';
 import Configurator from '../buy/Configurator';
 import { usePullBackOut, useZoomOut } from './ZoomOut';
+import { usePieceArrival, useReveal } from './arrival';
 
 /**
  * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
@@ -55,6 +56,10 @@ const PiecePage: React.FC = () => {
   const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
   // At the head of the page, scrolling up again pulls back out to the canvas (over the art itself, it goes closer instead).
   usePullBackOut(zoomOut);
+  const pageRef = useRef<HTMLElement>(null);
+  // A clear arrival: the picture lands, the page holds still a moment, then opens around it.
+  usePieceArrival(art?.id);
+  useReveal(pageRef, art?.id);
   // Each tile choice is a turn, so choosing the same tile again still moves the picture there. The
   // turn carries the tile itself: the URL that names it may land a render later.
   const [turn, setTurn] = useState<{ n: number; index: number | null }>({ n: 0, index: null });
@@ -122,7 +127,7 @@ const PiecePage: React.FC = () => {
   });
 
   return (
-    <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x v2-follows">
+    <article ref={pageRef} data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x v2-follows">
       {/*
         Adrian, 23:51 16 December 2026 (P-row in canon/rulings.md): the art in
         the middle with his words under it; how it is made on the left with the
@@ -190,12 +195,11 @@ const PiecePage: React.FC = () => {
 
       <AtlasReveal work={{ id: art.id, title: displayTitle(art) }} related={related} />
 
-      <GridIntro workId={art.id} />
+      <div data-reveal><GridIntro workId={art.id} /></div>
 
+      <div data-reveal><ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} /></div>
 
-      <ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} />
-
-      <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
+      <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10" data-reveal>
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>
       </div>
       <GlobeFoot work={{ id: art.id, title: displayTitle(art) }} />

@@ -5,18 +5,24 @@ import HeldTray from './HeldTray';
 import { syncNotes } from './notes';
 import MenuIcon from './MenuIcons';
 
-/** The four menu words (README.md, The journey). Studio opens three words beneath it. */
+/**
+ * The menu words (README.md, The journey). Writings is a word of its own and never "Journal" (Adrian, 23 December
+ * 2026, 15:36: "The writings need to be more accessible. Don't call it journal, call it writings").
+ */
 export const NAV = [
   { to: '/creations', label: 'Works', icon: 'works' },
   { to: '/gallery', label: 'Spaces', icon: 'spaces' },
   { to: '/atlas', label: 'Atlas', icon: 'atlas' },
+  { to: '/writings', label: 'Writings', icon: 'writings' },
 ] as const;
 
+/** Studio is a page of its own (/studio), each part with its own address; its words also open beneath it. */
 export const STUDIO = [
   { to: '/making', label: 'Coming into form' },
-  { to: '/writings', label: 'Journal' },
+  { to: '/writings', label: 'Writings' },
   { to: '/about', label: 'Adrian' },
 ] as const;
+export const STUDIO_PAGE = '/studio';
 
 /** Spaces and the room are one place (H14), so Spaces stays marked in the room view. */
 function spacesHere(to: string, pathname: string): { 'aria-current'?: 'page' } {
@@ -28,12 +34,10 @@ export const COMMISSION = { to: '/commission', label: 'Commission' } as const;
 
 /** The bar itself: the name and the five words. Shared by every v2 room and by the older pages that wear it. */
 export const V2Bar: React.FC = () => {
-  const [open, setOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const studioRef = useRef<HTMLLIElement>(null);
   const location = useLocation();
   useEffect(() => {
-    setOpen(false);
     setStudioOpen(false);
   }, [location.pathname, location.search]);
 
@@ -54,7 +58,7 @@ export const V2Bar: React.FC = () => {
     };
   }, [studioOpen]);
 
-  const inStudio = STUDIO.some((s) => location.pathname === s.to || location.pathname.startsWith(`${s.to}/`));
+  const inStudio = location.pathname === STUDIO_PAGE || STUDIO.some((s) => s.to !== '/writings' && (location.pathname === s.to || location.pathname.startsWith(`${s.to}/`)));
 
   return (
     <>
@@ -76,19 +80,29 @@ export const V2Bar: React.FC = () => {
                   )}
                 </li>
               ))}
-              <li ref={studioRef} className="relative">
-                <button
-                  type="button"
+              {/* Studio is clickable: it opens its own page, and its three parts show beneath it on hover or focus
+                  (Adrian, 23 December 2026, 15:36: "make the studio clickable and linkable to any of those sections"). */}
+              <li
+                ref={studioRef}
+                className="relative v2-studio-item"
+                onMouseEnter={() => setStudioOpen(true)}
+                onMouseLeave={() => setStudioOpen(false)}
+                onFocus={() => setStudioOpen(true)}
+                onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setStudioOpen(false); }}
+              >
+                <Link
+                  to={STUDIO_PAGE}
                   className="v2-word text-xs inline-flex items-center"
+                  aria-current={inStudio ? 'page' : undefined}
+                  aria-haspopup="true"
                   aria-expanded={studioOpen}
                   aria-controls="v2-studio"
-                  aria-current={inStudio ? 'page' : undefined}
-                  onClick={() => setStudioOpen((o) => !o)}
+                  data-studio-link
                 >
                   Studio
-                </button>
+                </Link>
                 {studioOpen && (
-                  <ul id="v2-studio" className="absolute left-0 top-full mt-1 min-w-56 px-5 py-2 bg-v2-ground border border-v2-line flex flex-col">
+                  <ul id="v2-studio" className="absolute left-0 top-full min-w-56 px-5 py-2 bg-v2-ground border border-v2-line flex flex-col">
                     {STUDIO.map((s) => (
                       <li key={s.to}>
                         <NavLink to={s.to} className="v2-word text-xs flex items-center whitespace-nowrap">{s.label}</NavLink>
@@ -111,17 +125,9 @@ export const V2Bar: React.FC = () => {
                 </li>
               ))}
               <li>
-                <button
-                  type="button"
-                  className="v2-menu-mark"
-                  aria-label="Studio"
-                  aria-expanded={open}
-                  aria-controls="v2-menu"
-                  aria-current={inStudio ? 'page' : undefined}
-                  onClick={() => setOpen((o) => !o)}
-                >
+                <Link to={STUDIO_PAGE} className="v2-menu-mark" aria-label="Studio" aria-current={inStudio ? 'page' : undefined}>
                   <MenuIcon area="studio" />
-                </button>
+                </Link>
               </li>
               <li>
                 <NavLink to={COMMISSION.to} className="v2-menu-mark" aria-label={COMMISSION.label}>
@@ -131,15 +137,6 @@ export const V2Bar: React.FC = () => {
             </ul>
           </nav>
         </div>
-        {open && (
-          <ul id="v2-menu" aria-label="Studio" className="lg:hidden border-t border-v2-line bg-v2-ground px-5 py-3 flex flex-col">
-            {STUDIO.map((s) => (
-              <li key={s.to}>
-                <NavLink to={s.to} className="v2-word text-base flex items-center">{s.label}</NavLink>
-              </li>
-            ))}
-          </ul>
-        )}
       </header>
     </>
   );
