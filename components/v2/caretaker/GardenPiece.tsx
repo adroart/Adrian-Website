@@ -5,7 +5,7 @@ import { FULL_ARCHIVE } from '../../../data/mockData';
 import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
-import { DREAM_PROMPT, GARDEN_TIMES, askedGardenQuestions, type GardenQuestion, type GardenTime } from '../../../utils/gardenQuestions';
+import { DREAM_PROMPT, GARDEN_TIMES, askedGardenQuestions, type GardenTime } from '../../../utils/gardenQuestions';
 import type { DreamTier } from '../../collector/api';
 import { COPY } from '../../collector/copy';
 import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from '../../collector/garden';
@@ -13,6 +13,7 @@ import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
 import PieceFireDoor from '../wall/PieceFireDoor';
 import { companionCardUrl, ulCardNumber } from '../../../utils/universalLanguage';
+import { FROM_CARD, questionsForPiece, type RingQuestion } from '../../../utils/gardenGroups';
 import { OWN_STARTERS, WHY_DOORS, WHY_KEY, pieceQuestions } from '../../../utils/gardenPieceQuestions';
 
 /*
@@ -40,8 +41,6 @@ type Mode = 'garden' | 'write' | 'placing';
 const SAMPLE = 'Sample. Nothing here is sent.';
 const TOUCH = 'Touch a light to answer it';
 const DREAM_LABEL = 'The dream it holds';
-// G61: questions grown from the piece's own card (drafts, utils/gardenPieceQuestions.ts)
-const FROM_CARD = 'From its card';
 // the piece page's own words for its companion card (WordsLayer.tsx)
 const CARD_DOOR = 'Explore this piece’s companion card on Mandala Codes';
 const PLANT_IT = 'Plant it';
@@ -52,11 +51,17 @@ const T = COPY.garden;
 const HOME_TITLE: Record<DreamTier, string> = { shine: T.tierShineTitle, keep: T.tierKeepTitle, seal: T.tierSealTitle };
 const HOME_BODY: Record<DreamTier, string> = { shine: T.tierShineBody, keep: T.tierKeepBody, seal: T.tierSealBody };
 
-function sampleGarden(): Map<number, Placed> {
+/** the sample's answers, each on the light that asks its question here */
+function sampleGarden(asked: RingQuestion[]): Map<number, Placed> {
   const placed = gardenPlaced(undefined);
   const tiers = gardenTiers(undefined);
   const out = new Map<number, Placed>();
-  placed.forEach((body, slot) => { if (body) out.set(slot, { body, tier: tiers[slot] ?? 'shine' }); });
+  const twelve = askedGardenQuestions();
+  placed.forEach((body, from) => {
+    if (!body) return;
+    const slot = from === 0 ? 0 : asked.findIndex((q) => q.key === twelve[from - 1]?.key) + 1;
+    if (from === 0 || slot > 0) out.set(slot, { body, tier: tiers[from] ?? 'shine' });
+  });
   return out;
 }
 
@@ -127,9 +132,11 @@ const Sky: React.FC<{ ids: string[] }> = ({ ids }) => {
  * Degrees, 0 = straight up, clockwise.
  */
 function ringAngles(times: GardenTime[]): number[] {
-  const arcs: Record<GardenTime, [number, number]> = { past: [-145, -50], present: [-30, 30], future: [50, 145] };
   const count: Record<GardenTime, number> = { past: 0, present: 0, future: 0 };
   times.forEach((t) => { count[t] += 1; });
+  // a fuller present opens a little wider, so its lights never crowd
+  const top = count.present > 5 ? 37 : 30;
+  const arcs: Record<GardenTime, [number, number]> = { past: [-145, -50], present: [-top, top], future: [50, 145] };
   const seen: Record<GardenTime, number> = { past: 0, present: 0, future: 0 };
   return times.map((t) => {
     const [a, b] = arcs[t];
@@ -141,7 +148,9 @@ function ringAngles(times: GardenTime[]): number[] {
 const TIME_ANGLE: Record<GardenTime, number> = { past: -97, present: 0, future: 97 };
 
 const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
-  const [placed, setPlaced] = useState(sampleGarden);
+  // every piece's own, its card's three, and the groups Adrian placed on it (G66)
+  const asked = useMemo(() => questionsForPiece(art.id, art.coverImage ? ulCardNumber(art.coverImage) : null), [art.id, art.coverImage]);
+  const [placed, setPlaced] = useState(() => sampleGarden(asked));
   const [own, setOwn] = useState<Array<{ question: string; body: string }>>([]);
   const [mode, setMode] = useState<Mode>('garden');
   const [open, setOpen] = useState<number | null>(null);
@@ -156,14 +165,6 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
   const field = useRef<HTMLTextAreaElement>(null);
   const heart = useRef<HTMLDivElement>(null);
 
-  // his twelve, then the three grown from this piece's own card, if it has one
-  const base = useMemo(() => askedGardenQuestions(), []);
-  const asked = useMemo<Array<GardenQuestion & { fromCard?: boolean }>>(() => {
-    const card = art.coverImage ? ulCardNumber(art.coverImage) : null;
-    const grown = pieceQuestions(card);
-    if (!grown.length) return base;
-    return [...base, ...grown.map((q) => ({ ...q, fromCard: true }))];
-  }, [base, art.coverImage]);
   const angles = useMemo(() => ringAngles(asked.map((q) => q.time)), [asked]);
   const warmth = gardenWarmth(placed.size + own.length);
   // what the piece itself carries: its first paragraph, and its companion card
@@ -225,10 +226,11 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
     }, still ? 0 : 1000);
   };
 
-  const grownAt = (slot: number | null) => (slot !== null && slot > base.length ? asked[slot - 1] : undefined);
-  const grownOpen = grownAt(open);
-  const writing = open === null ? null : grownOpen ? { text: grownOpen.text, guide: grownOpen.guide ?? '' } : slotQuestion(open);
-  const withCard = (label: string | null | undefined, slot: number | null) => (grownAt(slot) ? `${FROM_CARD} · ${label ?? ''}` : label);
+  const askedAt = (slot: number | null) => (slot !== null && slot > 0 ? asked[slot - 1] : undefined);
+  const askedOpen = askedAt(open);
+  const writing = open === null ? null : askedOpen ? { text: askedOpen.text, guide: askedOpen.guide ?? '' } : slotQuestion(open);
+  // a light names where it comes from, its card or its group, before its time
+  const withSource = (label: string | null | undefined, slot: number | null) => [askedAt(slot)?.source, label].filter(Boolean).join(' · ');
   const time = open !== null && open > 0 ? GARDEN_TIMES.find((t) => t.time === asked[open - 1]?.time)?.label : null;
   const whisper = near !== null ? asked[near - 1] : null;
   const whisperAnswer = near !== null ? placed.get(near) : undefined;
@@ -267,7 +269,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
                   className="gx-seed"
                   style={{ ['--a' as string]: `${angles[i]}deg` }}
                   data-garden-card={q.key}
-                  data-from-card={q.fromCard ? '1' : undefined}
+                  data-from-card={q.source === FROM_CARD ? '1' : undefined}
                   data-answered={answer ? '1' : '0'}
                   data-tier={answer?.tier}
                   data-lit={lit === slot ? '1' : '0'}
@@ -291,7 +293,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
         <div className="gx-words">
           {whisper ? (
             <div className="gx-whisper" data-garden-whisper key={whisper.key}>
-              <p className="gx-eyebrow">{withCard(GARDEN_TIMES.find((t) => t.time === whisper.time)?.label, near)}</p>
+              <p className="gx-eyebrow">{withSource(GARDEN_TIMES.find((t) => t.time === whisper.time)?.label, near)}</p>
               <p className="gx-ask">{whisper.text}</p>
               {whisperAnswer && <p className="gx-answer">{whisperAnswer.body}</p>}
             </div>
@@ -326,7 +328,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
       {/* the quiet moment: the question takes the room, the piece waits above it */}
       {writing && mode !== 'garden' && (
         <div className="gx-write" role="dialog" aria-modal="true" aria-label={writing.text} data-garden-write>
-          <p className="gx-eyebrow">{open === 0 ? DREAM_LABEL : open === OWN_SLOT ? T.askOwn : withCard(time, open)}</p>
+          <p className="gx-eyebrow">{open === 0 ? DREAM_LABEL : open === OWN_SLOT ? T.askOwn : withSource(time, open)}</p>
           {open === OWN_SLOT ? (
             <textarea className="gx-ask gx-ask-big gx-own-field" value={ownQuestion} onChange={(e) => setOwnQuestion(e.target.value.replace(/\n/g, ' '))} placeholder={T.ownField} aria-label={T.ownField} maxLength={140} rows={2} autoFocus />
           ) : (
@@ -350,10 +352,10 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
                 <div className="gx-follow" key={why} data-garden-follow>
                   {WHY_DOORS.find((d) => d.key === why)?.questions.map((q) => <p key={q.key} className="gx-guide">{q.text}</p>)}
                 </div>
-              ) : <p className="gx-guide">{writing.guide}</p>}
+              ) : writing.guide && <p className="gx-guide">{writing.guide}</p>}
             </>
           ) : (
-            <p className="gx-guide">{writing.guide}</p>
+            writing.guide && <p className="gx-guide">{writing.guide}</p>
           )}
           <textarea
             ref={field}
