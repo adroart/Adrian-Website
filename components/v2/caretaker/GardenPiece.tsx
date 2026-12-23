@@ -11,6 +11,7 @@ import { COPY } from '../../collector/copy';
 import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from '../../collector/garden';
 import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
+import PieceFireDoor from '../wall/PieceFireDoor';
 import { companionCardUrl, ulCardNumber } from '../../../utils/universalLanguage';
 import { OWN_STARTERS, WHY_DOORS, WHY_KEY, pieceQuestions } from '../../../utils/gardenPieceQuestions';
 
@@ -310,6 +311,8 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
           {own.map((o) => (
             <p key={o.question + o.body} className="gx-own-answer"><span>{o.question}</span>{o.body}</p>
           ))}
+          {/* the same fire, fed by guests: a garden and its fire are one place (23 December) */}
+          <PieceFireDoor code={art.id} className="gx-own" sample />
           <p className="gx-title"><span className="gx-eyebrow">{seriesLine(art)}</span><span className="gx-name">{displayTitle(art)}</span></p>
           {about && <p className="gx-about" data-garden-about>{about}</p>}
           {cardUrl && <a className="gx-card" href={cardUrl} target="_blank" rel="noopener noreferrer" data-garden-card-door>{CARD_DOOR}</a>}
