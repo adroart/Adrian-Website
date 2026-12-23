@@ -35,30 +35,34 @@ test('desktop shows the piece beside his journey; the phone shows the journey al
   }
 });
 
-// G56 (Adrian 19 December, "Yes, one page, warmed for you"): the piece page is
-// the caretaker's home. A stranger sees the doors to claim, begin and buy; its
-// own caretaker sees the glow and Add to your piece, and the garden opens in
-// place. While the caretaker switch is off, ?as=caretaker shows it as a sample.
-test('G56: a stranger sees the doors, its caretaker sees the page warmed and the garden in place', async ({ page }) => {
+// G57 (Adrian 20 December): the page that sells a piece never offers "Add to
+// your piece"; only a caretaker, on their own piece, feeds it. And their garden
+// is a large piece with the questions as lights around it, not a panel (22 December).
+test('G57: the for-sale page has no garden, and the garden is the piece, large, with his questions as lights around it', async ({ page }, info) => {
   const sent: string[] = [];
   page.on('request', (r) => { if (r.method() !== 'GET' && /\/api\/(keeper|collector)/.test(r.url())) sent.push(r.url()); });
-  await page.goto('/creations/UL-102');
-  await expect(page.locator('[data-claim-or-buy]')).toHaveCount(1);
-  await expect(page.locator('[data-your-piece]')).toHaveCount(0);
-
   await page.goto('/creations/UL-102?as=caretaker');
-  const band = page.locator('[data-your-piece]');
-  await expect(band).toHaveAttribute('data-your-piece', 'sample');
-  await expect(page.locator('[data-claim-or-buy]')).toHaveCount(0);
-  await expect(page.locator('[data-caretaker-doors]')).toHaveCount(0);
-  const door = band.locator('[data-your-piece-door]');
-  await expect(door).toContainText('Add to your piece');
-  await door.click();
-  await expect(door).toHaveAttribute('aria-expanded', 'true');
-  const garden = band.locator('.v2-garden-in-place');
-  await expect(garden.locator('[data-garden-card="dream"]')).toBeVisible({ timeout: 15000 });
-  await expect(page).toHaveURL(/\/creations\/[^/]+\?as=caretaker$/);
-  await door.click();
-  await expect(garden.locator('[data-garden-card="dream"]')).toHaveCount(0);
+  await expect(page.locator('[data-claim-or-buy]')).toHaveCount(1);
+  await expect(page.getByText('Add to your piece')).toHaveCount(0);
+
+  await page.goto('/creations/UL-102/garden');
+  const garden = page.locator('[data-v2="garden-piece"]');
+  await expect(garden).toBeVisible();
+  await expect(garden.locator('[data-garden-sample]')).toBeVisible();
+  const art = garden.locator('.gx-art');
+  const box = await art.boundingBox();
+  const vp = page.viewportSize()!;
+  // the piece is the centre of the page: large on desktop, over half the width on a phone, with the lights around it
+  expect(box!.width).toBeGreaterThan(info.project.name === 'chromium' ? vp.height * 0.35 : vp.width * 0.5);
+  await expect(garden.locator('[data-garden-about]')).toHaveCount(1);
+  await expect(garden.locator('[data-garden-card-door]')).toHaveAttribute('href', /mandalacodes/);
+
+  await garden.locator('[data-garden-card="breath-away"]').click();
+  await garden.locator('.gx-field').fill('The night the valley went silent.');
+  await garden.locator('.gx-home', { hasText: 'Keep it with the piece' }).click();
+  await garden.locator('.gx-place').click();
+  await expect(garden.locator('[data-garden-landed]')).toBeVisible();
+  await expect(garden.locator('[data-garden-card="breath-away"] [data-garden-mark]')).toHaveAttribute('data-garden-mark', 'keep');
+  await expect(garden.locator('[data-caretaker-back]')).toHaveAttribute('href', /\/creations\//);
   expect(sent).toEqual([]);
 });

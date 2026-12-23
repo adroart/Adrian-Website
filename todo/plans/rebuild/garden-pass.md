@@ -112,11 +112,81 @@ Read against the wording record §5 and §6 ("A question, opened"):
 
 Pictures: `desktop-7-deck-marks.jpg`, `phone-7-deck-marks.jpg`, then 8 (the piece page warmed) and 9 (the garden open in place).
 
+## Third pass: a large beautiful piece (20 December 2026, ruling G57)
+
+Adrian, 00:03 UTC: the in-place band on the for-sale page was wrong (the piece is for sale;
+only someone with a piece can feed its fire), and the garden read as "this center panel that you
+enter things into instead of a large beautiful piece". So: the band is gone from the piece page
+(`YourPiece.tsx` deleted). The garden page is now `components/v2/caretaker/GardenPiece.tsx`: the
+piece large and held still, a halo that warms with what it holds, the dream under it, his
+questions by his three times as lines of the page, and the writing opening beside the piece in
+the page's own type. Words unchanged. It shows the sample; the live garden keeps his wired
+journey until he agrees the look, then the same data (place, review, homes) wires into it.
+
+Pictures: `*-10-garden-piece.jpg`, `*-11-garden-writing.jpg`.
+
+## Fourth pass: a dream you feed, not work (22 December 2026, ruling G60)
+
+Adrian, 13:09 UTC: "When I look at this, to me it feels like work. I don't want this to look like
+work. I want it to be a dream of empowering your life and putting it into something that you love
+and feeding it. It needs to look a hundred times better, more refined, not just like a text, but
+like a inspiring project that we are a part of."
+
+So the garden is no longer a page of questions beside a picture. `GardenPiece.tsx` and the `.gx`
+block in `src/master.css` now make it one scene:
+
+- The piece is the centre, breathing in a halo that warms with every answer (his `gardenWarmth`).
+- His twelve questions are lights on a ring around it, grouped by his three times (honoring the
+  past to the left, living in the present above, creating for the future to the right). An
+  unanswered question is a faint ring; an answered one is a light joined to the piece by a thin
+  thread, bright if it shines, softer if kept, dim if sealed (his three homes).
+- Behind it, a sky: one faint drifting light for every piece in his archive, so the caretaker sees
+  they are part of something larger. Still under reduced motion.
+- Touching a light whispers its question under the piece; touching again opens the writing. The
+  piece shrinks above, the question becomes the heading, the words go in, and the three homes are
+  chosen as quiet words, not a form.
+- "Place it" lifts the words off the page as a spark that flies into the piece. The halo flares,
+  the light appears on the ring, and the garden returns.
+
+Words: every locked line still comes from `copy.ts` ("Place it", "Finish later", "Ask it something
+of your own", the homes and their bodies). New drafted lines (unapproved, on the wording list):
+"Every light is a piece, held by someone, fed by what they place in it.", "Touch a light to answer
+it", and the landed line. It still shows the sample and sends nothing; live wiring follows his yes.
+
+Pictures after his notes: `*-16-garden-quieter.jpg`, `*-17-three-homes.jpg`, `*-18-what-it-carries.jpg`. Earlier: `*-12-garden-sky.jpg`, `*-13-garden-writing.jpg`, `*-14-garden-placed.jpg`,
+`desktop-15-light-whispers.jpg`, and the film `garden-placing.mp4`.
+
+Same day, 13:44 to 13:46, Adrian: the stars felt gimmicky ("they don't need to be as extreme. Maybe
+they're twinkling, maybe there's not as many"); "Let it shine. Keep it with the piece and seal it is
+kind of hard to understand"; and where does a caretaker see what the piece is connected to. So:
+the sky is now one small fixed light for every third piece, mostly faint, each brightening now and
+then. The three homes are three side-by-side choices under "Where these words go", each with its
+own locked meaning always showing. Under the title, the piece's own first paragraph and the piece
+page's own link to its companion card on Mandala Codes. "Its dream" became "The dream it holds"
+(echoing his prompt "What dream will it hold for you?"). The sky line was removed.
+
+## Questions that grow from the piece's card (22 December 2026, ruling G61)
+
+Adrian picked "Yes, draft all 64". The wording now lives in `utils/gardenPieceQuestions.ts` (the questions thread, PR 387); the garden reads `pieceQuestions(number)` and shows them as dotted lights marked "From its card". The early drafts below were folded into that file.
+
+Adrian asked where a caretaker sees the piece's connection to its card ("show me this, help me with
+it"). The garden now links to the card. The proposal goes further: each Universal Language piece
+gets three more questions, one per time, drafted from its own finished card on Mandala Codes
+(`adroart/mandalacodes` `oracle/cards/NN.md`: the `meta.centre` line, CODE, the gift), and they
+sit on the ring as lights marked "From its card". Drafts for card 48 (Doorways of the Unknown):
+
+- Honoring the past: "When were you asked for more than you had, and found it anyway?"
+- Living in the present: "What are you being asked for now that you do not yet know how to give?"
+- Creating for the future: "What do you hope the people who come to you will find when they draw from you?"
+
+Pieces outside Universal Language have no card and keep the twelve. Pictures:
+`proposal-19-card-questions.jpg`, `desktop-20-card-question-in-garden.jpg` (a staged look, not built).
+
 ## Still his
 
 - Yes or changes to the twelve questions, their guidance lines, and the dream's prompt (the
   highest-stakes line in the flow: every guest reads its answer).
 - The small drafted labels: "Shining with the piece", "Kept with the piece", "Sealed", "Fold it away", the sample line, "Its dream", "Plant it", "Add to your dream", "Your own questions",
-  the landed line, the third gathering screen's body, "Begin, with the code under it".
+  the landed line, "The dream it holds", "Touch a light to answer it", the third gathering screen's body, "Begin, with the code under it".
 - The four circles of a dream (self, family, community, planet) as a choice on the dream itself is
   still an open call; the future questions carry them for now.

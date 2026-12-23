@@ -24,7 +24,6 @@ import { LivingWords } from '../words/KindWords';
 import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
 import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
-import YourPiece, { useHeldHere } from './YourPiece';
 import GridIntro from './GridIntro';
 import PieceFollower from './PieceFollower';
 import { placeWords } from './PieceOnGlobe';
@@ -52,8 +51,6 @@ const PiecePage: React.FC = () => {
   const workCol = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const zoomOutTo = useZoomOut(art?.id ?? '');
-  // One page, ever: its own caretaker, signed in, sees this page warmed (G56).
-  const held = useHeldHere(art?.id ?? '');
   const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
   // At the head of the page, scrolling up again pulls back out to the canvas (over the art itself, it goes closer instead).
   usePullBackOut(zoomOut);
@@ -193,9 +190,7 @@ const PiecePage: React.FC = () => {
       <GridIntro workId={art.id} />
 
 
-      {held
-        ? <YourPiece art={art} held={held} />
-        : <ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} />}
+      <ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} />
 
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>

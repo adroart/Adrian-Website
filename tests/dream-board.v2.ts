@@ -335,11 +335,11 @@ test('G50, G52: Walk the garden opens his own garden, inside the new site', asyn
   const link = page.locator('[data-feed-garden]');
   await expect(link).toHaveAttribute('href', /\/creations\/.+\/garden$/);
   await link.click();
-  const house = page.locator('[data-v2="caretaker-house"]');
-  await expect(house).toHaveAttribute('data-house-start', 'garden');
-  await expect(house).toHaveAttribute('data-house-mode', 'walk');
-  // the garden opens on its deck, the dream first, and always shows the way back
-  await expect(house.locator('[data-garden-card="dream"]')).toBeVisible();
-  await expect(house).toContainText('Add to your piece');
+  // G57: the caretaker's garden is the piece, large, its questions as lights around it
+  const house = page.locator('[data-v2="garden-piece"]');
+  // the dream comes first, the questions wait as lights, and the way back is always there
+  await expect(house.locator('[data-garden-card="dream"]')).toBeVisible({ timeout: 15000 });
+  await expect(house.locator('[data-garden-card="breath-away"]')).toHaveCount(1);
+  await expect(house.locator('[data-caretaker-back]')).toBeVisible();
   await expect(page.locator('[data-v2-furniture="menu"]')).toHaveCount(1);
 });
