@@ -2333,9 +2333,9 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-found-skip:hover { color: var(--color-v2-title); }
 .v2-found-stage { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem 1.5rem 3.5rem; cursor: default; outline: none; }
 .v2-found-stage[role="button"] { cursor: pointer; }
-.v2-found-scene { position: relative; z-index: 1; width: 100%; max-width: 34rem; display: flex; flex-direction: column; align-items: center; gap: 1.1rem; text-align: center; animation: v2-found-in 0.9s ease-out both; }
-.v2-found-line { font-family: var(--font-display); font-size: clamp(1.9rem, 6.2vw, 2.9rem); line-height: 1.12; color: var(--color-v2-title); position: relative; z-index: 2; }
-.v2-found-under { font-family: var(--font-body); font-size: 1.05rem; color: var(--color-v2-ink-muted); position: relative; z-index: 2; }
+.v2-found-scene { position: relative; z-index: 1; width: 100%; max-width: 34rem; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; text-align: center; animation: v2-found-in 0.9s ease-out both; }
+.v2-found-line { font-family: var(--font-display); font-size: clamp(1.85rem, 6vw, 2.75rem); line-height: 1.18; max-width: 22ch; text-wrap: balance; color: var(--color-v2-title); position: relative; z-index: 2; }
+.v2-found-under { font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.6; max-width: 30ch; text-wrap: balance; color: var(--color-v2-ink-muted); position: relative; z-index: 2; }
 .v2-found-name { font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-ink-muted); }
 .v2-found-thumb { height: 5.5rem; display: flex; justify-content: center; opacity: 0.92; }
 .v2-found-thumb > div { height: 100%; }
@@ -2354,13 +2354,23 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-found-scene[data-found="fed"] .v2-found-line { text-shadow: 0 0 24px var(--color-v2-ground), 0 0 48px var(--color-v2-ground); }
 .v2-found-hold-word { position: absolute; top: calc(100% + 1.1rem); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-title); }
 .v2-found-words { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
-.v2-found-field { width: 100%; background: color-mix(in srgb, var(--color-v2-raised) 85%, transparent); color: var(--color-v2-ink); border: 1px solid var(--color-v2-line-strong); padding: 0.9rem 1rem; font-family: var(--font-body); font-size: 1.05rem; outline: none; resize: none; }
+.v2-found-field { width: 100%; min-height: 15rem; resize: vertical; background: color-mix(in srgb, var(--color-v2-raised) 70%, transparent); color: var(--color-v2-title); border: 1px solid var(--color-v2-line); border-radius: 2px; padding: 1.25rem 1.35rem; font-family: var(--font-body); font-size: 1.2rem; line-height: 1.65; outline: none; resize: none; }
 .v2-found-field:focus { border-color: var(--color-v2-ink-muted); }
-.v2-found-place { font-family: var(--font-label); font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-title); border: 1px solid var(--color-v2-ink-muted); padding: 0.8rem 1.4rem; }
+.v2-found-place { font-family: var(--font-label); font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-title); border: 1px solid var(--color-v2-ink-muted); min-height: 3rem; padding: 0.9rem 1.6rem; }
 .v2-found-place:disabled { opacity: 0.45; }
-.v2-found-quiet { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink-muted); border-bottom: 1px solid var(--color-v2-line-strong); padding-bottom: 2px; }
+.v2-found-quiet { font-family: var(--font-body); font-size: 1rem; line-height: 1.4; color: var(--color-v2-ink-muted); border-bottom: 1px solid var(--color-v2-line-strong); padding-bottom: 2px; }
 .v2-found-quiet:hover { color: var(--color-v2-title); }
 .v2-found-said { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink); }
+.v2-found-mark { display: grid; grid-template-columns: 1fr; gap: 0.75rem; width: 100%; max-width: 22rem; }
+@media (max-width: 380px) { .v2-found-mark { grid-template-columns: 1fr; } }
+.v2-found-input { background: transparent; border: 0; border-bottom: 1px solid var(--color-v2-line-strong); color: var(--color-v2-title); font-family: var(--font-body); font-size: 1.1rem; padding: 0.75rem 0.1rem; outline: none; min-width: 0; }
+.v2-found-input:focus { border-bottom-color: var(--color-v2-ink-muted); }
+.v2-found-input::placeholder { color: var(--color-v2-ink-muted); }
+.v2-found-trap { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.v2-found-seen { font-family: var(--font-body); font-size: 0.9rem; line-height: 1.55; color: var(--color-v2-ink-muted); max-width: 30ch; text-wrap: balance; }
+.v2-found-close { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--color-v2-line); }
+.v2-found-close-row { display: flex; gap: 1rem; align-items: baseline; width: 100%; max-width: 24rem; }
+.v2-found-close-row .v2-found-input { flex: 1; }
 .v2-found-count { font-family: var(--font-label); font-size: var(--v2-text-xs, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-quiet); margin-top: 0.4rem; }
 .v2-found-kin { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
 .v2-found-kin-label { font-family: var(--font-label); font-size: var(--v2-text-xs, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-quiet); }
@@ -2936,3 +2946,33 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .gx-halo-far, .gx-halo-far[data-flare="1"], .gx-dream, .gx-whisper, .gx-write, .gx-landed, .gx-follow, .gx-seed[data-lit="1"]::after { animation: none; }
   .gx-heart-wrap { transition: none; }
 }
+/* Scan flow hierarchy (Adrian, 00:33 and 00:35 UTC 23 Dec 2026): invitation first; once they want to
+   leave a mark, the piece's story is theirs to read before writing, with the way back to their words always in reach. */
+.v2-found-choose { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 1.5rem; }
+.v2-found-story { width: 100%; max-width: 32rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.v2-found-story-read { width: 100%; max-height: 56svh; overflow-y: auto; text-align: left; padding: 0 0.25rem 1.5rem; -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent); mask-image: linear-gradient(to bottom, #000 85%, transparent); }
+.v2-found-story-read > p { font-family: var(--font-body); font-size: 1rem; line-height: 1.7; margin-top: 0.9rem; }
+.v2-found-story .v2-found-story-lead { font-family: var(--font-display); font-style: italic; font-size: 1.35rem; line-height: 1.4; text-align: center; color: var(--color-v2-title); }
+.v2-found-quote { font-family: var(--font-body); font-style: italic; font-size: 1.1rem; line-height: 1.6; max-width: 26rem; text-align: center; margin: 0 auto 1.5rem; white-space: pre-wrap; }
+.v2-found-globe-small { width: min(60vw, 18rem); margin-bottom: -0.5rem; }
+.v2-found-deeper-line { margin-top: 0.5rem; }
+.v2-found-practice, .v2-found-invite { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; max-width: 26rem; margin-top: 1.25rem; }
+.v2-found-practice-line { font-family: var(--font-display); font-style: italic; font-size: 1.3rem; line-height: 1.4; color: var(--color-v2-title); }
+.v2-found-hold + .v2-found-under { margin-top: 2.6rem; }
+/* Typography and light pass (Adrian, 01:53 UTC 23 Dec 2026: the place for words was too small; type and
+   spacing needed work; the light should brighten as love is put in). */
+.v2-found-line-small { font-size: clamp(1.6rem, 5.2vw, 2.3rem); }
+.v2-found-page { max-width: 32rem; gap: 1.25rem; }
+.v2-found-warm { position: relative; width: 6.5rem; height: 6.5rem; display: grid; place-items: center; margin-bottom: 0.25rem; }
+.v2-found-warm-glow { position: absolute; inset: -110%; pointer-events: none; }
+.v2-found-warm-art { position: relative; width: 100% !important; height: 100% !important; object-fit: contain !important;
+  filter: brightness(calc(0.55 + var(--w, 0) * 0.6)) saturate(calc(0.7 + var(--w, 0) * 0.4)); transition: filter 0.8s ease; }
+.v2-found-hold-piece { position: absolute; inset: 24%; display: grid; place-items: center; pointer-events: none; }
+.v2-found-hold-piece > * { width: 100%; height: 100%; display: grid; place-items: center; }
+.v2-found-hold-art { width: 100% !important; height: 100% !important; object-fit: contain !important;
+  filter: brightness(calc(0.4 + var(--p, 0) * 0.85)) saturate(calc(0.6 + var(--p, 0) * 0.6)); }
+.v2-found-quote { border: 0; padding: 0; font-size: 1.2rem; line-height: 1.65; color: var(--color-v2-title); max-width: 28ch; }
+.v2-found-story-read > p { font-size: 1.0625rem; line-height: 1.75; }
+.v2-found-practice-line { font-size: 1.45rem; line-height: 1.45; max-width: 24ch; text-wrap: balance; }
+.v2-found-practice, .v2-found-invite { margin-top: 2rem; gap: 0.75rem; }
+.v2-found-close { margin-top: 2rem; padding-top: 2rem; gap: 0.75rem; }

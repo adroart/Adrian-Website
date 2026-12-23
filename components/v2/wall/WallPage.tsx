@@ -17,6 +17,7 @@ import {
   whenSaid,
   type PieceWall,
   type WallPost,
+  type WallThread,
   type WallWriter,
 } from '../../../utils/pieceWall';
 import ArtImage from '../../ArtImage';
@@ -25,7 +26,8 @@ import { isPreview } from '../foundation/isPreview';
 import { altFor } from '../workDisplay';
 import { publicVenueFor } from '../../../data/v2/globe/venues';
 import { fireCardSvg } from '../../../utils/fireCard';
-import FireFound from './FireFound';
+import FireFound, { type GuestMark } from './FireFound';
+import { guestToken } from '../../../utils/fireGuest';
 
 /*
  * A piece's own wall (Adrian, 16 December 2026, after his friend's idea): a QR
@@ -59,29 +61,30 @@ const FIRE = {
   heading: 'Its fire',
   feed: 'Feed its fire',
   placeholder: 'What would you like to leave in it?',
-  signIn: 'Sign in or join to feed its fire',
   empty: 'Nobody has fed it yet. Be the first.',
   closed: 'This piece’s fire is resting. Whoever holds it has not opened it to new words.',
   showHolder: 'Show whoever holds it',
   keeperTitle: 'You look after this fire',
-  keeperLine: 'Guests reach it by scanning the card beside the piece. Everything left here stays with the piece and becomes part of its record. You can take down abuse left while it is in your care, nothing else.',
+  keeperLine: 'Guests reach it through the gateway beside the piece. Everything left here stays with the piece and becomes part of its record. You can take down abuse left while it is in your care, nothing else.',
   open: 'Open to guests',
   closedNow: 'Closed to new words',
   card: 'The card to stand beside it',
-  cardLine: 'Print it and set it by the piece. Anyone who scans it can feed its fire.',
+  cardLine: 'Print its gateway and set it by the piece. Anyone who opens it can feed its fire.',
   cardGet: 'Download the card',
   takeDown: 'Take down as abuse',
   which: 'Which kind?',
+  first: 'The first words it held',
   marked: (n: number) => (n === 1 ? 'Marked by one guest' : `Marked by ${n} guests`),
 };
 
-const Writer: React.FC<{ writer: WallWriter; createdAt: string; small?: boolean }> = ({ writer, createdAt, small }) => (
+const Writer: React.FC<{ writer: WallWriter; createdAt: string; small?: boolean; first?: boolean }> = ({ writer, createdAt, small, first }) => (
   <div className="flex flex-col gap-0.5" data-wall-writer>
     <p className="flex flex-wrap items-baseline gap-x-2">
       <span className={`font-display text-v2-title ${small ? 'text-lg' : 'text-xl'}`}>{writer.name}</span>
       {tagLabel(writer) && <span className="font-body text-sm text-v2-brass" data-wall-tag>{tagLabel(writer)}</span>}
       <span className="font-body text-sm text-v2-ink-muted">· {whenSaid(createdAt)}</span>
     </p>
+    {first && <p className="v2-caps text-xs text-v2-ink-muted" data-wall-first>{FIRE.first}</p>}
     {writer.about && <p className="font-body text-sm text-v2-ink-muted">{writer.about}</p>}
     {writer.openTo && <p className="font-body text-sm italic text-v2-ink-muted">{writer.openTo}</p>}
     {writer.links.length > 0 && (
@@ -157,6 +160,25 @@ const WallPage: React.FC = () => {
   const [signingIn, setSigningIn] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [takingDown, setTakingDown] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
+  // Standing with the piece (G63): the card's QR opens /wall/<code>?here. Kept for this visit, and
+  // dropped from the address bar at once so a shared address never carries it.
+  const [here] = useState(() => {
+    if (!fireKey) return true;
+    const mark = `fire-here:${id}`;
+    try {
+      if (params.has('here')) { sessionStorage.setItem(mark, '1'); return true; }
+      return sessionStorage.getItem(mark) === '1';
+    } catch { return params.has('here'); }
+  });
+  useEffect(() => {
+    if (!params.has('here') || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('here');
+    // A round mandala code pads the address with "#" and digits (PR 395); those go with ?here.
+    const hash = /^#\d+$/.test(url.hash) ? '' : url.hash;
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${hash}`);
+  }, [params]);
   const loadedWork = load.state === 'ready' ? load.wall.artworkId : load.state === 'closed' ? load.artworkId : undefined;
   const art = archiveById.get(fireKey ? loadedWork ?? '' : id);
   const key = fireKey ? id : art?.id ?? id;
@@ -171,7 +193,8 @@ const WallPage: React.FC = () => {
     }
     const sample = () => (!fireKey && preview ? { state: 'ready' as const, wall: sampleWall(id), sample: true } : { state: 'closed' as const });
     try {
-      const response = await account.fetchAuthed(`/api/wall/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json' } });
+      const guest = fireKey ? guestToken() : null;
+      const response = await account.fetchAuthed(`/api/wall/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json', ...(guest ? { 'X-Fire-Guest': guest } : {}) } });
       if (!response.ok) {
         const failed = await response.json().catch(() => ({})) as { error?: string; artworkId?: string };
         if (failed.error === 'fire_closed' && typeof failed.artworkId === 'string') {
@@ -193,10 +216,23 @@ const WallPage: React.FC = () => {
 
   const act = useCallback(async (payload: Record<string, unknown>): Promise<string | null> => {
     if (!art) return 'wall_not_found';
-    if (load.state === 'ready' && load.sample) return 'These are sample words on the preview, so nothing is sent yet.';
+    if (load.state === 'ready' && load.sample) {
+      // On the preview a guest's words join the sample fire on this screen only, so the moment can be tried.
+      if (payload.action === 'guest-post' && typeof payload.body === 'string') {
+        const mark: WallThread = {
+          id: `sample-mine-${Date.now()}`, body: payload.body, createdAt: new Date().toISOString(), mine: true,
+          writer: { name: typeof payload.name === 'string' && payload.name ? payload.name : 'Someone', tag: typeof payload.instagram === 'string' ? payload.instagram : null, links: [], guest: true },
+          answers: [],
+        };
+        setLoad({ ...load, wall: { ...load.wall, posts: [mark, ...load.wall.posts] } });
+        return null;
+      }
+      return 'These are sample words on the preview, so nothing is sent yet.';
+    }
+    const guest = isFire ? guestToken() : null;
     const response = await account.fetchAuthed(`/api/wall/${encodeURIComponent(key)}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(guest ? { 'X-Fire-Guest': guest } : {}) },
       body: JSON.stringify(payload),
     }).catch(() => null);
     if (!response) return 'The wall could not be reached. Try again in a moment.';
@@ -206,7 +242,7 @@ const WallPage: React.FC = () => {
     }
     await refresh();
     return null;
-  }, [art, key, account, load, refresh]);
+  }, [art, key, account, load, refresh, isFire]);
 
   useMetaTags({
     title: art ? `${art.title}: ${isFire ? 'its fire' : 'its wall'}` : 'A piece’s wall',
@@ -231,9 +267,17 @@ const WallPage: React.FC = () => {
   const keeper = wall?.keeper === true;
   const fire = wall?.fire;
   const canWrite = account.isSignedIn || (load.state === 'ready' && load.sample && fireSample === 'keeper');
-  const signIn = (
+  // A piece's fire needs no account (G62): a guest goes back to their own turn, the hold and their words.
+  const signIn = isFire && !here ? (
+    <p className="font-body text-v2-ink-muted" data-wall-sign-in>Its fire is fed by those who stand with it. Find it, and open the gateway beside it.</p>
+  ) : isFire ? (
+    <button type="button" onClick={() => { setAgain((n) => n + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+      className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
+      {FIRE.feed}
+    </button>
+  ) : (
     <button type="button" onClick={() => setSigningIn(true)} className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
-      {isFire ? FIRE.signIn : 'Sign in or join to leave your dream'}
+      Sign in or join to leave your dream
     </button>
   );
   const flagLabel = isFire && fire?.holder !== 'studio' ? FIRE.showHolder : 'Show the studio';
@@ -287,11 +331,16 @@ const WallPage: React.FC = () => {
     <div data-v2="wall">
     {found && (
       <FireFound
+        key={again}
+        startAt={again ? 2 : 0}
+        here={here}
         art={art}
         posts={posts}
         open={isFire ? fire?.open === true : true}
-        signedIn={canWrite}
-        onPlace={(body) => act({ action: 'post', body })}
+        signedIn={canWrite || isFire}
+        onPlace={(body: string, mark: GuestMark) => (account.isSignedIn || !isFire
+          ? act({ action: 'post', body })
+          : act({ action: 'guest-post', body, ...(mark.name ? { name: mark.name } : {}), ...(mark.instagram ? { instagram: mark.instagram } : {}), ...(mark.website ? { website: mark.website } : {}) }))}
         onSignIn={() => setSigningIn(true)}
         draftKey={`fire-draft:${key}`}
         where={venue ? `${venue.venue}, ${venue.city}` : null}
@@ -370,7 +419,7 @@ const WallPage: React.FC = () => {
             {posts.map((p) => (
               <li key={p.id} className="py-7 border-t border-v2-line flex flex-col gap-4" data-wall-post={p.id}>
                 {keeperMarks(p)}
-                <Writer writer={p.writer} createdAt={p.createdAt} />
+                <Writer writer={p.writer} createdAt={p.createdAt} first={isFire && p.first} />
                 <p className="v2-reading text-v2-ink whitespace-pre-line">{p.body}</p>
                 {actions(p, true)}
                 {(p.answers.length > 0 || answering === p.id) && (

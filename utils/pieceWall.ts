@@ -6,9 +6,11 @@
  */
 import { readLine, readSharedLinks, type SharedLink } from './sharedLinks';
 
-export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string };
+export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string; /** left with no account (G62) */ guest?: boolean };
 export type WallPost = {
   id: string; body: string; createdAt: string; writer: WallWriter; mine?: boolean;
+  /** the first words this piece ever held (G62) */
+  first?: boolean;
   /** only for whoever looks after a piece's fire: how many people marked it, and whether it is theirs to take down as abuse */
   flags?: number; canTakeDown?: boolean;
 };
@@ -63,6 +65,7 @@ function writer(v: unknown): WallWriter {
   const openTo = readLine(w.openTo);
   if (about) out.about = about;
   if (openTo) out.openTo = openTo;
+  if (w.guest === true) out.guest = true;
   return out;
 }
 
@@ -76,6 +79,7 @@ function post(v: unknown): WallPost | null {
   return {
     id, body, createdAt, writer: writer(p.writer),
     ...(p.mine === true ? { mine: true } : {}),
+    ...(p.first === true ? { first: true } : {}),
     ...(p.canTakeDown === true ? { canTakeDown: true } : {}),
     ...(typeof p.flags === 'number' && Number.isSafeInteger(p.flags) && p.flags > 0 ? { flags: p.flags } : {}),
   };
@@ -137,6 +141,9 @@ export const WALL_ERRORS: Record<string, string> = {
   not_keeper: 'Only whoever holds this piece can do that.',
   before_your_time: 'These words were left before the piece came to you. They stay with it.',
   abuse_required: 'Say which kind of abuse it is.',
+  invalid_instagram: 'That does not look like an Instagram name. Letters, numbers, dots and underscores.',
+  guests_not_here: 'Sign in to leave your words here.',
+  guests_unavailable: 'Words from guests are not open yet. Sign in to leave yours.',
 };
 
 /*
@@ -198,7 +205,8 @@ export function sampleFire(artworkId: string, { keeper = false, now = Date.now()
     },
     {
       id: 'fire-4', createdAt: at(60 * 24 * 6), body: 'My grandmother would have loved this. I am leaving her a little light here.',
-      writer: { name: 'Someone', tag: null, links: [] },
+      writer: { name: 'Someone', tag: null, links: [], guest: true },
+      first: true,
       answers: [],
       // Left before it came to them: it stays with the piece.
       ...(keeper ? { flags: 1 } : {}),
