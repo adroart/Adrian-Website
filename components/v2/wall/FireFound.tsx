@@ -359,6 +359,8 @@ const FireFound: React.FC<{
   const placeRef = useRef<() => void>(() => {});
   const hold = useHold(useCallback(() => placeRef.current(), []));
   const title = displayTitle(art);
+  // How warm the piece is while they write: grows with their words, full at about three sentences.
+  const warmth = Math.min(1, body.trim().length / 220);
   // The scale of the whole: every piece is a light (G6), so the count is every light but the preview's samples.
   const { lights } = useGlobeLights({ id: art.id, title });
   const lightCount = lights.filter((l) => l.kind !== 'placeholder').length;
@@ -524,10 +526,15 @@ const FireFound: React.FC<{
             )}
 
             {phase === 'write' && (
-              <div className="v2-found-words" data-found-words>
-                <p className="v2-found-line">{FOUND.toWhoever}</p>
+              <div className="v2-found-words v2-found-page" data-found-words>
+                {/* The piece warms as their words grow: love put into it, made visible (Adrian, 01:53 UTC 23 December 2026). */}
+                <div className="v2-found-warm" style={{ '--w': warmth } as React.CSSProperties} aria-hidden="true">
+                  <span className="v2-found-warm-glow"><SoftGlow level={0.2 + warmth * 0.6} /></span>
+                  {art.coverImage && <ArtImage publicId={art.coverImage} alt="" variant="tile" className="v2-found-warm-art" />}
+                </div>
+                <p className="v2-found-line v2-found-line-small">{FOUND.toWhoever}</p>
                 <label className="sr-only" htmlFor="found-words">{FOUND.words}</label>
-                <textarea id="found-words" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={4}
+                <textarea id="found-words" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={7}
                   placeholder={FOUND.wordsHint} className="v2-found-field" autoFocus />
                 <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
                   <button type="button" className="v2-found-place" disabled={!body.trim()} onClick={() => setPhase('sign')} data-found-next>{FOUND.signNext}</button>
@@ -577,7 +584,8 @@ const FireFound: React.FC<{
                   disabled={busy}
                   data-found-hold
                 >
-                  <span className="v2-found-hold-light"><SoftGlow level={0.15 + hold.progress * 0.85} /></span>
+                  <span className="v2-found-hold-light"><SoftGlow level={0.25 + hold.progress * 0.75} /></span>
+                  {art.coverImage && <span className="v2-found-hold-piece"><ArtImage publicId={art.coverImage} alt="" variant="tile" className="v2-found-hold-art" /></span>}
                   <span className="v2-found-hold-word">{FOUND.hold}</span>
                 </button>
                 <p className="v2-found-under">{FOUND.holdUnder}</p>
