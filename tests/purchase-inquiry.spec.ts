@@ -18,7 +18,8 @@ test('selected artwork and size survive purchase inquiry failure and retry witho
   await page.getByRole('button', { name: /Continue to (options|review)/ }).click();
   await page.getByRole('link', { name: 'Request to Purchase', exact: true }).first().click();
   await expect(page).toHaveURL(/\/inquire$/);
-  await expect(page.getByRole('heading', { name: 'Inquire', exact: true })).toBeVisible();
+  // The page opens on the piece asked for (site review, 23 Dec 2026), not on the commission words.
+  await expect(page.getByRole('heading', { name: 'Doorways Of The Unknown', exact: true })).toBeVisible();
   const purchaseForm = page.locator('form').filter({ has: page.getByLabel('Name', { exact: true }) });
   await expect(purchaseForm.getByText('Doorways Of The Unknown - 48', { exact: true })).toBeVisible();
   await expect(purchaseForm.getByText(/^Size\s*90 cm$/)).toBeVisible();
