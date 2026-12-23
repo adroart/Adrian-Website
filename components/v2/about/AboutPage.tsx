@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { ABOUT_BANDS, ABOUT_CLOSE, ABOUT_GLYPHS, ABOUT_PORTRAIT, ABOUT_PULL, ABOUT_SECTIONS, ABOUT_TAG, type AboutPicture } from '../../../data/v2/about';
+import { FULL_ARCHIVE } from '../../../data/mockData';
+import { ABOUT_BANDS, ABOUT_CLOSE, ABOUT_GLYPHS, ABOUT_PATH_WORKS, ABOUT_PORTRAIT, ABOUT_PULL, ABOUT_SECTIONS, ABOUT_TAG, ABOUT_WORKS, type AboutPicture } from '../../../data/v2/about';
+import { cutoutAt } from '../../../data/v2/cutouts';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { img, mediaUrl } from '../../../utils/media';
 import Globe from '../foundation/Globe';
 import GlobeFoot from '../foundation/GlobeFoot';
+import { passWords, usePassages } from '../foundation/usePassages';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { WordsRow } from '../words/KindWords';
 
@@ -22,13 +25,20 @@ const PERSON_SCHEMA = {
 type Section = (typeof ABOUT_SECTIONS)[number];
 
 /**
- * Adrian. The live About page's order, words and pictures (Adrian, 16
- * December 2026: it "looked really good and felt really good"), set in the
- * version 2 rooms with more life: a section index that follows the reading,
- * pictures that drift as they pass, a timeline for The Path, dark bands for
- * Connection and The Team, and the two full-bleed bands between. Words and
- * pictures are data (data/v2/about.ts); motion is CSS (.v2-rise, .v2-drift)
- * and stops for reduced motion.
+ * Adrian (H22: Adrian, 23 December 2026, 15:36, "Really go into all of the
+ * pictures and all of the elements and make that about significantly better").
+ * The live About's order, words and pictures (16 December: it "looked really
+ * good and felt really good"), set as one film:
+ *   - the first screen is his photograph at the bench, full height, beside his
+ *     name, with the page's chapters under it;
+ *   - his works pass in a slow row, as themselves;
+ *   - The Root's mountain stays behind the words while they are read;
+ *   - The Path lights each step as it is reached, its works beside it;
+ *   - Connection, The Team and Practice open their photographs like windows;
+ *   - the lines that carry the page light up word by word, as on the front page.
+ * Motion is the site's one way of moving (usePassages, D21): transform and
+ * opacity only, at rest with less motion. No block holding a globe is marked.
+ * Words are data (data/v2/about.ts), owned by the book; this file only sets them.
  */
 const AboutPage: React.FC = () => {
   useMetaTags({
@@ -36,43 +46,53 @@ const AboutPage: React.FC = () => {
     description: 'Adrian Rasmussen, Technician of the Sacred. Multidimensional wooden sculptures, installations and spaces, made by hand in Bali.',
   });
   const reduced = useReducedMotion();
+  const pageRef = useRef<HTMLDivElement>(null);
+  usePassages(pageRef);
   const current = useCurrentSection(ABOUT_SECTIONS.map((s) => `about-${s.id}`));
   const [hero, ...rest] = ABOUT_SECTIONS;
+  const statement = hero.paragraphs[hero.paragraphs.length - 1];
 
   return (
-    <div data-v2="about">
+    <div data-v2="about" ref={pageRef}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON_SCHEMA) }} />
 
       <nav aria-label="On this page" className="v2-about-nav fixed left-6 top-1/3 z-20 flex-col gap-3" data-about-index>
         {ABOUT_SECTIONS.map((s) => (
-          <a
-            key={s.id}
-            href={`#about-${s.id}`}
-            aria-current={current === `about-${s.id}` ? 'true' : undefined}
-            className="v2-about-index v2-data"
-          >
+          <a key={s.id} href={`#about-${s.id}`} aria-current={current === `about-${s.id}` ? 'true' : undefined} className="v2-about-index v2-data">
             {s.label}
           </a>
         ))}
       </nav>
 
-      {/* H14: his own photograph opens the page beside his name, never a placeholder box. */}
-      <section id={`about-${hero.id}`} aria-labelledby="about-name" className="max-w-6xl mx-auto px-5 md:px-8 pt-12 pb-20 flex flex-col gap-12" data-about-hero>
-        <div className="grid md:grid-cols-[3fr_2fr] gap-10 md:gap-16 items-end">
-          <div className="flex flex-col gap-8">
-            <p className="v2-caps text-xs text-v2-brass v2-rise">{ABOUT_TAG}</p>
-            <h1 id="about-name" className="v2-about-name v2-rise" aria-label="Adrian Rasmussen">
-              <span aria-hidden="true">Adrian<br />Rasmussen</span>
-            </h1>
-            <p className="font-body text-xl text-v2-title leading-relaxed v2-rise">{hero.paragraphs[0]}</p>
-          </div>
-          <Picture picture={ABOUT_PORTRAIT} eager data-about-portrait />
+      {/* The first screen: his photograph full height beside his name (H14), the chapters under it. */}
+      <section id={`about-${hero.id}`} aria-labelledby="about-name" className="v2-about-hero" data-about-hero>
+        <div className="v2-about-hero-words">
+          <p className="v2-caps text-xs text-v2-brass v2-about-in" style={{ '--d': 0 } as React.CSSProperties}>{ABOUT_TAG}</p>
+          <h1 id="about-name" className="v2-about-name v2-about-in" style={{ '--d': 1 } as React.CSSProperties} aria-label="Adrian Rasmussen">
+            <span aria-hidden="true">Adrian<br />Rasmussen</span>
+          </h1>
+          <p className="font-body text-xl text-v2-title leading-relaxed max-w-[34ch] v2-about-in" style={{ '--d': 2 } as React.CSSProperties}>{hero.paragraphs[0]}</p>
+          <ol className="v2-about-chapters v2-about-in" style={{ '--d': 3 } as React.CSSProperties} aria-label="Chapters" data-about-chapters>
+            {rest.map((s) => (
+              <li key={s.id}><a href={`#about-${s.id}`} className="v2-data">{s.label}</a></li>
+            ))}
+          </ol>
         </div>
-        <div className="grid md:grid-cols-2 gap-8 lg:gap-16 max-w-5xl">
-          {hero.paragraphs.slice(1).map((p, i) => (
-            <p key={i} className="font-body text-lg text-v2-ink leading-relaxed v2-rise" style={{ animationDelay: `${0.12 * (i + 1)}s` }}>{p}</p>
+        <div className="v2-about-hero-picture" data-about-portrait>
+          <img src={img(ABOUT_PORTRAIT.image, { w: 1400 })} alt={ABOUT_PORTRAIT.alt} loading="eager" />
+        </div>
+      </section>
+
+      {/* His works, as themselves, drifting past slowly: what the words above are about. */}
+      <WorksRow />
+
+      <section className="max-w-5xl mx-auto px-5 md:px-8 py-20 md:py-28 flex flex-col gap-16" aria-label="The art and the connection">
+        <div className="grid md:grid-cols-2 gap-8 lg:gap-16 v2-pass v2-pass-rise" data-pass>
+          {hero.paragraphs.slice(1, -1).map((p, i) => (
+            <p key={i} className="font-body text-lg md:text-xl text-v2-ink leading-relaxed md:col-span-2 max-w-2xl mx-auto text-center">{p}</p>
           ))}
         </div>
+        <Lit text={statement} className="font-display text-2xl md:text-4xl leading-snug text-center max-w-[30ch] mx-auto" />
       </section>
       {ABOUT_GLYPHS.intro && <Glyph glyph={ABOUT_GLYPHS.intro} />}
 
@@ -81,22 +101,23 @@ const AboutPage: React.FC = () => {
           <AboutSection section={s} />
           {ABOUT_GLYPHS[s.id] && <Glyph glyph={ABOUT_GLYPHS[s.id]} />}
           {s.id === 'practice' && (
-            <blockquote className="max-w-md mx-auto my-14 border-y border-v2-line-strong py-8 px-8 text-center font-display text-2xl md:text-3xl text-v2-title leading-snug v2-rise" data-about-pull>
-              “{ABOUT_PULL}”
-            </blockquote>
+            <figure className="max-w-3xl mx-auto px-5 my-16 md:my-24 text-center" data-about-pull>
+              <span className="v2-pass v2-pass-thread" data-pass aria-hidden="true" />
+              <Lit text={`“${ABOUT_PULL}”`} className="font-display text-3xl md:text-5xl leading-tight mt-10" />
+            </figure>
           )}
           {s.id === 'root' && (
-            <div className="v2-about-band relative overflow-hidden" aria-hidden="true" data-about-film>
-              <video autoPlay={!reduced} loop muted playsInline preload="metadata" className="absolute inset-0 w-full h-full object-cover grayscale opacity-70">
+            <div className="v2-about-band v2-about-film relative overflow-hidden" aria-hidden="true" data-about-film>
+              <video autoPlay={!reduced} loop muted playsInline preload="metadata" className="absolute inset-0 w-full h-full object-cover">
                 <source src={mediaUrl(ABOUT_BANDS.film)} type="video/mp4" />
               </video>
             </div>
           )}
           {s.id === 'team' && (
-            <div className="grid md:grid-cols-[2fr_3fr] gap-2 md:gap-3" data-about-spaces>
+            <div className="v2-about-spaces px-2 md:px-3" data-about-spaces>
               {ABOUT_BANDS.spaces.map((p) => (
-                <div key={p.image} className="v2-about-band relative overflow-hidden">
-                  <img src={img(p.image, { w: 1200 })} alt={p.alt} loading="lazy" className="v2-drift absolute inset-0 w-full h-full object-cover" />
+                <div key={p.image} className="v2-about-band v2-pass v2-pass-window" data-pass>
+                  <img src={img(p.image, { w: 1400 })} alt={p.alt} loading="lazy" />
                 </div>
               ))}
             </div>
@@ -120,11 +141,13 @@ const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      <section id="about-close" className="px-5 py-20 text-center flex flex-col items-center gap-8" aria-label="Go deeper">
-        <p className="font-body text-xl text-v2-ink max-w-xl leading-relaxed v2-rise">{ABOUT_CLOSE}</p>
-        <div className="flex flex-col sm:flex-row items-center gap-8">
-          <Link to="/writings" className="v2-word text-xs">Explore the writings</Link>
-          <Link to="/commission" className="v2-word text-xs">Inquire about a piece</Link>
+      <section id="about-close" className="px-5 py-20 text-center v2-pass v2-pass-rise" data-pass aria-label="Go deeper">
+        <div className="flex flex-col items-center gap-8">
+          <p className="font-body text-xl text-v2-ink max-w-xl leading-relaxed">{ABOUT_CLOSE}</p>
+          <div className="flex flex-col sm:flex-row items-center gap-8">
+            <Link to="/writings" className="v2-word text-xs">Explore the writings</Link>
+            <Link to="/commission" className="v2-word text-xs">Inquire about a piece</Link>
+          </div>
         </div>
       </section>
       <GlobeFoot />
@@ -132,32 +155,101 @@ const AboutPage: React.FC = () => {
   );
 };
 
-const Glyph: React.FC<{ glyph: string }> = ({ glyph }) => (
-  <p aria-hidden="true" className="v2-about-glyph text-center select-none">{glyph}</p>
+/** His words lit one after another as they reach the middle of the screen; readable before they are lit. */
+const Lit: React.FC<{ text: string; className?: string }> = ({ text, className = '' }) => (
+  <p className={`v2-pass v2-pass-words ${className}`} data-pass>
+    <span className="sr-only">{text}</span>
+    <span aria-hidden="true">
+      {passWords(text).map((w) => (
+        <span key={w.i} style={{ '--i': w.i / w.n } as React.CSSProperties}>{w.word} </span>
+      ))}
+    </span>
+  </p>
 );
 
-/** A portrait-shaped photograph, cut by the media worker to 900 by 1100 so it arrives sharp and framed. */
-const Picture: React.FC<{ picture: AboutPicture; className?: string; eager?: boolean; 'data-about-portrait'?: boolean }> = ({ picture, className = '', eager, ...rest }) => (
-  <div className={`relative overflow-hidden aspect-[9/11] bg-v2-raised ${className}`} {...rest}>
-    <img src={img(picture.image, { w: 900, h: 1100 })} alt={picture.alt} loading={eager ? 'eager' : 'lazy'} className="v2-drift absolute inset-0 w-full h-full object-cover" />
+const ART_BY_ID = new Map(FULL_ARCHIVE.map((a) => [a.id, a]));
+
+/** A work as itself, its cut-out, linking to its page. */
+const Work: React.FC<{ id: string; px: number; hidden?: boolean }> = ({ id, px, hidden }) => {
+  const art = ART_BY_ID.get(id);
+  const src = art && cutoutAt(art, px);
+  if (!art || !src) return null;
+  return (
+    <Link to={`/creations/${art.id}`} className="v2-about-work" data-about-work={art.id} tabIndex={hidden ? -1 : undefined}>
+      <img src={src} alt={hidden ? '' : art.title} loading="lazy" decoding="async" />
+    </Link>
+  );
+};
+
+/** The row of works under the opening. It drifts on its own, slowly; it rests with less motion and while a hand is on it. */
+const WorksRow: React.FC = () => (
+  <div className="v2-about-works" data-about-works>
+    <div className="v2-about-works-track">
+      {[0, 1].map((copy) => (
+        <div key={copy} className="v2-about-works-set" aria-hidden={copy === 1 ? true : undefined}>
+          {ABOUT_WORKS.map((id) => <Work key={id} id={id} px={300} hidden={copy === 1} />)}
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const Glyph: React.FC<{ glyph: string }> = ({ glyph }) => (
+  <p aria-hidden="true" className="v2-about-glyph text-center select-none v2-pass" data-pass>{glyph}</p>
+);
+
+/** A photograph that opens like a window as it arrives (the site's one way of moving). */
+const Picture: React.FC<{ picture: AboutPicture; className?: string }> = ({ picture, className = '' }) => (
+  <div className={`relative aspect-[4/5] bg-v2-raised v2-pass v2-pass-window ${className}`} data-pass data-about-picture>
+    <img src={img(picture.image, { w: 1100 })} alt={picture.alt} loading="lazy" />
   </div>
 );
 
 const SectionLink: React.FC<{ link?: { to: string; label: string } }> = ({ link }) =>
   link ? <Link to={link.to} className="v2-word text-xs self-start mt-2">{link.label}</Link> : null;
 
+const Para: React.FC<{ text: string; lead?: boolean; drop?: boolean }> = ({ text, lead, drop }) => (
+  <div className="v2-pass v2-pass-rise" data-pass>
+    <p className={`leading-relaxed ${drop ? 'v2-drop ' : ''}${lead ? 'font-body text-xl text-v2-title' : 'font-body text-lg text-v2-ink'}`}>{text}</p>
+  </div>
+);
+
 const AboutSection: React.FC<{ section: Section }> = ({ section: s }) => {
   const heading = <h2 id={`about-${s.id}-h`} className="v2-caps text-sm text-v2-brass">{s.title}</h2>;
   const id = `about-${s.id}`;
 
+  // The Root: the mountain stays behind the words while they are read.
+  if (s.id === 'root' && s.picture) {
+    return (
+      <section id={id} aria-labelledby={`${id}-h`} className="v2-about-held" data-about-held>
+        <div className="v2-about-held-picture">
+          <img src={img(s.picture.image, { w: 1800 })} alt={s.picture.alt} loading="lazy" />
+        </div>
+        <div className="v2-about-held-words">
+          <div className="v2-about-held-panel flex flex-col gap-7">
+            {heading}
+            {s.paragraphs.map((p, i) => <Para key={i} text={p} lead={i === 0} />)}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (s.look === 'timeline') {
     return (
       <section id={id} aria-labelledby={`${id}-h`} className="px-5 md:px-8 py-24">
-        <div className="max-w-3xl mx-auto flex flex-col gap-8">
+        <div className="max-w-5xl mx-auto flex flex-col gap-10">
           {heading}
-          <ol className="v2-timeline flex flex-col gap-10" data-about-timeline>
+          <ol className="v2-timeline flex flex-col gap-14" data-about-timeline>
             {s.paragraphs.map((p, i) => (
-              <li key={i} className="v2-rise font-body text-lg text-v2-ink leading-relaxed">{p}</li>
+              <li key={i} className="v2-pass v2-about-step" data-pass>
+                <p className="font-body text-lg text-v2-ink leading-relaxed">{p}</p>
+                {ABOUT_PATH_WORKS[i] && (
+                  <div className="v2-about-step-works">
+                    {ABOUT_PATH_WORKS[i].map((w) => <Work key={w} id={w} px={300} />)}
+                  </div>
+                )}
+              </li>
             ))}
           </ol>
           <SectionLink link={s.link} />
@@ -169,12 +261,11 @@ const AboutSection: React.FC<{ section: Section }> = ({ section: s }) => {
   if (s.look === 'dark-centre') {
     const last = s.paragraphs.length - 1;
     return (
-      <section id={id} aria-labelledby={`${id}-h`} className="v2-about-dark px-5 py-24">
-        <div className="max-w-xl mx-auto text-center flex flex-col items-center gap-7">
+      <section id={id} aria-labelledby={`${id}-h`} className="v2-about-dark px-5 py-24 md:py-32">
+        <div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-8">
           {heading}
-          {s.paragraphs.map((p, i) => (
-            <p key={i} className={`leading-relaxed v2-rise ${i === last ? 'font-display text-2xl text-v2-title' : 'font-body text-xl text-v2-ink'}`}>{p}</p>
-          ))}
+          {s.paragraphs.slice(0, last).map((p, i) => <Para key={i} text={p} />)}
+          <Lit text={s.paragraphs[last]} className="font-display text-3xl md:text-4xl leading-snug" />
         </div>
       </section>
     );
@@ -182,16 +273,14 @@ const AboutSection: React.FC<{ section: Section }> = ({ section: s }) => {
 
   const dark = s.look === 'dark-beside';
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className={`px-5 md:px-8 py-24 ${dark ? 'v2-about-dark' : ''}`}>
-      <div className={`max-w-6xl mx-auto grid gap-12 md:gap-20 items-start ${s.pictureFirst ? 'md:grid-cols-[2fr_3fr]' : 'md:grid-cols-[3fr_2fr]'}`}>
+    <section id={id} aria-labelledby={`${id}-h`} className={`px-5 md:px-8 py-24 md:py-32 ${dark ? 'v2-about-dark' : ''}`}>
+      <div className={`max-w-6xl mx-auto grid gap-12 md:gap-20 items-center ${s.pictureFirst ? 'md:grid-cols-2' : 'md:grid-cols-[5fr_4fr]'}`}>
         <div className="flex flex-col gap-7">
           {heading}
-          {s.paragraphs.map((p, i) => (
-            <p key={i} className={`v2-rise leading-relaxed ${i === 0 ? 'v2-drop font-body text-xl text-v2-title' : 'font-body text-lg text-v2-ink'}`}>{p}</p>
-          ))}
+          {s.paragraphs.map((p, i) => <Para key={i} text={p} lead={i === 0} drop={i === 0} />)}
           <SectionLink link={s.link} />
         </div>
-        {s.picture && <Picture picture={s.picture} className={`md:sticky md:top-24 ${s.pictureFirst ? 'md:order-first' : ''}`} />}
+        {s.picture && <Picture picture={s.picture} className={s.pictureFirst ? 'md:order-first' : ''} />}
       </div>
     </section>
   );

@@ -1686,7 +1686,7 @@ test('In your room (R19): a dropped photo file makes a wall; a dropped piece or 
 });
 
 test('Adrian page keeps the live About order, words and pictures, with a reading index', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1680, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto('/about');
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Adrian Rasmussen');

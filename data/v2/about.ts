@@ -27,6 +27,15 @@ export const ABOUT_BANDS = {
   ],
 } as const;
 
+/**
+ * His works, shown as themselves (cut out of their own photographs), in the
+ * slow row under the opening and beside the steps of The Path. Pictures only:
+ * no words of his are added for them.
+ */
+export const ABOUT_WORKS = ['SIG-105', 'SIG-112', 'SIG-102', 'UL-104', 'MAN-004', 'LC-105', 'OBJ-004', 'SIG-107', 'UL-108', 'LC-122'] as const;
+/** Pictures beside The Path's steps, by step: the laser-cut work, then lit pieces. */
+export const ABOUT_PATH_WORKS: Record<number, string[]> = { 0: ['UL-104', 'SIG-102', 'MAN-004'], 2: ['LC-105', 'SIG-112'] };
+
 /** The photograph beside his name at the top: Adrian at the bench (H14: "I don't see my photos"). */
 export const ABOUT_PORTRAIT: AboutPicture = { image: 'adriancreation_onklg1', alt: 'Adrian Rasmussen in the creation process' };
 
