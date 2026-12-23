@@ -9,7 +9,7 @@ import Placeholder from '../foundation/Placeholder';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { displayTitle } from '../workDisplay';
 import ChapterFilm from './ChapterFilm';
-import PieceForming, { type Stages } from './PieceForming';
+import PieceForming, { cuttingAt, layersApart, paintingAt, sheetAt, type Stages, type StepStage } from './PieceForming';
 
 /**
  * The making as one scroll (P29; Adrian, 16 December 2026: "something that you
@@ -35,6 +35,32 @@ const ARRIVE_OVER = 0.62;
 const LONG: Partial<Record<ElementKey, 'longest' | 'longer'>> = { cutting: 'longer', painting: 'longest', assembling: 'longer', crystals: 'longer' };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/**
+ * What is happening to the piece right now, as a figure beside it (Adrian, 22 December 2026: "there's some periods
+ * of time where on the right nothing is there properly"). It reads the same scroll the piece does, so the two never disagree.
+ */
+export function nowFor(key: ElementKey, st: StepStage | undefined, sheets: number, stones: number): { figure: string; says: string; done: number } | null {
+  if (!st) return null;
+  if (key === 'cutting') {
+    const done = cuttingAt(st);
+    return { figure: `${Math.round(done * 100)}%`, says: 'The top layer · cut', done };
+  }
+  if (key === 'painting') {
+    const q = paintingAt(st);
+    let joined = 1;
+    for (let place = 1; place < sheets; place++) if (sheetAt(q, place).land >= 1) joined++;
+    return { figure: `${joined} / ${sheets}`, says: 'Layers · joined and painted', done: q };
+  }
+  if (key === 'assembling') {
+    return { figure: `${sheets}`, says: layersApart(st) > 0.5 ? 'Layers · apart' : 'Layers · together', done: clamp01(st.hold) };
+  }
+  if (key === 'crystals') {
+    const lit = clamp01(st.in * 0.15 + st.hold * 1.05);
+    return { figure: `${Math.min(stones, Math.floor(lit * stones + 0.001))} / ${stones}`, says: 'Gemstones · set', done: lit };
+  }
+  return null;
+}
 const same = (a: Stages, b: Stages) => {
   const keys = Object.keys(b) as ElementKey[];
   return keys.length === Object.keys(a).length && keys.every((k) => a[k] && Math.abs(a[k]!.in - b[k]!.in) < 0.002 && Math.abs(a[k]!.hold - b[k]!.hold) < 0.002);
@@ -98,6 +124,11 @@ const MakingScroll: React.FC<{
   // Room pictures are computer studies, shown on the preview only until a real wall is photographed (C26).
   const room = isPreview() ? MAKING_WALL : undefined;
 
+  const flat = MAKING_LAYERS[art.id];
+  const sheets = flat ? flat.order.length + 1 : 0;
+  const stones = CRYSTAL_POINTS[art.id]?.length ?? 0;
+  const now = (s: MakingElement) => (flat && LONG[s.key] ? nowFor(s.key, reduced ? { in: 1, hold: 1 } : stage[s.key], sheets, stones) : null);
+
   return (
     <section aria-label={`How ${displayTitle(art)} is made, step by step`} className="v2-making-scroll" data-making-scroll data-step={at.key}>
       <div className="v2-making-stage" data-making-stage ref={stageRef}>
@@ -117,35 +148,50 @@ const MakingScroll: React.FC<{
             data-active={i === active ? 'true' : undefined}
             data-long={LONG[s.key]}
             className="v2-making-step"
+            style={{ '--v2-hold': (stage[s.key]?.hold ?? 0).toFixed(3) } as React.CSSProperties}
           >
             <div className="v2-making-step-body">
-            <p className="v2-caps text-sm text-v2-brass">{i + 1} of {steps.length}</p>
-            <h2 className="sr-only">{s.name}</h2>
-            {s.line && <p className="font-display text-2xl md:text-3xl leading-snug text-v2-title" data-element-line>{s.line}</p>}
-            {s.material && <p className="v2-data text-v2-ink-muted" data-element-material>In this piece · {s.material}</p>}
-            {s.film && (
-              <figure className="flex flex-col gap-2" data-roll={s.key}>
-                <ChapterFilm film={s.film} className="w-full aspect-[4/3] object-cover bg-v2-raised" />
-                <figcaption>
-                  {s.film.rendered
-                    ? <HonestLabel kind="render">Film · {s.film.label}</HonestLabel>
-                    : <HonestLabel kind="photograph">Film · {s.film.label}</HonestLabel>}
-                </figcaption>
-              </figure>
-            )}
-            {(s.key === 'cutting' || s.key === 'painting') && MAKING_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · {s.key === 'cutting' ? 'the top layer of this piece' : 'the layers of this piece, one by one'}, from its own layer files</HonestLabel>}
-            {s.together && takeApartFor(art.id) && <HonestLabel kind="render">Beside these words · the layers of this piece, from its own layer files and its photograph</HonestLabel>}
-            {s.key === 'sketch' && SKETCH_RENDERS[art.id] && <HonestLabel kind="render">Beside these words · a pencil study rendered from the finished piece</HonestLabel>}
-            {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}
-            {s.waitsFor && !(s.key === 'sketch' && SKETCH_RENDERS[art.id]) && (
-              <Placeholder
-                items={[s.waitsFor]}
-                what={WAITING[s.key] ?? 'One roll of this step, filmed for the site, takes the place of the short clip from the studio film.'}
-                size="min-h-16"
-              />
-            )}
-            {s.key === 'crystals' && CRYSTAL_POINTS[art.id] && <HonestLabel kind="render">Beside these words · the gemstones are drawn, not photographed</HonestLabel>}
-            {extra?.(s)}
+              {/* Through a long step the words, the roll and the figure travel slowly with the reader, so the side is never empty. */}
+              <div className="v2-making-step-pin">
+                <div className="v2-making-step-lead">
+                  <p className="v2-caps text-sm text-v2-brass">{i + 1} of {steps.length}</p>
+                  <h2 className="sr-only">{s.name}</h2>
+                  {s.line && <p className="font-display text-2xl md:text-3xl leading-snug text-v2-title" data-element-line>{s.line}</p>}
+                  {s.material && <p className="v2-data text-v2-ink-muted" data-element-material>In this piece · {s.material}</p>}
+                  {s.film && (
+                    <figure className="flex flex-col gap-2" data-roll={s.key}>
+                      <ChapterFilm film={s.film} className="v2-making-roll w-full aspect-[4/3] object-cover bg-v2-raised" />
+                      <figcaption>
+                        {s.film.rendered
+                          ? <HonestLabel kind="render">Film · {s.film.label}</HonestLabel>
+                          : <HonestLabel kind="photograph">Film · {s.film.label}</HonestLabel>}
+                      </figcaption>
+                    </figure>
+                  )}
+                </div>
+                {now(s) && (
+                  <div className="v2-making-now" aria-hidden="true" data-making-now={s.key} style={{ '--v2-done': now(s)!.done.toFixed(3) } as React.CSSProperties}>
+                    <p className="v2-making-now-figure" data-now-figure>{now(s)!.figure}</p>
+                    <p className="v2-caps text-sm text-v2-ink-muted">{now(s)!.says}</p>
+                    <span className="v2-making-now-line" />
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="v2-making-step-notes">
+                {(s.key === 'cutting' || s.key === 'painting') && MAKING_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · {s.key === 'cutting' ? 'the top layer of this piece' : 'the layers of this piece, one by one'}, from its own layer files</HonestLabel>}
+                {s.together && takeApartFor(art.id) && <HonestLabel kind="render">Beside these words · the layers of this piece, from its own layer files and its photograph</HonestLabel>}
+                {s.key === 'sketch' && SKETCH_RENDERS[art.id] && <HonestLabel kind="render">Beside these words · a pencil study rendered from the finished piece</HonestLabel>}
+                {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}
+                {s.key === 'crystals' && CRYSTAL_POINTS[art.id] && <HonestLabel kind="render">Beside these words · the gemstones are drawn, not photographed</HonestLabel>}
+                {extra?.(s)}
+                {s.waitsFor && !(s.key === 'sketch' && SKETCH_RENDERS[art.id]) && (
+                  <Placeholder
+                    items={[s.waitsFor]}
+                    what={WAITING[s.key] ?? 'One roll of this step, filmed for the site, takes the place of the short clip from the studio film.'}
+                    size="min-h-16"
+                  />
+                )}
             </div>
           </li>
         ))}

@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { FULL_ARCHIVE } from '../data/mockData';
 import { activeStation, CHAPTERS, makingFor, MAKING_LAYERS, MAKING_LEAD, processFor, STAGES, STATIONS } from '../data/v2/making';
 import { cutAt, planCuts, TRACE_SHARE } from '../components/v2/making/CutTrace';
+import { nowFor } from '../components/v2/making/MakingScroll';
 import { cuttingAt, layersApart, paintingAt, sheetAt } from '../components/v2/making/PieceForming';
 import { traceOutline } from '../utils/v2/outline';
 import { paletteFrom } from '../utils/v2/palette';
@@ -164,4 +165,13 @@ describe('how one piece is made (P24, P28, P30)', () => {
     assert.deepEqual(steps.map((s) => s.waitsFor), ['C51', 'C43', 'C45', 'C46', 'C47', 'C48']);
     assert.equal(makingFor({ material: 'Laser Etched Wood', category: 'Multidimensional Art' })[1].waitsFor, 'C44');
   });
+});
+
+it('P45: the figure beside the piece reads the same scroll as the piece', () => {
+  assert.equal(nowFor('cutting', { in: 1, hold: 0 }, 6, 9)?.figure, '0%');
+  assert.equal(nowFor('cutting', { in: 1, hold: 1 }, 6, 9)?.figure, '100%');
+  assert.equal(nowFor('painting', { in: 0, hold: 0 }, 6, 9)?.figure, '1 / 6');
+  assert.equal(nowFor('painting', { in: 1, hold: 1 }, 6, 9)?.figure, '6 / 6');
+  assert.equal(nowFor('crystals', { in: 1, hold: 1 }, 6, 9)?.figure, '9 / 9');
+  assert.equal(nowFor('sketch', { in: 1, hold: 1 }, 6, 9), null);
 });

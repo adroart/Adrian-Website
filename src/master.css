@@ -1806,6 +1806,29 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-making-step[data-long='longest'] { min-height: 320svh; }
   .v2-making-step[data-long='longer'] { min-height: 200svh; }
 }
+/* Through a long step the side is never empty (Adrian, 22 December 2026): the words, the roll and a figure of what is
+   happening travel slowly up the screen with the reader while the piece changes, and leave with the step. On a phone the figure alone keeps its place under the piece. */
+.v2-making-step-pin, .v2-making-step-lead, .v2-making-step-notes { display: flex; flex-direction: column; gap: 1rem; }
+.v2-making-now { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.5rem; }
+.v2-making-now-figure { font-family: var(--font-display); font-weight: 300; letter-spacing: 0.08em; font-size: 2.5rem; line-height: 1; color: var(--color-v2-title); font-variant-numeric: tabular-nums; }
+.v2-making-now-line { display: block; height: 1px; margin-top: 0.4rem; background: linear-gradient(to right, var(--color-v2-title) calc(var(--v2-done, 0) * 100%), var(--color-v2-line) calc(var(--v2-done, 0) * 100%)); }
+.v2-making-step[data-long] > .v2-making-step-body { flex: 1; }
+.v2-making-step-notes { padding-top: 1rem; }
+.v2-making-step[data-long] .v2-making-step-notes { padding-top: 2rem; }
+@media (max-width: 767px) {
+  .v2-making-step[data-long] .v2-making-step-pin { display: contents; }
+  .v2-making-step[data-long] .v2-making-now { position: sticky; top: calc(3.25rem + 44svh); z-index: 4; padding: 0.75rem 0 1rem; background: var(--color-v2-ground); }
+  .v2-making-now-figure { font-size: 1.75rem; }
+}
+@media (min-width: 768px) {
+  .v2-making-step[data-long] .v2-making-step-pin { position: sticky; top: 15svh; }
+  .v2-making-step[data-long] .v2-making-roll { max-height: 36svh; }
+  .v2-making-now-figure { font-size: 3.5rem; }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .v2-making-step[data-long] .v2-making-step-pin { transform: translateY(calc((0.5 - var(--v2-hold, 0)) * 12svh)); }
+}
+.v2-making-end { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1rem 0 1.5rem; }
 @media (prefers-reduced-motion: reduce) {
   .v2-making-step-body, .v2-forming-sketch[data-sketch='outline'] .v2-forming-outline { transition: none; }
   .v2-making-step:not([data-active]) > .v2-making-step-body { transform: none; }

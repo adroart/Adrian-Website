@@ -55,6 +55,14 @@ const MakingPage: React.FC = () => {
           extra={(step) => (
             <>
               <PieceExtra step={step} art={work} />
+              {/* Where the making leads (Adrian, 22 December 2026: "What does this transition into? Think of marketing"): the piece itself, then one made for the reader. The wording is proposed until he writes his own. */}
+              {step.key === 'wall' && (
+                <div className="v2-making-end" data-making-end>
+                  <p className="v2-heading">{displayTitle(work)}</p>
+                  <Link to={piecePath(work)} className="v2-first-way v2-first-way-main" data-making-own>Step into this piece</Link>
+                  <Link to="/commission" className="v2-first-way" data-making-commission>Or have me create one for you</Link>
+                </div>
+              )}
               {/* The journey ends on the wall; the one way on into his writing is here, not a page of sections after it. */}
               {step.key === 'wall' && (
                 MAKING_VOICE ? (
