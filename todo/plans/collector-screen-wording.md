@@ -146,7 +146,7 @@ serves:
 
 > *[ code field ]*
 >
-> Turn the piece over. The code is written on its underside, and only its caretaker can see
+> Turn the piece over. The code is written on its underside, and only its keeper can see
 > it.
 >
 > Whoever holds the code holds access. Keep it safe.
@@ -223,9 +223,9 @@ two hairline rows, two intentions separated before either begins:
 > **For someone else**
 >
 > **Giving it as a gift** · leave your wishes with the piece; they are sealed until its new
-> caretaker unlocks it
+> keeper unlocks it
 >
-> **Passing on my own piece** · begin handing your caretakership to another
+> **Passing on my own piece** · begin handing its keeping to another
 
 **The gift path — LOCKED. No ownership moves.** The giver writes wishes; they seal into the
 piece; the record stays untouched. The wishes live with the piece forever: opened once by
@@ -254,7 +254,7 @@ Then the walk begins, with the giver's love already in the room.
 
 > **Passing it on**
 >
-> You are releasing Earth's Breath to its next caretaker. Everything you placed in it stays
+> You are releasing Earth's Breath to its next keeper. Everything you placed in it stays
 > with the piece forever, as its story. When they accept, your hold ends and theirs begins.
 >
 > **[ Begin the passing ]**
@@ -266,7 +266,7 @@ grasping:
 
 > **A passing begins**
 >
-> Earth's Breath is real, and it is in your hands. But it is held by another caretaker, and
+> Earth's Breath is real, and it is in your hands. But it is held by another keeper, and
 > nothing moves without them. We will ask them to let go; when they do, it becomes yours to
 > carry.
 
@@ -360,9 +360,10 @@ reads "the resonance you have infused it with.")*
 
 ## Vocabulary — decisions carried by every screen
 
-- **Caretaker / caretake.** LOCKED, Adrian confirmed 2026-08-09. The word for the person, on
-  every screen, everywhere. Not holder, not keeper, not steward. Arrived unprompted in his
-  most emotional sentence, which is why it is the true one.
+- **Keeper.** Adrian, 2026-12-23 (rulings G64): "The third one should be called the keeper",
+  and yes to it replacing caretaker everywhere people read. The quoted screen lines in this
+  file were changed that day; the notes around them keep the older word and mean the keeper.
+  Superseded: **Caretaker / caretake**, locked 2026-08-09, "Not holder, not keeper, not steward."
 - **The Resonant Grid.** LOCKED, Adrian confirmed 2026-08-09. The proper name of the living
   artwork, elevated from his own phrase. Named twice before it is unfolded: once on arrival,
   once on code confirmed; screen two of the four is then recognition, not surprise. Permanent
@@ -386,7 +387,7 @@ showcase and the unlock live on one page, and the dream door question died. Kept
 the reasoning survives; do not design the standalone version. One line from it worth
 reusing somewhere on the piece page or its story row: **Part of the Resonant Grid: every
 piece Adrian has released into the world belongs to one living artwork. Each piece is a
-light. Each caretaker feeds it.**
+light. Each keeper feeds it.**
 
 ---
 
@@ -692,7 +693,7 @@ The caretaker can invite others, a spouse, children, to place their love into th
 ### The yearly ritual
 
 > **Extended by section 6 (2026-08-10).** The ritual is now the same occasion as the
-> dream's yearly unlock, and it is not only the caretaker's: **every invited person has
+> dream's yearly unlock, and it is not only the keeper's: **every invited person has
 > their own birthday window** and places their own words for the year. The three choices
 > below still hold for the dream itself.
 
@@ -729,8 +730,8 @@ split is the answer to "what was paid lives behind the code, always."
 >
 > The story
 > The certificate *(made when, materials, year, series. NOT what was paid)*
-> The history *(the public spine; names only where a caretaker opened them)*
-> The dreams *(what caretakers chose to share, words with no name)*
+> The history *(the public spine; names only where a keeper opened them)*
+> The dreams *(what keepers chose to share, words with no name)*
 >
 > *Into the artist's website* — a text link, not a row
 >

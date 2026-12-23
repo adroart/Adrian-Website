@@ -113,7 +113,7 @@ export default function CertificateLedger({
       )}
       {privatePrices && (
         <section className="border-t border-wood-200 pt-8" aria-labelledby="certificate-price-history">
-          <p className="collector-eyebrow">Private to the current caretaker</p>
+          <p className="collector-eyebrow">Private to the current keeper</p>
           <h4 id="certificate-price-history" className="font-serif text-2xl text-wood-900 mb-5">Price history</h4>
           <ol className="space-y-4">
             {privatePrices.map((entry) => (

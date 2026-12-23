@@ -49,7 +49,7 @@ function legacyProjection(workspace) {
   let nextAction = action;
   if (action?.href.startsWith('/works/')) {
     nextAction = {
-      label: 'Review caretaker experience',
+      label: 'Review keeper experience',
       href: `/admin/pieces?${new URLSearchParams({ keeperPieceId: workspace.identity.keeperPieceId })}`,
       reason: 'The core artwork record is ready for experience review.',
     };

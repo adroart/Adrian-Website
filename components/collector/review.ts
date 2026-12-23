@@ -122,7 +122,7 @@ export const REVIEW: Record<string, Note[]> = {
     },
     {
       kind: 'gap',
-      text: 'The lamps always open at the drawn default, never reading back what was actually saved, so a returning caretaker sees settings that may not be theirs until they retouch every one.',
+      text: 'The lamps always open at the drawn default, never reading back what was actually saved, so a returning keeper sees settings that may not be theirs until they retouch every one.',
     },
   ],
   who: [
@@ -183,7 +183,7 @@ export const REVIEW: Record<string, Note[]> = {
   certificate: [{ kind: 'unwritten', text: 'Per piece materials data is Adrian’s and does not exist yet, so the ledger reads from samples.' }],
   history: [{ kind: 'mine', text: 'The two way toggle, how it moved against what was written, is drawn on card 14f. The entries are samples.' }],
   dreams: [{ kind: 'unwritten', text: 'The four dreams are samples, showing the shape. None is anyone’s.' }],
-  information: [{ kind: 'unwritten', text: 'Per piece materials data is Adrian’s. What was paid is the one warmed line and is caretaker only.' }],
+  information: [{ kind: 'unwritten', text: 'Per piece materials data is Adrian’s. What was paid is the one warmed line and is keeper only.' }],
   garden: [
     { kind: 'call', text: 'Call 7. Built as one at a time plus the index, which the design marks as picked. The card stack, 14b, is marked superseded there and is not built.' },
     { kind: 'unwritten', text: 'All eight questions are placeholder, and so is the guidance under them. They are Adrian’s, and which of them wait for the birthday is still open.' },

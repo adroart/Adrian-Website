@@ -406,14 +406,14 @@ test('artwork workspace keeps its header stable and renders exact relationships 
           plate: { state: 'legacy', recoveryState: 'not_required', wizardStage: null },
           sale: { state: 'verified', verifiedSaleId: 'sale-1' },
           nextAction: {
-            label: 'Review caretaker experience',
+            label: 'Review keeper experience',
             href: '/works/UL-100?instance=AR-BCDEFGHJ',
             reason: 'The core artwork record is ready for experience review.',
           },
           activity: [{
             kind: 'caretaker_claimed',
             occurredAt: '2026-08-10T12:00:00.000Z',
-            label: 'Caretaker claimed the artwork',
+            label: 'Keeper claimed the artwork',
           }],
         },
       }),

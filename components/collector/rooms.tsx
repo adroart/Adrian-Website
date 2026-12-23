@@ -322,7 +322,7 @@ const StoryRoom: React.FC = () => (
    are plausible sample data, ph-marked, never presented as record truth. */
 const MOVED: { year: string; month: string; text: string; note: string }[] = [
   { year: '2024', month: ph('February'), text: 'Made in the workshop', note: 'Sonoma County' },
-  { year: '2024', month: ph('April'), text: 'Registered by its first caretaker', note: 'named by choice' },
+  { year: '2024', month: ph('April'), text: 'Registered by its first keeper', note: 'named by choice' },
   { year: '2025', month: ph('June'), text: 'The plate was replaced', note: 'the record is the same record' },
   { year: '2026', month: ph('August'), text: 'Still held', note: 'Sonoma County' },
 ];
@@ -550,7 +550,7 @@ const HistoryRoom: React.FC<{ onChrome?: OnChrome }> = ({ onChrome }) => {
    the old line only ever described what other people did, never invited
    the reader. Not Adrian's words yet. */
 const DREAMS_NOTE_WORKBOOK = ph(
-  'What other caretakers chose to let shine. If something is stirring in you, there is room for it here too, whenever you are ready and however much you want to say.',
+  'What other keepers chose to let shine. If something is stirring in you, there is room for it here too, whenever you are ready and however much you want to say.',
 );
 
 type DreamEntry = { opener: string; city: string; name: string | null; paragraphs: string[] };
@@ -782,7 +782,7 @@ const InformationRoom: React.FC = () => (
       <Ledger label="Dimensions" value="420 × 420 × 90 mm" />
       <Ledger label="Finish" value="Hard wax oil, hand rubbed" />
       <Ledger label="Registered" value={`9 April 2026 · Light ${PIECE.ordinal}`} />
-      <Ledger label="First caretaker" value="Adrian Rasmussen" />
+      <Ledger label="First keeper" value="Adrian Rasmussen" />
       <Ledger label="Shown publicly" value="Not yet · open it in What shows" />
       <Ledger label="Where it lives" value="Sonoma County" />
       <PaidLedger amount="$14,000" />

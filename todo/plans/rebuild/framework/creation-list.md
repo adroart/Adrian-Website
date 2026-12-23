@@ -176,7 +176,7 @@ Short. Most of it is yes or no.
 ## H · The Atlas
 
 - [ ] **C33 · Works in public places.** A list of works that hang somewhere public and that you are free to name: venue, city, year. Each becomes a light on the globe. **Effort** 20 min. **Priority** Phase 2.
-- [ ] **C34 · Invite earlier caretakers.** The globe gains a light only when the person who lives with a piece chooses to place it. A short personal note from you to people who already own work, inviting them to register, is what makes the globe grow. Claude can draft nothing here that speaks for you, so this one is yours. **Effort** yours to judge. **Priority** Later, and only once registration is open.
+- [ ] **C34 · Invite earlier keepers.** The globe gains a light only when the person who lives with a piece chooses to place it. A short personal note from you to people who already own work, inviting them to register, is what makes the globe grow. Claude can draft nothing here that speaks for you, so this one is yours. **Effort** yours to judge. **Priority** Later, and only once registration is open.
 
 ## I · Added after the mockups, 15 December
 
@@ -283,7 +283,7 @@ Not needed any more: C18 (five photographs of one piece from one locked spot). T
 | C52 | Kind words | 2 | 15 min |
 | C07 | Layer photographs before glue up | Later | 2 to 5 min a piece |
 | C25 | A piece in your words | Later | 10 min each |
-| C34 | Invite earlier caretakers | Later | yours to judge |
+| C34 | Invite earlier keepers | Later | yours to judge |
 
 Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. C38 to C42 were added on 16 December, and C43 to C50 (the making, section K) the same day. C51 (the pencil sketch render) was added on 18 December, and C52 (kind words) the same day. No number has been reused or moved.
 

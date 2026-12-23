@@ -20,7 +20,7 @@ const READ = placeholder('Read invitation');
 const UNAVAILABLE = placeholder('The invitation could not be opened right now. Please try again.');
 const DIFFERENT_PIECE = placeholder('This invitation is for another piece.');
 const WRONG_ACCOUNT = placeholder('Sign in with the verified email address this invitation was sent to.');
-const ALREADY_HELD = placeholder('This piece already has a caretaker. Contact Adrian if this seems wrong.');
+const ALREADY_HELD = placeholder('This piece already has a keeper. Contact Adrian if this seems wrong.');
 const INVALID = placeholder('This invitation could not be found. Check it and try again.');
 /* the door for anyone without an invitation (canon/why/totality.md 8.3, G3); version 2 only */
 const NO_INVITATION = placeholder('No invitation? Tell Adrian about your piece.');

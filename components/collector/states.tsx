@@ -221,7 +221,7 @@ const HELD_BODY_1 = ph(
   'Someone already tends this piece. If it has truly come to you, the code in your hands is enough to begin the passing.',
 );
 const HELD_BODY_2 = ph(
-  'Its caretaker is told, and has their say. Thirty days of silence, with reminders along the way, settles the piece to you; a word from them settles it the other way.',
+  'Its keeper is told, and has their say. Thirty days of silence, with reminders along the way, settles the piece to you; a word from them settles it the other way.',
 );
 const HELD_BODY_3 = ph('The piece keeps what it holds either way. Nothing is lost by either of you.');
 const HELD_CLAIM = ph('Say it is yours');
