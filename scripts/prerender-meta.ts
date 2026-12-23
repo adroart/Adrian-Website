@@ -213,7 +213,7 @@ for (const story of STORIES) {
     });
 }
 
-/* Version 2 rooms (backlog P5), only in a build with version 2 switched on. */
+/* Version 2 rooms (backlog BP5), only in a build with version 2 switched on. */
 if (v2RoutesInBuild()) {
     for (const r of v2RouteMeta()) {
         routes.push({ path: r.path, title: r.title, description: clamp(r.description), image: og(homeHero.coverImage) });

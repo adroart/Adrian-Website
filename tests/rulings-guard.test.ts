@@ -144,8 +144,8 @@ describe('rulings guard', () => {
     const decisions = readFileSync(join(root, 'todo/plans/rebuild/decisions.md'), 'utf8');
     assert.doesNotMatch(decisions, /reviews each dream before/i);
     assert.doesNotMatch(decisions, /(approve|review)s? (each|every) dream before it is (linked|shown|published)/i);
-    const r09 = decisions.split('\n').find((line) => line.startsWith('| R09 '));
-    assert.ok(r09, 'R09 is present');
+    const r09 = decisions.split('\n').find((line) => line.startsWith('| RV09 '));
+    assert.ok(r09, 'RV09 is present');
     assert.match(r09, /after publication/);
     assert.match(r09, /next request/);
   });

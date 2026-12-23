@@ -1,5 +1,5 @@
 /**
- * The story slot (backlog 2B, features.md S5). One story per piece: the work's
+ * The story slot (backlog 2B, features.md FS5). One story per piece: the work's
  * own story first, then a story that serves its whole series, then the studio
  * story that serves every piece. So no piece page is ever without one, even a
  * piece with a single photograph.
@@ -78,7 +78,7 @@ export interface StoryMedia {
   src: string;
   /** Poster frame for film, or the photograph a voice plays over. */
   poster?: string;
-  /** WebVTT captions. Required for speech (check-experience P3). */
+  /** WebVTT captions. Required for speech (check-experience BP3). */
   captions?: string;
   /** Real duration, printed before the tap. */
   durationSec: number;

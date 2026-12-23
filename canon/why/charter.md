@@ -10,7 +10,7 @@ superseded_by: none
 
 # The charter · A Living Lineage
 
-> Adrian's charter for the registry, July 2026 (System vision and stewardship charter). Original: [Artwork Registry - A Living Lineage.docx](../../docs/Artwork%20Registry%20-%20A%20Living%20Lineage.docx). Copied word for word on 16 December 2026 so it can be searched and linked by line. The Word file stays the original; if the two ever differ, the Word file wins. Later rulings changed some words: "steward" is now **caretaker** (canon/rulings.md G7).
+> Adrian's charter for the registry, July 2026 (System vision and stewardship charter). Original: [Artwork Registry - A Living Lineage.docx](../../docs/Artwork%20Registry%20-%20A%20Living%20Lineage.docx). Copied word for word on 16 December 2026 so it can be searched and linked by line. The Word file stays the original; if the two ever differ, the Word file wins. Later rulings changed some words: "steward" is now **caretaker** (canon/rulings.md G7 (now keeper, G64)).
 
 A LIVING LINEAGE
 

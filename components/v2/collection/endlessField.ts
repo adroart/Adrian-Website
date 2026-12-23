@@ -1,5 +1,5 @@
 /**
- * The endless field behind Wander (features.md S6; backlog 2D.3). Pure, so it
+ * The endless field behind Wander (features.md FS6; backlog 2D.3). Pure, so it
  * is tested directly and can carry any layout: the hang repeats in every
  * direction like a tiled floor, so panning never reaches an edge, and only
  * the copies near the view are ever mounted.

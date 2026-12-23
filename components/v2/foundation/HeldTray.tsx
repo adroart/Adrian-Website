@@ -8,7 +8,7 @@ import { displayTitle } from '../workDisplay';
 import { useHeld } from './useHeld';
 
 /**
- * Held (features.md S13): a slim tray at the foot of the screen, shown only
+ * Held (features.md FS13): a slim tray at the foot of the screen, shown only
  * after the first hold and never on the commission pages, where the held list
  * is already part of what will be sent. Words only, no icon or count badge.
  */

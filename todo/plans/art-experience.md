@@ -44,7 +44,7 @@ One link should let a visitor meet Adrian, understand how an original came into 
 | B5 | B1 + B3 | Commission and private viewing paths, room preview trial | Planned |
 | B6 | B3 + B5 | Pilot review, route parity, accessibility and staged rollout | Planned |
 
-B3 and B4 can proceed independently after their respective prerequisites. B5 now follows B3 (review R05). No task here enables checkout or public collector registration. Future registry releases follow the [settled collector journey](collector-screen-wording.md), [screen preview](collector-flow-preview.html) and [flow chart](collector-flow-chart.html). Read all three before touching a piece page or collector flow. Retain their wording and existing consent rules.
+B3 and B4 can proceed independently after their respective prerequisites. B5 now follows B3 (review RV05). No task here enables checkout or public collector registration. Future registry releases follow the [settled collector journey](collector-screen-wording.md), [screen preview](collector-flow-preview.html) and [flow chart](collector-flow-chart.html). Read all three before touching a piece page or collector flow. Retain their wording and existing consent rules.
 
 ## Keeping this useful
 

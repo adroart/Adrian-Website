@@ -70,6 +70,12 @@
 /creations/oracle-cards                          https://mandalacodes.com/oracle/universal-language          301
 
 # ============================================================
+# Codes engraved in wood are /Q/<code> (functions/Q/[code].js).
+# Someone typing one by hand may use a small q. PERMANENT.
+# ============================================================
+/q/:code /Q/:code 301
+
+# ============================================================
 # SPA catch-all (must be LAST)
 # ============================================================
 /media/* https://adrian-website-media.lightcodes.workers.dev/media/:splat 302

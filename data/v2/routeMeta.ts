@@ -1,6 +1,6 @@
 /**
  * Heads for the version 2 routes that have no page on the live site yet
- * (backlog ticket P5). The titles and descriptions are the ones each page sets
+ * (backlog ticket BP5). The titles and descriptions are the ones each page sets
  * with useMetaTags, so a shared link shows the same words before and after the
  * page loads. Used by scripts/prerender-meta.ts and scripts/generate-sitemap.ts
  * only when version 2 is switched on for the build (VITE_ART_EXPERIENCE set, or

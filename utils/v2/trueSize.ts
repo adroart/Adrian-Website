@@ -1,5 +1,5 @@
 /**
- * True size (backlog 2F.2, features.md S8). A screen does not know its own
+ * True size (backlog 2F.2, features.md FS8). A screen does not know its own
  * pixel density, so the visitor holds a bank card to the screen once and
  * matches a drawn card to it. That gives CSS pixels per millimetre for this
  * device, stored on the device only. Until then every size reads APPROXIMATE.

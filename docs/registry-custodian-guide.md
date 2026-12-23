@@ -75,8 +75,9 @@ The accounts that matter:
   registered. The yearly domain renewal, usually ten to twenty dollars, is the
   main recurring cost of the whole system. If the domain lapses, the printed
   QR codes stop resolving, so this renewal is the one bill that matters.
-- **Google Drive.** The account holding the mirror folder. The website writes
-  the ledger and the records archive there automatically. The mirror is a
+- **Google Drive.** The account holding the mirror folder. The ledger
+  and the records archive go there when someone presses the sync button in the
+  admin pages. Nothing sends them on its own yet. The mirror is a
   public-safe copy, not the private archive. It fits easily in free storage.
 - **The email provider.** The account behind the administrator sign-in email.
   Losing it makes signing in to the admin pages harder, so keep it renewed
