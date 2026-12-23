@@ -51,6 +51,7 @@ This is a map, not a list of decisions. **What Adrian has decided is in [canon/r
 | `todo/plans/oracle-accounts-decision.md` | Oracle accounts |
 | `todo/plans/configurator-fixes.md` | Piece options, completed |
 | `todo/plans/jewelry-gallery-release.md` | Jewelry gallery |
+| `todo/plans/handoff-lasting-plan.md` | Handoff of 23 December: the whole plan for the work outliving any company or person, for joining with the Mandala Codes side |
 | `todo/plans/plain-ledger.md` | The ledger as a plain text file on GitHub instead of in Cloudflare's database (H20). Built, not switched on |
 | `todo/plans/photography.md` | Photographs to take |
 | `todo/plans/shop-launch.md` | Turning the shop on |
