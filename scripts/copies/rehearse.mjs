@@ -165,7 +165,7 @@ writeFileSync(envelopeFile, JSON.stringify(envelope));
 {
   const held = readFileSync(join(copyDir, 'ledger.txt'), 'utf8');
   check('the copy holds the same ledger file as GitHub', held === hub.text);
-  const pieces = JSON.parse(before.rows.keeper_pieces).filter((p) => ['active', 'superseded'].includes(p.plate_status));
+  const pieces = JSON.parse(before.rows.keeper_pieces).filter((p) => p.registration_status === 'registered' && p.plate_status !== 'void');
   const back = fromLedger(held);
   check('every registered piece is in it, with its number', pieces.length > 0 && pieces.every((p) => back.pieces.get(p.public_code)?.pieceId === p.piece_id), `${pieces.length} pieces`);
   const passed = JSON.parse(before.rows.artwork_lineage_events).filter((e) => e.event_type === 'transferred' && pieces.some((p) => p.id === e.keeper_piece_id)).length;

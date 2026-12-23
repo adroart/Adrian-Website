@@ -86,7 +86,7 @@ async function putLedgerFile(env, text, version, count, fetchImpl) {
 async function registryStamp(env) {
   const row = await env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM artwork_lineage_events) || '/' || (SELECT COUNT(*) FROM atlas_source_chain_events)
-         || '/' || (SELECT COUNT(*) FROM keeper_pieces WHERE plate_status IN ('active', 'superseded')) AS stamp`,
+         || '/' || (SELECT COUNT(*) FROM keeper_pieces WHERE registration_status = 'registered' OR plate_status IN ('active', 'superseded')) AS stamp`,
   ).first();
   let codes = '';
   try {
@@ -104,7 +104,8 @@ export async function ledgerEntries(env) {
   for (const id of new Set(records.filter((r) => r.kind === 'plate').map((r) => r.pieceId))) {
     titles.set(id, (await resolveArtwork(env, id).catch(() => null))?.title);
   }
-  return openEntries(records, (id) => titles.get(id));
+  const registered = await env.DB.prepare("SELECT id FROM keeper_pieces WHERE registration_status = 'registered'").all();
+  return openEntries(records, (id) => titles.get(id), new Set((registered.results || []).map((row) => row.id)));
 }
 
 const readState = async (env) => {
@@ -211,5 +212,5 @@ export async function ledgerStatus(env) {
 /** The file as it stands, for the copies. Made fresh when there is none on GitHub yet. */
 export async function currentLedger(env, fetchImpl = fetch) {
   const text = ledgerConfigured(env) ? (await readLedgerFile(env, fetchImpl)).text : '';
-  return text || addLines('', await ledgerEntries(env));
+  return text || addLines('', missingLines('', await ledgerEntries(env)));
 }

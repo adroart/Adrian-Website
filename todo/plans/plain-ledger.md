@@ -34,6 +34,7 @@ Tried on 23 December 2026 with practice pieces and a pretend GitHub (`tests/plai
 ## How it is built
 - **Nothing is remembered, everything is compared.** The site works out every line the registry calls for, reads the file, and adds what is missing. So no event can be forgotten, and there is no change to the database. [utils/openLedger.ts](../../utils/openLedger.ts), [plainLedger.js](../../functions/api/_lib/plainLedger.js).
 - **When:** after every change that worked ([_middleware.js](../../functions/api/_middleware.js)), and on visits, at most once a minute, for what was missed.
+- **A piece without a code yet**, such as the ones brought over from Mandala Codes, gets its lines when it is given one.
 - **A line typed in by hand** on GitHub is kept, and the next mark protects it.
 - **Back from the file alone:** `npm run ledger:site -- ledger.txt a-new-folder`.
 - **The private copy** of everything else stays locked, and is made only when something changed: a job looks once a day. It has to look, because a dream or a guest's words change nothing in the ledger.

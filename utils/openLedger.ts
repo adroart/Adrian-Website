@@ -26,6 +26,8 @@ export interface OpenEntry {
   piece: string;
   what: string;
   details?: string;
+  /** Its piece was withdrawn: only worth a line when the file already names it. */
+  withdrawn?: true;
 }
 /** A line as it stands in the file. Without a mark it was typed in by hand. */
 export interface OpenLine extends OpenEntry { mark: string; text: string }
@@ -40,6 +42,7 @@ const HAPPENED: Record<string, string> = {
   first_bound: 'Found its first keeper',
   transferred: PASSED,
   superseded: 'Given a new plate',
+  voided: 'Withdrawn from the record',
   created: 'Made',
   placed: 'Found its place',
   moved: 'Moved to a new place',
@@ -66,14 +69,19 @@ its mark, without the " | " in between. Keep the first 16 characters.
 const day = (value: string | null) => (/^\d{4}-\d{2}-\d{2}/.exec(value ?? '')?.[0] ?? '');
 const engravedIn = (details = '') => /^([A-Z2-9]{4}) opens (.*)$/.exec(details);
 
-/** What the registry says happened, as lines of the ledger, oldest first. */
-export function openEntries(records: readonly LedgerRecord[], titleOf: (pieceId: string) => string | undefined): OpenEntry[] {
+/**
+ * What the registry says happened, as lines of the ledger, oldest first.
+ * `registered` holds the ids of the registered pieces, whether or not a plate was made for them.
+ */
+export function openEntries(records: readonly LedgerRecord[], titleOf: (pieceId: string) => string | undefined, registered: ReadonlySet<string>): OpenEntry[] {
   const codes = new Map<string, string>();
   const chains = new Map<string, string>();
+  const withdrawn = new Set<string>();
   const said: OpenEntry[] = [];
   for (const r of records) {
-    // The same pieces a visitor can look up: a plate that was only drawn, or voided, is not a piece yet.
-    if (r.kind === 'plate' && r.publicCode && ['active', 'superseded'].includes(r.plateStatus)) {
+    // The pieces a visitor can look up. A plate that was only drawn is not a piece yet.
+    if (r.kind === 'plate' && r.publicCode && (registered.has(r.id) || ['active', 'superseded', 'void'].includes(r.plateStatus))) {
+      if (r.plateStatus === 'void') withdrawn.add(r.publicCode);
       codes.set(r.id, r.publicCode);
       const title = titleOf(r.pieceId);
       said.push({ on: day(r.registeredAt ?? r.plateGeneratedAt), piece: r.publicCode, what: WRITTEN, details: title ? `${title}, ${r.pieceId}` : r.pieceId });
@@ -93,7 +101,8 @@ export function openEntries(records: readonly LedgerRecord[], titleOf: (pieceId:
     }
   }
   // Sorting is stable, so what happened to one piece on one day keeps its order.
-  return said.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
+  return said.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0))
+    .map((entry) => (withdrawn.has(entry.piece) ? { ...entry, withdrawn: true } : entry));
 }
 
 /** One field on one line: nothing in it can end the field or begin a new line. */
@@ -159,7 +168,9 @@ export function missingLines(text: string, entries: readonly OpenEntry[]): OpenE
     const code = [ENGRAVED, LED_ON].includes(line.what) && engravedIn(line.details);
     if (code) leads.set(code[1], code[2]);
   }
+  const named = new Set(lines.map((line) => line.piece));
   return entries.flatMap((entry) => {
+    if (entry.withdrawn && !named.has(entry.piece)) return [];
     const code = entry.what === ENGRAVED && engravedIn(field(entry.details ?? ''));
     if (code) {
       if (leads.get(code[1]) === code[2]) return [];

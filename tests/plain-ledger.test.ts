@@ -10,7 +10,7 @@ function registry() {
   const db = new DatabaseSync(':memory:');
   db.exec(`CREATE TABLE keeper_pieces (id, piece_id, edition_number, public_code, plate_status, recovery_code_hash, front_svg_sha256, back_svg_sha256,
       ownership_code_ciphertext, ownership_code_nonce, ownership_code_key_version, backup_status, backup_reference, plate_generated_at, plate_activated_at,
-      registered_at, lineage_head_hash, lineage_event_count);
+      registered_at, registration_status, lineage_head_hash, lineage_event_count);
     CREATE TABLE artwork_lineage_events (keeper_piece_id, sequence, event_type, event_at, previous_hash, event_hash, public_payload_json);
     CREATE TABLE atlas_source_chains (id, keeper_piece_id, source_system, source_reference, moved_on, source_event_count, source_head_hash);
     CREATE TABLE atlas_source_chain_events (source_chain_id, source_sequence, source_event_id, source_event_type, source_event_at, source_previous_hash, source_event_hash);
@@ -28,7 +28,7 @@ function registry() {
       LEDGER_REPOSITORY: 'someone/the-ledger', LEDGER_GITHUB_KEY: 'key', RESEND_API_KEY: 're',
     },
     register(code: string) {
-      db.prepare("INSERT INTO keeper_pieces (id, piece_id, public_code, plate_status, recovery_code_hash, registered_at) VALUES (?, 'ZZ-901', ?, 'active', 'secret', '2027-01-02T00:00:00Z')").run(code, code);
+      db.prepare("INSERT INTO keeper_pieces (id, piece_id, public_code, plate_status, registration_status, recovery_code_hash, registered_at) VALUES (?, 'ZZ-901', ?, 'legacy', 'registered', 'secret', '2027-01-02T00:00:00Z')").run(code, code);
       this.happens(code, 'issued');
     },
     happens(code: string, type: string) { db.prepare("INSERT INTO artwork_lineage_events VALUES (?, ?, ?, '2027-02-03T00:00:00Z', null, ?, '{}')").run(code, n += 1, type, `h${n}`); },

@@ -23,7 +23,7 @@ const records = () => [
   event('kp-1', 3, 'fulfillment_ship', '2026-04-02T10:00:00.000Z'), event('kp-2', 1, 'issued', '2026-01-01T00:00:00.000Z'),
   code('ABCD', '/wall/AR-ABCDEFGH?here'), code('EFGH', '/creations'),
 ];
-const entries = (more: object[] = [], title = 'First <Light> | one\nmore') => openEntries([...records(), ...more] as never, () => title);
+const entries = (more: object[] = [], title = 'First <Light> | one\nmore') => openEntries([...records(), ...more] as never, () => title, new Set());
 const made = () => addLines('', entries());
 
 describe('the open ledger', () => {
@@ -68,12 +68,21 @@ describe('the open ledger', () => {
     assert.deepEqual(more.map((e) => [e.on, e.what]), [['2026-04-01', PASSED]]);
     assert.deepEqual(missingLines(await addLines(text, more), entries([again])), []);
     // An engraved code that leads somewhere new gets a new line. The old one stays.
-    const moved = openEntries([...records().filter((r) => (r as { code?: string }).code !== 'EFGH'), code('EFGH', '/works/UL-1')] as never, () => 'x');
+    const moved = openEntries([...records().filter((r) => (r as { code?: string }).code !== 'EFGH'), code('EFGH', '/works/UL-1')] as never, () => 'x', new Set());
     const [led] = missingLines(text, moved);
     assert.match(led.what, /leads somewhere new/);
     const after = await addLines(text, [led]);
     assert.deepEqual(missingLines(after, moved), []);
     assert.equal(fromLedger(after).engraved.get('EFGH')?.opens, '/works/UL-1');
+  });
+
+  it('holds a registered piece that has no plate yet, and a withdrawn one only if it was in there', async () => {
+    const now = (status: string) => openEntries([plate('kp-9', 'AR-NNNNNNNN', status), event('kp-9', 1, 'first_bound', '2026-05-01T00:00:00.000Z'),
+      ...(status === 'void' ? [event('kp-9', 2, 'voided', '2026-06-01T00:00:00.000Z')] : [])] as never, () => 'New', new Set(['kp-9']));
+    assert.deepEqual(missingLines('', now('void')), []);
+    const text = await addLines('', missingLines('', now('legacy')));
+    assert.equal(readLedger(text).length, 2);
+    assert.deepEqual(missingLines(text, now('void')).map((e) => e.what), ['Withdrawn from the record']);
   });
 
   it('brings every piece and engraved code back from the file alone', async () => {
