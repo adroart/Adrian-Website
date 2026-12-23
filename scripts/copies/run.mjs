@@ -11,6 +11,7 @@
  *   COPIES_SERVICE_KEY   the same value as on the site
  *   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_DRIVE_REFRESH_TOKEN   for Drive
  *   COPIES_GIT_DIR       a checkout of the private repository that is the second place
+ *   COPIES_SHARED_GIT_DIR  a checkout of the repository that may be shared one day (optional)
  *   COPIES_CODE_FILE     the site's code as one file, and COPIES_CODE_TAG its commit
  *   RESEND_API_KEY, COPIES_WARN_TO   who to write to when something fails
  *
@@ -23,7 +24,7 @@ import { pathToFileURL } from 'node:url';
 import { lockedHeader } from '../../utils/wholeCopy.ts';
 import { parseLedgerJsonl, verifyLedgerFile } from '../../utils/registryLedger.ts';
 import { datesToKeep, openPath, settleGone } from './keep.mjs';
-import { drivePlace, folderPlace, safePath } from './places.mjs';
+import { drivePlace, folderPlace, safePath, SHAREABLE } from './places.mjs';
 import { plainFolder, readStoredZip, webPicture, webPicturePath, PICTURE_STYLE } from './plain-folder.mjs';
 
 const sha = (value) => createHash('sha256').update(value).digest('hex');
@@ -234,6 +235,7 @@ const WHY = {
   ledger_got_shorter: 'the ledger has fewer entries than before, so the older one was kept',
   many_files_vanished: 'many files disappeared from the website at once, so nothing was removed from the copy',
   second_place_not_set_up: 'the second place is not set up yet',
+  shared_place_not_reached: 'its GitHub repository could not be opened',
   drive_not_set_up: 'Google Drive is not connected yet',
 };
 
@@ -266,6 +268,12 @@ async function main() {
     if (env.COPIES_GIT_DIR && existsSync(env.COPIES_GIT_DIR)) {
       places.push(folderPlace({ dir: env.COPIES_GIT_DIR, name: 'Private GitHub copy', skip: ['media/', 'code/'], maxBytes: 95e6, git: {} }));
     } else early.push({ what: 'the second place', why: 'second_place_not_set_up' });
+    // Optional, and only a problem when it was asked for and is not there.
+    if (env.COPIES_SHARED_GIT_DIR) {
+      if (existsSync(env.COPIES_SHARED_GIT_DIR)) {
+        places.push(folderPlace({ dir: env.COPIES_SHARED_GIT_DIR, name: 'Shareable GitHub copy', only: SHAREABLE, maxBytes: 95e6, git: {} }));
+      } else early.push({ what: 'the shareable copy', why: 'shared_place_not_reached' });
+    }
   }
   const report = places.length ? await safeCopy({
     source, places, dist: existsSync('dist/index.html') ? 'dist' : null,

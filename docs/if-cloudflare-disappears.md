@@ -37,6 +37,8 @@ For sign in, forms and the registry, ask a web developer for a day of work. Give
 
 Keep paying for the name **adrianrasmussen.com**. Every code engraved in wood leads there. If the name is lost, all of them stop.
 
+On 23 December 2026 the name was registered at Cloudflare itself. If Cloudflare has closed, another company is given its names: look for a letter or email from it, or look the name up at lookup.icann.org to see who holds it now.
+
 - The name is registered at: ______________________________
 - The words on paper are kept at: __________________________
 - Who to call first: _______________________________________

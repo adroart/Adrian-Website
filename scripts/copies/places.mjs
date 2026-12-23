@@ -23,7 +23,22 @@ export function safePath(path) {
     && !path.startsWith('/') && path.split('/').every((part) => part && part !== '.' && part !== '..' && !/[. ]$/.test(part));
 }
 
-export function folderPlace({ dir, name = 'folder', skip = [], maxBytes = Infinity, git = null }) {
+/**
+ * The part that may be shared one day: what visitors can already read. A list
+ * of what goes in, so anything new stays out until someone adds it here.
+ * A repository made public shows its whole past, so nothing private or locked
+ * may ever be put in this one, not even for a night. That rules out the ledger
+ * too: it is safe to show today, but each piece's line carries its Ownership
+ * Code sealed, and a sealed thing in public can be tried on forever.
+ */
+export const SHAREABLE = [
+  'START-HERE.html', 'successors-handbook.html',
+  'records/', 'the-works/', 'the-writings/', 'site/',
+];
+
+export function folderPlace({ dir, name = 'folder', skip = [], only = null, maxBytes = Infinity, git = null }) {
+  const belongs = (path) => !skip.some((prefix) => path.startsWith(prefix))
+    && (!only || only.some((entry) => (entry.endsWith('/') ? path.startsWith(entry) : path === entry)));
   const root = resolve(dir);
   const at = (path) => {
     if (!safePath(path)) throw new Error('unsafe_path');
@@ -40,8 +55,9 @@ export function folderPlace({ dir, name = 'folder', skip = [], maxBytes = Infini
   return {
     name,
     files,
-    wants: (path, size = 0) => size <= maxBytes && !skip.some((prefix) => path.startsWith(prefix)),
+    wants: (path, size = 0) => size <= maxBytes && belongs(path),
     async put(path, bytes, entry) {
+      if (!belongs(path)) throw new Error('not_for_this_place');
       const full = at(path);
       mkdirSync(dirname(full), { recursive: true });
       // Whole or not at all: a job stopped halfway must not leave half a file.

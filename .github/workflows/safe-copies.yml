@@ -47,20 +47,32 @@ jobs:
           git archive --format=tar.gz -o "$RUNNER_TEMP/code.tar.gz" HEAD
           echo "COPIES_CODE_FILE=$RUNNER_TEMP/code.tar.gz" >> "$GITHUB_ENV"
           echo "COPIES_CODE_TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
-      - name: Fetch the second place
+      # Two repositories, each with its own key. The first holds everything, the
+      # private part locked. The second holds only what visitors can read, so it
+      # can be shared one day (SHAREABLE in scripts/copies/places.mjs).
+      - name: Fetch the GitHub places
         continue-on-error: true
         env:
-          DEPLOY_KEY: ${{ secrets.COPIES_DEPLOY_KEY }}
-          PLACE: ${{ vars.COPIES_REPOSITORY }}
+          WHOLE_KEY: ${{ secrets.COPIES_DEPLOY_KEY }}
+          WHOLE_PLACE: ${{ vars.COPIES_REPOSITORY }}
+          SHARED_KEY: ${{ secrets.COPIES_SHARED_DEPLOY_KEY }}
+          SHARED_PLACE: ${{ vars.COPIES_SHARED_REPOSITORY }}
         run: |
-          test -n "$DEPLOY_KEY" && test -n "$PLACE"
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/copies && chmod 600 ~/.ssh/copies
           # GitHub's own published host key, so nobody can stand in for it.
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
-          echo "GIT_SSH_COMMAND=ssh -i $HOME/.ssh/copies -o IdentitiesOnly=yes" >> "$GITHUB_ENV"
-          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/copies -o IdentitiesOnly=yes" git clone --quiet --depth 1 "git@github.com:$PLACE.git" "$RUNNER_TEMP/place"
-          echo "COPIES_GIT_DIR=$RUNNER_TEMP/place" >> "$GITHUB_ENV"
+          fetch() { # name, key, repository
+            printf '%s\n' "$2" > ~/.ssh/"$1" && chmod 600 ~/.ssh/"$1"
+            git clone --quiet --depth 1 --config "core.sshCommand=ssh -i $HOME/.ssh/$1 -o IdentitiesOnly=yes" "git@github.com:$3.git" "$RUNNER_TEMP/$1"
+          }
+          if [ -n "$SHARED_PLACE" ]; then
+            # Named first, so that a failure to open it is reported.
+            echo "COPIES_SHARED_GIT_DIR=$RUNNER_TEMP/shared" >> "$GITHUB_ENV"
+            fetch shared "$SHARED_KEY" "$SHARED_PLACE" || echo 'the shareable place could not be opened'
+          fi
+          test -n "$WHOLE_KEY" && test -n "$WHOLE_PLACE"
+          fetch whole "$WHOLE_KEY" "$WHOLE_PLACE"
+          echo "COPIES_GIT_DIR=$RUNNER_TEMP/whole" >> "$GITHUB_ENV"
       - name: Copy
         env:
           COPIES_SERVICE_KEY: ${{ secrets.COPIES_SERVICE_KEY }}

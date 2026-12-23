@@ -28,7 +28,7 @@ import { FULL_ARCHIVE } from '../../data/mockData.ts';
 import { buildCustodyEnvelope } from '../../utils/custodyEnvelope.ts';
 import { LEFT_OUT } from '../../utils/wholeCopy.ts';
 import { bringBack, startArgs } from './bring-back.mjs';
-import { folderPlace } from './places.mjs';
+import { folderPlace, SHAREABLE } from './places.mjs';
 import { safeCopy, siteSource } from './run.mjs';
 
 const REPO = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -108,8 +108,9 @@ const before = { ...everything(state), files: await privateFiles(state) };
 writeFileSync(join(OLD, 'tree/.dev.vars'), `${Object.entries({ ...secrets, COPIES_SERVICE_KEY: SERVICE_KEY, BETTER_AUTH_URL: 'http://localhost:8793' }).map(([k, v]) => `${k}=${v}`).join('\n')}\n`);
 const stopOld = await run(join(OLD, 'tree'), startArgs({ app: OLD, state, port: 8793 }).map((a) => (a === join(OLD, 'dist') ? join(OLD, 'static') : a)), 8793);
 const copyDir = join(ROOT, 'copy');
+const sharedDir = join(ROOT, 'shared');
 const source = siteSource({ base: 'http://localhost:8793', key: SERVICE_KEY });
-const report = await safeCopy({ source, places: [folderPlace({ dir: copyDir })], dist: join(REPO, 'dist') });
+const report = await safeCopy({ source, places: [folderPlace({ dir: copyDir }), folderPlace({ dir: sharedDir, name: 'the shareable part', only: SHAREABLE })], dist: join(REPO, 'dist') });
 check('the night finished without a problem', report.ok, JSON.stringify(report.problems));
 check('the site knows when it last happened', (await (await source.receipt(report)).json()).receipt.lastGoodAt !== null);
 await stopOld();
@@ -119,6 +120,11 @@ writeFileSync(join(OLD, 'tree/.dev.vars'), `${Object.entries(secrets).map(([k, v
 rmSync(state, { recursive: true, force: true });
 check('the old site, its database and its files are deleted', !existsSync(state));
 const names = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
+// What may be shared one day must not carry even the sealed Ownership Codes.
+const sealed = readFileSync(join(copyDir, 'registry-ledger.jsonl'), 'utf8').trim().split('\n').slice(1)
+  .map((line) => JSON.parse(line).record).flatMap((r) => [r.recoveryCodeHash, r.envelope?.ciphertext]).filter(Boolean);
+const shown = names(sharedDir).filter((f) => { const text = readFileSync(f, 'latin1'); return text.includes('adrian-locked-copy') || sealed.some((s) => text.includes(s)); });
+check('the part that may be shared holds nothing locked or sealed', sealed.length > 0 && !shown.length, shown.slice(0, 3).join(', '));
 const spilled = names(copyDir).filter((f) => /rehearsal\.invalid|a private photograph|caretaker-door\/practice/.test(readFileSync(f, 'latin1')));
 check('no practice email address, private photograph or its name can be read in the copy', spilled.length === 0, spilled.slice(0, 3).join(', '));
 

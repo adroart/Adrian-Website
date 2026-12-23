@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { datesToKeep, openPath, settleGone } from '../scripts/copies/keep.mjs';
-import { drivePlace, folderPlace, safePath } from '../scripts/copies/places.mjs';
+import { drivePlace, folderPlace, safePath, SHAREABLE } from '../scripts/copies/places.mjs';
 import { codePages, openerPage, readStoredZip, startPage } from '../scripts/copies/plain-folder.mjs';
 import { safeCopy, siteSource, warningEmail } from '../scripts/copies/run.mjs';
 import { lock } from '../utils/wholeCopy';
@@ -114,6 +114,28 @@ describe('one night of copying', () => {
     assert.deepEqual(report.places.map((p: { name: string; ok: boolean }) => [p.name, p.ok]), [['bad', false], ['good', true]]);
     assert.deepEqual(report.problems, [{ what: 'bad', why: 'drive_is_full' }]);
     assert.ok(existsSync(join(dir, 'good/START-HERE.html')));
+  }));
+
+  it('puts nothing locked or private in the part that may be shared one day', async () => inTemp(async (dir) => {
+    const files = {
+      private: { 'doors/ana-photo.jpg': { etag: 'p1', type: 'image/jpeg', body: 'locked by the site' } },
+      media: { 'image/adrian/earth': { etag: 'm1', type: 'image/png', body: 'png' } },
+    };
+    const root = join(dir, 'shared');
+    const shared = folderPlace({ dir: root, name: 'shared', only: SHAREABLE });
+    const report = await safeCopy({ source: fakeSource({}, files), places: [folderPlace({ dir: join(dir, 'whole') }), shared], dist: fakeDist(dir), log: quiet } as never);
+    assert.deepEqual(report.problems, []);
+    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'records', 'site', 'state.json', 'successors-handbook.html', 'the-works', 'the-writings']);
+    for (const name of readdirSync(root, { recursive: true }) as string[]) {
+      const full = join(root, name);
+      if (!statSync(full).isFile()) continue;
+      assert.doesNotMatch(readFileSync(full, 'latin1'), /adrian-locked-copy|locked by the site|private\/(database|files)\//, name);
+    }
+    assert.ok(existsSync(join(dir, 'whole/private/database')), 'the whole copy still has it');
+    // Asked directly, it still refuses, and anything nobody listed stays out.
+    for (const path of ['private/database/2026-12-23.locked', 'custody-envelope.json', 'something-new.json', 'registry-ledger.jsonl']) {
+      await assert.rejects(shared.put(path, Buffer.from('x'), {}), { message: 'not_for_this_place' });
+    }
   }));
 
   it('never prints a name into the public log', async () => {

@@ -61,11 +61,18 @@ Tried on 23 December 2026 with practice pieces: a copy was taken, the site throw
 
 **Until the copies are switched on ([how](../../docs/safe-copies-setup.md)) and one bring-back has worked with the real data, do not tell anyone the project survives without Cloudflare.**
 
+Two repositories, never one. The whole copy stays private for good. Adrian may want to share the GitHub copy one day, so the readable part can go to a second repository that never holds anything locked, the ledger included.
+
 What stays out of any copy's reach: the domain, which must be paid for and in reach of the family, and the six words on paper. A copy nobody can open is no copy.
 
 When something new is stored:
 - A new table is copied by itself. To leave one out, name it in `LEFT_OUT` with the reason.
 - A new file store must be added to `COPIED_BUCKETS` in [safeCopies.js](../../functions/api/_lib/safeCopies.js).
+
+**The name is at Cloudflare too.** Looked up in the public registry of .com names on 23 December 2026: adrianrasmussen.com is registered with Cloudflare, paid until 28 January 2027. So one company holds both the site and the address in the wood. While it is registered there, it can only use [Cloudflare's own nameservers](https://developers.cloudflare.com/registrar/faq/), so the name cannot point anywhere without a working Cloudflare account.
+- If Cloudflare went out of business, ICANN would [hand its names to another registrar](https://icann.org/resources/pages/bulk-transfers-2017-10-06-en) and Adrian would keep the name. That takes time.
+- If only his account were locked or lost, nobody would step in. That is the likelier trouble.
+- The remedy is to [move the name](https://developers.cloudflare.com/registrar/account-options/transfer-out-from-cloudflare/) to a registrar that does nothing else for the site. It needs Adrian's yes. Renew first, copy every DNS record, then move.
 
 ## Before the first piece is engraved
 1. Migration 066 is on the live database and this route is on the live site.

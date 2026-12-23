@@ -23,8 +23,10 @@ to outlive the website.
 **The ledger.** The ledger is one file, `registry-ledger.jsonl`, that lists
 every registry event as one line, and each line is chained to the one before
 it. If anyone changes or removes a line, the chain breaks and a simple check
-says so. The ledger contains no secrets. It is safe to show, to copy, and to
-keep in Google Drive.
+says so. The ledger holds no names
+and nothing readable that is secret. It does carry every Ownership Code in
+sealed form, so keep it in private places such as Google Drive, and do not
+publish it.
 
 **The encrypted archive.** The archive is one file,
 `registry-private-recovery.json`, that holds the complete private registry:
@@ -85,7 +87,8 @@ The accounts that matter:
   (D1), and the private file storage (R2). At this scale the Pages hosting is
   on the free tier and the database and storage cost cents per month.
 - **The domain registrar.** The account where `adrianrasmussen.com` is
-  registered. The yearly domain renewal, usually ten to twenty dollars, is the
+  registered. On 23 December 2026 that was Cloudflare, the same account as
+  the website. The yearly domain renewal, usually ten to twenty dollars, is the
   main recurring cost of the whole system. If the domain lapses, the printed
   QR codes stop resolving, so this renewal is the one bill that matters.
 - **Google Drive.** The account holding the mirror folder. The ledger
