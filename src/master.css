@@ -2995,3 +2995,8 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 [data-v2-worn] .relative:has(> input + label.absolute) { padding-top: 1.6rem; }
 [data-v2-worn] input + label.absolute { top: 0; font-size: var(--text-label-lg, 0.75rem); color: var(--color-v2-ink-muted); }
 [data-v2-worn] .relative:has(> input + label.absolute) > svg.absolute { top: 2.6rem; right: 0.9rem; }
+/* Notes meant for Adrian hide unless he asks for them (?notes=1). Site review 23 Dec 2026. */
+html:not([data-v2-notes]) .v2-placeholder { display: none !important; }
+/* The "Placeholder" labels keep their line (hidden, not removed): taking the line out of the piece page
+   made its layout settle again every frame (measured 23 Dec, 3 frames a second). */
+html:not([data-v2-notes]) [data-honest-label="placeholder"] { visibility: hidden; }

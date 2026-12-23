@@ -354,7 +354,11 @@ test('Creation Unfolding leads to its layers coming together in the making', asy
 test('the light row says Day and Evening, keeps its light in the URL, and reads old values as Day', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
+  // Notes meant for Adrian are in the page and hidden until ?notes=1 (site review, 23 Dec).
+  await expect(page.getByText(/^Placeholder · Preview of the light/)).toBeHidden();
+  await page.goto(`${PIECE}?notes=1`);
   await expect(page.getByText(/^Placeholder · Preview of the light/)).toBeVisible();
+  await page.goto(`${PIECE}?notes=0`);
   const row = page.getByRole('group', { name: 'Light' }).getByRole('button');
   // Lit shows only for a work with a lit photograph, and no work has one yet.
   await expect(row).toHaveText(['Day', 'Evening']);
@@ -392,7 +396,7 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
   for (const path of ['/room/doorways-of-the-unknown-48', '/gallery', PIECE, '/making', '/atlas']) {
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
-    for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
+    for (const text of await page.locator('[data-honest-label]:visible').allInnerTexts()) {
       // Adrian 12:48: sample lights and dreams carry a plain "Sample" stamp, no placeholder wording.
       expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER|SAMPLE)( · | lights$|$)/i);
     }

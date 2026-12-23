@@ -16,3 +16,4 @@ export function isPreview(): boolean {
     (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ART_EXPERIENCE,
   ) === 'preview';
 }
+

@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { CheckCircle, AlertCircle, ArrowRight, Check } from 'lucide-react';
 import { img } from '../utils/media';
+import { FULL_ARCHIVE } from '../data/mockData';
+import { altFor, displayTitle } from './v2/workDisplay';
 import { inquiryStateFromSearch, type InquiryRouterState } from '../utils/inquiryLink';
 
 // Update this with your actual WhatsApp number (international format, no + or spaces, e.g. 6281234567890)
@@ -429,6 +431,19 @@ const Inquire: React.FC = () => {
       <div className="max-w-5xl mx-auto px-6 pt-32 pb-20">
 
         {/* ── Header ─────────────────────────────────────────────────── */}
+        {/* Site review, 23 Dec 2026: someone who pressed a piece's price arrives to ask for that piece, so the
+            page opens on the piece itself and its form, not on the words about taking commissions. */}
+        {purchaseMode && pieceTitle ? (() => {
+          const art = FULL_ARCHIVE.find((a) => a.id === pieceId);
+          return (
+            <div className="flex flex-col items-center text-center gap-5 mb-12" data-purchase-head>
+              {art?.coverImage && (
+                <img src={img(art.coverImage, { w: 720 })} alt={altFor(art)} className="w-auto max-w-[min(100%,22rem)] max-h-[42svh] object-contain" />
+              )}
+              <h1 className="font-serif text-4xl md:text-5xl text-wood-900 font-medium">{art ? displayTitle(art) : pieceTitle.replace(/\s*-\s*\d+$/, '')}</h1>
+            </div>
+          );
+        })() : (
         <div className="text-center mb-16">
           <h1 className="font-serif text-5xl md:text-7xl text-wood-900 font-medium mb-4">
             Inquire
@@ -452,6 +467,7 @@ const Inquire: React.FC = () => {
             </p>
           </div>
         </div>
+        )}
 
         {/* ── Commission Path Cards + Testimonials (commission mode only) */}
         {!purchaseMode && (<>
