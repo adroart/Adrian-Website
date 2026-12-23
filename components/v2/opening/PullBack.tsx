@@ -103,6 +103,7 @@ const PullBack: React.FC<{
   // R41: while the globe is held it turns slowly on its own, a little more as you scroll through the hold,
   // and unwinds when you scroll back so the piece still lands on its own light.
   const held = useRef(0);
+  const gone = useRef(false);
   useEffect(() => {
     if (reduced) return undefined;
     let raf = 0;
@@ -111,6 +112,8 @@ const PullBack: React.FC<{
     const tick = (now: number) => {
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
+      // 23 Dec: once the globe starts to leave, it stops turning, so it costs nothing while the works arrive.
+      if (gone.current) { raf = requestAnimationFrame(tick); return; }
       const h = held.current;
       const want = h > 0 ? turned + DRIFT * dt : 0;
       const goal = Math.max(want, h * HELD_TURN);
@@ -219,6 +222,7 @@ const PullBack: React.FC<{
       });
       // R39: as the globe moves out, it fades, so the works rising behind it come through, never cut off.
       const leave = clamp01((vh - s.getBoundingClientRect().bottom) / (vh * 0.55));
+      gone.current = leave > 0;
       if (after.current) {
         // 03:07: as the piece fades into its light, the story of the Atlas arrives. R39: below the globe, not over it.
         // R39: the story goes first as the globe moves out, so its words never ghost over the works.

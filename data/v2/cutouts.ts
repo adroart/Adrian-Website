@@ -197,8 +197,12 @@ export function cutoutFor(art: Pick<Artwork, 'id'>): string | null {
  * (Adrian, 16 December 2026: "remove these whites permanently", A33).
  */
 export const SMALL_CUTOUT_PX = 300;
+/** 23 Dec: the outer works of the opening's field are dim and small, so they load a 128 px file (public/v2/cutouts-tiny, made from cutouts-small). */
+export const TINY_CUTOUT_PX = 128;
 export function cutoutAt(art: Pick<Artwork, 'id'>, px: number): string | null {
   const full = cutoutFor(art);
   if (!full) return null;
-  return px <= SMALL_CUTOUT_PX && CUTOUTS[art.id] === full ? full.replace('/v2/cutouts/', '/v2/cutouts-small/') : full;
+  if (CUTOUTS[art.id] !== full) return full;
+  if (px <= TINY_CUTOUT_PX) return full.replace('/v2/cutouts/', '/v2/cutouts-tiny/');
+  return px <= SMALL_CUTOUT_PX ? full.replace('/v2/cutouts/', '/v2/cutouts-small/') : full;
 }
