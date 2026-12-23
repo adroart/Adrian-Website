@@ -747,6 +747,84 @@ export async function getKeeperMessage(publicCode: string): Promise<ApiOutcome<K
   return { ok: true, status, data: message };
 }
 
+/** The words sealed in the piece for its keeper: the artist's, then the giver's. */
+export async function getSealedWords(publicCode: string): Promise<string[]> {
+  if (pieceIsKeyDark() || !isValidPublicCode(publicCode)) return [];
+  const { ok, body } = await rawRequest(`/api/keeper/message?${new URLSearchParams({ publicCode })}`);
+  if (!ok || !isRecord(body)) return [];
+  return [body.message, body.wishes]
+    .map(entry => (isRecord(entry) && typeof entry.body === 'string' ? entry.body : ''))
+    .filter(Boolean);
+}
+
+// ============================================================================
+// Keeping a piece by its underside, and the backup email that protects it.
+// functions/api/keeper/{underside,backup-email,backup-answer}.js. Gated by
+// livingLegacy and pieceIsKey together.
+// ============================================================================
+
+function pieceIsKeyDark(): boolean {
+  return livingLegacyDark() || !LAUNCH_FLAGS.pieceIsKey;
+}
+
+const DARK = { ok: false, status: 404, error: 'not_found' } as const;
+
+/** Is this the true code of the piece, and does someone keep it already? */
+export async function checkUnderside(publicCode: string, ownershipCode: string): Promise<ApiOutcome<{ kept: boolean }>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/underside', {
+    method: 'POST', body: JSON.stringify({ publicCode, ownershipCode: normalizeOwnershipCode(ownershipCode) }),
+  });
+}
+
+/** A giver's wishes, sealed until the piece has its first keeper. */
+export async function sealGiftWords(publicCode: string, ownershipCode: string, words: string): Promise<ApiOutcome<{ sealed: true }>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/underside', {
+    method: 'POST', body: JSON.stringify({ publicCode, ownershipCode: normalizeOwnershipCode(ownershipCode), words }),
+  });
+}
+
+export interface KeeperBackupEmail {
+  email: string;
+  /** its owner said yes from that inbox; until then it protects nothing */
+  confirmed: boolean;
+  sent?: boolean;
+}
+
+export async function getKeeperBackupEmail(): Promise<ApiOutcome<KeeperBackupEmail | null>> {
+  if (pieceIsKeyDark()) return DARK;
+  return unwrapField(jsonRequest<{ ok: true; backup: KeeperBackupEmail | null }>('/api/keeper/backup-email'), 'backup');
+}
+
+export async function setKeeperBackupEmail(email: string): Promise<ApiOutcome<KeeperBackupEmail>> {
+  if (pieceIsKeyDark()) return DARK;
+  return unwrapField(jsonRequest<{ ok: true; backup: KeeperBackupEmail }>('/api/keeper/backup-email', {
+    method: 'PUT', body: JSON.stringify({ email: email.trim() }),
+  }), 'backup');
+}
+
+export interface BackupLinkView {
+  purpose: 'confirm' | 'refuse' | 'recover';
+  title?: string;
+}
+
+/** What a link sent to a backup email is for. Looking changes nothing. */
+export async function readBackupLink(token: string): Promise<ApiOutcome<BackupLinkView>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/backup-answer', { method: 'POST', body: JSON.stringify({ token }) });
+}
+
+export async function answerBackupLink(token: string): Promise<ApiOutcome<BackupLinkView>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/backup-answer', { method: 'POST', body: JSON.stringify({ token, answer: true }) });
+}
+
+export async function recoverByBackupEmail(email: string): Promise<ApiOutcome<{ ok: true }>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/backup-answer', { method: 'POST', body: JSON.stringify({ email: email.trim() }) });
+}
+
 // ============================================================================
 // keeper/intention — journal + yearly motivation
 // functions/api/keeper/intention.js. Gated by livingLegacy.

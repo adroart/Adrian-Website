@@ -157,3 +157,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   guests can still leave a name and an Instagram. Not yet applied anywhere.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/067_guest_book_ways.sql`
+
+- `069_keeper_backup_email.sql` (a keeper's backup email, Adrian 23 December
+  2026, canon/rulings.md G72 and G73). `keeper_backup_emails` holds one address
+  for each account, used only once its owner says yes from that inbox;
+  `keeper_backup_links` holds the one-tap links as hashes; `piece_gift_words`
+  holds what a giver seals in a piece before anyone keeps it. Safe to run
+  twice. 068 is taken by another open change. Nothing reads these while
+  `LAUNCH_FLAGS.pieceIsKey` is off. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/069_keeper_backup_email.sql`

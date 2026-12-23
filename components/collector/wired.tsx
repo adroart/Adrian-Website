@@ -68,10 +68,20 @@ import { VaultArrival } from './vaultArrival';
 import { StateScreen } from './states';
 import type { RoomKey } from './rooms';
 import { LIGHT_DOOR } from './rooms';
+import { LAUNCH_FLAGS } from '../../launchFlags';
+import { takeUnderside } from './keepIt/arrival';
+import { BackupEmail } from './keepIt/BackupEmail';
+import { KEEP } from './keepIt/copy';
+import { KeepIt, newKeepDraft, type KeepDraft } from './keepIt/KeepIt';
 import { PendingBindProvider, usePendingBind, normalizeTypedCode } from './pendingBind';
 import type { FamilyLive, FamilyPerson, GardenLive, PieceLive, Quiet } from './live';
 import {
   bindKeeper,
+  checkUnderside,
+  getKeeperBackupEmail,
+  getSealedWords,
+  type KeeperBackupEmail,
+  type StewardBindOutcome,
   acceptCaretakerPassing,
   cancelCaretakerPassing,
   declineCaretakerPassing,
@@ -282,8 +292,12 @@ function placementRefusal(code: string | null): 'held' | 'unready' {
 
 type Step =
   | { kind: 'piece'; room?: RoomKey | null }
-  | { kind: 'code'; initialCode?: string; initialWrong?: boolean }
+  | { kind: 'code'; initialCode?: string; initialWrong?: boolean; scanned?: boolean }
   | { kind: 'invitation' }
+  /** the underside was scanned, or its letters typed (keepIt/KeepIt.tsx) */
+  | { kind: 'keep' }
+  /** the backup email's own screen, and where it leads */
+  | { kind: 'backup'; then: RoomKey | null }
   | { kind: 'walk'; key: keyof typeof WALK }
   /**
    * The sealed artist message, met once right after the vault: "Something
@@ -309,6 +323,9 @@ type Step =
       message?: string;
     };
 
+/** Keeping a piece by its underside. Read when used, so a test can turn it on. */
+const PIECE_IS_KEY = () => LAUNCH_FLAGS.livingLegacy && LAUNCH_FLAGS.pieceIsKey;
+
 export type WiredJourneyProps = {
   identity: PublicPlateIdentity;
   /** the catalog record's story text, when the piece is in the compiled catalog */
@@ -332,6 +349,8 @@ export const WiredJourney: React.FC<WiredJourneyProps> = props => {
   const [invitationIntent, setInvitationIntent] = useState(
     () => readInvitationToken(props.identity.publicCode) !== null,
   );
+  const [scanned] = useState(() => takeUnderside(props.identity.publicCode));
+  const keepDraft = useRef<KeepDraft | null>(null);
   const confirmedOwner = useRef<string | null>(null);
   if (account.isLoaded) confirmedOwner.current = account.isSignedIn ? account.userId : null;
   const owner = confirmedOwner.current;
@@ -344,12 +363,16 @@ export const WiredJourney: React.FC<WiredJourneyProps> = props => {
     if (owner && invitationIntent) setInvitationIntent(false);
   }, [owner, invitationIntent]);
   return <AccountJourney key={`${props.identity.publicCode}:${owner ?? 'anonymous'}`}
-    {...props} startInvitation={Boolean(owner && invitationIntent)}
+    {...props} scanned={scanned} keepDraft={keepDraft} startInvitation={Boolean(owner && invitationIntent)}
     onInvitationIntent={setInvitationIntent} />;
 };
 
 const AccountJourney: React.FC<WiredJourneyProps & {
   startInvitation: boolean;
+  /** the code that came with the scan of the underside */
+  scanned: string | null;
+  /** what was typed while keeping it; outlives the sign in that remounts this */
+  keepDraft: React.MutableRefObject<KeepDraft | null>;
   onInvitationIntent: (value: boolean) => void;
 }> = ({
   identity,
@@ -358,6 +381,8 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   onStepChange,
   startRoom = null,
   startInvitation,
+  scanned,
+  keepDraft,
   onInvitationIntent,
 }) => {
   const publicCode = identity.publicCode;
@@ -368,7 +393,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const signedIn = account.available && account.isLoaded && account.isSignedIn;
 
   const [step, setStep] = useState<Step>(
-    startInvitation || heldInvitation() ? { kind: 'invitation' } : beginClaim ? { kind: 'code' } : { kind: 'piece', room: startRoom },
+    keepDraft.current ? { kind: 'keep' }
+      : startInvitation || heldInvitation() ? { kind: 'invitation' }
+      : PIECE_IS_KEY() && scanned ? { kind: 'code', initialCode: scanned, scanned: true } : beginClaim ? { kind: 'code' } : { kind: 'piece', room: startRoom },
   );
   useEffect(() => { onStepChange?.(step.kind); }, [step.kind, onStepChange]);
   const [authOpen, setAuthOpen] = useState(false);
@@ -400,6 +427,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
      'codetrue' is reached right after this bind, so a later visit to
      'codetrue' (e.g. back from 'fork') never re-triggers the detour. */
   const [giftMessageBody, setGiftMessageBody] = useState<string | null>(null);
+  const [giftWishes, setGiftWishes] = useState<string | null>(null);
+  /* true from the scan until the light: the short way through his screens */
+  const [keeping, setKeeping] = useState(false);
   const passingToken = useMemo(() => typeof window === 'undefined'
     ? ''
     : new URLSearchParams(window.location.search).get('passing') || '', []);
@@ -434,6 +464,16 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const isYours = Boolean(keeperStatus?.byYou);
   const keeperPieceId = keeperStatus?.keeperPieceId ?? null;
   const lightsHref = isYours && keeperStatus?.light && !keeperStatus.light.hidden ? lightsDoorUrl(publicCode) : null;
+
+  const backup = useQuiet<KeeperBackupEmail | null>(
+    signedIn && isYours && PIECE_IS_KEY(),
+    async () => {
+      const outcome = await getKeeperBackupEmail();
+      if (!outcome.ok) throw outcome;
+      return outcome.data;
+    },
+    [account.userId, isYours, refreshTick],
+  );
 
   const incomingPassing = useQuiet<CaretakerPassing | null>(
     Boolean(passingToken && signedIn),
@@ -848,6 +888,23 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const submitCode = useCallback(
     async (typedCode: string): Promise<CodeSubmitOutcome> => {
       const normalizedCode = normalizeTypedCode(typedCode);
+      if (PIECE_IS_KEY()) {
+        /* the code is checked first and binds nothing; the vault opens on a
+           true one, and KeepIt takes it from there */
+        try {
+          const checked = await checkUnderside(publicCode, normalizedCode);
+          if (checked.ok) {
+            keepDraft.current = newKeepDraft(normalizedCode, checked.data.kept);
+            return { kind: 'vault' };
+          }
+          if (checked.status === 403) return { kind: 'wrong' };
+        } catch { /* the network dropped: the same quiet retry below */ }
+        setStep({
+          kind: 'state', key: 'offline', receipt: [],
+          onRetry: () => setStep({ kind: 'code', initialCode: normalizedCode }),
+        });
+        return { kind: 'handled' };
+      }
       pending.hold(publicCode, normalizedCode);
       if (!signedIn) {
         setStep({ kind: 'state', key: 'account' });
@@ -855,8 +912,43 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       return bindNow({ publicCode, normalizedCode });
     },
-    [bindNow, pending, publicCode, signedIn],
+    [bindNow, keepDraft, pending, publicCode, signedIn],
   );
+
+  /* each new screen begins at its top, clear of the site bar */
+  useEffect(() => {
+    if (PIECE_IS_KEY()) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [step.kind]);
+
+  /* its own keeper, already signed in: the scan just opens their piece */
+  useEffect(() => {
+    if (step.kind !== 'keep' || !isYours || !keepDraft.current?.kept || keepDraft.current.stage !== 'who') return;
+    keepDraft.current = null;
+    setStep({ kind: 'piece' });
+  }, [step.kind, isYours, keepDraft]);
+
+  /** The registry answered the claim made from the underside. */
+  const answerKeep = useCallback(async (outcome: StewardBindOutcome) => {
+    const wasKept = keepDraft.current?.kept ?? false;
+    keepDraft.current = null;
+    refresh();
+    if (outcome.kind === 'pending') return setStep({ kind: 'walk', key: 'written' });
+    if (outcome.kind === 'not_ready') return setStep({ kind: 'state', key: 'plate' });
+    if (outcome.kind === 'mismatch') return setStep({ kind: 'code', initialWrong: true });
+    if (outcome.kind !== 'bound') {
+      return setStep({ kind: 'state', key: 'offline', receipt: [], onRetry: () => setStep({ kind: 'code' }) });
+    }
+    /* its own keeper scanned it again: nothing to walk through twice */
+    if (wasKept) return setStep({ kind: 'piece' });
+    setKeeping(true);
+    let words: string[] = [];
+    try { words = await getSealedWords(publicCode); } catch { /* absent words never block the walk */ }
+    if (!mounted.current) return;
+    if (words.length === 0) return setStep({ kind: 'walk', key: 'pull' });
+    setGiftMessageBody(words[0]);
+    setGiftWishes(words[1] ?? null);
+    setStep({ kind: 'gift-message', stage: 'sealed' });
+  }, [keepDraft, publicCode, refresh]);
 
   /* returning with a session — from the modal (context flips) or from a
      document reload (mount with the mirror still in sessionStorage). The
@@ -1293,8 +1385,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       light: isYours ? keeperStatus?.light ?? null : null,
       lightsHref,
       setLightHidden: isYours ? setLightHidden : null,
+      backup: backup.status === 'ready' ? backup.data : undefined,
     }),
-    [identity, publicCode, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
+    [identity, publicCode, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden, backup],
   );
 
   /* ---------------- copy, dressed with the real piece ----------------
@@ -1409,7 +1502,13 @@ const AccountJourney: React.FC<WiredJourneyProps & {
          required, so the first reachable gathering screen has nothing behind
          it to correct. §7, 2026-08-20: that screen is now lives, not born. */
       if (key === 'lives') screen.back = undefined;
-      if (key === 'light47') {
+      if (key === 'light47' && keeping) {
+        screen.body = KEEP.lightBody;
+        screen.pill = KEEP.firstWords;
+        screen.to = '__keptGarden';
+        screen.link = KEEP.later;
+        screen.linkTo = '__kept';
+      } else if (key === 'light47') {
         if (gatheringPrivate) screen.body = PRIVACY_PENDING;
         else if (!lamps[1]) screen.body = 'Your artwork is registered. Its location stays off the grid until you choose to place it.';
         /* A piece with a light: the lights are the brass act, and the locked
@@ -1505,7 +1604,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       return screen;
     },
-    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim, lightsHref],
+    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim, lightsHref, keeping],
   );
 
   /* ---------------- navigation ---------------- */
@@ -1653,6 +1752,20 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         setStep({ kind: 'gift-message', stage: 'written' });
         return;
       }
+      if (key === '__kept' || key === '__keptGarden') {
+        setKeeping(false);
+        setStep({ kind: 'backup', then: key === '__keptGarden' ? 'garden' : null });
+        return;
+      }
+      if (key === '__backup') {
+        setStep({ kind: 'backup', then: null });
+        return;
+      }
+      if (key === 'sign' && keeping) {
+        /* the three answers are already given: his four screens end in the light */
+        setStep({ kind: 'walk', key: 'light47' });
+        return;
+      }
       if (key === 'sign') {
         /* the account already exists — the bind required it. The chain is
            sign → lives → who1 → who2 → who3 → light47 now (§7 2026-08-20,
@@ -1695,7 +1808,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       if (key in WALK) setStep({ kind: 'walk', key: key as keyof typeof WALK });
     },
-    [step, submitGathering, submitRitual, submitInvite, submitRemove, submitResendInvite, submitPassing, cancelPassing, acceptPassing, declinePassing, resendPassing, answerClaim, person, removeArmed, lamps, typed, refresh, senderPassing],
+    [step, submitGathering, submitRitual, submitInvite, submitRemove, submitResendInvite, submitPassing, cancelPassing, acceptPassing, declinePassing, resendPassing, answerClaim, person, removeArmed, lamps, typed, refresh, senderPassing, keeping],
   );
 
   /* ---------------- the account bridge ---------------- */
@@ -1744,7 +1857,8 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         initialCode={step.initialCode}
         initialWrong={step.initialWrong}
         onSubmit={submitCode}
-        onTrue={() => go('codetrue')}
+        scanned={step.scanned}
+        onTrue={() => (keepDraft.current ? setStep({ kind: 'keep' }) : go('codetrue'))}
         onNoCode={() => {
           pending.settle();
           setStep({ kind: 'piece' });
@@ -1763,6 +1877,28 @@ const AccountJourney: React.FC<WiredJourneyProps & {
           setStep({ kind: 'piece' });
         }}
       />
+    );
+  } else if (step.kind === 'keep' && keepDraft.current) {
+    surface = (
+      <KeepIt
+        publicCode={publicCode}
+        title={identity.title}
+        draft={keepDraft.current}
+        signedIn={signedIn}
+        onAnswer={outcome => void answerKeep(outcome)}
+        onLeave={() => {
+          keepDraft.current = null;
+          setStep({ kind: 'piece' });
+        }}
+      />
+    );
+  } else if (step.kind === 'backup') {
+    const { then } = step;
+    surface = (
+      <BackupEmail title={identity.title} onDone={() => {
+        refresh();
+        setStep({ kind: 'piece', room: then });
+      }} />
     );
   } else if (step.kind === 'invitation') {
     /* the studio letter's personal link opens the letter before sign in;
@@ -1888,7 +2024,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
        returning home, since the four screens still follow. */
     const screen: Screen = step.stage === 'sealed'
       ? { ...WALK.sealed, to: '__giftOpen' }
-      : { ...WALK.written, body: giftMessageBody ?? WALK.written.body, linkTo: 'codetrue' };
+      : keeping
+        ? { ...WALK.sealed, head: KEEP.wordsHead, body: giftMessageBody ?? undefined, body2: giftWishes ?? undefined, pill: COPY.threshold.trueContinue, to: 'pull' }
+        : { ...WALK.written, body: giftMessageBody ?? WALK.written.body, linkTo: 'codetrue' };
     surface = (
       <WalkScreen
         screen={screen}
@@ -1918,7 +2056,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         onLamps={setLamps}
       />
     );
-  } else {
+  } else if (step.kind === 'state') {
     surface = (
       <StateScreen
         state={step.key}

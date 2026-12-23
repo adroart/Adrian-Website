@@ -1,3 +1,4 @@
+import { sendBackupMovedNotice } from './backupEmail.js';
 import { commitMaintenanceMutation } from './registryMaintenance.js';
 import { claimEvidenceStatement, prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
@@ -191,6 +192,7 @@ export async function elevateOwnershipCodeClaim(env, {
       .bind(piece.keeper_user_id).first().catch(() => null);
     const about = { pieceId: piece.piece_id, publicCode: piece.public_code, transferIntentId: intentId };
     await sendCodeMovedNotice(env, { ...about, to: previous?.email });
+    await sendBackupMovedNotice(env, { userId: piece.keeper_user_id, pieceId: piece.piece_id });
     await sendNewKeeperNotice(env, { ...about, to: claimant.verifiedEmail });
   }
   return { ok: true, replayed: result.replayed, claimedAt };

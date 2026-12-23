@@ -42,6 +42,7 @@ import {
 import { prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { legacyEnabled } from './keeper.js';
+import { sendBackupClaimNotice, sendBackupMovedNotice } from './backupEmail.js';
 import { showLightAfterPassing } from './pieceLight.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 import {
@@ -179,7 +180,11 @@ export async function sendInitialSilenceNotice(db, env, { windowId, keeperUserId
   const message = reminderEmail(
     await pieceTitle(env, pieceId), pieceLink(env, { pieceId, publicCode, answer: true }),
   );
-  return sendDurableDelivery(db, env, { windowId, kind: 'initial_steward', to, message, now });
+  const delivery = await sendDurableDelivery(db, env, { windowId, kind: 'initial_steward', to, message, now });
+  if (delivery.sent && !delivery.replayed) {
+    await sendBackupClaimNotice({ ...env, DB: db }, { userId: keeperUserId, windowId, pieceId, now });
+  }
+  return delivery;
 }
 
 /**
@@ -328,6 +333,11 @@ async function sendDueReminders(db, env, { piece, window }, now) {
       if (!/UNIQUE constraint failed/i.test(String(error?.message))) throw error;
     }
   }
+  if (recorded > 0) {
+    await sendBackupClaimNotice({ ...env, DB: db }, {
+      userId: piece.keeper_user_id, windowId: window.window_id, pieceId: piece.piece_id, now,
+    });
+  }
   if (recorded > 0 && window.window_status === 'open') {
     await db.prepare(
       `UPDATE claim_silence_windows SET status = 'reminded'
@@ -397,6 +407,7 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
         WHERE keeper_piece_id = ?1 AND id <> ?2 AND status IN ('open', 'reminded')`,
     ).bind(keeperPieceId, window.window_id).run();
     if (transferIntentId && fresh) {
+      await sendBackupMovedNotice({ ...env, DB: db }, { userId: piece.keeper_user_id, pieceId: piece.piece_id });
       await showLightAfterPassing({ ...env, DB: db }, { transferIntentId });
     }
     if (transferIntentId) {

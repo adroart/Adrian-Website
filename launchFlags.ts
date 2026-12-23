@@ -141,6 +141,17 @@ export const LAUNCH_FLAGS = {
   livingLegacy: false,
 
   /**
+   * THE PIECE IS THE KEY: keeping a piece by scanning its underside, with no
+   * password, and a backup email that protects it (Adrian approved the design
+   * 23 December 2026, canon/rulings.md G72 and G73). Works only while
+   * livingLegacy is on too; off, the journey is exactly as it was.
+   * Needs migration 069.
+   * Files affected: components/collector/keepIt/*, components/collector/wired.tsx,
+   *   functions/api/keeper/{underside,backup-email,backup-answer,message}.js
+   */
+  pieceIsKey: false,
+
+  /**
    * ART EXPERIENCE (version 2): the new opening, rooms, piece page and Atlas.
    * The switch itself lives in utils/v2/launch.ts, shared with the build
    * scripts and the Pages Functions so they cannot disagree. On when:
