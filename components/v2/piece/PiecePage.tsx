@@ -24,7 +24,6 @@ import { LivingWords } from '../words/KindWords';
 import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
 import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
-import YourPiece, { useHeldHere } from './YourPiece';
 import GridIntro from './GridIntro';
 import PieceFollower from './PieceFollower';
 import { placeWords } from './PieceOnGlobe';
@@ -52,8 +51,6 @@ const PiecePage: React.FC = () => {
   const workCol = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const zoomOutTo = useZoomOut(art?.id ?? '');
-  // One page, ever: its own caretaker, signed in, sees this page warmed (G56).
-  const held = useHeldHere(art?.id ?? '');
   const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
   // At the head of the page, scrolling up again pulls back out to the canvas (over the art itself, it goes closer instead).
   usePullBackOut(zoomOut);
@@ -151,10 +148,11 @@ const PiecePage: React.FC = () => {
             onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
             preview={preview}
           />
-          <div className="lg:hidden mt-4"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
           </div>
+          {/* Site review, 23 Dec: on a phone the name, price and way to buy come straight after the picture; the close-ups follow them. */}
+          <div className="lg:hidden max-lg:order-3"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
           {/* His words first, then the card and Mandala Codes, then the globe. */}
-          <div className="max-lg:order-3 lg:mt-14" data-piece-story>
+          <div className="max-lg:order-4 lg:mt-14" data-piece-story>
             <WordsLayer art={art} place={place} />
             <LivingWords workId={art.id} />
           </div>
@@ -172,13 +170,13 @@ const PiecePage: React.FC = () => {
             <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />
           </div>
 
-          <div className="max-lg:order-5">
+          <div className="max-lg:order-6">
             <DetailsLayer art={art} size={size} />
           </div>
         </div>
 
         {/* On the left: how it is made, and the close-ups under it. */}
-        <div className="max-lg:order-4 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
+        <div className="max-lg:order-5 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
           <MakingDoor art={art} />
           {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
           <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /></div>
@@ -193,9 +191,7 @@ const PiecePage: React.FC = () => {
       <GridIntro workId={art.id} />
 
 
-      {held
-        ? <YourPiece art={art} held={held} />
-        : <ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} />}
+      <ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} />
 
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>

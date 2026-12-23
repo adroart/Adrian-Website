@@ -71,7 +71,8 @@ const RelatedRow: React.FC<{ items: RelatedPiece[]; onLook?: (place: RelatedPiec
           >
             <img src={cutoutAt(r, 240) ?? img(r.coverImage, { w: 240 })} alt="" loading="lazy" className="w-full aspect-square object-contain bg-v2-raised" />
             <span className="font-body text-xs text-v2-ink leading-snug group-hover:underline underline-offset-4">{r.title}</span>
-            {r.place && <span className="v2-data v2-data-small text-v2-ink-muted" data-related-place>{r.place.label}</span>}
+            {/* Site review 23 Dec: works still at the studio say nothing; a row of "The studio, Bali" read as an address, not a place people hold them. */}
+            {r.place && !/studio/i.test(r.place.label) && <span className="v2-data v2-data-small text-v2-ink-muted" data-related-place>{r.place.label}</span>}
           </Link>
         </li>
       ))}

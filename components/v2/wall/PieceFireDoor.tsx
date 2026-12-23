@@ -7,8 +7,8 @@ import { Link } from 'react-router-dom';
  * moderator"). The fire itself, its switches and its card are on
  * /wall/<public code> (components/v2/wall/WallPage.tsx). Words drafted.
  */
-const PieceFireDoor: React.FC<{ code: string; className?: string }> = ({ code, className }) => (
-  <Link to={`/wall/${encodeURIComponent(code)}`} className={className ?? 'v2-link font-body text-sm'} data-piece-fire-door>
+const PieceFireDoor: React.FC<{ code: string; className?: string; /** the garden's sample opens the fire as its holder sees it, in preview only */ sample?: boolean }> = ({ code, className, sample }) => (
+  <Link to={`/wall/${encodeURIComponent(code)}${sample ? '?as=keeper' : ''}`} className={className ?? 'v2-link font-body text-sm'} data-piece-fire-door>
     Its fire, and the guests who fed it
   </Link>
 );

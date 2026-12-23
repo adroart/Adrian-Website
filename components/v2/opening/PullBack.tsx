@@ -199,18 +199,20 @@ const PullBack: React.FC<{
       // as the piece forms; the name settles in after them, once the photograph is whole and the page moves.
       if (before.current) {
         const named = Math.min(ramp(formed, 0.96, 1), ramp(progress, 0.005, 0.09));
-        before.current.style.opacity = String(Math.min(Number(fade), named));
+        // Site review 23 Dec: on a phone the name stays with the piece until the piece itself begins to go.
+        const kept = wide ? Number(fade) : 1 - ramp(progress, 0.3, 0.4);
+        before.current.style.opacity = String(Math.min(kept, named));
         before.current.style.setProperty('--named', named.toFixed(3));
       }
       if (captionRef.current) captionRef.current.style.opacity = fade;
       // R33 (19 Dec): on a phone the making comes after the piece, in the same place at its foot:
       // first the lines about the piece, then how it is made, then both fade with the pull back.
-      const swap = wide ? 0 : ramp(progress, 0.14, 0.18);
       const keep = wide ? Number(fade) : 1 - ramp(progress, 0.3, 0.38);
       sides.current.forEach((side, k) => {
         if (!side) return;
         // 18 December (how it fits together): the piece lands first, then its two sides arrive with it, not before it.
-        const turn = wide ? 1 : k === 0 ? swap : 1 - swap;
+        // 23 Dec: on a phone the two never show at once; the words leave before the making arrives.
+        const turn = wide ? 1 : k === 0 ? ramp(progress, 0.165, 0.2) : 1 - ramp(progress, 0.12, 0.155);
         side.style.opacity = String(Math.min(keep, ramp(formed, 0.86, 1), turn));
         // Adrian 17 Dec: while the piece is held the page must not feel stuck. The two
         // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.

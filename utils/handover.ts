@@ -74,7 +74,7 @@ export const STAYS_BEHIND: Readonly<Record<string, string>> = Object.freeze({
     'keeper_intentions', 'atlas_inscriptions', 'collector_dreams', 'collector_dream_markers', 'collector_dream_mutations',
     'collector_dream_rituals', 'collector_dream_tier_changes', 'collector_historical_dream_publications', 'collector_garden_answers',
     'collector_garden_shine_removals', 'collector_shine_removals', 'collector_reflections', 'collector_place_milestones',
-    'piece_wall_posts', 'piece_wall_flags', 'piece_wall_keeper_removals', 'piece_media',
+    'piece_wall_posts', 'piece_wall_guests', 'piece_wall_flags', 'piece_wall_keeper_removals', 'piece_media',
   ].map((t) => [t, WORDS])),
   ...Object.fromEntries(['profiles', 'cart_items', 'collections', 'collection_items'].map((t) => [t, VISITOR])),
   ...Object.fromEntries([
