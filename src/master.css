@@ -2774,3 +2774,17 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .v2-label-media .v2-tag-title { grid-area: title; }
   .v2-label-media .v2-tag-body { grid-area: body; border-left: 0; margin-left: 0; padding-left: 0; max-width: 34rem; }
 }
+
+/* Scan flow hierarchy (Adrian, 00:33 and 00:35 UTC 23 Dec 2026): invitation first; once they want to
+   leave a mark, the piece's story is theirs to read before writing, with the way back to their words always in reach. */
+.v2-found-choose { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 1.5rem; }
+.v2-found-story { width: 100%; max-width: 32rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.v2-found-story-read { width: 100%; max-height: 56svh; overflow-y: auto; text-align: left; padding: 0 0.25rem 1.5rem; -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent); mask-image: linear-gradient(to bottom, #000 85%, transparent); }
+.v2-found-story-read > p { font-family: var(--font-body); font-size: 1rem; line-height: 1.7; margin-top: 0.9rem; }
+.v2-found-story .v2-found-story-lead { font-family: var(--font-display); font-style: italic; font-size: 1.35rem; line-height: 1.4; text-align: center; color: var(--color-v2-title); }
+.v2-found-quote { font-family: var(--font-body); font-style: italic; font-size: 1.1rem; line-height: 1.6; max-width: 26rem; text-align: center; margin: 0 auto 1.5rem; white-space: pre-wrap; }
+.v2-found-globe-small { width: min(60vw, 18rem); margin-bottom: -0.5rem; }
+.v2-found-deeper-line { margin-top: 0.5rem; }
+.v2-found-practice, .v2-found-invite { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; max-width: 26rem; margin-top: 1.25rem; }
+.v2-found-practice-line { font-family: var(--font-display); font-style: italic; font-size: 1.3rem; line-height: 1.4; color: var(--color-v2-title); }
+.v2-found-hold + .v2-found-under { margin-top: 2.6rem; }

@@ -68,28 +68,38 @@ test('an opened dream leads to its piece\'s wall', async ({ page }) => {
   await expect(page.locator('[data-record-wall]')).toHaveAttribute('href', '/wall/UL-102');
 });
 
-test('whoever scans the card finds a light, the planet, the fire, their own turn, then the ways deeper (Adrian, 20 December)', async ({ page }) => {
+test('whoever scans the card finds the piece, what others left, their own turn with its story a tap away, then where it glows (Adrian, 20 and 23 December)', async ({ page }) => {
   await page.route('**/api/wall/**', (route) => route.fulfill({ status: 503, json: { error: 'wall_unavailable' } }));
   await page.goto('/wall/UL-102');
   const found = page.locator('[data-wall-found]');
   await expect(found.locator('[data-found="light"]')).toBeVisible();
   await expect(found.locator('[data-wall-venue]')).toContainText('A shop in Canggu');
   const stage = found.locator('.v2-found-stage');
-  await stage.click({ position: { x: 10, y: 10 } });
-  await expect(found.locator('[data-found="grid"]')).toBeVisible();
+  // One line of the piece itself comes with its name (G59, 23 December).
+  await expect(found.locator('[data-found-piece-line]')).toContainText('There is a language that all of us speak');
+  // Two taps to the invitation: the piece, then what others left.
   await stage.click({ position: { x: 10, y: 10 } });
   await expect(found.locator('[data-found="fed"]')).toBeVisible();
   await stage.click({ position: { x: 10, y: 10 } });
-  await expect(found.locator('[data-found-hold]')).toBeVisible();
-  // A tap does not feed it: only a hold does.
-  await found.locator('[data-found-hold]').click();
-  await expect(found.locator('[data-found-words]')).toHaveCount(0);
-  const hold = await found.locator('[data-found-hold]').boundingBox();
-  await page.mouse.move(hold!.x + hold!.width / 2, hold!.y + hold!.height / 2);
-  await page.mouse.down();
-  await expect(found.locator('[data-found-words]')).toBeVisible({ timeout: 6000 });
-  await page.mouse.up();
+  await expect(found.locator('[data-found-write-now]')).toBeVisible();
+  // Once they want to leave a mark, they choose: write now, or the piece's story first (00:35, 23 December).
+  await found.locator('[data-found-story-first]').click();
+  await expect(found.locator('[data-found-story]')).toContainText('a language that all of us speak');
+  await found.locator('[data-found-story-back]').click();
+  await found.locator('#found-words').fill('For whoever lives with you next.');
+  // The story stays one tap away, and their words are kept.
+  await found.locator('[data-found-story-open]').click();
+  await expect(found.locator('[data-found-story-back]')).toHaveText('Back to my words');
+  await found.locator('[data-found-story-back]').click();
+  await expect(found.locator('#found-words')).toHaveValue('For whoever lives with you next.');
+  await found.locator('[data-found-next]').click();
+  await expect(found.locator('[data-found-sign]')).toBeVisible();
+  await expect(found.locator('[data-found-to-hold]')).toBeVisible();
+  await page.goto('/wall/UL-102');
+  await stage.click({ position: { x: 10, y: 10 } });
+  await stage.click({ position: { x: 10, y: 10 } });
   await found.getByRole('button', { name: 'Not now' }).click();
+  await expect(found.locator('[data-found="grid"]')).toBeVisible();
   const ways = found.locator('[data-wall-way]');
   await expect(ways).toHaveCount(4);
   await expect(found.locator('[data-wall-way="grid"]')).toHaveAttribute('href', '/atlas?light=UL-102');
@@ -147,20 +157,20 @@ test('a guest leaves their words with no account: first name, Instagram, the hid
   const wall = page.locator('[data-v2="wall"]');
   await wall.locator('[data-wall-sign-in]').click();
   const found = page.locator('[data-wall-found]');
-  await expect(found.locator('[data-found-hold]')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  const hold = await found.locator('[data-found-hold]').boundingBox();
-  await page.mouse.move(hold!.x + hold!.width / 2, hold!.y + hold!.height / 2);
-  await page.mouse.down();
-  await expect(found.locator('[data-found-words]')).toBeVisible({ timeout: 4000 });
-  await page.mouse.up();
+  await found.locator('[data-found-write-now]').click();
   await found.locator('#found-words').fill('For every dinner under it.');
+  await found.locator('[data-found-next]').click();
   await found.locator('[data-found-name]').fill('Mara');
   await found.locator('[data-found-instagram]').fill('@Mara.K');
   await expect(found.locator('[data-found-close]')).toHaveCount(0);
-  await expect(found.locator('[data-found-place]')).toHaveText('Place them');
-  await found.locator('[data-found-place]').click();
-  await expect(found.locator('[data-found-share-words]')).toBeVisible();
+  await found.locator('[data-found-to-hold]').click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  // Holding is what places them: the giving is felt, not explained.
+  const hold = await found.locator('[data-found-hold]').boundingBox();
+  await page.mouse.move(hold!.x + hold!.width / 2, hold!.y + hold!.height / 2);
+  await page.mouse.down();
+  await expect(found.locator('[data-found-share-words]')).toBeVisible({ timeout: 4000 });
+  await page.mouse.up();
   // The second, separate ask comes only after the words are placed, and the email is never part of them.
   await expect(found.locator('[data-found-close] [data-found-email]')).toBeVisible();
   expect(posted).toEqual([{ action: 'guest-post', body: 'For every dinner under it.', name: 'Mara', instagram: 'mara.k' }]);
@@ -172,9 +182,9 @@ test('someone who arrives by a shared link reads the fire but only those standin
   await page.goto(`/wall/${FIRE_CODE}`);
   const wall = page.locator('[data-v2="wall"]');
   await expect(wall.locator('[data-wall-post="pwp-1"]')).toContainText('Standing here in the rain.');
-  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Its fire is fed by those who stand with it. Find it, and scan the card beside it.');
+  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Its fire is fed by those who stand with it. Find it, and open the gateway beside it.');
   const stage = page.locator('.v2-found-stage');
-  for (let i = 0; i < 3; i += 1) await stage.click({ position: { x: 10, y: 10 } });
+  for (let i = 0; i < 2; i += 1) await stage.click({ position: { x: 10, y: 10 } });
   await expect(page.locator('[data-found="away"]')).toBeVisible();
   await expect(page.locator('[data-found-hold]')).toHaveCount(0);
 });

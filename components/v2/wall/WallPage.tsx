@@ -65,11 +65,11 @@ const FIRE = {
   closed: 'This piece’s fire is resting. Whoever holds it has not opened it to new words.',
   showHolder: 'Show whoever holds it',
   keeperTitle: 'You look after this fire',
-  keeperLine: 'Guests reach it by scanning the card beside the piece. Everything left here stays with the piece and becomes part of its record. You can take down abuse left while it is in your care, nothing else.',
+  keeperLine: 'Guests reach it through the gateway beside the piece. Everything left here stays with the piece and becomes part of its record. You can take down abuse left while it is in your care, nothing else.',
   open: 'Open to guests',
   closedNow: 'Closed to new words',
   card: 'The card to stand beside it',
-  cardLine: 'Print it and set it by the piece. Anyone who scans it can feed its fire.',
+  cardLine: 'Print its gateway and set it by the piece. Anyone who opens it can feed its fire.',
   cardGet: 'Download the card',
   takeDown: 'Take down as abuse',
   which: 'Which kind?',
@@ -267,7 +267,7 @@ const WallPage: React.FC = () => {
   const canWrite = account.isSignedIn || (load.state === 'ready' && load.sample && fireSample === 'keeper');
   // A piece's fire needs no account (G62): a guest goes back to their own turn, the hold and their words.
   const signIn = isFire && !here ? (
-    <p className="font-body text-v2-ink-muted" data-wall-sign-in>Its fire is fed by those who stand with it. Find it, and scan the card beside it.</p>
+    <p className="font-body text-v2-ink-muted" data-wall-sign-in>Its fire is fed by those who stand with it. Find it, and open the gateway beside it.</p>
   ) : isFire ? (
     <button type="button" onClick={() => { setAgain((n) => n + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
       className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
@@ -330,7 +330,7 @@ const WallPage: React.FC = () => {
     {found && (
       <FireFound
         key={again}
-        startAt={again ? 3 : 0}
+        startAt={again ? 2 : 0}
         here={here}
         art={art}
         posts={posts}

@@ -17,8 +17,10 @@ const PUBLIC_CODE = /^AR-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
 
 export const FIRE_CARD_WORDS = {
   eyebrow: 'Adrian Rasmussen',
-  line: 'Feed its fire',
-  under: 'Scan to leave your words in this piece. They stay with it, always.',
+  // Adrian, 00:42 to 00:44 UTC 23 December 2026 (G64): visitors never read "QR". The mark is the
+  // gateway, the place it opens is the piece's hearth. Drafted lines; the names await his clear yes.
+  line: 'This piece has a hearth',
+  under: 'Open this gateway with your camera, and sit by its fire. Your words stay with it, always.',
 };
 
 /**
