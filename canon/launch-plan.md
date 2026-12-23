@@ -20,6 +20,14 @@ This plan is about the launch. Its companion, [the system audit](system-audit.md
 
 Version 2 is a working site on the preview. What stands between it and launch is not the rooms themselves. It is five things: the production database has none of version 2's tables; requests arrive only by email, and the studio has no screen to read the ones the database keeps; a third of the addresses (Journal, Poetry, Inquire, the series pages, Privacy, Terms) still open in the old site's frame with the old menu; the privacy page does not describe what version 2 collects; and several rooms hold stand-ins that vanish or need a ruling when the public build is made. Nothing found would lose existing data: every version 2 migration only adds.
 
+## Until then: adrianrasmussen.com/v2
+
+Since 23 December 2026 (H20) version 2 has an address on the live domain, beside the current site. `workers/v2-mount.js` passes `/v2` and `/v2/*` through to the `v2` branch's preview, so a merge into `v2` shows there within minutes. It is a preview: stand-ins show, the preview database is used, and every answer says noindex. Deploy with `npx wrangler deploy -c wrangler.v2.toml`; it changes only when that file does.
+
+For anyone building on `v2`: write addresses from the root as always (`/creations`, `/api/...`). `utils/v2/mount.ts` moves links and requests under `/v2`. The one thing it cannot move is `window.location.href = '/x'`; write `withMount('/x')`.
+
+It must come down before the switch, because version 2 keeps its own files under `/v2/` (Stage 13).
+
 ## Waiting on Adrian
 
 Each of these blocks a box below. None blocks the building.
@@ -39,7 +47,8 @@ Each of these blocks a box below. None blocks the building.
 - [x] One switch, read the same way by the page, the build and the server. `utils/v2/launch.ts`, `V2_LAUNCHED`. Before this, launching needed three settings to agree, and the obvious way to set them would have shown every placeholder to the public. `tests/v2-launch-switch.test.ts`. (PR 234)
 - [x] A way to see the public build before launch. `VITE_ART_EXPERIENCE=live npm run build` builds version 2 with no stand-ins. (PR 234)
 - [x] A rehearsal that fails loudly. `npm run test:launch` opens every room of the public build with every API down and checks: no placeholder or creation list code, one heading, its own title and description, the right canonical address, private addresses hidden from search, no page error, every menu word opens a room. 25 of 25 pass on 16 December. (PR 234)
-- [ ] Bring `main` into `v2`. `main` is 3 commits ahead (invitation link, declined-passing wording). Merge `main` into `v2` now and after every change to `main`, so launch day is a clean merge and not a 900 file reconciliation.
+- [x] Bring `main` into `v2`. Done 23 December 2026 (11 commits). Do it again after every change to `main`, so launch day is a clean merge.
+- [ ] `main` carried its own `056_inquiries.sql`, a differently shaped `inquiries` table. It is dropped here in favour of `058_inquiries.sql`. If it was ever applied to production, `058` would quietly do nothing and requests would not be kept, so look at production's `inquiries` table before applying (the live site's own code still writes the old shape).
 - [ ] Run `npm run test:launch`, `npm run test:v2` and `npm run test:e2e` in CI on pull requests into `v2`. Today CI runs type checks and unit tests only; the browser suites run by hand.
 
 ### Stage 2 · The database
@@ -207,9 +216,10 @@ In this order. Each step can be undone except where it says so.
 2. Production backup taken (Stage 2).
 3. Migrations applied to production with his typed yes; the check prints "Safe". One way only in the sense that tables now exist; they are inert until the switch.
 4. Settings present (Stage 12); one request and one letter sent from a production preview build to prove mail.
-5. Pull request `v2` into `main` with `V2_LAUNCHED = true` and the regenerated sitemap. Cloudflare deploys on merge.
-6. Within ten minutes: open the twelve rooms on a phone, send one real request, sign in, open one caretaker piece page, open `/qr/1` (the QR redirects are permanent and must not have moved).
-7. Submit the sitemap in Search Console.
+5. Take down the pass-through at `/v2`: `npx wrangler delete -c wrangler.v2.toml`. Left up, it would answer for version 2's own files.
+6. Pull request `v2` into `main` with `V2_LAUNCHED = true` and the regenerated sitemap. Cloudflare deploys on merge.
+7. Within ten minutes: open the twelve rooms on a phone, send one real request, sign in, open one caretaker piece page, open `/qr/1` (the QR redirects are permanent and must not have moved).
+8. Submit the sitemap in Search Console.
 
 **Rollback.** Set `V2_LAUNCHED` back to `false` on `main` and merge. The old site returns exactly as it was; the new tables stay and hurt nothing; requests made in between are in the `inquiries` table. Cloudflare Pages can also roll back to the previous deployment in one click, which is faster than a merge.
 

@@ -15,8 +15,8 @@ describe('succession desk', () => {
 
   it('uses the shared admin primitives and the ceremony kit instead of inventing its own', () => {
     const page = source('components/admin/Succession.tsx');
-    assert.match(page, /import \{ AdminAlert, AdminPage, AdminPageHeader, AdminSection, adminUI \} from '\.\/AdminPage'/);
-    assert.match(page, /const \{ Body, Brass, Field, Ledger, Note, Quiet, State \} = adminUI/);
+    assert.match(page, /import \{ AdminAlert, AdminPage, AdminPageHeader, adminUI \} from '\.\/AdminPage'/);
+    assert.match(page, /const \{ Brass, Field, Quiet \} = adminUI/);
     // Never modified; only imported.
     assert.doesNotMatch(page, /export const adminUI/);
   });
@@ -26,6 +26,7 @@ describe('succession desk', () => {
     assert.match(page, /successionReadiness\(unlocked, config\.recoveryExportConfigured\)/);
     assert.match(page, /readiness === 'locked'/);
     assert.match(page, /fetch\('\/api\/admin\/registry-unlock'\)/);
+    assert.match(page, /<SignInAgainToUnlock \/>/);
   });
 
   it('downloads both archives via fetch and a blob, never a bare anchor to the endpoint', () => {
@@ -46,52 +47,64 @@ describe('succession desk', () => {
 
   it('renders the handbook by reusing successorHandbook.js rather than duplicating its markdown renderer', () => {
     const page = source('components/admin/Succession.tsx');
-    assert.match(page, /import \{ HANDBOOK_SOURCE, renderHandbookMarkdown \} from '\.\.\/\.\.\/functions\/api\/_lib\/successorHandbook\.js'/);
-    assert.doesNotMatch(page, /function renderHandbookMarkdown/);
+    assert.match(page, /renderSuccessorHandbookHtml,/);
+    assert.match(page, /from '\.\.\/\.\.\/functions\/api\/_lib\/successorHandbook\.js'/);
+    assert.doesNotMatch(page, /function renderHandbookMarkdown|function renderSuccessorHandbookHtml/);
+    // The downloadable guide carries the four lines Adrian filled in.
+    assert.match(page, /renderSuccessorHandbookHtml\(filledHandbook\)/);
   });
 
-  it('states honestly, in the page copy, which lines are not known rather than fabricating them', () => {
+  it('states honestly, in the page copy, what it cannot know rather than fabricating it', () => {
     const page = source('components/admin/Succession.tsx');
     for (const admission of [
-      'Not known here',
-      'keeps no record of when the encrypted archive was last downloaded',
-      'has no way to check whether it exists',
-      'Nothing here can watch a drill happen',
-      'not something this page verified',
+      'The server does not keep track of downloads',
     ]) {
       assert.ok(page.includes(admission), `expected the page to admit: ${admission}`);
     }
   });
 
-  it('warns prominently, at the top of the succession state, while no custody envelope is recorded', () => {
+  it('is four rows that open one at a time, the next unfinished one open by default', () => {
     const page = source('components/admin/Succession.tsx');
-    assert.match(page, /!fields\.custodyEnvelopeMadeAt/);
-    assert.match(page, /tone="warning"/);
-    assert.match(page, /the private layer of the registry.*would be gone/s);
-    assert.match(page, /permanent records and the\s+public history would still survive/);
-    assert.match(page, /bash ~\/builds\/adrian-website-custody\.sh/);
-    // The banner sits before the honesty ledger, not after it. Anchored on the
-    // stable half of the sentence, since the wording either side of it is
-    // design copy and has been tightened once already.
-    const bannerIndex = page.indexOf('No custody envelope recorded');
-    const ledgerIndex = page.indexOf('The state of the succession, honestly');
-    assert.ok(bannerIndex > -1 && ledgerIndex > -1 && bannerIndex < ledgerIndex, 'warning banner must precede the honesty ledger section');
+    for (const title of [
+      'Six words and a key file',
+      'Private backup',
+      'Who to call',
+      'Practise once a year',
+    ]) {
+      assert.ok(page.includes(title), `expected a row titled: ${title}`);
+    }
+    assert.match(page, /const shown = openRow === null \? nextStep : openRow/);
+    assert.match(page, /aria-expanded=\{open\}/);
+    assert.match(page, /of 4 done/);
+    assert.match(page, /again=\{wordsDone\}/);
   });
 
-  it('turns the warning into a quiet confirmed line once a date is recorded, and treats the drill less urgently', () => {
+  it('records the envelope and practice dates the moment the act is done, with no second save', () => {
     const page = source('components/admin/Succession.tsx');
-    assert.match(page, /Custody envelope last built/);
-    assert.match(page, /Yearly restore drill last run/);
-    assert.match(page, /fields\.custodyEnvelopeMadeAt \? 'warm' : 'wrong'/);
-    assert.match(page, /fields\.custodyDrillLastRunAt \? 'warm' : 'brass'/);
+    assert.match(page, /onEnvelopeMade=\{\(date\) => void saveDate\('custodyEnvelopeMadeAt', date\)\}/);
+    assert.match(page, /saveDate\('custodyDrillLastRunAt', today\(\)\)/);
+    // A practice counts for a year, then the step asks again.
+    assert.match(page, /PRACTICE_GOOD_FOR_DAYS = 365/);
   });
 
-  it('quotes the custody rule and the yearly drill in the handbook\'s own words', () => {
+  it('remembers only a date for the backup in this browser, never anything from the file', () => {
+    const page = source('components/admin/Succession.tsx');
+    assert.match(page, /localStorage\.setItem\(BACKUP_REMEMBERED_KEY, date\)/);
+    assert.equal((page.match(/localStorage\.setItem\(/g) ?? []).length, 1);
+  });
+
+  it('keeps the custody rule on the page in plain words', () => {
     const page = source('components/admin/Succession.tsx');
     const guide = source('docs/registry-custodian-guide.md');
     assert.ok(guide.includes('the passkey and the files must never be stored in'), 'guide still contains the custody rule');
-    assert.match(page, /The passkey and the files must never be stored in the same place/);
-    assert.match(page, /A drill that ends with a working scratch copy is proof the succession works/);
+    assert.match(page, /Keep the paper and the files in different places/);
+    assert.match(page, /Whoever holds both holds the whole registry/);
+  });
+
+  it('draws in the site fonts only: no mono state words, no machine tags', () => {
+    const page = source('components/admin/Succession.tsx');
+    assert.doesNotMatch(page, /admin-tag|admin-state/);
+    assert.doesNotMatch(page, /—/);
   });
 
   it('has a single-row settings migration numbered 044, matching the pricing_config shape', () => {

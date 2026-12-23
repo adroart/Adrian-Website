@@ -68,7 +68,13 @@ export async function onRequest({ params, request, env }) {
       return new Response('Registry unavailable', { status: 503 });
     }
 
-    if (!row) return new Response('Not found', { status: 404 });
+    if (!row) {
+      // Unknown plate: send the visitor to the site's own "Work Not Found" page.
+      return Response.redirect(
+        `${new URL(request.url).origin}/works/${encodeURIComponent(code)}?ref=qr`,
+        302,
+      );
+    }
 
     const origin = new URL(request.url).origin;
     const query = new URLSearchParams({

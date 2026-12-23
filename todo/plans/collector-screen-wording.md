@@ -1191,3 +1191,40 @@ Adrian clarified in the Studio finishing conversation:
 He also clarified that the artwork retains its enduring record of everyone who held it, their interactions and what they chose to share. A passing adds to that history rather than replacing or deleting it.
 
 This updates the earlier automatic travel rule for private contributions. Preserve entries, withhold successor reading until the author permits it, and let the author change their own contribution's permission after passing. Retaining this limited author control does not retain caretakership or allow changes to the next keeper's records. Reading permission is distinct from publication permission. Public history, permanently shared adult writing, sealed content and current Atlas location consent retain their separate rules. No revised screen wording is locked by this policy note; verify any new controls visually in the gated local prototype before rollout.
+
+
+### The declined passing, and what travels. LOCKED 2026-12-16
+
+Adrian read these on the real screens (screenshots of 2026-12-15) and answered "Yes to all."
+
+**The receiver says no.** The quiet link under the Accept pill on the offer screen:
+
+> This is not for me
+
+Pressing it ends the passing. Nothing has moved, and the caretaker can begin again. Someone who is only not ready needs no button: closing the page leaves the offer open for the rest of its 30 days.
+
+**What the receiver reads after:**
+
+> **It stays where it is**
+>
+> Nothing moved. Its caretaker still holds it, and can begin again if you change your mind.
+
+**What the caretaker reads**, on their page where "It is waiting for them" stood, and in the one email that tells them:
+
+> **It was not accepted**
+>
+> Nothing moved. It is still yours to carry, and you can begin again whenever you choose.
+
+**A past caretaker's own words.** On the piece page, under the public face, shown only to someone who once carried the piece and wrote in it. Read only.
+
+> **What you placed in it**
+>
+> Your words from the time you carried Earth's Breath. Only you can read them here. The piece has moved on.
+
+**What travels with it, corrected.** The August body line said private words open for whoever holds the piece. The 19 November 2026 rule replaced that: they stay closed to the next caretaker until their author opens them. The selling screen now reads:
+
+> **What travels with it**
+>
+> Everything you let shine stays shining, always. What you kept private stays with the piece, closed, until you choose to open it for whoever holds it.
+
+The note under it is unchanged. The control that lets an author open a private entry for the next caretaker is not built and has no wording yet.
