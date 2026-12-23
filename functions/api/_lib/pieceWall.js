@@ -38,10 +38,24 @@
  *     kept, and the studio can put back words that were not abuse. The studio
  *     keeps its own abuse removal everywhere, and never opens or closes a
  *     caretaker's fire.
+ *   - A way to reach someone (Instagram, website, email) can be taken down on
+ *     its own, by the same rules, leaving the words (G68, migration 067).
  */
 import { FULL_ARCHIVE } from '../../../data/mockData.ts';
 import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
-import { readSharedPeople, readTags } from './collectorLinks.js';
+import { LINK_KINDS, readSharedPeople, readTags } from './collectorLinks.js';
+import {
+  assertWaysReady,
+  askGuestLetters,
+  cleanEmail,
+  cleanWebsite,
+  forgetGuestEmail,
+  keepGuestWays,
+  passLetter,
+  readGuestWays,
+  readLinkRemovals,
+  waysMissing,
+} from './guestWays.js';
 
 export const WALL_NEEDS_APPROVAL = false;
 export const WALL_MAX_BODY = 2000;
@@ -51,7 +65,8 @@ export const WALL_PER_DAY = 30;
 /** The only grounds on which a holder may take words off a piece's fire. */
 export const ABUSE = ['hateful', 'sexual', 'spam', 'private'];
 
-const works = new Set(FULL_ARCHIVE.map((art) => art.id));
+const works = new Map(FULL_ARCHIVE.map((art) => [art.id, art.title]));
+const titleOf = (artworkId) => works.get(artworkId) ?? 'a piece';
 
 function coded(code) {
   const error = new Error(code);
@@ -139,22 +154,61 @@ const STANDING = `post.removed_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM piece_wall_keeper_removals kept WHERE kept.post_id = post.id AND kept.restored_at IS NULL)`;
 const SHOWN = `${STANDING} AND post.approved_at IS NOT NULL`;
 
-async function writers(db, authorIds) {
-  const ids = [...new Set(authorIds)];
+async function writers(db, posts) {
+  const ids = [...new Set(posts.map((p) => p.author_user_id).filter((id) => !isGuestId(id)))];
   const names = new Map();
-  if (!ids.length) return { names, people: new Map(), tags: new Map() };
+  const guestPosts = posts.filter((p) => isGuestId(p.author_user_id)).map((p) => p.id);
+  const guests = await readGuests(db, guestPosts);
+  const ways = await readGuestWays(db, guestPosts);
+  const gone = await readLinkRemovals(db, posts.map((p) => p.id));
+  if (!ids.length) return { names, people: new Map(), tags: new Map(), guests, ways, gone };
   const marks = ids.map((_, i) => `?${i + 1}`).join(', ');
   const found = rows(await db.prepare(
     `SELECT id, substr(trim(name), 1, 80) AS name FROM user WHERE emailVerified = 1 AND id IN (${marks})`,
   ).bind(...ids).all());
   for (const row of found) if (typeof row.name === 'string' && row.name.trim()) names.set(row.id, row.name.trim());
   const tags = await readTags(db, ids);
-  return { names, tags, people: await readSharedPeople(db, ids) };
+  return { names, tags, people: await readSharedPeople(db, ids), guests, ways, gone };
 }
 
-function writerOf(id, who) {
+/** What guests chose to show beside their words (migration 065). Without the table, nothing. */
+async function readGuests(db, postIds) {
+  const guests = new Map();
+  if (!postIds.length) return guests;
+  const marks = postIds.map((_, i) => `?${i + 1}`).join(', ');
+  try {
+    const found = rows(await db.prepare(
+      `SELECT post_id, name, instagram FROM piece_wall_guests WHERE post_id IN (${marks})`,
+    ).bind(...postIds).all());
+    for (const row of found) guests.set(row.post_id, row);
+  } catch (error) {
+    if (!/no such table:\s*piece_wall_guests/i.test(String(error?.message))) throw error;
+  }
+  return guests;
+}
+
+function writerOf(row, who) {
+  const id = row.author_user_id;
+  const gone = who.gone.get(row.id) ?? new Set();
+  if (isGuestId(id)) {
+    const guest = who.guests.get(row.id);
+    const ways = who.ways.get(row.id);
+    const handle = gone.has('instagram') ? null : guest?.instagram ?? null;
+    const website = gone.has('website') ? null : ways?.website ?? null;
+    return {
+      name: guest?.name ?? 'Someone',
+      tag: handle,
+      links: [
+        ...(handle ? [{ kind: 'instagram', url: `https://www.instagram.com/${handle}/` }] : []),
+        ...(website ? [{ kind: 'website', url: website }] : []),
+      ],
+      // They said yes, from their own inbox, to being written to. The address itself never leaves the server.
+      ...(ways?.letters && !gone.has('email') ? { letters: true } : {}),
+      guest: true,
+    };
+  }
   const name = who.names.get(id) ?? 'Someone';
-  const out = { name, tag: who.tags.get(id) ?? null, links: who.people.get(id)?.links ?? [] };
+  const out = { name, tag: who.tags.get(id) ?? null, links: (who.people.get(id)?.links ?? []).filter((link) => !gone.has(link.kind)) };
   const person = who.people.get(id);
   if (person?.about) out.about = person.about;
   if (person?.openTo) out.openTo = person.openTo;
@@ -187,6 +241,13 @@ export async function readWall(env, { artworkId, viewer = null, studio = false, 
         ORDER BY post.created_at DESC, post.id DESC LIMIT ?2`,
     ).bind(artworkId, take + 1, ...(cursor ? [cursor] : [])).all());
     const page = top.slice(0, take);
+    // The first words this piece ever held stay marked as the first, for good.
+    const firstRow = await env.DB.prepare(
+      `SELECT post.id FROM piece_wall_posts post
+        WHERE post.artwork_id = ?1 AND post.parent_id IS NULL AND ${seen}
+        ORDER BY post.created_at ASC, post.id ASC LIMIT 1`,
+    ).bind(artworkId).first();
+    const firstId = firstRow?.id ?? null;
     let answers = [];
     if (page.length) {
       const marks = page.map((_, i) => `?${i + 1}`).join(', ');
@@ -198,12 +259,13 @@ export async function readWall(env, { artworkId, viewer = null, studio = false, 
           ORDER BY post.created_at ASC, post.id ASC`,
       ).bind(...page.map((p) => p.id)).all());
     }
-    const who = await writers(env.DB, [...page, ...answers].map((p) => p.author_user_id));
+    const who = await writers(env.DB, [...page, ...answers]);
     const shape = (row) => ({
       id: row.id,
       body: row.body,
       createdAt: row.created_at,
-      writer: writerOf(row.author_user_id, who),
+      writer: writerOf(row, who),
+      ...(row.id === firstId ? { first: true } : {}),
       ...(viewer && row.author_user_id === viewer ? { mine: true } : {}),
       ...(keeper && Number(row.flags) > 0 ? { flags: Number(row.flags) } : {}),
       ...(keeper && row.author_user_id !== viewer && withinTheirEra(wall, row.created_at) ? { canTakeDown: true } : {}),
@@ -220,6 +282,113 @@ export async function readWall(env, { artworkId, viewer = null, studio = false, 
       next: top.length > take ? page[page.length - 1].created_at : null,
     };
   } catch (error) {
+    if (missingTable(error)) throw coded('wall_unavailable');
+    throw error;
+  }
+}
+
+/** A guest's id: 'guest-' and a hash of the random token their device keeps. */
+export function isGuestId(id) {
+  return typeof id === 'string' && id.startsWith('guest-');
+}
+
+async function sha256Hex(text) {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** The guest id for a device token, or null when the token is not one we hand out. */
+export async function guestIdFor(token) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{24,64}$/.test(token)) return null;
+  return `guest-${(await sha256Hex(`piece-wall-guest:${token}`)).slice(0, 40)}`;
+}
+
+export async function ipHashFor(ip) {
+  return sha256Hex(`piece-wall-from:${String(ip || 'unknown')}`);
+}
+
+export const GUEST_PER_PLACE_HOUR = 6;
+export const GUEST_NAME_MAX = 40;
+
+/** A first name a guest shows, or null. */
+export function cleanGuestName(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string') throw coded('invalid_post');
+  const name = value.replace(/\s+/g, ' ').trim();
+  if (!name) return null;
+  if (name.length > GUEST_NAME_MAX) throw coded('invalid_post');
+  return name;
+}
+
+/** An Instagram handle as Instagram spells it (letters, digits, dot, underscore), without the @, or null. */
+export function cleanInstagram(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string') throw coded('invalid_post');
+  let handle = value.trim().toLowerCase()
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//, '')
+    .replace(/^@/, '')
+    .replace(/[/?#].*$/, '');
+  if (!handle) return null;
+  if (!/^[a-z0-9._]{1,30}$/.test(handle)) throw coded('invalid_instagram');
+  return handle;
+}
+
+/**
+ * A guest leaves words on a piece's fire with no account (Adrian, 23 December
+ * 2026, G62). Only a piece's fire (an AR- code) takes guests; a wall Adrian
+ * placed in public keeps asking for an account. `trap` is a field no person
+ * sees: anything in it means a machine filled the form, and it is quietly
+ * thanked and dropped. `token` is the random token the guest's device keeps;
+ * `ipHash` only slows a flood from one place.
+ */
+export async function postAsGuest(env, { token, name = null, instagram = null, website = null, email = null, artworkId, body, trap = '', ipHash, origin = 'https://adrianrasmussen.com', now = new Date().toISOString() }) {
+  if (!env?.DB) throw coded('db_not_configured');
+  const guestId = await guestIdFor(token);
+  if (!guestId) throw coded('invalid_post');
+  if (!isPublicRegistryCode(artworkId)) throw coded('guests_not_here');
+  const words = cleanBody(body);
+  const shown = cleanGuestName(name);
+  const handle = cleanInstagram(instagram);
+  const site = cleanWebsite(website);
+  const address = cleanEmail(email);
+  if (typeof trap === 'string' && trap.trim()) return { id: null, waiting: false };
+  if (typeof ipHash !== 'string' || ipHash.length < 16) throw coded('invalid_post');
+  try {
+    const wall = await wallFor(env, artworkId);
+    if (!wall.open) throw coded('fire_closed');
+    const hourAgo = new Date(Date.parse(now) - 3_600_000).toISOString();
+    const fromHere = await env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM piece_wall_guests WHERE ip_hash = ?1 AND created_at > ?2`,
+    ).bind(ipHash, hourAgo).first();
+    if (Number(fromHere?.n ?? 0) >= GUEST_PER_PLACE_HOUR) throw coded('wall_slow_down');
+    const minuteAgo = new Date(Date.parse(now) - 60_000).toISOString();
+    const dayAgo = new Date(Date.parse(now) - 86_400_000).toISOString();
+    const recent = await env.DB.prepare(
+      `SELECT SUM(created_at > ?2) AS minute, COUNT(*) AS day FROM piece_wall_posts
+        WHERE author_user_id = ?1 AND created_at > ?3`,
+    ).bind(guestId, minuteAgo, dayAgo).first();
+    if (Number(recent?.minute ?? 0) >= WALL_PER_MINUTE || Number(recent?.day ?? 0) >= WALL_PER_DAY) {
+      throw coded('wall_slow_down');
+    }
+    if (site || address) await assertWaysReady(env.DB);
+    const id = `pwp-${crypto.randomUUID()}`;
+    // The guest table is checked above (the flood count reads it), so both rows land together.
+    await env.DB.prepare(
+      `INSERT INTO piece_wall_posts (id, artwork_id, author_user_id, parent_id, body, created_at, approved_at)
+       VALUES (?1, ?2, ?3, NULL, ?4, ?5, ?5)`,
+    ).bind(id, artworkId, guestId, words, now).run();
+    await env.DB.prepare(
+      `INSERT INTO piece_wall_guests (post_id, name, instagram, ip_hash, created_at) VALUES (?1, ?2, ?3, ?4, ?5)`,
+    ).bind(id, shown, handle, ipHash, now).run();
+    if (site || address) await keepGuestWays(env, { postId: id, website: site, email: address, now });
+    // The words are placed whether or not this email goes out; without a yes nobody can write to them.
+    const asked = address
+      ? await askGuestLetters(env, { postId: id, key: artworkId, email: address, title: titleOf(wall.artworkId), origin }).catch(() => false)
+      : false;
+    return { id, waiting: false, ...(address ? { asked } : {}) };
+  } catch (error) {
+    if (/no such table:\s*piece_wall_guests/i.test(String(error?.message))) throw coded('guests_unavailable');
     if (missingTable(error)) throw coded('wall_unavailable');
     throw error;
   }
@@ -276,6 +445,7 @@ export async function removeOwnWallPost(env, { userId, postId, now = new Date().
         WHERE id = ?1 AND author_user_id = ?2 AND removed_at IS NULL`,
     ).bind(postId, userId, now).run();
     if (!result?.meta?.changes) throw coded('post_not_found');
+    await forgetGuestEmail(env.DB, { postId, now });
     return { removed: true };
   } catch (error) {
     if (missingTable(error)) throw coded('wall_unavailable');
@@ -316,7 +486,7 @@ export async function listWallPostsForStudio(env, { limit = 200 } = {}) {
         ORDER BY (post.removed_at IS NULL AND kept.post_id IS NULL AND flags > 0) DESC, post.created_at DESC
         LIMIT ?1`,
     ).bind(Math.max(1, Math.min(500, Number(limit) || 200))).all());
-    const who = await writers(env.DB, found.map((p) => p.author_user_id));
+    const who = await writers(env.DB, found);
     return found.map((row) => ({
       id: row.id,
       artworkId: row.artwork_id,
@@ -328,7 +498,7 @@ export async function listWallPostsForStudio(env, { limit = 200 } = {}) {
       removedBy: row.removed_by ?? (row.kept_at ? 'caretaker' : null),
       removedReason: row.removed_reason ?? (row.kept_abuse ? `abuse: ${row.kept_abuse}` : null),
       flags: Number(row.flags) || 0,
-      writer: writerOf(row.author_user_id, who),
+      writer: writerOf(row, who),
     }));
   } catch (error) {
     if (missingTable(error)) throw coded('wall_unavailable');
@@ -396,6 +566,84 @@ export async function keeperRemoveWallPost(env, { userId, studio = false, key, p
        VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(post_id) DO NOTHING`,
     ).bind(postId, key, studio && wall.holder === 'studio' ? 'studio' : userId, abuse, now).run();
     return { removed: true };
+  } catch (error) {
+    if (missingTable(error)) throw coded('wall_unavailable');
+    throw error;
+  }
+}
+
+/**
+ * Whoever holds the piece takes down one way to reach someone, leaving their
+ * words (G68). The same limits as the words: abuse only, only from their era.
+ */
+export async function keeperRemoveLink(env, { userId, studio = false, key, postId, link, abuse, now = new Date().toISOString() }) {
+  if (!env?.DB) throw coded('db_not_configured');
+  if (!isPublicRegistryCode(key)) throw coded('not_keeper');
+  if (!ABUSE.includes(abuse)) throw coded('abuse_required');
+  if (link !== 'email' && !LINK_KINDS.includes(link)) throw coded('invalid_request');
+  try {
+    const wall = await keptWall(env, { key, userId, studio });
+    const post = await env.DB.prepare(
+      `SELECT id, author_user_id, created_at FROM piece_wall_posts post WHERE post.id = ?1 AND post.artwork_id = ?2 AND ${STANDING}`,
+    ).bind(postId, key).first();
+    if (!post) throw coded('post_not_found');
+    if (!withinTheirEra(wall, post.created_at)) throw coded('before_your_time');
+    await env.DB.prepare(
+      `INSERT INTO piece_wall_link_removals (post_id, link, public_code, keeper_user_id, abuse, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(post_id, link) DO NOTHING`,
+    ).bind(postId, link, key, studio && wall.holder === 'studio' ? 'studio' : userId, abuse, now).run();
+    return { removed: true };
+  } catch (error) {
+    if (waysMissing(error)) throw coded('ways_unavailable');
+    if (missingTable(error)) throw coded('wall_unavailable');
+    throw error;
+  }
+}
+
+/** The studio puts back a way to reach someone that was not abuse. */
+export async function restoreLink(env, { postId, link, now = new Date().toISOString() }) {
+  if (!env?.DB) throw coded('db_not_configured');
+  try {
+    const result = await env.DB.prepare(
+      'UPDATE piece_wall_link_removals SET restored_at = ?3 WHERE post_id = ?1 AND link = ?2 AND restored_at IS NULL',
+    ).bind(postId, link, now).run();
+    if (!result?.meta?.changes) throw coded('post_not_found');
+    return { restored: true };
+  } catch (error) {
+    if (waysMissing(error)) throw coded('ways_unavailable');
+    throw error;
+  }
+}
+
+/** Someone reading the book writes to a guest who said yes to it (G67). The letter is passed on, never kept. */
+export async function writeToGuest(env, { key, postId, name = null, from, words, trap = '', ipHash, origin = 'https://adrianrasmussen.com', now = new Date().toISOString() }) {
+  if (!env?.DB) throw coded('db_not_configured');
+  if (typeof trap === 'string' && trap.trim()) return { sent: true };
+  try {
+    const wall = await wallFor(env, key);
+    const post = await env.DB.prepare(
+      `SELECT id FROM piece_wall_posts post WHERE post.id = ?1 AND post.artwork_id = ?2 AND ${SHOWN}`,
+    ).bind(postId, key).first();
+    if (!post) throw coded('post_not_found');
+    return await passLetter(env, { postId, key, title: titleOf(wall.artworkId), name, from, words, ipHash, origin, now });
+  } catch (error) {
+    if (missingTable(error)) throw coded('wall_unavailable');
+    throw error;
+  }
+}
+
+/**
+ * Which walls and fires hold words now, by key, so a light on the globe knows
+ * whether it has a guest book to open. Keys only: no counts, no words.
+ */
+export async function listGuestBooks(env) {
+  if (!env?.DB) throw coded('db_not_configured');
+  try {
+    const found = rows(await env.DB.prepare(
+      `SELECT DISTINCT post.artwork_id AS key FROM piece_wall_posts post
+        WHERE post.parent_id IS NULL AND ${SHOWN} ORDER BY post.artwork_id ASC LIMIT 5000`,
+    ).all());
+    return found.map((row) => row.key).filter(isWallKey);
   } catch (error) {
     if (missingTable(error)) throw coded('wall_unavailable');
     throw error;

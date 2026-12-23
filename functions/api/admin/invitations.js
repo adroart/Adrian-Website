@@ -6,6 +6,7 @@ import {
 import {
   createArtworkInvitation,
   listArtworkInvitations,
+  readInvitationPlateCode,
   revokeArtworkInvitation,
 } from '../_lib/artworkInvitations.js';
 import { invitationLinkFor, letterStage, letterStates, sendInvitationLetter } from '../_lib/invitationLetter.js';
@@ -110,8 +111,9 @@ export async function onRequest({ request, env }) {
       exclusive: true,
       createdAt: new Date().toISOString(),
     });
+    const publicCode = await readInvitationPlateCode(env, String(parsed.value.keeperPieceId).trim());
     const link = await invitationLinkFor(env, result.invitationId, result.token, new URL(request.url).origin).catch(() => null);
-    if (!sendLetter) return jsonResponse({ ok: true, ...result, link }, 201);
+    if (!sendLetter) return jsonResponse({ ok: true, ...result, publicCode, link }, 201);
     let letter;
     try {
       letter = await sendInvitationLetter(env, {
@@ -125,7 +127,7 @@ export async function onRequest({ request, env }) {
     }
     // The token is still returned once, as before: if the letter did not go
     // out, Adrian can pass the link on himself.
-    return jsonResponse({ ok: true, ...result, link, letter }, 201);
+    return jsonResponse({ ok: true, ...result, publicCode, link, letter }, 201);
   } catch (error) {
     const code = typeof error?.code === 'string' ? error.code : '';
     if (code) return jsonResponse({ ok: false, error: code }, statusFor(code));

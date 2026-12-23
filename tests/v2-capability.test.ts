@@ -4,7 +4,7 @@ import { parseTier, stepDown, tierFor } from '../components/v2/foundation/capabi
 
 const base = { webgl2: true, memoryGb: 8, saveData: false, reducedMotion: false };
 
-describe('device tiers (backlog P6)', () => {
+describe('device tiers (backlog BP6)', () => {
   it('gives full 3D only with WebGL2, 4 GB or more and no data saver', () => {
     assert.equal(tierFor(base), 'full');
     assert.equal(tierFor({ ...base, memoryGb: undefined }), 'full');

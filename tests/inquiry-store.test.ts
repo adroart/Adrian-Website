@@ -47,7 +47,7 @@ const post = (env: object, body: object) => onRequestPost({
   env: { RESEND_API_KEY: 're_test_fixture', ...env },
 } as any);
 
-describe('inquiry storage (backlog P4)', () => {
+describe('inquiry storage (backlog BP4)', () => {
   it('names the door each request came through', () => {
     assert.equal(doorFor({ inquiryType: 'purchase' }), 'original');
     assert.equal(doorFor({ door: 'spaces' }), 'spaces');
@@ -117,6 +117,15 @@ describe('inquiry storage (backlog P4)', () => {
     const ok = await post({ DB: broken }, { name: 'D', email: 'd@example.test', vision: 'x', commissionType: 'personal' });
     assert.equal(ok.status, 200);
     assert.equal(send.mock.callCount(), 1);
+  });
+
+  it('keeps the request and says so plainly when the email service cannot be reached', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('network'); });
+    t.mock.method(console, 'error', () => {});
+    const { db, DB } = d1();
+    const res = await post({ DB }, { name: 'G', email: 'g@example.test', vision: 'x', commissionType: 'personal' });
+    assert.equal(res.status, 502);
+    assert.deepEqual({ ...(db.prepare('SELECT name, emailed FROM inquiries').get() as object) }, { name: 'G', emailed: 0 });
   });
 
   it('keeps the request when no email service is configured', async (t) => {

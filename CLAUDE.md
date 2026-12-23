@@ -40,10 +40,12 @@ Personal art website for Adrian Rasmussen, a multidisciplinary artist. It showca
 - **Claude and Astra (Codex) working together** → `todo/plans/rebuild/agents.md`. Claude builds version 2; Astra is optional and used rarely.
 - **Collector journey — the settled flow (READ BEFORE BUILDING ANY OF IT)** → `todo/plans/collector-screen-wording.md` is the master record: every screen's locked wording in Adrian's voice, the privacy model, the passing mechanic, the rules. Its two companions render the flow visually: `todo/plans/collector-flow-preview.html` (every screen as a phone card) and `todo/plans/collector-flow-chart.html` (the whole journey with branches). Open all three before touching registration, the piece page, unlock, transfer, or onboarding. The wording is locked; do not paraphrase it.
 - **The Resonant Grid, caretakers, the globe and its lights (READ BEFORE ANY GLOBE, ATLAS, CARETAKER OR DOT WORK)** → `canon/system/grid.md`. It digests every file where Adrian designed the system and opens with his rulings, which override any default in code or plans. The one most often broken: **the dot's size is the piece (its physical size and its cost); the dot's glow is how much its caretaker interacts with and feeds it.** Nobody is behind: continuous, soft-capped, never a count or a tier. The companion site's globe lives in the `adroart/mandalacodes` repo and follows the same rules.
+- **What relies on what (check before changing a part, a ruling or an engraved address)** → `canon/system/parts.md`, and `node tools/connections/check.mjs --on art:part:piece`. How names work across all of Adrian's projects: `tools/connections/README.md`. A new numbered list in a plan never uses a ruling's letters (A, D, G, H, P, R, S, W).
 - **QR registry and rules** → `data/qrRegistry.ts` (single source of truth for every issued QR code)
 - **Works page (permanent artwork record)** → `components/WorksPage.tsx` at `/works/:id`
 - **QR index (private registry)** → `components/QRIndex.tsx` at `/qr`
 - **QR redirect function** → `functions/qr/[number].js` (Cloudflare Function, permanent infrastructure)
+- **Short links (codes engraved in wood)** → `functions/Q/[code].js`, table `short_links` (migration 066), managed on `/qr`; a code is drawn for the laser with `scripts/v2/gateway/draw_gateway.py` (the dandelion, D18). Permanent once engraved: read `canon/system/permanence.md` before moving anything they lead to.
 - **Artwork / product data** → `data/mockData.ts`
 - **Images (`/media/image/*`)** → `docs/MEDIA-DELIVERY.md`. Originals are in R2 (`adrian-website-media`), served and resized by the media Worker `workers/media.js` (`wrangler.media.toml`, zone route `adrianrasmussen.com/media/*`, deployed by hand, not by merging). URLs come from `utils/media.ts`. Not Cloudinary: `todo/plans/archive/IMAGE-WORKFLOW-PLAN.md` is a superseded plan.
 - **Accounts and registry data** → `functions/api/`, `migrations/`, and the shared D1 database
@@ -79,7 +81,9 @@ remains discoverable; oracle framing belongs on mandalacodes, not here.
   components referenced it and were silently falling back to Helvetica.)
 - Version 2 headings are the exception: Jost 300 capitals, 0.2em tracking (`.v2-title`,
   `.v2-heading` in `src/master.css`), Adrian's pick of 16 December 2026 (canon/rulings.md D1).
-  The three roles above still hold for reading text, labels and data on version 2.
+  Inside version 2 there are only two faces (canon/rulings.md D20, 23 December 2026): Jost for titles,
+  headings, labels, buttons and figures, Lora upright for everything read; no italic, no Karla, no Cormorant,
+  no monospace. The type pass block at the end of `src/master.css` enforces it.
 - Text colour starts at the 600 step. The 300/400/500 steps of the wood and bronze
   scales fail WCAG AA on the light grounds (measured 1.52:1 to 3.91:1) and are border
   and background colours only. Inside a `.dark-preserve` band the scale is NOT

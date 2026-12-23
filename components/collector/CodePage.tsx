@@ -34,6 +34,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { C, F } from './tokens';
 import { COPY, PIECE, placeholder } from './copy';
 import { Brass, Eyebrow, Ground, TLink } from './ui';
+import SoftGlow from '../v2/wall/SoftGlow';
 
 /**
  * What a wired submit resolved to. The vault fires ONLY on 'vault' — an
@@ -215,6 +216,31 @@ export const CodePage: React.FC<Props> = ({
   return (
     <Ground light="j" pad="44px 30px 30px">
       {vault && <Vault />}
+
+      {/* Into the fire (the woven story, step two). A quiet ember waits low
+          behind the plate and warms a little as each character seats; when the
+          code is true and the vault opens, it rises into a full fire, the
+          offering received. The guest fire's own glow (SoftGlow), never a ball.
+          It sits behind everything and takes no taps. While it waits, its
+          centre stays just under the foot of the page at every width, so its
+          bright heart never sits behind the two links there. */}
+      <div
+        aria-hidden
+        data-collector="begin-fire"
+        style={{
+          position: 'absolute',
+          left: '50%',
+          bottom: vault ? '2%' : 0,
+          width: 'min(130%, 760px)',
+          aspectRatio: '1',
+          transform: vault ? 'translate(-50%, 0)' : 'translate(-50%, 63%)',
+          pointerEvents: 'none',
+          zIndex: 0,
+          transition: 'bottom 1.2s cubic-bezier(.22,.61,.36,1), transform 1.2s cubic-bezier(.22,.61,.36,1)',
+        }}
+      >
+        <SoftGlow level={vault ? 1 : 0.18 + 0.32 * (filled / 16)} motes={vault} className="block h-full w-full" />
+      </div>
 
       {/* the piece's name, and the way back to its page. Pressing Begin is
           easy to do by accident, and nothing has happened yet. */}

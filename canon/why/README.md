@@ -32,7 +32,7 @@ Source: [collector-screen-wording.md](../../todo/plans/collector-screen-wording.
 
 > "The artwork can move, the websites can change, and the steward can disappear, but the piece still carries a path home."
 
-Source: [charter.md](charter.md), "A final way to describe it" (Adrian's charter, July 2026). "Steward" is now "caretaker" (rulings G7).
+Source: [charter.md](charter.md), "A final way to describe it" (Adrian's charter, July 2026). "Steward" became "caretaker" (G7) and is now "keeper" (G64).
 
 ## The object carries the credential
 

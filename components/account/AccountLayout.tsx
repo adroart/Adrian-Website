@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation, Navigate } from 'react-router-dom';
 import { useAccount } from '../../lib/account/useAccount';
+import SignInTrigger from './SignInTrigger';
 import { LAUNCH_FLAGS } from '../../launchFlags';
 
 interface AccountLayoutProps {
@@ -45,9 +46,16 @@ const AccountLayout: React.FC<AccountLayoutProps> = ({ title, children }) => {
         <p className="font-serif text-wood-700">
           Please sign in to view this page.
         </p>
-        <a href={MANDALA_PROFILE_URL} className="mt-3 inline-block text-bronze-700 underline">
-          Open your Mandala profile
-        </a>
+        <div className="mt-6">
+          <SignInTrigger>
+            <button
+              type="button"
+              className="btn btn-primary"
+            >
+              Sign in
+            </button>
+          </SignInTrigger>
+        </div>
       </div>
     );
   }

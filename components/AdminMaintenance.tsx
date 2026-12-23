@@ -50,6 +50,7 @@ import {
   type MaintenanceTransferKind,
 } from '../utils/adminRegistryMaintenance';
 import { projectPlateDownloads, type IssuedPlatePackage } from '../utils/adminArtworkRegistry';
+import { SignInAgainToUnlock } from './registry/SignInAgainToUnlock';
 
 type SearchDraft = {
   publicCode: string;
@@ -1432,7 +1433,7 @@ const AdminMaintenance: React.FC = () => {
                   <>
                     <p>{plateEditor === 'void_plate'
                       ? 'The generated identity will be permanently retired and its code can never be reused.'
-                      : 'The piece keeps its public number, Ownership Code, caretaker, recovery qualification, and history. This recreates the existing fabrication package for new metal.'}</p>
+                      : 'The piece keeps its public number, Ownership Code, keeper, recovery qualification, and history. This recreates the existing fabrication package for new metal.'}</p>
                     <label htmlFor="maintenance-plate-disposition">
                       <span className={labelClass}>Physical disposition</span>
                       <textarea id="maintenance-plate-disposition" className={inputClass} rows={3} maxLength={1000} value={plateDisposition} onChange={event => { clearPlateAttempt(); setPlateDisposition(event.target.value); }} placeholder="Example: Incorrect plate destroyed and photographed; it will not be attached or circulated." required />
@@ -1493,6 +1494,7 @@ const AdminMaintenance: React.FC = () => {
                 {!registryUnlocked && (
                   <AdminAlert tone="warning">
                     <p>Unlock the private registry before confirming this permanent repair.</p>
+                    <SignInAgainToUnlock className={quietButtonClass} label="Sign in again to unlock (this page reloads)" />
                     <form className="maintenance-unlock-form" onSubmit={unlockRegistry}>
                       <label htmlFor="maintenance-registry-secret">
                         <span className={labelClass}>Registry secret</span>
@@ -1661,6 +1663,7 @@ const AdminMaintenance: React.FC = () => {
                 {!registryUnlocked && (
                   <AdminAlert tone="warning">
                     <p>Unlock the private registry before confirming this consequential change.</p>
+                    <SignInAgainToUnlock className={quietButtonClass} label="Sign in again to unlock (this page reloads)" />
                     <form className="maintenance-unlock-form" onSubmit={unlockRegistry}>
                       <label htmlFor="maintenance-registry-secret">
                         <span className={labelClass}>Registry secret</span>
@@ -1771,6 +1774,7 @@ const AdminMaintenance: React.FC = () => {
                 {!registryUnlocked && (
                   <AdminAlert tone="warning">
                     <p>Unlock the private registry before confirming this creator-history change.</p>
+                    <SignInAgainToUnlock className={quietButtonClass} label="Sign in again to unlock (this page reloads)" />
                     <form className="maintenance-unlock-form" onSubmit={unlockRegistry}>
                       <label htmlFor="maintenance-registry-secret">
                         <span className={labelClass}>Registry secret</span>
@@ -1873,6 +1877,7 @@ const AdminMaintenance: React.FC = () => {
                 {!registryUnlocked && (
                   <AdminAlert tone="warning">
                     <p>Unlock the private registry before confirming this consequential change.</p>
+                    <SignInAgainToUnlock className={quietButtonClass} label="Sign in again to unlock (this page reloads)" />
                     <form className="maintenance-unlock-form" onSubmit={unlockRegistry}>
                       <label htmlFor="maintenance-registry-secret">
                         <span className={labelClass}>Registry secret</span>

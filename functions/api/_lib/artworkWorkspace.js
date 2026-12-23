@@ -242,11 +242,11 @@ function nextActionProjection({
     && (!invitation || ['available', 'expired', 'revoked'].includes(invitation.state))) {
     return {
       label: invitation?.state === 'available'
-        ? 'Resolve caretaker invitation' : 'Create caretaker invitation',
+        ? 'Resolve keeper invitation' : 'Create keeper invitation',
       href: stablePath('/admin/invitations', { keeperPieceId: keeper.id }),
       reason: invitation?.state === 'available'
-        ? 'A caretaker invitation is waiting to be completed.'
-        : 'No completed caretaker invitation is recorded.',
+        ? 'A keeper invitation is waiting to be completed.'
+        : 'No completed keeper invitation is recorded.',
     };
   }
   if (legacySaleVerificationPath) {
@@ -258,7 +258,7 @@ function nextActionProjection({
   }
   if (keeper && isPublicRegistryCode(keeper.public_code)) {
     return {
-      label: 'Review caretaker experience',
+      label: 'Review keeper experience',
       href: stablePath(`/works/${encodeURIComponent(artwork.id)}`, { instance: keeper.public_code }),
       reason: 'See the public record for this exact piece.',
     };

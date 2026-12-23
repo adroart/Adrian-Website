@@ -4,7 +4,7 @@ import { FULL_ARCHIVE } from '../../data/mockData';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 
 /**
- * Inquiries, studio side (migration 058, backlog P4). Every commission and
+ * Inquiries, studio side (migration 058, backlog BP4). Every commission and
  * purchase request is kept as a private row before the studio email goes out,
  * so nothing is lost when an email fails. Adrian reads them here, marks one
  * replied or closed, and can erase what a person sent when they ask

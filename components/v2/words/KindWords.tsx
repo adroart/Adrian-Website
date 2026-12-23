@@ -82,8 +82,8 @@ export const LivingWords: React.FC<{ workId: string }> = ({ workId }) => {
   const words = kindWordsHere({ kind: 'living', workId });
   if (words.length === 0) return null;
   return (
-    <section aria-label="From its caretaker" className="flex flex-col items-center gap-8 pt-10" data-kind-words-piece={workId}>
-      <p className="v2-data text-v2-brass">From its caretaker</p>
+    <section aria-label="From its keeper" className="flex flex-col items-center gap-8 pt-10" data-kind-words-piece={workId}>
+      <p className="v2-data text-v2-brass">From its keeper</p>
       <Voices words={words} label="Choose whose words" />
     </section>
   );

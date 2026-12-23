@@ -13,8 +13,20 @@
  */
 
 import { v2On } from './utils/v2/launch';
+import { siteHost } from './utils/v2/mount';
 
 export const LAUNCH_FLAGS = {
+  /**
+   * POETRY, the Poetry link in the footer.
+   *
+   * OFF while there are no published poems. The built-in sample poem was
+   * removed, so /poetry would open on an empty page. The /poetry route still
+   * works and shows "Nothing here yet." Flip to true once the first poem is
+   * published from /admin/poetry.
+   * Files affected: Footer.tsx (link hidden)
+   */
+  poetry: false,
+
   /**
    * SHOP / CART — Online purchasing via Stripe
    *
@@ -134,6 +146,7 @@ export const LAUNCH_FLAGS = {
    * scripts and the Pages Functions so they cannot disagree. On when:
    *   - V2_LAUNCHED is true there (the launch: one line on `main`), or
    *   - the page is served from a host starting with "v2." (the v2 preview), or
+   *     under adrianrasmussen.com/v2 (utils/v2/mount.ts), or
    *   - the build sets VITE_ART_EXPERIENCE ("1" preview with stand-ins,
    *     "live" the launch rehearsal without them).
    * Plan: canon/launch-plan.md.
@@ -142,7 +155,7 @@ export const LAUNCH_FLAGS = {
    *   - components/v2/* (all new screens)
    */
   artExperience: v2On(
-    typeof window !== 'undefined' ? window.location.hostname : undefined,
+    siteHost(),
     (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ART_EXPERIENCE,
   ),
 };

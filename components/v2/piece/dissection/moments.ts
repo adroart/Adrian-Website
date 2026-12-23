@@ -1,5 +1,5 @@
 /**
- * The five moments of the take-apart (features.md S2): together, separating,
+ * The five moments of the take-apart (features.md FS2): together, separating,
  * open, one layer forward, back together. The arrow keys step through the
  * moments and then layer by layer. Pure, so the unit tests can walk it.
  */

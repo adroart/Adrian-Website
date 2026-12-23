@@ -136,7 +136,7 @@ const PlateStation: React.FC<{ onStepChange?: (step: string) => void }> = ({ onS
       <Ground light="d" pad="40px 30px 26px">
         <Eyebrow>The underside</Eyebrow>
         <div style={{ position: 'relative', paddingTop: 14 }}>
-          <Head><Ph>The code only its caretaker sees.</Ph></Head>
+          <Head><Ph>The code only its keeper sees.</Ph></Head>
         </div>
         <Body top={16}>
           <Ph>Engraved where a stranger holding the piece never looks. This is the Ownership Code, the same one shown once at registration.</Ph>

@@ -146,7 +146,7 @@ serves:
 
 > *[ code field ]*
 >
-> Turn the piece over. The code is written on its underside, and only its caretaker can see
+> Turn the piece over. The code is written on its underside, and only its keeper can see
 > it.
 >
 > Whoever holds the code holds access. Keep it safe.
@@ -223,9 +223,9 @@ two hairline rows, two intentions separated before either begins:
 > **For someone else**
 >
 > **Giving it as a gift** · leave your wishes with the piece; they are sealed until its new
-> caretaker unlocks it
+> keeper unlocks it
 >
-> **Passing on my own piece** · begin handing your caretakership to another
+> **Passing on my own piece** · begin handing its keeping to another
 
 **The gift path — LOCKED. No ownership moves.** The giver writes wishes; they seal into the
 piece; the record stays untouched. The wishes live with the piece forever: opened once by
@@ -254,7 +254,7 @@ Then the walk begins, with the giver's love already in the room.
 
 > **Passing it on**
 >
-> You are releasing Earth's Breath to its next caretaker. Everything you placed in it stays
+> You are releasing Earth's Breath to its next keeper. Everything you placed in it stays
 > with the piece forever, as its story. When they accept, your hold ends and theirs begins.
 >
 > **[ Begin the passing ]**
@@ -266,7 +266,7 @@ grasping:
 
 > **A passing begins**
 >
-> Earth's Breath is real, and it is in your hands. But it is held by another caretaker, and
+> Earth's Breath is real, and it is in your hands. But it is held by another keeper, and
 > nothing moves without them. We will ask them to let go; when they do, it becomes yours to
 > carry.
 
@@ -360,9 +360,10 @@ reads "the resonance you have infused it with.")*
 
 ## Vocabulary — decisions carried by every screen
 
-- **Caretaker / caretake.** LOCKED, Adrian confirmed 2026-08-09. The word for the person, on
-  every screen, everywhere. Not holder, not keeper, not steward. Arrived unprompted in his
-  most emotional sentence, which is why it is the true one.
+- **Keeper.** Adrian, 2026-12-23 (rulings G64): "The third one should be called the keeper",
+  and yes to it replacing caretaker everywhere people read. The quoted screen lines in this
+  file were changed that day; the notes around them keep the older word and mean the keeper.
+  Superseded: **Caretaker / caretake**, locked 2026-08-09, "Not holder, not keeper, not steward."
 - **The Resonant Grid.** LOCKED, Adrian confirmed 2026-08-09. The proper name of the living
   artwork, elevated from his own phrase. Named twice before it is unfolded: once on arrival,
   once on code confirmed; screen two of the four is then recognition, not surprise. Permanent
@@ -386,7 +387,7 @@ showcase and the unlock live on one page, and the dream door question died. Kept
 the reasoning survives; do not design the standalone version. One line from it worth
 reusing somewhere on the piece page or its story row: **Part of the Resonant Grid: every
 piece Adrian has released into the world belongs to one living artwork. Each piece is a
-light. Each caretaker feeds it.**
+light. Each keeper feeds it.**
 
 ---
 
@@ -692,7 +693,7 @@ The caretaker can invite others, a spouse, children, to place their love into th
 ### The yearly ritual
 
 > **Extended by section 6 (2026-08-10).** The ritual is now the same occasion as the
-> dream's yearly unlock, and it is not only the caretaker's: **every invited person has
+> dream's yearly unlock, and it is not only the keeper's: **every invited person has
 > their own birthday window** and places their own words for the year. The three choices
 > below still hold for the dream itself.
 
@@ -729,8 +730,8 @@ split is the answer to "what was paid lives behind the code, always."
 >
 > The story
 > The certificate *(made when, materials, year, series. NOT what was paid)*
-> The history *(the public spine; names only where a caretaker opened them)*
-> The dreams *(what caretakers chose to share, words with no name)*
+> The history *(the public spine; names only where a keeper opened them)*
+> The dreams *(what keepers chose to share, words with no name)*
 >
 > *Into the artist's website* — a text link, not a row
 >
@@ -1186,3 +1187,40 @@ Adrian clarified in the Studio finishing conversation:
 He also clarified that the artwork retains its enduring record of everyone who held it, their interactions and what they chose to share. A passing adds to that history rather than replacing or deleting it.
 
 This updates the earlier automatic travel rule for private contributions. Preserve entries, withhold successor reading until the author permits it, and let the author change their own contribution's permission after passing. Retaining this limited author control does not retain caretakership or allow changes to the next keeper's records. Reading permission is distinct from publication permission. Public history, permanently shared adult writing, sealed content and current Atlas location consent retain their separate rules. No revised screen wording is locked by this policy note; verify any new controls visually in the gated local prototype before rollout.
+
+
+### The declined passing, and what travels. LOCKED 2026-12-16
+
+Adrian read these on the real screens (screenshots of 2026-12-15) and answered "Yes to all."
+
+**The receiver says no.** The quiet link under the Accept pill on the offer screen:
+
+> This is not for me
+
+Pressing it ends the passing. Nothing has moved, and the caretaker can begin again. Someone who is only not ready needs no button: closing the page leaves the offer open for the rest of its 30 days.
+
+**What the receiver reads after:**
+
+> **It stays where it is**
+>
+> Nothing moved. Its caretaker still holds it, and can begin again if you change your mind.
+
+**What the caretaker reads**, on their page where "It is waiting for them" stood, and in the one email that tells them:
+
+> **It was not accepted**
+>
+> Nothing moved. It is still yours to carry, and you can begin again whenever you choose.
+
+**A past caretaker's own words.** On the piece page, under the public face, shown only to someone who once carried the piece and wrote in it. Read only.
+
+> **What you placed in it**
+>
+> Your words from the time you carried Earth's Breath. Only you can read them here. The piece has moved on.
+
+**What travels with it, corrected.** The August body line said private words open for whoever holds the piece. The 19 November 2026 rule replaced that: they stay closed to the next caretaker until their author opens them. The selling screen now reads:
+
+> **What travels with it**
+>
+> Everything you let shine stays shining, always. What you kept private stays with the piece, closed, until you choose to open it for whoever holds it.
+
+The note under it is unchanged. The control that lets an author open a private entry for the next caretaker is not built and has no wording yet.

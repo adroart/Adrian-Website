@@ -37,6 +37,15 @@ you" on the last screen. Open: what follows after they leave (proposed: "Tell me
 fire grows" by email through the Kit list, and greeting a returning guest by their light),
 waiting on Adrian's yes.
 
+23 December, 00:04 and 00:08 (G62): the goal is not an account. A guest leaves their mark
+with no sign in, sees what others left first ("be the first" when empty, the first words
+marked for good), shows a first name and, if they like, an Instagram handle beside their
+words on the public wall, and can share a story card of their words beside the piece. No
+likes, no counts, no messages from the artist. Without accounts: a hashed device token
+(so they can take their own words down), a hidden field for machines, six posts an hour
+from one place. Migration 065 `piece_wall_guests`; until it is applied, guests are asked
+to sign in as before. The hold is about one second.
+
 ## How it works
 
 1. **The card.** The caretaker downloads a small standing card (100 by 140 mm) from their
@@ -76,18 +85,31 @@ waiting on Adrian's yes.
 - Guests warm the glow, capped at two.
 - The five screens, their order and the hold to feed (G59), and every line on them.
 
+## The guest book (G67, G68, 23 December 2026)
+
+Dark glass, his pick of ten, in two places: the scanning screens with the page under them, and the globe
+(`/atlas?face=planet&book=<key>`). Decided on his behalf, any of these can change:
+
+- A light whose guests left words opens its book when touched, with "Read its dream" to its record. Any other light opens its record as before.
+- A piece in someone's home shows its book on the globe only if its keeper placed it on the map.
+- Words are read on the globe, never left there (G63).
+- A guest may leave Instagram, a website and an email. The address is never shown: people see "Write to Mara". One email asks its owner first, and every letter carries the way to stop. Letters are passed on, never kept.
+- The holder can take down one link as abuse and leave the words. The studio can put it back.
+
 ## Waiting on Adrian
 
 - His words for the five screens (`FOUND` in `components/v2/wall/FireFound.tsx`), the card
   (`FIRE_CARD_WORDS` in `utils/fireCard.ts`) and the holder's panel (`FIRE` in
   `components/v2/wall/WallPage.tsx`).
-- Whether guests should be able to feed without an account (a name only). Today they need one.
-- Migrations 063 and 064 applied (preview first), with his typed yes.
+- ~~Whether guests should be able to feed without an account (a name only). Today they need one.~~ Superseded 23 December 2026: they do, with a first name and an optional Instagram handle (G62, below).
+- Migrations 063 to 067 applied (preview first), with his typed yes. Until then nothing real can be left or sent.
+- The guest book's drafted words (`BOOK` in `GuestBook.tsx`, `WORDS` in `AtlasBook.tsx`, the letters lines in `WallPage.tsx`) and the two emails in `guestWays.js`.
 
 ## Where
 
 - Rules: `functions/api/_lib/pieceWall.js`; API `functions/api/wall/[artworkId].js`.
 - Page: `components/v2/wall/WallPage.tsx`; preview samples `/wall/<work id>?as=guest` and `?as=keeper`.
+- Guest book: `components/v2/wall/GuestBook.tsx`, `components/v2/atlas/AtlasBook.tsx`, `functions/api/_lib/guestWays.js`, `GET /api/wall` (which pieces have words).
 - Card: `utils/fireCard.ts`. The caretaker's way there: `components/v2/wall/PieceFireDoor.tsx`,
   to be placed on their own piece's page (`components/v2/caretaker/GardenPiece.tsx`, the
   garden thread's new page).

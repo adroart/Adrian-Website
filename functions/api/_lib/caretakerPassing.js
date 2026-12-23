@@ -96,7 +96,7 @@ async function sendSenderAcceptanceNotice(env, passingId) {
           from: `Adrian Rasmussen Art <${env.RESEND_FROM_EMAIL || 'noreply@adrianrasmussen.com'}>`,
           to: [row.sender_email],
           subject: `${row.title || row.piece_id} has been accepted`,
-          html: `<p>${html(row.title || row.piece_id)} has been accepted by its next caretaker.</p><p><a href="${html(link)}">Open the piece</a></p>`,
+          html: `<p>${html(row.title || row.piece_id)} has been accepted by its next keeper.</p><p><a href="${html(link)}">Open the piece</a></p>`,
         }),
       });
       ok = response.ok;
@@ -196,7 +196,7 @@ async function sendInvitation(env, row, rawToken) {
           from: `Adrian Rasmussen Art <${env.RESEND_FROM_EMAIL || 'noreply@adrianrasmussen.com'}>`,
           to: [row.recipient_email],
           subject: `${row.title || row.piece_id} is waiting for you`,
-          html: `<p>A caretaker has begun passing ${html(row.title || row.piece_id)} to you.</p><p><a href="${html(link)}">Open the piece and accept the passing</a></p><p>This invitation expires in 30 days.</p>`,
+          html: `<p>A keeper has begun passing ${html(row.title || row.piece_id)} to you.</p><p><a href="${html(link)}">Open the piece and accept the passing</a></p><p>This invitation expires in 30 days.</p>`,
         }),
       });
       ok = response.ok;

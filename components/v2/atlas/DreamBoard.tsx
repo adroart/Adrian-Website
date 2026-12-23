@@ -18,6 +18,8 @@ import {
 } from '../../../utils/dreamBoard';
 import { piecePath } from '../../../utils/pieceSlug';
 import { whenSaid } from '../../../utils/pieceWall';
+import { PieceRoom } from '../wall/GuestBook';
+import { bookKeyOf } from './AtlasBook';
 import { publicVenueFor } from '../../../data/v2/globe/venues';
 import { LINK_PLACE, linkLabel, type Signature } from '../../../utils/sharedLinks';
 import ArtImage from '../../ArtImage';
@@ -212,11 +214,12 @@ const SampleStamp: React.FC<{ className?: string }> = ({ className = '' }) => (
   <span className={`v2-sample-stamp ${className}`} data-sample-stamp data-honest-label="placeholder">Sample</span>
 );
 
-/* ─── Dreams: a paper card for each piece holding words ─────────────────── */
+/* ─── Dreams: a dark glass card for each piece holding words ─────────────────── */
 
 /**
  * The trial's dream card (Adrian chose the trial's desktop on 16 December,
- * canon/blueprint/one-site-picks.md): a sheet of paper with the question it
+ * canon/blueprint/one-site-picks.md), on dark glass in front of its own piece
+ * since 23 December (G69, in place of craft paper): the question it
  * answers and the words at reading size, cut softly at its foot, opening to
  * the whole record, signed at its foot by who wrote it and where; who they
  * are, their links and the piece open inside the record. Dreams are
@@ -234,6 +237,7 @@ const DreamCard: React.FC<{
   const lead = leadWords(card, question);
   const count = wordsWithQuestions(card).length;
   const who = card.signedBy?.name;
+  const art = archiveById.get(card.artworkId);
   const where = card.place ? card.place.city : null;
   return (
     <li
@@ -250,8 +254,10 @@ const DreamCard: React.FC<{
         type="button"
         onClick={onOpen}
         aria-label={`Read the words in ${card.title}`}
-        className={`v2-paper v2-kraft v2-dream-card group relative block w-full text-left outline-none ${kin ? 'v2-dream-card-kin' : ''}`}
+        className={`v2-dream-card group ${kin ? 'v2-dream-card-kin' : ''}`}
       >
+        {art && <PieceRoom art={art} width={800} />}
+        <span className="v2-glass v2-dream-glass">
         {lead && (
           <>
             <span className={`v2-dream-card-label ${sample ? 'pr-20' : ''}`}>{lead.question}</span>
@@ -259,7 +265,6 @@ const DreamCard: React.FC<{
           </>
         )}
         {sample && <SampleStamp className="absolute top-3 right-3" />}
-        <span aria-hidden className="v2-dream-card-fade" />
         {/* The person is inside the words, signed at their foot like a letter
             (Adrian, 12:34 16 December: "The person is connected to the words...
             The words should touch and move you. So you want to find out more.").
@@ -268,6 +273,7 @@ const DreamCard: React.FC<{
           {who ?? 'Someone'}{where ? `, ${where}` : ''}
         </span>
         <span className="v2-dream-card-more">{count > 1 ? `All ${count} answers` : 'Read on'}</span>
+        </span>
       </button>
       {kin && <span className="mt-1 v2-data text-v2-brass">{kin.bonds[0]}</span>}
     </li>
@@ -447,7 +453,8 @@ const Record: React.FC<{
   onStep: (dir: 1 | -1) => void;
   onClose: () => void;
   onGlobe: () => void;
-}> = ({ card, span, sample, kin, onOpenKin, onWord, hasPrev, hasNext, onStep, onClose, onGlobe }) => {
+  onBook?: () => void;
+}> = ({ card, span, sample, kin, onOpenKin, onWord, hasPrev, hasNext, onStep, onClose, onGlobe, onBook }) => {
   const art = archiveById.get(card.artworkId);
   const [face, setFace] = useState<'words' | 'art'>(holdsWords(card) ? 'words' : 'art');
   const panel = useRef<HTMLDivElement>(null);
@@ -488,10 +495,12 @@ const Record: React.FC<{
         role="region"
         aria-label={`The record of ${card.title}`}
         data-board-record={card.key}
-        className="v2-kraft relative w-full h-full min-h-[28rem] flex flex-col outline-none scroll-mt-40 md:scroll-mt-24"
+        className="v2-record outline-none scroll-mt-40 md:scroll-mt-24"
       >
-        <div className="flex items-start justify-between gap-4 px-5 md:px-8 pt-5 pb-3">
-          <div className="min-w-0">
+        {art && <PieceRoom art={art} />}
+        <div className="v2-glass v2-record-glass">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 md:px-8 pt-5 pb-3">
+          <div className="min-w-0 basis-full sm:basis-0 grow">
             <h3 className="v2-heading truncate">{card.title}</h3>
             {sample && holdsWords(card) && <SampleStamp className="mt-2" />}
             {facts && <p className="v2-data text-v2-ink-muted" data-record-place={card.place ? true : undefined}>{facts}</p>}
@@ -532,7 +541,7 @@ const Record: React.FC<{
                     />
                   </article>
                 ) : (
-                  <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its caretaker.' : 'Waiting for a dream.'}</p>
+                  <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its keeper.' : 'Waiting for a dream.'}</p>
                 )}
                 {card.answers.length > 0 && (
                   <ul className="flex flex-col gap-7 border-t border-v2-line pt-6" data-record-answers>
@@ -594,11 +603,12 @@ const Record: React.FC<{
           <span className="mx-auto flex items-center gap-6">
             {card.city && <button type="button" className="v2-link font-body text-sm" onClick={onGlobe}>on the globe</button>}
             {href && <Link to={href} className="v2-link font-body text-sm">its page</Link>}
-            {/* The wall is the public piece's own experience (Adrian, 23:41 16 December): only a piece standing in a public place has one. */}
-            {publicVenueFor(card.artworkId) && <Link to={`/wall/${encodeURIComponent(card.artworkId)}`} className="v2-link font-body text-sm" data-record-wall>its wall</Link>}
+            {/* A piece standing in public always has its book; a held one shows it once guests have left words in it (G63, G67). */}
+            {onBook && <button type="button" className="v2-link font-body text-sm" onClick={onBook} data-record-book>its guest book</button>}
             <button type="button" className="v2-word" onClick={onClose}>close</button>
           </span>
           <button type="button" className="v2-word" disabled={!hasNext} onClick={() => onStep(1)} aria-label="The piece after">after</button>
+        </div>
         </div>
       </div>
     </li>
@@ -620,11 +630,14 @@ const VIEW_LABEL: Record<BoardView, string> = { dreams: 'Dreams', art: 'Art', pe
 const DreamBoard: React.FC<{
   board: DreamBoardState;
   onGlobe: (card: BoardCard) => void;
-  /** "Put words into your piece": the way to feeding your own piece */
+  /** "How to feed a piece": the way to the steps under the board */
   onFeed?: () => void;
   /** The piece being read or pointed at, so the planet beside the board turns to it */
   onHot?: (card: BoardCard) => void;
-}> = ({ board, onGlobe, onFeed, onHot }) => {
+  /** whether a piece's guest book holds words, and opening it over the globe */
+  hasBook?: (key: string | null) => boolean;
+  onBook?: (key: string) => void;
+}> = ({ board, onGlobe, onFeed, onHot, hasBook, onBook }) => {
   const reduced = useReducedMotion();
   const list = useRef<HTMLUListElement>(null);
   const { shown, leaving } = useDroppingList(board.visible, reduced);
@@ -636,6 +649,10 @@ const DreamBoard: React.FC<{
   const view = board.view;
   const wordsShown = shown.filter(holdsWords);
 
+  const bookOf = (card: BoardCard) => {
+    const key = bookKeyOf(card);
+    return onBook && key && (hasBook?.(key) || publicVenueFor(card.artworkId)) ? () => onBook(key) : undefined;
+  };
   const renderRecord = (card: BoardCard, span: string) => (
     <Record
       key="__record"
@@ -650,6 +667,7 @@ const DreamBoard: React.FC<{
       onStep={board.step}
       onClose={board.close}
       onGlobe={() => onGlobe(card)}
+      onBook={bookOf(card)}
     />
   );
   const [typed, setTyped] = useState(board.query.search);
@@ -734,7 +752,7 @@ const DreamBoard: React.FC<{
           <h2 id="board-heading" className="v2-heading">The dream board</h2>
           {onFeed && (
             <button type="button" onClick={onFeed} className="hidden md:inline-block v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-board-feed>
-              Put words into your piece
+              How to feed a piece
             </button>
           )}
         </header>
@@ -878,7 +896,7 @@ const DreamBoard: React.FC<{
 
         {onFeed && (
           <button type="button" onClick={onFeed} className="md:hidden self-start v2-link font-body" data-board-feed-phone>
-            Put words into your piece
+            How to feed a piece
           </button>
         )}
       </div>

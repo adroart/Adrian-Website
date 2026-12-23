@@ -10,7 +10,7 @@ Built on the `v2` branch only. The live site does not change.
 
 ## Progress
 
-**15 December 2026.** S0 to S4 built on `claude/v2-1-work-page`, proposed into `v2`. Screens: [screenshots](screens/v2-1/). Tests: `npm run test:v2` (12 of 12 pass, phone and desktop, accessibility included), `tests/physical-originals.test.ts` (8 of 8). The live site is unchanged with the switch off; the existing e2e suites give the same results as the B0 baseline. Next: S5, Adrian looks at it on his phone; then apply migration 053 to the preview database once it exists.
+**15 December 2026.** VN0 to VN4 built on `claude/v2-1-work-page`, proposed into `v2`. Screens: [screenshots](screens/v2-1/). Tests: `npm run test:v2` (12 of 12 pass, phone and desktop, accessibility included), `tests/physical-originals.test.ts` (8 of 8). The live site is unchanged with the switch off; the existing e2e suites give the same results as the B0 baseline. Next: VN5, Adrian looks at it on his phone; then apply migration 053 to the preview database once it exists.
 
 How to see it: `VITE_ART_EXPERIENCE=1 npm run dev`, or any deploy served from a host starting with `v2.`. Defaults chosen while waiting for Adrian: the opening uses the first featured work (`OPENING_WORK_ID` in `components/v2/workDisplay.ts`), on dark wood; the work page follows the site's day and night palette.
 
@@ -18,12 +18,12 @@ How to see it: `VITE_ART_EXPERIENCE=1 npm run dev`, or any deploy served from a 
 
 | Step | What | Depends on | Who | Done when |
 |---|---|---|---|---|
-| S0 | Create `v2` from `main`. Add `LAUNCH_FLAGS.artExperience` (false on `main`, true on `v2`) | none | Claude | `v2` builds and all current tests pass |
-| S1 | B1a: physical originals. D1 migration, a selector `availabilityFor(design, size)`, and a small studio screen to add or change a count | S0 | Claude | Fixture B behaves as T01 says. Adrian can add one real count in under a minute |
-| S2 | Work page layout (below) at the existing `/creations/:slug` URL, behind the flag | S1 | Claude | T01 and T02 pass. Screenshots at 390 and 1440 px in the PR |
-| S3 | Grid with Available (below) | S1 | Claude | Filters survive Back and refresh. Only counted originals show as available |
-| S4 | Opening (below) at `/` behind the flag | S2, one signature work from Adrian | Claude | Three routes visible at 360 px without scrolling |
-| S5 | Phone rehearsal of V2-1 | S2 to S4 | Claude (Playwright at phone sizes), then Adrian | One report, fixes merged, Adrian approves on his phone |
+| VN0 | Create `v2` from `main`. Add `LAUNCH_FLAGS.artExperience` (false on `main`, true on `v2`) | none | Claude | `v2` builds and all current tests pass |
+| VN1 | B1a: physical originals. D1 migration, a selector `availabilityFor(design, size)`, and a small studio screen to add or change a count | VN0 | Claude | Fixture B behaves as T01 says. Adrian can add one real count in under a minute |
+| VN2 | Work page layout (below) at the existing `/creations/:slug` URL, behind the flag | VN1 | Claude | T01 and T02 pass. Screenshots at 390 and 1440 px in the PR |
+| VN3 | Grid with Available (below) | VN1 | Claude | Filters survive Back and refresh. Only counted originals show as available |
+| VN4 | Opening (below) at `/` behind the flag | VN2, one signature work from Adrian | Claude | Three routes visible at 360 px without scrolling |
+| VN5 | Phone rehearsal of V2-1 | VN2 to VN4 | Claude (Playwright at phone sizes), then Adrian | One report, fixes merged, Adrian approves on his phone |
 
 The preview address needs the Cloudflare token ([v2](v2.md)). Until then each PR carries phone screenshots, and Adrian can run `npm run dev` on Creation.
 
@@ -64,7 +64,7 @@ One real work fills the first screen on the dark wood ground, title small at the
 
 ### Design checks on every screen
 
-Claude runs these, not Astra: the existing contrast and axe tests (`npm run test:e2e`), Playwright screenshots at 360, 390 and 1440 px, reduced motion, keyboard. The banned words test from review R08.
+Claude runs these, not Astra: the existing contrast and axe tests (`npm run test:e2e`), Playwright screenshots at 360, 390 and 1440 px, reduced motion, keyboard. The banned words test from review RV08.
 
 ## Astra
 

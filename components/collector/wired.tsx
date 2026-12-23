@@ -60,11 +60,14 @@ import { InvitationPage } from './InvitationPage';
 import { heldInvitation } from './invitationLink';
 import { IgnitionMoment } from './ignitionMoment';
 import type { IgnitionScene } from './ignitionScene';
+import { lightsDoorUrl } from '../../utils/lightsDoor';
+import { readInvitationToken } from '../../utils/invitationLink';
 import { PrivacyChoices } from './PrivacyChoices';
 import { WALK, WalkScreen, Screen, SHOW_LAMPS_DEFAULT } from './walk';
 import { VaultArrival } from './vaultArrival';
 import { StateScreen } from './states';
 import type { RoomKey } from './rooms';
+import { LIGHT_DOOR } from './rooms';
 import { PendingBindProvider, usePendingBind, normalizeTypedCode } from './pendingBind';
 import type { FamilyLive, FamilyPerson, GardenLive, PieceLive, Quiet } from './live';
 import {
@@ -323,7 +326,10 @@ export type WiredJourneyProps = {
 export const WiredJourney: React.FC<WiredJourneyProps> = props => {
   const account = useAccount();
   const pending = usePendingBind();
-  const [invitationIntent, setInvitationIntent] = useState(false);
+  /* a token kept from the invitation link (utils/invitationLink.ts) is the intent */
+  const [invitationIntent, setInvitationIntent] = useState(
+    () => readInvitationToken(props.identity.publicCode) !== null,
+  );
   const confirmedOwner = useRef<string | null>(null);
   if (account.isLoaded) confirmedOwner.current = account.isSignedIn ? account.userId : null;
   const owner = confirmedOwner.current;
@@ -425,6 +431,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const keeperStatus = keeper.status === 'ready' ? keeper.data : null;
   const isYours = Boolean(keeperStatus?.byYou);
   const keeperPieceId = keeperStatus?.keeperPieceId ?? null;
+  const lightsHref = isYours && keeperStatus?.light && !keeperStatus.light.hidden ? lightsDoorUrl(publicCode) : null;
 
   const incomingPassing = useQuiet<CaretakerPassing | null>(
     Boolean(passingToken && signedIn),
@@ -1248,9 +1255,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       letters: isYours ? letters : null,
       setDisplayLocation: isYours ? setDisplayLocation : null,
       light: isYours ? keeperStatus?.light ?? null : null,
+      lightsHref,
       setLightHidden: isYours ? setLightHidden : null,
     }),
-    [identity, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
+    [identity, publicCode, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, letters, priceHistory, setDisplayLocation, setLightHidden],
   );
 
   /* ---------------- copy, dressed with the real piece ----------------
@@ -1368,6 +1376,14 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       if (key === 'light47') {
         if (gatheringPrivate) screen.body = PRIVACY_PENDING;
         else if (!lamps[1]) screen.body = 'Your artwork is registered. Its location stays off the grid until you choose to place it.';
+        /* A piece with a light: the lights are the brass act, and the locked
+           way to its page stays beside it as the quiet link. */
+        if (lightsHref) {
+          screen.link = screen.pill;
+          screen.linkTo = screen.to;
+          screen.pill = LIGHT_DOOR;
+          screen.pillHref = lightsHref;
+        }
       }
 
       /* the ritual's one-press answers become real actions: the demo rows
@@ -1433,7 +1449,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
           : [['Stop the passing', 'Nothing has moved yet.', '__cancelPassing']];
       }
       if (key === 'passsell') {
-        screen.body = ph('The piece keeps its history. What was shared stays shared. You choose whether later caretakers may read your private records.');
+        screen.body = ph('The piece keeps its history. What was shared stays shared. You choose whether later keepers may read your private records.');
         screen.note = ph('Your private records stay preserved. You can change their sharing choices later, even after the passing. Anything sealed stays sealed.');
         screen.link = ph('Review your private records');
         screen.linkTo = '__privateHistory';
@@ -1450,7 +1466,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       return screen;
     },
-    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps],
+    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, lightsHref],
   );
 
   /* ---------------- navigation ---------------- */
@@ -1842,10 +1858,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     );
   } else if (step.kind === 'passing-result') {
     const copy = {
-      accepted: ['The passing is complete', 'This piece now rests with its next caretaker.'],
+      accepted: ['The passing is complete', 'This piece now rests with its next keeper.'],
       cancelled: ['The passing was stopped', 'Nothing moved.'],
       declined: [COPY.passing.declinedHead, COPY.passing.declinedBody],
-      expired: ['The passing has expired', 'Nothing moved. Its caretaker can begin again.'],
+      expired: ['The passing has expired', 'Nothing moved. Its keeper can begin again.'],
       error: ['The passing did not land', 'Nothing moved. Return to the piece and try again.'],
     }[step.state];
     surface = (

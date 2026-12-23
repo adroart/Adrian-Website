@@ -4,7 +4,7 @@
  * The rule this file exists for: the site never says a piece is available unless
  * Adrian has counted that exact object (a row in physical_originals). Everything
  * else is either a fact from the catalogue ("made to order") or an honest
- * "confirm availability". See todo/plans/rebuild/v2-next.md, step S1.
+ * "confirm availability". See todo/plans/rebuild/v2-next.md, step VN1.
  */
 import type { Artwork } from '../types';
 

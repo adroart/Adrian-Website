@@ -6,26 +6,43 @@
  *   { action: 'post', body, parentId? }        leave words, or answer a post
  *   { action: 'remove', postId }               take your own words down
  *   { action: 'flag', postId }                 mark a post for whoever looks after it
+ * POST /api/wall/<AR-code> with no account (migration 065, Adrian 23 December 2026):
+ *   { action: 'guest-post', body, name?, instagram?, website?, email?, fax? }   a guest leaves words on a piece's fire
+ *   { action: 'remove', postId }               a guest takes their own words down
+ *   Both carry the X-Fire-Guest header: the random token the guest's device keeps.
+ *   `fax` is a field no person sees; a machine that fills it is thanked and dropped.
+ *   `email` is never shown: it only lets people write to them, after they say yes from their inbox (067).
+ * POST with no account at all:
+ *   { action: 'write', postId, from, words, name?, fax? }   pass a letter to a guest who said yes to it
+ *   { action: 'letters', postId, token, allow }             that guest's own yes or no, from their inbox
  *
  * <artworkId> may be a catalogue work id (a wall Adrian placed in public) or a
  * physical piece's public code AR-XXXXXXXX (that piece's fire, migration 064).
  * Whoever looks after a piece's fire (its caretaker, or the studio while the
  * piece is still Adrian's) also has:
  *   { action: 'keep-remove', postId, abuse }   take abuse off this piece's fire (ABUSE), only from their own era
+ *   { action: 'keep-remove-link', postId, link, abuse }   take down one way to reach someone, leaving the words
  *   { action: 'keep-fire', open }              open or close it to new words from guests
  *
  * Version 2 only: on the live site it answers 404.
  */
 import { jsonResponse, verifyRequest, requireUser } from '../_lib/auth.js';
 import { clientErrorCode } from '../_lib/clientError.js';
+import { clientIp } from '../_lib/ratelimit.js';
 import {
   flagWallPost,
+  guestIdFor,
+  ipHashFor,
+  postAsGuest,
   keeperRemoveWallPost,
   postToWall,
   readWall,
   removeOwnWallPost,
   setPieceFire,
+  keeperRemoveLink,
+  writeToGuest,
 } from '../_lib/pieceWall.js';
+import { answerGuestLetters } from '../_lib/guestWays.js';
 import { isAdminEmail } from '../_lib/staff.js';
 import { isV2Request } from '../../gallery.js';
 
@@ -35,7 +52,13 @@ const FIELDS = {
   flag: { required: ['action', 'postId'], optional: [] },
   'keep-remove': { required: ['action', 'postId', 'abuse'], optional: [] },
   'keep-fire': { required: ['action', 'open'], optional: [] },
+  'guest-post': { required: ['action', 'body'], optional: ['name', 'instagram', 'website', 'email', 'fax'] },
+  'keep-remove-link': { required: ['action', 'postId', 'link', 'abuse'], optional: [] },
+  write: { required: ['action', 'postId', 'from', 'words'], optional: ['name', 'fax'] },
+  letters: { required: ['action', 'postId', 'token', 'allow'], optional: [] },
 };
+
+const GUEST_ACTIONS = new Set(['guest-post', 'remove']);
 
 /** Whether the signed-in person is Adrian's studio, who looks after the pieces still his. */
 async function isStudio(env, auth) {
@@ -46,9 +69,9 @@ async function isStudio(env, auth) {
 
 export function wallErrorStatus(code) {
   if (code === 'wall_not_found' || code === 'post_not_found') return 404;
-  if (['email_not_verified', 'fire_closed', 'not_keeper', 'before_your_time'].includes(code)) return 403;
+  if (['email_not_verified', 'fire_closed', 'not_keeper', 'before_your_time', 'guests_not_here', 'letters_link_invalid', 'letters_closed'].includes(code)) return 403;
   if (code === 'wall_slow_down') return 429;
-  if (code === 'db_not_configured' || code === 'wall_unavailable') return 503;
+  if (code === 'db_not_configured' || code === 'wall_unavailable' || ['guests_unavailable', 'ways_unavailable', 'letters_unavailable', 'letter_failed'].includes(code)) return 503;
   return 400;
 }
 
@@ -71,16 +94,15 @@ export async function onRequest({ request, env, params }) {
     if (request.method === 'GET') {
       // Reading needs no account; a signed in reader is told which posts are theirs.
       const viewer = await verifyRequest(request, env).catch(() => null);
+      const guest = viewer?.userId ? null : await guestIdFor(request.headers.get('X-Fire-Guest'));
       const wall = await readWall(env, {
         artworkId,
-        viewer: viewer?.userId ?? null,
+        viewer: viewer?.userId ?? guest,
         studio: await isStudio(env, viewer),
         before: new URL(request.url).searchParams.get('before'),
       });
       return jsonResponse(wall, { status: 200, headers: { 'Cache-Control': 'no-store' } }, request, env);
     }
-    const auth = await requireUser(request, env);
-    if (auth instanceof Response) return auth;
     let body;
     try {
       body = await request.json();
@@ -89,6 +111,46 @@ export async function onRequest({ request, env, params }) {
     }
     if (!exact(body)) return jsonResponse({ error: 'invalid_input' }, { status: 400 }, request, env);
     const now = new Date().toISOString();
+    const origin = new URL(request.url).origin;
+    if (body.action === 'write') {
+      const result = await writeToGuest(env, {
+        key: artworkId, postId: body.postId, name: body.name ?? null, from: body.from, words: body.words,
+        trap: body.fax ?? '', ipHash: await ipHashFor(clientIp(request)), origin, now,
+      });
+      return jsonResponse(result, { status: 200 }, request, env);
+    }
+    if (body.action === 'letters') {
+      return jsonResponse(await answerGuestLetters(env, { postId: body.postId, token: body.token, allow: body.allow, now }), { status: 200 }, request, env);
+    }
+    // A guest with no account (G62): they leave words on a piece's fire, and take their own down.
+    const token = request.headers.get('X-Fire-Guest');
+    const signedIn = await verifyRequest(request, env).catch(() => null);
+    if (!signedIn?.userId && token && GUEST_ACTIONS.has(body.action)) {
+      let result;
+      if (body.action === 'guest-post') {
+        result = await postAsGuest(env, {
+          token,
+          name: body.name ?? null,
+          instagram: body.instagram ?? null,
+          website: body.website ?? null,
+          email: body.email ?? null,
+          trap: body.fax ?? '',
+          origin,
+          artworkId,
+          body: body.body,
+          ipHash: await ipHashFor(clientIp(request)),
+          now,
+        });
+      } else {
+        const guestId = await guestIdFor(token);
+        if (!guestId) return jsonResponse({ error: 'invalid_input' }, { status: 400 }, request, env);
+        result = await removeOwnWallPost(env, { userId: guestId, postId: body.postId, now });
+      }
+      return jsonResponse(result, { status: 200 }, request, env);
+    }
+    if (body.action === 'guest-post') return jsonResponse({ error: 'invalid_input' }, { status: 400 }, request, env);
+    const auth = await requireUser(request, env);
+    if (auth instanceof Response) return auth;
     const studio = await isStudio(env, auth);
     const keeping = { userId: auth.userId, studio, key: artworkId, now };
     let result;
@@ -108,6 +170,8 @@ export async function onRequest({ request, env, params }) {
       result = await flagWallPost(env, { userId: auth.userId, postId: body.postId, now });
     } else if (body.action === 'keep-remove') {
       result = await keeperRemoveWallPost(env, { ...keeping, postId: body.postId, abuse: body.abuse });
+    } else if (body.action === 'keep-remove-link') {
+      result = await keeperRemoveLink(env, { ...keeping, postId: body.postId, link: body.link, abuse: body.abuse });
     } else {
       result = await setPieceFire(env, { ...keeping, open: body.open });
     }

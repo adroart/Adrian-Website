@@ -532,9 +532,9 @@ describe('the sender is told once that a passing was not accepted', () => {
     }
   });
 
-  it('keeps the email words in step with the on-screen proposal', () => {
+  it('keeps the email words in step with the locked on-screen words', () => {
     const copy = readFileSync(new URL('../components/collector/copy.ts', import.meta.url), 'utf8');
-    assert.ok(copy.includes("declinedSenderHead: ph('It was not accepted')"));
+    assert.ok(copy.includes("declinedSenderHead: locked('It was not accepted')"));
     assert.ok(copy.includes('Nothing moved. It is still yours to carry, and you can begin again whenever you choose.'));
   });
 });

@@ -169,7 +169,7 @@ test('recipient refusal and replay never continue or reveal a recipient', async 
   await enter(page);
   for (const [code, message] of [
     ['invitation_recipient_mismatch', 'Sign in with the verified email address this invitation was sent to.'],
-    ['piece_already_held', 'This piece already has a caretaker. Contact Adrian if this seems wrong.'],
+    ['piece_already_held', 'This piece already has a keeper. Contact Adrian if this seems wrong.'],
     ['invitation_used', 'This invitation has already been answered. If that was not you, contact Adrian.'],
   ]) {
     refusal = code;

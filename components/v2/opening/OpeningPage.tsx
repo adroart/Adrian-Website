@@ -1,3 +1,4 @@
+import FootLine from '../foundation/FootLine';
 import React, { useEffect } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
@@ -8,7 +9,7 @@ import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
 import { useAccount } from '../../../lib/account/useAccount';
-import { openingWork } from '../workDisplay';
+import { displayTitle, metaLine, openingWork } from '../workDisplay';
 import PullBack from './PullBack';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
@@ -77,6 +78,9 @@ const OpeningPage: React.FC = () => {
   const enter = (
     <div className="v2-opening-enter" data-opening-enter>
       <p className="v2-plate-head" data-forming-clear>{OPENING_INVOCATION.head}</p>
+      {/* Adrian 23 Dec 09:09: the name belongs with its words, as on a gallery label, not floating above the frame. */}
+      <p className="v2-plate-title" aria-hidden="true" data-forming-clear>{displayTitle(work)}</p>
+      <p className="v2-plate-meta v2-data" data-forming-clear>{metaLine(work)}</p>
       {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
       <div className="v2-invocation" data-invocation>
         {OPENING_INVOCATION.lines.map((line, i) => (
@@ -194,11 +198,7 @@ const OpeningPage: React.FC = () => {
       {/* The globe was told above, so no second globe here. */}
       <footer className="border-t border-v2-line py-6 text-center" data-opening-foot>
         <p className="v2-data text-v2-ink-muted">
-          <Link to="/account" className="hover:text-v2-ink" data-foot-account>{isSignedIn ? 'Your account' : 'Sign in'}</Link>
-          {' · '}
-          <Link to="/privacy" className="hover:text-v2-ink">Privacy</Link>
-          {' · '}
-          <Link to="/terms" className="hover:text-v2-ink">Terms</Link>
+          <FootLine isSignedIn={isSignedIn} />
         </p>
       </footer>
     </div>

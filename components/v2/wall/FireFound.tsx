@@ -3,13 +3,19 @@ import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
 import { piecePath } from '../../../utils/pieceSlug';
-import type { WallThread } from '../../../utils/pieceWall';
+import type { WallThread, WallWriter } from '../../../utils/pieceWall';
 import { cutoutFor } from '../../../data/v2/cutouts';
 import ArtImage from '../../ArtImage';
 import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import { neighboursOf } from '../piece/neighbours';
+import { STORIES } from '../../../data/generatedStories';
+import { resolveStory } from '../../../data/v2/stories';
 import FormingParticles, { type FormingHandle } from '../opening/FormingParticles';
 import SoftGlow from './SoftGlow';
+import { wordsCard } from './wordsCard';
+import { instagramHandle, websiteAddress } from '../../../utils/fireGuest';
+import { GlassCard, GuestReader, PieceRoom, type Reading, type SendLetter } from './GuestBook';
+import { imageSrc } from '../../../utils/media';
 import { atlasLightPath } from '../foundation/v2Paths';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor, displayTitle } from '../workDisplay';
@@ -42,27 +48,58 @@ import { altFor, displayTitle } from '../workDisplay';
  * Every line here is drafted, not Adrian's yet (FOUND).
  */
 
+/** Who left the words, when they gave no name: the dream board's own word. */
+const SOMEONE = 'Someone';
+
 export const FOUND = {
   skip: 'Skip to its fire',
   tap: 'Tap to go on',
+  // the same cue where there is a mouse and nothing to tap
+  click: 'Click to go on',
+  on: 'Go on',
   found: 'You found a light.',
-  foundUnder: 'We are drawn to these pieces by resonance.',
-  grid: 'A resonant grid across the planet.',
-  gridUnder: 'People who cherish what these pieces hold. Where they tend them, the land begins to glow.',
+  // The settled pillar (collector-screen-wording.md): "We are drawn to these pieces by resonance... a resonant grid across the planet, people who cherish what these pieces hold."
+  grid: 'We are drawn to these pieces by resonance.',
+  gridUnder: 'A resonant grid across the planet, people who cherish what these pieces hold.',
   fed: 'Meaning is made by putting love into something.',
-  fedUnder: 'This is what others have placed in this one.',
+  // Adrian, 19 December 2026 (canon/why/grid-story.md).
+  fedUnder: 'When we do it together, we feel the love of those around us.',
   unfed: 'Meaning is made by putting love into something.',
-  unfedUnder: 'Nobody has placed anything in this one yet.',
+  unfedUnder: 'Nobody has placed anything in this one yet. Be the first.',
   you: 'When you feed the fire, the fire grows.',
   hold: 'Hold to give it your light',
-  held: 'It lives with the piece now, beyond any of our lives.',
+  // The locked collector wording (collector-screen-wording.md, "It carries on").
+  held: 'Hundreds of years from now, whoever is fortunate enough to caretake this art will feel the love you have infused it with today.',
   words: 'Leave it a few words',
-  wordsHint: 'What do you love? What are you dreaming of?',
+  // "the process of dreaming, expressing and sharing what lights us up" (Adrian, 18 December 2026).
+  wordsHint: 'What lights you up?',
   place: 'Place them',
   placeSignIn: 'Sign in to place them',
+  name: 'Your first name, if you like',
+  instagram: 'Your Instagram, if you like',
+  website: 'Your website, if you like',
+  email: 'Your email, if people may write to you',
+  seen: 'Your words, your name and your links are shown with this piece, here and on the globe, for everyone who finds it. Your email is never shown.',
+  asked: 'We sent you one email. Say yes there, and people can write to you.',
+  first: 'The first words this piece has held.',
+  shareWords: 'Share your words',
+  // Adrian, 00:17 UTC 23 December 2026: the second part is "staying connected not only to the piece
+  // and its journey, but also the art project... and other things that I will do in the future".
+  // Drafted, not his: what is offered is a proposal until he says yes.
+  close: 'Stay close to this piece',
+  closeLine: 'Hear when it finds a new home, and see new work first. Rarely, and only that.',
+  closeEmail: 'Your email',
+  closeSend: 'Keep me close',
+  closeDone: 'Thank you. Look for one email to confirm.',
+  closePrivate: 'Your email stays private. It is never shown with your words.',
+  // Drafted: someone who arrived by a shared link, not standing with the piece (G63).
+  away: 'Its fire is fed by those who stand with it.',
+  awayUnder: 'Find it, and open the gateway beside it.',
+  shareMade: 'Your card is saved.',
   notNow: 'Not now',
   placed: 'Your words are in it now, for as long as it exists.',
-  deeper: 'What we tend stays warm.',
+  // Adrian, 19 December 2026 (canon/why/grid-story.md).
+  deeper: 'Our dreams, when we show up for them and we put our love into them, they become stronger.',
   deeperUnder: 'Go deeper',
   piece: 'This piece',
   pieceLine: 'Its story and how it was made',
@@ -72,6 +109,32 @@ export const FOUND = {
   ownLine: 'Every work, and pieces made for you',
   oneOf: (n: number) => `One of ${n.toLocaleString('en')} lights`,
   kin: 'Its kin',
+  // Drafted (00:35 UTC 23 December 2026, his direction, not his words): once they know they want to
+  // leave a mark, they choose to write now or read the piece's story first; the way back is always there.
+  carries: 'Your words stay with this piece wherever it goes.',
+  writeNow: 'Leave your mark',
+  storyFirst: 'Read its story first',
+  backToWords: 'Back to my words',
+  closed: 'Its fire is resting for now.',
+  toWhoever: 'Write to whoever lives with this piece next.',
+  signNext: 'Sign them',
+  signLine: 'Sign your words, if you like.',
+  signUnder: 'So whoever lives with it can find you.',
+  toHold: 'Give them to the piece',
+  holdUnder: 'Fill them with your love as you hold.',
+  // Drafted from Adrian's own words (00:38 and 00:42 UTC 23 December 2026, ruling G65):
+  // the practice comes first and needs no piece; the invitation says openly that it is not a sale; for those
+  // who feel called, a piece is a visual anchor in the grid and they become a holder of its story. No discount.
+  practice: 'Take the practice with you',
+  practiceLine: 'Speak what you dream, and put your love into what you live with. You can do this with anything in your life. You do not need a piece for it.',
+  invite: 'An invitation, not a sale',
+  inviteLine: 'If you feel deeply called to this, you can become part of the resonant grid. A piece of your own becomes a light on the planet that holds your dream and slowly reminds you of it, and its story becomes yours to carry.',
+  inviteWay: 'Become part of the grid',
+  badWebsite: 'That does not look like a web address. Something like yourname.com.',
+  badEmail: 'That does not look like an email address.',
+  badInstagram: 'That does not look like an Instagram name. Letters, numbers, dots and underscores.',
+  story: 'Its story',
+  onward: 'See where it glows',
   made: 'Have one made for you',
   follow: 'Follow Adrian',
   followLine: 'Instagram · @adrianrasmussen',
@@ -80,8 +143,13 @@ export const FOUND = {
 };
 
 const ADRIAN_INSTAGRAM = 'https://www.instagram.com/adrianrasmussen';
-const HOLD_MS = 2200;
-const STEPS = 5;
+// About a second (Adrian, 23 December: "the hold doesn't happen quick enough"; it was 2.2 s).
+const HOLD_MS = 1000;
+// Adrian, 00:33 UTC 23 December 2026: the invitation to interact comes first, and the piece's
+// story supports it without pulling people away before they leave their mark. So: the piece
+// and one line of it, what others left, their own turn (its story one tap away while they
+// write), then where it glows and the ways deeper.
+const STEPS = 4;
 
 const cssVar = (name: string, fallback: string) =>
   (typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue(name).trim()) || fallback;
@@ -159,20 +227,19 @@ const Embers: React.FC<{ level: number; toward?: 'up' | 'centre' }> = ({ level, 
   return <canvas ref={canvas} className="v2-found-embers" aria-hidden="true" />;
 };
 
-/** A few words others left, rising slowly like embers: the first line of each, never a name. */
-const Rising: React.FC<{ posts: WallThread[] }> = ({ posts }) => {
-  const lines = posts.slice(0, 6).map((p) => {
-    const first = p.body.split('\n')[0].trim();
-    return first.length > 72 ? `${first.slice(0, 70).trimEnd()}…` : first;
-  });
-  return (
-    <ul className="v2-found-rising" aria-label="Words others have left in it">
-      {lines.map((line, i) => (
-        <li key={`${i}-${line}`} style={{ '--i': i, '--x': `${8 + ((i * 37) % 60)}%` } as React.CSSProperties}>{line}</li>
-      ))}
-    </ul>
-  );
-};
+/** The newest words others left, each card of dark glass rising out of the embers and settling (G67). */
+const Rising: React.FC<{ posts: WallThread[]; onRead: (post: WallThread, writing?: boolean) => void }> = ({ posts, onRead }) => (
+  // A tap on a card's own buttons is not a tap on the story.
+  <ul className="v2-found-cards" aria-label="Words others have left in it" data-count={Math.min(posts.length, 3)}>
+    {posts.slice(0, 3).map((p, i) => (
+      <li key={p.id} style={{ '--i': i } as React.CSSProperties}
+        onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) e.stopPropagation(); }}
+        onKeyDown={(e) => { if ((e.target as HTMLElement).closest('a, button')) e.stopPropagation(); }}>
+        <GlassCard words={p.body} writer={p.writer} onRead={() => onRead(p)} onWrite={() => onRead(p, true)} />
+      </li>
+    ))}
+  </ul>
+);
 
 /**
  * The first contact: a glow in the dark, and the piece gathering out of it,
@@ -259,8 +326,39 @@ function useHold(onDone: () => void) {
     raf.current = requestAnimationFrame(tick);
   }, [tick]);
   const stop = useCallback(() => { held.current = false; }, []);
+  const reset = useCallback(() => { held.current = false; finished.current = false; value.current = 0; setProgress(0); }, []);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
-  return { progress, start, stop, done: finished.current };
+  return { progress, start, stop, reset, done: finished.current };
+}
+
+/** What a guest shows beside their words (G62), and the field no person sees. */
+export type GuestMark = { name: string; instagram: string; website: string; email: string; fax: string };
+const NO_MARK: GuestMark = { name: '', instagram: '', website: '', email: '', fax: '' };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** What a guest typed about themselves, shaped as it will show; or what to say when a part of it is not right. */
+function readMark(mark: GuestMark): { mark: GuestMark } | { wrong: string } {
+  const instagram = instagramHandle(mark.instagram);
+  if (instagram === undefined) return { wrong: FOUND.badInstagram };
+  const website = websiteAddress(mark.website);
+  if (website === undefined) return { wrong: FOUND.badWebsite };
+  const email = mark.email.trim();
+  if (email && !EMAIL.test(email)) return { wrong: FOUND.badEmail };
+  return { mark: { name: mark.name.trim(), instagram: instagram ?? '', website: website ?? '', email, fax: mark.fax } };
+}
+
+/** Their own card, as everyone else will see it. */
+function asWriter(mark: GuestMark): WallWriter {
+  const instagram = instagramHandle(mark.instagram) || null;
+  const website = websiteAddress(mark.website) || null;
+  return {
+    name: mark.name.trim() || SOMEONE,
+    tag: instagram,
+    links: [
+      ...(instagram ? [{ kind: 'instagram' as const, url: `https://www.instagram.com/${instagram}/` }] : []),
+      ...(website ? [{ kind: 'website' as const, url: website }] : []),
+    ],
+  };
 }
 
 const FireFound: React.FC<{
@@ -269,27 +367,53 @@ const FireFound: React.FC<{
   /** whether the fire takes new words now */
   open: boolean;
   signedIn: boolean;
-  /** places their words; null when it worked, else what to say */
-  onPlace: (body: string) => Promise<string | null>;
+  /** places their words; `failed` says what went wrong, `asked` that an email went out for their yes */
+  onPlace: (body: string, mark: GuestMark) => Promise<{ failed: string | null; asked?: boolean }>;
+  /** passes a letter to someone who left words here */
+  onLetter: SendLetter;
   onSignIn: () => void;
   /** the draft is kept here across a sign in */
   draftKey: string;
   /** where it stands, for a piece Adrian placed in public */
   where?: string | null;
-}> = ({ art, posts, open, signedIn, onPlace, onSignIn, draftKey, where = null }) => {
-  const [step, setStep] = useState(0);
+  /** the screen to open on: their own turn, when they come back to feed it from the fire below */
+  startAt?: number;
+  /** they scanned the card beside the piece, so they are standing with it and may feed it (G63) */
+  here?: boolean;
+  /** whether a website and an email can be left too: a guest with no account, on a piece's fire (G67) */
+  ways?: boolean;
+}> = ({ art, posts, open, signedIn, onPlace, onLetter, onSignIn, draftKey, where = null, startAt = 0, here = true, ways = false }) => {
+  const [step, setStep] = useState(startAt);
   const [arrived, setArrived] = useState(false);
-  const [fed, setFed] = useState(false);
+  // Their turn, in order: choose (write now, or its story first), story, write, sign, hold, placed.
+  const [phase, setPhase] = useState<'choose' | 'story' | 'write' | 'sign' | 'hold' | 'placed'>('choose');
   const [body, setBody] = useState(() => (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(draftKey) ?? '' : ''));
   const [said, setSaid] = useState<string | null>(null);
   const [placed, setPlaced] = useState(false);
   const [busy, setBusy] = useState(false);
-  const hold = useHold(useCallback(() => setFed(true), []));
+  const [mark, setMark] = useState<GuestMark>(NO_MARK);
+  const [left, setLeft] = useState<{ words: string; name: string | null; writer: WallWriter } | null>(null);
+  const [reading, setReading] = useState<Reading>(null);
+  const [email, setEmail] = useState('');
+  const [close, setClose] = useState<'idle' | 'busy' | 'done' | string>('idle');
+  const firstToCome = posts.length === 0;
+  // The hold is the giving: when it fills, their words are placed (Adrian, 00:35 UTC 23 December 2026:
+  // the hold is the practice of putting love into an object, felt more than explained (G65).
+  const placeRef = useRef<() => void>(() => {});
+  const hold = useHold(useCallback(() => placeRef.current(), []));
   const title = displayTitle(art);
+  // How warm the piece is while they write: grows with their words, full at about three sentences.
+  const warmth = Math.min(1, body.trim().length / 220);
   // The scale of the whole: every piece is a light (G6), so the count is every light but the preview's samples.
   const { lights } = useGlobeLights({ id: art.id, title });
   const lightCount = lights.filter((l) => l.kind !== 'placeholder').length;
   // Its kin on the grid, the works either side of it in its family. No claim of availability here: the piece page says that.
+  // One line of the piece, its own or its series' words (the same line its page leads with), and
+  // its story, a tap away while they write.
+  const resolvedStory = React.useMemo(() => resolveStory(art, STORIES), [art]);
+  const pieceLine = resolvedStory?.line ?? null;
+  const story = React.useMemo(() => (art.longDescription || art.seriesDescription || art.description || '')
+    .split(/\n{2,}/).map((t) => t.trim()).filter(Boolean).slice(0, 4), [art]);
   const kin = React.useMemo(() => {
     const n = neighboursOf(art);
     if (!n) return [];
@@ -304,19 +428,69 @@ const FireFound: React.FC<{
   }, [body, draftKey]);
 
   const next = () => setStep((s) => Math.min(STEPS - 1, s + 1));
+  // Each screen opens at its top, even after a long story or ending was scrolled.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    if (typeof window !== 'undefined' && window.scrollY > 0) window.scrollTo({ top: 0 });
+  }, [step, phase]);
   // Tapping the screen goes on, through the story screens only.
-  const tapOn = step < 3 ? next : undefined;
+  const tapOn = step < 2 ? next : undefined;
 
   const place = async () => {
     if (!body.trim() || busy) return;
     if (!signedIn) { onSignIn(); return; }
+    const read = readMark(mark);
+    if ('wrong' in read) { setSaid(read.wrong); setPhase('sign'); return; }
     setBusy(true);
-    const failed = await onPlace(body);
+    const { failed, asked } = await onPlace(body, read.mark);
     setBusy(false);
-    if (failed) { setSaid(failed); return; }
+    if (failed) { setSaid(failed); hold.reset(); setPhase('sign'); return; }
+    setLeft({ words: body, name: read.mark.name || null, writer: asWriter(read.mark) });
     setBody('');
     setPlaced(true);
-    setSaid(FOUND.placed);
+    setPhase('placed');
+    setSaid([FOUND.placed, firstToCome && FOUND.first, asked && FOUND.asked].filter(Boolean).join(' '));
+  };
+
+  placeRef.current = () => { void place(); };
+  // Signing checks their links before the hold, so the hold never fails on it.
+  const toHold = () => {
+    setSaid(null);
+    if (!signedIn) { onSignIn(); return; }
+    const read = readMark(mark);
+    if ('wrong' in read) { setSaid(read.wrong); return; }
+    setPhase('hold');
+  };
+
+  // The second, separate ask, only after their words are placed and never a condition:
+  // staying close to the piece and the project, through Adrian's own mailing list (Kit, /api/subscribe).
+  const keepClose = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setClose('That does not look like an email address.'); return; }
+    setClose('busy');
+    const response = await fetch('/api/subscribe', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }),
+    }).catch(() => null);
+    setClose(response?.ok ? 'done' : 'That did not go through. Try again in a moment.');
+  };
+
+  // Their words as a story sized picture, to share where their friends will see it.
+  const shareWords = async () => {
+    if (!left) return;
+    const address = typeof window !== 'undefined' ? window.location.href.split('?')[0] : '';
+    const blob = await wordsCard({ art: art.coverImage ? imageSrc(art.coverImage, { w: 1000, format: 'jpg' }) : '', title, words: left.words, name: left.name, address });
+    if (!blob) return;
+    const file = new File([blob], `${art.id.toLowerCase()}-my-words.jpg`, { type: 'image/jpeg' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title }); return; }
+    } catch { return; }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    setSaid(FOUND.shareMade);
   };
 
   const share = async () => {
@@ -336,85 +510,197 @@ const FireFound: React.FC<{
 
       <div className="v2-found-stage" onClick={tapOn} role={tapOn ? 'button' : undefined} tabIndex={tapOn ? 0 : undefined}
         onKeyDown={tapOn ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapOn(); } } : undefined}
-        aria-label={tapOn ? FOUND.tap : undefined}>
+        aria-label={tapOn ? FOUND.on : undefined}>
 
         {step === 0 && (
           <div className="v2-found-scene v2-found-scene-first" data-found="light" data-found-arrived={arrived ? '1' : '0'}>
             <FirstLight art={art} onFormed={() => setArrived(true)} />
             <p className="v2-found-line v2-found-after">{FOUND.found}</p>
-            <p className="v2-found-under v2-found-after">{FOUND.foundUnder}</p>
             <p className="v2-found-name v2-found-after">{title}</p>
+            {pieceLine && <p className="v2-found-under v2-found-after" data-found-piece-line>{pieceLine}</p>}
             {where && <p className="v2-found-under v2-found-after" data-wall-venue>{where}</p>}
           </div>
         )}
 
         {step === 1 && (
-          <div className="v2-found-scene" data-found="grid">
-            <div className="v2-found-globe"><GlobeCanvas mode="behind" work={{ id: art.id, title }} decorative /></div>
-            <p className="v2-found-line">{FOUND.grid}</p>
-            <p className="v2-found-under">{FOUND.gridUnder}</p>
-            {lightCount > 1 && <p className="v2-found-count" data-found-count>{FOUND.oneOf(lightCount)}</p>}
-          </div>
-        )}
-
-        {step === 2 && (
           <div className="v2-found-scene" data-found="fed">
+            <PieceRoom art={art} />
             <Embers level={0.35} />
-            {posts.length > 0 && <Rising posts={posts} />}
+            {posts.length > 0 && <Rising posts={posts} onRead={(post, writing) => setReading({ post, writing })} />}
             <p className="v2-found-line">{posts.length ? FOUND.fed : FOUND.unfed}</p>
             <p className="v2-found-under">{posts.length ? FOUND.fedUnder : FOUND.unfedUnder}</p>
           </div>
         )}
 
-        {step === 3 && (
-          <div className="v2-found-scene" data-found="you">
-            <Embers level={fed ? 0.6 : hold.progress} toward="centre" />
-            <p className="v2-found-line">{fed ? FOUND.held : FOUND.you}</p>
-            {!fed && (
-              <button
-                type="button"
-                className="v2-found-hold"
-                style={{ '--p': hold.progress } as React.CSSProperties}
-                onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); hold.start(); }}
-                onPointerUp={hold.stop}
-                onPointerCancel={hold.stop}
-                onPointerLeave={hold.stop}
-                onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hold.start(); } }}
-                onKeyUp={hold.stop}
-                onContextMenu={(e) => e.preventDefault()}
-                data-found-hold
-              >
-                <span className="v2-found-hold-light"><SoftGlow level={0.15 + hold.progress * 0.85} /></span>
-                <span className="v2-found-hold-word">{FOUND.hold}</span>
-              </button>
+        {step === 2 && !here && (
+          <div className="v2-found-scene" data-found="away">
+            <Embers level={0.2} />
+            <p className="v2-found-line">{FOUND.away}</p>
+            <p className="v2-found-under">{FOUND.awayUnder}</p>
+            <button type="button" className="v2-found-quiet" onClick={next}>{FOUND.deeperUnder}</button>
+          </div>
+        )}
+
+        {step === 2 && here && (
+          <div className="v2-found-scene" data-found="you" data-found-phase={phase}>
+            <Embers level={phase === 'hold' ? hold.progress : placed ? 0.6 : 0.25} toward="centre" />
+
+            {phase === 'choose' && (
+              <>
+                <p className="v2-found-line">{FOUND.you}</p>
+                <p className="v2-found-under">{FOUND.carries}</p>
+                {open ? (
+                  <div className="v2-found-choose">
+                    <button type="button" className="v2-found-place" onClick={() => setPhase('write')} data-found-write-now>{FOUND.writeNow}</button>
+                    {story.length > 0 && <button type="button" className="v2-found-quiet" onClick={() => setPhase('story')} data-found-story-first>{FOUND.storyFirst}</button>}
+                  </div>
+                ) : <p className="v2-found-under">{FOUND.closed}</p>}
+              </>
             )}
-            {fed && (
-              <div className="v2-found-words" data-found-words>
-                <div className="v2-found-bloom"><SoftGlow level={1} /></div>
-                {open && !placed && (
-                  <>
-                    <label className="sr-only" htmlFor="found-words">{FOUND.words}</label>
-                    <textarea id="found-words" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={3}
-                      placeholder={FOUND.wordsHint} className="v2-found-field" />
-                    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-                      <button type="button" className="v2-found-place" disabled={!body.trim() || busy} onClick={place} data-found-place>
-                        {signedIn ? FOUND.place : FOUND.placeSignIn}
-                      </button>
-                      <button type="button" className="v2-found-quiet" onClick={next}>{FOUND.notNow}</button>
-                    </div>
-                  </>
-                )}
-                {said && <p className="v2-found-said" role="status">{said}</p>}
-                {(placed || !open) && <button type="button" className="v2-found-quiet" onClick={next}>{FOUND.deeperUnder}</button>}
+
+            {phase === 'story' && (
+              <div className="v2-found-story" data-found-story>
+                <p className="v2-found-kin-label">{title}</p>
+                <div className="v2-found-story-read" tabIndex={0}>
+                  {story.map((para) => <p key={para.slice(0, 24)}>{para}</p>)}
+                </div>
+                <button type="button" className="v2-found-place v2-found-story-back" onClick={() => setPhase('write')} data-found-story-back>
+                  {body.trim() ? FOUND.backToWords : FOUND.writeNow}
+                </button>
               </div>
+            )}
+
+            {phase === 'write' && (
+              <div className="v2-found-words v2-found-page" data-found-words>
+                {/* The piece warms as their words grow: love put into it, made visible (Adrian, 01:53 UTC 23 December 2026). */}
+                <div className="v2-found-warm" style={{ '--w': warmth } as React.CSSProperties} aria-hidden="true">
+                  <span className="v2-found-warm-glow"><SoftGlow level={0.2 + warmth * 0.6} /></span>
+                  {art.coverImage && <ArtImage publicId={art.coverImage} alt="" variant="tile" className="v2-found-warm-art" />}
+                </div>
+                <p className="v2-found-line v2-found-line-small">{FOUND.toWhoever}</p>
+                <label className="sr-only" htmlFor="found-words">{FOUND.words}</label>
+                <textarea id="found-words" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={7}
+                  placeholder={FOUND.wordsHint} className="v2-found-field" autoFocus />
+                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+                  <button type="button" className="v2-found-place" disabled={!body.trim()} onClick={() => setPhase('sign')} data-found-next>{FOUND.signNext}</button>
+                  {story.length > 0 && <button type="button" className="v2-found-quiet" onClick={() => setPhase('story')} data-found-story-open>{FOUND.story}</button>}
+                </div>
+              </div>
+            )}
+
+            {phase === 'sign' && (
+              <div className="v2-found-words" data-found-sign>
+                <p className="v2-found-line">{FOUND.signLine}</p>
+                <p className="v2-found-under">{FOUND.signUnder}</p>
+                <div className="v2-found-mark">
+                  <label className="sr-only" htmlFor="found-name">{FOUND.name}</label>
+                  <input id="found-name" value={mark.name} onChange={(e) => setMark({ ...mark, name: e.target.value })} maxLength={40}
+                    placeholder={FOUND.name} autoComplete="given-name" className="v2-found-input" data-found-name />
+                  <label className="sr-only" htmlFor="found-instagram">{FOUND.instagram}</label>
+                  <input id="found-instagram" value={mark.instagram} onChange={(e) => setMark({ ...mark, instagram: e.target.value })} maxLength={60}
+                    placeholder={FOUND.instagram} autoCapitalize="none" autoCorrect="off" spellCheck={false} className="v2-found-input" data-found-instagram />
+                  {/* An account shows its own links, chosen in its settings; these are for someone with none. */}
+                  {ways && (
+                    <>
+                      <label className="sr-only" htmlFor="found-website">{FOUND.website}</label>
+                      <input id="found-website" value={mark.website} onChange={(e) => setMark({ ...mark, website: e.target.value })} maxLength={300} inputMode="url"
+                        placeholder={FOUND.website} autoComplete="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="v2-found-input" data-found-website />
+                      <label className="sr-only" htmlFor="found-reach">{FOUND.email}</label>
+                      <input id="found-reach" type="email" value={mark.email} onChange={(e) => setMark({ ...mark, email: e.target.value })} maxLength={254}
+                        placeholder={FOUND.email} autoComplete="email" className="v2-found-input" data-found-reach />
+                    </>
+                  )}
+                  {/* No person sees this field; a machine that fills it is quietly dropped. */}
+                  <input aria-hidden="true" tabIndex={-1} autoComplete="off" name="fax" value={mark.fax}
+                    onChange={(e) => setMark({ ...mark, fax: e.target.value })} className="v2-found-trap" />
+                </div>
+                <p className="v2-found-seen">{FOUND.seen}</p>
+                {said && <p className="v2-found-said" role="alert">{said}</p>}
+                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+                  <button type="button" className="v2-found-place" onClick={toHold} data-found-to-hold>{FOUND.toHold}</button>
+                  <button type="button" className="v2-found-quiet" onClick={() => setPhase('write')}>{FOUND.backToWords}</button>
+                </div>
+              </div>
+            )}
+
+            {phase === 'hold' && (
+              <>
+                <blockquote className="v2-found-mine" data-found-quote><GlassCard words={body} writer={asWriter(mark)} /></blockquote>
+                <button
+                  type="button"
+                  className="v2-found-hold"
+                  style={{ '--p': hold.progress } as React.CSSProperties}
+                  onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); hold.start(); }}
+                  onPointerUp={hold.stop}
+                  onPointerCancel={hold.stop}
+                  onPointerLeave={hold.stop}
+                  onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hold.start(); } }}
+                  onKeyUp={hold.stop}
+                  onContextMenu={(e) => e.preventDefault()}
+                  disabled={busy}
+                  data-found-hold
+                >
+                  <span className="v2-found-hold-light"><SoftGlow level={0.25 + hold.progress * 0.75} /></span>
+                  {art.coverImage && <span className="v2-found-hold-piece"><ArtImage publicId={art.coverImage} alt="" variant="tile" className="v2-found-hold-art" /></span>}
+                  <span className="v2-found-hold-word">{FOUND.hold}</span>
+                </button>
+                <p className="v2-found-under">{FOUND.holdUnder}</p>
+              </>
+            )}
+
+            {phase === 'placed' && (
+              <div className="v2-found-words" data-found-placed>
+                <div className="v2-found-bloom"><SoftGlow level={1} /></div>
+                <p className="v2-found-line">{FOUND.held}</p>
+                {left && <div className="v2-found-mine" data-found-left><GlassCard words={left.words} writer={left.writer} onRead={() => setReading({ post: { id: 'mine', body: left.words, createdAt: new Date().toISOString(), writer: left.writer } })} /></div>}
+                {said && <p className="v2-found-said" role="status">{said}</p>}
+                {left && <button type="button" className="v2-found-place" onClick={shareWords} data-found-share-words>{FOUND.shareWords}</button>}
+                {/* The purpose of the whole flow (Adrian, 00:38 UTC 23 December 2026): they leave with a practice
+                    for their own life. The practice comes first; the invitation to the grid sits quieter beneath it. */}
+                <div className="v2-found-practice" data-found-practice>
+                  <p className="v2-found-kin-label">{FOUND.practice}</p>
+                  <p className="v2-found-practice-line">{FOUND.practiceLine}</p>
+                </div>
+                {/* Adrian, 00:37: an official invitation to begin their own story, for those truly aligned. No price and
+                    no offer on this screen. The incentive (a gift or otherwise) is his to choose; it is not built. */}
+                <div className="v2-found-invite" data-found-invite>
+                  <p className="v2-found-kin-label">{FOUND.invite}</p>
+                  <p className="v2-found-seen">{FOUND.inviteLine}</p>
+                  <Link to="/creations" className="v2-found-quiet" data-found-invite-way>{FOUND.inviteWay}</Link>
+                </div>
+                <form className="v2-found-close" onSubmit={keepClose} data-found-close>
+                  <p className="v2-found-kin-label">{FOUND.close}</p>
+                  <p className="v2-found-seen">{FOUND.closeLine}</p>
+                  {close === 'done' ? <p className="v2-found-said" role="status">{FOUND.closeDone}</p> : (
+                    <>
+                      <div className="v2-found-close-row">
+                        <label className="sr-only" htmlFor="found-email">{FOUND.closeEmail}</label>
+                        <input id="found-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={FOUND.closeEmail}
+                          autoComplete="email" className="v2-found-input" data-found-email />
+                        <button type="submit" className="v2-found-quiet" disabled={close === 'busy' || !email.trim()}>{FOUND.closeSend}</button>
+                      </div>
+                      <p className="v2-found-seen">{FOUND.closePrivate}</p>
+                      {close !== 'idle' && close !== 'busy' && <p className="v2-found-said" role="alert">{close}</p>}
+                    </>
+                  )}
+                </form>
+              </div>
+            )}
+
+            {(phase === 'placed' || phase === 'choose') && (
+              <button type="button" className="v2-found-quiet" onClick={next} data-found-onward>{phase === 'placed' ? FOUND.onward : FOUND.notNow}</button>
             )}
           </div>
         )}
 
-        {step === 4 && (
+        {step === 3 && (
           <div className="v2-found-scene" data-found="deeper">
             <Embers level={0.15} />
-            <p className="v2-found-line">{FOUND.deeper}</p>
+            <div className="v2-found-globe v2-found-globe-small" data-found="grid"><GlobeCanvas mode="behind" work={{ id: art.id, title }} decorative /></div>
+            <p className="v2-found-line">{FOUND.grid}</p>
+            <p className="v2-found-under">{FOUND.gridUnder}</p>
+            {lightCount > 1 && <p className="v2-found-count" data-found-count>{FOUND.oneOf(lightCount)}</p>}
+            <p className="v2-found-under v2-found-deeper-line">{FOUND.deeper}</p>
             <nav className="v2-found-ways" aria-label={FOUND.deeperUnder} data-wall-ways>
               <Link to={piecePath(art)} className="v2-wall-way" data-wall-way="piece"><span className="v2-wall-way-name">{FOUND.piece}</span><span className="v2-wall-way-line">{FOUND.pieceLine}</span></Link>
               <Link to={atlasLightPath(art.id)} className="v2-wall-way" data-wall-way="grid"><span className="v2-wall-way-name">{FOUND.theGrid}</span><span className="v2-wall-way-line">{FOUND.theGridLine}</span></Link>
@@ -445,8 +731,9 @@ const FireFound: React.FC<{
           </div>
         )}
 
-        {tapOn && <p className="v2-found-tap" aria-hidden="true">{FOUND.tap}</p>}
+        {tapOn && <p className="v2-found-tap" aria-hidden="true"><span data-found-cue="tap">{FOUND.tap}</span><span data-found-cue="click">{FOUND.click}</span></p>}
       </div>
+      <GuestReader reading={reading} onClose={() => setReading(null)} onSend={onLetter} />
     </section>
   );
 };

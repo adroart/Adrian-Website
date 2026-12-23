@@ -112,7 +112,7 @@ const Poetry: React.FC = () => {
 
                 {tracksLoaded && tracks.length === 0 && (
                     <p className="text-center font-serif italic text-wood-500 py-16">
-                        Nothing to listen to yet. Soon.
+                        Nothing here yet.
                     </p>
                 )}
             </div>

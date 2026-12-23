@@ -841,6 +841,13 @@ export default defineConfig({
       '@': path.resolve(__dirname, '.'),
     }
   },
+  // Scripts and styles find each other by where they are, not from the root, so
+  // the same build also runs under adrianrasmussen.com/v2 (utils/v2/mount.ts).
+  experimental: {
+    renderBuiltUrl(_file, { hostType }) {
+      return hostType === 'html' ? undefined : { relative: true };
+    },
+  },
   build: {
     outDir: 'dist',
     sourcemap: false,

@@ -2,9 +2,9 @@
  * Guards for Adrian's rulings (canon/rulings.md). Each check here fails
  * when code or a plan drifts back to text he has already overruled.
  *
- * - G7, W6: the person is a caretaker and what they place is a dream. No
- *   keeper, steward, holder, "collector practice", "Founding Light" or
- *   "intention" in what a visitor or caretaker reads on version 2 or the
+ * - G64, W6: the person is a keeper and what they place is a dream. No
+ *   caretaker, steward, holder, "collector practice", "Founding Light" or
+ *   "intention" in what a visitor or keeper reads on version 2 or the
  *   collector pages. Code identifiers, API fields and admin screens keep
  *   their names; only visible text is checked.
  * - G2, G4: the glow is fed only by the caretaker's own acts. Letters are
@@ -29,7 +29,7 @@ import { composeLights } from '../components/v2/foundation/globe/lights.ts';
 
 const root = new URL('..', import.meta.url).pathname;
 
-const RETIRED = /\b(keepers?|stewards?|stewardship|holders?|collector practice|founding lights?|intentions?)\b/i;
+const RETIRED = /\b(caretakers?|caretakership|stewards?|stewardship|holders?|collector practice|founding lights?|intentions?)\b/i;
 
 /*
  * Visible text that uses a retired word in a sense the ruling does not
@@ -87,7 +87,8 @@ function retiredWordsIn(file: string): string[] {
   const hits: string[] = [];
   for (const text of visibleText(readFileSync(file, 'utf8'))) {
     // Paths and URLs (/api/keeper/...) are addresses, not copy.
-    let rest = text.replace(/\S*\/\S*/g, ' ');
+    // Class names (v2-caretaker-action) are identifiers too.
+    let rest = text.replace(/\S*\/\S*/g, ' ').replace(/\bv2-[\w-]+/g, ' ');
     for (const phrase of ALLOWED_PHRASES) rest = rest.split(phrase).join(' ');
     if (RETIRED.test(rest)) hits.push(text.trim().replace(/\s+/g, ' '));
   }
@@ -95,7 +96,7 @@ function retiredWordsIn(file: string): string[] {
 }
 
 describe('rulings guard', () => {
-  it('keeps retired words off visible text on version 2 and the collector pages (G7, W6)', () => {
+  it('keeps retired words off visible text on version 2 and the collector pages (G64, W6)', () => {
     const files = [
       ...walk(join(root, 'components/v2')),
       ...walk(join(root, 'components/collector')),
@@ -105,15 +106,15 @@ describe('rulings guard', () => {
     for (const file of files) {
       for (const hit of retiredWordsIn(file)) problems.push(`${relative(root, file)}: ${hit}`);
     }
-    assert.deepEqual(problems, [], 'Use "caretaker" for the person and "a dream" for what is placed');
+    assert.deepEqual(problems, [], 'Use "keeper" for the person and "a dream" for what is placed');
   });
 
   it('catches a retired word in a string or in JSX text, and lets identifiers through', () => {
-    assert.ok(RETIRED.test(visibleText(`const a = 'Register as keeper';`).join('|')));
+    assert.ok(RETIRED.test(visibleText(`const a = 'Register as caretaker';`).join('|')));
     assert.ok(RETIRED.test(visibleText(`<p>Private to the current steward</p>`).join('|')));
     assert.ok(RETIRED.test(visibleText(`<p>Your intention</p>`).join('|')));
-    assert.equal(visibleText(`const keeper = row.keeper; fetch('/api/keeper/intention');`).filter((t) => RETIRED.test(t)).length, 0);
-    assert.equal(visibleText(`// the keeper's own words\nconst x = 1;`).filter((t) => RETIRED.test(t)).length, 0);
+    assert.equal(visibleText(`const caretaker = row.caretaker; fetch('/api/caretaker/intention');`).filter((t) => RETIRED.test(t)).length, 0);
+    assert.equal(visibleText(`// the caretaker's own words\nconst x = 1;`).filter((t) => RETIRED.test(t)).length, 0);
   });
 
   it('feeds the glow only with the caretaker\'s own acts, never letters (G2, G4)', () => {
@@ -143,8 +144,8 @@ describe('rulings guard', () => {
     const decisions = readFileSync(join(root, 'todo/plans/rebuild/decisions.md'), 'utf8');
     assert.doesNotMatch(decisions, /reviews each dream before/i);
     assert.doesNotMatch(decisions, /(approve|review)s? (each|every) dream before it is (linked|shown|published)/i);
-    const r09 = decisions.split('\n').find((line) => line.startsWith('| R09 '));
-    assert.ok(r09, 'R09 is present');
+    const r09 = decisions.split('\n').find((line) => line.startsWith('| RV09 '));
+    assert.ok(r09, 'RV09 is present');
     assert.match(r09, /after publication/);
     assert.match(r09, /next request/);
   });

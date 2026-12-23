@@ -171,12 +171,12 @@ Short. Most of it is yes or no.
 - [ ] **C29 · Match stories to works.** Look at the list of your existing writings and poems Claude prepares, and say which belongs with which piece or series. **Effort** 20 min. **Priority** Phase 1.
 - [ ] **C30 · Five sentences.** One sentence for each stage: Drawn, Cut, Painted, Assembled, Lit. **Effort** 15 min. **Priority** Phase 2.
 - [ ] **C31 · One commission story.** One finished commission, told with the client's permission: what they asked for, your first drawing, the finished piece, and a sentence from them if they are willing. **For** the door "A piece for you". **Effort** 1 hour, mostly asking. **Priority** Phase 2.
-- [ ] **C32 · Approve new lines.** A handful of short lines this framework proposes and you have not written: the door names "For your space" and "A piece for you", their sublines "For homes and spaces." and "For a piece of your own.", "Walk in.", "Tell me about the space.", "Do you live with one of these?", and the page name "Coming into form". Keep, change or cut each. **Effort** 10 min. **Priority** Phase 1.
+- [ ] **C32 · Approve new lines.** Every drafted line you have not approved, in one document you can edit on your phone: [Words waiting for your yes](https://claude.ai/artifact/FffivaRbTKfwEcza3nn8ph). It covers the opening, the piece pages, the commission doors, the making (C30), the Atlas (C38, C39), the fire, the garden, the caretaker screens and the letters. Tick a screen, type over a line, or write "no" beside it. The first lines listed here, "For your space", "A piece for you" and their sublines, are no longer on the site. **Effort** a few minutes a screen, in any order. **Priority** Phase 1.
 
 ## H · The Atlas
 
 - [ ] **C33 · Works in public places.** A list of works that hang somewhere public and that you are free to name: venue, city, year. Each becomes a light on the globe. **Effort** 20 min. **Priority** Phase 2.
-- [ ] **C34 · Invite earlier caretakers.** The globe gains a light only when the person who lives with a piece chooses to place it. A short personal note from you to people who already own work, inviting them to register, is what makes the globe grow. Claude can draft nothing here that speaks for you, so this one is yours. **Effort** yours to judge. **Priority** Later, and only once registration is open.
+- [ ] **C34 · Invite earlier keepers.** The globe gains a light only when the person who lives with a piece chooses to place it. A short personal note from you to people who already own work, inviting them to register, is what makes the globe grow. Claude can draft nothing here that speaks for you, so this one is yours. **Effort** yours to judge. **Priority** Later, and only once registration is open.
 
 ## I · Added after the mockups, 15 December
 
@@ -244,7 +244,7 @@ Not needed any more: C18 (five photographs of one piece from one locked spot). T
 | C22 | Portrait at the bench | 1 | 20 min |
 | C23 | Hands, three clips | 1 | 30 min |
 | C29 | Match stories to works | 1 | 20 min |
-| C32 | Approve new lines | 1 | 10 min |
+| C32 | Approve new lines | 1 | a few minutes a screen |
 | C05 | Layer outlines | 2 | 30 to 60 min a piece |
 | C06 | Layer sheet | 2 | 15 min a piece |
 | C08 | Approve each take-apart | 2 | 5 min a piece |
@@ -283,7 +283,7 @@ Not needed any more: C18 (five photographs of one piece from one locked spot). T
 | C52 | Kind words | 2 | 15 min |
 | C07 | Layer photographs before glue up | Later | 2 to 5 min a piece |
 | C25 | A piece in your words | Later | 10 min each |
-| C34 | Invite earlier caretakers | Later | yours to judge |
+| C34 | Invite earlier keepers | Later | yours to judge |
 
 Numbers C14 and C19 are not used. C36 and C37 were added on 15 December. C38 to C42 were added on 16 December, and C43 to C50 (the making, section K) the same day. C51 (the pencil sketch render) was added on 18 December, and C52 (kind words) the same day. No number has been reused or moved.
 

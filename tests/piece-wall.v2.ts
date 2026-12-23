@@ -51,7 +51,7 @@ test('a piece\'s wall: the piece large, words under each writer\'s name and tag,
 
 test('before the wall opens, the preview shows labelled sample words', async ({ page }) => {
   await stub(page, 'closed');
-  await page.goto('/wall/UL-102');
+  await page.goto('/wall/UL-102?notes=1');
   await expect(page.locator('[data-honest-label="placeholder"]')).toBeVisible();
   expect(await page.locator('[data-wall-post]').count()).toBeGreaterThan(1);
 });
@@ -62,34 +62,50 @@ test('an address that names no piece says so', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'No wall here' })).toBeVisible();
 });
 
-test('an opened dream leads to its piece\'s wall', async ({ page }) => {
+test('an opened dream leads to its piece\'s guest book', async ({ page }) => {
   await stub(page, WALL);
   await page.goto('/atlas?light=UL-102');
-  await expect(page.locator('[data-record-wall]')).toHaveAttribute('href', '/wall/UL-102');
+  await page.locator('[data-record-book]').click();
+  const book = page.locator('[data-atlas-book="UL-102"]');
+  await expect(book.locator('[data-book-posts]')).toContainText('Standing here in the rain.');
+  await expect(book.locator('[data-book-wall]')).toHaveAttribute('href', '/wall/UL-102');
 });
 
-test('whoever scans the card finds a light, the planet, the fire, their own turn, then the ways deeper (Adrian, 20 December)', async ({ page }) => {
+test('whoever scans the card finds the piece, what others left, their own turn with its story a tap away, then where it glows (Adrian, 20 and 23 December)', async ({ page }) => {
   await page.route('**/api/wall/**', (route) => route.fulfill({ status: 503, json: { error: 'wall_unavailable' } }));
   await page.goto('/wall/UL-102');
   const found = page.locator('[data-wall-found]');
   await expect(found.locator('[data-found="light"]')).toBeVisible();
   await expect(found.locator('[data-wall-venue]')).toContainText('A shop in Canggu');
   const stage = found.locator('.v2-found-stage');
-  await stage.click({ position: { x: 10, y: 10 } });
-  await expect(found.locator('[data-found="grid"]')).toBeVisible();
+  // One line of the piece itself comes with its name (G59, 23 December).
+  await expect(found.locator('[data-found-piece-line]')).toContainText('There is a language that all of us speak');
+  // Two taps to the invitation: the piece, then what others left.
   await stage.click({ position: { x: 10, y: 10 } });
   await expect(found.locator('[data-found="fed"]')).toBeVisible();
+  // What others left stands on dark glass with the piece drifting behind it, signed (Adrian, 14:27 23 December).
+  await expect(found.locator('[data-found="fed"] [data-piece-room]')).toBeAttached();
+  await expect(found.locator('[data-found="fed"] [data-glass-card] [data-wall-writer]').first()).toBeVisible();
   await stage.click({ position: { x: 10, y: 10 } });
-  await expect(found.locator('[data-found-hold]')).toBeVisible();
-  // A tap does not feed it: only a hold does.
-  await found.locator('[data-found-hold]').click();
-  await expect(found.locator('[data-found-words]')).toHaveCount(0);
-  const hold = await found.locator('[data-found-hold]').boundingBox();
-  await page.mouse.move(hold!.x + hold!.width / 2, hold!.y + hold!.height / 2);
-  await page.mouse.down();
-  await expect(found.locator('[data-found-words]')).toBeVisible({ timeout: 6000 });
-  await page.mouse.up();
+  await expect(found.locator('[data-found-write-now]')).toBeVisible();
+  // Once they want to leave a mark, they choose: write now, or the piece's story first (00:35, 23 December).
+  await found.locator('[data-found-story-first]').click();
+  await expect(found.locator('[data-found-story]')).toContainText('a language that all of us speak');
+  await found.locator('[data-found-story-back]').click();
+  await found.locator('#found-words').fill('For whoever lives with you next.');
+  // The story stays one tap away, and their words are kept.
+  await found.locator('[data-found-story-open]').click();
+  await expect(found.locator('[data-found-story-back]')).toHaveText('Back to my words');
+  await found.locator('[data-found-story-back]').click();
+  await expect(found.locator('#found-words')).toHaveValue('For whoever lives with you next.');
+  await found.locator('[data-found-next]').click();
+  await expect(found.locator('[data-found-sign]')).toBeVisible();
+  await expect(found.locator('[data-found-to-hold]')).toBeVisible();
+  await page.goto('/wall/UL-102');
+  await stage.click({ position: { x: 10, y: 10 } });
+  await stage.click({ position: { x: 10, y: 10 } });
   await found.getByRole('button', { name: 'Not now' }).click();
+  await expect(found.locator('[data-found="grid"]')).toBeVisible();
   const ways = found.locator('[data-wall-way]');
   await expect(ways).toHaveCount(4);
   await expect(found.locator('[data-wall-way="grid"]')).toHaveAttribute('href', '/atlas?light=UL-102');
@@ -101,7 +117,7 @@ test('the wall is the public piece\'s own: a piece in someone\'s home opens on t
   await page.goto('/atlas?light=SIG-107');
   const record = page.locator('[data-board-record]');
   await expect(record).toBeVisible();
-  await expect(record.locator('[data-record-wall]')).toHaveCount(0);
+  await expect(record.locator('[data-record-book]')).toHaveCount(0);
   await expect(record.locator('[data-record-visitors]')).toHaveCount(0);
 });
 
@@ -126,13 +142,59 @@ async function stubFire(page: Page, answer: { status: number; body: unknown }, p
 
 test('a piece\'s fire, as a guest: it opens on finding the light, then the fire, with no holder controls', async ({ page }) => {
   await stubFire(page, { status: 200, body: FIRE_WALL });
-  await page.goto(`/wall/${FIRE_CODE}`);
+  await page.goto(`/wall/${FIRE_CODE}?here#0123456789`);
+  // The card's mark (and a mandala code's digit padding) is dropped from the address at once, so a shared address never carries it (G63).
+  await expect(page).toHaveURL(new RegExp(`/wall/${FIRE_CODE}$`));
   const wall = page.locator('[data-v2="wall"]');
   await expect(wall.locator('[data-found="light"]')).toBeVisible();
   await expect(wall.getByRole('heading', { name: 'Its fire' })).toBeAttached();
-  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Sign in or join to feed its fire');
+  // No account is asked of a guest on a piece's fire (G62).
+  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Feed its fire');
   await expect(wall.locator('[data-wall-keeper]')).toHaveCount(0);
   await expect(wall.locator('[data-wall-keep-remove]')).toHaveCount(0);
+});
+
+test('a guest leaves their words with no account: first name, Instagram, the hidden field, and their device token (Adrian, 23 December)', async ({ page }) => {
+  const posted: unknown[] = [];
+  const tokens: (string | undefined)[] = [];
+  await stubFire(page, { status: 200, body: FIRE_WALL }, posted);
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/api/wall/')) tokens.push(r.headers()['x-fire-guest']); });
+  await page.goto(`/wall/${FIRE_CODE}?here`);
+  const wall = page.locator('[data-v2="wall"]');
+  await wall.locator('[data-wall-sign-in]').click();
+  const found = page.locator('[data-wall-found]');
+  await found.locator('[data-found-write-now]').click();
+  await found.locator('#found-words').fill('For every dinner under it.');
+  await found.locator('[data-found-next]').click();
+  await found.locator('[data-found-name]').fill('Mara');
+  await found.locator('[data-found-instagram]').fill('@Mara.K');
+  await found.locator('[data-found-website]').fill('mara.example');
+  await found.locator('[data-found-reach]').fill('mara@example.com');
+  await expect(found.locator('[data-found-close]')).toHaveCount(0);
+  await found.locator('[data-found-to-hold]').click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  // Holding is what places them: the giving is felt, not explained.
+  const hold = await found.locator('[data-found-hold]').boundingBox();
+  await page.mouse.move(hold!.x + hold!.width / 2, hold!.y + hold!.height / 2);
+  await page.mouse.down();
+  await expect(found.locator('[data-found-share-words]')).toBeVisible({ timeout: 4000 });
+  await page.mouse.up();
+  // The second, separate ask comes only after the words are placed, and the email is never part of them.
+  await expect(found.locator('[data-found-close] [data-found-email]')).toBeVisible();
+  expect(posted).toEqual([{ action: 'guest-post', body: 'For every dinner under it.', name: 'Mara', instagram: 'mara.k', website: 'https://mara.example/', email: 'mara@example.com' }]);
+  expect(tokens[0]).toMatch(/^[A-Za-z0-9_-]{24,64}$/);
+});
+
+test('someone who arrives by a shared link reads the fire but only those standing with the piece feed it (Adrian, 23 December)', async ({ page }) => {
+  await stubFire(page, { status: 200, body: FIRE_WALL });
+  await page.goto(`/wall/${FIRE_CODE}`);
+  const wall = page.locator('[data-v2="wall"]');
+  await expect(wall.locator('[data-wall-post="pwp-1"]')).toContainText('Standing here in the rain.');
+  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Its fire is fed by those who stand with it. Find it, and open the gateway beside it.');
+  const stage = page.locator('.v2-found-stage');
+  for (let i = 0; i < 2; i += 1) await stage.click({ position: { x: 10, y: 10 } });
+  await expect(page.locator('[data-found="away"]')).toBeVisible();
+  await expect(page.locator('[data-found-hold]')).toHaveCount(0);
 });
 
 test('a piece\'s fire closed to new words still shows what it holds', async ({ page }) => {
@@ -162,6 +224,54 @@ test('a piece\'s fire, as whoever holds it: open or close it, take down abuse on
   await keeper.locator('[data-wall-keep-open]').click();
   await expect.poll(() => posted).toContainEqual({ action: 'keep-fire', open: false });
   await wall.locator('[data-wall-post="pwp-1"] [data-wall-keep-remove]').first().click();
+  await wall.locator('[data-wall-post="pwp-1"] [data-wall-keep-what="words"]').first().click();
   await wall.locator('[data-wall-post="pwp-1"] [data-wall-keep-abuse-kind="hateful"]').first().click();
   await expect.poll(() => posted).toContainEqual({ action: 'keep-remove', postId: 'pwp-1', abuse: 'hateful' });
+});
+
+test('the holder can take down only a link and leave the words (Adrian, 12:15, 23 December)', async ({ page }) => {
+  const posted: unknown[] = [];
+  await stubFire(page, { status: 200, body: { ...FIRE_WALL, keeper: true, posts: [{ ...FIRE_WALL.posts[0], canTakeDown: true, answers: [] }] } }, posted);
+  await page.goto(`/wall/${FIRE_CODE}`);
+  const post = page.locator('[data-wall-post="pwp-1"]');
+  await post.locator('[data-wall-keep-remove]').click();
+  await post.locator('[data-wall-keep-what="instagram"]').click();
+  await post.locator('[data-wall-keep-abuse-kind="spam"]').click();
+  await expect.poll(() => posted).toContainEqual({ action: 'keep-remove-link', postId: 'pwp-1', link: 'instagram', abuse: 'spam' });
+});
+
+test('someone who left an email can be written to, and says yes to it from their own inbox', async ({ page }) => {
+  const posted: Record<string, unknown>[] = [];
+  const writer = { name: 'Noor', tag: null, links: [], guest: true, letters: true };
+  await stubFire(page, { status: 200, body: { ...FIRE_WALL, posts: [{ ...FIRE_WALL.posts[0], writer }] } }, posted);
+  await page.goto(`/wall/${FIRE_CODE}`);
+  await page.locator('[data-wall-post="pwp-1"] [data-wall-write]').click();
+  const reader = page.locator('[data-guest-reader][open]');
+  await reader.locator('#letter-words').fill('It did that for me too.');
+  await reader.locator('#letter-from').fill('ben@example.com');
+  await reader.getByRole('button', { name: 'Send it' }).click();
+  await expect(reader).toContainText('It is on its way to them.');
+  expect(posted).toEqual([{ action: 'write', postId: 'pwp-1', from: 'ben@example.com', words: 'It did that for me too.' }]);
+  await page.goto(`/wall/${FIRE_CODE}?letters=pwp-1.abc`);
+  await expect(page).toHaveURL(new RegExp(`/wall/${FIRE_CODE}$`));
+  await page.locator('[data-letters-yes]').click();
+  await expect.poll(() => posted[1]).toEqual({ action: 'letters', postId: 'pwp-1', token: 'abc', allow: true });
+  await expect(page.locator('[data-wall-letters]')).toContainText('People can write to you now.');
+});
+
+test('a piece\'s guest book opens over the globe, reads in full, and closes back to it (Adrian, 14:27, 23 December)', async ({ page }) => {
+  await stub(page, 'closed');
+  await page.goto('/atlas?face=planet&book=UL-102');
+  const book = page.locator('[data-atlas-book="UL-102"]');
+  await expect(book).toBeVisible();
+  await expect(book.locator('[data-piece-room]')).toBeAttached();
+  await expect(book.locator('[data-sample-stamp]')).toBeAttached();
+  await book.locator('[data-glass-read]').first().click();
+  const reader = page.locator('[data-guest-reader][open]');
+  await expect(reader).toContainText('I want some of that evening to stay in here with it.');
+  await reader.locator('[data-reader-close]').click();
+  await expect(book).toBeVisible();
+  await book.locator('[data-book-close]').click();
+  await expect(page).not.toHaveURL(/book=/);
+  await expect(page.locator('[data-atlas-book]')).toHaveCount(0);
 });

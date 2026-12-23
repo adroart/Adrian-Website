@@ -41,6 +41,7 @@ import {
   TLink,
 } from './kit';
 import { useRegistryUnlock } from './useRegistryUnlock';
+import { signInAgainToUnlock } from './SignInAgainToUnlock';
 import { titleFor } from '../../utils/adminPieces';
 
 type Step = 'hub' | 'photo' | 'video' | 'story' | 'message' | 'unlock';
@@ -315,7 +316,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
         ? { ...item, message: data?.message ?? item.message }
         : item));
       setMessageBody('');
-      settle('Sealed into the piece. Its caretaker will meet it when they unlock.');
+      settle('Sealed into the piece. Its keeper will meet it when they unlock.');
     } catch {
       setError('The message could not be sealed. The same words can be tried again.');
     } finally {
@@ -396,7 +397,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
             onClick={() => open('video')}
           />
           <ChoiceRow
-            title="A message for its caretaker"
+            title="A message for its keeper"
             note={sealedCount > 0 ? 'Sealed in the piece.' : undefined}
             onClick={openMessage}
           />
@@ -496,7 +497,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
     screen = (
       <Ground light="f" pad="40px 30px 30px">
         <RoomHead
-          title="A message for its caretaker"
+          title="A message for its keeper"
           onBack={() => { setError(''); setStep('hub'); }}
         />
         {!chosenInstance ? (
@@ -546,7 +547,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
               />
             </div>
             <Note top={12}>
-              One paragraph, sealed until its caretaker unlocks. No addresses.
+              One paragraph, sealed until its keeper unlocks. No addresses.
             </Note>
             {wrongNote}
             <Spacer />
@@ -576,8 +577,8 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
           <Head>Unlock the registry.</Head>
         </div>
         <Body top={18}>
-          Adding to a piece writes to the private registry. The secret opens it for this
-          sitting. Nothing you entered was lost.
+          Adding to a piece writes to the private registry. Type the registry secret and nothing
+          you entered is lost, or sign in again with Google and start this piece again with it open.
         </Body>
         <div style={{ position: 'relative', paddingTop: 26 }}>
           <SecretField label="Registry secret" value={secret} onChange={setSecret} />
@@ -587,8 +588,8 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
         <Foot
           link={<TLink onClick={() => { setError(''); setStep('hub'); }}>Back</TLink>}
         >
-          <Brass onClick={() => { void submitSecret(); }}>
-            {busy ? 'Unlocking' : 'Unlock and continue'}
+          <Brass onClick={() => { if (!secret) { void signInAgainToUnlock(); return; } void submitSecret(); }}>
+            {busy ? 'Unlocking' : secret ? 'Unlock and continue' : 'Sign in again to unlock'}
           </Brass>
         </Foot>
       </Ground>

@@ -57,6 +57,7 @@ const ACCOUNT_KEEP_ACTION = ph('Keep it');
 /* the piece's light: its look, its colours, when it was last set, and the one
    choice the keeper has over it, whether it shows on the public record. */
 const LIGHT_LABEL = ph('Light');
+export const LIGHT_DOOR = ph('Open the lights');
 const LIGHT_SET_WORD = ph('Last set');
 const LIGHT_SHOWN = ph('Shown on the public record.');
 const LIGHT_HIDDEN = ph('Kept off the public record.');
@@ -322,7 +323,7 @@ const StoryRoom: React.FC = () => (
    are plausible sample data, ph-marked, never presented as record truth. */
 const MOVED: { year: string; month: string; text: string; note: string }[] = [
   { year: '2024', month: ph('February'), text: 'Made in the workshop', note: 'Sonoma County' },
-  { year: '2024', month: ph('April'), text: 'Registered by its first caretaker', note: 'named by choice' },
+  { year: '2024', month: ph('April'), text: 'Registered by its first keeper', note: 'named by choice' },
   { year: '2025', month: ph('June'), text: 'The plate was replaced', note: 'the record is the same record' },
   { year: '2026', month: ph('August'), text: 'Still held', note: 'Sonoma County' },
 ];
@@ -550,7 +551,7 @@ const HistoryRoom: React.FC<{ onChrome?: OnChrome }> = ({ onChrome }) => {
    the old line only ever described what other people did, never invited
    the reader. Not Adrian's words yet. */
 const DREAMS_NOTE_WORKBOOK = ph(
-  'What other caretakers chose to let shine. If something is stirring in you, there is room for it here too, whenever you are ready and however much you want to say.',
+  'What other keepers chose to let shine. If something is stirring in you, there is room for it here too, whenever you are ready and however much you want to say.',
 );
 
 type DreamEntry = { opener: string; city: string; name: string | null; paragraphs: string[] };
@@ -782,7 +783,7 @@ const InformationRoom: React.FC = () => (
       <Ledger label="Dimensions" value="420 × 420 × 90 mm" />
       <Ledger label="Finish" value="Hard wax oil, hand rubbed" />
       <Ledger label="Registered" value={`9 April 2026 · Light ${PIECE.ordinal}`} />
-      <Ledger label="First caretaker" value="Adrian Rasmussen" />
+      <Ledger label="First keeper" value="Adrian Rasmussen" />
       <Ledger label="Shown publicly" value="Not yet · open it in What shows" />
       <Ledger label="Where it lives" value="Sonoma County" />
       <PaidLedger amount="$14,000" />
@@ -1522,7 +1523,7 @@ const LiveFamilyRoom: React.FC<{ live: PieceLive; onWalk?: (key: string) => void
  * the rows that have a real surface elsewhere link out to it: What shows
  * opens the lamps screen, Letters opens the letters room in place.
  */
-const LiveAccountRoom: React.FC<{
+export const LiveAccountRoom: React.FC<{
   live: PieceLive;
   onWalk?: (key: string) => void;
   onOpenRoom?: (room: RoomKey) => void;
@@ -1593,6 +1594,19 @@ const LiveAccountRoom: React.FC<{
             <PieceLightSwatches colors={light.colors} />
             {lightDateLabel(light.updatedAt) && (
               <Note top={10}>{LIGHT_SET_WORD} {lightDateLabel(light.updatedAt)}</Note>
+            )}
+            {live.lightsHref && !lightHidden && (
+              <div style={{ paddingTop: 8 }}>
+                <a
+                  data-testid="keeper-light-door"
+                  href={live.lightsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontFamily: F.body, fontSize: 'var(--text-body)', color: C.inkQuiet, padding: '6px 0', display: 'inline-block' }}
+                >
+                  {LIGHT_DOOR}
+                </a>
+              </div>
             )}
             {setLightHidden && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, paddingTop: 10 }}>

@@ -24,15 +24,16 @@ import { LivingWords } from '../words/KindWords';
 import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
 import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
-import YourPiece, { useHeldHere } from './YourPiece';
 import GridIntro from './GridIntro';
 import PieceFollower from './PieceFollower';
 import { placeWords } from './PieceOnGlobe';
 import { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import MakingDoor from './MakingDoor';
 import PieceWayfinder from './PieceWayfinder';
+import BackToBoard from './BackToBoard';
 import Configurator from '../buy/Configurator';
 import { usePullBackOut, useZoomOut } from './ZoomOut';
+import { usePieceArrival, useReveal } from './arrival';
 
 /**
  * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
@@ -52,11 +53,13 @@ const PiecePage: React.FC = () => {
   const workCol = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const zoomOutTo = useZoomOut(art?.id ?? '');
-  // One page, ever: its own caretaker, signed in, sees this page warmed (G56).
-  const held = useHeldHere(art?.id ?? '');
   const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
   // At the head of the page, scrolling up again pulls back out to the canvas (over the art itself, it goes closer instead).
   usePullBackOut(zoomOut);
+  const pageRef = useRef<HTMLElement>(null);
+  // A clear arrival: the picture lands, the page holds still a moment, then opens around it.
+  usePieceArrival(art?.id);
+  useReveal(pageRef, art?.id);
   // Each tile choice is a turn, so choosing the same tile again still moves the picture there. The
   // turn carries the tile itself: the URL that names it may land a render later.
   const [turn, setTurn] = useState<{ n: number; index: number | null }>({ n: 0, index: null });
@@ -124,7 +127,7 @@ const PiecePage: React.FC = () => {
   });
 
   return (
-    <article data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x v2-follows">
+    <article ref={pageRef} data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x v2-follows">
       {/*
         Adrian, 23:51 16 December 2026 (P-row in canon/rulings.md): the art in
         the middle with his words under it; how it is made on the left with the
@@ -132,6 +135,7 @@ const PiecePage: React.FC = () => {
         custom and everything else. The side columns are fixed rails so the art
         has the room. On a phone it is one column (order below).
       */}
+      <BackToBoard onOut={zoomOut} />
       <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,22rem)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,24rem)] lg:gap-7 xl:gap-10 2xl:gap-14" data-piece-stage>
         <div ref={workCol} className="max-lg:contents lg:col-start-2 lg:row-start-1" data-piece-centre>
           <div className="max-lg:order-1">
@@ -151,10 +155,11 @@ const PiecePage: React.FC = () => {
             onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
             preview={preview}
           />
-          <div className="lg:hidden mt-4"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
           </div>
+          {/* Site review, 23 Dec: on a phone the name, price and way to buy come straight after the picture; the close-ups follow them. */}
+          <div className="lg:hidden max-lg:order-3"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
           {/* His words first, then the card and Mandala Codes, then the globe. */}
-          <div className="max-lg:order-3 lg:mt-14" data-piece-story>
+          <div className="max-lg:order-4 lg:mt-14" data-piece-story>
             <WordsLayer art={art} place={place} />
             <LivingWords workId={art.id} />
           </div>
@@ -172,13 +177,13 @@ const PiecePage: React.FC = () => {
             <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />
           </div>
 
-          <div className="max-lg:order-5">
+          <div className="max-lg:order-6">
             <DetailsLayer art={art} size={size} />
           </div>
         </div>
 
         {/* On the left: how it is made, and the close-ups under it. */}
-        <div className="max-lg:order-4 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
+        <div className="max-lg:order-5 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
           <MakingDoor art={art} />
           {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
           <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /></div>
@@ -190,14 +195,11 @@ const PiecePage: React.FC = () => {
 
       <AtlasReveal work={{ id: art.id, title: displayTitle(art) }} related={related} />
 
-      <GridIntro workId={art.id} />
+      <div data-reveal><GridIntro workId={art.id} /></div>
 
+      <div data-reveal><ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} /></div>
 
-      {held
-        ? <YourPiece art={art} held={held} />
-        : <ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} />}
-
-      <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10">
+      <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10" data-reveal>
         <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>
       </div>
       <GlobeFoot work={{ id: art.id, title: displayTitle(art) }} />

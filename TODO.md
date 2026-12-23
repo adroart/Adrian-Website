@@ -4,6 +4,7 @@ Living list of outstanding work on the artist portfolio + shop. See `CLAUDE.md` 
 
 ## Soon
 
+- [ ] Approve or rewrite every drafted line on the new site, screen by screen, in [Words waiting for your yes](https://claude.ai/artifact/FffivaRbTKfwEcza3nn8ph); finished screens can go in one at a time _(band: you-required)_ _(effort: deep)_
 - [ ] Build the mobile artwork and Atlas pilot in [the living rebuild plan](todo/plans/art-experience.md), B0 is verified, so next set up the version 2 preview and build B1a, recording evidence there _(band: agent-runnable)_ _(effort: deep)_
 - [ ] Set up Codex sign-in and the Claude plugin on the hands-on computer, and the Codex app plus an Astra-only clone on the workshop computer, per [agents](todo/plans/rebuild/agents.md) _(band: human)_ _(effort: quick)_
 - [ ] Add a Cloudflare API token to the agent environment so the v2 preview can be set up, see [v2](todo/plans/rebuild/v2.md) _(band: human)_ _(effort: quick)_

@@ -16,6 +16,10 @@
 > **"Now" quotes** are pulled verbatim from `git show HEAD:components/collector/copy.ts` (or
 > the named file) as it stood at the start of this session, 2026-08-20. Locked lines are
 > marked **(LOCKED)**; drafted-not-yet-Adrian's lines are marked **(placeholder)**.
+>
+> **Where Adrian answers (21 December 2026).** The entries still open here are in the tab
+> "You flagged these" of [Words waiting for your yes](https://claude.ai/artifact/FffivaRbTKfwEcza3nn8ph), with the words the
+> code shows today. Read his picks there first, then settle them here and in `copy.ts`.
 
 ---
 
@@ -217,6 +221,7 @@ always. What you kept private travels with the piece, and only whoever holds it 
 Note: "Anything you sealed stays sealed, from them and from everyone after them. If there is
 something you meant to let shine first, the garden is still open."
 **Adrian's note** "The wording is not right."
+**Settled 2026-12-16** (Adrian: "Yes to all") Body is now: "Everything you let shine stays shining, always. What you kept private stays with the piece, closed, until you choose to open it for whoever holds it." Head and note unchanged.
 **Why it needs rewriting** No specific direction beyond "not right." The body currently packs
 two of the three tiers into one sentence each with no visual or verbal separation, and reads
 more like a rules recitation than a reassurance to someone about to hand off a piece they have

@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { useAccount } from '../../../lib/account/useAccount';
 import { piecePath } from '../../../utils/pieceSlug';
-import { LINK_PLACE, linkLabel } from '../../../utils/sharedLinks';
+import { linkLabel } from '../../../utils/sharedLinks';
 import {
   ABUSE_KINDS,
   WALL_ERRORS,
@@ -13,11 +13,9 @@ import {
   readPieceWall,
   sampleFire,
   sampleWall,
-  tagLabel,
-  whenSaid,
   type PieceWall,
   type WallPost,
-  type WallWriter,
+  type WallThread,
 } from '../../../utils/pieceWall';
 import ArtImage from '../../ArtImage';
 import SignInModal from '../../account/SignInModal';
@@ -25,7 +23,9 @@ import { isPreview } from '../foundation/isPreview';
 import { altFor } from '../workDisplay';
 import { publicVenueFor } from '../../../data/v2/globe/venues';
 import { fireCardSvg } from '../../../utils/fireCard';
-import FireFound from './FireFound';
+import FireFound, { type GuestMark } from './FireFound';
+import { guestToken } from '../../../utils/fireGuest';
+import { BOOK, GlassCard, GuestReader, PieceRoom, Signature, type Reading, type SendLetter } from './GuestBook';
 
 /*
  * A piece's own wall (Adrian, 16 December 2026, after his friend's idea): a QR
@@ -53,50 +53,42 @@ type Load =
 
 /** Drafted 20 December 2026 for a piece's fire, not Adrian's words yet. */
 const FIRE = {
-  guestOf: 'You are a guest of this piece',
-  intro: 'Whoever holds this piece opened it to you. What you leave here stays with it, through every home it ever has.',
   keeperIntro: 'Your piece’s fire. What your guests leave here stays with it, through every home it ever has.',
   heading: 'Its fire',
   feed: 'Feed its fire',
   placeholder: 'What would you like to leave in it?',
-  signIn: 'Sign in or join to feed its fire',
   empty: 'Nobody has fed it yet. Be the first.',
   closed: 'This piece’s fire is resting. Whoever holds it has not opened it to new words.',
   showHolder: 'Show whoever holds it',
   keeperTitle: 'You look after this fire',
-  keeperLine: 'Guests reach it by scanning the card beside the piece. Everything left here stays with the piece and becomes part of its record. You can take down abuse left while it is in your care, nothing else.',
+  keeperLine: 'Guests reach it through the gateway beside the piece. Everything left here stays with the piece and becomes part of its record. You can take down abuse left while it is in your care, or only a link and leave the words, nothing else.',
   open: 'Open to guests',
   closedNow: 'Closed to new words',
   card: 'The card to stand beside it',
-  cardLine: 'Print it and set it by the piece. Anyone who scans it can feed its fire.',
+  cardLine: 'Print its gateway and set it by the piece. Anyone who opens it can feed its fire.',
   cardGet: 'Download the card',
   takeDown: 'Take down as abuse',
   which: 'Which kind?',
+  what: 'What should come down?',
+  allOfIt: 'All of it',
+  // the page their own inbox opens (functions/api/_lib/guestWays.js)
+  letters: 'May people write to you?',
+  lettersLine: 'People who read what you left with this piece can send you a letter. Your address is never shown. You can change your mind from any letter.',
+  lettersYes: 'Yes, they may',
+  lettersNo: 'No, forget my email',
+  lettersOn: 'People can write to you now.',
+  lettersOff: 'Your email is forgotten. Nobody can write to you.',
   marked: (n: number) => (n === 1 ? 'Marked by one guest' : `Marked by ${n} guests`),
 };
 
-const Writer: React.FC<{ writer: WallWriter; createdAt: string; small?: boolean }> = ({ writer, createdAt, small }) => (
-  <div className="flex flex-col gap-0.5" data-wall-writer>
-    <p className="flex flex-wrap items-baseline gap-x-2">
-      <span className={`font-display text-v2-title ${small ? 'text-lg' : 'text-xl'}`}>{writer.name}</span>
-      {tagLabel(writer) && <span className="font-body text-sm text-v2-brass" data-wall-tag>{tagLabel(writer)}</span>}
-      <span className="font-body text-sm text-v2-ink-muted">· {whenSaid(createdAt)}</span>
-    </p>
-    {writer.about && <p className="font-body text-sm text-v2-ink-muted">{writer.about}</p>}
-    {writer.openTo && <p className="font-body text-sm italic text-v2-ink-muted">{writer.openTo}</p>}
-    {writer.links.length > 0 && (
-      <ul className="flex flex-wrap gap-x-4" aria-label={`Where to find ${writer.name}`} data-wall-links>
-        {writer.links.map((link) => (
-          <li key={link.url}>
-            <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc" title={LINK_PLACE[link.kind]} className="v2-link font-body text-sm">
-              {linkLabel(link)}
-            </a>
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-);
+/** The ways someone left to be reached, each as its holder can take it down (G68). */
+function waysOf(post: WallPost): { key: string; label: string }[] {
+  const seen = new Set<string>();
+  return [
+    ...post.writer.links.filter((link) => !seen.has(link.kind) && Boolean(seen.add(link.kind))).map((link) => ({ key: link.kind as string, label: linkLabel(link) })),
+    ...(post.writer.letters ? [{ key: 'email', label: BOOK.writeTo(post.writer.name) }] : []),
+  ];
+}
 
 const Compose: React.FC<{
   label: string;
@@ -156,7 +148,35 @@ const WallPage: React.FC = () => {
   const [answering, setAnswering] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [takingDown, setTakingDown] = useState<string | null>(null);
+  const [takingDown, setTakingDown] = useState<{ id: string; what: string | null } | null>(null);
+  const [reading, setReading] = useState<Reading>(null);
+  const asked = useRef(false);
+  // From their own inbox: may people write to them? The key is dropped from the address bar at once.
+  const [letters, setLetters] = useState<{ postId: string; token: string } | null>(() => {
+    const [postId, token] = (params.get('letters') ?? '').split('.');
+    return postId && token ? { postId, token } : null;
+  });
+  const [lettersSaid, setLettersSaid] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
+  // Standing with the piece (G63): the card's QR opens /wall/<code>?here. Kept for this visit, and
+  // dropped from the address bar at once so a shared address never carries it.
+  const [here] = useState(() => {
+    if (!fireKey) return true;
+    const mark = `fire-here:${id}`;
+    try {
+      if (params.has('here')) { sessionStorage.setItem(mark, '1'); return true; }
+      return sessionStorage.getItem(mark) === '1';
+    } catch { return params.has('here'); }
+  });
+  useEffect(() => {
+    if ((!params.has('here') && !params.has('letters')) || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('here');
+    url.searchParams.delete('letters');
+    // A round mandala code pads the address with "#" and digits (PR 395); those go with ?here.
+    const hash = /^#\d+$/.test(url.hash) ? '' : url.hash;
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${hash}`);
+  }, [params]);
   const loadedWork = load.state === 'ready' ? load.wall.artworkId : load.state === 'closed' ? load.artworkId : undefined;
   const art = archiveById.get(fireKey ? loadedWork ?? '' : id);
   const key = fireKey ? id : art?.id ?? id;
@@ -171,7 +191,8 @@ const WallPage: React.FC = () => {
     }
     const sample = () => (!fireKey && preview ? { state: 'ready' as const, wall: sampleWall(id), sample: true } : { state: 'closed' as const });
     try {
-      const response = await account.fetchAuthed(`/api/wall/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json' } });
+      const guest = fireKey ? guestToken() : null;
+      const response = await account.fetchAuthed(`/api/wall/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json', ...(guest ? { 'X-Fire-Guest': guest } : {}) } });
       if (!response.ok) {
         const failed = await response.json().catch(() => ({})) as { error?: string; artworkId?: string };
         if (failed.error === 'fire_closed' && typeof failed.artworkId === 'string') {
@@ -193,10 +214,26 @@ const WallPage: React.FC = () => {
 
   const act = useCallback(async (payload: Record<string, unknown>): Promise<string | null> => {
     if (!art) return 'wall_not_found';
-    if (load.state === 'ready' && load.sample) return 'These are sample words on the preview, so nothing is sent yet.';
+    if (load.state === 'ready' && load.sample) {
+      // On the preview a guest's words join the sample fire on this screen only, so the moment can be tried.
+      if (payload.action === 'guest-post' && typeof payload.body === 'string') {
+        const mark: WallThread = {
+          id: `sample-mine-${Date.now()}`, body: payload.body, createdAt: new Date().toISOString(), mine: true,
+          writer: { name: typeof payload.name === 'string' && payload.name ? payload.name : 'Someone', tag: typeof payload.instagram === 'string' ? payload.instagram : null, links: [
+            ...(typeof payload.instagram === 'string' ? [{ kind: 'instagram' as const, url: `https://www.instagram.com/${payload.instagram}/` }] : []),
+            ...(typeof payload.website === 'string' ? [{ kind: 'website' as const, url: payload.website }] : []),
+          ], guest: true },
+          answers: [],
+        };
+        setLoad({ ...load, wall: { ...load.wall, posts: [mark, ...load.wall.posts] } });
+        return null;
+      }
+      return 'These are sample words on the preview, so nothing is sent yet.';
+    }
+    const guest = isFire ? guestToken() : null;
     const response = await account.fetchAuthed(`/api/wall/${encodeURIComponent(key)}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(guest ? { 'X-Fire-Guest': guest } : {}) },
       body: JSON.stringify(payload),
     }).catch(() => null);
     if (!response) return 'The wall could not be reached. Try again in a moment.';
@@ -204,9 +241,11 @@ const WallPage: React.FC = () => {
       const code = await response.json().then((b: { error?: string }) => b.error ?? '').catch(() => '');
       return WALL_ERRORS[code] ?? 'Something went wrong. Try again in a moment.';
     }
+    const result = await response.json().catch(() => null) as { asked?: boolean } | null;
+    asked.current = result?.asked === true;
     await refresh();
     return null;
-  }, [art, key, account, load, refresh]);
+  }, [art, key, account, load, refresh, isFire]);
 
   useMetaTags({
     title: art ? `${art.title}: ${isFire ? 'its fire' : 'its wall'}` : 'A piece’s wall',
@@ -231,13 +270,31 @@ const WallPage: React.FC = () => {
   const keeper = wall?.keeper === true;
   const fire = wall?.fire;
   const canWrite = account.isSignedIn || (load.state === 'ready' && load.sample && fireSample === 'keeper');
-  const signIn = (
+  // A piece's fire needs no account (G62): a guest goes back to their own turn, the hold and their words.
+  const signIn = isFire && !here ? (
+    <p className="font-body text-v2-ink-muted" data-wall-sign-in>Its fire is fed by those who stand with it. Find it, and open the gateway beside it.</p>
+  ) : isFire ? (
+    <button type="button" onClick={() => { setAgain((n) => n + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+      className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
+      {FIRE.feed}
+    </button>
+  ) : (
     <button type="button" onClick={() => setSigningIn(true)} className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
-      {isFire ? FIRE.signIn : 'Sign in or join to leave your dream'}
+      Sign in or join to leave your dream
     </button>
   );
   const flagLabel = isFire && fire?.holder !== 'studio' ? FIRE.showHolder : 'Show the studio';
   const setFire = async (next: { open: boolean }) => setNotice(await act({ action: 'keep-fire', ...next }));
+
+  const onLetter: SendLetter = (postId, letter) => act({
+    action: 'write', postId, from: letter.from, words: letter.words, ...(letter.name ? { name: letter.name } : {}), ...(letter.fax ? { fax: letter.fax } : {}),
+  });
+  const answerLetters = async (allow: boolean) => {
+    if (!letters) return;
+    const failed = await act({ action: 'letters', postId: letters.postId, token: letters.token, allow });
+    setLettersSaid(failed ?? (allow ? FIRE.lettersOn : FIRE.lettersOff));
+    if (!failed) setLetters(null);
+  };
 
   const actions = (p: WallPost, top: boolean) => (
     <div className="flex flex-wrap gap-x-5 gap-y-1 font-body text-sm">
@@ -257,12 +314,22 @@ const WallPage: React.FC = () => {
       )}
       {/* Whoever holds the piece looks after its fire (Adrian, 20 December 2026). */}
       {/* Only abuse, and only from their own era: it holds the record (Adrian, 00:31 20 December). */}
-      {keeper && p.canTakeDown && (takingDown === p.id ? (
-        <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1" role="group" aria-label={FIRE.which} data-wall-keep-abuse>
-          <span className="text-v2-ink-muted">{FIRE.which}</span>
-          {ABUSE_KINDS.map((kind) => (
+      {keeper && p.canTakeDown && (takingDown?.id === p.id ? (
+        <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1" role="group" aria-label={takingDown.what ? FIRE.which : FIRE.what} data-wall-keep-abuse>
+          <span className="text-v2-ink-muted">{takingDown.what ? FIRE.which : FIRE.what}</span>
+          {/* All of it, or only one way to reach them, leaving the words (G68). */}
+          {!takingDown.what && [{ key: 'words', label: FIRE.allOfIt }, ...waysOf(p)].map((part) => (
+            <button key={part.key} type="button" className="v2-link" data-wall-keep-what={part.key} onClick={() => setTakingDown({ id: p.id, what: part.key })}>{part.label}</button>
+          ))}
+          {takingDown.what && ABUSE_KINDS.map((kind) => (
             <button key={kind.key} type="button" className="v2-link" data-wall-keep-abuse-kind={kind.key}
-              onClick={async () => { setTakingDown(null); setNotice(await act({ action: 'keep-remove', postId: p.id, abuse: kind.key })); }}>
+              onClick={async () => {
+                const what = takingDown.what;
+                setTakingDown(null);
+                setNotice(await act(what === 'words'
+                  ? { action: 'keep-remove', postId: p.id, abuse: kind.key }
+                  : { action: 'keep-remove-link', postId: p.id, link: what, abuse: kind.key }));
+              }}>
               {kind.label}
             </button>
           ))}
@@ -270,7 +337,7 @@ const WallPage: React.FC = () => {
         </span>
       ) : (
         <button type="button" className="text-v2-ink-muted hover:text-v2-ink underline underline-offset-4" data-wall-keep-remove
-          onClick={() => setTakingDown(p.id)}>
+          onClick={() => setTakingDown({ id: p.id, what: waysOf(p).length ? null : 'words' })}>
           {FIRE.takeDown}
         </button>
       ))}
@@ -282,24 +349,47 @@ const WallPage: React.FC = () => {
   ) : null);
 
   // Whoever scanned it finds a light first (FireFound); its holder comes straight to the fire.
-  const found = !keeper && load.state !== 'loading';
+  const found = !keeper && load.state !== 'loading' && !letters && !lettersSaid;
   return (
     <div data-v2="wall">
+    {(letters || lettersSaid) && (
+      <section className="max-w-2xl mx-auto px-5 md:px-8 py-16 flex flex-col items-start gap-5" aria-labelledby="letters-heading" data-wall-letters>
+        <h1 id="letters-heading" className="v2-heading">{FIRE.letters}</h1>
+        {letters && <p className="v2-reading text-v2-ink">{FIRE.lettersLine}</p>}
+        {lettersSaid && <p className="v2-reading text-v2-ink" role="status">{lettersSaid}</p>}
+        {letters && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <button type="button" className="v2-found-place" onClick={() => answerLetters(true)} data-letters-yes>{FIRE.lettersYes}</button>
+            <button type="button" className="v2-found-quiet" onClick={() => answerLetters(false)} data-letters-no>{FIRE.lettersNo}</button>
+          </div>
+        )}
+      </section>
+    )}
     {found && (
       <FireFound
+        key={again}
+        startAt={again ? 2 : 0}
+        here={here}
         art={art}
         posts={posts}
         open={isFire ? fire?.open === true : true}
-        signedIn={canWrite}
-        onPlace={(body) => act({ action: 'post', body })}
+        signedIn={canWrite || isFire}
+        ways={isFire && !account.isSignedIn}
+        onLetter={onLetter}
+        onPlace={async (body: string, mark: GuestMark) => {
+          asked.current = false;
+          const chosen = Object.fromEntries(Object.entries(mark).filter(([, value]) => value));
+          const failed = await act(account.isSignedIn || !isFire ? { action: 'post', body } : { action: 'guest-post', body, ...chosen });
+          return { failed, asked: asked.current };
+        }}
         onSignIn={() => setSigningIn(true)}
         draftKey={`fire-draft:${key}`}
         where={venue ? `${venue.venue}, ${venue.city}` : null}
       />
     )}
-    <div className={`max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-24 grid gap-10 ${keeper ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16' : 'max-w-3xl'}`}>
+    {keeper && <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
       {/* For its holder the piece stands large; on a wide screen it stays in view while they read. */}
-      {keeper && <figure className="lg:sticky lg:top-24 self-start flex flex-col gap-4">
+      <figure className="lg:sticky lg:top-24 self-start flex flex-col gap-4">
         <div className="bg-v2-raised [&>div]:h-full">
           {art.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="w-full h-auto object-contain" />}
         </div>
@@ -307,28 +397,19 @@ const WallPage: React.FC = () => {
           <span className="font-body text-sm text-v2-ink-muted">{[art.year, art.material].filter(Boolean).join(' · ')}</span>
           <Link to={piecePath(art)} className="v2-link font-body text-sm">The piece</Link>
         </figcaption>
-      </figure>}
+      </figure>
 
       <section aria-labelledby="wall-heading" className="flex flex-col gap-10 min-w-0">
-        {/* Someone has just scanned the QR beside the piece (Adrian, 23:41 16 December:
-            "they can scan in a QR and start to understand what this grid is and get to
-            share their dreams as well as follow me, follow the project, log into the
-            ecosystem"). Where they stand, what the grid is, then the four ways in. */}
-{keeper && (<>
         <header className="flex flex-col gap-4" data-wall-arrival>
           {venue && <p className="v2-data text-v2-ink-muted" data-wall-venue>You are standing in front of it · {venue.venue}, {venue.city}</p>}
-          {isFire && !keeper && <p className="v2-data text-v2-ink-muted" data-wall-guest>{FIRE.guestOf}</p>}
           <h1 id="wall-heading" className="v2-heading">{art.title}</h1>
 
           <p className="v2-reading text-v2-ink-muted" data-wall-intro>
-            {isFire ? (keeper ? FIRE.keeperIntro : FIRE.intro) : 'This piece is one light in it. Leave your dream here, read what others left, and answer each other.'}
+            {FIRE.keeperIntro}
           </p>
         </header>
 
-
-        </>)}
-
-        {keeper && fire && (
+        {fire && (
           <section aria-labelledby="keeper-heading" className="flex flex-col gap-4 border border-v2-line p-5 md:p-6" data-wall-keeper>
             <h2 id="keeper-heading" className="v2-data text-v2-ink">{FIRE.keeperTitle}</h2>
             <p className="font-body text-sm text-v2-ink-muted">{FIRE.keeperLine}</p>
@@ -355,59 +436,67 @@ const WallPage: React.FC = () => {
           </section>
         )}
 
-        <div id="leave" className="flex flex-col gap-4 scroll-mt-24">
-          <h2 className="v2-data text-v2-ink-muted">{isFire ? FIRE.heading : 'Its wall'}</h2>
+      </section>
+    </div>}
+
+    {/* The guest book itself: the piece fills the room, every card of dark glass in front of it (G67). */}
+    <section id="leave" className="v2-book scroll-mt-14" aria-labelledby="book-heading" data-wall-book>
+      <PieceRoom art={art} />
+      <div className="v2-book-inner">
+        <div className="flex flex-col gap-4 max-w-2xl">
+          <h2 id="book-heading" className="v2-heading">{isFire ? FIRE.heading : 'Its wall'}</h2>
           {canWrite
             ? <Compose label={isFire ? FIRE.feed : 'Leave your dream'} placeholder={isFire ? FIRE.placeholder : 'What do you dream of, standing here?'} onSend={(body) => act({ action: 'post', body })} />
             : signIn}
         </div>
-        {notice && <p className="font-body text-sm text-v2-ink" role="status">{notice}</p>}
+        {notice && <p className="v2-glass-words" role="status">{notice}</p>}
         {load.state === 'ready' && load.sample && <span className="v2-sample-stamp self-start" data-sample-stamp data-honest-label="placeholder">Sample</span>}
-        {load.state === 'closed' && <p className="font-body text-v2-ink-muted" data-wall-closed>{isFire ? FIRE.closed : 'This wall is not open yet.'}</p>}
+        {load.state === 'closed' && <p className="v2-glass-words" data-wall-closed>{isFire ? FIRE.closed : 'This wall is not open yet.'}</p>}
 
         {load.state === 'ready' && (posts.length ? (
-          <ol className="flex flex-col" data-wall-posts>
+          <ol className="v2-glass-cards" data-wall-posts>
             {posts.map((p) => (
-              <li key={p.id} className="py-7 border-t border-v2-line flex flex-col gap-4" data-wall-post={p.id}>
-                {keeperMarks(p)}
-                <Writer writer={p.writer} createdAt={p.createdAt} />
-                <p className="v2-reading text-v2-ink whitespace-pre-line">{p.body}</p>
-                {actions(p, true)}
-                {(p.answers.length > 0 || answering === p.id) && (
-                  <ol className="flex flex-col gap-5 border-l border-v2-line pl-5 ml-1" data-wall-answers>
-                    {p.answers.map((a) => (
-                      <li key={a.id} className="flex flex-col gap-2" data-wall-answer={a.id}>
-                        {keeperMarks(a)}
-                        <Writer writer={a.writer} createdAt={a.createdAt} small />
-                        <p className="font-body text-v2-ink whitespace-pre-line leading-relaxed">{a.body}</p>
-                        {actions(a, false)}
-                      </li>
-                    ))}
-                    {answering === p.id && (
-                      <li>
-                        <Compose
-                          label="Answer"
-                          placeholder={`Answer ${p.writer.name}`}
-                          autoFocus
-                          onCancel={() => setAnswering(null)}
-                          onSend={async (body) => {
-                            const failed = await act({ action: 'post', body, parentId: p.id });
-                            if (!failed) setAnswering(null);
-                            return failed;
-                          }}
-                        />
-                      </li>
-                    )}
-                  </ol>
-                )}
+              <li key={p.id} data-wall-post={p.id}>
+                <GlassCard words={p.body} writer={p.writer} createdAt={p.createdAt} first={isFire && p.first}
+                  onRead={() => setReading({ post: p })} onWrite={() => setReading({ post: p, writing: true })}>
+                  {keeperMarks(p)}
+                  {actions(p, true)}
+                  {(p.answers.length > 0 || answering === p.id) && (
+                    <ol className="v2-glass-answers" data-wall-answers>
+                      {p.answers.map((a) => (
+                        <li key={a.id} data-wall-answer={a.id}>
+                          {keeperMarks(a)}
+                          <p className="v2-glass-words">{a.body}</p>
+                          <Signature writer={a.writer} createdAt={a.createdAt} onWrite={() => setReading({ post: a, writing: true })} />
+                          {actions(a, false)}
+                        </li>
+                      ))}
+                      {answering === p.id && (
+                        <li>
+                          <Compose
+                            label="Answer"
+                            placeholder={`Answer ${p.writer.name}`}
+                            autoFocus
+                            onCancel={() => setAnswering(null)}
+                            onSend={async (body) => {
+                              const failed = await act({ action: 'post', body, parentId: p.id });
+                              if (!failed) setAnswering(null);
+                              return failed;
+                            }}
+                          />
+                        </li>
+                      )}
+                    </ol>
+                  )}
+                </GlassCard>
               </li>
             ))}
           </ol>
-        ) : <p className="font-body text-lg text-v2-ink-muted" data-wall-empty>{isFire ? FIRE.empty : 'Nobody has left words here yet. Be the first.'}</p>)}
-      </section>
-
-      {signingIn && <SignInModal onClose={() => setSigningIn(false)} onSignedIn={() => { setSigningIn(false); void refresh(); }} />}
-    </div>
+        ) : <p className="v2-glass-words" data-wall-empty>{isFire ? FIRE.empty : 'Nobody has left words here yet. Be the first.'}</p>)}
+      </div>
+    </section>
+    <GuestReader reading={reading} onClose={() => setReading(null)} onSend={onLetter} />
+    {signingIn && <SignInModal onClose={() => setSigningIn(false)} onSignedIn={() => { setSigningIn(false); void refresh(); }} />}
     </div>
   );
 };

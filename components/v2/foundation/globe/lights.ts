@@ -142,11 +142,11 @@ export function describeGlobe(composed: ComposedLights, work?: { id: string; tit
         ? `${work.title} is at ${at.label.charAt(0).toLowerCase()}${at.label.slice(1)}.`
         : at && at.kind !== 'studio'
         ? `${work.title} lives in ${at.label}.`
-        : `${work.title} is not placed on the globe by a caretaker yet, so its light is at the studio in Bali, where it was made.`,
+        : `${work.title} is not placed on the globe by a keeper yet, so its light is at the studio in Bali, where it was made.`,
     );
   }
   const places = new Set(lights.filter((l) => l.kind === 'placed' || l.kind === 'venue').map((l) => l.label)).size;
-  if (works === 0) parts.push(sample ? 'No work has been placed on the globe by a caretaker yet.' : 'No work has been placed on the globe yet, so only the studio is lit.');
+  if (works === 0) parts.push(sample ? 'No work has been placed on the globe by a keeper yet.' : 'No work has been placed on the globe yet, so only the studio is lit.');
   else parts.push(`${works === 1 ? 'One work' : `${works} works`} in ${places === 1 ? 'one place' : `${places} places`} ${works === 1 ? 'is' : 'are'} on the globe.`);
   if (sample) parts.push(`On this preview, ${lights.filter((l) => l.kind === 'placeholder').length} sample lights stand in for placements. They are not real.`);
   if (lights.length > 1) parts.push('Touch a light and the lines to its kindred lights rise.');

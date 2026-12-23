@@ -13,8 +13,9 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
+// /gallery is not here: it leads straight into a room (H14), and the room is.
 const ROOMS = [
-  '/', '/creations', '/creations?view=all', '/gallery', '/making', '/commission',
+  '/', '/creations', '/creations?view=all', '/making', '/commission',
   '/commission/spaces', '/commission/personal', '/about', '/atlas',
   '/creations/creation-unfolding', '/creations/doorways-of-the-unknown-48',
   '/room/doorways-of-the-unknown-48', '/writings', '/poetry', '/inquire', '/privacy', '/terms',

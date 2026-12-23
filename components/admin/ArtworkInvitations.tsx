@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { InvitationSecret } from './InvitationSecret';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 import {
   beginInvitationCreateAttempt,
@@ -133,16 +134,10 @@ export const ArtworkInvitations: React.FC = () => {
         </AdminAlert>
       )}
       {created?.token && (
-        <AdminAlert tone="warning" live>
-          <p className="font-semibold">Copy this now. It cannot be shown again.</p>
-          {created.link && (
-            <>
-              <p className="mt-2">The personal link, which opens the letter straight away:</p>
-              <p className="font-mono break-all select-all mt-1">{created.link}</p>
-              <p className="mt-3">Or the invitation on its own, for pasting:</p>
-            </>
-          )}
-          <p className="font-mono break-all select-all mt-2">{created.token}</p>
+        <InvitationSecret
+          token={created.token}
+          publicCode={created.publicCode}
+        >
           <button
             type="button"
             onClick={() => setCreated(clearInvitationSecret(created))}
@@ -150,7 +145,7 @@ export const ArtworkInvitations: React.FC = () => {
           >
             Dismiss token
           </button>
-        </AdminAlert>
+        </InvitationSecret>
       )}
 
       <AdminSection title="Invite a collector" description="Use the exact registered instance and the collector's verified email address.">

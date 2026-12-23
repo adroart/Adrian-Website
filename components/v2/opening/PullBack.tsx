@@ -105,6 +105,7 @@ const PullBack: React.FC<{
   // R41: while the globe is held it turns slowly on its own, a little more as you scroll through the hold,
   // and unwinds when you scroll back so the piece still lands on its own light.
   const held = useRef(0);
+  const gone = useRef(false);
   useEffect(() => {
     if (reduced) return undefined;
     let raf = 0;
@@ -113,6 +114,8 @@ const PullBack: React.FC<{
     const tick = (now: number) => {
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
+      // 23 Dec: once the globe starts to leave, it stops turning, so it costs nothing while the works arrive.
+      if (gone.current) { raf = requestAnimationFrame(tick); return; }
       const h = held.current;
       const want = h > 0 ? turned + DRIFT * dt : 0;
       const goal = Math.max(want, h * HELD_TURN);
@@ -198,18 +201,20 @@ const PullBack: React.FC<{
       // as the piece forms; the name settles in after them, once the photograph is whole and the page moves.
       if (before.current) {
         const named = Math.min(ramp(formed, 0.96, 1), ramp(progress, 0.005, 0.09));
-        before.current.style.opacity = String(Math.min(Number(fade), named));
+        // Site review 23 Dec: on a phone the name stays with the piece until the piece itself begins to go.
+        const kept = wide ? Number(fade) : 1 - ramp(progress, 0.3, 0.4);
+        before.current.style.opacity = String(Math.min(kept, named));
         before.current.style.setProperty('--named', named.toFixed(3));
       }
       if (captionRef.current) captionRef.current.style.opacity = fade;
       // R33 (19 Dec): on a phone the making comes after the piece, in the same place at its foot:
       // first the lines about the piece, then how it is made, then both fade with the pull back.
-      const swap = wide ? 0 : ramp(progress, 0.14, 0.18);
       const keep = wide ? Number(fade) : 1 - ramp(progress, 0.3, 0.38);
       sides.current.forEach((side, k) => {
         if (!side) return;
         // 18 December (how it fits together): the piece lands first, then its two sides arrive with it, not before it.
-        const turn = wide ? 1 : k === 0 ? swap : 1 - swap;
+        // 23 Dec: on a phone the two never show at once; the words leave before the making arrives.
+        const turn = wide ? 1 : k === 0 ? ramp(progress, 0.165, 0.2) : 1 - ramp(progress, 0.12, 0.155);
         side.style.opacity = String(Math.min(keep, ramp(formed, 0.86, 1), turn));
         // Adrian 17 Dec: while the piece is held the page must not feel stuck. The two
         // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.
@@ -221,6 +226,7 @@ const PullBack: React.FC<{
       });
       // R39: as the globe moves out, it fades, so the works rising behind it come through, never cut off.
       const leave = clamp01((vh - s.getBoundingClientRect().bottom) / (vh * 0.55));
+      gone.current = leave > 0;
       if (after.current) {
         // 03:07: as the piece fades into its light, the story of the Atlas arrives. R39: below the globe, not over it.
         // R39: the story goes first as the globe moves out, so its words never ghost over the works.
@@ -230,9 +236,9 @@ const PullBack: React.FC<{
         globeWrap.current?.style.setProperty('--settle', atlas ? ease(ramp(progress, 0.78, 0.96)).toFixed(3) : '0');
         after.current.style.visibility = progress > 0.78 ? 'visible' : 'hidden';
       }
-      // 19 Dec 23:23: the Earth stays solid while the works pass behind it (fading it let the grid show through);
-      // only at the very end, as it leaves the screen, does it fade.
-      st.style.opacity = leave > 0.7 ? String(1 - ease(ramp(leave, 0.7, 1))) : '';
+      // 23 Dec (Adrian: choppy going back up): the Earth is never faded. It simply scrolls away. Fading it
+      // made the browser drop the globe's drawing surface, and rebuilding it on the way back up stalled the page.
+      st.style.opacity = '';
       st.style.pointerEvents = leave > 0.4 ? 'none' : '';
       s.dataset.progress = progress.toFixed(2);
       // R21: the piece stands above the curve of the planet (his Metamorphosis

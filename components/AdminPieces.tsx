@@ -39,6 +39,7 @@ import {
   type PieceRow,
   type RecordRebuildResult,
 } from '../utils/adminPieces';
+import { SignInAgainToUnlock } from './registry/SignInAgainToUnlock';
 
 type RegistrySensitiveState = Omit<SensitivePlateState, 'stepUpSecret'>;
 
@@ -486,13 +487,22 @@ const AdminPieces: React.FC = () => {
               </p>
             )}
             <form className="border border-wood-200 bg-paper-50 p-4 mb-4" onSubmit={unlockRegistry}>
-              <label className={labelClass} htmlFor="registry-secret">Private registry unlock</label>
+              <p className={labelClass}>Private registry unlock</p>
               <div className="flex flex-wrap gap-3">
-                <input ref={unlockInputRef} id="registry-secret" type="password" autoComplete="off" className={`${inputClass} flex-1`} placeholder="Required for private registry operations" />
-                <button type="submit" className={buttonClass} disabled={unlockBusy}>{unlockBusy ? 'Unlocking…' : registryUnlocked ? 'Unlock again' : 'Unlock registry'}</button>
-                {registryUnlocked && <button type="button" className={quietButtonClass} disabled={unlockBusy} onClick={() => void lockRegistry()}>Lock registry</button>}
+                {registryUnlocked
+                  ? <button type="button" className={quietButtonClass} disabled={unlockBusy} onClick={() => void lockRegistry()}>Lock registry</button>
+                  : <SignInAgainToUnlock />}
               </div>
-              <p className="font-sans text-xs text-wood-500 mt-2">{registryUnlocked ? 'Private registry unlocked for this signed-in administrator.' : 'The secret is submitted once, cleared immediately, and never attached to later requests.'}</p>
+              <p className="font-sans text-xs text-wood-500 mt-2">{registryUnlocked ? 'Private registry unlocked for this signed-in administrator.' : 'Sign in again with Google and the registry opens when you come back. Nothing to type.'}</p>
+              {!registryUnlocked && (
+                <details className="mt-3">
+                  <summary className="font-sans text-sm text-wood-600 cursor-pointer">Use the registry secret instead</summary>
+                  <div className="flex flex-wrap gap-3 mt-3">
+                    <input ref={unlockInputRef} id="registry-secret" type="password" autoComplete="off" className={`${inputClass} flex-1`} placeholder="Registry unlock secret" aria-label="Registry unlock secret" />
+                    <button type="submit" className={quietButtonClass} disabled={unlockBusy}>{unlockBusy ? 'Unlocking…' : 'Unlock registry'}</button>
+                  </div>
+                </details>
+              )}
               {unlockError && <p className="font-sans text-sm text-danger mt-2" role="alert">{unlockError}</p>}
               {sensitive.revealedOwnershipCode && <button type="button" className={`${quietButtonClass} mt-3`} onClick={dismissSensitiveState}>Clear private state</button>}
             </form>

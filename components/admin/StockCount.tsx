@@ -51,7 +51,7 @@ async function call(url: string, init?: RequestInit) {
 }
 
 const pieceWords = (piece: Registered) =>
-  `number ${piece.number}${piece.held ? ', with its caretaker' : ', registered'}`;
+  `number ${piece.number}${piece.held ? ', with its keeper' : ', registered'}`;
 
 const StockCount: React.FC = () => {
   const [originals, setOriginals] = useState<Original[]>([]);
@@ -135,7 +135,7 @@ const StockCount: React.FC = () => {
       {stale.length > 0 && (
         <AdminSection
           title="Registered, still on offer"
-          description="These pieces are registered to a caretaker, yet a counted original of the same artwork still shows on the site. Say which one went."
+          description="These pieces are registered to a keeper, yet a counted original of the same artwork still shows on the site. Say which one went."
         >
           <div className="divide-y divide-wood-200 border-y border-wood-200">
             {stale.map(({ piece, candidates }) => (

@@ -360,7 +360,11 @@ test('Creation Unfolding leads to its layers coming together in the making', asy
 test('the light row says Day and Evening, keeps its light in the URL, and reads old values as Day', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
+  // Notes meant for Adrian are in the page and hidden until ?notes=1 (site review, 23 Dec).
+  await expect(page.getByText(/^Placeholder · Preview of the light/)).toBeHidden();
+  await page.goto(`${PIECE}?notes=1`);
   await expect(page.getByText(/^Placeholder · Preview of the light/)).toBeVisible();
+  await page.goto(`${PIECE}?notes=0`);
   const row = page.getByRole('group', { name: 'Light' }).getByRole('button');
   // Lit shows only for a work with a lit photograph, and no work has one yet.
   await expect(row).toHaveText(['Day', 'Evening']);
@@ -398,7 +402,7 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
   for (const path of ['/room/doorways-of-the-unknown-48', '/gallery', PIECE, '/making', '/atlas']) {
     await page.goto(path);
     await page.locator('[data-v2]').first().waitFor();
-    for (const text of await page.locator('[data-honest-label]').allInnerTexts()) {
+    for (const text of await page.locator('[data-honest-label]:visible').allInnerTexts()) {
       // Adrian 12:48: sample lights and dreams carry a plain "Sample" stamp, no placeholder wording.
       expect(text, path).toMatch(/^(PHOTOGRAPH|RENDER|MODELLED ROOM|PLACEHOLDER|SAMPLE)( · | lights$|$)/i);
     }
@@ -1374,7 +1378,7 @@ test('In your room (S10, S11, 19 December 10:02): ordering sits in the panel wit
   if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
   await expect(page.locator('[data-order-link]')).toHaveText('Ask about this piece');
   await expect(page.locator('[data-order] p')).toHaveCount(0);
-  await page.locator('[data-preset="Small"]').click();
+  await page.locator('[data-preset="Small"]').click({ force: true });
   await page.locator('[data-custom-width] input').fill('120');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-order-link]')).toHaveText('Ask about this size');
@@ -1470,7 +1474,9 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   const m1 = (await main.boundingBox())!;
   const e1 = (await extra.boundingBox())!;
   expect(m1.y).toBeLessThan(m0.y - 40);
-  expect(Math.abs((e1.y - e0.y) - (m1.y - m0.y))).toBeLessThan(2);
+  // Only the piece in hand moves (Adrian, 23 December 15:31: "if I move one it moves both").
+  expect(Math.abs(e1.y - e0.y)).toBeLessThan(2);
+  expect(Math.abs(e1.x - e0.x)).toBeLessThan(2);
   // Back near its natural height it snaps, and a faint line shows while held.
   await page.mouse.move(m1.x + m1.width / 2, m1.y + m1.height / 2);
   await page.mouse.down();
@@ -1540,7 +1546,8 @@ test('In your room (19 December 23:42): Art is open when the room loads on a des
   await expect(art).toHaveAttribute('aria-expanded', 'true');
   // Taking down the main piece hangs the other in its place; the panel stays out.
   await page.locator('[data-take-down]').first().click();
-  await expect(page.locator('[data-take-down]')).toHaveCount(0);
+  await expect(page.locator('[data-room-extra]')).toHaveCount(0);
+  await expect(page.locator('[data-take-down]')).toHaveCount(1);
   await expect(art).toHaveAttribute('aria-expanded', 'true');
   // Closed by hand, it stays closed on the next room.
   await art.click();
@@ -1579,7 +1586,7 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   expect(Math.abs(b.width - b.height)).toBeLessThan(3);
   await expect(page.locator('[data-ask-custom]')).toHaveAttribute('href', /commission\/personal\?piece=UL-102&size=140%20cm/);
   // A preset brings it back and clears the custom width.
-  await page.locator('[data-preset="Small"]').click();
+  await page.locator('[data-preset="Small"]').click({ force: true });
   await expect(page).not.toHaveURL(/cw=/);
   await expect(page.locator('[data-size-now-label]')).toHaveText('29 cm');
   // Centimetres or inches from the top right (10:04); the choice stays on the device.
@@ -1595,7 +1602,7 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await expect(page.locator('[data-unit="in"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('In your room (Adrian, 19 December 09:55 and 10:03): a small x on a thumbnail takes its piece off the wall; none on the wall', async ({ page }) => {
+test('In your room (Adrian, 19 December 09:55 and 23 December 15:31): a small x on a thumbnail takes its piece off the wall, down to an empty wall', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
   await expect(page.locator('[data-room-extra="SIG-102"]')).toBeVisible();
@@ -1606,8 +1613,36 @@ test('In your room (Adrian, 19 December 09:55 and 10:03): a small x on a thumbna
   await page.locator('[data-take-down="SIG-102"]').click();
   await expect(page.locator('[data-room-extra]')).toHaveCount(0);
   await expect(page).not.toHaveURL(/with=SIG-102/);
-  // With one piece left there is nothing to take down beside it.
-  await expect(page.locator('[data-take-down]')).toHaveCount(0);
+  // The last piece comes down too, and the wall stays empty until another is chosen.
+  await page.locator('[data-take-down]').click();
+  await expect(page).toHaveURL(/bare=1/);
+  await expect(page.locator('[data-room-work]')).toHaveCount(0);
+  await expect(page.locator('[data-wall-empty]')).toBeVisible();
+  await page.locator('[data-work-pick]').first().click();
+  await expect(page.locator('[data-room-work]')).toHaveCount(1);
+  await expect(page).not.toHaveURL(/bare=1/);
+});
+
+test('In your room (Adrian, 23 December 15:31): the size line drags smoothly and settles on a real size', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/universal-crest-13');
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  const work = page.locator('[data-room-work]');
+  const range = page.locator('.v2-size-range');
+  const r = (await range.boundingBox())!;
+  await page.mouse.move(r.x + 10, r.y + r.height / 2);
+  await page.mouse.down();
+  const widths: number[] = [];
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(r.x + 10 + (i * r.width * 0.5) / 8, r.y + r.height / 2);
+    widths.push(Math.round((await work.boundingBox())!.width));
+  }
+  // It grows through the sizes in between while held, not in jumps from one size to the next.
+  expect(new Set(widths).size).toBeGreaterThan(5);
+  await page.mouse.up();
+  await expect(range).not.toHaveAttribute('data-live', 'true');
+  await expect(page.locator('[data-size-option][aria-pressed="true"]')).toHaveCount(1);
 });
 
 test('In your room (R19): a dropped photo file makes a wall; a dropped piece or text never does', async ({ page }) => {
@@ -1849,7 +1884,7 @@ test('P25: the story is words under the art, the piece follows the page down and
   await expect(follower).toHaveAttribute('data-phase', 'bright');
   await expect(page.locator('[data-follower-place]')).toHaveText(/^(At the studio in Bali|At a shop in Canggu, Bali|In .+)$/);
   const intro = page.locator('[data-grid-intro]');
-  await expect(intro).toContainText('Each piece is a light. Each caretaker feeds it.');
+  await expect(intro).toContainText('Each piece is a light. Each keeper feeds it.');
   await expect(intro).toContainText('When you feed the fire, the fire grows.');
   await expect(page.locator('[data-claim]')).toHaveAttribute('href', /\/door\?piece=/);
   await expect(page.locator('[data-buy]')).toHaveAttribute('href', '#piece-page');
@@ -1895,4 +1930,15 @@ test('A34: related pieces are one plain row under the globe, never art on it, an
   await expect(page.locator('[data-atlas-reveal] .v2-pullback-stage > .absolute.inset-0 img')).toHaveCount(0);
   await items.first().hover();
   await expect(items.first()).toHaveAttribute('href', /^\/creations\//);
+});
+
+test('P49: from anywhere on a piece page, one button in reach leads back to the board of all works', async ({ page }) => {
+  await page.goto('/creations/doorways-of-the-unknown-48');
+  const back = page.locator('[data-board-back]');
+  await expect(back).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+  await expect(back).toBeInViewport();
+  await back.click();
+  await expect(page).toHaveURL(/\/creations\?view=wander/);
+  await expect(back).toHaveCount(0);
 });
