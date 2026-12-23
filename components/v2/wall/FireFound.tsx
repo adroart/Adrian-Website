@@ -46,23 +46,29 @@ export const FOUND = {
   skip: 'Skip to its fire',
   tap: 'Tap to go on',
   found: 'You found a light.',
-  foundUnder: 'We are drawn to these pieces by resonance.',
-  grid: 'A resonant grid across the planet.',
-  gridUnder: 'People who cherish what these pieces hold. Where they tend them, the land begins to glow.',
+  // His live site, home and About: "There is no need to understand what you are looking at... Something to feel without reading a word."
+  foundUnder: 'There is no need to understand what you are looking at. Something to feel without reading a word.',
+  // The settled pillar (collector-screen-wording.md): "We are drawn to these pieces by resonance... a resonant grid across the planet, people who cherish what these pieces hold."
+  grid: 'We are drawn to these pieces by resonance.',
+  gridUnder: 'A resonant grid across the planet, people who cherish what these pieces hold.',
   fed: 'Meaning is made by putting love into something.',
-  fedUnder: 'This is what others have placed in this one.',
+  // Adrian, 19 December 2026 (canon/why/grid-story.md).
+  fedUnder: 'When we do it together, we feel the love of those around us.',
   unfed: 'Meaning is made by putting love into something.',
   unfedUnder: 'Nobody has placed anything in this one yet.',
   you: 'When you feed the fire, the fire grows.',
   hold: 'Hold to give it your light',
-  held: 'It lives with the piece now, beyond any of our lives.',
+  // The locked collector wording (collector-screen-wording.md, "It carries on").
+  held: 'Hundreds of years from now, whoever is fortunate enough to caretake this art will feel the love you have infused it with today.',
   words: 'Leave it a few words',
-  wordsHint: 'What do you love? What are you dreaming of?',
+  // "the process of dreaming, expressing and sharing what lights us up" (Adrian, 18 December 2026).
+  wordsHint: 'What lights you up?',
   place: 'Place them',
   placeSignIn: 'Sign in to place them',
   notNow: 'Not now',
   placed: 'Your words are in it now, for as long as it exists.',
-  deeper: 'What we tend stays warm.',
+  // Adrian, 19 December 2026 (canon/why/grid-story.md).
+  deeper: 'Our dreams, when we show up for them and we put our love into them, they become stronger.',
   deeperUnder: 'Go deeper',
   piece: 'This piece',
   pieceLine: 'Its story and how it was made',
