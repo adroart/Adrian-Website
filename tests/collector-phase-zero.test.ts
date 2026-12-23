@@ -908,6 +908,7 @@ describe('phase zero recovery and auth boundaries', () => {
                 source_event_hash: event.hash,
                 source_event_json: canonicalizeAtlasSourceEvent(event),
               }] };
+              if (/FROM short_links/.test(sql)) return { results: [] };
               throw new Error(`unexpected query: ${sql}`);
             },
           };

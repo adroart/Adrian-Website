@@ -90,6 +90,24 @@ function sourceEventRecordFromRow(row) {
   };
 }
 
+/** Codes engraved in wood (migration 066). A database that does not have the table yet has none. */
+async function engravedCodeRecords(env) {
+  let rows;
+  try {
+    rows = await env.DB.prepare('SELECT code, destination, created_at, updated_at FROM short_links').all();
+  } catch (error) {
+    if (/no such table/i.test(String(error?.message))) return [];
+    throw error;
+  }
+  return (rows.results || []).map((row) => ({
+    kind: 'engraved-code',
+    code: row.code,
+    destination: row.destination,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
+}
+
 /** Reads the registry from D1 and returns the serialized ledger file. */
 export async function buildLedgerFile(env) {
   const [platesResult, eventsResult, sourceChainsResult, sourceEventsResult] = await Promise.all([
@@ -123,6 +141,7 @@ export async function buildLedgerFile(env) {
     ...(eventsResult.results || []).map(eventRecordFromRow),
     ...(sourceChainsResult.results || []).map(sourceChainRecordFromRow),
     ...(sourceEventsResult.results || []).map(sourceEventRecordFromRow),
+    ...await engravedCodeRecords(env),
   ];
   const lines = await computeLedgerLines(records);
   const headHash = lines.length ? lines[lines.length - 1].hash : null;

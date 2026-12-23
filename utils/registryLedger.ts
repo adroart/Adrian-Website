@@ -16,6 +16,8 @@
  *   - `event` records: the append-only, hash-chained lineage events
  *     (issued / activated / fulfillment / first_bound …), copied verbatim from
  *     the online append-only log.
+ *   - `engraved-code` records (schema 3): every short code cut into wood and
+ *     where it leads, so the codes can be answered again from any host.
  *
  * WHAT IS NOT IN THE LEDGER (deliberately):
  *   - No plaintext Ownership Code. Ever. The plaintext lives only on the
@@ -36,8 +38,8 @@
  * a pure function of the records.
  */
 
-export const REGISTRY_LEDGER_SCHEMA_VERSION = 2 as const;
-export const SUPPORTED_REGISTRY_LEDGER_SCHEMA_VERSIONS = [1, 2] as const;
+export const REGISTRY_LEDGER_SCHEMA_VERSION = 3 as const;
+export const SUPPORTED_REGISTRY_LEDGER_SCHEMA_VERSIONS = [1, 2, 3] as const;
 export type RegistryLedgerSchemaVersion = typeof SUPPORTED_REGISTRY_LEDGER_SCHEMA_VERSIONS[number];
 
 export interface OwnershipEnvelope {
@@ -99,8 +101,17 @@ export interface LedgerSourceEventRecord {
   eventHash: string;
 }
 
+/** A code engraved in wood (/Q/<code>). Its private name in the directory stays out. */
+export interface LedgerEngravedCodeRecord {
+  kind: 'engraved-code';
+  code: string;
+  destination: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type LedgerRecord = LedgerPlateRecord | LedgerEventRecord
-  | LedgerSourceChainRecord | LedgerSourceEventRecord;
+  | LedgerSourceChainRecord | LedgerSourceEventRecord | LedgerEngravedCodeRecord;
 
 export interface LedgerLine {
   n: number;
@@ -181,6 +192,7 @@ export function ledgerRecordKey(record: LedgerRecord): string {
   if (record.kind === 'plate') return `plate:${record.id}`;
   if (record.kind === 'event') return `event:${record.keeperPieceId}:${record.sequence}`;
   if (record.kind === 'source-chain') return `source-chain:${record.sourceChainId}`;
+  if (record.kind === 'engraved-code') return `engraved-code:${record.code}`;
   return `source-event:${record.sourceChainId}:${record.sequence}`;
 }
 
@@ -245,6 +257,9 @@ export function orderLedgerRecords(records: LedgerRecord[]): LedgerRecord[] {
   for (const chainId of [...sourceEventsByChain.keys()].sort()) {
     for (const event of sourceEventsByChain.get(chainId) || []) ordered.push(event);
   }
+  // Engraved codes belong to no single plate, so they close the ledger, by code.
+  const codes = records.filter((r): r is LedgerEngravedCodeRecord => r.kind === 'engraved-code');
+  ordered.push(...codes.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0)));
   return ordered;
 }
 
@@ -455,13 +470,25 @@ function isLedgerSourceEventRecord(value: unknown): value is LedgerSourceEventRe
     && /^[a-f0-9]{64}$/.test(value.eventHash);
 }
 
+function isLedgerEngravedCodeRecord(value: unknown): value is LedgerEngravedCodeRecord {
+  return isPlainObject(value)
+    && hasExactKeys(value, ['kind', 'code', 'destination', 'createdAt', 'updatedAt'])
+    && value.kind === 'engraved-code'
+    && typeof value.code === 'string' && /^[A-HJ-NP-Z2-9]{4}$/.test(value.code)
+    && isString(value.destination)
+    && isString(value.createdAt)
+    && isString(value.updatedAt);
+}
+
 function isLedgerRecord(value: unknown): value is LedgerRecord {
   return isLedgerPlateRecord(value) || isLedgerEventRecord(value)
-    || isLedgerSourceChainRecord(value) || isLedgerSourceEventRecord(value);
+    || isLedgerSourceChainRecord(value) || isLedgerSourceEventRecord(value)
+    || isLedgerEngravedCodeRecord(value);
 }
 
 function isLedgerRecordForSchema(value: unknown, schemaVersion: RegistryLedgerSchemaVersion) {
   if (schemaVersion === 1) return isLedgerPlateRecord(value) || isLedgerEventRecord(value);
+  if (schemaVersion === 2 && isLedgerEngravedCodeRecord(value)) return false;
   return isLedgerRecord(value);
 }
 

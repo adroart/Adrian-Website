@@ -144,4 +144,22 @@ describe('short links', () => {
       assert.doesNotMatch(html, /<b>|QR|\u2014/);
     }
   });
+
+  it('are written into the ledger, which proves itself and leaves their private names out', async () => {
+    const { buildLedgerFile } = await import('../functions/api/_lib/registryLedgerExport.js');
+    const { parseLedgerJsonl, verifyLedgerFile } = await import('../utils/registryLedger');
+    const ledgerEnv = { DB: { prepare: (query: string) => ({
+      async all() { return { results: /short_links/.test(query) ? database.prepare(query).all() : [] }; },
+    }) } };
+    await save('POST', { code: 'K4G7', label: 'Home of a friend', destination: '/works/UL-100' });
+    await save('POST', { code: '3VSB', label: 'Home of a friend', destination: '/works/UL-102' });
+    const { body } = await buildLedgerFile(ledgerEnv);
+    const file = parseLedgerJsonl(body);
+    assert.equal((await verifyLedgerFile(file)).ok, true);
+    assert.deepEqual(file.lines.map((line) => (line.record as { code: string }).code), ['3VSB', 'K4G7']);
+    assert.doesNotMatch(body, /friend/);
+    assert.equal((await verifyLedgerFile(parseLedgerJsonl(body.replace('UL-102', 'UL-103')))).ok, false);
+    database = new DatabaseSync(':memory:'); // before migration 066 the ledger still exports
+    assert.equal((await buildLedgerFile(ledgerEnv)).lineCount, 0);
+  });
 });

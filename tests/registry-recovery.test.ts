@@ -1701,11 +1701,13 @@ describe('private registry recovery export', () => {
         if (/FROM artwork_lineage_events/i.test(sql)) return { all: async () => ({ results: [] }) };
         if (/FROM atlas_source_chains/i.test(sql)) return { all: async () => ({ results: [] }) };
         if (/FROM atlas_source_chain_events/i.test(sql)) return { all: async () => ({ results: [] }) };
+        // Engraved codes are in the open on the piece; the name Adrian gives one in the directory is not.
+        if (/^SELECT code, destination, created_at, updated_at FROM short_links$/i.test(sql)) return { all: async () => ({ results: [] }) };
         throw new Error(`public ledger queried private table: ${sql}`);
       },
     };
     const ledger = await buildLedgerFile({ DB });
-    assert.equal(seen.length, 4);
+    assert.equal(seen.length, 5);
     assert.doesNotMatch(seen.join('\n'), /artwork_acquisitions|artwork_claim_evidence|keeper_intentions|registry_maintenance_events|artwork_contributor|\buser\b|\baccount\b/i);
     assert.doesNotMatch(ledger.body, /amount_minor|private_notes|verified_email|keeper_user_id|current_display_location/i);
     assert.doesNotMatch(ledger.body, /contributor-(?:pending|accepted|revoked|old-epoch)/i);
