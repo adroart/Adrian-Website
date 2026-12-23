@@ -23,6 +23,7 @@ import { BrowserRouter } from 'react-router-dom';
 // Lazy so production visitors never fetch the walkthrough chunk; the module is
 // only requested when the dev-only branch below actually renders it.
 const DevWalkthrough = React.lazy(() => import('./components/walkthrough/Walkthrough'));
+import { MOUNT, routePath, withMount } from './utils/v2/mount';
 import './src/index.css';
 import App from './App';
 import { captureInvitationFragment } from './components/collector/invitationLink';
@@ -100,7 +101,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 
   render() {
     if (this.state.hasError) {
-      const inAdmin = window.location.pathname.startsWith('/admin');
+      const inAdmin = routePath(window.location.pathname).startsWith('/admin');
       return (
         <div className="bg-surface-page text-wood-900 font-body min-h-screen p-10 flex flex-col items-center justify-center text-center">
           <h1 className="font-display mb-5" style={{ fontSize: 'var(--text-title)' }}>Something went wrong</h1>
@@ -108,7 +109,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
           <button type="button" onClick={() => window.location.reload()} className="btn btn-primary mt-5">
             Try again
           </button>
-          <a href={inAdmin ? '/admin' : '/'} className="font-label text-xs uppercase tracking-[0.2em] underline underline-offset-4 mt-6">
+          <a href={withMount(inAdmin ? '/admin' : '/')} className="font-label text-xs uppercase tracking-[0.2em] underline underline-offset-4 mt-6">
             {inAdmin ? 'Return to Admin' : 'Back to the opening'}
           </a>
         </div>
@@ -143,7 +144,7 @@ const mountApp = () => {
             <ErrorBoundary>
                 {devWalkthrough
                     ? <React.Suspense fallback={null}><DevWalkthrough /></React.Suspense>
-                    : <BrowserRouter><App /></BrowserRouter>}
+                    : <BrowserRouter basename={MOUNT || undefined}><App /></BrowserRouter>}
             </ErrorBoundary>
         );
     } catch (e) {

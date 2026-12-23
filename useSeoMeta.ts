@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect } from 'react';
+import { siteHost } from './utils/v2/mount';
 
 interface SeoConfig {
   title: string;
@@ -196,7 +197,8 @@ export function robotsFor(pathname: string, configured?: string, missing = false
 }
 
 function setRobots(content: string) {
-  if (typeof window !== 'undefined' && !isLiveHost(window.location.hostname) && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+  const host = siteHost();
+  if (host !== undefined && !isLiveHost(host) && host !== 'localhost' && host !== '127.0.0.1') {
     content = 'noindex, nofollow';
   }
   let meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');

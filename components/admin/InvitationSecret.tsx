@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AdminAlert } from './AdminPage';
 import { buildInvitationLink } from '../../utils/invitationLink';
+import { siteOrigin } from '../../utils/v2/mount';
 
 const buttonClass = 'btn btn-outline';
 
@@ -15,7 +16,7 @@ export const InvitationSecret: React.FC<{
   origin?: string;
   /** the parent's dismiss control, so each screen owns how its secret is cleared */
   children?: React.ReactNode;
-}> = ({ token, publicCode, origin = typeof window === 'undefined' ? '' : window.location.origin, children }) => {
+}> = ({ token, publicCode, origin = siteOrigin(), children }) => {
   const link = buildInvitationLink(origin, publicCode, token);
   const [copied, setCopied] = useState(false);
   const copy = async () => {

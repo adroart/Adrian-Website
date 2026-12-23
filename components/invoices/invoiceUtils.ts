@@ -1,3 +1,4 @@
+import { withMount } from '../../utils/v2/mount';
 import type { InvoiceLineItem, InvoiceScheduleItem, PaymentTermMode } from './invoiceTypes';
 
 const DEFAULT_CURRENCY = 'USD';
@@ -120,7 +121,7 @@ export function amountDueAtMilestone(
 export function publicInvoiceUrl(path: string): string {
   if (!path) return '';
   if (typeof window === 'undefined') return path;
-  return new URL(path, window.location.origin).toString();
+  return new URL(withMount(path), window.location.origin).toString();
 }
 
 export function methodLabel(method: string): string {
