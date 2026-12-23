@@ -112,7 +112,7 @@ export const FOUND = {
   signUnder: 'So whoever lives with it can find you.',
   toHold: 'Give them to the piece',
   holdUnder: 'Fill them with your love as you hold.',
-  // Drafted from Adrian's own words (00:38 and 00:42 UTC 23 December 2026, ruling G64):
+  // Drafted from Adrian's own words (00:38 and 00:42 UTC 23 December 2026, ruling G65):
   // the practice comes first and needs no piece; the invitation says openly that it is not a sale; for those
   // who feel called, a piece is a visual anchor in the grid and they become a holder of its story. No discount.
   practice: 'Take the practice with you',
@@ -355,7 +355,7 @@ const FireFound: React.FC<{
   const [close, setClose] = useState<'idle' | 'busy' | 'done' | string>('idle');
   const firstToCome = posts.length === 0;
   // The hold is the giving: when it fills, their words are placed (Adrian, 00:35 UTC 23 December 2026:
-  // the hold is the practice of putting love into an object, felt more than explained (G64).
+  // the hold is the practice of putting love into an object, felt more than explained (G65).
   const placeRef = useRef<() => void>(() => {});
   const hold = useHold(useCallback(() => placeRef.current(), []));
   const title = displayTitle(art);
