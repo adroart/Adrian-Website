@@ -27,6 +27,8 @@ export interface MandalaLook {
   tide?: number;
   /** The colour around the circle, and the light the circle gives off. */
   night?: string;
+  /** The lightest point, at the centre of a lit circle. */
+  heartlight?: string;
   glow?: string;
 }
 
@@ -137,7 +139,7 @@ export function mandalaArt(qr: MandalaQr, look: MandalaLook, id = 'm'): string {
   }
   const parts: string[] = [];
   if (look.night) {
-    parts.push(`<defs><radialGradient id="${id}-light"><stop offset="0" stop-color="#fff6dc"/><stop offset="0.9" stop-color="${look.ground}"/><stop offset="1" stop-color="${look.glow ?? look.ground}"/></radialGradient><radialGradient id="${id}-halo"><stop offset="0.84" stop-color="${look.glow ?? look.ground}" stop-opacity="0.75"/><stop offset="0.93" stop-color="${look.glow ?? look.ground}" stop-opacity="0.24"/><stop offset="1" stop-color="${look.glow ?? look.ground}" stop-opacity="0"/></radialGradient></defs>`);
+    parts.push(`<defs><radialGradient id="${id}-light"><stop offset="0" stop-color="${look.heartlight ?? look.ground}"/><stop offset="0.9" stop-color="${look.ground}"/><stop offset="1" stop-color="${look.glow ?? look.ground}"/></radialGradient><radialGradient id="${id}-halo"><stop offset="0.84" stop-color="${look.glow ?? look.ground}" stop-opacity="0.75"/><stop offset="0.93" stop-color="${look.glow ?? look.ground}" stop-opacity="0.24"/><stop offset="1" stop-color="${look.glow ?? look.ground}" stop-opacity="0"/></radialGradient></defs>`);
     parts.push(`<circle r="40" fill="url(#${id}-halo)"/><circle r="${MANDALA_RADIUS + 0.8}" fill="url(#${id}-light)"/>`);
   } else parts.push(`<circle r="${MANDALA_RADIUS + 0.8}" fill="${look.ground}"/>`);
   if (look.wash) {
