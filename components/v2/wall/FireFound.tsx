@@ -86,7 +86,8 @@ export const FOUND = {
 };
 
 const ADRIAN_INSTAGRAM = 'https://www.instagram.com/adrianrasmussen';
-const HOLD_MS = 2200;
+// About a second (Adrian, 23 December: "the hold doesn't happen quick enough"; it was 2.2 s).
+const HOLD_MS = 1000;
 const STEPS = 5;
 
 const cssVar = (name: string, fallback: string) =>
