@@ -1,6 +1,6 @@
 # Switching on the ledger file and the safe copies
 
-Two things, each on its own. **The ledger file** writes a line on GitHub the moment a piece is registered or passed on. **The safe copy** looks once a day whether anything changed, and if so puts what changed in Adrian's Google Drive and in a private GitHub repository. When nothing changed, it writes nothing (H21). Why, and what is still true if it is off: [permanence](../canon/system/permanence.md). Nothing here is done yet. Every step touches Adrian's accounts, so each needs his yes.
+Two things, each on its own. **The ledger file** writes a line on GitHub the moment a piece is registered or passed on. **The safe copy** looks once a day whether anything changed, and if so puts what changed in Adrian's Google Drive and in a private GitHub repository. When nothing changed, it writes nothing (H30). Why, and what is still true if it is off: [permanence](../canon/system/permanence.md). Nothing here is done yet. Every step touches Adrian's accounts, so each needs his yes.
 
 Both work only on the live site and from `main`. Merging to `v2` starts nothing.
 

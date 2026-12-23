@@ -27,9 +27,9 @@ The ledger and the book are joined by the catalogue number, such as `UL-102`. A 
 **If the website is gone,** whoever has the piece is its keeper. The two people write a line in the ledger. No account and no code to check.
 
 ## What is settled
-- One ledger and one book. Everything else is a copy (H21).
-- The ledger does not rely on Cloudflare's database. It is low-tech (H21). The way it is done, a text file on GitHub that the site writes in, was chosen by Claude. Adrian was shown it and has not objected or formally approved it.
-- No nightly copies (H21).
+- One ledger and one book. Everything else is a copy (H30).
+- The ledger does not rely on Cloudflare's database. It is low-tech (H30). The way it is done, a text file on GitHub that the site writes in, was chosen by Claude. Adrian was shown it and has not objected or formally approved it.
+- No nightly copies (H30).
 - Seven generations. No will now. No printed cards, shared keys or custodians: they were built and he refused them (H18).
 - An engraved code works for good and is never reused (D19). The dandelion is the chosen design (D18).
 - The person who holds a piece is its **keeper** (G64).

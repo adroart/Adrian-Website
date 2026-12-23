@@ -1,6 +1,6 @@
 # Once a day this looks whether anything on the site changed. If so, what changed
 # is copied to two places Cloudflare has no part in: Adrian's Google Drive and a
-# private repository. If not, nothing is written (canon/rulings.md H21). What it does and why: canon/system/permanence.md. How to switch it
+# private repository. If not, nothing is written (canon/rulings.md H30). What it does and why: canon/system/permanence.md. How to switch it
 # on: docs/safe-copies-setup.md.
 #
 # It waits until the repository variable SAFE_COPIES_ENABLED is 'true'.

@@ -221,17 +221,29 @@ test('a dream goes to the globe from its record, and the globe leads back to it'
   await expect(entry).toBeInViewport();
 });
 
-test('feeding your piece is shown as the real act: how, the questions, and where words live', async ({ page }) => {
+test('the Atlas shows how a piece is fed, in four drawn steps, and never feeds from there (G69)', async ({ page }) => {
   await stub(page, WALL);
   await page.goto('/atlas');
   const feed = page.locator('[data-v2="feed-your-piece"]');
   await expect(feed.getByRole('heading', { name: 'Feed your piece' })).toBeVisible();
-  expect(await feed.locator('[data-feed-how] p').count()).toBeGreaterThan(1);
-  // his twelve questions, drawn from his own words, and the card to ask your own
-  await expect(feed.locator('[data-feed-questions] li')).toHaveCount(13);
-  await expect(feed.locator('[data-feed-tiers]')).toContainText('Let it shine');
-  await expect(feed.locator('[data-feed-tiers]')).toContainText('Seal it');
-  await expect(page.locator('canvas[data-fire-canvas]')).toHaveCount(0);
+  await expect(feed.locator('[data-feed-step] svg')).toHaveCount(4);
+  await expect(feed.locator('textarea, input, form')).toHaveCount(0);
+  // the steps play one after another while they are in view
+  await feed.locator('[data-feed-step="grow"]').click();
+  await expect(feed.locator('[data-feed-step="grow"]')).toHaveAttribute('data-on', '1');
+  // the two ways in: a piece standing in public, and the garden of one you hold
+  await expect(feed.locator('[data-feed-garden]')).toHaveAttribute('href', /\/garden$/);
+  await feed.locator('[data-feed-open]').click();
+  await expect(page).toHaveURL(/\/wall\/UL-102/);
+  await expect(page.locator('.v2-found-stage')).toBeVisible();
+});
+
+test('dreams on the board and the opened record stand on dark glass, their piece behind them (G69)', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/atlas?light=UL-102');
+  await expect(page.locator('[data-board-record] [data-piece-room]')).toBeAttached();
+  await expect(page.locator('[data-board-record] .v2-glass')).toBeVisible();
+  await expect(page.locator('.v2-kraft')).toHaveCount(0);
 });
 
 test('a piece page link names the work, and the Atlas opens that piece on the board (J6)', async ({ page }) => {
