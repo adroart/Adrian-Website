@@ -32,6 +32,8 @@ export interface TakeApartTheme {
   stagger: number;
   /** How present the other sheets stay when one is brought forward; 0 shows it alone. */
   dim: number;
+  /** How far a sheet brought forward leaves the stack, as a share of the width; 0 leaves it in its place. */
+  forward: number;
   /** Camera field of view, degrees. */
   fov: number;
   /** A slight turn toward the pointer on desktop, in degrees. */
@@ -66,6 +68,7 @@ export const DEFAULT_THEME: TakeApartTheme = {
   turnY: 18,
   stagger: 0,
   dim: 0.22,
+  forward: 0.2,
   fov: 30,
   parallax: 4,
   skinEdge: 0.5,

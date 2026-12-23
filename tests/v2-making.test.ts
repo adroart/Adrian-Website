@@ -5,8 +5,10 @@ import { STORIES } from '../data/generatedStories';
 import { existsSync } from 'node:fs';
 
 import { FULL_ARCHIVE } from '../data/mockData';
-import { activeStation, CHAPTERS, makingFor, MAKING_LEAD, processFor, STAGES, STATIONS } from '../data/v2/making';
-import { togetherSpread } from '../components/v2/making/PieceForming';
+import { activeStation, CHAPTERS, makingFor, MAKING_LAYERS, MAKING_LEAD, processFor, STAGES, STATIONS } from '../data/v2/making';
+import { cutAt, planCuts, TRACE_SHARE } from '../components/v2/making/CutTrace';
+import { nowFor } from '../components/v2/making/MakingScroll';
+import { cuttingAt, layersApart, paintingAt, sheetAt } from '../components/v2/making/PieceForming';
 import { traceOutline } from '../utils/v2/outline';
 import { paletteFrom } from '../utils/v2/palette';
 
@@ -76,11 +78,54 @@ describe('how one piece is made (P24, P28, P30)', () => {
     assert.deepEqual(processFor({ id: 'SIG-105', category: 'Multidimensional Art' }).map((s) => s.key), ['sketch', 'cutting', 'painting', 'assembling', 'crystals', 'wall']);
   });
 
-  it('the layers stand apart at the start of the gluing and are together before its end', () => {
-    assert.equal(togetherSpread(0), 1);
-    assert.ok(togetherSpread(0.4) > 0.2 && togetherSpread(0.4) < 0.8);
-    assert.equal(togetherSpread(0.85), 0);
-    assert.equal(togetherSpread(1), 0);
+  it('the painted stack parts, rests apart, then seats and is home before the step ends', () => {
+    // One piece the whole way (P39), paced (P43, P44): closed at the start, apart by the middle, home before the end.
+    assert.equal(layersApart({ in: 0, hold: 0 }), 0);
+    assert.ok(layersApart({ in: 1, hold: 0 }) < 0.3);
+    assert.ok(layersApart({ in: 1, hold: 0.15 }) > 0.2 && layersApart({ in: 1, hold: 0.15 }) < 0.85);
+    assert.equal(layersApart({ in: 1, hold: 0.45 }), 1);
+    assert.ok(layersApart({ in: 1, hold: 0.75 }) > 0.15 && layersApart({ in: 1, hold: 0.75 }) < 0.85);
+    assert.equal(layersApart({ in: 1, hold: 0.96 }), 0);
+    assert.equal(layersApart(undefined), 0);
+  });
+
+  it('the one cut sheet grows into the whole stack, each sheet painted after it lands', () => {
+    // At the start of the painting only the first sheet is there, bare.
+    assert.deepEqual(sheetAt(0, 0), { land: 1, paint: 0 });
+    for (let place = 1; place <= 5; place += 1) assert.deepEqual(sheetAt(0, place), { land: 0, paint: 0 });
+    // Sheets join in order, and none is painted before it has landed.
+    for (let q = 0; q <= 1; q += 0.05) {
+      for (let place = 1; place <= 5; place += 1) {
+        const now = sheetAt(q, place);
+        if (now.paint > 0) assert.equal(now.land, 1);
+        if (place > 1) assert.ok(sheetAt(q, place - 1).land >= now.land);
+      }
+    }
+    // At the end every sheet is there and painted.
+    for (let place = 0; place <= 5; place += 1) assert.deepEqual(sheetAt(1, place), { land: 1, paint: 1 });
+    assert.equal(paintingAt({ in: 0, hold: 0 }), 0);
+    assert.equal(paintingAt({ in: 1, hold: 1 }), 1);
+  });
+
+  it('the laser traces each opening and its cut-out drops only once the line is closed', () => {
+    // P42: trace the edge, then the piece drops away. Longer edges take longer; one opening after another.
+    const plan = planCuts([100, 300, 100]);
+    assert.equal(plan.windows[0].start, 0);
+    assert.ok(Math.abs(plan.windows[2].end - TRACE_SHARE) < 1e-9);
+    assert.ok(plan.windows[1].end - plan.windows[1].start > plan.windows[0].end - plan.windows[0].start);
+    assert.equal(plan.windows[1].start, plan.windows[0].end);
+    const w = plan.windows[1];
+    const mid = cutAt((w.start + w.end) / 2, w);
+    assert.ok(mid.traced > 0.4 && mid.traced < 0.6);
+    assert.equal(mid.dropped, 0);
+    const after = cutAt(w.end + 0.02, w);
+    assert.equal(after.traced, 1);
+    assert.ok(after.dropped > 0 && after.dropped < 1);
+    assert.deepEqual(cutAt(1, plan.windows[2]), { traced: 1, dropped: 1 });
+    assert.equal(cuttingAt({ in: 1, hold: 0 }), 0);
+    assert.ok(cuttingAt({ in: 1, hold: 0.5 }) > 0.4 && cuttingAt({ in: 1, hold: 0.5 }) < 0.8);
+    assert.equal(cuttingAt({ in: 1, hold: 0.97 }), 1);
+    assert.equal(MAKING_LAYERS['SIG-105'].first, 6);
   });
 
   it('gives every piece in the catalogue a making, and never puts words in his mouth', () => {
@@ -120,4 +165,13 @@ describe('how one piece is made (P24, P28, P30)', () => {
     assert.deepEqual(steps.map((s) => s.waitsFor), ['C51', 'C43', 'C45', 'C46', 'C47', 'C48']);
     assert.equal(makingFor({ material: 'Laser Etched Wood', category: 'Multidimensional Art' })[1].waitsFor, 'C44');
   });
+});
+
+it('P45: the figure beside the piece reads the same scroll as the piece', () => {
+  assert.equal(nowFor('cutting', { in: 1, hold: 0 }, 6, 9)?.figure, '0%');
+  assert.equal(nowFor('cutting', { in: 1, hold: 1 }, 6, 9)?.figure, '100%');
+  assert.equal(nowFor('painting', { in: 0, hold: 0 }, 6, 9)?.figure, '1 / 6');
+  assert.equal(nowFor('painting', { in: 1, hold: 1 }, 6, 9)?.figure, '6 / 6');
+  assert.equal(nowFor('crystals', { in: 1, hold: 1 }, 6, 9)?.figure, '9 / 9');
+  assert.equal(nowFor('sketch', { in: 1, hold: 1 }, 6, 9), null);
 });

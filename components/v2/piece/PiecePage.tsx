@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { experienceFor, physicalFor } from '../../../data/v2/experience';
@@ -32,7 +32,7 @@ import { useGlobeLights } from '../foundation/globe/GlobeCanvas';
 import MakingDoor from './MakingDoor';
 import PieceWayfinder from './PieceWayfinder';
 import Configurator from '../buy/Configurator';
-import { usePinchOut, usePullBackOut, useZoomOut } from './ZoomOut';
+import { usePullBackOut, useZoomOut } from './ZoomOut';
 
 /**
  * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
@@ -55,15 +55,21 @@ const PiecePage: React.FC = () => {
   // One page, ever: its own caretaker, signed in, sees this page warmed (G56).
   const held = useHeldHere(art?.id ?? '');
   const zoomOut = useCallback(() => zoomOutTo(), [zoomOutTo]);
-  usePinchOut(workCol, zoomOut);
-  // At the head of the page, scrolling up again pulls back out to the canvas.
+  // At the head of the page, scrolling up again pulls back out to the canvas (over the art itself, it goes closer instead).
   usePullBackOut(zoomOut);
+  // Each tile choice is a turn, so choosing the same tile again still moves the picture there. The
+  // turn carries the tile itself: the URL that names it may land a render later.
+  const [turn, setTurn] = useState<{ n: number; index: number | null }>({ n: 0, index: null });
+  // The visitor moved the picture themselves (wheel, pinch, drag, double tap): no tile names the view.
+  const [free, setFree] = useState(false);
   const globe = useGlobeLights(art ? { id: art.id, title: displayTitle(art) } : undefined);
   const here = globe.lights[globe.focus];
   const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : here.kind === 'venue' ? placeWords(here.kind, here.label) : `In ${here.label}`;
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    setFree(false);
+    setTurn((t) => ({ n: t.n + 1, index: null }));
   }, [art?.id]);
 
   const isUL = art?.series === 'Universal Language';
@@ -94,7 +100,16 @@ const PiecePage: React.FC = () => {
   const looks = looksFor(art, exp, displayTitle(art));
   const lookIndex = parseLook(params.get('look'), looks.length);
   const look = looks[lookIndex];
-  const chooseLook = (n: number) => setParam('look', n === 0 ? null : String(n));
+  const chooseLook = (n: number) => {
+    setFree(false);
+    setTurn((t) => ({ n: t.n + 1, index: n }));
+    setParam('look', n === 0 ? null : String(n));
+  };
+  const goFree = (closer: boolean) => {
+    setFree(closer);
+    if (params.get('look')) setParam('look', null);
+  };
+  const shownLook = free ? -1 : lookIndex;
   const takenApart = !!takeApartFor(art.id);
   // A34, option D: one plain row of related pieces under the globe, each with where its light is.
   const related: RelatedPiece[] = relatedFor(art, FULL_ARCHIVE, loaded ? originals : null).map((a) => {
@@ -117,7 +132,7 @@ const PiecePage: React.FC = () => {
         custom and everything else. The side columns are fixed rails so the art
         has the room. On a phone it is one column (order below).
       */}
-      <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,24rem)] lg:gap-10 xl:gap-14" data-piece-stage>
+      <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,22rem)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,24rem)] lg:gap-7 xl:gap-10 2xl:gap-14" data-piece-stage>
         <div ref={workCol} className="max-lg:contents lg:col-start-2 lg:row-start-1" data-piece-centre>
           <div className="max-lg:order-1">
           {/* R21 (Adrian 12:26): the way back out is in sight on a phone too, as the line just above the art, never over it. */}
@@ -127,12 +142,16 @@ const PiecePage: React.FC = () => {
             heightCm={physical?.heightCm ?? null}
             exp={exp}
             look={look}
+            aim={looks[turn.index ?? lookIndex] ?? look}
+            lookTurn={turn.n}
             onWhole={() => chooseLook(0)}
+            onFree={goFree}
+            onOut={zoomOut}
             light={light}
             onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
             preview={preview}
           />
-          <div className="lg:hidden mt-4"><CloseUps art={art} looks={looks} value={lookIndex} onChange={chooseLook} where="row" /></div>
+          <div className="lg:hidden mt-4"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
           </div>
           {/* His words first, then the card and Mandala Codes, then the globe. */}
           <div className="max-lg:order-3 lg:mt-14" data-piece-story>
@@ -162,7 +181,7 @@ const PiecePage: React.FC = () => {
         <div className="max-lg:order-4 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
           <MakingDoor art={art} />
           {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
-          <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={lookIndex} onChange={chooseLook} where="rail" /></div>
+          <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /></div>
         </div>
       </div>
 
