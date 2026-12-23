@@ -105,7 +105,8 @@ describe('the letter when a fire is fed', () => {
     for (let i = 0; i < 12; i += 1) await feed(`words ${String.fromCharCode(97 + i)}`, T(2, i));
     await feed('last', T(30));
     assert.match(letters[1].html, /There are more words waiting at its fire/);
-    assert.doesNotMatch(letters[1].html, /13/);
+    // No count (G3). The stop link carries a random token, so only the words are read.
+    assert.doesNotMatch(letters[1].html.replace(/href="[^"]*"/g, ''), /13/);
   });
 
   it('never writes about the keeper\'s own words, or a piece still the studio\'s', async () => {
