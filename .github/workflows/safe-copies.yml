@@ -48,7 +48,7 @@ jobs:
           echo "COPIES_CODE_FILE=$RUNNER_TEMP/code.tar.gz" >> "$GITHUB_ENV"
           echo "COPIES_CODE_TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
       # Two repositories, each with its own key. The first holds everything, the
-      # private part locked. The second holds only what visitors can read, so it
+      # private part locked. The second holds only Adrian's own work and the open ledger, so it
       # can be shared one day (SHAREABLE in scripts/copies/places.mjs).
       - name: Fetch the GitHub places
         continue-on-error: true

@@ -24,7 +24,7 @@ export function safePath(path) {
 }
 
 /**
- * The part that may be shared one day: what visitors can already read. A list
+ * The part that may be shared one day: Adrian's own work and the open ledger. A list
  * of what goes in, so anything new stays out until someone adds it here.
  * A repository made public shows its whole past, so nothing private or locked
  * may ever be put in this one, not even for a night. That rules out the
@@ -33,11 +33,19 @@ export function safePath(path) {
  */
 export const SHAREABLE = [
   'START-HERE.html', 'the-ledger.html', 'successors-handbook.html',
-  'records/', 'the-works/', 'the-writings/', 'site/',
+  'the-works/', 'the-writings/', 'site/',
 ];
+/**
+ * Of the site's own answers, only these. The others show what people left or
+ * chose to show (names, words, dreams, towns). On the site they can take that
+ * down again; in a copy anyone may keep, they could not, and nobody asked them.
+ * The piece records carry the same, so they are not in the list above either.
+ */
+const SHAREABLE_ANSWERS = ['site/api/originals/', 'site/api/poems/', 'site/api/book/', 'site/api/lineage/'];
 
 export function folderPlace({ dir, name = 'folder', skip = [], only = null, maxBytes = Infinity, git = null }) {
   const belongs = (path) => !skip.some((prefix) => path.startsWith(prefix))
+    && (only !== SHAREABLE || !path.startsWith('site/api/') || SHAREABLE_ANSWERS.some((entry) => path.startsWith(entry)))
     && (!only || only.some((entry) => (entry.endsWith('/') ? path.startsWith(entry) : path === entry)));
   const root = resolve(dir);
   const at = (path) => {

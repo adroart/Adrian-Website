@@ -123,15 +123,18 @@ describe('one night of copying', () => {
     };
     const root = join(dir, 'shared');
     const shared = folderPlace({ dir: root, name: 'shared', only: SHAREABLE });
-    const report = await safeCopy({ source: fakeSource({}, files), places: [folderPlace({ dir: join(dir, 'whole') }), shared], dist: fakeDist(dir), log: quiet } as never);
+    const report = await safeCopy({ source: fakeSource({ open: async (path: string) => (path.startsWith('/api/records/') ? '<!doctype html>Ana was here' : '{"said":"Ana was here"}') }, files), places: [folderPlace({ dir: join(dir, 'whole') }), shared], dist: fakeDist(dir), log: quiet } as never);
     assert.deepEqual(report.problems, []);
-    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'records', 'site', 'state.json', 'successors-handbook.html', 'the-ledger.html', 'the-works', 'the-writings']);
+    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'site', 'state.json', 'successors-handbook.html', 'the-ledger.html', 'the-works', 'the-writings']);
     for (const name of readdirSync(root, { recursive: true }) as string[]) {
       const full = join(root, name);
       if (!statSync(full).isFile()) continue;
       assert.doesNotMatch(readFileSync(full, 'latin1'), /adrian-locked-copy|locked by the site|private\/(database|files)\//, name);
     }
     assert.ok(existsSync(join(dir, 'whole/private/database')), 'the whole copy still has it');
+    // What people left or chose to show can be taken down on the site, but never from a copy.
+    assert.deepEqual(readdirSync(join(root, 'site/api')).sort(), ['book', 'originals', 'poems']);
+    assert.ok(existsSync(join(dir, 'whole/site/api/atlas/dreams/index.html')));
     // Asked directly, it still refuses, and anything nobody listed stays out.
     for (const path of ['private/database/2026-12-23.locked', 'custody-envelope.json', 'something-new.json', 'registry-ledger.jsonl']) {
       await assert.rejects(shared.put(path, Buffer.from('x'), {}), { message: 'not_for_this_place' });

@@ -61,7 +61,7 @@ Tried on 23 December 2026 with practice pieces: a copy was taken, the site throw
 
 **Until the copies are switched on ([how](../../docs/safe-copies-setup.md)) and one bring-back has worked with the real data, do not tell anyone the project survives without Cloudflare.**
 
-Two repositories, never one. The whole copy stays private for good. Adrian may want to share the GitHub copy one day, so the readable part, with [the open ledger](#the-open-ledger), can go to a second repository that never holds anything locked.
+Two repositories, never one. The whole copy stays private for good. Adrian may want to share the GitHub copy one day, so his own work, with [the open ledger](#the-open-ledger), can go to a second repository. It never holds anything locked, nor what people left or chose to show: they could not take that back from a copy.
 
 What stays out of any copy's reach: the domain, which must be paid for and in reach of the family, and the six words on paper. A copy nobody can open is no copy.
 
