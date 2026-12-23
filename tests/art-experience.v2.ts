@@ -288,6 +288,9 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   // 23 December 2026: by the middle the whole piece stands in bare wood and is being painted sheet by sheet.
   await expect(stack).toHaveAttribute('data-sheets', '6');
   expect(Number(await stack.getAttribute('data-painted'))).toBeGreaterThan(0);
+  // P47: the painting is the photograph itself, bare wood first, colour arriving softly; nothing can gap.
+  await expect(page.locator('[data-forming-paint] img[src$="wood.webp"]')).toBeAttached();
+  await expect(page.locator('[data-forming-paint] [data-paint-sheet]').first()).toBeAttached();
   expect(Number(await stack.getAttribute('data-painted'))).toBeLessThan(6);
   await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight * 0.95));
   await expect(stack).toHaveAttribute('data-sheets', '6');

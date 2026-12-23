@@ -2,7 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
-import { BENCH_ENTRIES, MAKING_LEAD, MAKING_VOICE, processFor, SKETCH_WORK } from '../../../data/v2/making';
+import { BENCH_ENTRIES, MAKING_LAYERS, MAKING_LEAD, MAKING_VOICE, processFor, SKETCH_WORK } from '../../../data/v2/making';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { img, mediaUrl } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -10,6 +10,7 @@ import GlobeFoot from '../foundation/GlobeFoot';
 import HonestLabel from '../foundation/HonestLabel';
 import Placeholder from '../foundation/Placeholder';
 import { displayTitle } from '../workDisplay';
+import MakingHome from './MakingHome';
 import MakingScroll from './MakingScroll';
 import PieceExtra from './PieceExtra';
 
@@ -97,7 +98,8 @@ const MakingPage: React.FC = () => {
         />
 
       </div>
-      <GlobeFoot />
+      <MakingHome art={work} picture={MAKING_LAYERS[work.id]?.piece ?? img(work.coverImage, { w: 1200 })} />
+      <GlobeFoot work={{ id: work.id, title: displayTitle(work) }} />
     </div>
   );
 };

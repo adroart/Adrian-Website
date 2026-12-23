@@ -240,6 +240,12 @@ const PieceForming: React.FC<{
   const count = flat ? flat.order.length + 1 : 0;
   const liftOf = (n: number) => (count > 1 ? ((n - 1) / (count - 1)) * smooth(clamp01(spread * 1.35 - (count - n) * 0.07)) : 0);
   const sheets = flat ? [flat.first, ...flat.order].map((n, place) => ({ n, ...sheetAt(q, place) })) : [];
+  // The painting itself (P47): the photograph in the bare wood colour covers the stack, and colour comes to it softly,
+  // one sheet's share at a time. Both are the same photograph, so nothing gaps; it gives way to the stack as the gluing begins.
+  const woodIn = flat && stage.painting && laser >= 1 ? smooth(clamp01(q / 0.12)) : 0;
+  const woodOut = 1 - clamp01((gluing?.in ?? 0) * 5);
+  const painting = woodIn > 0 && woodOut > 0;
+  const covered = woodIn >= 1 && woodOut >= 1;
 
   return (
     <div
@@ -283,7 +289,7 @@ const PieceForming: React.FC<{
                 className="v2-forming-sheet"
                 data-sheet={s.n}
                 data-landing={s.land < 1 ? 'true' : undefined}
-                style={{ ...(s.land < 1 ? { opacity: s.land } : {}), '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, '--v2-sheet-lift': liftOf(s.n).toFixed(4), ...(s.land <= 0 ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
+                style={{ ...(s.land < 1 ? { opacity: s.land } : {}), '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, '--v2-sheet-lift': liftOf(s.n).toFixed(4), ...(s.land <= 0 || covered ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
               >
                 {s.n === flat.first && laser < 1
                   ? <CutTrace src={`${flat.base}/bare-${s.n}.webp`} blank={`${flat.base}/blank.webp`} progress={laser} />
@@ -293,6 +299,23 @@ const PieceForming: React.FC<{
                 <img src={`${flat.base}/painted-${s.n}.webp`} alt="" style={sweep(s.paint)} />
               </div>
             ))}
+            {painting && flat && (
+              <div className="v2-forming-sheet v2-forming-paint" data-forming-paint style={{ opacity: Math.min(woodIn, woodOut) }}>
+                <img src={`${flat.base}/wood.webp`} alt="" />
+                {sheets.map((s, place) => s.paint > 0 && (
+                  <img
+                    key={s.n}
+                    src={`${flat.base}/photo.webp`}
+                    alt=""
+                    data-paint-sheet={s.n}
+                    style={{
+                      opacity: smooth(s.paint),
+                      ...(place < sheets.length - 1 ? { WebkitMaskImage: `url("${flat.base}/mask-${s.n}.webp")`, maskImage: `url("${flat.base}/mask-${s.n}.webp")`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' } : {}),
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
