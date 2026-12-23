@@ -2356,6 +2356,9 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-found-input::placeholder { color: var(--color-v2-ink-muted); }
 .v2-found-trap { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .v2-found-seen { font-family: var(--font-body); font-size: 0.85rem; color: var(--color-v2-ink-muted); max-width: 26rem; }
+.v2-found-close { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--color-v2-line); }
+.v2-found-close-row { display: flex; gap: 1rem; align-items: baseline; width: 100%; max-width: 24rem; }
+.v2-found-close-row .v2-found-input { flex: 1; }
 .v2-found-count { font-family: var(--font-label); font-size: var(--v2-text-xs, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-quiet); margin-top: 0.4rem; }
 .v2-found-kin { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
 .v2-found-kin-label { font-family: var(--font-label); font-size: var(--v2-text-xs, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-quiet); }

@@ -155,9 +155,12 @@ test('a guest leaves their words with no account: first name, Instagram, the hid
   await found.locator('#found-words').fill('For every dinner under it.');
   await found.locator('[data-found-name]').fill('Mara');
   await found.locator('[data-found-instagram]').fill('@Mara.K');
+  await expect(found.locator('[data-found-close]')).toHaveCount(0);
   await expect(found.locator('[data-found-place]')).toHaveText('Place them');
   await found.locator('[data-found-place]').click();
   await expect(found.locator('[data-found-share-words]')).toBeVisible();
+  // The second, separate ask comes only after the words are placed, and the email is never part of them.
+  await expect(found.locator('[data-found-close] [data-found-email]')).toBeVisible();
   expect(posted).toEqual([{ action: 'guest-post', body: 'For every dinner under it.', name: 'Mara', instagram: 'mara.k' }]);
   expect(tokens[0]).toMatch(/^[A-Za-z0-9_-]{24,64}$/);
 });

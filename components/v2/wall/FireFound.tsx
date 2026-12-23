@@ -73,6 +73,15 @@ export const FOUND = {
   seen: 'Your words, your name and your Instagram are shown with this piece, for everyone who finds it.',
   first: 'The first words this piece has held.',
   shareWords: 'Share your words',
+  // Adrian, 00:17 UTC 23 December 2026: the second part is "staying connected not only to the piece
+  // and its journey, but also the art project... and other things that I will do in the future".
+  // Drafted, not his: what is offered is a proposal until he says yes.
+  close: 'Stay close to this piece',
+  closeLine: 'Hear when it finds a new home, and see new work first. Rarely, and only that.',
+  closeEmail: 'Your email',
+  closeSend: 'Keep me close',
+  closeDone: 'Thank you. Look for one email to confirm.',
+  closePrivate: 'Your email stays private. It is never shown with your words.',
   shareMade: 'Your card is saved.',
   notNow: 'Not now',
   placed: 'Your words are in it now, for as long as it exists.',
@@ -307,6 +316,8 @@ const FireFound: React.FC<{
   const [busy, setBusy] = useState(false);
   const [mark, setMark] = useState<GuestMark>({ name: '', instagram: '', website: '' });
   const [left, setLeft] = useState<{ words: string; name: string | null } | null>(null);
+  const [email, setEmail] = useState('');
+  const [close, setClose] = useState<'idle' | 'busy' | 'done' | string>('idle');
   const firstToCome = posts.length === 0;
   const hold = useHold(useCallback(() => setFed(true), []));
   const title = displayTitle(art);
@@ -344,6 +355,18 @@ const FireFound: React.FC<{
     setBody('');
     setPlaced(true);
     setSaid(firstToCome ? `${FOUND.placed} ${FOUND.first}` : FOUND.placed);
+  };
+
+  // The second, separate ask, only after their words are placed and never a condition:
+  // staying close to the piece and the project, through Adrian's own mailing list (Kit, /api/subscribe).
+  const keepClose = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setClose('That does not look like an email address.'); return; }
+    setClose('busy');
+    const response = await fetch('/api/subscribe', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }),
+    }).catch(() => null);
+    setClose(response?.ok ? 'done' : 'That did not go through. Try again in a moment.');
   };
 
   // Their words as a story sized picture, to share where their friends will see it.
@@ -463,6 +486,24 @@ const FireFound: React.FC<{
                 )}
                 {said && <p className="v2-found-said" role="status">{said}</p>}
                 {placed && left && <button type="button" className="v2-found-place" onClick={shareWords} data-found-share-words>{FOUND.shareWords}</button>}
+                {placed && (
+                  <form className="v2-found-close" onSubmit={keepClose} data-found-close>
+                    <p className="v2-found-kin-label">{FOUND.close}</p>
+                    <p className="v2-found-seen">{FOUND.closeLine}</p>
+                    {close === 'done' ? <p className="v2-found-said" role="status">{FOUND.closeDone}</p> : (
+                      <>
+                        <div className="v2-found-close-row">
+                          <label className="sr-only" htmlFor="found-email">{FOUND.closeEmail}</label>
+                          <input id="found-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={FOUND.closeEmail}
+                            autoComplete="email" className="v2-found-input" data-found-email />
+                          <button type="submit" className="v2-found-quiet" disabled={close === 'busy' || !email.trim()}>{FOUND.closeSend}</button>
+                        </div>
+                        <p className="v2-found-seen">{FOUND.closePrivate}</p>
+                        {close !== 'idle' && close !== 'busy' && <p className="v2-found-said" role="alert">{close}</p>}
+                      </>
+                    )}
+                  </form>
+                )}
                 {(placed || !open) && <button type="button" className="v2-found-quiet" onClick={next}>{FOUND.deeperUnder}</button>}
               </div>
             )}
