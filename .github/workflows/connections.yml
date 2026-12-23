@@ -27,5 +27,15 @@ jobs:
           node-version: '22.22.2'
       - run: npm --prefix tools/connections ci --ignore-scripts --no-audit --no-fund
       - run: npm --prefix tools/connections test
+      # The public projects this one links with. A missing one is only a warning.
+      - name: Read the neighbours
+        run: |
+          mkdir -p "$RUNNER_TEMP/beside"
+          for repo in adroart/mandalacodes storyoftheleaf/teajia technicianofthesacred/ar-create; do
+            timeout 60 git clone -q --depth 1 --filter=blob:none --sparse "https://github.com/$repo" "$RUNNER_TEMP/beside/${repo#*/}" &&
+              git -C "$RUNNER_TEMP/beside/${repo#*/}" sparse-checkout set docs || echo "::warning::Could not read $repo"
+          done
       - name: Report
-        run: node tools/connections/check.mjs --advise --since HEAD^1 | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          node tools/connections/check.mjs --advise --since HEAD^1 \
+            --with "$RUNNER_TEMP/beside/mandalacodes" --with "$RUNNER_TEMP/beside/teajia" --with "$RUNNER_TEMP/beside/ar-create" | tee -a "$GITHUB_STEP_SUMMARY"

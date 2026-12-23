@@ -84,6 +84,13 @@ describe('connections check', () => {
     assert.match(stdout, /two:card/);
   });
 
+  it('says when another project has not joined yet', () => {
+    rmSync(join(root, 'two/connections.json'));
+    const { status, stdout } = run('--with', join(root, 'two'));
+    assert.equal(status, 0);
+    assert.match(stdout, /two has no connections\.json here/);
+  });
+
   it('refuses a neighbour nobody declared', () => {
     write('one/docs/link.md', page('one:link', '  relations:\n    depends_on: ["three:card"]\n'));
     assert.equal(run().status, 1);

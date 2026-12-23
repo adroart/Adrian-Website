@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { buildGraph, resolveProjectConfig } from '@mnstry/atelier';
@@ -187,7 +187,9 @@ function readRevision(root, revision) {
 function main() {
   const { values } = parseArgs({ options: { root: { type: 'string', default: '.' }, on: { type: 'string' }, since: { type: 'string' }, with: { type: 'string', multiple: true, default: [] }, advise: { type: 'boolean', default: false } } });
   const root = resolve(values.root);
-  const projects = [root, ...values.with.map((path) => resolve(path))].map(readProject);
+  const beside = values.with.map((path) => resolve(path));
+  const joined = beside.filter((path) => existsSync(join(path, 'connections.json')));
+  const projects = [root, ...joined].map(readProject);
   const result = connect(projects);
   if (values.on) {
     if (!result.things.has(values.on) && !result.outside.has(values.on)) throw new Error(`Nothing is named ${values.on}`);
@@ -197,6 +199,7 @@ function main() {
   }
   const problems = [...projects.flatMap((project) => project.problems), ...result.problems];
   const warnings = projects.flatMap((project) => project.warnings);
+  for (const path of beside) if (!joined.includes(path)) warnings.push(`${basename(path)} has no connections.json here, so links into it were not checked`);
   const lines = ['## Connections', '', `${result.things.size} named things, ${result.links} links, ${problems.length} broken, ${warnings.length} to look at.`];
   const section = (title, items) => { if (items.length) lines.push('', `### ${title}`, '', ...items.map((item) => `- ${item}`)); };
   section('Broken', problems);
@@ -206,7 +209,7 @@ function main() {
     if (!before) lines.push('', 'The branch this compares with has no connections yet.');
     else section('What this change touches', compare(before, connect([projects[0]])).map(({ name, title, kind, users }) => `**${name}** ${kind}: ${title}${users.length ? `. Relied on by ${users.join(', ')}` : ''}`));
   }
-  section('Links into other projects (use --with to check them)', [...result.outside].map(([name, users]) => `${name}, from ${users.join(', ')}`));
+  section('Links into other projects, not checked in this run', [...result.outside].map(([name, users]) => `${name}, from ${users.join(', ')}`));
   console.log(lines.join('\n'));
   if (problems.length && !values.advise) process.exitCode = 1;
 }

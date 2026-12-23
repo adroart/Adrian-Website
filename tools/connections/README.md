@@ -2,7 +2,7 @@
 
 Adrian, 23 December 2026: "let's integrate it all together so I create consistency amongst all of my projects."
 
-This is a shared module. Adrian-Website owns it. Other projects hold a copy, recorded in their `shared-modules.lock.json`. Change it here, then copy it out.
+There is one check, and it lives here. The other projects hold only a small `connections.json` and the names on their own pages, so there are no copies to drift. Teajia (`tea-reference:claims:impact`) and i64OS (`scripts/knowledge-impact`) also use Atelier for their own work, with the same names and the same version.
 
 It uses [MNSTRY's Atelier](https://github.com/MNSTRY/atelier) to find broken links and to show what relies on a thing before you change it. It only reads. No site or app needs it to run, so if Atelier disappears you lose the check and nothing else.
 
@@ -42,16 +42,18 @@ npm --prefix tools/connections ci --ignore-scripts
 node tools/connections/check.mjs                        # the whole project
 node tools/connections/check.mjs --on art:part:piece    # what relies on one thing
 node tools/connections/check.mjs --since origin/v2      # what a change touches
-node tools/connections/check.mjs --with ../mandalacodes # links between projects too
+node tools/connections/check.mjs --with ../mandalacodes --with ../teajia --with ../ar-create --with ../i64os  # every project together
 npm --prefix tools/connections test
 ```
 
-On GitHub it runs on each pull request and writes its report on the run's summary page. It warns and never blocks (`--advise`).
+On GitHub it runs on each pull request and writes its report on the run's summary page. It warns and never blocks (`--advise`). It reads the public neighbours too. i64OS is private, so links into it are checked only from a computer that has it.
 
 ## Bringing in a project
 
-1. Copy `tools/connections/` and `.github/workflows/connections.yml`.
-2. Write a `connections.json` with the project's name, its neighbours and its pages.
-3. Name only what another page or project already relies on. Naming everything is noise.
+1. Write a `connections.json` with the project's name, its neighbours and where its pages are.
+2. Give a name to each page another project relies on. Naming everything is noise.
+3. Run the check from here with `--with`.
+
+Lightweaver (`led`) has a name reserved and nothing linked yet.
 
 Keep out of it: customers, keepers, guests' words, stock and anything else that lives in a database. Names here are for pages, decisions and parts.
