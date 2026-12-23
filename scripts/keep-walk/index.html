@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk it: the piece is the key</title>
+<meta name="claude:search" content="A practice copy of an art piece's registration journey on a phone. Scan the front or underside of a pretend piece, light it, add a backup email, then hand it to someone else. Dark walnut screens with a small glowing light and a control strip at the foot. A clickable prototype.">
+<style>
+  :root {
+    --nav-height: 0px; --walk-strip: 112px;
+    --text-body: 1rem; --text-meta: .875rem; --text-label: .6875rem;
+    --font-display: "Cormorant Garamond", Georgia, serif; --font-body: "Lora", Georgia, serif; --font-label: "Karla", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0d0b09; color: #ede9e2; }
+  #stage { height: calc(100dvh - var(--walk-strip)); max-width: 430px; margin: 0 auto; overflow: auto; position: relative; }
+  #strip { height: var(--walk-strip); max-width: 430px; margin: 0 auto; padding: 8px 10px; background: #2a221b; border-top: 1px solid #55463a; font-family: var(--font-body); }
+  #strip div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  #strip div + div { margin-top: 8px; }
+  #strip button, .letter button { min-height: 44px; padding: 0 6px; border-radius: 10px; border: 1px solid #6b5949; background: none; color: #ede9e2; font: 14px/1.2 var(--font-body); cursor: pointer; }
+  #strip button[aria-pressed=true] { background: #ede9e2; color: #2a221b; }
+  :focus-visible { outline: 2px solid #d8b67c; outline-offset: 2px; }
+  #letters { position: absolute; inset: 0; z-index: 50; overflow: auto; padding: 24px 20px; background: #f5f1e9; color: #2a221b; font: 16px/1.6 var(--font-body); }
+  #letters h1 { margin: 0 0 4px; font: 400 32px/1.1 var(--font-display); }
+  .letter { padding: 18px 0; border-top: 1px solid #cfc4b4; }
+  .letter h2 { margin: 0; font: 400 22px/1.2 var(--font-display); }
+  .letter p { margin: 6px 0 12px; }
+  .letter small { font-size: 14px; }
+  .letter button { padding: 0 18px; color: #2a221b; font-size: 16px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="./main.tsx"></script>
+</body>
+</html>
