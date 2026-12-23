@@ -415,9 +415,9 @@ const WallPage: React.FC = () => {
         {load.state === 'closed' && <p className="font-body text-v2-ink-muted" data-wall-closed>{isFire ? FIRE.closed : 'This wall is not open yet.'}</p>}
 
         {load.state === 'ready' && (posts.length ? (
-          <ol className="flex flex-col" data-wall-posts>
+          <ol className="v2-fire-cards" data-wall-posts>
             {posts.map((p) => (
-              <li key={p.id} className="py-7 border-t border-v2-line flex flex-col gap-4" data-wall-post={p.id}>
+              <li key={p.id} className="v2-paper v2-kraft v2-fire-post" data-wall-post={p.id}>
                 {keeperMarks(p)}
                 <Writer writer={p.writer} createdAt={p.createdAt} first={isFire && p.first} />
                 <p className="v2-reading text-v2-ink whitespace-pre-line">{p.body}</p>
