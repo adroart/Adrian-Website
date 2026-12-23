@@ -33,6 +33,11 @@ Ownership Code envelopes. It is encrypted. Without the passkey it is a locked
 box that reveals nothing, so it is safe to store as a file. With the passkey,
 it can rebuild the entire registry from nothing.
 
+**The public copy.** Once registration is open, everything public in the
+registry is also saved outside the website, on the Internet Archive and on
+GitHub. It needs no passkey. Anyone may keep it, and anyone can recognise a true
+keeper from it. If every private file is ever lost, begin there.
+
 **How they fit.** The records are for reading. The ledger is for checking.
 The archive is for rebuilding. The passkey opens the archive. Hold all of
 them, in the way the next section describes, and the registry cannot be lost.

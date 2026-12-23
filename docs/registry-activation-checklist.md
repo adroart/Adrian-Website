@@ -160,6 +160,8 @@ Use a non-production identity.
   and run "Rebuild all records" to convert all existing records: every record
   written before the flag was on carries a placeholder saying the living record
   is not yet published, and this action converts them to reflect the new state.
+- [ ] After the rebuild, turn on the permanent public copy, following
+  `docs/permanent-copy.md`, and open the saved copy once.
 - [ ] After launch, the same real QR shows the correct public artwork record.
 - [ ] Public responses contain no Ownership Code, exact amount, private notes,
   steward email, IP address, ciphertext, nonce, or administrator identity.

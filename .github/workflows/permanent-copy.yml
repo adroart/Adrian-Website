@@ -1,0 +1,91 @@
+name: Permanent copy
+
+# Saves the public registry outside the website, so it outlives it
+# (docs/permanent-copy.md). Off until Adrian has approved the copy and
+# registration is open: the PERMANENT_COPY_ENABLED repository variable must be
+# 'true', and /api/records answers 404 while LAUNCH_FLAGS.livingLegacy is false.
+#
+# No schedule yet, for the same reason as collector-letters.yml: a weekly no-op
+# tells nobody anything. The launch change adds this under `on:`
+#   schedule:
+#     - cron: '23 4 * * 1'
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: permanent-copy
+  cancel-in-progress: false
+
+jobs:
+  save:
+    if: vars.PERMANENT_COPY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Open the last copy
+        run: |
+          status=0
+          git ls-remote --exit-code --heads origin permanent-copy > /dev/null || status=$?
+          if [[ "$status" == 0 ]]; then
+            git fetch --depth 1 origin permanent-copy
+            git worktree add --detach "$RUNNER_TEMP/last" FETCH_HEAD
+          elif [[ "$status" == 2 ]]; then
+            mkdir "$RUNNER_TEMP/last"
+          else
+            exit "$status"
+          fi
+
+      - name: Build this copy
+        run: npx tsx scripts/permanent-copy.ts build "$RUNNER_TEMP/copy" --previous "$RUNNER_TEMP/last"
+
+      - name: See whether anything changed
+        id: changes
+        run: |
+          if diff --recursive --brief --exclude=.git "$RUNNER_TEMP/last" "$RUNNER_TEMP/copy"; then
+            echo "Nothing new since the last copy."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The branch holds one commit, the newest copy, and shares no history with
+      # main. [CF-Pages-Skip] keeps Cloudflare from trying to build it.
+      - name: Save to the permanent-copy branch
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/copy"
+          git init --quiet --initial-branch permanent-copy
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git commit --quiet --message '[CF-Pages-Skip] The permanent public copy of the registry'
+          git push --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" permanent-copy
+
+      - name: Send to the Internet Archive
+        if: steps.changes.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}
+          IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
+        run: |
+          git archive --format=tar.gz --output "$RUNNER_TEMP/copy/website-code.tar.gz" HEAD
+          npx tsx scripts/permanent-copy.ts send "$RUNNER_TEMP/copy"
+
+      # A third home, a public library of source code. It takes requests without
+      # an account, and a busy day there must not fail the save.
+      - name: Ask Software Heritage to keep the code
+        if: steps.changes.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          curl --silent --show-error --fail --retry 2 --request POST \
+            "https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/$GITHUB_REPOSITORY/"
