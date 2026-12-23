@@ -1936,3 +1936,24 @@ test('P49: from anywhere on a piece page, one button in reach leads back to the 
   await expect(page).toHaveURL(/\/creations\?view=wander/);
   await expect(back).toHaveCount(0);
 });
+
+// Adrian, 23 December 15:37: the works into the commission, into his words, into the writings, as one way of moving.
+test('the opening passes from the works to the commission, his words and the writings with one way of moving', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const quote = page.locator('[data-opening-writings] blockquote');
+  // His words are read whole by a screen reader, word by word for the eye.
+  await expect(quote).toHaveAttribute('aria-label', /^Art is the experience of listening/);
+  const commission = page.locator('[data-opening-commission]');
+  await commission.scrollIntoViewIfNeeded();
+  const before = await commission.evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--in')));
+  await page.evaluate(() => window.scrollBy(0, window.innerHeight * 0.6));
+  await expect.poll(() => commission.evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--in')))).toBeGreaterThan(before - 0.001);
+  await quote.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await expect.poll(() => quote.evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--in')))).toBe(1);
+  // Arrived, every word is lit.
+  const dim = await quote.evaluate((el) => [...el.querySelectorAll('span > span')].filter((s) => Number(getComputedStyle(s).opacity) < 0.99).length);
+  expect(dim).toBe(0);
+  await expect(page.locator('.v2-pass-thread')).toHaveCount(2);
+});

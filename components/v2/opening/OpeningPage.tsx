@@ -1,5 +1,5 @@
 import FootLine from '../foundation/FootLine';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
@@ -16,6 +16,7 @@ import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures, { OPENING_STEPS } from './PieceFeatures';
 import OpeningField from './OpeningField';
 import WritingsFeature from '../writings/WritingsFeature';
+import { passWords, usePassages } from '../foundation/usePassages';
 
 /** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
 const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
@@ -114,13 +115,16 @@ const OpeningPage: React.FC = () => {
     </div>
   );
 
+  // The passages after the field: the works into the commission, into his words, into the writings (Adrian, 23 December 15:37).
+  const pageRef = useRef<HTMLDivElement>(null);
+  usePassages(pageRef);
   useMetaTags({
     title: 'Adrian Rasmussen | Multidimensional art',
     description: 'Original multi-dimensional wooden sculptures by Adrian Rasmussen, layered by hand. See all works, commission a piece, or explore where the works live.',
   });
 
   return (
-    <div data-v2="opening">
+    <div data-v2="opening" ref={pageRef}>
       <section aria-labelledby="opening-heading" className="v2-opening-first">
         {/* The studio film from today's site, with nothing laid over it (Adrian, 16 Dec: words on top of the art are hard to read). */}
         {/* R21: the film at its own shape (16:9), never cropped. */}
@@ -168,11 +172,16 @@ const OpeningPage: React.FC = () => {
       {/* 4 · The collection: every work opens around the one piece, and its tag rises in as the field settles. */}
       <OpeningField work={work} />
 
+      {/* A thread of light draws down from one part to the next, the same line that fills under a piece as it arrives (P50). */}
+      <span className="v2-pass v2-pass-thread" data-pass aria-hidden="true" />
       {/* 5 · R40 (Adrian 19 Dec): from the collection straight to the commission: or have him make something one of a kind. */}
-      <section aria-labelledby="commission-heading" className="max-w-5xl mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-4 flex justify-center" data-opening-commission>
+      <section aria-labelledby="commission-heading" className="max-w-5xl mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-4 flex justify-center v2-pass v2-pass-rise" data-opening-commission data-pass>
         <Link to="/commission" className="v2-tag v2-tag-wide v2-tag-top v2-tag-door v2-label v2-label-media w-full">
-          {/* Adrian 19 Dec 23:23: the commission carries a picture of him making, from the studio film already on the site. */}
-          <img src="/v2/film/making/painting.jpg" alt="Adrian's hands airbrushing colour onto a cut layer in the studio" className="v2-label-picture" loading="lazy" decoding="async" data-commission-picture />
+          {/* Adrian 19 Dec 23:23: the commission carries a picture of him making, from the studio film already on the site.
+              It opens like a window as it arrives (23 Dec 15:37). */}
+          <span className="v2-label-picture v2-pass-window">
+            <img src="/v2/film/making/painting.jpg" alt="Adrian's hands airbrushing colour onto a cut layer in the studio" loading="lazy" decoding="async" data-commission-picture />
+          </span>
           <span className="v2-tag-title">
             <span className="v2-data text-v2-ink-muted">{OPENING_COMMISSION.eyebrow}</span>
             <h2 id="commission-heading" className="v2-heading !text-lg md:!text-2xl whitespace-normal">{OPENING_COMMISSION.heading}</h2>
@@ -185,14 +194,22 @@ const OpeningPage: React.FC = () => {
         </Link>
       </section>
 
+      <span className="v2-pass v2-pass-thread" data-pass aria-hidden="true" />
       {/* 6 · His writings, led by his statement. */}
       <section aria-labelledby="writings-heading" className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28 flex flex-col items-center gap-12" data-opening-writings>
-        <blockquote className="font-body text-xl md:text-2xl leading-relaxed text-v2-ink text-center max-w-[44ch] border-0 pl-0">
-          {OPENING_WRITINGS.quote}
+        {/* His words light up one after another as they reach the middle of the screen (23 Dec 15:37). */}
+        <blockquote className="font-body text-xl md:text-2xl leading-relaxed text-v2-ink text-center max-w-[44ch] border-0 pl-0 v2-pass v2-pass-words" data-pass aria-label={OPENING_WRITINGS.quote}>
+          <span aria-hidden="true">
+            {passWords(OPENING_WRITINGS.quote).map((w) => (
+              <span key={w.i} style={{ '--i': w.i / w.n } as React.CSSProperties}>{w.word} </span>
+            ))}
+          </span>
           <footer className="v2-data text-v2-ink-muted mt-5 not-italic">Adrian Rasmussen</footer>
         </blockquote>
         {/* Borrowed from the live home page (19 Dec): the featured story large with its picture, three beside it. */}
-        <WritingsFeature eyebrow={OPENING_WRITINGS.eyebrow} title="From the writings" line={OPENING_WRITINGS.line} go={OPENING_WRITINGS.go} />
+        <div className="w-full v2-pass v2-pass-rise v2-pass-opens" data-pass>
+          <WritingsFeature eyebrow={OPENING_WRITINGS.eyebrow} title="From the writings" line={OPENING_WRITINGS.line} go={OPENING_WRITINGS.go} />
+        </div>
       </section>
 
       {/* The globe was told above, so no second globe here. */}
