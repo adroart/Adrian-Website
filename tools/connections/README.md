@@ -8,7 +8,7 @@ It uses [MNSTRY's Atelier](https://github.com/MNSTRY/atelier) to find broken lin
 
 ## The five rules
 
-1. **A name is the project, then the thing.** `art:ruling:D19`, `mandala:card-links`, `teajia:claim:…`, `i64os:production-brain`. Projects: `art`, `mandala`, `teajia`, `i64os`, `ar-create`, `led`.
+1. **A name is the project, then the thing.** `art:ruling:D19`, `mandala:card-links`, `teajia:claim:…`, `i64os:production-brain`. Projects: `art`, `mandala`, `teajia`, `i64os`, `ar-create`, `led`, `library`.
 2. **A name never changes.** Files can move and titles can change. A name in use is never given to something else.
 3. **Every fact has one home.** Other places link to its name and keep no copy.
 4. **Links say one of two things:** `depends_on` (if that changes, look at this) or `supersedes` (this replaces that).
@@ -55,5 +55,7 @@ On GitHub it runs on each pull request and writes its report on the run's summar
 3. Run the check from here with `--with`.
 
 Lightweaver (`led`) has a name reserved and nothing linked yet.
+
+Adrian's library (`library`) holds the stories, teachings and meaning behind the works. It is private and kept outside GitHub, so CI never reads it; run the check with `--with` and its folder. Links go one way: the library points to the names here, and nothing in a public project names a library page. The story of a single work is `library:piece:` and its catalogue number (`UL-102`). The number is already the work's lasting name, so works and cards get no second one.
 
 Keep out of it: customers, keepers, guests' words, stock and anything else that lives in a database. Names here are for pages, decisions and parts.
