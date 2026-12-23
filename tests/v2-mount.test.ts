@@ -20,6 +20,7 @@ describe('version 2 at adrianrasmussen.com/v2: the page', () => {
     assert.equal(withMount('/v2', '/v2'), '/v2');
     assert.equal(withMount('/v2-notes', '/v2'), '/v2/v2-notes');
     assert.equal(withMount('/media/image/x', '/v2'), '/media/image/x');
+    assert.equal(withMount('/cdn-cgi/rum?', '/v2'), '/cdn-cgi/rum?', "Cloudflare's visitor counter");
     assert.equal(withMount('//other.site/x', '/v2'), '//other.site/x');
     assert.equal(mountedUrl('https://a.test/api/x?y=1', 'https://a.test', '/v2'), 'https://a.test/v2/api/x?y=1');
     assert.equal(mountedUrl('https://b.test/api/x', 'https://a.test', '/v2'), 'https://b.test/api/x');
