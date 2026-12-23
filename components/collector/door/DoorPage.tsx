@@ -1,3 +1,4 @@
+import { withMount } from '../../../utils/v2/mount';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
@@ -268,8 +269,8 @@ const SentScreen: React.FC = () => (
       <Body top={16}>{T.sentBody}</Body>
     </div>
     <div style={{ position: 'relative', flex: 'none', paddingTop: 18, display: 'flex', justifyContent: 'space-between', gap: 16 }}>
-      <TLink onClick={() => { window.location.href = '/'; }}>{T.sentReturn}</TLink>
-      <TLink onClick={() => { window.location.href = '/atlas'; }}>{T.sentAtlas}</TLink>
+      <TLink onClick={() => { window.location.href = withMount('/'); }}>{T.sentReturn}</TLink>
+      <TLink onClick={() => { window.location.href = withMount('/atlas'); }}>{T.sentAtlas}</TLink>
     </div>
   </Ground>
 );

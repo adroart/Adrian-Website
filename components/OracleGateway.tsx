@@ -33,7 +33,7 @@ const ORACLES: OracleEntry[] = [
 
 const OracleGateway: React.FC = () => {
   useMetaTags({
-    title: 'The Oracles | Adrian Rasmussen',
+    title: 'The Oracles',
     description:
       'A directory of the oracle decks and reading tools Adrian has made. Each lives at its own home; this page points the way.',
   });

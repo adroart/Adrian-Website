@@ -6,6 +6,7 @@ import type { FirstBindInvitationInspection } from './api';
 import { locked, placeholder } from './copy';
 import { releaseInvitation } from './invitationLink';
 import { LAUNCH_FLAGS } from '../../launchFlags';
+import { clearInvitationToken, readInvitationToken } from '../../utils/invitationLink';
 import { C, F } from './tokens';
 import { Brass, Eyebrow, Ground, TLink } from './ui';
 
@@ -43,6 +44,12 @@ function matchesPiece(inspection: FirstBindInvitationInspection, identity: Publi
     && inspection.artwork.publicCode === identity.publicCode;
 }
 
+/** The refusals after which the kept token can never work again. */
+function settledRefusal(error: string): boolean {
+  return ['invitation_used', 'invitation_expired', 'invitation_revoked',
+    'invitation_not_found', 'invalid_invitation_proof'].includes(error);
+}
+
 function refusal(error: string): string {
   if (['invitation_used', 'invitation_expired', 'invitation_revoked'].includes(error)) return LETTER.answered;
   if (error === 'invitation_recipient_mismatch' || error === 'verified_email_required') return WRONG_ACCOUNT;
@@ -73,6 +80,7 @@ export const InvitationPage: React.FC<Props> = ({
   }, []);
 
   const leave = () => {
+    clearInvitationToken(identity.publicCode);
     releaseInvitation();
     attempt.current += 1;
     inFlight.current = false;
@@ -82,12 +90,7 @@ export const InvitationPage: React.FC<Props> = ({
     onBack();
   };
 
-  const inspect = async (event: React.FormEvent) => {
-    event.preventDefault();
-    await inspectToken(token.trim());
-  };
-
-  const inspectToken = async (submitted: string) => {
+  const runInspect = async (submitted: string) => {
     if (!submitted || inFlight.current) return;
     const current = ++attempt.current;
     inFlight.current = true;
@@ -98,12 +101,15 @@ export const InvitationPage: React.FC<Props> = ({
       const result = await inspectFirstBindInvitation(submitted);
       if (!alive.current || attempt.current !== current) return;
       if (result.ok === false) {
+        if (settledRefusal(result.error)) clearInvitationToken(identity.publicCode);
         setMessage(refusal(result.error));
       } else if (!matchesPiece(result.data, identity)) {
+        clearInvitationToken(identity.publicCode);
         setMessage(DIFFERENT_PIECE);
       } else if (result.data.status === 'available') {
         setProof({ token: submitted, inspection: result.data });
       } else if (['used', 'expired', 'revoked'].includes(result.data.status)) {
+        clearInvitationToken(identity.publicCode);
         setMessage(LETTER.answered);
       } else {
         setMessage(UNAVAILABLE);
@@ -118,14 +124,22 @@ export const InvitationPage: React.FC<Props> = ({
     }
   };
 
-  /* a personal link opens the letter at once, with no field to fill */
-  const opened = useRef(false);
+  const inspect = (event: React.FormEvent) => {
+    event.preventDefault();
+    void runInspect(token.trim());
+  };
+
+  /* A personal link, held for this page or kept for this tab, opens the letter
+     at once. The kept one is what survives a sign in that leaves the page. */
+  const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (opened.current || !initialToken) return;
-    opened.current = true;
-    void inspectToken(initialToken);
+    const stored = initialToken ?? readInvitationToken(identity.publicCode);
+    if (!stored || opened.current === stored) return;
+    opened.current = stored;
+    setToken(stored);
+    void runInspect(stored);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialToken]);
+  }, [initialToken, identity.publicCode]);
 
   const accept = async () => {
     if (!signedIn) {
@@ -142,12 +156,14 @@ export const InvitationPage: React.FC<Props> = ({
       const result = await redeemFirstBindInvitation(proof.token);
       if (!alive.current || attempt.current !== current) return;
       if (result.ok === false) {
+        if (settledRefusal(result.error)) clearInvitationToken(identity.publicCode);
         setProof(null);
         setMessage(refusal(result.error));
       } else if (result.data?.pieceId !== identity.artworkId) {
         setProof(null);
         setMessage(UNAVAILABLE);
       } else {
+        clearInvitationToken(identity.publicCode);
         setProof(null);
         setToken('');
         releaseInvitation();

@@ -16,6 +16,7 @@
  * engine, with the artifact preview inline. Persistence + token delivery + the
  * invoice handoff are the following pass (they reuse the invoice plumbing).
  */
+import { siteOrigin } from '../utils/v2/mount';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AdminAlert, AdminPage } from './admin/AdminPage';
@@ -261,7 +262,7 @@ const AdminViewings: React.FC = () => {
     setRecipientName(row.recipientName || '');
     setIntention(row.intention || '');
     setViewingId(row.id);
-    setShareUrl(`${window.location.origin}${row.publicUrlPath}`);
+    setShareUrl(`${siteOrigin()}${row.publicUrlPath}`);
     const data = row.data || {};
     const loaded: ViewingPiece[] = Array.isArray(data.pieces) ? data.pieces : [];
     setPieces(loaded);
@@ -382,7 +383,7 @@ const AdminViewings: React.FC = () => {
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d?.ok) throw new Error(d?.error || `save failed (${res.status})`);
       setViewingId(d.viewing.id);
-      const url = `${window.location.origin}${d.viewing.publicUrlPath}`;
+      const url = `${siteOrigin()}${d.viewing.publicUrlPath}`;
       setShareUrl(url);
       if (status === 'sent') {
         await navigator.clipboard?.writeText(url).catch(() => {});

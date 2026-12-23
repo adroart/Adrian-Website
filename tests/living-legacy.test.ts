@@ -471,12 +471,15 @@ describe('permanent artwork QR resolver', () => {
     );
   });
 
-  it('returns 404 for an unknown valid AR code instead of inventing a work route', async () => {
+  it('redirects an unknown valid AR code to the styled Work Not Found page', async () => {
     const lookup = plateLookupDb(null);
     const response = await qrRequest('AR-7KQ9M2WX', { DB: lookup.DB });
 
-    assert.equal(response.status, 404);
-    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.status, 302);
+    assert.equal(
+      response.headers.get('location'),
+      'https://adrianrasmussen.com/works/AR-7KQ9M2WX?ref=qr',
+    );
   });
 
   it('returns 503 when the artwork registry binding is unavailable', async () => {
