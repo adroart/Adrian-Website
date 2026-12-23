@@ -33,7 +33,7 @@ function trackFromAudio(audio: AudioTrack, lyrics: string[] | undefined, storySl
 }
 
 // Category subtext descriptions - the soul of each section
-const CATEGORY_SUBTEXT: Record<StoryCategory, string> = {
+export const CATEGORY_SUBTEXT: Record<StoryCategory, string> = {
     'Living Knowledge': 'Deep explorations of subjects earned through direct experience. Not theory, but embodied understanding.',
     'Beneath the Surface': 'The meaning, origins, and stories woven into each body of work.',
     'The Practice': 'How creation happens. The rituals, tools, and inner process behind the art.',
@@ -264,9 +264,12 @@ export const WritingArticle: React.FC = () => {
                 </div>
 
                 <div className="text-center mb-16">
+                    {/* On version 2 the chapter already shows in the line above, and a pill reads as a badge. */}
+                    {!V2 && (
                     <span className="inline-block px-4 py-1.5 border border-bronze-200 rounded-full font-label text-label uppercase tracking-[0.2em] text-bronze-600 mb-6 font-semibold">
                         {story.category}
                     </span>
+                    )}
                     <h1 className="font-serif text-4xl md:text-6xl text-wood-900 leading-[1.1] mb-6 font-medium">
                         {story.title}
                     </h1>

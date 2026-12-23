@@ -2392,6 +2392,8 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 [data-found-arrived="1"] .v2-found-after { opacity: 1; transform: none; }
 .v2-found-bloom { width: min(80vw, 22rem); height: min(80vw, 22rem); margin: -4rem 0 -3rem; animation: v2-found-bloom 1.6s ease-out both; }
 .v2-found-tap { position: absolute; bottom: 1.4rem; left: 0; right: 0; text-align: center; font-family: var(--font-label); font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-ink-muted); animation: v2-found-breathe 3s ease-in-out infinite; }
+[data-found-cue="click"] { display: none; }
+@media (hover: hover) and (pointer: fine) { [data-found-cue="tap"] { display: none; } [data-found-cue="click"] { display: inline; } }
 @keyframes v2-found-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes v2-found-breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.86; transform: scale(1.04); } }
 @keyframes v2-found-bloom { from { opacity: 0; transform: scale(0.5); } 60% { opacity: 1; transform: scale(1.15); } to { transform: scale(1); } }
@@ -2977,8 +2979,53 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-found-practice, .v2-found-invite { margin-top: 2rem; gap: 0.75rem; }
 .v2-found-close { margin-top: 2rem; padding-top: 2rem; gap: 0.75rem; }
 
+/* Site review, 23 Dec 2026: the older pages that wear the version 2 bar (Writings, Inquire, Privacy, Terms,
+   not found) looked like a second site under it. They keep their own layout and words, and take version 2's
+   page title (Jost 300 capitals, D1) and its outline button in place of the brass fill. */
+[data-v2-worn] h1 { font-family: "Jost", "Helvetica Neue", Arial, sans-serif; font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; line-height: 1.15; font-size: clamp(1.75rem, 3.2vw, 2.25rem); color: var(--color-v2-title); margin-right: -0.2em; }
+[data-v2-worn] .btn-primary { background: transparent; color: var(--color-v2-title); border: 1px solid color-mix(in srgb, var(--color-v2-title) 55%, transparent); box-shadow: none; }
+[data-v2-worn] .btn-primary:hover, [data-v2-worn] .btn-primary:focus-visible { background: color-mix(in srgb, var(--color-v2-title) 8%, transparent); border-color: var(--color-v2-title); color: var(--color-v2-title); }
+/* D11 on the worn pages too (the buy and inquiry form): a field is a box, never a line to type on. */
+[data-v2-worn] :is(input:not([type='checkbox']):not([type='radio']):not([type='hidden']), textarea, select) {
+  background: var(--color-v2-raised); color: var(--color-v2-ink);
+  border: 1px solid var(--color-v2-line-strong); border-radius: 2px;
+  padding: 0.75rem 0.9rem; min-height: 3rem;
+}
+[data-v2-worn] :is(input, textarea, select):focus { outline: none; border-color: var(--color-v2-title); box-shadow: 0 0 0 1px var(--color-v2-title); }
+[data-v2-worn] :is(input, textarea)::placeholder { color: var(--color-v2-ink-muted); }
+/* Its floating labels sit above the box, not on its edge. */
+[data-v2-worn] .relative:has(> input + label.absolute) { padding-top: 1.6rem; }
+[data-v2-worn] input + label.absolute { top: 0; font-size: var(--text-label-lg, 0.75rem); color: var(--color-v2-ink-muted); }
+[data-v2-worn] .relative:has(> input + label.absolute) > svg.absolute { top: 2.6rem; right: 0.9rem; }
 /* Notes meant for Adrian hide unless he asks for them (?notes=1). Site review 23 Dec 2026. */
 html:not([data-v2-notes]) .v2-placeholder { display: none !important; }
 /* The "Placeholder" labels keep their line (hidden, not removed): taking the line out of the piece page
    made its layout settle again every frame (measured 23 Dec, 3 frames a second). */
 html:not([data-v2-notes]) [data-honest-label="placeholder"] { visibility: hidden; }
+
+/* Writings on version 2 (23 Dec 2026, "just look like a block grid of text"): one writing leads with its
+   picture and his line, then the four chapters as rows of picture, title and first line. Pictures whole (A43). */
+.v2-wpage { padding: 0 1.25rem 4rem; max-width: 80rem; margin: 0 auto; background: transparent; }
+@media (min-width: 64rem) { .v2-wpage { padding: 0 7rem 5rem; } }
+.v2-wlead { display: grid; gap: 2rem; padding: 3rem 0 4rem; align-items: center; color: inherit; }
+@media (min-width: 64rem) { .v2-wlead { grid-template-columns: minmax(0, 40rem) 1fr; gap: 4.5rem; padding: 4.5rem 0 5.5rem; } }
+.v2-wlead-pic img { width: 100%; height: auto; object-fit: contain; display: block; }
+.v2-wlead-title { font-size: clamp(1.75rem, 3vw, 2.25rem); }
+.v2-wlead-line { font-family: var(--font-body); font-style: italic; font-size: var(--text-lg, 1.125rem); line-height: 1.55; color: var(--color-v2-ink); }
+@media (min-width: 64rem) { .v2-wlead-line { font-size: 1.5rem; } }
+.v2-wlead:hover .v2-wlead-go { border-color: var(--color-v2-title); }
+.v2-wchapter { border-top: 1px solid var(--color-v2-line); padding-top: 2.5rem; margin-top: 1rem; }
+.v2-wchapter > p { margin: 0.35rem 0 0.75rem; }
+.v2-wrow { display: grid; grid-template-columns: 6rem 1fr; gap: 1.25rem; align-items: center; padding: 1.5rem 0; border-top: 1px solid color-mix(in srgb, var(--color-v2-line) 70%, transparent); color: inherit; }
+@media (min-width: 48rem) { .v2-wrow { grid-template-columns: 12.5rem 1fr 6rem; gap: 2.5rem; } }
+.v2-wrow-pic img { width: 100%; height: auto; max-height: 9rem; object-fit: contain; display: block; }
+.v2-wrow-none { display: flex; align-items: center; justify-content: center; aspect-ratio: 5 / 3; border: 1px solid var(--color-v2-line); font-family: var(--font-body); font-style: italic; color: var(--color-v2-ink-muted); }
+.v2-wrow-title { font-family: var(--font-display); font-weight: 300; font-size: var(--v2-text-heading, 1.5rem); letter-spacing: 0.06em; line-height: 1.25; color: var(--color-v2-title); }
+.v2-wrow-line { font-family: var(--font-body); font-size: var(--text-lg, 1.125rem); line-height: 1.5; color: var(--color-v2-ink); }
+.v2-wrow-min { display: none; text-align: right; }
+@media (min-width: 48rem) { .v2-wrow-min { display: block; } }
+.v2-wrow:hover .v2-wrow-title, .v2-wrow:focus-visible .v2-wrow-title { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
+/* A writing read on version 2: a reading size, his words brighter than the chrome, the subtitle in the body face. */
+[data-v2-worn] .article-prose { font-size: 1.125rem; line-height: 1.8; color: var(--color-v2-ink); }
+@media (min-width: 48rem) { [data-v2-worn] .article-prose { font-size: 1.25rem; } }
+[data-v2-worn] article h1 + p { font-family: var(--font-body); font-style: italic; font-size: clamp(1.125rem, 2vw, 1.5rem); color: var(--color-v2-ink-muted); }

@@ -85,6 +85,7 @@ const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
 const SpacesDoorV2 = lazy(() => import('./components/v2/commission/SpacesDoor'));
 const PersonalDoorV2 = lazy(() => import('./components/v2/commission/PersonalDoor'));
 const AboutV2 = lazy(() => import('./components/v2/about/AboutPage'));
+const WritingsV2 = lazy(() => import('./components/v2/writings/WritingsPage'));
 const GlobeFootV2 = lazy(() => import('./components/v2/foundation/GlobeFoot'));
 const HeldTrayV2 = lazy(() => import('./components/v2/foundation/HeldTray'));
 const DoorV2 = lazy(() => import('./components/collector/door/DoorPage'));
@@ -189,7 +190,8 @@ const SiteShell: React.FC = () => {
         </p>
       )}
 
-      <main id="main-content">
+      {/* Site review 23 Dec: the older pages that wear the version 2 bar take its headings and buttons too (data-v2-worn in master.css). */}
+      <main id="main-content" data-v2-worn={wearsBar || undefined}>
         <div key={location.pathname} className="route-fade-in">
           <Routes>
             {V2 ? (
@@ -255,7 +257,7 @@ const SiteShell: React.FC = () => {
               <Route path="/creations/:id" element={<PiecePage />} />
             )}
 
-            <Route path="/writings" element={<Writings />} />
+            <Route path="/writings" element={V2 ? <WritingsV2 /> : <Writings />} />
             <Route path="/writings/:slug" element={<WritingArticle />} />
             <Route path="/poetry" element={<Poetry />} />
             <Route path="/poetry/:slug" element={<PoetryTrack />} />
