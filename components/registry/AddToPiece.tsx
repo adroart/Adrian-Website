@@ -315,7 +315,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
         ? { ...item, message: data?.message ?? item.message }
         : item));
       setMessageBody('');
-      settle('Sealed into the piece. Its caretaker will meet it when they unlock.');
+      settle('Sealed into the piece. Its keeper will meet it when they unlock.');
     } catch {
       setError('The message could not be sealed. The same words can be tried again.');
     } finally {
@@ -396,7 +396,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
             onClick={() => open('video')}
           />
           <ChoiceRow
-            title="A message for its caretaker"
+            title="A message for its keeper"
             note={sealedCount > 0 ? 'Sealed in the piece.' : undefined}
             onClick={openMessage}
           />
@@ -496,7 +496,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
     screen = (
       <Ground light="f" pad="40px 30px 30px">
         <RoomHead
-          title="A message for its caretaker"
+          title="A message for its keeper"
           onBack={() => { setError(''); setStep('hub'); }}
         />
         {!chosenInstance ? (
@@ -546,7 +546,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
               />
             </div>
             <Note top={12}>
-              One paragraph, sealed until its caretaker unlocks. No addresses.
+              One paragraph, sealed until its keeper unlocks. No addresses.
             </Note>
             {wrongNote}
             <Spacer />

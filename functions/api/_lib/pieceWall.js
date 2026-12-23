@@ -18,8 +18,29 @@
  *     their own; anyone signed in can mark one for Adrian to look at.
  *   - WALL_NEEDS_APPROVAL: false today (words show as posted). Set true and
  *     posts wait for approveWallPost before they show.
+ *
+ * A piece's fire (migration 064, Adrian 20 December 2026: "you can feed a fire
+ * of someone else's piece and it lives with the piece forever. The owner of
+ * the piece, of course, is a moderator"):
+ *   - The wall key may also be a physical piece's public code (AR-XXXXXXXX),
+ *     the code its QR opens. Those words belong to that piece and pass with it.
+ *   - Whoever holds it looks after it: its caretaker, or the studio while the
+ *     piece is still Adrian's (keeper_pieces with no active keeper).
+ *   - The holder opens the fire to new words from guests (closed until they
+ *     do). A setting holds only for whoever set it, so a passing closes it to
+ *     new words until the new caretaker opens it. Closing never hides what it
+ *     holds: the record stays readable.
+ *   - It holds the record (Adrian, 00:31 20 December: "You can remove abusive
+ *     words... But I don't like the idea of someone deleting non-abusive things
+ *     from my previous owner... only allow moderation of abuse"). The holder
+ *     can take down only abuse, naming which kind (ABUSE), and only words left
+ *     while they held the piece, never an earlier caretaker's era. The row is
+ *     kept, and the studio can put back words that were not abuse. The studio
+ *     keeps its own abuse removal everywhere, and never opens or closes a
+ *     caretaker's fire.
  */
 import { FULL_ARCHIVE } from '../../../data/mockData.ts';
+import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
 import { readSharedPeople, readTags } from './collectorLinks.js';
 
 export const WALL_NEEDS_APPROVAL = false;
@@ -27,6 +48,8 @@ export const WALL_MAX_BODY = 2000;
 export const WALL_PAGE = 40;
 export const WALL_PER_MINUTE = 3;
 export const WALL_PER_DAY = 30;
+/** The only grounds on which a holder may take words off a piece's fire. */
+export const ABUSE = ['hateful', 'sexual', 'spam', 'private'];
 
 const works = new Set(FULL_ARCHIVE.map((art) => art.id));
 
@@ -37,7 +60,7 @@ function coded(code) {
 }
 
 function missingTable(error) {
-  return /no such table:\s*piece_wall/i.test(String(error?.message));
+  return /no such table:\s*piece_(wall|fire)/i.test(String(error?.message));
 }
 
 function rows(result) {
@@ -48,6 +71,63 @@ export function isWallWork(artworkId) {
   return typeof artworkId === 'string' && works.has(artworkId);
 }
 
+/** A wall is named by a catalogue work, or by one physical piece's public code. */
+export function isWallKey(key) {
+  return isWallWork(key) || isPublicRegistryCode(key);
+}
+
+/**
+ * What a wall is and who looks after it.
+ *   { kind: 'work',  key, artworkId, holder: 'studio', open: true }
+ *   { kind: 'piece', key, artworkId, holder: 'caretaker' | 'studio', keeperUserId, keeperSince, open }
+ * keeperUserId and keeperSince never leave this file.
+ */
+export async function wallFor(env, key) {
+  if (isWallWork(key)) {
+    return { kind: 'work', key, artworkId: key, holder: 'studio', keeperUserId: null, keeperSince: null, open: true };
+  }
+  if (!isPublicRegistryCode(key)) throw coded('wall_not_found');
+  const piece = await env.DB.prepare(
+    'SELECT piece_id, keeper_user_id, claimed_at, released_at FROM keeper_pieces WHERE public_code = ?1',
+  ).bind(key).first();
+  if (!piece || !isWallWork(piece.piece_id)) throw coded('wall_not_found');
+  const keeperUserId = piece.keeper_user_id && !piece.released_at ? piece.keeper_user_id : null;
+  const holder = keeperUserId ? 'caretaker' : 'studio';
+  const setting = await env.DB.prepare(
+    'SELECT open, set_by, set_by_user_id FROM piece_fires WHERE public_code = ?1',
+  ).bind(key).first();
+  // A setting holds only for whoever made it: a new caretaker starts closed.
+  const holds = setting && setting.set_by === holder
+    && (holder === 'studio' || setting.set_by_user_id === keeperUserId);
+  return {
+    kind: 'piece',
+    key,
+    artworkId: piece.piece_id,
+    holder,
+    keeperUserId,
+    // Their era begins when they took it into their care.
+    keeperSince: keeperUserId ? piece.claimed_at ?? null : null,
+    open: holds ? Number(setting.open) === 1 : false,
+  };
+}
+
+/**
+ * Whether this holder may take this post down: a caretaker only within their
+ * own era, never an earlier caretaker's; the studio, for a piece still its own.
+ */
+function withinTheirEra(wall, createdAt) {
+  if (wall.holder !== 'caretaker') return true;
+  if (!wall.keeperSince) return false;
+  return Date.parse(createdAt) >= Date.parse(wall.keeperSince);
+}
+
+/** Whether this viewer looks after this wall: its caretaker, or the studio for a piece still Adrian's. */
+export function looksAfter(wall, { userId = null, studio = false } = {}) {
+  if (wall.kind !== 'piece') return false;
+  if (wall.holder === 'caretaker') return Boolean(userId) && userId === wall.keeperUserId;
+  return studio === true;
+}
+
 function cleanBody(value) {
   if (typeof value !== 'string') throw coded('invalid_post');
   const body = value.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -55,7 +135,9 @@ function cleanBody(value) {
   return body;
 }
 
-const SHOWN = `post.removed_at IS NULL AND post.approved_at IS NOT NULL`;
+const STANDING = `post.removed_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM piece_wall_keeper_removals kept WHERE kept.post_id = post.id AND kept.restored_at IS NULL)`;
+const SHOWN = `${STANDING} AND post.approved_at IS NOT NULL`;
 
 async function writers(db, authorIds) {
   const ids = [...new Set(authorIds)];
@@ -82,17 +164,25 @@ function writerOf(id, who) {
 /**
  * One piece's wall, newest first, each post with its answers oldest first.
  * `viewer` (an account id, or null) only marks which posts are the viewer's
- * own, so they can take them down; it never changes what is shown.
+ * own, so they can take them down. Whoever looks after a piece's fire
+ * (`studio` says the viewer is Adrian's studio) also sees how many people
+ * marked each and which they may take down as abuse; nobody else does. A
+ * closed fire stays readable: it holds the record.
  */
-export async function readWall(env, { artworkId, viewer = null, before = null, limit = WALL_PAGE }) {
+export async function readWall(env, { artworkId, viewer = null, studio = false, before = null, limit = WALL_PAGE }) {
   if (!env?.DB) throw coded('db_not_configured');
-  if (!isWallWork(artworkId)) throw coded('wall_not_found');
+  if (!isWallKey(artworkId)) throw coded('wall_not_found');
   const take = Math.max(1, Math.min(WALL_PAGE, Math.floor(Number(limit)) || WALL_PAGE));
   const cursor = typeof before === 'string' && Number.isFinite(Date.parse(before)) ? before : null;
   try {
+    const wall = await wallFor(env, artworkId);
+    const keeper = looksAfter(wall, { userId: viewer, studio });
+    const seen = SHOWN;
     const top = rows(await env.DB.prepare(
-      `SELECT post.id, post.author_user_id, post.body, post.created_at FROM piece_wall_posts post
-        WHERE post.artwork_id = ?1 AND post.parent_id IS NULL AND ${SHOWN}
+      `SELECT post.id, post.author_user_id, post.body, post.created_at, post.approved_at,
+              (SELECT COUNT(*) FROM piece_wall_flags flag WHERE flag.post_id = post.id) AS flags
+         FROM piece_wall_posts post
+        WHERE post.artwork_id = ?1 AND post.parent_id IS NULL AND ${seen}
           ${cursor ? 'AND post.created_at < ?3' : ''}
         ORDER BY post.created_at DESC, post.id DESC LIMIT ?2`,
     ).bind(artworkId, take + 1, ...(cursor ? [cursor] : [])).all());
@@ -101,8 +191,10 @@ export async function readWall(env, { artworkId, viewer = null, before = null, l
     if (page.length) {
       const marks = page.map((_, i) => `?${i + 1}`).join(', ');
       answers = rows(await env.DB.prepare(
-        `SELECT post.id, post.parent_id, post.author_user_id, post.body, post.created_at FROM piece_wall_posts post
-          WHERE post.parent_id IN (${marks}) AND ${SHOWN}
+        `SELECT post.id, post.parent_id, post.author_user_id, post.body, post.created_at, post.approved_at,
+                (SELECT COUNT(*) FROM piece_wall_flags flag WHERE flag.post_id = post.id) AS flags
+           FROM piece_wall_posts post
+          WHERE post.parent_id IN (${marks}) AND ${seen}
           ORDER BY post.created_at ASC, post.id ASC`,
       ).bind(...page.map((p) => p.id)).all());
     }
@@ -113,9 +205,14 @@ export async function readWall(env, { artworkId, viewer = null, before = null, l
       createdAt: row.created_at,
       writer: writerOf(row.author_user_id, who),
       ...(viewer && row.author_user_id === viewer ? { mine: true } : {}),
+      ...(keeper && Number(row.flags) > 0 ? { flags: Number(row.flags) } : {}),
+      ...(keeper && row.author_user_id !== viewer && withinTheirEra(wall, row.created_at) ? { canTakeDown: true } : {}),
     });
     return {
-      artworkId,
+      artworkId: wall.artworkId,
+      ...(wall.kind === 'piece' ? { publicCode: wall.key } : {}),
+      ...(wall.kind === 'piece' ? { fire: { open: wall.open, holder: wall.holder } } : {}),
+      ...(keeper ? { keeper: true } : {}),
       posts: page.map((row) => ({
         ...shape(row),
         answers: answers.filter((a) => a.parent_id === row.id).map(shape),
@@ -129,13 +226,18 @@ export async function readWall(env, { artworkId, viewer = null, before = null, l
 }
 
 /** Leave words on a piece's wall, or answer a post there. */
-export async function postToWall(env, { userId, emailVerified, artworkId, body, parentId = null, now = new Date().toISOString() }) {
+export async function postToWall(env, { userId, emailVerified, artworkId, body, parentId = null, studio = false, now = new Date().toISOString() }) {
   if (!env?.DB) throw coded('db_not_configured');
   if (typeof userId !== 'string' || !userId) throw coded('unauthorized');
   if (!emailVerified) throw coded('email_not_verified');
-  if (!isWallWork(artworkId)) throw coded('wall_not_found');
+  if (!isWallKey(artworkId)) throw coded('wall_not_found');
   const words = cleanBody(body);
   try {
+    const wall = await wallFor(env, artworkId);
+    const keeper = looksAfter(wall, { userId, studio });
+    if (!wall.open && !keeper) throw coded('fire_closed');
+    // A piece's fire never holds words back: it is only ever cleared of abuse.
+    const waits = wall.kind === 'work' && WALL_NEEDS_APPROVAL;
     if (parentId !== null) {
       if (typeof parentId !== 'string') throw coded('invalid_post');
       const parent = await env.DB.prepare(
@@ -157,8 +259,8 @@ export async function postToWall(env, { userId, emailVerified, artworkId, body, 
     await env.DB.prepare(
       `INSERT INTO piece_wall_posts (id, artwork_id, author_user_id, parent_id, body, created_at, approved_at)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-    ).bind(id, artworkId, userId, parentId, words, now, WALL_NEEDS_APPROVAL ? null : now).run();
-    return { id, waiting: WALL_NEEDS_APPROVAL };
+    ).bind(id, artworkId, userId, parentId, words, now, waits ? null : now).run();
+    return { id, waiting: waits };
   } catch (error) {
     if (missingTable(error)) throw coded('wall_unavailable');
     throw error;
@@ -207,9 +309,11 @@ export async function listWallPostsForStudio(env, { limit = 200 } = {}) {
     const found = rows(await env.DB.prepare(
       `SELECT post.id, post.artwork_id, post.parent_id, post.author_user_id, post.body, post.created_at,
               post.approved_at, post.removed_at, post.removed_by, post.removed_reason,
-              (SELECT COUNT(*) FROM piece_wall_flags flag WHERE flag.post_id = post.id) AS flags
+              (SELECT COUNT(*) FROM piece_wall_flags flag WHERE flag.post_id = post.id) AS flags,
+              kept.created_at AS kept_at, kept.abuse AS kept_abuse, kept.restored_at AS kept_restored_at
          FROM piece_wall_posts post
-        ORDER BY (post.removed_at IS NULL AND flags > 0) DESC, post.created_at DESC
+         LEFT JOIN piece_wall_keeper_removals kept ON kept.post_id = post.id AND kept.restored_at IS NULL
+        ORDER BY (post.removed_at IS NULL AND kept.post_id IS NULL AND flags > 0) DESC, post.created_at DESC
         LIMIT ?1`,
     ).bind(Math.max(1, Math.min(500, Number(limit) || 200))).all());
     const who = await writers(env.DB, found.map((p) => p.author_user_id));
@@ -220,9 +324,9 @@ export async function listWallPostsForStudio(env, { limit = 200 } = {}) {
       body: row.body,
       createdAt: row.created_at,
       approvedAt: row.approved_at,
-      removedAt: row.removed_at,
-      removedBy: row.removed_by,
-      removedReason: row.removed_reason,
+      removedAt: row.removed_at ?? row.kept_at ?? null,
+      removedBy: row.removed_by ?? (row.kept_at ? 'caretaker' : null),
+      removedReason: row.removed_reason ?? (row.kept_abuse ? `abuse: ${row.kept_abuse}` : null),
       flags: Number(row.flags) || 0,
       writer: writerOf(row.author_user_id, who),
     }));
@@ -262,5 +366,96 @@ export async function approveWallPost(env, { postId, now = new Date().toISOStrin
   } catch (error) {
     if (missingTable(error)) throw coded('wall_unavailable');
     throw error;
+  }
+}
+
+async function keptWall(env, { key, userId, studio }) {
+  const wall = await wallFor(env, key);
+  if (!looksAfter(wall, { userId, studio })) throw coded('not_keeper');
+  return wall;
+}
+
+/**
+ * Whoever holds the piece takes abuse off its fire, naming which kind (ABUSE).
+ * Only words left while they held it; an earlier caretaker's era is beyond
+ * their reach (before_your_time). The post's row stays as written.
+ */
+export async function keeperRemoveWallPost(env, { userId, studio = false, key, postId, abuse, now = new Date().toISOString() }) {
+  if (!env?.DB) throw coded('db_not_configured');
+  if (!isPublicRegistryCode(key)) throw coded('not_keeper');
+  if (!ABUSE.includes(abuse)) throw coded('abuse_required');
+  try {
+    const wall = await keptWall(env, { key, userId, studio });
+    const post = await env.DB.prepare(
+      `SELECT id, author_user_id, created_at FROM piece_wall_posts post WHERE post.id = ?1 AND post.artwork_id = ?2 AND ${STANDING}`,
+    ).bind(postId, key).first();
+    if (!post) throw coded('post_not_found');
+    if (!withinTheirEra(wall, post.created_at)) throw coded('before_your_time');
+    await env.DB.prepare(
+      `INSERT INTO piece_wall_keeper_removals (post_id, public_code, keeper_user_id, abuse, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(post_id) DO NOTHING`,
+    ).bind(postId, key, studio && wall.holder === 'studio' ? 'studio' : userId, abuse, now).run();
+    return { removed: true };
+  } catch (error) {
+    if (missingTable(error)) throw coded('wall_unavailable');
+    throw error;
+  }
+}
+
+/** The studio puts back words a holder took down that were not abuse. */
+export async function restoreKeeperRemoval(env, { postId, now = new Date().toISOString() }) {
+  if (!env?.DB) throw coded('db_not_configured');
+  try {
+    const result = await env.DB.prepare(
+      'UPDATE piece_wall_keeper_removals SET restored_at = ?2 WHERE post_id = ?1 AND restored_at IS NULL',
+    ).bind(postId, now).run();
+    if (!result?.meta?.changes) throw coded('post_not_found');
+    return { restored: true };
+  } catch (error) {
+    if (missingTable(error)) throw coded('wall_unavailable');
+    throw error;
+  }
+}
+
+/** Whoever holds the piece opens or closes its fire to new words from guests. */
+export async function setPieceFire(env, { userId, studio = false, key, open, now = new Date().toISOString() }) {
+  if (!env?.DB) throw coded('db_not_configured');
+  if (!isPublicRegistryCode(key)) throw coded('not_keeper');
+  if (typeof open !== 'boolean') throw coded('invalid_request');
+  try {
+    const wall = await keptWall(env, { key, userId, studio });
+    const by = wall.holder;
+    await env.DB.prepare(
+      `INSERT INTO piece_fires (public_code, open, set_by, set_by_user_id, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5)
+       ON CONFLICT(public_code) DO UPDATE SET open = excluded.open,
+         set_by = excluded.set_by, set_by_user_id = excluded.set_by_user_id, updated_at = excluded.updated_at`,
+    ).bind(key, open ? 1 : 0, by, by === 'caretaker' ? userId : null, now).run();
+    return { open };
+  } catch (error) {
+    if (missingTable(error)) throw coded('wall_unavailable');
+    throw error;
+  }
+}
+
+/**
+ * For the glow (utils/resonantGrid.ts feedingActs, `guests`): how many people
+ * other than its caretaker have words standing on each piece's fire, by
+ * keeper piece id. People, never posts or words, so it cannot be farmed by
+ * writing more; feedingActs caps it. Before 063/064 it is empty.
+ */
+export async function readGuestFeeding(env) {
+  try {
+    const found = rows(await env.DB.prepare(
+      `SELECT piece.id AS keeper_piece_id, COUNT(DISTINCT post.author_user_id) AS n
+         FROM piece_wall_posts post
+         JOIN keeper_pieces piece ON piece.public_code = post.artwork_id
+        WHERE ${SHOWN}
+          AND post.author_user_id <> COALESCE(CASE WHEN piece.released_at IS NULL THEN piece.keeper_user_id END, '')
+        GROUP BY piece.id ORDER BY piece.id ASC`,
+    ).all());
+    return new Map(found.map((row) => [row.keeper_piece_id, Number(row.n) || 0]));
+  } catch {
+    return new Map();
   }
 }

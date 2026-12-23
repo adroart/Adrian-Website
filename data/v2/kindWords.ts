@@ -66,7 +66,7 @@ export const KIND_WORDS: KindWords[] = [
     pull: 'A work of art of incredible beauty and gravitas.',
     name: 'Brett and Shiv',
     place: 'South Africa',
-    about: 'Caretakers of several works, and of a piece made for them',
+    about: 'Keepers of several works, and of a piece made for them',
     approved: '2026-12-18',
     from: 'WhatsApp messages, 7 December 2024: Brett Jordaan (signed "Brett and Shiv") and Dr Shiv Dawson (`more`; one unfinished sentence, "The process with Adrian who is not only a master but a space holder and wisdom keeper.", left out; "commited" spelled out)',
   },

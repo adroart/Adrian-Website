@@ -60,8 +60,8 @@ export async function readRegisteredArtworkIdentity(env, keeperPieceId) {
     caretaker,
     activity: [
       ['identity_registered', row.registered_at, 'Permanent identity registered'],
-      ['caretaker_claimed', row.claimed_at, 'Caretaker connected'],
-      ['caretaker_released', row.released_at, 'Caretaker released'],
+      ['caretaker_claimed', row.claimed_at, 'Keeper connected'],
+      ['caretaker_released', row.released_at, 'Keeper released'],
       ['plate_generated', row.plate_generated_at, 'Plate generated'],
       ['plate_activated', row.plate_activated_at, 'Plate activated'],
     ],

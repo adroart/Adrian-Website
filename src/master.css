@@ -1393,16 +1393,28 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 }
 .v2-opening-field-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
 /* Adrian 19 Dec 14:21: each work arrives on its own as the grid forms, from the centre outward (--grow set by OpeningField, --d = distance). */
-.v2-opening-field-grid { --grow: 1; }
-a.v2-opening-field-cell { --a: clamp(0, calc((var(--grow) - var(--d, 0) * 0.8) / 0.3), 1); opacity: var(--a); transform: scale(calc(0.72 + 0.28 * var(--a))); }
-@media (prefers-reduced-motion: reduce) { a.v2-opening-field-cell { opacity: 1; transform: none; } }
-.v2-opening-field-cell img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 300ms ease; }
+.v2-opening-field-grid { will-change: transform, opacity; }
+/* 23 Dec: a ring is told once (data-ring on the grid), then its works ease in on the compositor. Rings 1 to 8. */
+a.v2-opening-field-cell { opacity: 0; transform: scale(0.72); transition: opacity 520ms ease-out, transform 620ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.v2-opening-field-grid:not([data-ring]) a.v2-opening-field-cell,
+.v2-opening-field-grid[data-ring="1"] a[data-ring="1"],
+.v2-opening-field-grid[data-ring="2"] a:is([data-ring="1"], [data-ring="2"]),
+.v2-opening-field-grid[data-ring="3"] a:is([data-ring="1"], [data-ring="2"], [data-ring="3"]),
+.v2-opening-field-grid[data-ring="4"] a:not([data-ring="5"], [data-ring="6"], [data-ring="7"], [data-ring="8"]),
+.v2-opening-field-grid[data-ring="5"] a:not([data-ring="6"], [data-ring="7"], [data-ring="8"]),
+.v2-opening-field-grid[data-ring="6"] a:not([data-ring="7"], [data-ring="8"]),
+.v2-opening-field-grid[data-ring="7"] a:not([data-ring="8"]),
+.v2-opening-field-grid[data-ring="8"] a.v2-opening-field-cell { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { a.v2-opening-field-cell { opacity: 1 !important; transform: none !important; transition: none; } }
+.v2-opening-field-veil { position: absolute; inset: 0 0 auto; height: 45svh; z-index: 1; pointer-events: none; background: linear-gradient(to bottom, var(--color-v2-ground), transparent); opacity: 0; will-change: opacity; }
+.v2-opening-field-cell img { max-width: 100%; max-height: 100%; object-fit: contain; }
+a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { transition: transform 300ms ease; }
 a.v2-opening-field-cell { cursor: pointer; }
 a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { transform: scale(1.08); opacity: 1 !important; }
-.v2-opening-field-cell[data-centre] img { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--color-v2-title) calc(25% * var(--a, 1)), transparent)); }
+.v2-opening-field-cell[data-centre] img { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--color-v2-title) 25%, transparent)); }
 /* R33 (19 Dec): Metamorphosis brought you here, so in the field it stands a little larger and overlaps its neighbours. */
 .v2-opening-field-cell[data-centre] { position: relative; z-index: 2; }
-.v2-opening-field-cell[data-centre] img { transform: scale(calc(1 + 0.8 * var(--a, 1))); }
+.v2-opening-field-cell[data-centre] img { transform: scale(1.8); }
 a.v2-opening-field-cell[data-centre]:hover img, a.v2-opening-field-cell[data-centre]:focus-visible img { transform: scale(1.88); }
 @media (prefers-reduced-motion: reduce) { .v2-opening-field-cell img { transition: none; } }
 .v2-still-globe { position: relative; width: 100%; max-width: 28rem; aspect-ratio: 1; margin-inline: auto; }
@@ -1806,6 +1818,29 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-making-step[data-long='longest'] { min-height: 320svh; }
   .v2-making-step[data-long='longer'] { min-height: 200svh; }
 }
+/* Through a long step the side is never empty (Adrian, 22 December 2026): the words, the roll and a figure of what is
+   happening travel slowly up the screen with the reader while the piece changes, and leave with the step. On a phone the figure alone keeps its place under the piece. */
+.v2-making-step-pin, .v2-making-step-lead, .v2-making-step-notes { display: flex; flex-direction: column; gap: 1rem; }
+.v2-making-now { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.5rem; }
+.v2-making-now-figure { font-family: var(--font-display); font-weight: 300; letter-spacing: 0.08em; font-size: 2.5rem; line-height: 1; color: var(--color-v2-title); font-variant-numeric: tabular-nums; }
+.v2-making-now-line { display: block; height: 1px; margin-top: 0.4rem; background: linear-gradient(to right, var(--color-v2-title) calc(var(--v2-done, 0) * 100%), var(--color-v2-line) calc(var(--v2-done, 0) * 100%)); }
+.v2-making-step[data-long] > .v2-making-step-body { flex: 1; }
+.v2-making-step-notes { padding-top: 1rem; }
+.v2-making-step[data-long] .v2-making-step-notes { padding-top: 2rem; }
+@media (max-width: 767px) {
+  .v2-making-step[data-long] .v2-making-step-pin { display: contents; }
+  .v2-making-step[data-long] .v2-making-now { position: sticky; top: calc(3.25rem + 44svh); z-index: 4; padding: 0.75rem 0 1rem; background: var(--color-v2-ground); }
+  .v2-making-now-figure { font-size: 1.75rem; }
+}
+@media (min-width: 768px) {
+  .v2-making-step[data-long] .v2-making-step-pin { position: sticky; top: 15svh; }
+  .v2-making-step[data-long] .v2-making-roll { max-height: 36svh; }
+  .v2-making-now-figure { font-size: 3.5rem; }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .v2-making-step[data-long] .v2-making-step-pin { transform: translateY(calc((0.5 - var(--v2-hold, 0)) * 12svh)); }
+}
+.v2-making-end { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1rem 0 1.5rem; }
 @media (prefers-reduced-motion: reduce) {
   .v2-making-step-body, .v2-forming-sketch[data-sketch='outline'] .v2-forming-outline { transition: none; }
   .v2-making-step:not([data-active]) > .v2-making-step-body { transform: none; }
@@ -2286,6 +2321,79 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-wall-way:hover, .v2-wall-way:focus-visible { border-color: var(--color-v2-title); }
 .v2-wall-way-name { font-family: var(--font-label); font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-v2-title); }
 .v2-wall-way-line { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink-muted); }
+
+/* A piece's fire, the moment it is found (Adrian, 20 December 2026: "It's like a treasure
+   that they found since they scanned it and no one's gonna read a book"). Screens tapped
+   through like a story, one line each (components/v2/wall/FireFound.tsx). */
+.v2-found { position: relative; min-height: calc(100dvh - 3.5rem); display: flex; flex-direction: column; background: var(--color-v2-ground); overflow: hidden; }
+.v2-found-bars { position: absolute; top: 0.9rem; left: 1.25rem; right: 1.25rem; display: flex; gap: 0.35rem; z-index: 3; }
+.v2-found-bars span { flex: 1; height: 2px; background: var(--color-v2-line); transition: background 0.6s ease; }
+.v2-found-bars span[data-on="1"] { background: var(--color-v2-brass); }
+.v2-found-skip { position: absolute; top: 1.6rem; right: 1.25rem; z-index: 3; font-family: var(--font-label); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-v2-ink-muted); }
+.v2-found-skip:hover { color: var(--color-v2-title); }
+.v2-found-stage { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem 1.5rem 3.5rem; cursor: default; outline: none; }
+.v2-found-stage[role="button"] { cursor: pointer; }
+.v2-found-scene { position: relative; z-index: 1; width: 100%; max-width: 34rem; display: flex; flex-direction: column; align-items: center; gap: 1.1rem; text-align: center; animation: v2-found-in 0.9s ease-out both; }
+.v2-found-line { font-family: var(--font-display); font-size: clamp(1.9rem, 6.2vw, 2.9rem); line-height: 1.12; color: var(--color-v2-title); position: relative; z-index: 2; }
+.v2-found-under { font-family: var(--font-body); font-size: 1.05rem; color: var(--color-v2-ink-muted); position: relative; z-index: 2; }
+.v2-found-name { font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-ink-muted); }
+.v2-found-thumb { height: 5.5rem; display: flex; justify-content: center; opacity: 0.92; }
+.v2-found-thumb > div { height: 100%; }
+.v2-found-light { display: grid; place-items: center; margin: -3rem 0 -2.5rem; animation: v2-found-breathe 6s ease-in-out infinite; }
+.v2-found-globe { width: min(88vw, 30rem); aspect-ratio: 1; margin-bottom: -1rem; }
+.v2-found-globe > .v2-globe { width: 100%; height: 100%; }
+.v2-found-embers { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.v2-found-scene[data-found="fed"], .v2-found-scene[data-found="you"], .v2-found-scene[data-found="deeper"] { position: static; animation-name: v2-found-fade; }
+@keyframes v2-found-fade { from { opacity: 0; } to { opacity: 1; } }
+.v2-found-scene[data-found="fed"] > :not(canvas), .v2-found-scene[data-found="you"] > :not(canvas), .v2-found-scene[data-found="deeper"] > :not(canvas) { position: relative; z-index: 1; }
+.v2-found-rising { position: absolute !important; inset: 6% 0 34% 0; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 62%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 62%, transparent 100%); list-style: none; margin: 0; padding: 0; pointer-events: none; z-index: 0 !important; }
+.v2-found-rising li { position: absolute; left: var(--x); bottom: 0; max-width: 70%; text-align: left; font-family: var(--font-body); font-style: italic; font-size: clamp(1rem, 1.6vw, 1.35rem); color: var(--color-v2-ink); opacity: 0; animation: v2-found-rise 14s linear calc(var(--i) * 2.2s) infinite; }
+.v2-found-hold { position: relative; display: grid; place-items: center; width: 13rem; height: 13rem; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--color-v2-ink-muted) calc(18% + var(--p, 0) * 40%), transparent); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.v2-found-hold-light { position: absolute; inset: -45%; display: block; pointer-events: none; }
+.v2-found-scene[data-found="fed"] { margin-top: auto; margin-bottom: 2.5rem; }
+.v2-found-scene[data-found="fed"] .v2-found-line { text-shadow: 0 0 24px var(--color-v2-ground), 0 0 48px var(--color-v2-ground); }
+.v2-found-hold-word { position: absolute; top: calc(100% + 1.1rem); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-title); }
+.v2-found-words { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
+.v2-found-field { width: 100%; background: color-mix(in srgb, var(--color-v2-raised) 85%, transparent); color: var(--color-v2-ink); border: 1px solid var(--color-v2-line-strong); padding: 0.9rem 1rem; font-family: var(--font-body); font-size: 1.05rem; outline: none; resize: none; }
+.v2-found-field:focus { border-color: var(--color-v2-ink-muted); }
+.v2-found-place { font-family: var(--font-label); font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-v2-title); border: 1px solid var(--color-v2-ink-muted); padding: 0.8rem 1.4rem; }
+.v2-found-place:disabled { opacity: 0.45; }
+.v2-found-quiet { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink-muted); border-bottom: 1px solid var(--color-v2-line-strong); padding-bottom: 2px; }
+.v2-found-quiet:hover { color: var(--color-v2-title); }
+.v2-found-said { font-family: var(--font-body); font-size: 0.95rem; color: var(--color-v2-ink); }
+.v2-found-count { font-family: var(--font-label); font-size: var(--v2-text-xs, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-quiet); margin-top: 0.4rem; }
+.v2-found-kin { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
+.v2-found-kin-label { font-family: var(--font-label); font-size: var(--v2-text-xs, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-quiet); }
+.v2-found-kin ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1.2rem; justify-content: center; }
+.v2-found-kin li a { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; color: var(--color-v2-ink); font-family: var(--font-body); font-size: 0.9rem; text-decoration: none; max-width: 8.5rem; text-align: center; }
+.v2-found-kin-art { width: 6.5rem !important; height: 6.5rem !important; object-fit: contain !important; }
+.v2-found-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; width: 100%; text-align: left; }
+.v2-soft-glow { display: block; width: 100%; height: 100%; pointer-events: none; }
+.v2-found-scene-first { gap: 0.8rem; }
+.v2-found-first { position: relative; width: min(86vw, 30rem); height: min(50svh, 30rem); display: grid; place-items: center; }
+.v2-found-first-glow { position: absolute; left: 50%; top: 50%; width: 190%; height: 190%; transform: translate(-50%, -50%); }
+.v2-found-first-art { position: relative; width: 74%; height: 74%; display: grid; place-items: center; }
+.v2-found-first-art > div { width: 100%; height: 100%; display: grid; place-items: center; }
+.v2-found-first-photo { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; opacity: 0; transition: opacity 1.4s ease, filter 1.4s ease; filter: blur(6px) brightness(1.3); }
+.v2-found-first[data-found-formed="1"] .v2-found-first-photo { opacity: 1; filter: none; }
+.v2-found-first-grains { position: absolute; left: 50%; top: 50%; width: 100vw; height: 100svh; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; transition: opacity 1.2s ease; }
+.v2-found-first[data-found-formed="1"] .v2-found-first-grains { opacity: 0; }
+.v2-found-after { opacity: 0; transform: translateY(8px); transition: opacity 1.2s ease 0.3s, transform 1.2s ease 0.3s; }
+[data-found-arrived="1"] .v2-found-after { opacity: 1; transform: none; }
+.v2-found-bloom { width: min(80vw, 22rem); height: min(80vw, 22rem); margin: -4rem 0 -3rem; animation: v2-found-bloom 1.6s ease-out both; }
+.v2-found-tap { position: absolute; bottom: 1.4rem; left: 0; right: 0; text-align: center; font-family: var(--font-label); font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-ink-muted); animation: v2-found-breathe 3s ease-in-out infinite; }
+@keyframes v2-found-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes v2-found-breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.86; transform: scale(1.04); } }
+@keyframes v2-found-bloom { from { opacity: 0; transform: scale(0.5); } 60% { opacity: 1; transform: scale(1.15); } to { transform: scale(1); } }
+@keyframes v2-found-rise { 0% { opacity: 0; transform: translateY(0); } 12% { opacity: 0.85; } 70% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(-55vh); } }
+@media (max-width: 380px) { .v2-found-ways { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .v2-found-scene, .v2-found-light, .v2-found-bloom, .v2-found-tap { animation: none; }
+  .v2-found-after, .v2-found-first-photo { transition: none; }
+  .v2-found-scene[data-found="fed"] { margin-top: 0; margin-bottom: 0; }
+  .v2-found-rising li { animation: none; opacity: 0.75; position: static; display: block; max-width: none; text-align: center; }
+  .v2-found-rising { position: static !important; display: flex; flex-direction: column; gap: 0.6rem; }
+}
 /* The garden's three homes for words (G50): one card each, the chosen one outlined. */
 
 /* Adrian 17 Dec, 03:07: the collection's tag rises in at the foot of the field as it settles. */
@@ -2298,7 +2406,7 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-pullback-globe { --drop: -9svh; transform: translateY(calc(var(--settle, 0) * var(--drop))); }
 @media (max-width: 63.99rem) { .v2-pullback-globe { --drop: -12svh; } }
 /* R39: the works rise in behind the held globe, not after it: the field slides under the end of the pull back, its top edge soft. */
-.v2-pullback + .v2-opening-field { margin-top: -55svh; z-index: 0; --edge: 0svh; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--edge)); mask-image: linear-gradient(to bottom, transparent, #000 var(--edge)); }
+.v2-pullback + .v2-opening-field { margin-top: -55svh; z-index: 0; }
 /* Boxes whose words run long keep their title at the top, not at the foot. */
 @media (min-width: 48rem) { .v2-tag-wide.v2-tag-top { align-items: start; } }
 .v2-tag-wide .v2-tag-body > :last-child { margin-bottom: 0; }

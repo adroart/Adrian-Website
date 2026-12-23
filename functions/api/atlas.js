@@ -2,6 +2,7 @@ import { FULL_ARCHIVE } from '../../data/mockData.ts';
 import { buildLineageEvent } from './_lib/lineage.js';
 import { projectCollectorField } from './_lib/collectorField.js';
 import { readPublicPieceLights } from './_lib/pieceLight.js';
+import { readGuestFeeding } from './_lib/pieceWall.js';
 import {
   canonicalizeAtlasSourceEvent,
   verifyAtlasSourceChains,
@@ -218,7 +219,7 @@ export async function readFeedingByIdentity(env) {
       return optionalRows(env, dreamSql(''));
     }
   };
-  const [dreamRows, ritualRows, gardenRows] = await Promise.all([
+  const [dreamRows, ritualRows, gardenRows, guestCounts] = await Promise.all([
     readDreamRows(),
     optionalRows(env, `SELECT keeper_piece_id, COUNT(*) AS n
       FROM collector_dream_rituals GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
@@ -226,6 +227,8 @@ export async function readFeedingByIdentity(env) {
     // answers or how many words (utils/gardenQuestions.ts).
     optionalRows(env, `SELECT keeper_piece_id, COUNT(DISTINCT question_key) AS n
       FROM collector_garden_answers GROUP BY keeper_piece_id ORDER BY keeper_piece_id ASC`),
+    // Guests who fed the piece's fire (migration 064): people, capped in feedingActs.
+    readGuestFeeding(env),
   ]);
   const feeding = new Map();
   const entry = (id) => {
@@ -242,6 +245,7 @@ export async function readFeedingByIdentity(env) {
   for (const row of gardenRows) {
     if (row?.keeper_piece_id) entry(row.keeper_piece_id).gardenQuestions = Number(row.n);
   }
+  for (const [id, n] of guestCounts) if (id && n > 0) entry(id).guests = n;
   return feeding;
 }
 

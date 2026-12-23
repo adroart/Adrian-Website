@@ -117,3 +117,14 @@ Some migrations are applied to production by hand, on purpose, after review:
   sample words). Not yet applied anywhere; preview first, after 062.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/063_piece_walls.sql`
+
+- `064_piece_fires.sql` (each physical piece's fire, Adrian 20 December 2026:
+  guests who scan the card beside a piece feed it, and whoever holds the piece
+  looks after it, canon/rulings.md G58). Two tables: `piece_fires` (open to
+  new words from guests, who set it) and `piece_wall_keeper_removals` (abuse a
+  holder took off their piece's fire, with its kind; never deleted, only put
+  back by the studio; the post's row is never touched). Safe to
+  run twice. Apply right after 063, together: once 064 is missing the wall
+  reads answer 503 `wall_unavailable`. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/064_piece_fires.sql`

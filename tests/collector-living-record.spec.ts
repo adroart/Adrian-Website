@@ -127,7 +127,7 @@ test('reflection approval and deliberately shared places appear only in the expe
     await expect(guest.getByRole('button', { name: 'Write a reflection' })).toHaveCount(0);
     await guest.close();
 
-    await author.getByRole('button', { name: 'Offer to the caretaker' }).click();
+    await author.getByRole('button', { name: 'Offer to the keeper' }).click();
     await author.getByRole('button', { name: 'Offer reflection' }).click();
     await expect(author.getByRole('button', { name: 'Withdraw offer' })).toBeVisible();
 
@@ -154,7 +154,7 @@ test('reflection approval and deliberately shared places appear only in the expe
     await keeper.getByRole('button', { name: 'Back', exact: true }).click();
     await keeper.getByRole('button', { name: /^Passing it on/ }).click();
     await keeper.getByRole('button', { name: /To someone buying it/ }).click();
-    await expect(keeper.getByText('The piece keeps its history. What was shared stays shared. You choose whether later caretakers may read your private records.')).toBeVisible();
+    await expect(keeper.getByText('The piece keeps its history. What was shared stays shared. You choose whether later keepers may read your private records.')).toBeVisible();
     if (process.env.STUDIO_SCREENSHOTS) await keeper.screenshot({ path: `${process.env.STUDIO_SCREENSHOTS}/handoff-permissions-${test.info().project.name}.png`, fullPage: true, animations: 'disabled' });
     await keeper.getByRole('button', { name: 'Review your private records', exact: true }).click();
     await expect(keeper.getByRole('button', { name: 'How it moved', exact: true })).toBeVisible();
@@ -311,7 +311,7 @@ test('authors control each private entry after an actual passing, without giving
     await expect(page.getByText(reflectionBody, { exact: true })).toHaveCount(0);
     await openHistory(keeper, 'How it moved');
     await expect(page.getByText(/Bali, Indonesia/)).toBeVisible();
-    const permission = page.getByRole('checkbox', { name: 'Later caretakers may read this' });
+    const permission = page.getByRole('checkbox', { name: 'Later keepers may read this' });
     await expect(permission).not.toBeChecked();
     await permission.check();
     await expect(permission).toBeChecked();
@@ -323,7 +323,7 @@ test('authors control each private entry after an actual passing, without giving
     await expect(page.getByText(reflectionBody, { exact: true })).toBeVisible();
     await permission.check();
     await expect(permission).toBeChecked();
-    await expect(page.getByRole('button', { name: 'Offer to the caretaker', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Offer to the keeper', exact: true })).toHaveCount(0);
     await openHistory(nextKeeper, 'What was written');
     await expect(page.getByText(reflectionBody, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Review public sharing', exact: true })).toHaveCount(0);

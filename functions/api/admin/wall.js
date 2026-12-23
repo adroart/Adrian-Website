@@ -3,11 +3,12 @@
  *   GET                                   recent posts, marked ones first
  *   POST { action: 'remove', postId, reason }   take a post down, with why
  *   POST { action: 'approve', postId }          let a waiting post show
+ *   POST { action: 'restore', postId }          put back words a holder took down that were not abuse
  * Admin only.
  */
 import { jsonResponse, requireAdminIdentity, requireDb } from '../_lib/admin.js';
 import { clientErrorCode } from '../_lib/clientError.js';
-import { approveWallPost, listWallPostsForStudio, removeWallPost } from '../_lib/pieceWall.js';
+import { approveWallPost, listWallPostsForStudio, removeWallPost, restoreKeeperRemoval } from '../_lib/pieceWall.js';
 
 export async function onRequest({ request, env }) {
   const identity = await requireAdminIdentity(request, env);
@@ -27,6 +28,9 @@ export async function onRequest({ request, env }) {
     }
     if (body?.action === 'remove') {
       return jsonResponse({ ok: true, ...(await removeWallPost(env, { postId: body.postId, reason: body.reason })) });
+    }
+    if (body?.action === 'restore') {
+      return jsonResponse({ ok: true, ...(await restoreKeeperRemoval(env, { postId: body.postId })) });
     }
     if (body?.action === 'approve') {
       return jsonResponse({ ok: true, ...(await approveWallPost(env, { postId: body.postId })) });

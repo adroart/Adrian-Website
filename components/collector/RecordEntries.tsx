@@ -59,7 +59,7 @@ function SuccessorChoice({ id, kind, allowed, write, busy }: {
           if (!saved) setSelected(allowed);
         });
       }} />
-      Later caretakers may read this
+      Later keepers may read this
     </label>
     <p>Only you can change this choice, including after passing the piece on. This does not allow public sharing.</p>
   </div>;
@@ -244,7 +244,7 @@ function Entries({ publicCode, tab, signedIn }: {
         <h3 id="reflection-sharing-title">{review.yours ? 'Offer for public sharing' : 'Review public sharing'}</h3>
         <p style={{ whiteSpace: 'pre-wrap' }}>{review.body}</p>
         <p>{review.yours
-          ? 'The caretaker can read your reflection and choose to share the words without your name. Once public, the words stay with the piece.'
+          ? 'The keeper can read your reflection and choose to share the words without your name. Once public, the words stay with the piece.'
           : 'Share these words without the author’s name. Once public, the words stay with the piece.'}</p>
         {message && <p role="alert">{message}</p>}
         <button type="button" style={actionStyle} disabled={busy} onClick={() => void write({
@@ -293,7 +293,7 @@ function Entries({ publicCode, tab, signedIn }: {
                 <p style={{ whiteSpace: 'pre-wrap' }}>{reflection.body}</p>
                 {reflection.yours && <SuccessorChoice id={reflection.id} kind="reflection" allowed={Boolean(reflection.successorAccess)} write={write} busy={busy} />}
                 {reflection.yours && reflection.visibility === 'private' && reflection.active && (
-                  <button type="button" style={actionStyle} disabled={busy} onClick={() => setConfirmation(reflection.id)}>Offer to the caretaker</button>
+                  <button type="button" style={actionStyle} disabled={busy} onClick={() => setConfirmation(reflection.id)}>Offer to the keeper</button>
                 )}
                 {reflection.yours && reflection.visibility === 'offered' && (
                   <button type="button" style={actionStyle} disabled={busy} onClick={() => void write({ action: 'withdraw', id: reflection.id })}>Withdraw offer</button>
