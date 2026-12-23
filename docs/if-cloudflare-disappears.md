@@ -18,6 +18,8 @@ Double-click these. They open on any computer, without internet.
 
 Names, letters and invoices are locked. Open `open-the-private-records.html` and follow its three steps. You need the small file `custody-envelope.json` and six words written on paper. Never keep the paper and this folder together, and never type the words into a website or an email.
 
+If you have cards instead, open `open-with-cards.html`. Several people bring their cards, and together they open a smaller file from the folder **handover**: the pieces, who keeps each one, and how keepers sign in. It is enough to bring the living website back.
+
 ## 4. Put the website up again
 
 The folder called **site** is the website. Any company that hosts plain websites can show it.

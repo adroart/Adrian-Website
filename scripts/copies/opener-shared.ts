@@ -37,13 +37,18 @@ const csvCell = (value: CopyValue) => {
   return `"${(typeof value === 'string' && /^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
 };
 
-export function showDatabase(copy: WholeCopy) {
+export function showDatabase(copy: WholeCopy, what = 'Everything') {
   const box = $('found');
   const made = new Date(copy.madeAt).toLocaleDateString(undefined, { dateStyle: 'long' });
   const filled = Object.entries(copy.tables).filter(([, t]) => t.rows.length)
     .sort(([a], [b]) => Number(b in NAMES) - Number(a in NAMES) || (NAMES[a] ?? a).localeCompare(NAMES[b] ?? b));
-  box.append(make('h2', `Everything, as it was on ${made}`));
+  box.append(make('h2', `${what}, as it was on ${made}`));
   box.append(button('Save the file that rebuilds the website', () => save('restore.sql', restoreSql(copy), 'application/sql')));
+  const rest = make('details');
+  rest.style.margin = '.75rem 0';
+  const label = make('summary', 'What the website needs behind these');
+  label.style.cursor = 'pointer';
+  rest.append(label);
   for (const [name, table] of filled) {
     const part = make('details');
     part.style.margin = '.75rem 0';
@@ -69,6 +74,8 @@ export function showDatabase(copy: WholeCopy) {
       }
       if (table.rows.length > 200) part.append(make('p', 'The first 200 are shown. The spreadsheet has them all.'));
     });
-    box.append(part);
+    if (name in NAMES) box.append(part);
+    else rest.append(part);
   }
+  if (rest.childElementCount > 1) box.append(rest);
 }

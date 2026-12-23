@@ -46,9 +46,9 @@ $<HTMLFormElement>('open').addEventListener('submit', async (event) => {
       : 'This is not one of the locked files, or it is damaged. Try the one from the day before.');
     return;
   }
-  showDatabase(opened);
+  showDatabase(opened, 'The pieces and their keepers');
   $('renew').hidden = false;
-  say('Open.');
+  say('The cards opened it.');
 });
 
 $('print').addEventListener('click', async () => {

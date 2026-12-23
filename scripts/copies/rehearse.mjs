@@ -267,7 +267,7 @@ async function openWith(file, words) {
 }
 check('two cards open nothing', /need three/.test(await openWith(handed, cards.cards.slice(0, 2))), await page.locator('#said').innerText());
 const three = [cards.cards[4], cards.cards[1], cards.cards[2]];
-check('three cards open the handover file', await openWith(handed, three) === 'Open.', await page.locator('#said').innerText());
+check('three cards open the handover file', await openWith(handed, three) === 'The cards opened it.', await page.locator('#said').innerText());
 await page.click('summary:has-text("Registered pieces and who holds them")');
 const small1 = await page.locator('#found').innerText();
 check('it holds the keepers, and no invoices, inquiries or letters', /People with an account/.test(small1) && !/Invoices|Inquiries|Letters|Sales|Intentions/.test(small1));
@@ -282,7 +282,7 @@ const [renewed] = await Promise.all([page.waitForEvent('download'), page.click('
 const nextFile = join(small, 'handover', renewed.suggestedFilename());
 await renewed.saveAs(nextFile);
 check('the old cards do not open the new file', /not with this file/.test(await openWith(nextFile, three)), await page.locator('#said').innerText());
-check('three of the new cards do', await openWith(nextFile, [next[0], next[3], next[2]]) === 'Open.');
+check('three of the new cards do', await openWith(nextFile, [next[0], next[3], next[2]]) === 'The cards opened it.');
 check('and none of it asked the internet for anything', strangers.size === 0 && errors.length === 0, [...strangers, ...errors].join(', '));
 await browser.close();
 
@@ -316,11 +316,17 @@ const spare = Object.keys(kept.rows).filter((t) => !(t in HANDED_ON) && kept.row
 check('only what may be handed on came back, and every guard', spare.length === 0 && kept.guards === before.guards, spare.join(', '));
 const settings = join(again.app, '.dev.vars');
 writeFileSync(settings, readFileSync(settings, 'utf8').replace('http://localhost:8788', 'http://localhost:8796'));
+// Passing on is behind a switch that is still off in the code (launchFlags.ts). As in the
+// chain rehearsal, it is turned on in a throwaway copy of the program only.
+for (const name of ['functions', 'components', 'utils', 'lib', 'data', 'types.ts', 'launchFlags.ts', 'keystatic.config.ts']) {
+  rmSync(join(again.app, name), { force: true });
+  cpSync(join(REPO, name), join(again.app, name), { recursive: true });
+}
+writeFileSync(join(again.app, 'launchFlags.ts'), readFileSync(join(REPO, 'launchFlags.ts'), 'utf8').replace(/livingLegacy:\s*false/, 'livingLegacy: true'));
 const held = (() => {
   const db = new DatabaseSync(sqliteIn(again.state));
-  const row = db.prepare(`SELECT k.id, k.public_code AS code, u.email FROM keeper_pieces k JOIN user u ON u.id = k.keeper_user_id
-    WHERE k.released_at IS NULL AND k.registration_status = 'registered' AND k.plate_status = 'activated' LIMIT 1`).get()
-    ?? db.prepare('SELECT k.id, k.public_code AS code, u.email FROM keeper_pieces k JOIN user u ON u.id = k.keeper_user_id WHERE k.released_at IS NULL LIMIT 1').get();
+  const row = db.prepare(`SELECT k.id, u.email FROM keeper_pieces k JOIN user u ON u.id = k.keeper_user_id
+    WHERE k.released_at IS NULL AND k.plate_status = 'active' LIMIT 1`).get();
   db.close();
   return row;
 })();

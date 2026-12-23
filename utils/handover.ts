@@ -8,10 +8,12 @@
  * named: this one is given to other people, so anything new stays out until
  * someone decides. tests/handover.test.ts fails until they do.
  */
-import type { WholeCopy } from './wholeCopy';
+import type { CopyValue, WholeCopy } from './wholeCopy';
 
-/** What goes in. `without` names columns that arrive empty, and why. */
-export const HANDED_ON: Readonly<Record<string, { without?: Readonly<Record<string, string>> }>> = Object.freeze({
+type Emptied = Readonly<Record<string, string>>;
+
+/** What goes in. `without` names columns that arrive empty, and why. `blank` is the same for a column that may not be null. */
+export const HANDED_ON: Readonly<Record<string, { without?: Emptied; blank?: Emptied }>> = Object.freeze({
   // People and how they sign in.
   user: {},
   account: {
@@ -30,7 +32,7 @@ export const HANDED_ON: Readonly<Record<string, { without?: Readonly<Record<stri
       current_display_location: 'A keeper\'s private note of where the piece hangs.',
     },
   },
-  physical_originals: { without: { note: 'A studio note.' } }, piece_records: {}, piece_lights: {}, piece_fires: {}, piece_fulfillments: {},
+  physical_originals: { blank: { note: 'A studio note.' } }, piece_records: {}, piece_lights: {}, piece_fires: {}, piece_fulfillments: {},
   short_links: {}, short_link_changes: {},
   certificate_templates: {}, certificate_assignment_operations: {}, certificate_artwork_assignments: {},
   certificate_artwork_overrides: {}, certificate_override_history: {},
@@ -92,8 +94,8 @@ export function handoverOf(copy: WholeCopy): WholeCopy {
     if (name === 'sqlite_sequence') tables[name] = table;
     else if (!rule) leftOut.push({ table: name, reason: STAYS_BEHIND[name] ?? 'Nobody has decided yet whether this may be handed on.' });
     else {
-      const empty = table.columns.map((column) => Object.hasOwn(rule.without ?? {}, column));
-      tables[name] = { columns: table.columns, rows: table.rows.map((row) => row.map((value, i) => (empty[i] ? null : value))) };
+      const kept = (column: string, value: CopyValue) => (Object.hasOwn(rule.without ?? {}, column) ? null : Object.hasOwn(rule.blank ?? {}, column) ? '' : value);
+      tables[name] = { columns: table.columns, rows: table.rows.map((row) => row.map((value, i) => kept(table.columns[i], value))) };
     }
   }
   return { ...copy, leftOut, tables };

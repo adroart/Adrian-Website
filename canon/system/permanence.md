@@ -10,7 +10,7 @@ superseded_by: none
 
 # Permanence · the codes engraved in wood
 
-[Start here](../README.md) · [Rulings](../rulings.md) (D18, D19) · [System](README.md)
+[Start here](../README.md) · [Rulings](../rulings.md) (D18, D19, H17, H18) · [System](README.md)
 
 Adrian, 23 December 2026: "once we set up all these QRs and everything else, it can never move to continue to work."
 
@@ -69,7 +69,36 @@ When something new is stored:
 - A new table is copied by itself. To leave one out, name it in `LEFT_OUT` with the reason.
 - A new file store must be added to `COPIED_BUCKETS` in [safeCopies.js](../../functions/api/_lib/safeCopies.js).
 
-**The name is at Cloudflare too.** Looked up in the public registry of .com names on 23 December 2026: adrianrasmussen.com is registered with Cloudflare, paid until 28 January 2027, set to renew by itself on 29 December 2026 (seen in his account the same day). So one company holds both the site and the address in the wood. While it is registered there, it can only use [Cloudflare's own nameservers](https://developers.cloudflare.com/registrar/faq/), so the name cannot point anywhere without a working Cloudflare account.
+## The part that is handed on
+Adrian, 23 December 2026: "Part of this process is being able to hand them and pass them" (H18). So the private part can open, but not all of it, and not for one person alone.
+
+| | The whole copy | The handover file |
+|---|---|---|
+| Holds | Everything | Accounts, pieces, who keeps each one, their history, what each keeper chose to show. The list, with a reason for all that stays behind: [utils/handover.ts](../../utils/handover.ts) |
+| Opens with | The envelope and six words | Some of the cards together, three of five unless he chooses otherwise |
+| Is for | Adrian, and whoever settles his affairs | Whoever carries the work on |
+
+- Cards are made and printed at `/admin/succession`. The words are never sent anywhere.
+- The nightly job adds the file under `handover/` once cards exist. It goes only to the private places, never to the shareable one.
+- The page `open-with-cards.html` opens it with no internet. It can also make new cards and lock the file again for the next people, so no company and no website is needed to hand it on.
+- New cards do not undo old ones. Old cards still open the files of their own time.
+- The words follow SLIP-39, a published standard, and each card says in print how the key is made. Tried both ways against the standard's own program.
+- What keepers wrote and their photographs stay behind. They have not been asked whether that may be handed on.
+- A new table stays out until someone decides. `tests/handover.test.ts` fails until they do.
+
+Tried with practice pieces on 23 December 2026: from the file and three cards alone, a site came back, a keeper signed in with their old password and passed a piece to someone new, and the history still verified. **No cards exist, and it has never been tried with the real registry.**
+
+## Seven generations
+Adrian, 23 December 2026: "for it to survive it has to have at least seven generations in the plan built in" (H18). That is about 175 to 200 years. Ask this of anything new that the work will depend on:
+
+1. Who holds it, and how do they choose the next?
+2. What happens when a whole generation drops it?
+3. How does someone pick it up again who never met any of us?
+
+Companies, web addresses, file types and today's locks are bridges. They serve the first generation or two, and nothing may depend on one of them alone. What can last the whole way is the wood, words anyone can read, paper, many copies, and people who hand it on. The full plan is Adrian's to decide: "How the work outlives us", his private doc.
+
+## The name
+**It is at Cloudflare too.** Looked up in the public registry of .com names on 23 December 2026: adrianrasmussen.com is registered with Cloudflare, paid until 28 January 2027, set to renew by itself on 29 December 2026 (seen in his account the same day). So one company holds both the site and the address in the wood. While it is registered there, it can only use [Cloudflare's own nameservers](https://developers.cloudflare.com/registrar/faq/), so the name cannot point anywhere without a working Cloudflare account.
 - If Cloudflare went out of business, ICANN would [hand its names to another registrar](https://icann.org/resources/pages/bulk-transfers-2017-10-06-en) and Adrian would keep the name. That takes time.
 - If only his account were locked or lost, nobody would step in. That is the likelier trouble.
 - The remedy is to [move the name](https://developers.cloudflare.com/registrar/account-options/transfer-out-from-cloudflare/) to a registrar that does nothing else for the site. It needs Adrian's yes. Renew first, copy every DNS record, then move.

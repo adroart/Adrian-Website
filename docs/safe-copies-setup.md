@@ -14,6 +14,15 @@ The copies run only from `main`. Merging to `v2` starts nothing.
 5. **The warning.** `RESEND_API_KEY` as a GitHub secret, and `COPIES_WARN_TO` (the address to write to) as a GitHub secret and on Cloudflare.
 6. **On.** Set the repository variable `SAFE_COPIES_ENABLED` to `true`, then Actions, Safe copies, Run workflow.
 
+## The cards, whenever the people have come
+
+Nothing above waits for this. Until cards exist, the nightly job makes no handover file, and that is not a fault. How they work: [permanence](../canon/system/permanence.md).
+
+1. Signed in as the studio, open `/admin/succession`, choose how many cards and how many open it together, and print. The site starts using them only after four words are typed back from the paper.
+2. Give each person their card, the page `open-with-cards.html` and the file ("Save the file for the card holders"). They keep the card apart from the file.
+3. Try it once with three real people. Only that proves the cards.
+4. Give them a new copy of the file once a year. When a card is lost or someone leaves, make a new set.
+
 ## The name, apart from the copies
 
 adrianrasmussen.com is registered at Cloudflare and paid until 28 January 2027. Automatic renewal is on, for 29 December 2026 (seen 23 December). Afterwards, check that it went through. Moving the name to another company is Adrian's decision: see [permanence](../canon/system/permanence.md).

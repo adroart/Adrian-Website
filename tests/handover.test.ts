@@ -60,7 +60,7 @@ describe('the handover file', () => {
     for (const [table, rule] of Object.entries(HANDED_ON)) {
       for (const { name } of db.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[]) {
         if (!/cents|amount|price|value_raw|total|stripe|note|ownership|recovery_code|accesstoken$|refreshtoken$|idtoken$/i.test(name)) continue;
-        assert.ok(Object.hasOwn(rule.without ?? {}, name) || allowed.has(`${table}.${name}`), `${table}.${name}`);
+        assert.ok(Object.hasOwn({ ...rule.without, ...rule.blank }, name) || allowed.has(`${table}.${name}`), `${table}.${name}`);
       }
     }
   });
@@ -82,9 +82,11 @@ describe('the handover file', () => {
       const [row] = back.prepare(`SELECT * FROM "${table}"`).all();
       if (!(table in HANDED_ON)) { assert.equal(row, undefined, table); continue; }
       const expected = { ...db.prepare(`SELECT * FROM "${table}"`).get()! };
-      for (const column of Object.keys(HANDED_ON[table].without ?? {})) {
-        assert.ok(column in expected, `${table}.${column} no longer exists`);
-        expected[column] = null;
+      for (const [emptied, value] of [[HANDED_ON[table].without, null], [HANDED_ON[table].blank, '']] as const) {
+        for (const column of Object.keys(emptied ?? {})) {
+          assert.ok(column in expected, `${table}.${column} no longer exists`);
+          expected[column] = value;
+        }
       }
       assert.deepEqual({ ...row }, expected, table);
     }
