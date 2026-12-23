@@ -138,3 +138,12 @@ Some migrations are applied to production by hand, on purpose, after review:
   as before. Not yet applied anywhere.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/065_piece_wall_guests.sql`
+
+- `066_short_links.sql` (what the codes engraved in wood open, Adrian 23
+  December 2026). `short_links` maps a four character code to a page, and
+  `short_link_changes` keeps every change of direction. A link is never
+  deleted and its code never changes. Safe to run twice. Until it is applied
+  `/Q/<code>` answers 503 and the directory on `/qr` lists everything else.
+  Not yet applied anywhere. Apply to production before anything is engraved.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/066_short_links.sql`

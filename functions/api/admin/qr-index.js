@@ -51,7 +51,25 @@ export async function onRequest({ request, env }) {
       registeredAt: row.registered_at || null,
     }));
 
-    return jsonResponse({ ok: true, entries: [...legacyEntries, ...artworkEntries] });
+    // Short links (migration 066). Before it is applied the rest still lists.
+    let shortEntries = [];
+    try {
+      const short = await env.DB.prepare(
+        'SELECT code, destination, label, created_at FROM short_links ORDER BY created_at ASC, code ASC',
+      ).all();
+      shortEntries = (short.results || []).map((row) => ({
+        source: 'short',
+        code: row.code,
+        type: 'short',
+        label: row.label,
+        destination: row.destination,
+        createdAt: row.created_at,
+      }));
+    } catch (error) {
+      if (!/no such table/i.test(String(error?.message))) throw error;
+    }
+
+    return jsonResponse({ ok: true, entries: [...legacyEntries, ...artworkEntries, ...shortEntries] });
   } catch {
     return jsonResponse({ ok: false, error: 'qr_index_incomplete' }, 503);
   }

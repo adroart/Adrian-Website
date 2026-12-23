@@ -3,6 +3,7 @@
   "include": [
     "/api/*",
     "/qr/*",
+    "/Q/*",
     "/media/*",
     "/oracle/universal-language/*",
     "/v2/model/*",
