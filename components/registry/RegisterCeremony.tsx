@@ -51,6 +51,7 @@ import {
   takenArtworkIds,
 } from './artworkChoices';
 import { useRegistryUnlock } from './useRegistryUnlock';
+import { signInAgainToUnlock } from './SignInAgainToUnlock';
 import { titleFor } from '../../utils/adminPieces';
 import { loadArtworkWorkspace } from '../../utils/artworkWorkspace';
 import {
@@ -813,7 +814,7 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
         <Body top={18}>
           {relock
             ? 'The unlock reached its time limit. Nothing you entered was lost. Enter the registry secret to continue where you were.'
-            : 'Registration writes to the private registry. The secret opens it for this sitting.'}
+            : 'Registration writes to the private registry. Sign in again with Google and you come straight back here with it open, or type the registry secret.'}
         </Body>
         <div style={{ position: 'relative', paddingTop: 26 }}>
           <SecretField label="Registry secret" value={secret} onChange={setSecret} />
@@ -825,8 +826,8 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
             <TLink onClick={() => { setError(''); setStep(selection ? 'edition' : 'threshold'); }}>Back</TLink>
           )}
         >
-          <Brass onClick={() => { void submitSecret(); }}>
-            {busy ? 'Unlocking' : relock ? 'Unlock and continue' : 'Unlock'}
+          <Brass onClick={() => { if (!secret && !relock) { void signInAgainToUnlock(); return; } void submitSecret(); }}>
+            {busy ? 'Unlocking' : relock ? 'Unlock and continue' : secret ? 'Unlock' : 'Sign in again to unlock'}
           </Brass>
         </Foot>
       </Ground>

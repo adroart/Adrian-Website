@@ -26,10 +26,15 @@ const DevWalkthrough = React.lazy(() => import('./components/walkthrough/Walkthr
 import './src/index.css';
 import App from './App';
 import { captureInvitationFragment } from './components/collector/invitationLink';
+import { captureInvitationFromAddressBar } from './utils/invitationLink';
+import { LAUNCH_FLAGS } from './launchFlags';
 
-// The studio letter's personal link carries its secret after the #. Take it
-// out of the address bar before anything else runs (components/collector/invitationLink.ts).
-captureInvitationFragment();
+// An invitation link carries its secret after the #. Take it off the address bar
+// before anything else runs. It is held in memory for this page, and kept for
+// this tab (so it survives signing in) only when the journey is on.
+const arrivedAt = { hash: window.location.hash, search: window.location.search, pathname: window.location.pathname };
+captureInvitationFromAddressBar(arrivedAt, window.history, { keep: LAUNCH_FLAGS.livingLegacy });
+captureInvitationFragment(arrivedAt, window.history);
 
 const statusEl = document.getElementById('loader-status');
 if (statusEl) statusEl.innerText = "Loading Modules...";

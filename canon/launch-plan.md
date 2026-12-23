@@ -39,7 +39,8 @@ Each of these blocks a box below. None blocks the building.
 - [x] One switch, read the same way by the page, the build and the server. `utils/v2/launch.ts`, `V2_LAUNCHED`. Before this, launching needed three settings to agree, and the obvious way to set them would have shown every placeholder to the public. `tests/v2-launch-switch.test.ts`. (PR 234)
 - [x] A way to see the public build before launch. `VITE_ART_EXPERIENCE=live npm run build` builds version 2 with no stand-ins. (PR 234)
 - [x] A rehearsal that fails loudly. `npm run test:launch` opens every room of the public build with every API down and checks: no placeholder or creation list code, one heading, its own title and description, the right canonical address, private addresses hidden from search, no page error, every menu word opens a room. 25 of 25 pass on 16 December. (PR 234)
-- [ ] Bring `main` into `v2`. `main` is 3 commits ahead (invitation link, declined-passing wording). Merge `main` into `v2` now and after every change to `main`, so launch day is a clean merge and not a 900 file reconciliation.
+- [x] Bring `main` into `v2`. Done 23 December 2026 (11 commits). Do it again after every change to `main`, so launch day is a clean merge.
+- [ ] `main` carried its own `056_inquiries.sql`, a differently shaped `inquiries` table. It is dropped here in favour of `058_inquiries.sql`. If it was ever applied to production, `058` would quietly do nothing and requests would not be kept, so look at production's `inquiries` table before applying (the live site's own code still writes the old shape).
 - [ ] Run `npm run test:launch`, `npm run test:v2` and `npm run test:e2e` in CI on pull requests into `v2`. Today CI runs type checks and unit tests only; the browser suites run by hand.
 
 ### Stage 2 · The database

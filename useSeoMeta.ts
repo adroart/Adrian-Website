@@ -75,6 +75,16 @@ const SEO_BY_ROUTE: Record<string, SeoConfig> = {
     title: 'Privacy Policy | Adrian Rasmussen',
     description: 'Privacy policy for adrianrasmussen.com.',
   },
+  '/account': {
+    title: 'Your account | Adrian Rasmussen',
+    description: 'Your account at adrianrasmussen.com.',
+    robots: 'noindex, nofollow',
+  },
+  '/admin': {
+    title: 'Admin | Adrian Rasmussen',
+    description: 'Admin at adrianrasmussen.com.',
+    robots: 'noindex, nofollow',
+  },
   '/terms': {
     title: 'Terms of Service | Adrian Rasmussen',
     description: 'Terms of service for adrianrasmussen.com.',
@@ -95,8 +105,11 @@ const SUBCATEGORY_NAMES: Record<string, string> = {
   'signature-pieces': 'Signature Pieces',
 };
 
-function resolveConfig(pathname: string): SeoConfig {
+function resolveConfig(pathname: string): SeoConfig | null {
   if (SEO_BY_ROUTE[pathname]) return SEO_BY_ROUTE[pathname];
+
+  if (pathname.startsWith('/account/')) return SEO_BY_ROUTE['/account'];
+  if (pathname.startsWith('/admin/')) return SEO_BY_ROUTE['/admin'];
 
   // Dynamic: /creations/multidimensional-art/:subcategory
   if (pathname.startsWith('/creations/multidimensional-art/')) {
@@ -108,7 +121,8 @@ function resolveConfig(pathname: string): SeoConfig {
     };
   }
 
-  return SEO_BY_ROUTE['/'];
+  // No entry: the page component owns its title and description (useMetaTags).
+  return null;
 }
 
 function setCanonical(url: string) {
@@ -199,8 +213,9 @@ export function useSeoMeta(pathname: string) {
     const config = resolveConfig(pathname);
     const canonicalUrl = resolveCanonical(pathname);
 
-    // A page that set its own title and description (useMetaTags) keeps them.
-    if (document.documentElement.dataset.pageTitle !== pathname) {
+    // A page that set its own title and description (useMetaTags) keeps them, and
+    // so does an address with no entry here.
+    if (config && document.documentElement.dataset.pageTitle !== pathname) {
       document.title = config.title;
       setMeta('meta[name="description"]', config.description);
       setMeta('meta[property="og:title"]', config.title);
@@ -210,6 +225,6 @@ export function useSeoMeta(pathname: string) {
     }
     setCanonical(canonicalUrl);
     setOgUrl(canonicalUrl);
-    setRobots(robotsFor(pathname, config.robots, notFoundMounted > 0));
+    setRobots(robotsFor(pathname, config?.robots, notFoundMounted > 0));
   }, [pathname]);
 }

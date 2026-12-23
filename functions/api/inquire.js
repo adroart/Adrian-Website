@@ -232,6 +232,7 @@ export async function onRequestPost(context) {
   const toEmail = env.INQUIRY_TO_EMAIL || DEFAULT_TO;
   const fromEmail = env.RESEND_FROM_EMAIL || DEFAULT_FROM;
 
+  // A mail service that cannot be reached answers the same as one that refuses.
   const resendRes = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -247,10 +248,13 @@ export async function onRequestPost(context) {
         : `Commission Inquiry from ${name} (${commissionType})`,
       html: buildEmailHtml(delivery),
     }),
+  }).catch((error) => {
+    console.error('Resend request failed:', String((error && error.message) || error));
+    return null;
   });
 
-  if (!resendRes.ok) {
-    const err = await resendRes.json().catch(() => ({}));
+  if (!resendRes?.ok) {
+    const err = resendRes ? await resendRes.json().catch(() => ({})) : {};
     console.error('Resend error:', JSON.stringify(err));
     return new Response(
       JSON.stringify({ error: 'Your message could not be sent. Please try again or contact the studio directly.' }),

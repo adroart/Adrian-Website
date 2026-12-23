@@ -34,6 +34,8 @@ export type InvitationCreateResult = {
   link?: string | null;
   /** present when the studio letter was asked for in the same press */
   letter?: { deliveryStatus: LetterDelivery; sentAt?: string | null; error?: string } | null;
+  /** the plate's public code when the piece has one; the link is built from it */
+  publicCode?: string | null;
 };
 
 export type InvitationCreateAttempt = Readonly<{
@@ -126,6 +128,7 @@ export async function createInvitation(
   return {
     invitationId: data.invitationId,
     token: data.token,
+    publicCode: data.publicCode ?? null,
     link: typeof data.link === 'string' ? data.link : null,
     letter: data.letter ?? null,
   };
