@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import HeldTray from './HeldTray';
-import { syncNotes } from './isPreview';
+import { syncNotes } from './notes';
 import MenuIcon from './MenuIcons';
 
 /** The four menu words (README.md, The journey). Studio opens three words beneath it. */
