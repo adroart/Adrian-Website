@@ -40,7 +40,7 @@ export default function CollectorLife({ keeperPieceId }: { keeperPieceId: string
 
   return (
     <section className="mt-16 border-t border-wood-200 pt-10" aria-labelledby="collector-life-title">
-      <p className="collector-eyebrow">Private to the current caretaker</p>
+      <p className="collector-eyebrow">Private to the current keeper</p>
       <h3 id="collector-life-title" className="collector-title">What this piece carries with you</h3>
       <div className="collector-actions" aria-label="Choose a private practice">
         <button

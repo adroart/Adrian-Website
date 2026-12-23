@@ -7,7 +7,7 @@
  */
 export const GRID_WORDS = {
   heading: 'Part of the Resonant Grid',
-  line: 'Every piece Adrian has released into the world belongs to one living artwork. Each piece is a light. Each caretaker feeds it.',
+  line: 'Every piece Adrian has released into the world belongs to one living artwork. Each piece is a light. Each keeper feeds it.',
   pillar:
     'We are drawn to these pieces by resonance. The people who hold them are connected by something that cannot be spoken, and the globe is where that shows: a resonant grid across the planet, people who cherish what these pieces hold. Meaning is made by putting love into something. When you feed the fire, the fire grows. And everything placed inside a piece lives with it beyond any of our lives. What you choose to put in it, and why you brought it into your life, belongs to its whole story: whoever holds it hundreds of years from now inherits what you placed there. So give this process a minute. It will live with the piece forever.',
 } as const;

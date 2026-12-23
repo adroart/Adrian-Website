@@ -256,7 +256,7 @@ export const GARDEN_WORDS = Object.freeze({
   tierKeepTitle: 'Keep it with the piece',
   tierKeepBody: 'It travels with the piece and only whoever holds it can open it. They may choose to let it shine one day.',
   tierSealTitle: 'Seal it',
-  tierSealBody: 'Nobody opens it again. Not the next caretaker, not your family, not ever. The piece still holds it.',
+  tierSealBody: 'Nobody opens it again. Not the next keeper, not your family, not ever. The piece still holds it.',
   tierSealWriterNote: 'You can always open your own. You can let it shine one day. Once it shines, it stays.',
   answerHint: 'However much or little you want. You can come back to it.',
   heirsOnTitle: 'The ones who come after may share this',

@@ -160,7 +160,8 @@ describe('v2 routes and isolation', () => {
     // 19 December 2026: the garden's questions now come from his own words
     // (utils/gardenQuestions.ts), the dream's prompt first. Adrian asked for
     // it: "All of your garden questions do not seem correct."
-    assert.equal(hash, '009b567a6074b73fb391f1ea6daa82df4028b59bcd8257d72026aba4c3e699d0', 'components/collector/copy.ts changed');
+    // 23 December 2026: "caretaker" became "keeper" (rulings G64), nothing else.
+    assert.equal(hash, 'b7bde4a5274b6f413180fdc13e9550d8510f4f3567573afcf1c552a0e9244ff3', 'components/collector/copy.ts changed');
   });
 
   // Adrian, 18 December (G52): v2 borrows his caretaker screens; only three.js stays fenced.

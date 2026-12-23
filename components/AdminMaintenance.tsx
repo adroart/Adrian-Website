@@ -1432,7 +1432,7 @@ const AdminMaintenance: React.FC = () => {
                   <>
                     <p>{plateEditor === 'void_plate'
                       ? 'The generated identity will be permanently retired and its code can never be reused.'
-                      : 'The piece keeps its public number, Ownership Code, caretaker, recovery qualification, and history. This recreates the existing fabrication package for new metal.'}</p>
+                      : 'The piece keeps its public number, Ownership Code, keeper, recovery qualification, and history. This recreates the existing fabrication package for new metal.'}</p>
                     <label htmlFor="maintenance-plate-disposition">
                       <span className={labelClass}>Physical disposition</span>
                       <textarea id="maintenance-plate-disposition" className={inputClass} rows={3} maxLength={1000} value={plateDisposition} onChange={event => { clearPlateAttempt(); setPlateDisposition(event.target.value); }} placeholder="Example: Incorrect plate destroyed and photographed; it will not be attached or circulated." required />

@@ -1843,7 +1843,7 @@ test('P25: the story is words under the art, the piece follows the page down and
   await expect(follower).toHaveAttribute('data-phase', 'bright');
   await expect(page.locator('[data-follower-place]')).toHaveText(/^(At the studio in Bali|At a shop in Canggu, Bali|In .+)$/);
   const intro = page.locator('[data-grid-intro]');
-  await expect(intro).toContainText('Each piece is a light. Each caretaker feeds it.');
+  await expect(intro).toContainText('Each piece is a light. Each keeper feeds it.');
   await expect(intro).toContainText('When you feed the fire, the fire grows.');
   await expect(page.locator('[data-claim]')).toHaveAttribute('href', /\/door\?piece=/);
   await expect(page.locator('[data-buy]')).toHaveAttribute('href', '#piece-page');
