@@ -65,7 +65,7 @@ CARDS = [
   intent="When a dream is shared, its words burst apart and come back together, so people understand what it is.",
   words="\"Like Web 3.0 words kind of exploding and coming back together.\"",
   rulings="G35", connects="Dream board, Globe",
-  status="look-open", next="Round 7 (G40): the fire picture is gone. Feed your piece is the real act: a paragraph on how (placeholder until Adrian writes it), the garden questions, and where words live (shine, keep, seal), with the way into the garden. What shines joins the dream board. Adrian writes the paragraph and the questions.",
+  status="look-open", next="Dreams and the opened record stand on dark glass (G69). Feed your piece shows how a piece is fed in four drawn, moving steps around a piece, and leads to the scanning and to the garden; nothing is fed from the Atlas. Adrian approves its words.",
   owner="Dreams wall and garden", screens=["feed-your-piece"], looks=[]),
  dict(id="garden", group="grid", title="The garden", where="A caretaker's own piece page",
   intent="Where a caretaker feeds their piece: their answers, their love. The pieces are visibly joined to each other, never random tendrils.",

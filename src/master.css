@@ -1865,21 +1865,30 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-board-select { width: 100%; background: var(--color-v2-ground); color: var(--color-v2-ink); font-family: var(--font-body); font-size: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--color-v2-line); outline: none; }
 .v2-board-select:focus { border-bottom-color: var(--color-v2-brass); }
 @media (min-width: 768px) { .v2-board-select { width: 11rem; } }
-.v2-dream-card { display: flex; flex-direction: column; aspect-ratio: 1; overflow: hidden; padding: 1.25rem 1.25rem 2.9rem; transition: transform 0.4s ease, box-shadow 0.4s ease; }
-.v2-dream-card:hover, .v2-dream-card:focus-visible { transform: translateY(-3px); box-shadow: 0 14px 30px -18px var(--color-v2-ground); }
+/* A dream on dark glass, its own piece behind it (Adrian, 15:37 UTC 23 December 2026, G69; was craft paper). */
+.v2-dream-card { position: relative; display: flex; width: 100%; aspect-ratio: 1; overflow: hidden; padding: 0.75rem; text-align: left; outline: none; background: rgb(16 11 7); transition: transform 0.4s ease; }
+.v2-dream-card .v2-room img { width: 165%; animation-play-state: paused; }
+.v2-dream-card:hover .v2-room img, .v2-dream-card:focus-visible .v2-room img { animation-play-state: running; }
+.v2-dream-card .v2-room::after { background: rgb(16 11 7 / 0.3); transition: opacity 0.4s ease; }
+.v2-dream-card:hover .v2-room::after { opacity: 0.4; }
+.v2-dream-card:hover, .v2-dream-card:focus-visible { transform: translateY(-3px); }
+.v2-dream-card:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: 3px; }
 .v2-dream-card-kin { outline: 1px solid var(--color-v2-brass); outline-offset: 4px; }
-.v2-dream-card-label { display: block; font-family: var(--font-label); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-paper-muted); margin-bottom: 0.6rem; }
+.v2-glass.v2-dream-glass { flex: 1 1 auto; align-items: stretch; gap: 0; padding: 1.1rem 1.15rem 2.75rem; }
+.v2-dream-card-label { display: block; font-family: var(--font-label); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--glass-quiet, var(--color-v2-ink-muted)); margin-bottom: 0.6rem; }
 .v2-dream-card-words { display: block; flex: 1 1 auto; min-height: 0; overflow: hidden; font-family: var(--font-body); font-size: 1rem; line-height: 1.55; white-space: pre-line; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3.2rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 3.2rem), transparent); }
-.v2-dream-card-fade { display: none; }
-.v2-dream-card-sign { position: absolute; left: 1.25rem; right: 7rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-body); font-style: italic; font-size: 0.95rem; color: var(--color-v2-paper-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v2-dream-card-more { position: absolute; right: 1.25rem; bottom: 0.8rem; z-index: 1; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--color-v2-paper-muted); text-decoration: underline; text-underline-offset: 4px; }
+.v2-dream-card-sign { position: absolute; left: 1.15rem; right: 6.5rem; bottom: 0.8rem; font-family: var(--font-body); font-size: 0.95rem; color: var(--glass-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-dream-card-more { position: absolute; right: 1.15rem; bottom: 0.8rem; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--color-v2-title); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 639px) { .v2-dream-card { aspect-ratio: auto; max-height: 22rem; min-height: 14rem; } }
+/* Opened: the piece fills the room behind the whole record. */
+.v2-record { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 28rem; overflow: clip; background: rgb(16 11 7); }
+.v2-record > .v2-room { position: sticky; inset: auto; top: 0; display: block; flex: none; height: 100svh; margin-bottom: -100svh; }
+.v2-glass.v2-record-glass { overflow-wrap: break-word; flex: 1 1 auto; align-items: stretch; gap: 0; padding: 0; margin: clamp(0.6rem, 2vw, 1.75rem); box-shadow: inset 0 1px 0 rgb(255 236 204 / 0.35), inset 0 0 0 1px rgb(255 236 204 / 0.12); }
 /* One place for Spaces and the room (H14; Adrian 15:19): the picture, glass controls on its corners,
    Room and Art in a side panel that opens over the picture's edge on a desktop and rises from the foot on a phone. */
 .v2-place { position: relative; background: var(--color-v2-ground); }
 .v2-place-full { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
 .v2-place:fullscreen { overflow-y: auto; }
-.v2-glass { background: color-mix(in srgb, var(--color-v2-ground) 62%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); }
 .v2-place-chip { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.9rem; color: var(--color-v2-ink); font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.22em; text-transform: uppercase; background: color-mix(in srgb, var(--color-v2-ground) 58%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-v2-ink) 12%, transparent); transition: background 0.3s, border-color 0.3s; }
 .v2-place-chip:hover { border-color: color-mix(in srgb, var(--color-v2-brass) 55%, transparent); }
 .v2-place-tl { position: absolute; left: 1rem; top: 1rem; z-index: 3; }
@@ -1915,7 +1924,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-size-range:active::-webkit-slider-thumb { transform: scale(1.12); }
 .v2-size-range:focus-visible { outline: none; }
 .v2-size-marks { position: absolute; left: 10px; right: 10px; top: 7px; height: 10px; pointer-events: none; }
-.v2-size-mark { position: absolute; top: 0; width: 14px; height: 10px; transform: translateX(-50%); pointer-events: auto; cursor: pointer; }
+.v2-size-mark { position: absolute; top: 0; width: 14px; height: 10px; transform: translateX(-50%); pointer-events: none; }
 .v2-size-mark::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: color-mix(in srgb, var(--color-v2-ink) 45%, transparent); }
 .v2-size-mark.v2-mark-on::before { background: color-mix(in srgb, var(--color-v2-ground) 70%, transparent); }
 .v2-mark-under::before { opacity: 0; }
@@ -2256,27 +2265,6 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   .v2-world[data-face='planet'] .v2-world-wall { transform: translateX(60%); opacity: 0; visibility: hidden; transition: transform 0.95s cubic-bezier(.45,.05,.2,1), opacity 0.4s ease, visibility 0s 0.95s; }
 }
 @media (prefers-reduced-motion: reduce) { .v2-world .v2-atlas-stage, .v2-world-wall { transition: none; } }
-/* Craft paper for the dream board (Adrian, 12:47 16 December: "the white does not
-   work quite right... maybe like a craft paper"). A tan sheet with a faint grain;
-   inside it the v2 inks turn to brown so every text class reads on the paper. */
-.v2-kraft {
-  --color-v2-paper: #b39072;
-  --color-v2-paper-ink: #1f150c;
-  --color-v2-paper-muted: #3a2a1b;
-  --color-v2-title: #1f150c;
-  --color-v2-ink: #26190e;
-  --color-v2-ink-muted: #3a2a1b;
-  --color-v2-line: rgb(31 21 12 / 0.22);
-  --color-v2-line-strong: rgb(31 21 12 / 0.4);
-  --color-v2-brass: #4a2f17;
-  --color-v2-raised: #a48264;
-  background-color: var(--color-v2-paper);
-  /* A seamless photo-like sheet with random fibres (scripts/v2/make-kraft-paper.py),
-     never a drawn pattern: Adrian, 13:01, "looks computerized... more squared". */
-  background-image: url('/v2/textures/kraft-paper.jpg');
-  background-size: 400px 400px;
-  color: var(--color-v2-paper-ink);
-}
 /* A small rubber stamp on sample words (Adrian, 12:48 16 December). */
 .v2-sample-stamp {
   display: inline-block;
@@ -2291,9 +2279,8 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   transform: rotate(-6deg);
   pointer-events: none;
 }
-.v2-kraft .v2-sample-stamp { color: rgb(122 38 24 / 0.78); border-color: rgb(122 38 24 / 0.6); mix-blend-mode: multiply; }
-/* The caretaker inside a record (Adrian, 13:03 16 December): a small sheet laid on the craft paper. */
-.v2-caretaker { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.1rem 1.2rem 1.25rem; background: rgb(255 245 228 / 0.16); border: 1px solid var(--color-v2-line); box-shadow: 0 10px 24px -20px rgb(31 21 12 / 0.9); }
+/* The caretaker inside a record (Adrian, 13:03 16 December): a small sheet laid on the glass. */
+.v2-caretaker { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.1rem 1.2rem 1.25rem; background: rgb(255 245 228 / 0.05); border: 1px solid var(--color-v2-line); box-shadow: 0 10px 24px -20px rgb(31 21 12 / 0.9); }
 .v2-caretaker-open { display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--color-v2-line); }
 .v2-caretaker-action { display: inline-block; font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-v2-title); border: 1px solid var(--color-v2-line-strong); padding: 0.55rem 0.85rem; transition: border-color 0.2s ease, background-color 0.2s ease; }
 .v2-caretaker-action:hover, .v2-caretaker-action:focus-visible { border-color: var(--color-v2-title); background: rgb(255 245 228 / 0.14); }
@@ -3060,6 +3047,61 @@ body:has([data-held-tray]) .v2-board-back { bottom: 6rem; }
 @media (min-width: 48rem) { [data-v2-worn] .article-prose { font-size: 1.25rem; } }
 [data-v2-worn] article h1 + p { font-family: var(--font-body); font-style: italic; font-size: clamp(1.125rem, 2vw, 1.5rem); color: var(--color-v2-ink-muted); }
 
+/* How a piece is fed (Adrian, 15:37 UTC 23 December 2026, G69): the piece in the middle, its light growing, and four
+   small moving drawings around it. Nothing is typed here; feeding happens by scanning. */
+.v2-how { scroll-margin-top: 5rem; container-type: inline-size; display: flex; flex-direction: column; gap: 2.5rem; position: relative; }
+.v2-how-stage { display: grid; gap: 1.75rem 1.5rem; }
+.v2-how-piece { position: relative; display: grid; place-items: center; aspect-ratio: 1; width: min(100%, 17rem); margin: 0 auto; }
+.v2-how-piece > img { position: relative; width: 74%; height: auto; }
+.v2-how-piece::before { content: ''; position: absolute; inset: -30%; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-v2-globe-glow) 46%, transparent) 0, color-mix(in srgb, var(--color-v2-globe-glow) 34%, transparent) 40%, color-mix(in srgb, var(--color-v2-globe-glow) 17%, transparent) 60%, color-mix(in srgb, var(--color-v2-globe-glow) 6%, transparent) 78%, color-mix(in srgb, var(--color-v2-globe-glow) 1%, transparent) 92%, transparent 100%); opacity: var(--fed, 0.1); transform: scale(calc(0.8 + var(--fed, 0.1) * 0.25)); transition: opacity 1.6s ease, transform 1.6s ease; }
+.v2-how-glow { position: absolute; inset: -30%; width: 160%; height: 160%; pointer-events: none; }
+.v2-how-step { display: grid; grid-template-columns: minmax(7rem, 9.5rem) 1fr; gap: 1.25rem; align-items: center; }
+.v2-how-title { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; line-height: 1.35; color: var(--color-v2-title); }
+.v2-how-drawing { width: 100%; height: auto; overflow: visible; fill: none; stroke: var(--color-v2-title); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.62; transition: opacity 0.8s ease; }
+.v2-how-step[data-on='1'] .v2-how-drawing { opacity: 1; }
+.v2-how-ground { fill: var(--color-v2-ground); }
+.v2-how-dot, .v2-how-heart { fill: var(--color-v2-title); stroke: none; }
+.v2-how-gateway { stroke-width: 0.9; }
+.v2-how-faint { opacity: 0.35; }
+.v2-how-light, .v2-how-growing, .v2-how-spark { stroke: none; }
+.v2-how-spark { fill: var(--color-v2-globe-light); opacity: 0; }
+.v2-how-ring { stroke: var(--color-v2-globe-light); stroke-width: 2.4; stroke-dasharray: 1; }
+.v2-how-words { stroke-dasharray: 1; }
+.v2-how-stop-a { stop-color: var(--color-v2-globe-light); stop-opacity: 0.95; }
+.v2-how-stop-b { stop-color: var(--color-v2-globe-glow); stop-opacity: 0.42; }
+.v2-how-stop-c { stop-color: var(--color-v2-globe-glow); stop-opacity: 0; }
+.v2-how-light { opacity: 0.5; }
+.v2-how-growing { transform-box: fill-box; transform-origin: center; }
+.v2-how-walker { transform: translateX(38px); }
+.v2-how-phone { transform: translate(142px, 76px); }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-walker { animation: v2-how-walk 3.2s cubic-bezier(.3,.1,.2,1) both; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-phone { animation: v2-how-phone 3.4s cubic-bezier(.3,.1,.2,1) both; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-light { animation: v2-how-warm 3s ease 1.2s both; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-words { animation: v2-how-draw 0.9s ease both; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-words:nth-of-type(3) { animation-delay: 0.6s; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-words:nth-of-type(4) { animation-delay: 1.2s; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-ring { animation: v2-how-draw 1.6s linear 2s both; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-thumb { animation: v2-how-press 0.5s ease 1.6s both; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-spark { animation: v2-how-rise 1.3s ease-out calc(3s + var(--i) * 0.12s) both; }
+.v2-how-stage[data-live='1'] .v2-how-step[data-on='1'] .v2-how-growing { animation: v2-how-grow 3.6s cubic-bezier(.3,.1,.2,1) both; }
+@keyframes v2-how-walk { from { transform: translateX(-4px); opacity: 0; } 25% { opacity: 1; } to { transform: translateX(38px); } }
+@keyframes v2-how-phone { from { transform: translate(196px, 104px); opacity: 0; } 45% { transform: translate(82px, 70px); opacity: 1; } 65% { transform: translate(82px, 70px); } to { transform: translate(142px, 76px); } }
+@keyframes v2-how-warm { from { opacity: 0.1; } 60% { opacity: 1; } to { opacity: 0.5; } }
+@keyframes v2-how-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes v2-how-press { from { transform: translateY(16px); } to { transform: none; } }
+@keyframes v2-how-rise { from { transform: none; opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-52px); opacity: 0; } }
+@keyframes v2-how-grow { from { transform: scale(0.18); } to { transform: none; } }
+.v2-how-ways { display: grid; gap: 2rem; border-top: 1px solid var(--color-v2-line); padding-top: 2rem; }
+@container (min-width: 34rem) { .v2-how-ways { grid-template-columns: 1fr 1fr; } }
+@container (min-width: 46rem) {
+  .v2-how-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 2.5rem 2rem; align-items: start; }
+  .v2-how-piece { grid-column: 2; grid-row: 1 / span 2; width: 100%; align-self: center; }
+  .v2-how-step { grid-template-columns: 1fr; gap: 0.75rem; }
+  .v2-how-step:nth-child(1) { grid-area: 1 / 1; }
+  .v2-how-step:nth-child(2) { grid-area: 1 / 3; }
+  .v2-how-step:nth-child(3) { grid-area: 2 / 1; }
+  .v2-how-step:nth-child(4) { grid-area: 2 / 3; }
+}
 /* The guest book (Adrian, 14:27 UTC 23 December 2026, canon G67): the piece fills the room and drifts, the words
    rest on dark glass in front of it. Used where a piece is scanned and on the globe. */
 .v2-room { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -3144,3 +3186,45 @@ button.v2-glass-way { padding: 0; line-height: inherit; }
 .v2-studio-line { font-family: var(--font-body); font-size: 1.25rem; line-height: 1.55; color: var(--color-v2-title); max-width: 32ch; }
 .v2-studio-door:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: 6px; }
 @media (prefers-reduced-motion: reduce) { .v2-studio-pic img { transition: none; } }
+/* Arriving at a piece (Adrian, 23 December 2026, 15:31; components/v2/piece/arrival.ts). The picture lands,
+   light passes once over it and a fine line fills along its foot while the page holds still; then the
+   words and the two columns come in around it. Only opacity and transform move. */
+.v2-piece-frame::before, .v2-piece-frame::after { content: ""; position: absolute; pointer-events: none; opacity: 0; z-index: 2; }
+.v2-piece-frame::before { inset: -10% -60%; background: linear-gradient(100deg, transparent 38%, rgb(255 238 210 / 0.20) 50%, transparent 62%); transform: translateX(-70%); }
+.v2-piece-frame::after { left: 0; bottom: 0; height: 2px; width: 100%; background: var(--color-v2-title); transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 10px rgb(255 226 180 / 0.6); }
+html[data-piece-hold='on'] .v2-piece-frame::before { animation: v2-arrive-sheen 1500ms 300ms cubic-bezier(.45, 0, .2, 1) both; }
+html[data-piece-hold='on'] .v2-piece-frame::after { animation: v2-arrive-line 1300ms 200ms cubic-bezier(.3, .1, .2, 1) both; }
+@keyframes v2-arrive-sheen { 0% { opacity: 0; transform: translateX(-70%); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(70%); } }
+@keyframes v2-arrive-line { 0% { opacity: 0.9; transform: scaleX(0); } 85% { opacity: 0.9; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1); } }
+[data-v2='piece'] [data-piece-side] > *, [data-v2='piece'] [data-piece-story], [data-v2='piece'] [data-piece-centre] > .lg\:hidden {
+  transition: opacity 700ms cubic-bezier(.2, .7, .2, 1), transform 900ms cubic-bezier(.2, .7, .2, 1);
+}
+html[data-piece-hold] [data-v2='piece'] [data-piece-side] > *, html[data-piece-hold] [data-v2='piece'] [data-piece-story], html[data-piece-hold] [data-v2='piece'] [data-piece-centre] > .lg\:hidden { opacity: 0; }
+html[data-piece-hold='on'] [data-v2='piece'] [data-piece-side='talk'] > * { transform: translateX(-28px); }
+html[data-piece-hold='on'] [data-v2='piece'] [data-piece-side='page'] > * { transform: translateX(28px); }
+html[data-piece-hold='on'] [data-v2='piece'] [data-piece-story], html[data-piece-hold='on'] [data-v2='piece'] [data-piece-centre] > .lg\:hidden { transform: translateY(28px); }
+/* One after another as the hold lets go: the page on the right, then how it is made, then his words. */
+[data-v2='piece'] [data-piece-side='talk'] > * { transition-delay: 120ms; }
+[data-v2='piece'] [data-piece-story] { transition-delay: 240ms; }
+/* Below the piece, each block rises and clears as it is reached. */
+[data-v2='piece'] [data-reveal] { transition: opacity 800ms cubic-bezier(.2, .7, .2, 1), transform 1000ms cubic-bezier(.2, .7, .2, 1); }
+[data-v2='piece'] [data-reveal]:not([data-revealed]) { opacity: 0; transform: translateY(40px); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-piece-hold] .v2-piece-frame::before, html[data-piece-hold] .v2-piece-frame::after { animation: none; }
+  [data-v2='piece'] [data-piece-side] > *, [data-v2='piece'] [data-piece-story], [data-v2='piece'] [data-reveal] { transition: opacity 300ms linear; transform: none !important; }
+}
+
+/* "All works" lit (Adrian, 15:33: "really light up all works ... maybe it's glowing and shining a bit"):
+   a warm glow that breathes and a shine that crosses it now and then. Only opacity and a small
+   background move, so it costs nothing while the page scrolls. */
+.v2-board-back { border-color: color-mix(in srgb, var(--color-v2-title) 80%, transparent); }
+.v2-board-back::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  box-shadow: 0 0 0 1px rgb(255 226 180 / 0.45), 0 0 22px rgb(255 200 130 / 0.45), 0 0 54px rgb(240 160 80 / 0.25);
+  opacity: 0.55; animation: v2-board-glow 4.2s ease-in-out infinite; }
+.v2-board-back::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgb(255 240 215 / 0.38) 50%, transparent 65%) no-repeat;
+  background-size: 260% 100%; background-position: 150% 0; animation: v2-board-shine 7s 1.2s ease-in-out infinite; }
+.v2-board-back:hover::before, .v2-board-back:focus-visible::before { opacity: 1; animation: none; }
+@keyframes v2-board-glow { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+@keyframes v2-board-shine { 0%, 78% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .v2-board-back::before { animation: none; opacity: 0.8; } .v2-board-back::after { display: none; } }

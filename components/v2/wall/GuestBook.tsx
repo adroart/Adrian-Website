@@ -35,9 +35,9 @@ export const BOOK = {
 export type SendLetter = (postId: string, letter: { from: string; name: string; words: string; fax: string }) => Promise<string | null>;
 
 /** The piece filling the room behind the words, drifting slowly, at its own proportions. */
-export const PieceRoom: React.FC<{ art: Artwork }> = ({ art }) => {
+export const PieceRoom: React.FC<{ art: Artwork; width?: number }> = ({ art, width = 2000 }) => {
   const small = cutoutFor(art);
-  const full = art.coverImage ? imageSrc(art.coverImage, { w: 2000 }) : small;
+  const full = art.coverImage ? imageSrc(art.coverImage, { w: width }) : small;
   const [failed, setFailed] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   // It drifts only while someone can see it.
