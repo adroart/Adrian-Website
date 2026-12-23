@@ -891,7 +891,9 @@
 }
 /* The reading index sits in the left margin only where the margin is wide enough to never touch the words (H14). */
 .v2-about-nav { display: none; }
-@media (min-width: 1400px) { .v2-about-nav { display: flex; } }
+@media (min-width: 1600px) { .v2-about-nav { display: flex; } .v2-about-hero-words, .v2-about-held-words { padding-left: 12rem !important; } }
+.v2-about-nav:has(a[aria-current='true'][href='#about-intro']) { opacity: 0; pointer-events: none; }
+.v2-about-nav { transition: opacity 0.4s; }
 .v2-about-index { color: var(--color-v2-ink-muted); border-left: 1px solid var(--color-v2-line); padding-left: 0.75rem; transition: color 0.3s, border-color 0.3s; }
 .v2-about-index:hover, .v2-about-index[aria-current='true'] { color: var(--color-v2-ink); border-left-color: var(--color-v2-brass); }
 .v2-timeline { border-left: 1px solid var(--color-v2-line-strong); padding-left: 1.75rem; }
@@ -908,6 +910,61 @@
   box-shadow: 0 0 12px var(--color-v2-brass);
 }
 .v2-drop::first-letter { float: left; font-size: 3.4em; line-height: 0.85; padding: 0.06em 0.12em 0 0; color: var(--color-v2-brass); }
+/* H22 (Adrian, 23 December 2026, 15:36): the Adrian page set as one film. Motion is the passages' (--in, --out). */
+.v2-about-hero { display: grid; gap: 2.5rem; padding: 2rem 1.25rem 3rem; }
+.v2-about-hero-words { display: flex; flex-direction: column; gap: 1.75rem; justify-content: flex-end; }
+.v2-about-hero-picture { position: relative; overflow: hidden; aspect-ratio: 4 / 5; background: var(--color-v2-raised); order: -1; margin: -2rem -1.25rem 0; }
+.v2-about-hero-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: v2-about-portrait 2.6s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.v2-about-hero-picture::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to right, var(--color-v2-ground) 0%, transparent 22%), linear-gradient(to top, var(--color-v2-ground) 0%, transparent 18%); }
+@media (min-width: 768px) {
+  .v2-about-hero { grid-template-columns: 5fr 6fr; align-items: stretch; gap: 0; padding: 0; min-height: calc(100svh - 3.5rem); }
+  .v2-about-hero-words { padding: 4rem clamp(2rem, 6vw, 6rem) 4.5rem; }
+  .v2-about-hero-picture { aspect-ratio: auto; min-height: 100%; order: 0; margin: 0; }
+}
+.v2-about-in { animation: v2-about-in 1.2s cubic-bezier(0.2, 0.7, 0.1, 1) both; animation-delay: calc(0.35s + var(--d, 0) * 0.16s); }
+@keyframes v2-about-in { from { opacity: 0; transform: translate3d(0, 28px, 0); } to { opacity: 1; transform: none; } }
+@keyframes v2-about-portrait { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
+.v2-about-chapters { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--color-v2-line); margin-top: 0.5rem; }
+.v2-about-chapters a { color: var(--color-v2-ink-muted); transition: color 0.25s; }
+.v2-about-chapters a:hover, .v2-about-chapters a:focus-visible { color: var(--color-v2-title); }
+/* His works, drifting past. */
+.v2-about-works { overflow: hidden; padding: 2.5rem 0; mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent); }
+.v2-about-works-track { display: flex; width: max-content; animation: v2-about-works 90s linear infinite; }
+.v2-about-works:hover .v2-about-works-track, .v2-about-works:focus-within .v2-about-works-track { animation-play-state: paused; }
+.v2-about-works-set { display: flex; align-items: center; gap: clamp(1.5rem, 4vw, 3.5rem); padding-right: clamp(1.5rem, 4vw, 3.5rem); }
+@keyframes v2-about-works { to { transform: translate3d(-50%, 0, 0); } }
+.v2-about-work { display: block; flex: none; transition: transform 0.4s, filter 0.4s; }
+.v2-about-work img { height: clamp(7rem, 16vw, 12rem); width: auto; display: block; filter: drop-shadow(0 12px 22px rgb(0 0 0 / 0.5)); }
+.v2-about-work:hover, .v2-about-work:focus-visible { transform: translate3d(0, -6px, 0); filter: drop-shadow(0 0 18px rgb(255 214 160 / 0.35)); }
+/* The Root: the mountain held behind the words. */
+.v2-about-held { position: relative; }
+.v2-about-held-picture { position: relative; overflow: hidden; aspect-ratio: 4 / 5; }
+.v2-about-held-picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v2-about-held-words { padding: 2.5rem 1.25rem 4rem; }
+@media (min-width: 768px) {
+  .v2-about-held-picture { position: sticky; top: 0; height: 100svh; aspect-ratio: auto; }
+  .v2-about-held-picture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgb(10 9 7 / 0.92) 0%, rgb(10 9 7 / 0.82) 42%, rgb(10 9 7 / 0.25) 70%, transparent 85%); }
+  .v2-about-held-words { position: relative; margin-top: -100svh; padding: 30svh clamp(2rem, 7vw, 7rem) 20svh; }
+  .v2-about-held-panel { max-width: 34rem; }
+}
+.v2-about-film { height: clamp(360px, 80svh, 820px); }
+/* The Path: each step lights as it is reached, its works beside it. */
+.v2-about-step { position: relative; display: grid; gap: 1.5rem; align-items: center; }
+@media (min-width: 768px) { .v2-about-step { grid-template-columns: 3fr 2fr; gap: 3rem; } .v2-about-step > p { grid-column: 1; } }
+.v2-about-step > * { transform: translate3d(0, calc((1 - var(--in)) * 48px), 0); opacity: calc(0.25 + min(1, var(--in) * 1.4) * 0.75); }
+.v2-timeline > li.v2-about-step::before { transform: scale(calc(0.4 + 0.6 * var(--in))); opacity: calc(0.3 + 0.7 * var(--in)); }
+.v2-about-step-works { display: flex; align-items: center; gap: 1rem; }
+.v2-about-step-works .v2-about-work img { height: clamp(5rem, 11vw, 8.5rem); }
+.v2-about-spaces { display: grid; gap: 0.5rem; }
+@media (min-width: 768px) { .v2-about-spaces { grid-template-columns: 2fr 3fr; gap: 0.75rem; } }
+.v2-about-spaces .v2-about-band { mask-image: none; }
+.v2-about-glyph.v2-pass { opacity: calc(0.25 + 0.75 * var(--in)); transform: scale(calc(0.85 + 0.15 * var(--in))); }
+@media (prefers-reduced-motion: reduce) {
+  .v2-about-in, .v2-about-hero-picture img { animation: none; }
+  .v2-about-works-track { animation: none; }
+  .v2-about-works { overflow-x: auto; }
+}
 /* Words rise and pictures drift as they pass, where the browser can tie motion to scroll. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
