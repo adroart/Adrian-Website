@@ -95,7 +95,7 @@ const HandoverCards: React.FC = () => {
   };
 
   return (
-    <div className="admin-ceremony">
+    <div className="admin-ceremony mt-14">
       <h3>The cards</h3>
       <p className="admin-quiet">
         {inUse
