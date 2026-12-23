@@ -4,9 +4,12 @@ import { Link, useParams } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../data/mockData';
 import { formatMoney, parseMoneyToCents } from '../invoices/invoiceUtils';
 import { useRegistryUnlock } from '../registry/useRegistryUnlock';
+import { SignInAgainToUnlock } from '../registry/SignInAgainToUnlock';
+import { InvitationSecret } from './InvitationSecret';
 import { AdminAlert, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 
-type LinkedSale = { saleId: string; artworkRecordId: string; keeperPieceId: string | null };
+type SaleInvitation = { created: boolean; token?: string; publicCode?: string | null; reason?: string };
+type LinkedSale = { saleId: string; artworkRecordId: string; keeperPieceId: string | null; invitation?: SaleInvitation };
 type Invoice = {
   number: string; title: string; description: string; buyerName: string; buyerEmail: string;
   currency: string; totalCents: number; paidDate: string; revision: string; shipping: string;
@@ -73,6 +76,8 @@ function ReviewForm({ invoiceId }: { invoiceId: string }) {
   const [attempt, setAttempt] = useState<Confirmation | null>(null);
   const [singleArtwork, setSingleArtwork] = useState(false);
   const [busy, setBusy] = useState(false);
+  /* the buyer's invitation, shown once from the confirming response and never stored */
+  const [buyerInvitation, setBuyerInvitation] = useState<{ token: string; publicCode: string | null } | null>(null);
   const [locked, setLocked] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState('');
@@ -136,7 +141,11 @@ function ReviewForm({ invoiceId }: { invoiceId: string }) {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       }).then(readResponse<{ result: LinkedSale }>);
-      setReview({ invoice, linkedSale: result, invoiceChangedSinceLink: false });
+      const { invitation, ...linkedSale } = result;
+      setBuyerInvitation(invitation?.created === true && typeof invitation.token === 'string'
+        ? { token: invitation.token, publicCode: invitation.publicCode ?? null }
+        : null);
+      setReview({ invoice, linkedSale, invoiceChangedSinceLink: false });
       setAttempt(null);
     } catch (failure) {
       if (isRegistryLocked(failure)) {
@@ -164,6 +173,7 @@ function ReviewForm({ invoiceId }: { invoiceId: string }) {
     {loading && <p role="status">Loading paid invoice…</p>}
     {error && <AdminAlert tone="error">{error} <button type="button" className={link} disabled={busy} onClick={() => setRetry(value => value + 1)}>Reload review</button></AdminAlert>}
     {locked && <AdminSection title="Unlock the private registry">
+      {!review && <div className="mb-4"><SignInAgainToUnlock className="studio-sales-primary" /></div>}
       <form className="space-y-3" onSubmit={unlockReview}>
         {review && <p className="font-body text-sm text-wood-800">Your confirmation is still here. Unlock to continue.</p>}
         {unlockError && <AdminAlert tone="error" live>{unlockError}</AdminAlert>}
@@ -182,6 +192,9 @@ function ReviewForm({ invoiceId }: { invoiceId: string }) {
       </ul>
       {invoice.shipping && <p className="mt-2 font-body text-sm text-wood-700">Shipping · {invoice.shipping}</p>}
     </AdminSection>}
+    {buyerInvitation && <InvitationSecret token={buyerInvitation.token} publicCode={buyerInvitation.publicCode}>
+      <button type="button" className="btn btn-outline mt-4" onClick={() => setBuyerInvitation(null)}>Dismiss token</button>
+    </InvitationSecret>}
     {review?.linkedSale && <AdminSection title="Verified sale linked">
       <p className="mb-3">{review.linkedSale.keeperPieceId ? 'The matching artwork identity is linked.' : 'The artwork and edition are recorded. Register its physical identity from Verified Sales when ready.'}</p>
       <Link className={link} to={`/admin/collector-sales?${new URLSearchParams({ saleId: review.linkedSale.saleId })}`}>Open verified sale</Link>

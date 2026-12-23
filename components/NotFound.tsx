@@ -2,10 +2,12 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { useMetaTags } from '../hooks/useMetaTags';
 import { useNotFoundRobots } from '../useSeoMeta';
 
 const NotFound: React.FC = () => {
     const navigate = useNavigate();
+    useMetaTags({ title: 'Page not found' });
     useNotFoundRobots();
 
     return (

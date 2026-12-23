@@ -87,6 +87,8 @@ export type Screen = {
   inheritReadings?: boolean;
   /** the one brass act */
   pill?: string;
+  /** when set, the brass act also opens this address in a new tab */
+  pillHref?: string;
   to?: Target;
   /** the quiet way out */
   link?: string;
@@ -1034,7 +1036,10 @@ export const WalkScreen: React.FC<Props> = ({
   const [readingIndex, setReadingIndex] = useState<number | null>(null);
   const [shining, setShining] = useState<boolean[]>(() => INHERIT_WRITINGS.map(() => false));
 
-  const advance = () => screen.to && onGo(screen.to);
+  const advance = () => {
+    if (screen.pillHref) window.open(screen.pillHref, '_blank', 'noopener,noreferrer');
+    if (screen.to) onGo(screen.to);
+  };
 
   /* words alone sit in the middle of the page; anything read downward does not */
   const centred =

@@ -1,6 +1,6 @@
 import { createVerifiedSale } from './artistSales.js';
 import { resolveArtwork } from './artworkCatalog.js';
-import { createSaleInvitation } from './artworkInvitations.js';
+import { createSaleInvitation, readInvitationPlateCode } from './artworkInvitations.js';
 
 function fail(code) {
   throw Object.assign(new Error(code), { code });
@@ -83,6 +83,11 @@ async function withInvitation(env, link, invoice, administrator, now) {
         createdBy: administrator.userId,
         now,
       });
+      // The plate's public code lets the admin screen build the buyer's link.
+      // Only with a freshly made token: a replay carries neither.
+      if (invitation.created === true && typeof invitation.token === 'string') {
+        invitation = { ...invitation, publicCode: await readInvitationPlateCode(env, keeper.id) };
+      }
     }
   } catch {
     invitation = { created: false, reason: 'invitation_not_created' };

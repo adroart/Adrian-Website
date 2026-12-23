@@ -45,6 +45,7 @@ import {
   formatDate,
   type PieceRow,
 } from '../utils/adminPieces';
+import { SignInAgainToUnlock } from './registry/SignInAgainToUnlock';
 
 const inputClass =
   'input placeholder:text-wood-400';
@@ -156,7 +157,7 @@ function PlateWizard({ searchParams }: { searchParams: URLSearchParams }) {
     const message = errorMessage(error, fallback);
     if (message === 'registry_locked') {
       setRegistryUnlocked(false);
-      return 'Private registry access expired. Unlock it again to continue.';
+      return 'Private registry access expired. Sign in again to open it.';
     }
     if (message === 'recovery_qualification_required') {
       return 'Activation is blocked because copied-file recovery proof is missing or stale. Return to the recovery step and verify a fresh archived copy.';
@@ -468,14 +469,17 @@ function PlateWizard({ searchParams }: { searchParams: URLSearchParams }) {
           <section className="border border-wood-200 bg-paper-50 p-6" aria-labelledby="unlock-title">
             <h2 id="unlock-title" className="font-title text-xl text-wood-900 mb-2">Unlock the private registry</h2>
             <p className="font-serif text-sm text-wood-600 mb-5">
-              Every plate operation needs the registry step-up secret in addition to your signed-in
-              administrator account. The secret is submitted once, cleared immediately, and never attached
-              to later requests.
+              Sign in again with Google and you come straight back here with the registry open.
+              Nothing to type.
             </p>
-            <form className="flex flex-wrap gap-3" onSubmit={unlock}>
-              <input ref={unlockInputRef} type="password" autoComplete="off" className={`${inputClass} flex-1 min-w-[16rem]`} placeholder="Registry unlock secret" aria-label="Registry unlock secret" />
-              <button type="submit" className={buttonClass} disabled={unlockBusy}>{unlockBusy ? 'Unlocking…' : 'Unlock registry'}</button>
-            </form>
+            <SignInAgainToUnlock />
+            <details className="mt-6">
+              <summary className="font-sans text-sm text-wood-600 cursor-pointer">Use the registry secret instead</summary>
+              <form className="flex flex-wrap gap-3 mt-3" onSubmit={unlock}>
+                <input ref={unlockInputRef} type="password" autoComplete="off" className={`${inputClass} flex-1 min-w-[16rem]`} placeholder="Registry unlock secret" aria-label="Registry unlock secret" />
+                <button type="submit" className={quietButtonClass} disabled={unlockBusy}>{unlockBusy ? 'Unlocking…' : 'Unlock registry'}</button>
+              </form>
+            </details>
             {unlockError && <p className="font-sans text-sm text-danger mt-3" role="alert">{unlockError}</p>}
           </section>
         ) : proofOnly && !started ? (

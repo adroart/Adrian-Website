@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { SITE } from '../constants';
 import { img } from '../utils/media';
+import { routePath } from '../utils/v2/mount';
 
 const DEFAULT_TITLE = 'Adrian Rasmussen | Bringing the Formless into Form';
 const DEFAULT_DESCRIPTION =
@@ -42,7 +43,7 @@ export function useMetaTags({ title, description, image }: MetaTagOptions) {
     document.title = pageTitle;
     // Tells the route defaults (useSeoMeta in App) that this page owns its title,
     // so they do not write over it when a redirect lands here (/gallery to /room).
-    const owner = window.location.pathname;
+    const owner = routePath(window.location.pathname);
     document.documentElement.dataset.pageTitle = owner;
     setMeta('description', pageDesc);
     setMeta('og:title', pageTitle);

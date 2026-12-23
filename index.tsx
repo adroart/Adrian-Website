@@ -23,13 +23,19 @@ import { BrowserRouter } from 'react-router-dom';
 // Lazy so production visitors never fetch the walkthrough chunk; the module is
 // only requested when the dev-only branch below actually renders it.
 const DevWalkthrough = React.lazy(() => import('./components/walkthrough/Walkthrough'));
+import { MOUNT, routePath, withMount } from './utils/v2/mount';
 import './src/index.css';
 import App from './App';
 import { captureInvitationFragment } from './components/collector/invitationLink';
+import { captureInvitationFromAddressBar } from './utils/invitationLink';
+import { LAUNCH_FLAGS } from './launchFlags';
 
-// The studio letter's personal link carries its secret after the #. Take it
-// out of the address bar before anything else runs (components/collector/invitationLink.ts).
-captureInvitationFragment();
+// An invitation link carries its secret after the #. Take it off the address bar
+// before anything else runs. It is held in memory for this page, and kept for
+// this tab (so it survives signing in) only when the journey is on.
+const arrivedAt = { hash: window.location.hash, search: window.location.search, pathname: window.location.pathname };
+captureInvitationFromAddressBar(arrivedAt, window.history, { keep: LAUNCH_FLAGS.livingLegacy });
+captureInvitationFragment(arrivedAt, window.history);
 
 const statusEl = document.getElementById('loader-status');
 if (statusEl) statusEl.innerText = "Loading Modules...";
@@ -95,7 +101,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 
   render() {
     if (this.state.hasError) {
-      const inAdmin = window.location.pathname.startsWith('/admin');
+      const inAdmin = routePath(window.location.pathname).startsWith('/admin');
       return (
         <div className="bg-surface-page text-wood-900 font-body min-h-screen p-10 flex flex-col items-center justify-center text-center">
           <h1 className="font-display mb-5" style={{ fontSize: 'var(--text-title)' }}>Something went wrong</h1>
@@ -103,7 +109,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
           <button type="button" onClick={() => window.location.reload()} className="btn btn-primary mt-5">
             Try again
           </button>
-          <a href={inAdmin ? '/admin' : '/'} className="font-label text-xs uppercase tracking-[0.2em] underline underline-offset-4 mt-6">
+          <a href={withMount(inAdmin ? '/admin' : '/')} className="font-label text-xs uppercase tracking-[0.2em] underline underline-offset-4 mt-6">
             {inAdmin ? 'Return to Admin' : 'Back to the opening'}
           </a>
         </div>
@@ -138,7 +144,7 @@ const mountApp = () => {
             <ErrorBoundary>
                 {devWalkthrough
                     ? <React.Suspense fallback={null}><DevWalkthrough /></React.Suspense>
-                    : <BrowserRouter><App /></BrowserRouter>}
+                    : <BrowserRouter basename={MOUNT || undefined}><App /></BrowserRouter>}
             </ErrorBoundary>
         );
     } catch (e) {
