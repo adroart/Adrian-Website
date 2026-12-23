@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * The daily safe copy: everything the project is, taken out of Cloudflare and
- * put in places Cloudflare has no part in. Started every night by GitHub
- * (.github/workflows/safe-copies.yml); it can also be run by hand:
+ * The safe copy: everything the project is, taken out of Cloudflare and put in
+ * places Cloudflare has no part in. GitHub starts it once a day to look
+ * (.github/workflows/safe-copies.yml); when nothing changed, nothing is written.
+ * It can also be run by hand:
  *
  *   npm run copies -- --folder /Volumes/Disk/adrian-rasmussen
  *
@@ -47,8 +48,12 @@ export function siteSource({ base, key, fetchImpl = fetch, wait = pause }) {
   const locked = (path, options = {}) => ask(`/api/copies/${path}`, { ...options, headers: { 'X-Copies-Key': key, ...options.headers } });
   const bytes = async (answer) => Buffer.from(await answer.arrayBuffer());
   return {
-    database: async () => bytes(await locked('database')),
+    async database() {
+      const answer = await locked('database');
+      return { bytes: await bytes(answer), contents: answer.headers.get('X-Copy-Contents') };
+    },
     ledger: async () => (await locked('ledger')).text(),
+    openLedger: async () => (await locked('open-ledger')).text(),
     records: async () => bytes(await locked('records')),
     file: async (bucket, name) => bytes(await locked(`file?${new URLSearchParams({ bucket, key: name })}`)),
     async files(bucket) {
@@ -68,8 +73,8 @@ export function siteSource({ base, key, fetchImpl = fetch, wait = pause }) {
 }
 
 /**
- * One night. `places` are copied to independently: one that fails does not
- * stop the others, and a part that fails leaves yesterday's copy where it was.
+ * One look. `places` are copied to independently: one that fails does not stop
+ * the others, and a part that fails leaves the copy that was there.
  */
 export async function safeCopy({
   source, places, dist = null, now = new Date(), codeFile = null, minutes = 150, workers = 6, log = console.log,
@@ -112,11 +117,16 @@ export async function safeCopy({
     try { await work(); log(`done     ${what}`); return true; } catch (error) { trouble(what, error); return false; }
   }
 
-  // The irreplaceable things first, in case the night is cut short.
+  // The irreplaceable things first, in case there is no time for all of it.
   await part('the database', async () => {
-    const bytes = await source.database();
+    const { bytes, contents } = await source.database();
     if (lockedHeader(bytes).header.what !== 'database') throw new Error('not_a_database_copy');
-    await keep(`private/database/${today}.locked`, sha(bytes), async () => bytes, bytes.length);
+    const newest = (place) => Object.keys(place.files).filter((p) => p.startsWith('private/database/')).sort().at(-1);
+    // Locked twice, the same thing looks different, so what is inside is compared by its mark.
+    const known = (place) => contents && place.files[newest(place)]?.tag === contents;
+    if (places.some((p) => p.wants('private/database/') && !known(p))) {
+      await keep(`private/database/${today}.locked`, contents || sha(bytes), async () => bytes, bytes.length);
+    }
   });
 
   let ledger = null;
@@ -130,7 +140,8 @@ export async function safeCopy({
       if (file.lines.length < held) throw new Error('ledger_got_shorter');
     }
     ledger = file;
-    await keep('registry-ledger.jsonl', sha(text), async () => Buffer.from(text));
+    // Its first line says when it was asked for, which is not a change.
+    await keep('registry-ledger.jsonl', file.header.headHash ?? 'empty', async () => Buffer.from(text));
     for (const place of places) if (place.files['registry-ledger.jsonl']) place.files['registry-ledger.jsonl'].lines = file.lines.length;
   });
 
@@ -180,17 +191,17 @@ export async function safeCopy({
   });
 
   whole.set('site/', await part('the plain folder', async () => {
-    if (!dist || !ledger) throw new Error(dist ? 'no_ledger_tonight' : 'site_not_built');
-    const { files, missing } = await plainFolder({ dist, ledger, pictures, open: source.open, today });
-    for (const path of missing) seen.add(path); // could not be read tonight: yesterday's stays
-    await each(files, ({ path, bytes }) => keep(path, sha(bytes), async () => bytes, bytes.length));
+    if (!dist || !ledger) throw new Error(dist ? 'no_ledger' : 'site_not_built');
+    const { files, missing } = await plainFolder({ dist, ledger, openLedger: await source.openLedger(), pictures, open: source.open, today });
+    for (const path of missing) seen.add(path); // could not be read now: the older one stays
+    await each(files, ({ path, bytes, sameAs }) => keep(path, sha(sameAs ?? bytes), async () => bytes, bytes.length));
   }) && whole.get('media/') && whole.get('music/'));
 
   if (codeFile && existsSync(codeFile.path)) {
     await part('the code', () => keep('code/adrian-website-code.tar.gz', codeFile.tag, async () => readFileSync(codeFile.path)));
   }
 
-  // Letting go, only for groups that were read completely tonight.
+  // Letting go, only for groups that were read completely.
   for (const place of places) {
     if (broken.has(place.name)) continue;
     try {
@@ -242,9 +253,9 @@ const WHY = {
 export function warningEmail(problems, link) {
   return {
     subject: 'A safe copy of your website did not finish',
-    text: `Tonight's copy had a problem. Older copies are still where they were.\n\n${
+    text: `The last copy had a problem. Older copies are still where they were.\n\n${
       problems.map((p) => `- ${p.what[0].toUpperCase()}${p.what.slice(1)}: ${WHY[p.why] ?? p.why.replaceAll('_', ' ')}.`).join('\n')
-    }\n\nIt tries again tomorrow by itself. If this email comes three days in a row, ask Claude to look at "Safe copies".\n${link ? `\n${link}\n` : ''}`,
+    }\n\nIt tries again tomorrow by itself. If this email keeps coming, ask Claude to look at "Safe copies".\n${link ? `\n${link}\n` : ''}`,
   };
 }
 

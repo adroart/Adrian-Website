@@ -8,7 +8,7 @@
  *   REHEARSAL_KEEP=1 node scripts/rehearsal-chain.mjs     registers the practice pieces
  *   npx tsx scripts/copies/rehearse.mjs
  *
- * 1. Runs the practice site and takes the nightly copy from it over HTTP.
+ * 1. Runs the practice site and takes a copy from it over HTTP.
  * 2. Stops it and deletes its database and files.
  * 3. Serves site/ with a file server that knows nothing about Cloudflare, and
  *    opens pages and codes in a browser that may talk to nothing else.
@@ -26,8 +26,10 @@ import { Miniflare } from 'miniflare';
 import sharp from 'sharp';
 import { FULL_ARCHIVE } from '../../data/mockData.ts';
 import { buildCustodyEnvelope } from '../../utils/custodyEnvelope.ts';
+import { firstChanged, fromLedger } from '../../utils/openLedger.ts';
 import { LEFT_OUT } from '../../utils/wholeCopy.ts';
 import { bringBack, startArgs } from './bring-back.mjs';
+import { siteFromLedger } from './plain-folder.mjs';
 import { folderPlace, SHAREABLE } from './places.mjs';
 import { safeCopy, siteSource } from './run.mjs';
 
@@ -72,7 +74,7 @@ const state = join(ROOT, 'old-site');
 cpSync(join(OLD, 'state'), state, { recursive: true });
 const secrets = Object.fromEntries(readFileSync(join(OLD, 'tree/.dev.vars'), 'utf8').trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
 
-/* ── 1. the practice site, and one night ────────────────────────────── */
+/* ── 1. the practice site, and one copy ────────────────────────────── */
 {
   const db = new DatabaseSync(sqliteIn(state));
   const now = '2026-12-23T00:00:00.000Z';
@@ -81,6 +83,20 @@ const secrets = Object.fromEntries(readFileSync(join(OLD, 'tree/.dev.vars'), 'ut
   db.prepare('INSERT INTO short_links (code, destination, label, created_at, updated_at) VALUES (?,?,?,?,?)').run('WXYZ', `/works/${code}`, 'practice two', now, now);
   db.close();
 }
+// GitHub, as far as this one file goes. Nothing here reaches the real one.
+const hub = { text: null, writes: 0 };
+const pretendGitHub = createServer(async (request, response) => {
+  let body = '';
+  for await (const part of request) body += part;
+  const answer = (status, value) => { response.writeHead(status, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(value)); };
+  if (request.method !== 'PUT') return hub.text === null ? answer(404, {}) : answer(200, { sha: `v${hub.writes}`, encoding: 'base64', content: Buffer.from(hub.text).toString('base64') });
+  const { sha, content } = JSON.parse(body);
+  if (hub.text !== null && sha !== `v${hub.writes}`) return answer(409, {});
+  hub.text = Buffer.from(content, 'base64').toString('utf8');
+  hub.writes += 1;
+  return answer(200, {});
+});
+await new Promise((r) => pretendGitHub.listen(8796, r));
 const works = FULL_ARCHIVE.filter((w) => w.coverImage).slice(0, 12);
 const config = readFileSync(join(REPO, 'wrangler.toml'), 'utf8').split('[env.preview]')[0];
 const buckets = Object.fromEntries([...config.matchAll(/binding = "([^"]+)"\nbucket_name = "([^"]+)"/g)].map((m) => [m[1], m[2]]));
@@ -100,20 +116,27 @@ await withBuckets(state, async (bucket) => {
 const privateFiles = (at) => withBuckets(at, async (bucket) => {
   const b = await bucket('ARTWORK_REGISTRY_BACKUP');
   const out = {};
-  for (const { key } of (await b.list()).objects) if (!key.startsWith('safe-copies/')) out[key] = Buffer.from(await (await b.get(key)).arrayBuffer()).toString('base64');
+  for (const { key } of (await b.list()).objects) if (!/^(safe-copies|ledger)\//.test(key)) out[key] = Buffer.from(await (await b.get(key)).arrayBuffer()).toString('base64');
   return out;
 });
 const before = { ...everything(state), files: await privateFiles(state) };
 
-writeFileSync(join(OLD, 'tree/.dev.vars'), `${Object.entries({ ...secrets, COPIES_SERVICE_KEY: SERVICE_KEY, BETTER_AUTH_URL: 'http://localhost:8793' }).map(([k, v]) => `${k}=${v}`).join('\n')}\n`);
+writeFileSync(join(OLD, 'tree/.dev.vars'), `${Object.entries({ ...secrets, COPIES_SERVICE_KEY: SERVICE_KEY, LEDGER_REPOSITORY: 'practice/the-ledger', LEDGER_GITHUB_KEY: 'practice', LEDGER_GITHUB_API: 'http://localhost:8796', BETTER_AUTH_URL: 'http://localhost:8793' }).map(([k, v]) => `${k}=${v}`).join('\n')}\n`);
 const stopOld = await run(join(OLD, 'tree'), startArgs({ app: OLD, state, port: 8793 }).map((a) => (a === join(OLD, 'dist') ? join(OLD, 'static') : a)), 8793);
+// The site has been visited once by now, so every line should be on the pretend GitHub.
+for (let i = 0; i < 20 && hub.text === null; i += 1) await new Promise((r) => setTimeout(r, 500));
+check('the site wrote the ledger to GitHub by itself', hub.text !== null && await firstChanged(hub.text) === null, `${hub.writes} write`);
 const copyDir = join(ROOT, 'copy');
 const sharedDir = join(ROOT, 'shared');
 const source = siteSource({ base: 'http://localhost:8793', key: SERVICE_KEY });
 const report = await safeCopy({ source, places: [folderPlace({ dir: copyDir }), folderPlace({ dir: sharedDir, name: 'the shareable part', only: SHAREABLE })], dist: join(REPO, 'dist') });
-check('the night finished without a problem', report.ok, JSON.stringify(report.problems));
+check('the copy finished without a problem', report.ok, JSON.stringify(report.problems));
 check('the site knows when it last happened', (await (await source.receipt(report)).json()).receipt.lastGoodAt !== null);
+const files = JSON.stringify(readdirSync(copyDir, { recursive: true }).sort());
+const again = await safeCopy({ source, places: [folderPlace({ dir: copyDir })], dist: join(REPO, 'dist'), now: new Date(Date.now() + 86400000) });
+check('the next day, with nothing new, no new copy is made', again.ok && files === JSON.stringify(readdirSync(copyDir, { recursive: true }).sort()));
 await stopOld();
+pretendGitHub.close();
 writeFileSync(join(OLD, 'tree/.dev.vars'), `${Object.entries(secrets).map(([k, v]) => `${k}=${v}`).join('\n')}\n`);
 
 /* ── 2. Cloudflare is gone ──────────────────────────────────────────── */
@@ -137,6 +160,20 @@ const envelope = await buildCustodyEnvelope({
   },
 });
 writeFileSync(envelopeFile, JSON.stringify(envelope));
+
+/* ── the ledger file is all that is left ────────────────────────────── */
+{
+  const held = readFileSync(join(copyDir, 'ledger.txt'), 'utf8');
+  check('the copy holds the same ledger file as GitHub', held === hub.text);
+  const pieces = JSON.parse(before.rows.keeper_pieces).filter((p) => ['active', 'superseded'].includes(p.plate_status));
+  const back = fromLedger(held);
+  check('every registered piece is in it, with its number', pieces.length > 0 && pieces.every((p) => back.pieces.get(p.public_code)?.pieceId === p.piece_id), `${pieces.length} pieces`);
+  const passed = JSON.parse(before.rows.artwork_lineage_events).filter((e) => e.event_type === 'transferred' && pieces.some((p) => p.id === e.keeper_piece_id)).length;
+  check('and every time one passed on', [...back.pieces.values()].flatMap((p) => p.lines).filter((l) => l.what === 'Passed to a new keeper').length === passed && passed > 0, `${passed} times`);
+  check('and no secret, name or email address', !/rehearsal\.invalid|@/.test(held) && !sealed.some((s) => held.includes(s)));
+  const small = await siteFromLedger(held);
+  check('it makes a site that answers every code', ['Q/ABCD', 'Q/WXYZ', ...pieces.map((p) => `qr/${p.public_code}`)].every((path) => small.has(`${path}/index.html`)), `${small.size} files`);
+}
 
 /* ── 3. the plain site, on a server that only knows files ───────────── */
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', json: 'application/json', xml: 'application/xml', woff2: 'font/woff2' };

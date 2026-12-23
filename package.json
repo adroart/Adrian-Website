@@ -25,6 +25,7 @@
     "sitemap": "tsx scripts/generate-sitemap.ts",
     "ledger": "tsx scripts/registry-ledger.ts",
     "copies": "tsx scripts/copies/run.mjs",
+    "ledger:site": "tsx scripts/copies/ledger-site.mjs",
     "copies:bring-back": "tsx scripts/copies/bring-back.mjs",
     "atlas:import-source": "tsx scripts/import-atlas-source.ts",
     "collector:prototype": "node scripts/build-collector-prototype.mjs",

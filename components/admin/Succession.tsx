@@ -137,7 +137,9 @@ type ConfigStatus = {
   recoveryExportConfigured: boolean;
   recordsBucketConfigured: boolean;
   driveConfigured: boolean;
-  /** The last report of the daily safe copies job; null when it has never run. */
+  /** Whether every line is in ledger.txt on GitHub; null when that is not switched on. */
+  ledgerFile: { lines: number; waiting: number; problem: string | null; written: boolean } | null;
+  /** The last report of the safe copies job; null when it has never run. */
   safeCopies: {
     at: string; ok: boolean; lastGoodAt: string | null; late: boolean;
     places: { name: string; ok: boolean; files: number; waiting: number }[];
@@ -148,6 +150,7 @@ const emptyConfigStatus: ConfigStatus = {
   recoveryExportConfigured: false,
   recordsBucketConfigured: false,
   driveConfigured: false,
+  ledgerFile: null,
   safeCopies: null,
 };
 
@@ -262,6 +265,7 @@ const Succession: React.FC = () => {
         recoveryExportConfigured: Boolean(data.recoveryExportConfigured),
         recordsBucketConfigured: Boolean(data.recordsBucketConfigured),
         driveConfigured: Boolean(data.driveConfigured),
+        ledgerFile: data.ledgerFile ?? null,
         safeCopies: data.safeCopies ?? null,
       });
     } catch (error) {
@@ -529,18 +533,35 @@ const Succession: React.FC = () => {
                       }
                     />
                     <Line
-                      title="Daily safe copies"
+                      title="The ledger on GitHub"
+                      state={
+                        <Reading tone={!config.ledgerFile ? 'quiet' : config.ledgerFile.problem ? 'wrong' : 'warm'}>
+                          {!config.ledgerFile ? 'Not switched on yet'
+                            : config.ledgerFile.problem ? 'Needs a look'
+                              : config.ledgerFile.written ? 'Every line is written' : 'Writing'}
+                        </Reading>
+                      }
+                      note={!config.ledgerFile
+                        ? 'One plain text file with a line for every piece registered or passed on.'
+                        : config.ledgerFile.problem?.startsWith('ledger_')
+                          ? 'A line in the file was changed or taken out. Nothing more is written until that is put right.'
+                          : config.ledgerFile.problem
+                            ? `${config.ledgerFile.waiting} still to be written. GitHub could not be reached, or no longer takes the key.`
+                            : `${config.ledgerFile.lines} lines`}
+                    />
+                    <Line
+                      title="Safe copies"
                       state={
                         <Reading tone={!config.safeCopies ? 'quiet' : config.safeCopies.ok && !config.safeCopies.late ? 'warm' : 'wrong'}>
                           {!config.safeCopies ? 'Not switched on yet'
                             : config.safeCopies.lastGoodAt
-                              ? `Last complete ${new Date(config.safeCopies.lastGoodAt).toLocaleDateString()}`
+                              ? `Last looked ${new Date(config.safeCopies.lastGoodAt).toLocaleDateString()}`
                               : 'Not complete yet'}
                         </Reading>
                       }
                       note={config.safeCopies
                         ? config.safeCopies.places.map((place) => `${place.name}: ${place.ok ? `${place.files} files` : 'failed'}${place.waiting ? `, ${place.waiting} still to come` : ''}`).join(' · ')
-                        : 'Everything leaves Cloudflare each night, for your Google Drive and one more place.'}
+                        : 'Whenever something changed, a copy leaves Cloudflare for your Google Drive and one more place.'}
                     />
                     <Line
                       title="Handbook blanks"

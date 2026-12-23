@@ -3,6 +3,7 @@ import { buildLineageEvent } from './_lib/lineage.js';
 import { projectCollectorField } from './_lib/collectorField.js';
 import { readPublicPieceLights } from './_lib/pieceLight.js';
 import { readGuestFeeding } from './_lib/pieceWall.js';
+import { writeLedger } from './_lib/plainLedger.js';
 import { warnIfCopiesStopped } from './_lib/safeCopies.js';
 import {
   canonicalizeAtlasSourceEvent,
@@ -368,9 +369,13 @@ export async function onRequest({ request, env, waitUntil }) {
   if (request.method !== 'GET') {
     return json({ ok: false, error: 'method_not_allowed' }, 405);
   }
-  // This page is asked for every day, so it also notices when the daily safe
+  // This page is asked for every day, so it also notices when the safe
   // copies have stopped (at most one look an hour, after the visitor is served).
-  if (typeof waitUntil === 'function') waitUntil(warnIfCopiesStopped(env));
+  if (typeof waitUntil === 'function') {
+    waitUntil(warnIfCopiesStopped(env));
+    // And it writes any line of the ledger that GitHub could not take before.
+    waitUntil(writeLedger(env, { visit: true }));
+  }
   if (!env?.DB) return json({ ok: false, error: 'atlas_unavailable' }, 503);
   try {
     const state = await buildPublicAtlasState(env);

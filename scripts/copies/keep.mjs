@@ -1,6 +1,6 @@
 /** What stays and what goes. Pure rules, tested in tests/safe-copies.test.ts. */
 
-/** The dated database copies worth keeping: the last 30 days, then one a month for a year. */
+/** The dated database copies worth keeping: the last 30 days, then one a month for a year, and always the newest. */
 export function datesToKeep(dates, today) {
   const age = (date) => (Date.parse(today) - Date.parse(date)) / 86400000;
   const keep = new Set();
@@ -9,8 +9,9 @@ export function datesToKeep(dates, today) {
     if (age(date) < 30) keep.add(date);
     else if (age(date) < 366 && !months.has(date.slice(0, 7))) { keep.add(date); months.add(date.slice(0, 7)); }
   }
-  // If the job has not run for a year, the last copies are the only ones left.
-  if (!keep.size) for (const date of [...dates].sort().slice(-3)) keep.add(date);
+  // When nothing changed for a long time, the newest is old, and it is still today's.
+  const newest = [...dates].sort().at(-1);
+  if (newest) keep.add(newest);
   return keep;
 }
 

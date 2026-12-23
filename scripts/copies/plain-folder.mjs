@@ -3,7 +3,7 @@
  * they open the copy (canon/system/permanence.md).
  *
  *   START-HERE.html                       the one page guide
- *   the-ledger.html                       the open ledger: read it, add a line, pass it on
+ *   ledger.txt, the-ledger.html           the open ledger as plain text, and as a page to add a line on
  *   the-works/, the-writings/, records/   to read, on any computer, offline
  *   open-the-private-records.html         opens the locked files with the six words
  *   site/                                 the website as plain files, for any host
@@ -17,7 +17,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { cleanDestination } from '../../functions/api/_lib/shortLinks.js';
-import { ledgerData, ledgerHtml, openEntries, openLedger } from '../../utils/openLedger.ts';
+import { fromLedger, ledgerData, ledgerHtml } from '../../utils/openLedger.ts';
 import { renderHandbookMarkdown, renderSuccessorHandbookHtml } from '../../functions/api/_lib/successorHandbook.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -131,7 +131,11 @@ async function siteFiles({ dist, ledger, open, artworkIds }) {
   for (const path of asks) {
     const text = await open(`/${path}`);
     if (text === null || text.startsWith('<!') !== path.startsWith('api/records/')) missing.push(`site/${path}/index.html`);
-    else add(`${path}/index.html`, text);
+    else {
+      add(`${path}/index.html`, text);
+      // When it was asked for is not a change in what it says.
+      files.at(-1).sameAs = text.replace(/"generatedAt":"[^"]*"/g, '');
+    }
   }
   return { files, missing };
 }
@@ -178,34 +182,43 @@ async function pageWithProgram(name, title, fill = (html) => html) {
 export const openerPage = () => pageWithProgram('opener', 'Open the private records');
 
 /** Everything a visitor can already read about the pieces, as one file that can be added to by hand. */
-export async function openLedgerPage(ledger, titles) {
-  const lines = await openLedger(openEntries(ledger.lines, titles));
-  return pageWithProgram('open-ledger', 'The ledger of Adrian Rasmussen', (html) => html
-    .replace('<!--lines-->', () => ledgerHtml(lines)).replace('[]', () => ledgerData(lines)));
+export const openLedgerPage = (text) => pageWithProgram('open-ledger', 'The ledger of Adrian Rasmussen', (html) => html
+  .replace('<!--lines-->', () => ledgerHtml(text)).replace('>""<', () => `>${ledgerData(text)}<`));
+
+/**
+ * A small website made from ledger.txt and nothing else: the ledger to read,
+ * and every printed and engraved code leading to its piece in it. For when the
+ * file is all that is left.
+ */
+export async function siteFromLedger(text) {
+  const { pieces, engraved } = fromLedger(text);
+  if (!pieces.size) throw new Error('This file has no lines of the ledger in it.');
+  const files = new Map([['ledger.txt', text], ['index.html', await openLedgerPage(text)], ['.nojekyll', '']]);
+  const name = /^[A-Z0-9-]+$/; // also keeps a line somebody typed from naming a file outside the folder
+  for (const code of pieces.keys()) if (/^AR-/.test(code) && name.test(code)) files.set(`qr/${code}/index.html`, onward(`/#${code}`));
+  for (const [code, { piece }] of engraved) files.set(`Q/${code}/index.html`, onward(`/#${encodeURIComponent(piece)}`));
+  return files;
 }
 
 export function startPage(today) {
   const guide = readFileSync(join(REPO, 'docs/if-cloudflare-disappears.md'), 'utf8');
   const html = renderHandbookMarkdown(guide)
     // The guide names these; on the page they open.
-    .replace(/<code>((?:the-works|the-writings|records)\/index\.html|the-ledger\.html|open-the-private-records\.html|successors-handbook\.html)<\/code>/g, '<a href="$1">$1</a>');
+    .replace(/<code>((?:the-works|the-writings|records)\/index\.html|the-ledger\.html|ledger\.txt|open-the-private-records\.html|successors-handbook\.html)<\/code>/g, '<a href="$1">$1</a>');
   return page('Start here · Adrian Rasmussen', `${html}\n<p class="quiet">This copy was made on ${esc(today)}.</p>`);
 }
 
-export async function plainFolder({ dist, ledger, pictures, open, today }) {
+export async function plainFolder({ dist, ledger, openLedger, pictures, open, today }) {
   const { FULL_ARCHIVE } = await import('../../data/mockData.ts');
   const { STORIES } = await import('../../data/generatedStories.ts');
   const { files, missing } = await siteFiles({ dist, ledger, open, artworkIds: FULL_ARCHIVE.map((a) => a.id) });
   const add = (path, text) => files.push({ path, bytes: Buffer.from(text) });
   add('START-HERE.html', startPage(today));
+  // The day on it is not news by itself.
+  files.at(-1).sameAs = startPage('');
   add('successors-handbook.html', renderSuccessorHandbookHtml());
-  const catalogue = new Map(FULL_ARCHIVE.map((a) => [a.id, a.title]));
-  const registry = new Map(files.filter((f) => f.path.startsWith('site/api/registry/')).map((f) => [f.path.split('/')[3], f.bytes]));
-  add('the-ledger.html', await openLedgerPage(ledger, (id, code) => {
-    // A piece registered after the catalogue was printed is named only by its own page.
-    if (catalogue.has(id)) return catalogue.get(id);
-    try { return JSON.parse(registry.get(code)).identity.title; } catch { return undefined; }
-  }));
+  add('ledger.txt', openLedger);
+  add('the-ledger.html', await openLedgerPage(openLedger));
   add('the-works/index.html', worksPage(FULL_ARCHIVE, pictures));
   add('the-writings/index.html', writingsPage(STORIES));
   add('open-the-private-records.html', await openerPage());

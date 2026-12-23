@@ -1,7 +1,7 @@
 /**
- * What leaves Cloudflare every day (canon/system/permanence.md).
+ * What leaves Cloudflare whenever something changed (canon/system/permanence.md).
  *
- * The daily job (scripts/copies/run.mjs, started by GitHub) asks for these
+ * The job (scripts/copies/run.mjs, started by GitHub, which looks once a day) asks for these
  * through /api/copies/*. Anything private is locked here, before it leaves, so
  * neither GitHub nor Google ever holds it in the clear, and the job itself
  * never has the key.
@@ -21,7 +21,7 @@ export const COPIED_BUCKETS = {
 const RECEIPT_KEY = 'safe-copies/last.json';
 const WARNED_KEY = 'safe-copies/warned.json';
 const DAY = 86400000;
-/** Two missed nights are bad luck; the third is a stopped job. */
+/** The job looks once a day, and says so even when nothing was new. Two missed days are bad luck; the third is a stopped job. */
 export const SILENCE_DAYS = 3;
 
 function coded(code) { return Object.assign(new Error(code), { code }); }
@@ -44,14 +44,24 @@ export function bucketFor(env, name) {
 export async function lockedDatabase(env) {
   if (!env?.DB) throw coded('db_not_configured');
   const key = copyKey(env);
-  return lockDatabase(await readWholeCopy(env.DB), key);
+  const copy = await readWholeCopy(env.DB);
+  return { bytes: await lockDatabase(copy, key), contents: await contentsMark(copy, key.key) };
+}
+
+/**
+ * The same as long as nothing in the database changed, so an unchanged one is
+ * not copied again. Mixed with the key: by itself it says nothing about what is inside.
+ */
+async function contentsMark({ schema, tables }, key) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([key, schema, tables])));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 
 export async function listFiles(env, name, cursor) {
   const { bucket } = bucketFor(env, name);
   const page = await bucket.list({ limit: 1000, ...(cursor ? { cursor } : {}), include: ['httpMetadata'] });
   return {
-    files: page.objects.filter((o) => !o.key.startsWith('safe-copies/')).map((o) => ({
+    files: page.objects.filter((o) => !/^(safe-copies|ledger)\//.test(o.key)).map((o) => ({
       key: o.key, etag: o.etag, size: o.size, type: o.httpMetadata?.contentType || '',
     })),
     cursor: page.truncated ? page.cursor : null,
@@ -109,7 +119,7 @@ let lastLook = 0;
 /**
  * The job warns when it fails, but a job that no longer runs says nothing.
  * So the site watches it: once an hour at most, a visit looks at the last
- * receipt and writes to Adrian when no good copy has left for SILENCE_DAYS.
+ * receipt and writes to Adrian when the job has not looked, or not finished, for SILENCE_DAYS.
  */
 export async function warnIfCopiesStopped(env, { now = new Date(), fetchImpl = fetch, force = false } = {}) {
   if (!env?.RESEND_API_KEY || !env?.ARTWORK_REGISTRY_BACKUP) return false;
@@ -130,9 +140,9 @@ export async function warnIfCopiesStopped(env, { now = new Date(), fetchImpl = f
         from: `Adrian Rasmussen Art <${env.RESEND_FROM_EMAIL || 'noreply@adrianrasmussen.com'}>`,
         to: [env.INQUIRY_TO_EMAIL || 'technicianofthesacred@gmail.com'],
         subject: 'Your safe copies have stopped',
-        text: `No complete copy of your website and registry has left Cloudflare for ${days} days.\n\n`
-          + 'Nothing is lost, and the older copies are still where they were. But anything new since then is only in one place.\n\n'
-          + 'The daily job is "Safe copies" on GitHub:\nhttps://github.com/adroart/Adrian-Website/actions/workflows/safe-copies.yml\n'
+        text: `Your safe copies have not been checked for ${days} days.\n\n`
+          + 'Nothing is lost, and the older copies are still where they were. But anything new since then may be in one place only.\n\n'
+          + 'The job is "Safe copies" on GitHub:\nhttps://github.com/adroart/Adrian-Website/actions/workflows/safe-copies.yml\n'
           + 'If GitHub says it is disabled, press Enable. If it is failing, the last run says why.\n',
       }),
     });

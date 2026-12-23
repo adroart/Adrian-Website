@@ -10,7 +10,7 @@ Copy the whole folder to a second place before anything else, such as a USB disk
 
 Double-click these. They open on any computer, without internet.
 
-- `the-ledger.html` is the ledger: every piece, its codes and its history. You can add a line to it and save it.
+- `the-ledger.html` is the ledger: every piece, its codes and its history. You can add a line to it and save it. `ledger.txt` is the same ledger as plain text, which any computer can read and any printer can print.
 - `the-works/index.html` shows every work, with its picture.
 - `the-writings/index.html` holds the writings.
 - `records/index.html` has one page for each registered piece.

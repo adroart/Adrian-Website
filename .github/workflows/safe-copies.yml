@@ -1,6 +1,6 @@
-# Every night, everything the project is leaves Cloudflare and lands in two
-# places Cloudflare has no part in: Adrian's Google Drive and a private
-# repository. What it does and why: canon/system/permanence.md. How to switch it
+# Once a day this looks whether anything on the site changed. If so, what changed
+# is copied to two places Cloudflare has no part in: Adrian's Google Drive and a
+# private repository. If not, nothing is written (canon/rulings.md H20). What it does and why: canon/system/permanence.md. How to switch it
 # on: docs/safe-copies-setup.md.
 #
 # It waits until the repository variable SAFE_COPIES_ENABLED is 'true'.
@@ -38,7 +38,7 @@ jobs:
           cache: npm
       - run: npm ci
       # A build that fails must not stop the database from being copied: the
-      # job then keeps yesterday's pages and says so.
+      # job then keeps the older pages and says so.
       - name: Build the site
         continue-on-error: true
         run: npm run build

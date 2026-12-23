@@ -20,6 +20,7 @@
 import { jsonResponse, requireRegistryUnlock, requireDb } from '../_lib/admin.js';
 import { isMissingTableError } from '../_lib/keeper.js';
 import { isDriveSyncConfigured } from '../_lib/driveSync.js';
+import { ledgerStatus } from '../_lib/plainLedger.js';
 import { daysSilent, readReceipt, SILENCE_DAYS } from '../_lib/safeCopies.js';
 import { sanitizeSuccessionRecord, emptySuccessionRecord } from '../../../utils/adminSuccession.ts';
 
@@ -40,7 +41,7 @@ function configurationStatus(env) {
   };
 }
 
-/** What the daily job last reported, or null when it has never run. */
+/** What the copy job last reported, or null when it has never run. */
 async function safeCopiesStatus(env) {
   try {
     const receipt = await readReceipt(env);
@@ -86,6 +87,7 @@ export async function onRequest({ request, env }) {
         fields: fieldsFromRow(row),
         ...configurationStatus(env),
         safeCopies: await safeCopiesStatus(env),
+        ledgerFile: await ledgerStatus(env),
       });
     }
 

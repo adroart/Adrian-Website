@@ -1,10 +1,11 @@
 /**
- * /api/copies/*  what the daily safe-copies job takes away (scripts/copies/run.mjs).
+ * /api/copies/*  what the safe-copies job takes away (scripts/copies/run.mjs).
  *
  *   GET  database                      the whole database, locked
  *   GET  files?bucket=&cursor=         what a bucket holds
  *   GET  file?bucket=&key=             one file (locked when it is private)
  *   GET  ledger                        registry-ledger.jsonl (holds no secrets)
+ *   GET  open-ledger                   ledger.txt, the ledger anyone may read
  *   GET  records                       every public piece record, as a zip
  *   POST receipt                       the job says how it went
  *
@@ -15,6 +16,7 @@
 import { constantTimeEqual, jsonResponse } from '../_lib/admin.js';
 import { copiedFile, listFiles, lockedDatabase, saveReceipt } from '../_lib/safeCopies.js';
 import { buildLedgerFile } from '../_lib/registryLedgerExport.js';
+import { currentLedger } from '../_lib/plainLedger.js';
 import { buildPieceRecordsArchive } from '../_lib/recordArchive.js';
 
 const STATUS = {
@@ -22,8 +24,8 @@ const STATUS = {
   unknown_bucket: 400, file_not_found: 404,
 };
 
-const send = (body, type) => new Response(body, {
-  headers: { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+const send = (body, type, more = {}) => new Response(body, {
+  headers: { ...more, 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
 });
 
 export async function onRequest({ request, env, params }) {
@@ -36,10 +38,14 @@ export async function onRequest({ request, env, params }) {
   const query = new URL(request.url).searchParams;
   try {
     switch (what) {
-      case 'GET database': return send(await lockedDatabase(env), 'application/octet-stream');
+      case 'GET database': {
+        const { bytes, contents } = await lockedDatabase(env);
+        return send(bytes, 'application/octet-stream', { 'X-Copy-Contents': contents });
+      }
       case 'GET files': return jsonResponse({ ok: true, ...await listFiles(env, query.get('bucket'), query.get('cursor')) });
       case 'GET file': return send(await copiedFile(env, query.get('bucket'), query.get('key') || ''), 'application/octet-stream');
       case 'GET ledger': return send((await buildLedgerFile(env)).body, 'application/x-ndjson; charset=utf-8');
+      case 'GET open-ledger': return send(await currentLedger(env), 'text/plain; charset=utf-8');
       case 'GET records': return send((await buildPieceRecordsArchive(env)).bytes, 'application/zip');
       case 'POST receipt': return jsonResponse({ ok: true, receipt: await saveReceipt(env, await request.json().catch(() => null)) });
       default: return jsonResponse({ ok: false, error: 'not_found' }, 404);

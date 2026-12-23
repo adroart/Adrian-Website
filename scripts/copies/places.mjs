@@ -1,6 +1,6 @@
 /**
  * The places a copy is kept. Each one remembers, in its own state.json, what it
- * holds and which version, so a night only moves what changed.
+ * holds and which version, so only what changed is moved.
  *
  *   folderPlace  a plain folder: a disk, or a private git repository's checkout
  *   drivePlace   a folder in Google Drive
@@ -27,12 +27,12 @@ export function safePath(path) {
  * The part that may be shared one day: Adrian's own work and the open ledger. A list
  * of what goes in, so anything new stays out until someone adds it here.
  * A repository made public shows its whole past, so nothing private or locked
- * may ever be put in this one, not even for a night. That rules out the
+ * may ever be put in this one, not even for a day. That rules out the
  * registry's own ledger, whose lines carry each Ownership Code sealed: a sealed
- * thing in public can be tried on forever. the-ledger.html is the open one.
+ * thing in public can be tried on forever. ledger.txt is the open one.
  */
 export const SHAREABLE = [
-  'START-HERE.html', 'the-ledger.html', 'successors-handbook.html',
+  'START-HERE.html', 'ledger.txt', 'the-ledger.html', 'successors-handbook.html',
   'the-works/', 'the-writings/', 'site/',
 ];
 /**
@@ -81,12 +81,12 @@ export function folderPlace({ dir, name = 'folder', skip = [], only = null, maxB
     async save() { writeFileSync(join(root, STATE), JSON.stringify({ version: 1, files }, null, 1)); },
     async finish() {
       await this.save();
-      if (!git) return;
-      // One commit, replaced each night. The dated database copies are the
+      if (!git || !run('status', '--porcelain')) return; // nothing changed, nothing to send
+      // One commit, replaced each time. The dated database copies are the
       // history; a git history would keep what someone asked Adrian to erase.
-      run('checkout', '-q', '--orphan', 'tonight');
+      run('checkout', '-q', '--orphan', 'new-copy');
       run('add', '-A');
-      run('-c', 'user.name=Safe copies', '-c', 'user.email=copies@invalid', 'commit', '-q', '--allow-empty', '-m', `Safe copy ${new Date().toISOString().slice(0, 10)}`);
+      run('-c', 'user.name=Safe copies', '-c', 'user.email=copies@invalid', 'commit', '-q', '-m', `Safe copy ${new Date().toISOString().slice(0, 10)}`);
       run('push', '-q', '--force', git.remote ?? 'origin', `HEAD:${git.branch ?? 'main'}`);
     },
   };

@@ -33,7 +33,7 @@ The wood holds only `https://adrianrasmussen.com/Q/<four characters>`. That addr
 | The ledger | `registry-ledger.jsonl`, the chained file of the whole registry, now with every engraved code and where it leads. Kept in Adrian's own folders and Google Drive, away from Cloudflare | By hand today, with the download and sync buttons in the admin pages |
 | The list | The list downloaded from the private `/qr` page, kept with Adrian's own files, away from Cloudflare | By hand, whenever new codes are engraved |
 
-The first two are in one Cloudflare account. Only the ledger and the list survive losing it. Once the daily safe copies are switched on, all of it leaves every night, as described below.
+The first two are in one Cloudflare account. Only the ledger and the list survive losing it. Once the ledger file and the safe copies are switched on, all of it leaves by itself, as described below.
 
 ## When something moves
 - **A page moves or goes away.** Lead its codes to the new address on `/qr`, or leave a redirect. Do this before the old page is removed. Guests' walls are `/wall/<code>` and works are `/works/<id>`: those two addresses stay.
@@ -53,7 +53,7 @@ Three gaps were found on 23 December 2026. All three are built. **None is switch
 
 | The gap | What closes it |
 |---|---|
-| Nothing left Cloudflare on its own | A nightly job on GitHub ([safe-copies.yml](../../.github/workflows/safe-copies.yml)) puts everything in Adrian's Google Drive and a private GitHub repository. It writes to him when a part fails, and the website writes to him when the job goes silent for three days |
+| Nothing left Cloudflare on its own | A job on GitHub ([safe-copies.yml](../../.github/workflows/safe-copies.yml)) looks once a day and, when something changed, puts it in Adrian's Google Drive and a private GitHub repository. It writes to him when a part fails, and the website writes to him when the job goes silent for three days |
 | The encrypted copy left things out | The whole copy ([utils/wholeCopy.ts](../../utils/wholeCopy.ts)) takes every table there is, and names the few it leaves out with the reason. `tests/whole-copy.test.ts` fails when a new table is forgotten. The private files travel locked beside it |
 | A non-technical person could not put a site back | The copy is a plain folder. It holds a page to start from, the works, the writings, the records, and a **site** folder any host can show, engraved codes included. The guide: [if-cloudflare-disappears.md](../../docs/if-cloudflare-disappears.md) |
 
@@ -70,11 +70,11 @@ When something new is stored:
 - A new file store must be added to `COPIED_BUCKETS` in [safeCopies.js](../../functions/api/_lib/safeCopies.js).
 
 ## The open ledger
-**Changing (H20, 23 December 2026):** Adrian wants the ledger low-tech and not reliant on Cloudflare's database, and no nightly copies. The proposed design, not built: [plain-ledger.md](../../todo/plans/plain-ledger.md). What follows is what exists today.
+**One plain file, not in Cloudflare (H20).** Adrian, 23 December 2026: "the thing probably shouldn't be saved in a Cloudflare database because then it's reliant on Cloudflare, there's no way to have it be low-tech." So the ledger is `ledger.txt`, plain text in a GitHub repository of its own, one line for each thing that happened. The website's database decides who may pass a piece on, and writes the line the moment it says yes ([plainLedger.js](../../functions/api/_lib/plainLedger.js)). Built and tried with practice pieces, not switched on: it needs the repository and its key ([how](../../docs/safe-copies-setup.md#the-ledger-file), [design](../../todo/plans/plain-ledger.md)).
 
 Adrian, 23 December 2026, on printed cards that would open a locked file: "It's too much security. I think AI will be able to crack this before this happens. This is an art project. That allows a ledger to live." The cards are gone (they were built the same day and never used). Nothing that must last is behind a lock.
 
-`the-ledger.html` is the whole ledger in one file. Anyone can open it without internet, read it, add a line, save it and give it to the next person. It is made every night from the registry ([utils/openLedger.ts](../../utils/openLedger.ts), [the page](../../scripts/copies/open-ledger.html)).
+`the-ledger.html` is that file as a page. Anyone can open it without internet, read it, add a line, save it and give it to the next person. It is made from `ledger.txt` ([utils/openLedger.ts](../../utils/openLedger.ts), [the page](../../scripts/copies/open-ledger.html)).
 
 | Shows | Leaves out |
 |---|---|
@@ -88,7 +88,7 @@ Adrian, 23 December 2026, on printed cards that would open a locked file: "It's 
 - A new kind of record stays out until it is named in `openEntries`. `tests/open-ledger.test.ts` guards what must not show.
 - The registry's own `registry-ledger.jsonl` is not the open one: its lines carry each Ownership Code sealed. It stays in the private places.
 
-The locked nightly copy is only for bringing the whole site back, accounts included, and for settling Adrian's affairs. The work does not depend on anyone opening it.
+The locked copy is only for bringing the whole site back, accounts included, and for settling Adrian's affairs. The work does not depend on anyone opening it.
 
 Tried with practice pieces on 23 December 2026: the site deleted, the ledger opened from the disk, a piece passed on, the file saved, and the saved copy opened again with the line in it.
 

@@ -16,10 +16,10 @@
 <p><button>Add the line</button></p>
 </form>
 <p id="said" role="status" aria-live="polite"></p>
-<p id="keep" hidden><button type="button" id="save">Save the ledger</button></p>
+<p id="keep" hidden><button type="button" id="save">Save the ledger</button> <button type="button" id="save-text">Save it as plain text</button></p>
 <h2>How it stays alive</h2>
 <p>This page is the whole ledger, in one file. It needs no website, no password and no company. When you save it, you have a new copy with your line in it. Give that copy to the person who has the piece now, and to anyone else who keeps one.</p>
 <p>Each line holds a mark made from the line before. If a line in one copy is changed or taken out, that page says so. Then look at another copy.</p>
 </div>
 <style>#add input,#add select,#add textarea{font:inherit;width:100%;max-width:28rem;padding:.5rem;margin-top:.25rem}button{font:inherit;padding:.6rem 1.5rem;cursor:pointer}</style>
-<script type="application/json" id="ledger">[]</script>
+<script type="application/json" id="ledger">""</script>

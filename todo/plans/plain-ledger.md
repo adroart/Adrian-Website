@@ -1,14 +1,14 @@
 # The ledger as a plain file
 
-Status: **design, waiting for Adrian's yes. Nothing here is built.** Written 23 December 2026. His words and what is settled: [rulings](../../canon/rulings.md) H20. What exists today: [permanence](../../canon/system/permanence.md).
+Status: **built on version 2 and tried with practice pieces. Not switched on.** The repository, its key and anything public each wait for Adrian's yes. Written 23 December 2026. His words and what is settled: [rulings](../../canon/rulings.md) H20. How to switch it on: [setup](../../docs/safe-copies-setup.md).
 
 Adrian, 23 December 2026: "the thing probably shouldn't be saved in a Cloudflare database because then it's reliant on Cloudflare, there's no way to have it be low-tech."
 
 ## The shape
-- **The ledger is `ledger.txt`**, in a GitHub repository of its own. One line for each thing that happened, oldest first, only ever added to: date, code on the piece, what happened, details, mark. The mark is SHA-256 of the mark before it and the line, shortened to 16 characters, so a changed or missing line shows.
-- **The database decides, the file records.** The database checks sign-ins and Ownership Codes and lets one person through when two want the same piece. The moment it accepts an event, a line waits to be written, and the site writes it to GitHub.
-- **An event is confirmed when its line is in the file.** Until then the page says it is being written.
-- **When the two disagree** about a public fact, the file wins. Adrian is told first; nothing is corrected silently.
+- **The ledger is `ledger.txt`**, in a GitHub repository of its own. One line for each thing that happened, oldest first, only ever added to: date, code on the piece, what happened, details, mark. The mark is SHA-256 of the whole line before it and the line, shortened to 16 characters, so a changed or missing line shows.
+- **The database decides, the file records.** The database checks sign-ins and Ownership Codes and lets one person through when two want the same piece. Right after it accepts an event, the site writes the line to GitHub.
+- **An event is confirmed when its line is in the file.** Today the studio's succession page shows it. The keeper's screens say nothing about it, because their words are locked.
+- **When the two disagree** about a public fact, the file wins. When a line was changed or taken out, the site stops writing and tells Adrian; nothing is corrected silently.
 
 ## What goes where
 | In the file | Only in the database |
@@ -24,27 +24,22 @@ Names stay out because a line in a kept history can never be taken back, and a p
 | What | Then |
 |---|---|
 | Two lines at once | GitHub refuses a write made from an old version (409). The site reads again, adds its line and tries again |
-| GitHub is down | The line waits in the database. The next event or visit sends it. Nobody is turned away |
+| GitHub is down | The line is still missing from the file, and the next event or visit writes it. Nobody is turned away. After two days Adrian gets an email |
 | GitHub took the line but the answer was lost | The site finds the line already there and does not write it twice |
 | Cloudflare is gone | Pieces, codes and history are rebuilt from the file. Accounts, private words and who holds what are not: they need the locked copy. Without it, whoever has the piece is its keeper (H18) |
 | GitHub is gone | Any copy of the file goes on. The database can write the file again |
 
-Tried on 23 December 2026 with a throwaway script, the practice registry and a pretend GitHub: 5 pieces and 13 events rebuilt from the file alone, 40 lines at once, an outage, a lost answer, an altered line. All held. Not tried against the real GitHub.
+Tried on 23 December 2026 with practice pieces and a pretend GitHub (`tests/plain-ledger.test.ts`, `scripts/copies/rehearse.mjs`). Not tried against the real GitHub or the real registry.
 
-## What it takes
-1. Every event already goes through one table, `artwork_lineage_events`, from about eight places in the code. One trigger there can put the line in a waiting list, so no route has to remember to.
-2. Engraved codes (`short_links`) need the same.
-3. One function that writes the waiting lines, called after an event and on later visits. It writes to Adrian when lines have waited too long.
-4. A GitHub key kept in Cloudflare that can write to that one repository only. A key that lapses must be noticed: GitHub removes tokens unused for a year.
-5. `the-ledger.html` is made from the file, as the page to read it on.
-6. GitHub reads and writes files up to 1 MB the simple way, room for thousands of lines, and up to 100 MB with a different request.
+## How it is built
+- **Nothing is remembered, everything is compared.** The site works out every line the registry calls for, reads the file, and adds what is missing. So no event can be forgotten, and there is no change to the database. [utils/openLedger.ts](../../utils/openLedger.ts), [plainLedger.js](../../functions/api/_lib/plainLedger.js).
+- **When:** after every change that worked ([_middleware.js](../../functions/api/_middleware.js)), and on visits, at most once a minute, for what was missed.
+- **A line typed in by hand** on GitHub is kept, and the next mark protects it.
+- **Back from the file alone:** `npm run ledger:site -- ledger.txt a-new-folder`.
+- **The private copy** of everything else stays locked, and is made only when something changed: a job looks once a day. It has to look, because a dream or a guest's words change nothing in the ledger.
 
-Each needs Adrian's own yes: the repository, the key, the migration on the live database, making the file public.
-
-## What changes in the rulings if he says yes
+## What changes in the rulings when it is switched on
 - **G28**: the file becomes the ownership record's public part, and this site its only writer. Mandala Codes still reads and never writes.
 - **H17**: copies are made when something changed, not every day.
 - **Unchanged**: G21 (30 days), S4 (prices stay private), D19 (engraved codes), G24 (one number, forever).
 
-## Still open
-- The locked private copy of everything else. Recommended: keep it, made only when something changed.

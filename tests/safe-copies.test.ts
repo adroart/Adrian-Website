@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { datesToKeep, openPath, settleGone } from '../scripts/copies/keep.mjs';
 import { drivePlace, folderPlace, safePath, SHAREABLE } from '../scripts/copies/places.mjs';
 import { codePages, openerPage, openLedgerPage, readStoredZip, startPage } from '../scripts/copies/plain-folder.mjs';
@@ -31,7 +32,8 @@ function fakeSource(over: Record<string, unknown> = {}, files: Record<string, Fi
   const asked: string[] = [];
   return {
     asked,
-    database: async () => Buffer.from(await lock('database', Buffer.from('{}'), KEY)),
+    database: async () => ({ bytes: Buffer.from(await lock('database', Buffer.from('{}'), KEY)), contents: 'c1' }),
+    openLedger: async () => '2026-12-23 | AR-ABCDEFGH | Written into the ledger | First Light, UL-001\n',
     ledger: () => ledgerText(['ABCD', '/works/UL-1'], ['EFGH', '/wall/AR-ABCDEFGH']),
     records: async () => Buffer.from(buildStoredZip([{ name: 'records/index.html', bytes: Buffer.from('all') }])),
     files: async (b: string) => Object.entries(files[b] ?? {}).map(([key, f]) => ({ key, etag: f.etag, type: f.type, size: f.body.length })),
@@ -55,8 +57,8 @@ function fakeDist(dir: string) {
   return dist;
 }
 
-describe('one night of copying', () => {
-  it('fills the folder, and the next night moves only what changed', async () => inTemp(async (dir) => {
+describe('one copy', () => {
+  it('fills the folder, and the next time moves only what changed', async () => inTemp(async (dir) => {
     const dist = fakeDist(dir);
     const files = {
       private: { 'doors/ana-photo.jpg': { etag: 'p1', type: 'image/jpeg', body: 'locked by the site' } },
@@ -85,10 +87,14 @@ describe('one night of copying', () => {
     source.asked.length = 0;
     assert.equal((await night('2026-12-24')).ok, true);
     assert.deepEqual(source.asked, ['media/image/adrian/earth']);
-    assert.ok(existsSync(at('private/database/2026-12-23.locked')) && existsSync(at('private/database/2026-12-24.locked')));
+    // The database had nothing new in it, so it is not saved again. The next day it has.
+    assert.deepEqual(readdirSync(at('private/database')), ['2026-12-23.locked']);
+    source.database = async () => ({ bytes: Buffer.from(await lock('database', Buffer.from('{"a":1}'), KEY)), contents: 'c2' });
+    await night('2026-12-25');
+    assert.deepEqual(readdirSync(at('private/database')).sort(), ['2026-12-23.locked', '2026-12-25.locked']);
   }));
 
-  it('keeps yesterday when a part fails, still copies the rest, and says so', async () => inTemp(async (dir) => {
+  it('keeps the older one when a part fails, still copies the rest, and says so', async () => inTemp(async (dir) => {
     const dist = fakeDist(dir);
     const places = () => [folderPlace({ dir: join(dir, 'copy') })];
     await safeCopy({ source: fakeSource(), places: places(), dist, log: quiet } as never);
@@ -99,12 +105,35 @@ describe('one night of copying', () => {
       places: places(), dist, log: (line: string) => said.push(line),
     } as never);
     assert.equal(report.ok, false);
-    assert.deepEqual(report.problems.map((p: { why: string }) => p.why), ['site_not_reached', 'ledger_got_shorter', 'no_ledger_tonight']);
+    assert.deepEqual(report.problems.map((p: { why: string }) => p.why), ['site_not_reached', 'ledger_got_shorter', 'no_ledger']);
     assert.equal(readFileSync(join(dir, 'copy/registry-ledger.jsonl'), 'utf8'), before);
     assert.ok(existsSync(join(dir, 'copy/site/index.html')) && existsSync(join(dir, 'copy/site/Q/EFGH/index.html')));
     const mail = warningEmail(report.problems, 'https://x');
     assert.match(mail.text, /The database: the website could not be reached\./);
     assert.doesNotMatch(mail.text + mail.subject, /—|undefined/);
+  }));
+
+  it('writes nothing at all when nothing changed, not even a commit', async () => inTemp(async (dir) => {
+    const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+    const home = join(dir, 'home.git');
+    git('init', '-q', '--bare', '-b', 'main', home);
+    const dist = fakeDist(dir);
+    let asked = 0;
+    const source = fakeSource({ open: async () => JSON.stringify({ generatedAt: `moment ${asked += 1}`, said: 'the same' }) });
+    const look = (day: string) => {
+      // Each time from a fresh clone, as the job does.
+      const work = join(dir, day);
+      git('clone', '-q', home, work);
+      return safeCopy({ source, places: [folderPlace({ dir: work, git: {} } as never)], dist, now: new Date(`${day}T18:00:00Z`), log: quiet } as never);
+    };
+    assert.equal((await look('2026-12-23')).ok, true);
+    const first = git('-C', home, 'rev-parse', 'main');
+    assert.equal((await look('2026-12-24')).ok, true);
+    assert.equal(git('-C', home, 'rev-parse', 'main'), first);
+    source.openLedger = async () => '2026-12-23 | AR-ABCDEFGH | Written into the ledger | First Light, UL-001\n2026-12-25 | AR-ABCDEFGH | Passed to a new keeper\n';
+    assert.equal((await look('2026-12-25')).ok, true);
+    assert.notEqual(git('-C', home, 'rev-parse', 'main'), first);
+    assert.match(git('-C', home, 'show', 'main:ledger.txt'), /Passed to a new keeper/);
   }));
 
   it('one place that breaks does not stop the other', async () => inTemp(async (dir) => {
@@ -125,7 +154,7 @@ describe('one night of copying', () => {
     const shared = folderPlace({ dir: root, name: 'shared', only: SHAREABLE });
     const report = await safeCopy({ source: fakeSource({ open: async (path: string) => (path.startsWith('/api/records/') ? '<!doctype html>Ana was here' : '{"said":"Ana was here"}') }, files), places: [folderPlace({ dir: join(dir, 'whole') }), shared], dist: fakeDist(dir), log: quiet } as never);
     assert.deepEqual(report.problems, []);
-    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'site', 'state.json', 'successors-handbook.html', 'the-ledger.html', 'the-works', 'the-writings']);
+    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'ledger.txt', 'site', 'state.json', 'successors-handbook.html', 'the-ledger.html', 'the-works', 'the-writings']);
     for (const name of readdirSync(root, { recursive: true }) as string[]) {
       const full = join(root, name);
       if (!statSync(full).isFile()) continue;
@@ -151,13 +180,14 @@ describe('one night of copying', () => {
 });
 
 describe('what stays and what goes', () => {
-  it('keeps thirty days, then one a month for a year, and never nothing', () => {
+  it('keeps thirty days, then one a month for a year, and always the newest', () => {
     const days = Array.from({ length: 500 }, (_, i) => new Date(Date.UTC(2026, 11, 23) - i * 86400000).toISOString().slice(0, 10));
     const kept = [...datesToKeep(days, '2026-12-23')].sort();
     assert.ok(kept.length >= 41 && kept.length <= 43, String(kept.length));
     assert.equal(kept.at(-1), '2026-12-23');
     assert.ok(kept[0] >= '2025-12-22');
-    assert.equal(datesToKeep(['2020-01-01', '2020-01-02'], '2026-12-23').size, 2);
+    assert.deepEqual([...datesToKeep(['2020-01-01', '2020-01-02'], '2026-12-23')], ['2020-01-02']);
+    assert.ok(datesToKeep(['2026-11-02', '2026-11-20'], '2026-12-23').has('2026-11-20'));
   });
 
   it('lets an erased file go after thirty days, but not when many vanish at once', () => {
@@ -193,11 +223,11 @@ describe('the plain folder', () => {
 
   it('has a guide that fits what is in the folder, and an opener that never calls out', async () => {
     const guide = startPage('2026-12-23');
-    for (const link of ['the-ledger.html', 'the-works/index.html', 'the-writings/index.html', 'records/index.html', 'open-the-private-records.html', 'successors-handbook.html']) {
+    for (const link of ['ledger.txt', 'the-ledger.html', 'the-works/index.html', 'the-writings/index.html', 'records/index.html', 'open-the-private-records.html', 'successors-handbook.html']) {
       assert.ok(guide.includes(`<a href="${link}">`), link);
     }
     assert.doesNotMatch(guide, /—/);
-    for (const [html, scripts] of [[await openerPage(), 1], [await openLedgerPage({ lines: [] } as never, () => undefined), 2]] as const) {
+    for (const [html, scripts] of [[await openerPage(), 1], [await openLedgerPage(''), 2]] as const) {
       assert.doesNotMatch(html, /fetch\(|XMLHttpRequest|https?:\/\//);
       assert.equal(html.match(/<\/script/g)?.length, scripts);
       assert.doesNotMatch(html, /—/);
@@ -305,7 +335,7 @@ describe('the door the job comes through', () => {
   it('gives public files as they are, private ones only locked, and nothing when it cannot lock', async () => {
     const env = {
       COPIES_SERVICE_KEY: secret, MEDIA_BUCKET: fakeBucket({ 'image/a': 'picture' }),
-      ARTWORK_REGISTRY_BACKUP: fakeBucket({ 'doors/a.jpg': 'a private photograph', 'safe-copies/last.json': '{}' }),
+      ARTWORK_REGISTRY_BACKUP: fakeBucket({ 'ledger/state.json': '{}', 'doors/a.jpg': 'a private photograph', 'safe-copies/last.json': '{}' }),
     };
     const lockable = { ...env, REGISTRY_RECOVERY_EXPORT_KEY: KEY.key, REGISTRY_RECOVERY_EXPORT_KEY_ID: KEY.keyId };
     assert.equal(await (await ask('file?bucket=media&key=image/a', env)).text(), 'picture');

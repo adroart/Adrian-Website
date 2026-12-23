@@ -1,20 +1,23 @@
 /**
- * The open ledger: one page that is the whole record, for anyone to read, add
- * to and pass on (canon/rulings.md H18, canon/system/permanence.md).
+ * The ledger as a plain text file: one line for each thing that happened, that
+ * anyone can read, print, add to and pass on (canon/rulings.md H18, H20;
+ * todo/plans/plain-ledger.md).
  *
  * Adrian, 23 December 2026: "This is an art project. That allows a ledger to live."
  *
- * It is made from the registry ledger by naming what goes in, so anything new
- * stays out until someone adds it here. What a visitor can already read goes
- * in: the pieces, the codes, and that a piece passed on, with the date. No
- * keeper's name or address, nothing a keeper wrote, no price, and no Ownership
- * Code, not even the sealed ones the registry ledger carries.
+ *   2027-01-12 | AR-7NMDLV7H | Written into the ledger | First Light, UL-001 | 9a5f226fb80e6565
  *
- * Each line holds the mark of the line before it, so a line changed or taken
- * out in one copy shows. It proves order, not truth: a line is worth what the
- * piece and the people beside it say.
+ * It is made from the registry by naming what goes in, so anything new stays
+ * out until someone adds it here. What a visitor can already read goes in: the
+ * pieces, the codes, and that a piece passed on, with the day. No keeper's name
+ * or address, nothing a keeper wrote, no price, and no Ownership Code, not even
+ * the sealed ones the registry's own export carries.
+ *
+ * The mark at the end of a line is made from the whole line before it, so a
+ * line changed or taken out shows. It proves order, not truth: a line is worth
+ * what the piece and the people beside it say.
  */
-import type { LedgerLine } from './registryLedger';
+import type { LedgerRecord } from './registryLedger';
 
 export interface OpenEntry {
   /** YYYY-MM-DD, or '' when nobody wrote it down. */
@@ -22,43 +25,58 @@ export interface OpenEntry {
   /** The code on the piece. */
   piece: string;
   what: string;
-  title?: string;
-  number?: string;
-  /** Four characters engraved in the wood, and the page they open. */
-  engraved?: string;
-  leadsTo?: string;
-  /** Only on lines added by hand. */
-  words?: string;
-  name?: string;
+  details?: string;
 }
-export interface OpenLine { n: number; before: string; mark: string; entry: OpenEntry }
+/** A line as it stands in the file. Without a mark it was typed in by hand. */
+export interface OpenLine extends OpenEntry { mark: string; text: string }
+
+export const WRITTEN = 'Written into the ledger';
+export const PASSED = 'Passed to a new keeper';
+const ENGRAVED = 'Given an engraved code';
+const LED_ON = 'Its engraved code leads somewhere new';
 
 /** What happened, in words. An event that is not here is left out: it is workshop bookkeeping. */
 const HAPPENED: Record<string, string> = {
-  issued: 'Written into the ledger',
   first_bound: 'Found its first keeper',
-  transferred: 'Passed to a new keeper',
+  transferred: PASSED,
   superseded: 'Given a new plate',
   created: 'Made',
   placed: 'Found its place',
   moved: 'Moved to a new place',
   retired: 'Retired',
 };
-export const PASSED = HAPPENED.transferred;
+
+export const LEDGER_HEADING = `THE LEDGER OF ADRIAN RASMUSSEN
+
+Every piece he wrote into the record, and what has happened to it since.
+It is open. Read it, copy it, keep it, and add to it.
+
+One line for each thing that happened. A line is never changed or taken out.
+If something was wrong, add a line that says so.
+
+date | the code on the piece | what happened | more about it | mark
+
+The mark is made from the line and the whole line before it, so a line that
+was changed or taken out shows. A line written by hand can do without one.
+How to make it: SHA-256 of the line before, a new line, and this line up to
+its mark, without the " | " in between. Keep the first 16 characters.
+
+`;
 
 const day = (value: string | null) => (/^\d{4}-\d{2}-\d{2}/.exec(value ?? '')?.[0] ?? '');
+const engravedIn = (details = '') => /^([A-Z2-9]{4}) opens (.*)$/.exec(details);
 
-/** The registry ledger's lines, as the open ledger tells them, oldest first. */
-export function openEntries(lines: readonly LedgerLine[], titles: (pieceId: string, code: string) => string | undefined): OpenEntry[] {
+/** What the registry says happened, as lines of the ledger, oldest first. */
+export function openEntries(records: readonly LedgerRecord[], titleOf: (pieceId: string) => string | undefined): OpenEntry[] {
   const codes = new Map<string, string>();
   const chains = new Map<string, string>();
   const said: OpenEntry[] = [];
-  const records = lines.map((line) => line.record);
   for (const r of records) {
     // The same pieces a visitor can look up: a plate that was only drawn, or voided, is not a piece yet.
     if (r.kind === 'plate' && r.publicCode && ['active', 'superseded'].includes(r.plateStatus)) {
       codes.set(r.id, r.publicCode);
-      said.push({ on: day(r.registeredAt ?? r.plateGeneratedAt), piece: r.publicCode, what: 'A piece', title: titles(r.pieceId, r.publicCode) ?? r.pieceId, number: r.pieceId });
+      const title = titleOf(r.pieceId);
+      said.push({ on: day(r.registeredAt ?? r.plateGeneratedAt), piece: r.publicCode, what: WRITTEN, details: title ? `${title}, ${r.pieceId}` : r.pieceId });
     }
     if (r.kind === 'source-chain') chains.set(r.sourceChainId, r.keeperPieceId);
   }
@@ -71,61 +89,119 @@ export function openEntries(lines: readonly LedgerLine[], titles: (pieceId: stri
       // With its piece when the address names one, so that four characters in the wood are enough to find it.
       const known = /AR-[A-Z2-9]{8}/.exec(r.destination)?.[0] ?? '';
       const piece = [...codes.values()].includes(known) ? known : r.code;
-      said.push({ on: day(r.createdAt), piece, what: 'Engraved in wood', engraved: r.code, leadsTo: r.destination });
+      said.push({ on: day(r.createdAt), piece, what: ENGRAVED, details: `${r.code} opens ${r.destination}` });
     }
   }
   // Sorting is stable, so what happened to one piece on one day keeps its order.
   return said.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
 }
 
-const KEYS = ['on', 'piece', 'what', 'title', 'number', 'engraved', 'leadsTo', 'words', 'name'] as const;
+/** One field on one line: nothing in it can end the field or begin a new line. */
+const field = (value: string) => value.replace(/[\s\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replaceAll('|', '/').trim();
+const NO_DAY = 'no date';
+const body = ({ on, piece, what, details }: OpenEntry) => [on || NO_DAY, piece, what, ...(details ? [details] : [])].map(field).join(' | ');
 
-/** The mark: SHA-256 of the line as text, so it can be made again with any tool. */
-async function markOf(n: number, before: string, entry: OpenEntry): Promise<string> {
-  const text = [n, before, ...KEYS.map((key) => entry[key] ?? '')].map((part) => JSON.stringify(part)).join('\n');
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+/** The lines in a ledger file. Anything that does not begin with a day is left alone and not read. */
+export function readLedger(text: string): OpenLine[] {
+  return text.split(/\r?\n/).map((line) => line.trim()).filter((line) => /^(\d{4}-\d{2}-\d{2}|no date) \| /.test(line)).map((line) => {
+    const parts = line.split(' | ');
+    const mark = parts.length > 3 && /^[0-9a-f]{16}$/.test(parts.at(-1)!) ? parts.pop()! : '';
+    const [on, piece = '', what = '', ...more] = parts;
+    return { on: on === NO_DAY ? '' : on, piece, what, ...(more.length ? { details: more.join(' | ') } : {}), mark, text: line };
+  });
 }
 
-export async function addLine(lines: readonly OpenLine[], entry: OpenEntry): Promise<OpenLine[]> {
-  const n = lines.length + 1;
-  const before = lines.at(-1)?.mark ?? '';
-  return [...lines, { n, before, mark: await markOf(n, before, entry), entry }];
+async function markOf(before: string, line: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${before}\n${line}`));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('').slice(0, 16);
 }
 
-export async function openLedger(entries: readonly OpenEntry[]): Promise<OpenLine[]> {
-  let lines: OpenLine[] = [];
-  for (const entry of entries) lines = await addLine(lines, entry);
-  return lines;
+/** The file with these lines after what is already there. What is there is never touched. */
+export async function addLines(text: string, entries: readonly OpenEntry[]): Promise<string> {
+  let file = text || LEDGER_HEADING;
+  if (!file.endsWith('\n')) file += '\n';
+  let before = readLedger(file).at(-1)?.text ?? '';
+  for (const entry of entries) {
+    const line = body(entry);
+    before = `${line} | ${await markOf(before, line)}`;
+    file += `${before}\n`;
+  }
+  return file;
 }
 
 /** The number of the first line that is not as it was written, or null when all are. */
-export async function firstChanged(lines: readonly OpenLine[]): Promise<number | null> {
+export async function firstChanged(text: string): Promise<number | null> {
   let before = '';
-  for (const [i, line] of lines.entries()) {
-    if (line.n !== i + 1 || line.before !== before || line.mark !== await markOf(line.n, before, line.entry)) return i + 1;
-    before = line.mark;
+  for (const [i, line] of readLedger(text).entries()) {
+    if (line.mark && line.mark !== await markOf(before, line.text.slice(0, -line.mark.length - 3))) return i + 1;
+    before = line.text;
   }
   return null;
 }
 
-const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** The title may be put better later, so a piece is not written in twice for it. */
+const same = (entry: OpenEntry) => {
+  const line = readLedger(body(entry))[0];
+  return [line.on, line.piece, line.what].join(' | ');
+};
 
-/** The record as it reads: each piece with its life under it. The same words with and without scripts. */
-export function ledgerHtml(lines: readonly OpenLine[]): string {
-  const pieces = new Map<string, OpenEntry[]>();
-  for (const { entry } of lines) pieces.set(entry.piece, [...(pieces.get(entry.piece) ?? []), entry]);
-  const one = ([code, life]: [string, OpenEntry[]]) => {
-    const piece = life.find((e) => e.title);
-    const heading = piece?.title ?? (life.some((e) => e.engraved) ? 'An engraved code' : 'A piece');
-    return `<section data-piece="${esc(code)}"><h2>${esc(heading)}</h2><p class="quiet">${[piece?.number, code, ...life.map((e) => (e.engraved === code ? '' : e.engraved))].filter(Boolean).map((t) => esc(t!)).join(' · ')}</p><ul>${
-      life.filter((e) => e !== piece).map((e) => `<li>${[e.on, e.what].filter(Boolean).map(esc).join(' · ')}${e.name ? `, ${esc(e.name)}` : ''}${
-        e.engraved ? `, ${esc(e.engraved)}, which opens ${esc(e.leadsTo ?? '')}` : ''}${e.words ? `<br>${esc(e.words)}` : ''}</li>`).join('')}</ul></section>`;
-  };
-  const isPiece = ([code, life]: [string, OpenEntry[]]) => !life.some((e) => e.engraved === code);
-  const all = [...pieces];
-  return [...all.filter(isPiece), ...all.filter((p) => !isPiece(p))].map(one).join('\n');
+/**
+ * What the registry knows and the file does not have yet. Compared as a whole
+ * rather than remembered one by one, so nothing can be forgotten: a line that
+ * could not be written, for any reason, is simply still missing next time.
+ */
+export function missingLines(text: string, entries: readonly OpenEntry[]): OpenEntry[] {
+  const lines = readLedger(text);
+  const held = new Map<string, number>();
+  const leads = new Map<string, string>();
+  for (const line of lines) {
+    held.set(same(line), (held.get(same(line)) ?? 0) + 1);
+    const code = [ENGRAVED, LED_ON].includes(line.what) && engravedIn(line.details);
+    if (code) leads.set(code[1], code[2]);
+  }
+  return entries.flatMap((entry) => {
+    const code = entry.what === ENGRAVED && engravedIn(field(entry.details ?? ''));
+    if (code) {
+      if (leads.get(code[1]) === code[2]) return [];
+      return [leads.has(code[1]) ? { ...entry, on: new Date().toISOString().slice(0, 10), what: LED_ON } : entry];
+    }
+    const left = held.get(same(entry)) ?? 0;
+    if (left) { held.set(same(entry), left - 1); return []; }
+    return [entry];
+  });
 }
 
-/** Lines as they sit inside the page. No tag can begin in there. */
-export const ledgerData = (lines: readonly OpenLine[]) => JSON.stringify(lines, null, 1).replace(/</g, '\\u003c');
+/** What the file alone can bring back: each piece, and where each engraved code leads. */
+export function fromLedger(text: string): { pieces: Map<string, { title: string; pieceId: string; lines: OpenLine[] }>; engraved: Map<string, { piece: string; opens: string }> } {
+  const pieces = new Map<string, { title: string; pieceId: string; lines: OpenLine[] }>();
+  const engraved = new Map<string, { piece: string; opens: string }>();
+  for (const line of readLedger(text)) {
+    if (!pieces.has(line.piece)) pieces.set(line.piece, { title: '', pieceId: '', lines: [] });
+    const piece = pieces.get(line.piece)!;
+    piece.lines.push(line);
+    const known = line.what === WRITTEN && /^(?:(.*), )?([A-Z]{2,3}-\d{3})$/.exec(line.details ?? '');
+    if (known) Object.assign(piece, { title: known[1] ?? '', pieceId: known[2] });
+    const code = [ENGRAVED, LED_ON].includes(line.what) && engravedIn(line.details);
+    if (code) engraved.set(code[1], { piece: line.piece, opens: code[2] });
+  }
+  return { pieces, engraved };
+}
+
+const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** The ledger as it reads: each piece with its life under it. The same words with and without scripts. */
+export function ledgerHtml(text: string): string {
+  const { pieces, engraved } = fromLedger(text);
+  const onlyCode = (code: string) => engraved.has(code);
+  const one = ([code, { title, pieceId, lines }]: [string, { title: string; pieceId: string; lines: OpenLine[] }]) => {
+    const heading = title || pieceId || (onlyCode(code) ? 'An engraved code' : 'A piece');
+    const codes = [pieceId, code, ...[...engraved].filter(([, to]) => to.piece === code && !onlyCode(code)).map(([value]) => value)];
+    return `<section id="${esc(code)}" data-piece="${esc(code)}"><h2>${esc(heading)}</h2><p class="quiet">${codes.filter(Boolean).map(esc).join(' · ')}</p><ul>${
+      lines.map((l) => `<li>${[l.on, l.what].filter(Boolean).map(esc).join(' · ')}${l.details && l.what !== WRITTEN ? `<br>${esc(l.details)}` : ''}</li>`).join('')}</ul></section>`;
+  };
+  const all = [...pieces];
+  return [...all.filter(([code]) => !onlyCode(code)), ...all.filter(([code]) => onlyCode(code))].map(one).join('\n');
+}
+
+/** The file as it sits inside the page. No tag can begin in there. */
+export const ledgerData = (text: string) => JSON.stringify(text).replace(/</g, '\\u003c');
