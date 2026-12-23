@@ -1,3 +1,4 @@
+import FootLine from './FootLine';
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -37,11 +38,7 @@ const GlobeFoot: React.FC<{ work?: { id: string; title: string } }> = ({ work })
         <HonestLabel kind="placeholder" className="px-5 pt-3">Sample lights on the preview, not real placements</HonestLabel>
       )}
       <p className="v2-data text-v2-ink-muted py-6">
-        <Link to="/account" className="hover:text-v2-ink" data-foot-account>{isSignedIn ? 'Your account' : 'Sign in'}</Link>
-        {' · '}
-        <Link to="/privacy" className="hover:text-v2-ink">Privacy</Link>
-        {' · '}
-        <Link to="/terms" className="hover:text-v2-ink">Terms</Link>
+        <FootLine isSignedIn={isSignedIn} />
       </p>
     </footer>
   );
