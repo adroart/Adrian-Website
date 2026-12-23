@@ -8,6 +8,9 @@ import { useMetaTags } from '../../../hooks/useMetaTags';
 import { img, mediaUrl } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
 import PullBack from '../opening/PullBack';
+import OpeningField from '../opening/OpeningField';
+import FootLine from '../foundation/FootLine';
+import { useAccount } from '../../../lib/account/useAccount';
 import HonestLabel from '../foundation/HonestLabel';
 import { displayTitle } from '../workDisplay';
 import MakingScroll from './MakingScroll';
@@ -22,6 +25,7 @@ import PieceExtra from './PieceExtra';
  * together inside the scroll itself (P36).
  */
 const MakingPage: React.FC = () => {
+  const { isSignedIn } = useAccount();
   const work = FULL_ARCHIVE.find((a) => a.id === SKETCH_WORK)!;
   const location = useLocation();
   const steps = useMemo(() => processFor(work), [work]);
@@ -61,6 +65,8 @@ const MakingPage: React.FC = () => {
                   <p className="v2-heading">{displayTitle(work)}</p>
                   <Link to={piecePath(work)} className="v2-first-way v2-first-way-main" data-making-own>Step into this piece</Link>
                   <Link to="/commission" className="v2-first-way" data-making-commission>Or have me create one for you</Link>
+                  {/* The journey goes on into the globe and back to every work; a visitor in a hurry can go straight there. */}
+                  <a href="#making-works" className="v2-link font-body text-sm" data-making-skip>All works</a>
                 </div>
               )}
               {/* The journey ends on the wall; the one way on into his writing is here, not a page of sections after it. */}
@@ -97,12 +103,13 @@ const MakingPage: React.FC = () => {
       </div>
       {/* Off the wall and into the Atlas (P48), the same movement as the opening: the piece becomes its own light on the globe. */}
       <PullBack work={work} heightCm={null} hang={false} picture={cutoutFor(work) ?? undefined} />
-      <p className="v2-data text-v2-ink-muted py-6 text-center">
-        <Link to="/account" className="hover:text-v2-ink" data-foot-account>Sign in</Link>
-        {' · '}
-        <Link to="/privacy" className="hover:text-v2-ink">Privacy</Link>
-        {' · '}
-        <Link to="/terms" className="hover:text-v2-ink">Terms</Link>
+      {/* Then from the globe back to every work, to pick your pieces (Adrian, 23 December 2026, 15:36: "from into the
+          globe it goes back to the pick your pieces where you see all the pieces and you pick which ones you want"). */}
+      <div id="making-works" className="scroll-mt-14">
+        <OpeningField work={work} />
+      </div>
+      <p className="v2-data text-v2-ink-muted py-6 text-center border-t border-v2-line">
+        <FootLine isSignedIn={isSignedIn} />
       </p>
     </div>
   );

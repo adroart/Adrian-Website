@@ -1942,3 +1942,19 @@ test('P49: from anywhere on a piece page, one button in reach leads back to the 
   await expect(page).toHaveURL(/\/creations\?view=wander/);
   await expect(back).toHaveCount(0);
 });
+
+// Adrian, 23 December 15:36: from the wall the piece goes into the globe, and from the globe back to every work to choose.
+test('the making ends on the wall, goes into the globe, then back to every work, and can be skipped', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/making');
+  await expect(page.locator('[data-making-skip]')).toHaveAttribute('href', '#making-works');
+  const field = page.locator('#making-works [data-opening-field], #making-works section').first();
+  await expect(field).toHaveCount(1);
+  // The board comes after the globe.
+  const order = await page.evaluate(() => {
+    const globe = document.querySelector('[data-v2="making"] .v2-pullback');
+    const works = document.getElementById('making-works');
+    return !!globe && !!works && !!(globe.compareDocumentPosition(works) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(order).toBe(true);
+});
