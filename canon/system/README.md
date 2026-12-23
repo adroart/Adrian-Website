@@ -19,7 +19,7 @@ Short pages that point at the long references. Each follows the rulings; where o
 | [grid.md](grid.md) | The Resonant Grid, caretakers, the globe and its lights, as Adrian designed it. Its "Ruled" table opens the file |
 | [identities.md](identities.md) | The six identities that must never be confused, and the life of a piece and of a person, stage by stage |
 | [two-sites.md](two-sites.md) | Who owns what, across the art site, Mandala Codes and the other repos |
-| [permanence.md](permanence.md) | The codes engraved in wood: what may never change, where the directory is kept, what to do when something moves |
+| [permanence.md](permanence.md) | The codes engraved in wood: what may never change, where the directory is kept, what to do when something moves, and how the project outlives Cloudflare |
 | [../system-audit.md](../system-audit.md) | The audit of 16 December 2026: what is sound, what was fixed, and what is still open in the registry, stock, caretaker, garden, glow, door and two-site data systems |
 | [voice.md](voice.md) | Adrian's voice rulings in one place, and where his voice is described at length |
 

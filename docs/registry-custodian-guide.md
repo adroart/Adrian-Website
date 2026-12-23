@@ -33,9 +33,19 @@ Ownership Code envelopes. It is encrypted. Without the passkey it is a locked
 box that reveals nothing, so it is safe to store as a file. With the passkey,
 it can rebuild the entire registry from nothing.
 
+**The safe copy.** The safe copy is one folder that holds everything the
+project is, not only the registry: every work and writing as plain pages, the
+whole database, every private file, and the website itself. The private parts
+are locked with the same passkey as the archive. The archive leaves out what
+is not registry, such as invoices, inquiries, letters and the codes engraved
+in wood. The safe copy leaves out only sign-in sessions and other short-lived
+rows. Open its `START-HERE.html` first. Once the daily copies are switched on,
+a new one is made every night in Google Drive and in a private GitHub
+repository, without anyone pressing a button.
+
 **How they fit.** The records are for reading. The ledger is for checking.
-The archive is for rebuilding. The passkey opens the archive. Hold all of
-them, in the way the next section describes, and the registry cannot be lost.
+The archive rebuilds the registry. The safe copy rebuilds everything. The
+passkey opens both. Hold them the way the next section describes.
 
 ## The two levels of custody
 
@@ -50,6 +60,9 @@ Keep one folder, safe and copied, containing:
 - `registry-ledger.jsonl` , the chained ledger
 - `registry-private-recovery.json` , the encrypted archive
 - `successors-handbook.html` , this guide, readable in any browser
+
+If the daily copies are on, the safe copy folder already holds all of this
+except the archive, which it replaces.
 
 And keep one passkey, described in the next section, stored somewhere else.
 
@@ -77,8 +90,10 @@ The accounts that matter:
   QR codes stop resolving, so this renewal is the one bill that matters.
 - **Google Drive.** The account holding the mirror folder. The ledger
   and the records archive go there when someone presses the sync button in the
-  admin pages. Nothing sends them on its own yet. The mirror is a
-  public-safe copy, not the private archive. It fits easily in free storage.
+  admin pages. The daily safe copy has its own folder there, "Adrian
+  Rasmussen, safe copy". Its private parts are locked.
+- **GitHub.** The account holding the code, the job that makes the daily copy,
+  and the private repository that is its second home.
 - **The email provider.** The account behind the administrator sign-in email.
   Losing it makes signing in to the admin pages harder, so keep it renewed
   and recoverable.
@@ -88,7 +103,11 @@ The routine duties, honestly stated:
 - Keep the domain renewed. Turn on auto-renewal if the registrar offers it.
 - Glance at the Google Drive mirror now and then, and confirm the ledger and
   records files are still updating.
-- A few times a year, and after any new registration, sign in to the admin
+- If an email says the safe copy failed, or that none has arrived for three
+  days, have someone look at it that week. The admin succession page says when
+  the last one was made.
+- If the daily copies are not switched on: a few times a year, and after any
+  new registration, sign in to the admin
   pages, download a fresh encrypted archive and a fresh ledger, and refresh
   the held folder from level one.
 
@@ -131,9 +150,32 @@ they travel separately and rest separately, always.
 ## How to restore everything from nothing
 
 Suppose every account is gone and only the held folder, the envelope, and the
-passkey remain. This is the path back. A technical helper can follow it in an
-afternoon using this project's code from its repository, or a packaged copy of
-it, on any ordinary computer with Node.js installed.
+passkey remain. This is the path back. A technical helper needs this project's
+code, from its repository or from the code file in the Google Drive copy, and
+any ordinary computer with Node.js installed.
+
+### From the safe copy (everything)
+
+```
+npm ci && npm run build
+npm run copies:bring-back -- --copy <the folder> --envelope custody-envelope.json --to ./brought-back
+```
+
+It asks for the passphrase, opens the newest locked database, rebuilds the
+database and the private files, and prints the command that starts the site.
+No Cloudflare account is needed: the engine it runs on is open source. To put
+it online, run the same thing on a rented server with a web server in front
+for https, set the email and sign-in secrets again, try a few codes, and only
+then point the domain at it. `brought-back` holds the decrypted registry, so
+keep it private.
+
+Meanwhile the **site** folder can go up on any plain web host the same day. It
+shows the works, the writings and the records, and answers every code. The one
+page guide in `START-HERE.html` says how.
+
+### From the registry archive (the registry only)
+
+Use this when there is no safe copy, or to check one against the other.
 
 First, prove the files are intact:
 
@@ -218,8 +260,10 @@ channel or write it where others can read it.
 ## What must never be done
 
 - **Never publish the private archive.** `registry-private-recovery.json` is
-  safe only while it stays private. Do not post it, share it, or place it in
-  the public Drive mirror.
+  the whole private registry behind one lock. Do not post it or share it. The
+  same goes for the `private` folder of the safe copy. They may rest in
+  Adrian's own Google Drive and the private repository because they are locked
+  and the passkey is not there.
 - **Never put the passkey online.** Not in email, not in notes apps, not in a
   password manager that syncs, not in a photo. Paper, sealed, in the named
   places.

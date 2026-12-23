@@ -33,7 +33,7 @@ The wood holds only `https://adrianrasmussen.com/Q/<four characters>`. That addr
 | The ledger | `registry-ledger.jsonl`, the chained file of the whole registry, now with every engraved code and where it leads. Kept in Adrian's own folders and Google Drive, away from Cloudflare | By hand today, with the download and sync buttons in the admin pages |
 | The list | The list downloaded from the private `/qr` page, kept with Adrian's own files, away from Cloudflare | By hand, whenever new codes are engraved |
 
-The first two are in one Cloudflare account. Only the ledger and the list survive losing it.
+The first two are in one Cloudflare account. Only the ledger and the list survive losing it. Once the daily safe copies are switched on, all of it leaves every night, as described below.
 
 ## When something moves
 - **A page moves or goes away.** Lead its codes to the new address on `/qr`, or leave a redirect. Do this before the old page is removed. Guests' walls are `/wall/<code>` and works are `/works/<id>`: those two addresses stay.
@@ -49,14 +49,23 @@ The first two are in one Cloudflare account. Only the ledger and the list surviv
 ## If Cloudflare disappeared
 Adrian, 23 December 2026: "a company could go under and I would lose the whole project. This is why I wanted the digital ledger"; "Also not everyone know how to do the cloud flare."
 
-What exists: one readable page per registered piece, the chained ledger, an encrypted copy of the private registry, and [the guide for whoever takes over](../../docs/registry-custodian-guide.md). The site's code is on GitHub.
+Three gaps were found on 23 December 2026. All three are built. **None is switched on.**
 
-What is missing, found 23 December 2026:
-1. Nothing leaves Cloudflare on its own. Every outside copy waits for someone to press a button.
-2. The encrypted copy leaves out what was added since it was designed: words left at a piece and its fires (063, 064), garden answers (056), the letters and door for past caretakers (057, 059), the counted originals (053), a piece's added media (039), invoices, inquiries, and these codes (066).
-3. A non-technical person can read the copies but cannot put a site back up from them.
+| The gap | What closes it |
+|---|---|
+| Nothing left Cloudflare on its own | A nightly job on GitHub ([safe-copies.yml](../../.github/workflows/safe-copies.yml)) puts everything in Adrian's Google Drive and a private GitHub repository. It writes to him when a part fails, and the website writes to him when the job goes silent for three days |
+| The encrypted copy left things out | The whole copy ([utils/wholeCopy.ts](../../utils/wholeCopy.ts)) takes every table there is, and names the few it leaves out with the reason. `tests/whole-copy.test.ts` fails when a new table is forgotten. The private files travel locked beside it |
+| A non-technical person could not put a site back | The copy is a plain folder. It holds a page to start from, the works, the writings, the records, and a **site** folder any host can show, engraved codes included. The guide: [if-cloudflare-disappears.md](../../docs/if-cloudflare-disappears.md) |
 
-Until all three are closed, do not tell anyone the project survives without Cloudflare.
+Tried on 23 December 2026 with practice pieces: a copy was taken, the site thrown away, and the site brought back from the copy without Cloudflare ([scripts/copies/rehearse.mjs](../../scripts/copies/rehearse.mjs)). Not tried with the real registry, the real Drive or a real outside host.
+
+**Until the copies are switched on ([how](../../docs/safe-copies-setup.md)) and one bring-back has worked with the real data, do not tell anyone the project survives without Cloudflare.**
+
+What stays out of any copy's reach: the domain, which must be paid for and in reach of the family, and the six words on paper. A copy nobody can open is no copy.
+
+When something new is stored:
+- A new table is copied by itself. To leave one out, name it in `LEFT_OUT` with the reason.
+- A new file store must be added to `COPIED_BUCKETS` in [safeCopies.js](../../functions/api/_lib/safeCopies.js).
 
 ## Before the first piece is engraved
 1. Migration 066 is on the live database and this route is on the live site.
