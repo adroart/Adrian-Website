@@ -3002,3 +3002,26 @@ html:not([data-v2-notes]) .v2-placeholder { display: none !important; }
 /* The "Placeholder" labels keep their line (hidden, not removed): taking the line out of the piece page
    made its layout settle again every frame (measured 23 Dec, 3 frames a second). */
 html:not([data-v2-notes]) [data-honest-label="placeholder"] { visibility: hidden; }
+
+/* Writings on version 2 (23 Dec 2026, "just look like a block grid of text"): one writing leads with its
+   picture and his line, then the four chapters as rows of picture, title and first line. Pictures whole (A43). */
+.v2-wpage { padding: 0 1.25rem 4rem; max-width: 80rem; margin: 0 auto; background: transparent; }
+@media (min-width: 64rem) { .v2-wpage { padding: 0 7rem 5rem; } }
+.v2-wlead { display: grid; gap: 2rem; padding: 3rem 0 4rem; align-items: center; color: inherit; }
+@media (min-width: 64rem) { .v2-wlead { grid-template-columns: minmax(0, 40rem) 1fr; gap: 4.5rem; padding: 4.5rem 0 5.5rem; } }
+.v2-wlead-pic img { width: 100%; height: auto; object-fit: contain; display: block; }
+.v2-wlead-title { font-size: clamp(1.75rem, 3vw, 2.25rem); }
+.v2-wlead-line { font-family: var(--font-body); font-style: italic; font-size: var(--text-lg, 1.125rem); line-height: 1.55; color: var(--color-v2-ink); }
+@media (min-width: 64rem) { .v2-wlead-line { font-size: 1.5rem; } }
+.v2-wlead:hover .v2-wlead-go { border-color: var(--color-v2-title); }
+.v2-wchapter { border-top: 1px solid var(--color-v2-line); padding-top: 2.5rem; margin-top: 1rem; }
+.v2-wchapter > p { margin: 0.35rem 0 0.75rem; }
+.v2-wrow { display: grid; grid-template-columns: 6rem 1fr; gap: 1.25rem; align-items: center; padding: 1.5rem 0; border-top: 1px solid color-mix(in srgb, var(--color-v2-line) 70%, transparent); color: inherit; }
+@media (min-width: 48rem) { .v2-wrow { grid-template-columns: 12.5rem 1fr 6rem; gap: 2.5rem; } }
+.v2-wrow-pic img { width: 100%; height: auto; max-height: 9rem; object-fit: contain; display: block; }
+.v2-wrow-none { display: flex; align-items: center; justify-content: center; aspect-ratio: 5 / 3; border: 1px solid var(--color-v2-line); font-family: var(--font-body); font-style: italic; color: var(--color-v2-ink-muted); }
+.v2-wrow-title { font-family: var(--font-display); font-weight: 300; font-size: var(--v2-text-heading, 1.5rem); letter-spacing: 0.06em; line-height: 1.25; color: var(--color-v2-title); }
+.v2-wrow-line { font-family: var(--font-body); font-size: var(--text-lg, 1.125rem); line-height: 1.5; color: var(--color-v2-ink); }
+.v2-wrow-min { display: none; text-align: right; }
+@media (min-width: 48rem) { .v2-wrow-min { display: block; } }
+.v2-wrow:hover .v2-wrow-title, .v2-wrow:focus-visible .v2-wrow-title { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }

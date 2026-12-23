@@ -33,7 +33,7 @@ function trackFromAudio(audio: AudioTrack, lyrics: string[] | undefined, storySl
 }
 
 // Category subtext descriptions - the soul of each section
-const CATEGORY_SUBTEXT: Record<StoryCategory, string> = {
+export const CATEGORY_SUBTEXT: Record<StoryCategory, string> = {
     'Living Knowledge': 'Deep explorations of subjects earned through direct experience. Not theory, but embodied understanding.',
     'Beneath the Surface': 'The meaning, origins, and stories woven into each body of work.',
     'The Practice': 'How creation happens. The rituals, tools, and inner process behind the art.',
