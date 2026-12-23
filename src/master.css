@@ -3028,4 +3028,23 @@ html:not([data-v2-notes]) [data-honest-label="placeholder"] { visibility: hidden
 /* A writing read on version 2: a reading size, his words brighter than the chrome, the subtitle in the body face. */
 [data-v2-worn] .article-prose { font-size: 1.125rem; line-height: 1.8; color: var(--color-v2-ink); }
 @media (min-width: 48rem) { [data-v2-worn] .article-prose { font-size: 1.25rem; } }
-[data-v2-worn] article h1 + p { font-family: var(--font-body); font-style: italic; font-size: clamp(1.125rem, 2vw, 1.5rem); color: var(--color-v2-ink-muted); }
+[data-v2-worn] article h1 + p { font-family: var(--font-body); font-size: clamp(1.125rem, 2vw, 1.5rem); color: var(--color-v2-ink-muted); }
+/* Type pass, 23 Dec 2026 (Adrian: "too many fonts and too many font styles ... make everything readable.
+   Less italics, less font styles"; canon D20). Inside version 2 there are two faces: Jost for titles,
+   headings, labels, buttons and figures, Lora upright for everything read. The older names (serif, label,
+   mono, tabular) are declared again here because a name set at the root keeps the root's face. */
+.v2, body:has([data-v2-shell], [data-v2-worn]) {
+  --font-display: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-label: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Lora", Georgia, serif;
+  --font-mono: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-tabular: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --btn-font: "Jost", "Helvetica Neue", Arial, sans-serif;
+}
+.v2 :where(*) { font-variant-numeric: tabular-nums; }
+.v2, .v2 *, .v2 *::placeholder { font-style: normal !important; }
+/* The keeper screens (components/collector, ceremony theme) set their faces inline; inside version 2 they
+   take the same two: Jost where they asked for Cormorant, Karla or a mono, Lora stays. */
+.v2 [style*="Cormorant"], .v2 [style*="Karla"], .v2 [style*="Plex Mono"] { font-family: "Jost", "Helvetica Neue", Arial, sans-serif !important; }
+.v2 [style*="Cormorant"] { font-weight: 300 !important; }
