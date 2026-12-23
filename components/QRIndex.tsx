@@ -2,10 +2,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { QR_RULES } from '../data/qrRegistry';
 
-type EntryType = 'oracle' | 'artwork' | 'exhibition' | 'custom';
+type EntryType = 'oracle' | 'artwork' | 'exhibition' | 'custom' | 'short';
 
 type LiveEntry = {
-    source: 'legacy' | 'registry';
+    source: 'legacy' | 'registry' | 'short';
     code: string;
     type: EntryType;
     label?: string;
@@ -22,12 +22,13 @@ const TYPE_LABELS: Record<EntryType, string> = {
     artwork: 'Artwork',
     exhibition: 'Exhibition',
     custom: 'Custom',
+    short: 'Short link',
 };
 
 function isLiveEntry(value: unknown): value is LiveEntry {
     if (!value || typeof value !== 'object') return false;
     const entry = value as Partial<LiveEntry>;
-    return (entry.source === 'legacy' || entry.source === 'registry')
+    return (entry.source === 'legacy' || entry.source === 'registry' || entry.source === 'short')
         && typeof entry.code === 'string'
         && typeof entry.type === 'string';
 }
@@ -37,18 +38,18 @@ function isEntryList(value: unknown): value is LiveEntry[] {
 }
 
 function labelOrPiece(entry: LiveEntry): string {
-    if (entry.source === 'legacy') return entry.label || '';
+    if (entry.source !== 'registry') return entry.label || '';
     return entry.pieceId || '';
 }
 
 function destinationOrStatus(entry: LiveEntry): string {
-    if (entry.source === 'legacy') return entry.destination || '';
+    if (entry.source !== 'registry') return entry.destination || '';
     const parts = [entry.plateStatus, entry.registrationStatus].filter(Boolean);
     return parts.join(' · ');
 }
 
 function created(entry: LiveEntry): string {
-    return (entry.source === 'legacy' ? entry.createdAt : entry.registeredAt) || '';
+    return (entry.source === 'registry' ? entry.registeredAt : entry.createdAt) || '';
 }
 
 type LoadState = 'loading' | 'signed-out' | 'error' | 'ready';
@@ -160,8 +161,15 @@ const QRIndex: React.FC = () => {
                             <span className="text-wood-400">→</span>
                             <span>/works/:code (artwork record)</span>
                         </div>
+                        <div className="flex gap-3">
+                            <code className="text-bronze-700 shrink-0">/Q/:code</code>
+                            <span className="text-wood-400">→</span>
+                            <span>wherever the directory below points it</span>
+                        </div>
                     </div>
                 </div>
+
+                {state === 'ready' && <ShortLinkForm entries={entries} onSaved={() => void load()} />}
 
                 {state === 'signed-out' && (
                     <p className="text-center font-sans text-sm text-wood-400 py-6">
@@ -246,9 +254,83 @@ const QRIndex: React.FC = () => {
     );
 };
 
+const SAVE_ERRORS: Record<string, string> = {
+    invalid_destination: 'That address is not on this site or mandalacodes.com.',
+    invalid_label: 'Give it a name, up to 120 characters.',
+    invalid_code: 'A code is four characters, without I, O, 0 or 1.',
+    code_taken: 'That code is already in use. Choose Change where a code leads instead.',
+    not_found: 'There is no short link with that code.',
+};
+
+/** Add a short link, or lead an existing one somewhere else. There is no delete: the code may be in the wood. */
+function ShortLinkForm({ entries, onSaved }: { entries: LiveEntry[]; onSaved: () => void }) {
+    const [changing, setChanging] = useState(false);
+    const [code, setCode] = useState('');
+    const [label, setLabel] = useState('');
+    const [destination, setDestination] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [message, setMessage] = useState('');
+    const short = entries.filter(e => e.source === 'short');
+
+    const choose = (value: string) => {
+        const entry = short.find(e => e.code === value);
+        setCode(value);
+        setLabel(entry?.label ?? '');
+        setDestination(entry?.destination ?? '');
+    };
+
+    const save = async (event: React.FormEvent) => {
+        event.preventDefault();
+        setSaving(true);
+        setMessage('');
+        try {
+            const response = await fetch('/api/admin/short-links', {
+                method: changing ? 'PATCH' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code, label, destination }),
+            });
+            const data = await response.json() as { ok?: boolean; error?: string; link?: { code: string } };
+            if (!response.ok || !data.link) {
+                setMessage(SAVE_ERRORS[data.error ?? ''] ?? 'It could not be saved. Try again.');
+                return;
+            }
+            onSaved();
+        } catch {
+            setMessage('It could not be saved. Try again.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const field = 'w-full border border-wood-200 bg-paper-50 px-3 py-2 font-body text-sm text-wood-900';
+    return (
+        <form onSubmit={save} className="mb-12 p-6 border border-wood-100 bg-paper-100/50 space-y-4" data-short-link-form>
+            <h2 className="font-label text-label uppercase tracking-[0.2em] text-wood-700 font-semibold">Short links</h2>
+            <div className="flex gap-3 flex-wrap">
+                <FilterButton active={!changing} onClick={() => { setChanging(false); choose(''); }} label="Add one" />
+                <FilterButton active={changing} onClick={() => { setChanging(true); choose(short[0]?.code ?? ''); }} label="Change where a code leads" />
+            </div>
+            <label className="block font-body text-sm text-wood-700">Code{!changing && ', or leave empty and one is chosen'}
+                {changing
+                    ? <select className={field} value={code} onChange={e => choose(e.target.value)}>{short.map(e => <option key={e.code} value={e.code}>{e.code} · {e.label}</option>)}</select>
+                    : <input className={field} value={code} maxLength={4} onChange={e => setCode(e.target.value.toUpperCase())} />}
+            </label>
+            <label className="block font-body text-sm text-wood-700">Name
+                <input className={field} value={label} maxLength={120} required onChange={e => setLabel(e.target.value)} />
+            </label>
+            <label className="block font-body text-sm text-wood-700">Leads to
+                <input className={field} value={destination} maxLength={300} required placeholder="/works/UL-102" onChange={e => setDestination(e.target.value)} />
+            </label>
+            <button type="submit" className="btn btn-primary" disabled={saving || (changing && !code)}>{saving ? 'Saving' : 'Save'}</button>
+            {message && <p role="alert" className="font-body text-sm text-wood-700">{message}</p>}
+        </form>
+    );
+}
+
 function FilterButton({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
     return (
         <button
+            type="button"
             onClick={onClick}
             className={`font-label text-label uppercase tracking-[0.15em] px-4 py-2 transition-colors font-semibold ${
                 active
