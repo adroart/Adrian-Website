@@ -239,23 +239,70 @@ col=pow(col,vec3(.8));float a=smoothstep(1.,1.-2./C.z,d1);float g=exp(-max(d1-1.
 gl_FragColor=vec4(col,1.)*a+vec4(vec3(.85,.5,.24)*g,g)*(1.-a);}
 else{float g=exp(-(d1-1.)*C.z/W)*.34;gl_FragColor=vec4(vec3(.85,.5,.24)*g,g);}}`;
 
-const texturePromises = new Map<string, Promise<HTMLImageElement>>();
-function loadEarth(src = EARTH_TEXTURE): Promise<HTMLImageElement> {
+type EarthPicture = HTMLImageElement | ImageBitmap;
+const texturePromises = new Map<string, Promise<EarthPicture>>();
+/**
+ * Each globe's map picture, decoded ONCE for every globe on the page, off the
+ * main thread where the browser can (createImageBitmap). Measured 23 Dec 2026
+ * on a 4x slowed phone: uploading the 4096 px maps from a plain image cost
+ * 600 to 1,150 ms of main thread per globe, and a piece page wakes three, so
+ * the scroll froze each time one came near (Adrian: "fifty times smoother").
+ */
+function loadEarth(src = EARTH_TEXTURE): Promise<EarthPicture> {
   let texturePromise = texturePromises.get(src);
   if (!texturePromise) {
-    texturePromise = new Promise((resolve, reject) => {
+    const viaImage = () => new Promise<EarthPicture>((resolve, reject) => {
       const im = new Image();
       im.decoding = 'async';
       im.onload = () => resolve(im);
-      im.onerror = () => {
-        texturePromises.delete(src);
-        reject(new Error('earth texture'));
-      };
+      im.onerror = () => reject(new Error('earth texture'));
       im.src = src;
+    });
+    texturePromise = (typeof createImageBitmap === 'function' && typeof fetch === 'function'
+      ? fetch(src)
+          .then((r) => (r.ok ? r.blob() : Promise.reject(new Error('earth texture'))))
+          .then((b) => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+          .catch(viaImage)
+      : viaImage()
+    ).catch((e) => {
+      texturePromises.delete(src);
+      throw e;
     });
     texturePromises.set(src, texturePromise);
   }
   return texturePromise;
+}
+
+/** The last time the page scrolled or the wheel turned, so heavy work can wait for a calm moment. */
+let movedAt = 0;
+if (typeof window !== 'undefined') {
+  const moved = () => { movedAt = performance.now(); };
+  window.addEventListener('scroll', moved, { passive: true, capture: true });
+  window.addEventListener('wheel', moved, { passive: true, capture: true });
+  window.addEventListener('touchmove', moved, { passive: true, capture: true });
+}
+/** One upload at a time, each in a quiet moment, never in the middle of a scroll. */
+let calmQueue: Promise<void> = Promise.resolve();
+function whenCalm(job: () => void): void {
+  calmQueue = calmQueue.then(() => new Promise<void>((done) => {
+    const idle = (cb: () => void) => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) ric(cb, { timeout: 1200 });
+      else window.setTimeout(cb, 32);
+    };
+    const started = performance.now();
+    const tryNow = () => {
+      // Wait until the page has been still for a moment, but never more than three seconds.
+      if (performance.now() - movedAt < 160 && performance.now() - started < 3000) {
+        window.setTimeout(tryNow, 120);
+        return;
+      }
+      idle(() => {
+        try { job(); } finally { window.setTimeout(done, 0); }
+      });
+    };
+    tryNow();
+  }));
 }
 
 type RGB = [number, number, number];
@@ -420,22 +467,24 @@ export function createGlobe(
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
       gl.activeTexture(gl.TEXTURE0);
       loadEarth(FLOW_TEXTURE)
-        .then((im) => {
+        .then((im) => whenCalm(() => {
           if (destroyed) return;
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, im);
+          // RGB, as the picture is: the shader reads only red, and asking for one channel made the browser convert every pixel on the main thread.
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.activeTexture(gl.TEXTURE0);
           kick();
-        })
+        }))
         .catch(() => undefined);
       loadEarth(fine ? EARTH_TEXTURE_FINE : EARTH_TEXTURE)
-        .then((im) => {
+        .then((im) => whenCalm(() => {
           if (destroyed) return;
+          gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
@@ -444,7 +493,7 @@ export function createGlobe(
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           textureReady = true;
           kick();
-        })
+        }))
         .catch(() => undefined);
     } catch {
       program = null;
