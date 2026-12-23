@@ -64,6 +64,17 @@ export const KEEP = {
   backupChange: ph('Change it'),
   go: ph('Continue'),
 
+  handHead: ph('Pass it on'),
+  handBody: ph('If you are together, tap below, then give them the piece. They scan the underside, and it becomes theirs.'),
+  handApart: ph('If you are apart, just send it. When they scan it, we will ask you.'),
+  handPill: ph('We are together'),
+  handNowHead: ph('Give them the piece'),
+  handNowBody: (title: string) => ph(`Whoever scans the underside in the next half hour becomes the keeper of ${title}.`),
+  handStop: ph('Stop, it is still mine'),
+  handClosed: ph('The half hour is over. Nothing moved.'),
+  handedBody: (title: string) => ph(`Its keeper is giving you ${title}.`),
+  toldThem: ph('Nothing moved. We have told the person who asked.'),
+
   confirmHead: ph('Protect a piece with this email?'),
   confirmBody: ph('If anyone ever tries to take it, we will write here too, and one tap says no.'),
   confirmPill: ph('Yes, protect it'),

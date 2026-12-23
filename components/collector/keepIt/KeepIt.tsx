@@ -18,6 +18,8 @@ export type KeepDraft = {
   code: string;
   /** someone keeps this piece already: the same scan asks them instead */
   kept: boolean;
+  /** its keeper is handing it over at this moment, so it is theirs to light */
+  handed: boolean;
   name: string;
   email: string;
   city: string;
@@ -25,8 +27,8 @@ export type KeepDraft = {
   busy: boolean;
 };
 
-export const newKeepDraft = (code: string, kept: boolean): KeepDraft =>
-  ({ code, kept, name: '', email: '', city: '', stage: 'who', busy: false });
+export const newKeepDraft = (code: string, { kept, handed = false }: { kept: boolean; handed?: boolean }): KeepDraft =>
+  ({ code, kept: kept && !handed, handed, name: '', email: '', city: '', stage: 'who', busy: false });
 
 const EMAIL = /^\S+@\S+\.\S{2,}$/;
 
@@ -192,12 +194,12 @@ export const KeepIt: React.FC<{
   return (
     <KeepScreen
       head={draft.kept ? COPY.threshold.receivingHead : COPY.threshold.trueHead}
-      body={draft.kept ? COPY.threshold.receivingBody.split('Earth’s Breath').join(title) : undefined}
+      body={draft.kept ? COPY.threshold.receivingBody.split('Earth’s Breath').join(title) : draft.handed ? KEEP.handedBody(title) : undefined}
       notice={notice}
       onSubmit={() => void submitWho()}
       foot={<>
         <Tonal busy={busy}>{draft.kept ? KEEP.ask : KEEP.light}</Tonal>
-        {draft.kept
+        {draft.kept || draft.handed
           ? <Quiet busy={busy} onClick={onLeave}>{KEEP.notNow}</Quiet>
           : <Quiet busy={busy} onClick={() => move('gift')}>{KEEP.gift}</Quiet>}
       </>}

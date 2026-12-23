@@ -71,6 +71,7 @@ import { LIGHT_DOOR } from './rooms';
 import { LAUNCH_FLAGS } from '../../launchFlags';
 import { takeUnderside } from './keepIt/arrival';
 import { BackupEmail } from './keepIt/BackupEmail';
+import { HandOver } from './keepIt/HandOver';
 import { KEEP } from './keepIt/copy';
 import { KeepIt, newKeepDraft, type KeepDraft } from './keepIt/KeepIt';
 import { PendingBindProvider, usePendingBind, normalizeTypedCode } from './pendingBind';
@@ -298,6 +299,7 @@ type Step =
   | { kind: 'keep' }
   /** the backup email's own screen, and where it leads */
   | { kind: 'backup'; then: RoomKey | null }
+  | { kind: 'handover' }
   | { kind: 'walk'; key: keyof typeof WALK }
   /**
    * The sealed artist message, met once right after the vault: "Something
@@ -894,7 +896,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         try {
           const checked = await checkUnderside(publicCode, normalizedCode);
           if (checked.ok) {
-            keepDraft.current = newKeepDraft(normalizedCode, checked.data.kept);
+            keepDraft.current = newKeepDraft(normalizedCode, checked.data);
             return { kind: 'vault' };
           }
           if (checked.status === 403) return { kind: 'wrong' };
@@ -1711,6 +1713,11 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         void answerClaim(key === '__claimKeep' ? 'keep' : 'let-go');
         return;
       }
+      /* one way to pass it on: the scan (canon G74) */
+      if (PIECE_IS_KEY() && (key === '__beginPassing' || key === 'passfork')) {
+        setStep({ kind: 'handover' });
+        return;
+      }
       if (key === '__beginPassing') {
         setStep({ kind: 'walk', key: 'passfork' });
         return;
@@ -1892,6 +1899,12 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         }}
       />
     );
+  } else if (step.kind === 'handover') {
+    surface = (
+      <HandOver publicCode={publicCode} title={identity.title}
+        onLeave={() => setStep({ kind: 'piece' })}
+        onGone={() => { refresh(); setStep({ kind: 'passing-result', state: 'claimgone' }); }} />
+    );
   } else if (step.kind === 'backup') {
     const { then } = step;
     surface = (
@@ -2044,6 +2057,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       declined: [COPY.passing.declinedHead, COPY.passing.declinedBody],
       expired: ['The passing has expired', 'Nothing moved. Its keeper can begin again.'],
       ...CLAIM_ANSWERED,
+      ...(PIECE_IS_KEY() ? { claimkept: [CLAIM_ANSWERED.claimkept[0], KEEP.toldThem] } : {}),
       error: ['The passing did not land', 'Nothing moved. Return to the piece and try again.'],
     }[step.state];
     surface = (

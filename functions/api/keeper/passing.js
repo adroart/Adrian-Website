@@ -1,5 +1,6 @@
 import { requireUser, normalizeEmail } from '../_lib/auth.js';
 import { json, legacyEnabled, migrationNotApplied, notFound, isMissingTableError } from '../_lib/keeper.js';
+import { pieceIsKeyEnabled } from '../_lib/backupEmail.js';
 import {
   acceptCaretakerPassing,
   cancelCaretakerPassing,
@@ -51,6 +52,8 @@ export async function onRequest({ request, env }) {
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ ok: false, error: 'invalid_json' }, 400);
     let result;
+    // The piece is passed on by its own scan (canon G74), never by a typed address.
+    if (body.action === 'create' && pieceIsKeyEnabled()) return json({ ok: false, error: 'passed_by_scan' }, 409);
     if (body.action === 'create') result = await createCaretakerPassing(env, {
       senderUserId: auth.userId, keeperPieceId: body.keeperPieceId,
       recipientEmail: body.recipientEmail, confirmedRecipientEmail: body.confirmedRecipientEmail,

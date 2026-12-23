@@ -17,6 +17,7 @@ import { pieceIsKeyEnabled } from '../_lib/backupEmail.js';
 import {
   hashRecoveryCode, isMissingTableError, json, migrationNotApplied, notFound,
 } from '../_lib/keeper.js';
+import { handOverIsOpen } from '../_lib/handOver.js';
 import { clientIp, rateLimit } from '../_lib/ratelimit.js';
 import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
 
@@ -49,7 +50,9 @@ export async function onRequest({ request, env }) {
       return json({ ok: false, error: 'code_mismatch' }, 403);
     }
     const kept = Boolean(piece.claimed_at || piece.keeper_user_id);
-    if (body.words === undefined) return json({ ok: true, kept });
+    if (body.words === undefined) {
+      return json({ ok: true, kept, handed: kept && await handOverIsOpen(env, { keeperPieceId: piece.id, now }) });
+    }
 
     if (kept) return json({ ok: false, error: 'already_kept' }, 409);
     let words;

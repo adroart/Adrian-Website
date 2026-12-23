@@ -143,7 +143,7 @@ export const LAUNCH_FLAGS = {
   /**
    * THE PIECE IS THE KEY: keeping a piece by scanning its underside, with no
    * password, and a backup email that protects it (Adrian approved the design
-   * 23 December 2026, canon/rulings.md G72 and G73). Works only while
+   * 23 December 2026, canon/rulings.md G72 to G74). Works only while
    * livingLegacy is on too; off, the journey is exactly as it was.
    * Needs migration 069.
    * Files affected: components/collector/keepIt/*, components/collector/wired.tsx,

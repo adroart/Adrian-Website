@@ -62,12 +62,13 @@ export const Quiet: React.FC<{ children: string; onClick: () => void; busy?: boo
 export const KeepScreen: React.FC<{
   head: string;
   body?: string;
+  body2?: string;
   children?: React.ReactNode;
   /** said aloud too: what went wrong, or that something was sent */
   notice?: string | null;
   foot?: React.ReactNode;
   onSubmit?: () => void;
-}> = ({ head, body, children, notice, foot, onSubmit }) => (
+}> = ({ head, body, body2, children, notice, foot, onSubmit }) => (
   /* the frame is a whole screen tall and starts under the site bar, so the foot stays clear of it */
   <Ground light="c" pad="40px 26px calc(18px + var(--nav-height, 0px))">
     <form
@@ -77,6 +78,7 @@ export const KeepScreen: React.FC<{
     >
       <Head size={34}><Flag text={head} /></Head>
       {body && <Body top={14}>{body}</Body>}
+      {body2 && <Body top={14}>{body2}</Body>}
       {children && <div style={{ display: 'grid', gap: 18, paddingTop: 26 }}>{children}</div>}
       <p role="status" style={{ margin: '14px 0 0', minHeight: 22, fontFamily: F.body, fontSize: 'var(--text-meta)', lineHeight: 1.5, color: C.inkWarm }}>
         {notice && <Flag text={notice} />}

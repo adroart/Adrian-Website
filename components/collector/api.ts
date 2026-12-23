@@ -770,11 +770,22 @@ function pieceIsKeyDark(): boolean {
 const DARK = { ok: false, status: 404, error: 'not_found' } as const;
 
 /** Is this the true code of the piece, and does someone keep it already? */
-export async function checkUnderside(publicCode: string, ownershipCode: string): Promise<ApiOutcome<{ kept: boolean }>> {
+export async function checkUnderside(publicCode: string, ownershipCode: string): Promise<ApiOutcome<{ kept: boolean; handed?: boolean }>> {
   if (pieceIsKeyDark()) return DARK;
   return jsonRequest('/api/keeper/underside', {
     method: 'POST', body: JSON.stringify({ publicCode, ownershipCode: normalizeOwnershipCode(ownershipCode) }),
   });
+}
+
+/** For the next half hour, whoever scans the underside becomes its keeper. */
+export async function openHandOver(publicCode: string): Promise<ApiOutcome<{ closesAt: string }>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/hand-over', { method: 'POST', body: JSON.stringify({ publicCode }) });
+}
+
+export async function closeHandOver(publicCode: string): Promise<ApiOutcome<unknown>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/hand-over', { method: 'DELETE', body: JSON.stringify({ publicCode }) });
 }
 
 /** A giver's wishes, sealed until the piece has its first keeper. */

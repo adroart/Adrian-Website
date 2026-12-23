@@ -42,3 +42,20 @@ CREATE TABLE IF NOT EXISTS piece_gift_words (
   body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 2000),
   created_at TEXT NOT NULL CHECK (julianday(created_at) IS NOT NULL)
 );
+
+-- Handing a piece over in person: the keeper's own yes, given before the next
+-- person scans. It closes by itself, and is used up once.
+CREATE TABLE IF NOT EXISTS piece_hand_overs (
+  keeper_piece_id TEXT PRIMARY KEY REFERENCES keeper_pieces(id),
+  keeper_user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  opened_at TEXT NOT NULL CHECK (julianday(opened_at) IS NOT NULL),
+  closes_at TEXT NOT NULL CHECK (julianday(closes_at) > julianday(opened_at))
+);
+
+-- A keeper who opened their piece while someone was asking for it is still
+-- there: the thirty silent days begin again from that day, with one more letter.
+CREATE TABLE IF NOT EXISTS claim_silence_seen (
+  window_id TEXT PRIMARY KEY REFERENCES claim_silence_windows(id),
+  seen_at TEXT NOT NULL CHECK (julianday(seen_at) IS NOT NULL),
+  reminded_at TEXT CHECK (reminded_at IS NULL OR julianday(reminded_at) IS NOT NULL)
+);

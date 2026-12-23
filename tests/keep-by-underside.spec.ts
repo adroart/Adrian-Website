@@ -15,8 +15,8 @@ const json = (route: any, body: unknown, status = 200) => route.fulfill({
   status, contentType: 'application/json', body: JSON.stringify(body),
 });
 
-async function open(page: Page, path: string, { kept = false, wishes = '' } = {}) {
-  const state = { signedIn: false, mine: false, backup: null as any, sent: [] as [string, any][], addresses: [] as string[] };
+async function open(page: Page, path: string, { kept = false, wishes = '', handed = false, mine = false } = {}) {
+  const state = { signedIn: mine, mine, backup: null as any, sent: [] as [string, any][], addresses: [] as string[] };
   page.on('request', request => state.addresses.push(request.url()));
   const saw = (name: string, route: any) => state.sent.push([name, route.request().postDataJSON()]);
   await page.route('**/api/**', route => json(route, null));
@@ -35,7 +35,11 @@ async function open(page: Page, path: string, { kept = false, wishes = '' } = {}
     const body = route.request().postDataJSON();
     saw('underside', route);
     if (body.ownershipCode !== UNDERSIDE) return json(route, { ok: false, error: 'code_mismatch' }, 403);
-    return json(route, body.words ? { ok: true, sealed: true } : { ok: true, kept });
+    return json(route, body.words ? { ok: true, sealed: true } : { ok: true, kept: kept || handed, handed });
+  });
+  await page.route('**/api/keeper/hand-over', route => {
+    saw(route.request().method() === 'POST' ? 'hand-over' : 'stop', route);
+    return json(route, { ok: true, closesAt: new Date(Date.now() + 1_800_000).toISOString() });
   });
   await page.route('**/api/keeper/bind', route => {
     saw('bind', route);
@@ -46,7 +50,7 @@ async function open(page: Page, path: string, { kept = false, wishes = '' } = {}
   await page.route('**/api/keeper/piece**', route => {
     if (route.request().method() === 'PUT') { saw('city', route); return json(route, { ok: true, currentDisplayLocation: 'Lisbon' }); }
     return json(route, {
-      ok: true, kept: kept || state.mine, byYou: state.mine, contributor: false,
+      ok: true, kept: kept || handed || mine || state.mine, byYou: state.mine, contributor: false,
       ...(state.mine ? { keeperPieceId: 'kp-1', currentDisplayLocation: 'Lisbon', stewardHistory: [] } : {}),
     });
   });
@@ -174,4 +178,25 @@ test('on a short phone every box and the button can be reached', async ({ page }
   const city = await page.getByLabel('The city it lives in').boundingBox();
   expect((await pill.boundingBox())!.y).toBeGreaterThan(city!.y + city!.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('passing it on together: the keeper says yes, and is told when it is theirs', async ({ page }) => {
+  const state = await open(page, `/works/MD-905?instance=${CODE}`, { mine: true });
+  await page.getByText('Passing it on', { exact: true }).click({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Pass it on' })).toBeVisible();
+  await shot(page, '10-pass');
+  await page.getByRole('button', { name: 'We are together' }).click();
+  await expect(page.getByRole('heading', { name: 'Give them the piece' })).toBeVisible();
+  await shot(page, '11-give');
+  state.mine = false;
+  await expect(page.getByRole('heading', { name: 'You let it go' })).toBeVisible({ timeout: 10_000 });
+  expect(names(state)).toEqual(['hand-over']);
+});
+
+test('passing it on together: the next keeper lights it like the first', async ({ page }) => {
+  await open(page, scan, { handed: true });
+  await expect(page.getByText('Its keeper is giving you Three Rivers.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel('The city it lives in')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'This is a gift for someone' })).toHaveCount(0);
+  await shot(page, '12-receive');
 });

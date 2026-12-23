@@ -14,6 +14,7 @@ import { undersidePlateUrl } from '../utils/artworkPlate.ts';
 let person = '';
 mock.module('../functions/api/_lib/auth.js', { namedExports: {
   requireUser: async () => ({ userId: person, email: `${person}@example.com`, user: { emailVerified: true } }),
+  normalizeEmail: (value: string) => String(value ?? '').trim().toLowerCase(),
   requireAdmin: async () => new Response('{}', { status: 401 }),
   isSameOrigin: (request: Request) => request.headers.get('origin') === new URL(request.url).origin,
 }});
@@ -22,6 +23,10 @@ const { onRequest: underside } = await import('../functions/api/keeper/underside
 const { onRequest: message } = await import('../functions/api/keeper/message.js');
 const { onRequest: backup } = await import('../functions/api/keeper/backup-email.js');
 const { onRequest: answer } = await import('../functions/api/keeper/backup-answer.js');
+const { onRequest: handOver } = await import('../functions/api/keeper/hand-over.js');
+const { onRequest: refusal } = await import('../functions/api/keeper/claim-refusal.js');
+const { onRequest: pieceStatus } = await import('../functions/api/keeper/piece.js');
+const { onRequest: passing } = await import('../functions/api/keeper/passing.js');
 const { runClaimSilenceSweep } = await import('../functions/api/_lib/claimSilence.js');
 
 function d1(database: DatabaseSync) {
@@ -115,14 +120,14 @@ describe('while either switch is off nothing answers', () => {
   for (const flag of ['livingLegacy', 'pieceIsKey'] as const) {
     it(`${flag} off`, async () => {
       LAUNCH_FLAGS[flag] = false;
-      for (const handler of [underside, backup, answer]) assert.equal((await send(handler, {})).status, 404);
+      for (const handler of [underside, backup, answer, handOver]) assert.equal((await send(handler, {})).status, 404);
     });
   }
 });
 
 describe('the scanned underside', () => {
   it('says whether the code is true and the piece is kept, and binds nobody', async () => {
-    assert.deepEqual((await send(underside, { publicCode, ownershipCode: code })).body, { ok: true, kept: false });
+    assert.deepEqual((await send(underside, { publicCode, ownershipCode: code })).body, { ok: true, kept: false, handed: false });
     assert.equal(keeper(), null);
     mayaKeepsIt();
     assert.equal((await send(underside, { publicCode, ownershipCode: code })).body.kept, true);
@@ -262,5 +267,104 @@ describe('what arrives after the #', () => {
     assert.equal(captureKeepArrival({ ...at, hash: '#story' }, history), false);
     captureKeepArrival({ pathname: '/keep', search: '', hash: `#answer=${'a'.repeat(64)}` }, history);
     assert.equal(heldAnswer(), 'a'.repeat(64));
+  });
+});
+
+describe('passing it on (canon G74)', () => {
+  const scan = () => send(bind, { publicCode, ownershipCode: code });
+  const together = async () => { person = 'maya'; return send(handOver, { publicCode }); };
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+  const events = () => (database.prepare("SELECT COUNT(*) AS n FROM registry_maintenance_events WHERE event_type='claim_refusal_review'").get() as any).n;
+
+  it('together: the keeper says yes first, and the next scan makes it theirs at once', async () => {
+    mayaKeepsIt();
+    assert.equal((await together()).status, 200);
+    assert.deepEqual((await send(underside, { publicCode, ownershipCode: code })).body, { ok: true, kept: true, handed: true });
+    person = 'stranger';
+    mails = [];
+    assert.equal((await scan()).status, 200);
+    assert.equal(keeper(), 'stranger');
+    assert.equal(mails.some((mail) => /waiting for your answer/.test(mail.subject)), false);
+    assert.equal(mailTo('maya@example.com').length, 1);
+    assert.equal((database.prepare('SELECT COUNT(*) AS n FROM piece_hand_overs').get() as any).n, 0);
+    // Used up once: the one who gave it away has to ask like anyone else.
+    person = 'maya';
+    assert.equal((await scan()).status, 202);
+    assert.equal(keeper(), 'stranger');
+  });
+
+  it('only its keeper can begin it, and stopping or half an hour ends it', async () => {
+    mayaKeepsIt();
+    person = 'stranger';
+    assert.equal((await send(handOver, { publicCode })).status, 403);
+    await together();
+    await send(handOver, { publicCode }, { method: 'DELETE' });
+    person = 'stranger';
+    assert.equal((await scan()).status, 202);
+    await together();
+    database.exec("UPDATE piece_hand_overs SET opened_at='2026-08-01T00:00:00.000Z', closes_at='2026-08-01T00:30:00.000Z'");
+    person = 'stranger';
+    assert.equal((await scan()).status, 202);
+    assert.equal(keeper(), 'maya');
+  });
+
+  it('answers only the person who scanned, even when someone else asked before', async () => {
+    database.prepare("INSERT INTO user (id,name,email,emailVerified,createdAt,updatedAt) VALUES ('sam','sam','sam@example.com',1,1,1)").run();
+    database.prepare("INSERT INTO users (auth_user_id,clerk_user_id,email) VALUES ('sam','sam','sam@example.com')").run();
+    mayaKeepsIt();
+    await strangerAsks();
+    await together();
+    person = 'sam';
+    assert.equal((await scan()).status, 200);
+    assert.equal(keeper(), 'sam');
+  });
+
+  it('a past keeper far away cannot slip in while it is being handed over', async () => {
+    mayaKeepsIt();
+    await together();
+    person = 'stranger';
+    await scan();
+    assert.equal((await send(handOver, { publicCode })).status, 200);
+    person = 'maya';
+    assert.equal((await scan()).status, 202);
+    assert.equal(keeper(), 'stranger');
+  });
+
+  it('a no ends it without going to Adrian, and the one who asked is told', async () => {
+    mayaKeepsIt();
+    await strangerAsks();
+    person = 'maya';
+    mails = [];
+    assert.equal((await send(refusal, { publicCode })).status, 200);
+    assert.equal(events(), 0);
+    assert.match(mailTo('stranger@example.com')[0].subject, /stays with its keeper/);
+    assert.equal(keeper(), 'maya');
+  });
+
+  it('opening the piece begins the thirty days again, with one more letter before it passes', async () => {
+    mayaKeepsIt();
+    await strangerAsks();
+    await runClaimSilenceSweep(env, { now: day(29) });
+    // She looks on day 29 and says nothing.
+    person = 'maya';
+    const seen = await send(pieceStatus, undefined, { method: 'GET', query: `?publicCode=${publicCode}` });
+    assert.ok(seen.body.pendingClaim);
+    database.prepare('UPDATE claim_silence_seen SET seen_at = ?1').run(day(29));
+    await runClaimSilenceSweep(env, { now: day(35) });
+    assert.equal(keeper(), 'maya');
+    mails = [];
+    await runClaimSilenceSweep(env, { now: day(51) });
+    assert.equal(mailTo('maya@example.com').length, 1);
+    await runClaimSilenceSweep(env, { now: day(58) });
+    assert.equal(keeper(), 'maya');
+    await runClaimSilenceSweep(env, { now: day(60) });
+    assert.equal(keeper(), 'stranger');
+  });
+
+  it('is never begun by typing an address', async () => {
+    mayaKeepsIt();
+    person = 'maya';
+    const made = await send(passing, { action: 'create', keeperPieceId: 'kp', recipientEmail: 'x@example.com', confirmedRecipientEmail: 'x@example.com', transferKind: 'gift', idempotencyKey: 'k' });
+    assert.equal(made.body.error, 'passed_by_scan');
   });
 });
