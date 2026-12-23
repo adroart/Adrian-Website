@@ -44,7 +44,7 @@ Personal art website for Adrian Rasmussen, a multidisciplinary artist. It showca
 - **Works page (permanent artwork record)** → `components/WorksPage.tsx` at `/works/:id`
 - **QR index (private registry)** → `components/QRIndex.tsx` at `/qr`
 - **QR redirect function** → `functions/qr/[number].js` (Cloudflare Function, permanent infrastructure)
-- **Short links (codes engraved in wood)** → `functions/Q/[code].js`, table `short_links` (migration 066), managed on `/qr`; a code is drawn for the laser with `scripts/v2/gateway/draw_gateway.py` (the dandelion, D18). Permanent once engraved.
+- **Short links (codes engraved in wood)** → `functions/Q/[code].js`, table `short_links` (migration 066), managed on `/qr`; a code is drawn for the laser with `scripts/v2/gateway/draw_gateway.py` (the dandelion, D18). Permanent once engraved: read `canon/system/permanence.md` before moving anything they lead to.
 - **Artwork / product data** → `data/mockData.ts`
 - **Images (`/media/image/*`)** → `docs/MEDIA-DELIVERY.md`. Originals are in R2 (`adrian-website-media`), served and resized by the media Worker `workers/media.js` (`wrangler.media.toml`, zone route `adrianrasmussen.com/media/*`, deployed by hand, not by merging). URLs come from `utils/media.ts`. Not Cloudinary: `todo/plans/archive/IMAGE-WORKFLOW-PLAN.md` is a superseded plan.
 - **Accounts and registry data** → `functions/api/`, `migrations/`, and the shared D1 database

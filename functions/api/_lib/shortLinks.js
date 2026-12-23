@@ -26,3 +26,31 @@ export function randomShortCode(source = crypto) {
   // 256 is a whole number of 32s, so every letter is equally likely.
   return Array.from(source.getRandomValues(new Uint8Array(4)), (b) => SHORT_CODE_ALPHABET[b % 32]).join('');
 }
+
+// The second copy of the directory, outside the database, in the private registry
+// backup bucket. /Q/<code> reads it when the database is down or has lost a row.
+const COPY = 'short-links/current/';
+const COPY_HISTORY = 'short-links/history/';
+
+/** Keep a copy of one link. True only when both the current copy and its history were written. */
+export async function backUpShortLink(bucket, { code, destination, label, savedAt }) {
+  if (!bucket || !SHORT_CODE.test(code)) return false;
+  const text = JSON.stringify({ schemaVersion: 1, code, destination, label, savedAt });
+  const options = { httpMetadata: { contentType: 'application/json' } };
+  try {
+    await bucket.put(`${COPY_HISTORY}${code}/${savedAt}.json`, text, options);
+    await bucket.put(`${COPY}${code}.json`, text, options);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The copy of one link, or null when there is none. Throws when the bucket cannot be read. */
+export async function readShortLinkCopy(bucket, code) {
+  if (!bucket) return null;
+  const stored = await bucket.get(`${COPY}${code}.json`);
+  if (!stored) return null;
+  const copy = JSON.parse(await stored.text());
+  return copy?.code === code ? copy : null;
+}

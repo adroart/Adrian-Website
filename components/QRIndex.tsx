@@ -262,6 +262,13 @@ const SAVE_ERRORS: Record<string, string> = {
     not_found: 'There is no short link with that code.',
 };
 
+/** Every engraved code and where it leads, readable without this site. */
+function shortLinksCsv(short: LiveEntry[]): string {
+    const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const rows = short.map(e => [e.code, `https://${QR_RULES.domain}/Q/${e.code}`, new URL(e.destination ?? '/', `https://${QR_RULES.domain}`).href, e.label ?? '', e.createdAt ?? '']);
+    return [['code', 'engraved address', 'leads to', 'name', 'created'], ...rows].map(row => row.map(cell).join(',')).join('\r\n');
+}
+
 /** Add a short link, or lead an existing one somewhere else. There is no delete: the code may be in the wood. */
 function ShortLinkForm({ entries, onSaved }: { entries: LiveEntry[]; onSaved: () => void }) {
     const [changing, setChanging] = useState(false);
@@ -270,7 +277,8 @@ function ShortLinkForm({ entries, onSaved }: { entries: LiveEntry[]; onSaved: ()
     const [destination, setDestination] = useState('');
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
-    const short = entries.filter(e => e.source === 'short');
+    const [justMade, setJustMade] = useState<LiveEntry[]>([]);
+    const short = [...entries.filter(e => e.source === 'short'), ...justMade];
 
     const choose = (value: string) => {
         const entry = short.find(e => e.code === value);
@@ -289,9 +297,18 @@ function ShortLinkForm({ entries, onSaved }: { entries: LiveEntry[]; onSaved: ()
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ code, label, destination }),
             });
-            const data = await response.json() as { ok?: boolean; error?: string; link?: { code: string } };
+            const data = await response.json() as { ok?: boolean; error?: string; backedUp?: boolean; link?: { code: string } };
             if (!response.ok || !data.link) {
                 setMessage(SAVE_ERRORS[data.error ?? ''] ?? 'It could not be saved. Try again.');
+                return;
+            }
+            if (!data.backedUp) {
+                // Stay here so the warning is read; the link itself already works.
+                setChanging(true);
+                const made = data.link.code;
+                setCode(made);
+                if (!short.some(e => e.code === made)) setJustMade([{ source: 'short', type: 'short', code: made, label, destination }]);
+                setMessage(`${made} is saved and works, but its safety copy failed. Save it again before engraving it.`);
                 return;
             }
             onSaved();
@@ -323,6 +340,12 @@ function ShortLinkForm({ entries, onSaved }: { entries: LiveEntry[]; onSaved: ()
             </label>
             <button type="submit" className="btn btn-primary" disabled={saving || (changing && !code)}>{saving ? 'Saving' : 'Save'}</button>
             {message && <p role="alert" className="font-body text-sm text-wood-700">{message}</p>}
+            {short.length > 0 && (
+                <p className="font-body text-sm text-wood-700">
+                    <a className="underline" download="engraved-codes.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(shortLinksCsv(short))}`}>Download the list of codes</a>
+                    {' '}and keep it with your own files. With it, every code can be brought back on any host.
+                </p>
+            )}
         </form>
     );
 }

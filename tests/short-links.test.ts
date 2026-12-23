@@ -18,10 +18,16 @@ after(() => mock.reset());
 const ORIGIN = 'https://adrianrasmussen.com';
 const sql = readFileSync(new URL('../migrations/066_short_links.sql', import.meta.url), 'utf8');
 let database: DatabaseSync;
+let bucket: Map<string, string>;
+let bucketDown = false;
 
 function env() {
   return {
     ADMIN_EMAILS: 'artist@example.com',
+    ARTWORK_REGISTRY_BACKUP: {
+      async put(key: string, text: string) { if (bucketDown) throw new Error('down'); bucket.set(key, text); },
+      async get(key: string) { if (bucketDown) throw new Error('down'); const text = bucket.get(key); return text === undefined ? null : { text: async () => text }; },
+    },
     DB: {
       prepare(text: string) {
         let values: SQLInputValue[] = [];
@@ -46,7 +52,7 @@ async function save(method: string, body: unknown) {
     request: new Request(`${ORIGIN}/api/admin/short-links`, { method, headers: { Origin: ORIGIN, Cookie: 'better-auth.session_token=t', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     env: env(),
   });
-  return { status: response.status, body: await response.json() as { error?: string; link?: { code: string } } };
+  return { status: response.status, body: await response.json() as { error?: string; backedUp?: boolean; link?: { code: string } } };
 }
 
 beforeEach(() => {
@@ -54,6 +60,8 @@ beforeEach(() => {
   database.exec(sql);
   database.exec(sql); // safe to run twice
   signedIn = 'artist@example.com';
+  bucket = new Map();
+  bucketDown = false;
 });
 
 describe('short links', () => {
@@ -101,5 +109,39 @@ describe('short links', () => {
     database = new DatabaseSync(':memory:');
     assert.equal((await open('3VSB')).status, 503);
     assert.equal((await save('POST', { label: 'x', destination: '/' })).status, 503);
+  });
+
+  it('keep working from the second copy when the database is lost, and never reuse a lost code', async () => {
+    assert.equal((await save('POST', { code: '3VSB', label: 'Test', destination: '/works/UL-102' })).body.backedUp, true);
+    await save('PATCH', { code: '3VSB', label: 'Test', destination: '/works/UL-100' });
+    assert.equal([...bucket.keys()].filter((key) => key.startsWith('short-links/current/')).length, 1);
+    database = new DatabaseSync(':memory:'); // gone altogether
+    assert.equal((await open('3VSB')).headers.get('Location'), `${ORIGIN}/works/UL-100`);
+    database.exec(sql); // back, but empty
+    assert.equal((await open('3VSB')).headers.get('Location'), `${ORIGIN}/works/UL-100`);
+    const random = mock.method(crypto, 'getRandomValues', (bytes: Uint8Array) => bytes.fill(random.mock.callCount() ? 1 : 0));
+    bucket.set('short-links/current/AAAA.json', JSON.stringify({ code: 'AAAA', destination: '/' }));
+    assert.equal((await save('POST', { label: 'New', destination: '/' })).body.link!.code, 'BBBB');
+    random.mock.restore();
+    assert.equal((await save('POST', { code: '3VSB', label: 'Test', destination: '/works/UL-100' })).status, 201); // entered again by hand
+  });
+
+  it('say so when the second copy fails, and still work', async () => {
+    bucketDown = true;
+    const made = await save('POST', { code: '3VSB', label: 'Test', destination: '/works/UL-102' });
+    assert.deepEqual([made.status, made.body.backedUp], [201, false]);
+    assert.equal((await open('3VSB')).status, 302);
+    assert.equal((await open('ZZZZ')).status, 503); // cannot be sure it is unknown
+  });
+
+  it('meet a visitor with a page even when there is nowhere to go', async () => {
+    for (const code of ['ZZZZ', '<b>']) {
+      const page = await open(code);
+      assert.equal(page.status, 404);
+      assert.match(page.headers.get('Content-Type')!, /text\/html/);
+      const html = await page.text();
+      assert.match(html, /href="\/"/);
+      assert.doesNotMatch(html, /<b>|QR|\u2014/);
+    }
   });
 });
