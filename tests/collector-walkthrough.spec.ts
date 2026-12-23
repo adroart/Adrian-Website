@@ -473,7 +473,7 @@ test('the garden carries a write through the review page to a placed outcome, th
   await expect(page.getByText(words, { exact: true })).toBeVisible();
   await expect(page.getByText('Seal it', { exact: true })).toBeVisible();
   await expect(page.getByText(
-    'Nobody opens it again. Not the next caretaker, not your family, not ever. The piece still holds it.',
+    'Nobody opens it again. Not the next keeper, not your family, not ever. The piece still holds it.',
   )).toBeVisible();
   await expect(page.getByText(
     'You can always open your own. You can let it shine one day. Once it shines, it stays.',
@@ -896,7 +896,7 @@ test('the register ceremony walks by real clicks to a demo Ownership Code, and a
   await expect(page.getByRole('button', { name: 'The story', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Materials and makers/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'A video', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'A message for its caretaker', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'A message for its keeper', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'A photograph', exact: true }).click();
   await expect(station(page, 2, 4)).toBeVisible();
@@ -914,7 +914,7 @@ test('the register ceremony walks by real clicks to a demo Ownership Code, and a
   await page.getByRole('button', { name: 'Keep the story', exact: true }).click();
   await expect(page.getByText('The story is with the piece.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'A message for its caretaker', exact: true }).click();
+  await page.getByRole('button', { name: 'A message for its keeper', exact: true }).click();
   await expect(station(page, 4, 4)).toBeVisible();
 });
 

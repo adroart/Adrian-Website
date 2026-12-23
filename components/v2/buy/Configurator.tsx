@@ -85,7 +85,7 @@ export function configFor(
     return { path: 'now', action: 'Buy this one', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: facts.status.label }), price: facts.price ?? null, label, note: built.where };
   }
   if (facts.status.kind === 'collected') {
-    return { path: 'none', action: null, href: null, price: null, label, note: 'With its caretaker' };
+    return { path: 'none', action: null, href: null, price: null, label, note: 'With its keeper' };
   }
   if (facts.status.kind === 'made_to_order' || chosen?.origin === 'series') {
     return { path: 'make', action: 'Begin yours', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: 'Made to order' }), price: facts.price ?? null, label, note: MADE_IN };

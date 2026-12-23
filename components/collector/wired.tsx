@@ -1433,7 +1433,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
           : [['Stop the passing', 'Nothing has moved yet.', '__cancelPassing']];
       }
       if (key === 'passsell') {
-        screen.body = ph('The piece keeps its history. What was shared stays shared. You choose whether later caretakers may read your private records.');
+        screen.body = ph('The piece keeps its history. What was shared stays shared. You choose whether later keepers may read your private records.');
         screen.note = ph('Your private records stay preserved. You can change their sharing choices later, even after the passing. Anything sealed stays sealed.');
         screen.link = ph('Review your private records');
         screen.linkTo = '__privateHistory';
@@ -1842,10 +1842,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     );
   } else if (step.kind === 'passing-result') {
     const copy = {
-      accepted: ['The passing is complete', 'This piece now rests with its next caretaker.'],
+      accepted: ['The passing is complete', 'This piece now rests with its next keeper.'],
       cancelled: ['The passing was stopped', 'Nothing moved.'],
       declined: [COPY.passing.declinedHead, COPY.passing.declinedBody],
-      expired: ['The passing has expired', 'Nothing moved. Its caretaker can begin again.'],
+      expired: ['The passing has expired', 'Nothing moved. Its keeper can begin again.'],
       error: ['The passing did not land', 'Nothing moved. Return to the piece and try again.'],
     }[step.state];
     surface = (

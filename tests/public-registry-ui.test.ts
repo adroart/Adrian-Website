@@ -167,7 +167,7 @@ describe('public scanned-identity UI wiring', () => {
         message: 'The request is recorded for manual review.',
       },
     );
-    assert.match(source, /Request to be caretaker/);
+    assert.match(source, /Request to be keeper/);
     assert.match(source, /<label[^>]*htmlFor=/);
     assert.match(source, /<textarea/);
     assert.match(source, /aria-describedby=/);

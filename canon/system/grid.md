@@ -105,7 +105,7 @@ Three ways a piece gets registered, all landing on the same flow (JOURNEY, "Thre
 
 | Word | What it means | Standing | Source |
 |---|---|---|---|
-| **Caretaker**, caretake | The person who lives with a piece. "Not holder, not keeper, not steward." It arrived unprompted in his most emotional sentence | LOCKED 9 August 2026, every screen, everywhere | WORDING, Vocabulary |
+| **Keeper** | The person who lives with a piece. It replaced **caretaker** on 23 December 2026 in everything people read. This page was written before that: where it says caretaker, it means the keeper | Ruled 23 December 2026, G64 | rulings.md G64 |
 | **The Resonant Grid** | The proper name of the living artwork: all the pieces and the people who cherish them, across the planet | LOCKED, permanent public vocabulary | WORDING |
 | **A light** | One registered piece on the grid | Locked in "a light in the Resonant Grid" | WORDING |
 | **Light 47** | The permanent number given at first registration, in claim order across all pieces and all series. It can never be taken. Adrian is light 1. Older name: Founding Lights | Locked headline "You are Light 47" | WORDING, MC-LEGACY |
@@ -133,7 +133,7 @@ Three ways a piece gets registered, all landing on the same flow (JOURNEY, "Thre
 | **Alive in** a city | How a place is named. "A piece is alive in the place it is alive." It replaced "anchored in" | Ratified for the Mandala Codes Atlas | MC-ATLAS |
 | **The Atlas** | The globe and its record of every piece. On Mandala Codes it is a second window onto the same registry | Built there, read only | MC-PLAN |
 
-Words that were tried and retired, so they are not brought back: **steward** (the charter's and the July registry spec's word, replaced by caretaker), **keeper** (still inside the code and on Mandala Codes pages, replaced on every screen), **holder**, **collector** as a name for the person on a screen, **intention** as the name of what is placed (it is a dream), **anchored in**, **Ring** in anything a visitor reads, and any count, bar, streak, badge or percentage.
+Words that were tried and retired, so they are not brought back: **steward** (the charter's and the July registry spec's word, replaced by caretaker, then by keeper), **caretaker** (the word from 9 August to 23 December 2026, still inside the code; G64), **holder**, **collector** as a name for the person on a screen, **intention** as the name of what is placed (it is a dream), **anchored in**, **Ring** in anything a visitor reads, and any count, bar, streak, badge or percentage.
 
 ## 4 · The decisions, and why each was made
 

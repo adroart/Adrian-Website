@@ -68,7 +68,7 @@ function useWarmth(held: Held): number {
 
 /** Drafted 19 December 2026, not his. */
 const FOLD = 'Fold it away';
-const SAMPLE = 'Sample: how this page looks to its caretaker. Nothing here is sent.';
+const SAMPLE = 'Sample: how this page looks to its keeper. Nothing here is sent.';
 
 const YourPiece: React.FC<{ art: Artwork; held: NonNullable<Held> }> = ({ art, held }) => {
   const [open, setOpen] = useState(false);
