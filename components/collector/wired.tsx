@@ -61,7 +61,7 @@ import { heldInvitation } from './invitationLink';
 import { IgnitionMoment } from './ignitionMoment';
 import type { IgnitionScene } from './ignitionScene';
 import { PrivacyChoices } from './PrivacyChoices';
-import { WALK, WalkScreen, Screen, SHOW_LAMPS_DEFAULT } from './walk';
+import { CLAIM_ANSWERED, WALK, WalkScreen, Screen, SHOW_LAMPS_DEFAULT } from './walk';
 import { VaultArrival } from './vaultArrival';
 import { StateScreen } from './states';
 import type { RoomKey } from './rooms';
@@ -72,6 +72,8 @@ import {
   acceptCaretakerPassing,
   cancelCaretakerPassing,
   declineCaretakerPassing,
+  letGoToClaimant,
+  refuseClaim,
   createCaretakerPassing,
   completeYearlyRitual,
   createCollectorDream,
@@ -290,7 +292,7 @@ type Step =
    * as authored.
    */
   | { kind: 'gift-message'; stage: 'sealed' | 'written' }
-  | { kind: 'passing-result'; state: PassingResultState }
+  | { kind: 'passing-result'; state: PassingResultState | 'claimkept' | 'claimgone' | 'claimfailed' }
   | {
       kind: 'state';
       /**
@@ -464,6 +466,40 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       setStep({ kind: 'passing-result', state: 'error' });
     }
   }, [passingToken, signedIn, incomingPassing, incomingPassingError]);
+
+  /* someone claimed this piece and its keeper has not answered. The question
+     opens by itself, once a visit; the email's link (?answer=1) only has to
+     ask for the sign in first. */
+  const pendingClaim = isYours ? keeperStatus?.pendingClaim ?? null : null;
+  const claimAsked = useRef(false);
+  const answerInFlight = useRef(false);
+  const answerSignInAsked = useRef(false);
+  const arrivedToAnswer = useMemo(() => typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('answer') === '1', []);
+  useEffect(() => {
+    if (!arrivedToAnswer || answerSignInAsked.current || !account.isLoaded || signedIn) return;
+    answerSignInAsked.current = true;
+    setAuthOpen(true);
+  }, [arrivedToAnswer, account.isLoaded, signedIn]);
+  useEffect(() => {
+    if (!pendingClaim || claimAsked.current || passingToken || step.kind !== 'piece') return;
+    claimAsked.current = true;
+    setStep({ kind: 'walk', key: 'claimanswer' });
+  }, [pendingClaim, passingToken, step.kind]);
+
+  const answerClaim = useCallback(async (answer: 'keep' | 'let-go') => {
+    if (answerInFlight.current) return;
+    answerInFlight.current = true;
+    let landed = false;
+    try {
+      const outcome = answer === 'keep' ? await refuseClaim(publicCode) : await letGoToClaimant(publicCode);
+      landed = outcome.ok;
+    } catch { /* a dropped connection reads the same as a refusal: it did not land */ }
+    answerInFlight.current = false;
+    if (!mounted.current) return;
+    if (!landed) claimAsked.current = false;
+    setStep({ kind: 'passing-result', state: !landed ? 'claimfailed' : answer === 'keep' ? 'claimkept' : 'claimgone' });
+  }, [publicCode]);
 
   /* A past caretaker's own words. The server answers readOnly:true only to a
      signed-in person who wrote here while they kept the piece; a current
@@ -1438,6 +1474,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         screen.link = ph('Review your private records');
         screen.linkTo = '__privateHistory';
       }
+      if (key === 'claimanswer' && pendingClaim) {
+        screen.note = `If you do not answer by ${formatShortDate(pendingClaim.deadline)}, it passes to them.`;
+      }
       if (key === 'passaccept') {
         screen.to = '__acceptPassing';
         screen.linkTo = '__declinePassing';
@@ -1450,7 +1489,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       return screen;
     },
-    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps],
+    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim],
   );
 
   /* ---------------- navigation ---------------- */
@@ -1553,6 +1592,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         void declinePassing();
         return;
       }
+      if (key === '__claimKeep' || key === '__claimLetGo') {
+        void answerClaim(key === '__claimKeep' ? 'keep' : 'let-go');
+        return;
+      }
       if (key === '__beginPassing') {
         setStep({ kind: 'walk', key: 'passfork' });
         return;
@@ -1636,7 +1679,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       if (key in WALK) setStep({ kind: 'walk', key: key as keyof typeof WALK });
     },
-    [step, submitGathering, submitRitual, submitInvite, submitRemove, submitResendInvite, submitPassing, cancelPassing, acceptPassing, declinePassing, resendPassing, person, removeArmed, lamps, typed, refresh, senderPassing],
+    [step, submitGathering, submitRitual, submitInvite, submitRemove, submitResendInvite, submitPassing, cancelPassing, acceptPassing, declinePassing, resendPassing, answerClaim, person, removeArmed, lamps, typed, refresh, senderPassing],
   );
 
   /* ---------------- the account bridge ---------------- */
@@ -1846,6 +1889,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       cancelled: ['The passing was stopped', 'Nothing moved.'],
       declined: [COPY.passing.declinedHead, COPY.passing.declinedBody],
       expired: ['The passing has expired', 'Nothing moved. Its keeper can begin again.'],
+      ...CLAIM_ANSWERED,
       error: ['The passing did not land', 'Nothing moved. Return to the piece and try again.'],
     }[step.state];
     surface = (

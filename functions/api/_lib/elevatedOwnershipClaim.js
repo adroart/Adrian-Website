@@ -4,6 +4,7 @@ import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 import { legacyEnabled } from './keeper.js';
 import { showLightAfterPassing } from './pieceLight.js';
+import { sendCodeMovedNotice, sendNewKeeperNotice } from './registryMail.js';
 
 async function sha(value) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -39,6 +40,9 @@ export async function currentNonCodeCustodyProof(db, piece) {
               -- A receipt is not automatically a non-code acquisition.
               AND event.idempotency_key NOT LIKE 'elevated-code:%'
               AND event.idempotency_key NOT LIKE 'silence-pass:%'
+              -- A keeper who passes the piece on by email has chosen the next
+              -- keeper. The unchanged code must not undo that (G21).
+              AND event.idempotency_key NOT LIKE 'passing-accept:%'
          ) THEN 'governed_transfer'
          ELSE NULL
        END AS proof_kind`,
@@ -50,11 +54,33 @@ export async function currentNonCodeCustodyProof(db, piece) {
   }
 }
 
+/**
+ * Whether this person has already been this piece's keeper. The code never
+ * changes (G24), so everyone who ever held the piece may still know it. It
+ * proves nothing new about them: they ask, and the present keeper answers.
+ */
+export async function hasKeptPieceBefore(db, keeperPieceId, userId) {
+  const row = await db.prepare(
+    `SELECT
+       EXISTS (SELECT 1 FROM artwork_transfer_receipts receipt
+                 JOIN artwork_transfer_intents intent ON intent.id = receipt.transfer_intent_id
+                WHERE intent.keeper_piece_id = ?1 AND intent.expected_from_user_id = ?2)
+       OR EXISTS (SELECT 1 FROM artwork_claim_evidence
+                   WHERE keeper_piece_id = ?1 AND actor_user_id = ?2 AND outcome = 'first_bound')
+       OR EXISTS (SELECT 1 FROM artwork_invitation_redemptions
+                   WHERE keeper_piece_id = ?1 AND redeemed_by_user_id = ?2) AS kept`,
+  ).bind(keeperPieceId, userId).first();
+  return Number(row?.kept) === 1;
+}
+
 export async function elevateOwnershipCodeClaim(env, {
   piece, claimant, evidence = {}, claimedAt,
 }) {
   const proofKind = await currentNonCodeCustodyProof(env.DB, piece);
   if (!proofKind) return { ok: false, error: 'not_non_code_custody' };
+  if (await hasKeptPieceBefore(env.DB, piece.id, claimant.userId)) {
+    return { ok: false, error: 'not_non_code_custody' };
+  }
   if (!env?.DB?.batch) return { ok: false, error: 'atomic_write_unavailable' };
 
   const commitment = await sha(
@@ -159,5 +185,13 @@ export async function elevateOwnershipCodeClaim(env, {
     publicCode: piece.public_code, trigger: 'transfer', generatedAt: claimedAt,
     includeLegacySections: legacyEnabled(),
   }).catch(() => {});
+  if (!result.replayed) {
+    // Both people are told. Soft: the receipt above already stands.
+    const previous = await env.DB.prepare('SELECT email FROM user WHERE id = ?1')
+      .bind(piece.keeper_user_id).first().catch(() => null);
+    const about = { pieceId: piece.piece_id, publicCode: piece.public_code, transferIntentId: intentId };
+    await sendCodeMovedNotice(env, { ...about, to: previous?.email });
+    await sendNewKeeperNotice(env, { ...about, to: claimant.verifiedEmail });
+  }
   return { ok: true, replayed: result.replayed, claimedAt };
 }

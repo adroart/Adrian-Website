@@ -282,6 +282,24 @@ const PASSCONFIRM_BODY = ph(
 const PASSCONFIRM_SEND = ph('Send the passing');
 const PASSCONFIRM_CHANGE = ph('Change the address');
 
+/* PROPOSED 2026-12-23, the keeper answering someone else's claim. Not locked:
+   Adrian reads these on the real screens first. */
+const CLAIM_HEAD = ph('Is Earth’s Breath still yours?');
+const CLAIM_BODY = ph('Someone holding it entered its code and asked to become its keeper. Nothing has moved.');
+const CLAIM_NOTE = ph('If you do not answer, it passes to them when the thirty days are over.');
+const CLAIM_KEEP = ph('It is still mine');
+const CLAIM_LET_GO = ph('Let it go to them');
+const CLAIM_SURE_BODY = ph('Your hold ends and theirs begins, now. Everything you placed in it stays with the piece, as its story.');
+const CLAIM_SURE_NOTE = ph('This cannot be undone.');
+const CLAIM_SURE_NOT = ph('Go back');
+
+/** What the keeper reads once their answer has landed, or has not. */
+export const CLAIM_ANSWERED = {
+  claimkept: [ph('It stays with you'), ph('Nothing moved. Your answer is with Adrian, in case the person holding it writes to him.')],
+  claimgone: [ph('You let it go'), ph('It rests with its next keeper now. You have both been written to.')],
+  claimfailed: [ph('Your answer did not land'), ph('Open the piece and try again.')],
+} as const;
+
 export const WALK = {
   /* ── the threshold ───────────────────────────────────────────── */
 
@@ -722,6 +740,32 @@ export const WALK = {
     linkTo: '__home',
     light: 'l',
     caption: 'The passing · what the next keeper sees',
+  },
+
+  /* the keeper answers someone who claimed the piece: two answers, no more */
+  claimanswer: {
+    head: CLAIM_HEAD,
+    body: CLAIM_BODY,
+    note: CLAIM_NOTE,
+    pill: CLAIM_KEEP,
+    to: '__claimKeep',
+    link: CLAIM_LET_GO,
+    linkTo: 'claimsure',
+    back: '__home',
+    light: 'l',
+    caption: 'The passing · its keeper answers a claim',
+  },
+
+  claimsure: {
+    head: CLAIM_LET_GO,
+    body: CLAIM_SURE_BODY,
+    note: CLAIM_SURE_NOTE,
+    pill: CLAIM_LET_GO,
+    to: '__claimLetGo',
+    link: CLAIM_SURE_NOT,
+    linkTo: 'claimanswer',
+    light: 'f',
+    caption: 'The passing · grave, asked once more before it moves',
   },
 
   /* ── asking someone on ───────────────────────────────────────── */
