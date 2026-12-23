@@ -12,7 +12,7 @@ superseded_by: none
 
 [System](README.md) · [Rulings](../rulings.md) · [The grid](grid.md)
 
-Folded on 16 December 2026 from the cross site audit of 22 September 2026 (coding-workspace `audit-2026-09-22/README.md`, "Keep the identities distinct", and `audit-2026-09-22/cohesion/lifecycle-map.md`, "The lifecycle"). That repo is private and its links point at paths on Adrian's Mac, so the tables are kept here and the audit is evidence only. Words are brought in line with the rulings: the person is a **caretaker** (G7) and what they place is a **dream** (W6).
+Folded on 16 December 2026 from the cross site audit of 22 September 2026 (coding-workspace `audit-2026-09-22/README.md`, "Keep the identities distinct", and `audit-2026-09-22/cohesion/lifecycle-map.md`, "The lifecycle"). That repo is private and its links point at paths on Adrian's Mac, so the tables are kept here and the audit is evidence only. Words are brought in line with the rulings: the person is a **keeper** (G64; "caretaker", G7, until 23 December 2026, and still below) and what they place is a **dream** (W6).
 
 ## Six identities that must never be confused
 

@@ -47,7 +47,7 @@ const post = (env: object, body: object) => onRequestPost({
   env: { RESEND_API_KEY: 're_test_fixture', ...env },
 } as any);
 
-describe('inquiry storage (backlog P4)', () => {
+describe('inquiry storage (backlog BP4)', () => {
   it('names the door each request came through', () => {
     assert.equal(doorFor({ inquiryType: 'purchase' }), 'original');
     assert.equal(doorFor({ door: 'spaces' }), 'spaces');

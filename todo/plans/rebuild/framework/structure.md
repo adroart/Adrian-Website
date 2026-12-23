@@ -277,8 +277,8 @@ In this order, each as its own change:
 2. Story slot with the first film or voice, and the Journal front door with Read, Watch, Listen.
 3. In your room with the first real walls, and True size.
 4. Wander with real cut-outs and the final hang.
-0. Before the rest, and needing nothing from Adrian: the woven Atlas steps A1 to A5 in [atlas-woven.md](atlas-woven.md) (menu and third switch word, `whereItLives`, the In the Atlas band, the thread, the companion card link).
-5. 3D runtime, then the live globe. The globe carries every work: placed and venue lights on the surface, the studio ember, and the ring of all other works (A6, A7). Then the passage between Wander and Globe (A8).
+0. Before the rest, and needing nothing from Adrian: the woven Atlas steps AW1 to AW5 in [atlas-woven.md](atlas-woven.md) (menu and third switch word, `whereItLives`, the In the Atlas band, the thread, the companion card link).
+5. 3D runtime, then the live globe. The globe carries every work: placed and venue lights on the surface, the studio ember, and the ring of all other works (AW6, AW7). Then the passage between Wander and Globe (AW8).
 6. Coming into form with its stages.
 7. Held.
 8. The halls: the Hall first, then Cabinet and Nave, then the Dark Room when the light works are photographed off and on.
