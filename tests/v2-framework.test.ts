@@ -223,9 +223,9 @@ describe('Globe', () => {
 });
 
 describe('Names after the Mac plan (framework/README.md)', () => {
-  it('has five menu words, Studio grouping three, Commission set apart', () => {
-    assert.deepEqual(NAV.map((n) => n.label), ['Works', 'Spaces', 'Atlas']);
-    assert.deepEqual(STUDIO.map((n) => [n.label, n.to]), [['Coming into form', '/making'], ['Journal', '/writings'], ['Adrian', '/about']]);
+  it('has six menu words with Writings among them, Studio grouping three, Commission set apart', () => {
+    assert.deepEqual(NAV.map((n) => n.label), ['Works', 'Spaces', 'Atlas', 'Writings']);
+    assert.deepEqual(STUDIO.map((n) => [n.label, n.to]), [['Coming into form', '/making'], ['Writings', '/writings'], ['Adrian', '/about']]);
     assert.deepEqual([COMMISSION.label, COMMISSION.to], ['Commission', '/commission']);
   });
 

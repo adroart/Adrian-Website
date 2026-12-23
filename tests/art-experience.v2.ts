@@ -403,14 +403,15 @@ test('honest labels: every label starts with Photograph, Render, Modelled room o
   }
 });
 
-test('the menu has five words, Studio opens three, Commission sits apart', async ({ page }) => {
+test('the menu has six words, Writings among them; Studio is a page and opens three, Commission sits apart', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
   await page.goto('/creations?view=all');
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.locator('a, button')).toHaveText(['Works', 'Spaces', 'Atlas', 'Studio', 'Commission']);
-  await nav.getByRole('button', { name: 'Studio' }).click();
-  await expect(nav.locator('#v2-studio a')).toHaveText(['Coming into form', 'Journal', 'Adrian']);
+  await expect(nav.locator('a, button')).toHaveText(['Works', 'Spaces', 'Atlas', 'Writings', 'Studio', 'Commission']);
+  await expect(page.getByText('Journal', { exact: true })).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Studio' }).hover();
+  await expect(nav.locator('#v2-studio a')).toHaveText(['Coming into form', 'Writings', 'Adrian']);
   await nav.getByRole('link', { name: 'Coming into form' }).click();
   await expect(page).toHaveURL(/\/making$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Coming into form/i);
@@ -419,18 +420,28 @@ test('the menu has five words, Studio opens three, Commission sits apart', async
   await expect(page.locator('[data-making-scroll] [data-step-title]')).toHaveText('The sketch');
 });
 
-test('the phone bar is five line marks with no Menu step, Studio opens its three words (H14)', async ({ page }) => {
+test('Studio is a page with an address for each of its three parts (Adrian, 23 December 15:36)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/studio#writings');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Studio');
+  await expect(page.locator('[data-studio-part]')).toHaveCount(3);
+  await expect(page.locator('#writings')).toBeInViewport();
+  await page.locator('[data-studio-part="adrian"] a').click();
+  await expect(page).toHaveURL(/\/about$/);
+});
+
+test('the phone bar is six line marks with no Menu step; Studio leads to its page (H14)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await stub(page, FIXTURE_B);
   await page.goto('/commission');
   const bar = page.locator('[data-v2-menu="icons"]');
-  await expect(bar.locator('a, button')).toHaveCount(5);
-  for (const name of ['Works', 'Spaces', 'Atlas', 'Studio', 'Commission']) await expect(bar.getByRole(name === 'Studio' ? 'button' : 'link', { name, exact: true })).toBeInViewport();
+  await expect(bar.locator('a, button')).toHaveCount(6);
+  for (const name of ['Works', 'Spaces', 'Atlas', 'Writings', 'Studio', 'Commission']) await expect(bar.getByRole('link', { name, exact: true })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-  await bar.getByRole('button', { name: 'Studio' }).click();
-  await expect(page.locator('#v2-menu a')).toHaveText(['Coming into form', 'Journal', 'Adrian']);
-  await expect(page.locator('main, #v2-main').getByRole('link', { name: /Installations/i })).toBeVisible();
+  await bar.getByRole('link', { name: 'Studio' }).click();
+  await expect(page).toHaveURL(/\/studio$/);
+  await expect(page.locator('[data-studio-part]')).toHaveCount(3);
 });
 
 // Adrian H14 (16 December): Spaces and hanging it in a room are one place.
