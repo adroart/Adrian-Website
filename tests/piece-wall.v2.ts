@@ -221,3 +221,15 @@ test('a piece\'s fire, as whoever holds it: open or close it, take down abuse on
   await wall.locator('[data-wall-post="pwp-1"] [data-wall-keep-abuse-kind="hateful"]').first().click();
   await expect.poll(() => posted).toContainEqual({ action: 'keep-remove', postId: 'pwp-1', abuse: 'hateful' });
 });
+
+test('the ten guest book cards to pick from: preview only, each opens to the whole of what someone wrote', async ({ page }) => {
+  await page.goto('/wall/UL-102?cards=ten');
+  const looks = page.locator('[data-v2="card-looks"] .gb');
+  await expect(looks).toHaveCount(10);
+  const glass = page.locator('[data-look="glass"]');
+  await glass.scrollIntoViewIfNeeded();
+  await glass.getByRole('button', { name: 'Read on' }).first().click();
+  await expect(glass.getByRole('dialog')).toContainText('I want some of that evening to stay in here with it.');
+  await glass.getByRole('button', { name: 'Close' }).click();
+  await expect(glass.getByRole('dialog')).toBeHidden();
+});
