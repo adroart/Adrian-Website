@@ -4,6 +4,7 @@ import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 import { legacyEnabled } from './keeper.js';
 import { showLightAfterPassing } from './pieceLight.js';
+import { pieceTitle, sendNewKeeperNotice } from './registryMail.js';
 
 const DAY_MS = 86_400_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -69,15 +70,20 @@ function view(row) {
   };
 }
 
+/** Every screen and email names the artwork, never its catalogue number. */
+async function named(env, row) {
+  return row ? { ...row, title: await pieceTitle(env, row.piece_id) } : row;
+}
+
 async function sendSenderAcceptanceNotice(env, passingId) {
-  const row = await env.DB.prepare(
+  const row = await named(env, await env.DB.prepare(
     `SELECT passing.*, piece.piece_id, piece.public_code, piece.piece_id AS title,
             sender.email AS sender_email
        FROM caretaker_passing_requests passing
        JOIN keeper_pieces piece ON piece.id = passing.keeper_piece_id
        JOIN user sender ON sender.id = passing.sender_user_id
       WHERE passing.id = ?1 AND passing.status = 'accepted' LIMIT 1`,
-  ).bind(passingId).first();
+  ).bind(passingId).first());
   if (!row || row.sender_notice_status === 'sent') return Boolean(row);
   let ok = false;
   let detail = 'email_not_configured';
@@ -128,7 +134,7 @@ async function sendSenderAcceptanceNotice(env, passingId) {
 export const DECLINED_SENDER_HEAD = 'It was not accepted';
 export const DECLINED_SENDER_BODY = 'Nothing moved. It is still yours to carry, and you can begin again whenever you choose.';
 async function sendSenderDeclineNotice(env, passingId) {
-  const row = await env.DB.prepare(
+  const row = await named(env, await env.DB.prepare(
     `SELECT passing.*, piece.piece_id, piece.public_code, piece.piece_id AS title,
             sender.email AS sender_email
        FROM caretaker_passing_requests passing
@@ -136,7 +142,7 @@ async function sendSenderDeclineNotice(env, passingId) {
        JOIN user sender ON sender.id = passing.sender_user_id
       WHERE passing.id = ?1 AND passing.status = 'cancelled'
         AND passing.delivery_error = ?2 LIMIT 1`,
-  ).bind(passingId, DECLINED_MARKER).first();
+  ).bind(passingId, DECLINED_MARKER).first());
   if (!row || row.sender_notice_status === 'sent') return Boolean(row);
   let ok = false;
   let detail = 'email_not_configured';
@@ -234,13 +240,13 @@ export async function createCaretakerPassing(env, input) {
         AND julianday(expires_at) <= julianday(?2)`,
   ).bind(keeperPieceId, now).run();
 
-  const replay = await env.DB.prepare(
+  const replay = await named(env, await env.DB.prepare(
     `SELECT passing.*, piece.piece_id, piece.public_code, piece.piece_id AS title
        FROM caretaker_passing_requests passing
        JOIN keeper_pieces piece ON piece.id = passing.keeper_piece_id
       WHERE passing.sender_user_id = ?1 AND passing.idempotency_key = ?2
       LIMIT 1`,
-  ).bind(senderUserId, idempotencyKey).first();
+  ).bind(senderUserId, idempotencyKey).first());
   if (replay) {
     if (replay.keeper_piece_id !== keeperPieceId || replay.recipient_email !== recipientEmail
       || replay.transfer_kind !== transferKind || replay.declared_value_raw !== declared.value
@@ -248,7 +254,7 @@ export async function createCaretakerPassing(env, input) {
     return { passing: view(replay), replayed: true };
   }
 
-  const piece = await env.DB.prepare(
+  const piece = await named(env, await env.DB.prepare(
     `SELECT piece.id, piece.piece_id, piece.public_code, piece.keeper_user_id,
             piece.piece_id AS title
        FROM keeper_pieces piece
@@ -256,7 +262,7 @@ export async function createCaretakerPassing(env, input) {
         AND piece.claimed_at IS NOT NULL AND piece.released_at IS NULL
         AND piece.plate_status NOT IN ('void', 'superseded')
       LIMIT 1`,
-  ).bind(keeperPieceId, senderUserId).first();
+  ).bind(keeperPieceId, senderUserId).first());
   if (!piece) throw coded('not_your_piece');
   const sender = await env.DB.prepare('SELECT email FROM user WHERE id = ?1').bind(senderUserId).first();
   if (sender && email(sender.email) === recipientEmail) throw coded('recipient_is_sender');
@@ -278,13 +284,13 @@ export async function createCaretakerPassing(env, input) {
       transferKind, idempotencyKey, providerKey, declared.value, declared.method,
       senderNoticeProviderKey, now, expiresAt).run();
   } catch (error) {
-    const raced = await env.DB.prepare(
+    const raced = await named(env, await env.DB.prepare(
       `SELECT passing.*, piece.piece_id, piece.public_code, piece.piece_id AS title
          FROM caretaker_passing_requests passing
          JOIN keeper_pieces piece ON piece.id = passing.keeper_piece_id
         WHERE passing.sender_user_id = ?1 AND passing.idempotency_key = ?2
         LIMIT 1`,
-    ).bind(senderUserId, idempotencyKey).first();
+    ).bind(senderUserId, idempotencyKey).first());
     if (raced) {
       if (raced.keeper_piece_id !== keeperPieceId || raced.recipient_email !== recipientEmail
         || raced.transfer_kind !== transferKind || raced.declared_value_raw !== declared.value
@@ -307,13 +313,13 @@ export async function createCaretakerPassing(env, input) {
 
 async function loadByToken(env, rawToken) {
   const hash = await sha(id(rawToken, 'invalid_token'));
-  const row = await env.DB.prepare(
+  const row = await named(env, await env.DB.prepare(
     `SELECT passing.*, piece.piece_id, piece.public_code, piece.piece_id AS title
        FROM caretaker_passing_requests passing
        JOIN keeper_pieces piece ON piece.id = passing.keeper_piece_id
       WHERE passing.token_hash = ?1
       LIMIT 1`,
-  ).bind(hash).first();
+  ).bind(hash).first());
   if (!row) throw coded('passing_not_found');
   return row;
 }
@@ -341,13 +347,13 @@ export async function getCaretakerPassingForSender(env, input) {
       WHERE keeper_piece_id = ?1 AND sender_user_id = ?2 AND status = 'pending'
         AND julianday(expires_at) <= julianday(?3)`,
   ).bind(keeperPieceId, senderUserId, now).run();
-  const row = await env.DB.prepare(
+  const row = await named(env, await env.DB.prepare(
     `SELECT passing.*, piece.piece_id, piece.public_code, piece.piece_id AS title
        FROM caretaker_passing_requests passing
        JOIN keeper_pieces piece ON piece.id = passing.keeper_piece_id
       WHERE passing.keeper_piece_id = ?1 AND passing.sender_user_id = ?2
       ORDER BY passing.created_at DESC LIMIT 1`,
-  ).bind(keeperPieceId, senderUserId).first();
+  ).bind(keeperPieceId, senderUserId).first());
   return row ? view(row) : null;
 }
 
@@ -407,12 +413,12 @@ export async function resendCaretakerPassing(env, input) {
       WHERE id = ?1 AND sender_user_id = ?2 AND status = 'pending'
         AND julianday(expires_at) <= julianday(?3)`,
   ).bind(passingId, senderUserId, now).run();
-  const row = await env.DB.prepare(
+  const row = await named(env, await env.DB.prepare(
     `SELECT passing.*, piece.piece_id, piece.public_code, piece.piece_id AS title
        FROM caretaker_passing_requests passing JOIN keeper_pieces piece ON piece.id = passing.keeper_piece_id
       WHERE passing.id = ?1 AND passing.sender_user_id = ?2 AND passing.status = 'pending'
       LIMIT 1`,
-  ).bind(passingId, senderUserId).first();
+  ).bind(passingId, senderUserId).first());
   if (!row) throw coded('passing_not_found');
   const sent = await sendInvitation(env, row, await invitationToken(env, row.id));
   return { passing: { ...view(row), deliveryStatus: sent ? 'sent' : 'failed' } };
@@ -490,6 +496,10 @@ export async function acceptCaretakerPassing(env, input) {
   if (!result.replayed) await showLightAfterPassing(env, { transferIntentId: intentId });
   await syncTransferCollectorLetters(env, { transferIntentId: intentId }).catch(() => {});
   await sendSenderAcceptanceNotice(env, row.id).catch(() => {});
+  if (!result.replayed) {
+    await sendNewKeeperNotice(env, { to: accountEmail, pieceId: piece.piece_id,
+      publicCode: piece.public_code, transferIntentId: intentId }).catch(() => {});
+  }
   await refreshPieceRecord(env, { publicCode: piece.public_code, trigger: 'transfer', generatedAt: now,
     includeLegacySections: legacyEnabled() }).catch(() => {});
   const accepted = await loadByToken(env, input.token);

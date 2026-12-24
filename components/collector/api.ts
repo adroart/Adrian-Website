@@ -690,6 +690,25 @@ export async function refuseClaim(
   );
 }
 
+/**
+ * POST /api/keeper/claim-letting-go. The same keeper's other answer: the piece
+ * passes to the person who asked, at once. Same errors as refuseClaim, plus
+ * 503 letting_go_retryable when nothing was committed. Never retried here.
+ */
+export async function letGoToClaimant(publicCode: string): Promise<ApiOutcome<{ publicCode: string }>> {
+  if (livingLegacyDark()) return { ok: false, status: 404, error: 'not_found' };
+  if (!isValidPublicCode(publicCode)) {
+    return { ok: false, status: 400, error: 'valid publicCode is required' };
+  }
+  return unwrapField(
+    jsonRequest<{ ok: true; letGo: { publicCode: string } }>('/api/keeper/claim-letting-go', {
+      method: 'POST',
+      body: JSON.stringify({ publicCode }),
+    }),
+    'letGo',
+  );
+}
+
 // ============================================================================
 // keeper/message — the artist's sealed message, met once at the vault
 // functions/api/keeper/message.js. Gated by livingLegacy. Steward-only: the

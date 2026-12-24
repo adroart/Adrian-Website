@@ -194,9 +194,10 @@ describe('recipient-verified caretaker passing', () => {
         now: '2026-09-23T01:00:00.000Z',
       });
       assert.equal(accepted.passing.senderNoticeStatus, 'sent');
-      assert.equal(deliveries.length, 1);
+      assert.equal(deliveries.length, 2);
       assert.equal(deliveries[0].key, `caretaker-passing-accepted:${created.passing.id}`);
       assert.deepEqual(deliveries[0].body.to, ['sender@example.com']);
+      assert.deepEqual(deliveries[1].body.to, ['recipient@example.com']);
       const row: any = fx.database.prepare(
         'SELECT sender_notice_status, sender_notice_attempts, sender_notice_sent_at, sender_notice_error FROM caretaker_passing_requests',
       ).get();
@@ -208,7 +209,7 @@ describe('recipient-verified caretaker passing', () => {
         token, userId: 'recipient', accountEmail: 'recipient@example.com', emailVerified: true,
         now: '2026-09-23T01:01:00.000Z',
       });
-      assert.equal(deliveries.length, 1);
+      assert.equal(deliveries.length, 2);
     } finally {
       globalThis.fetch = originalFetch;
       fx.database.close();
@@ -240,7 +241,7 @@ describe('recipient-verified caretaker passing', () => {
       });
       assert.equal(replay.replayed, true);
       assert.equal(replay.passing.senderNoticeStatus, 'sent');
-      assert.deepEqual(providerKeys, [
+      assert.deepEqual(providerKeys.filter((key) => key.startsWith('caretaker-passing')), [
         `caretaker-passing-accepted:${created.passing.id}`,
         `caretaker-passing-accepted:${created.passing.id}`,
       ]);

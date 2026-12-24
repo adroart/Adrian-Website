@@ -44,6 +44,9 @@ import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { legacyEnabled } from './keeper.js';
 import { showLightAfterPassing } from './pieceLight.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
+import {
+  REGISTRY_CONTACT, pieceLink, pieceTitle, registryLetter, sendRegistryEmail,
+} from './registryMail.js';
 
 export const SILENCE_WINDOW_DAYS = 30;
 export const SILENCE_REMINDER_SCHEDULE = [
@@ -91,45 +94,6 @@ async function sha256Hex(value) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-/**
- * Send one email through the existing Resend mechanism (the exact pattern
- * functions/api/inquire.js uses). Returns true only when Resend accepted the
- * message; false on any failure, including unconfigured infrastructure.
- * Plaintext codes never appear here; only piece titles/ids and prose.
- */
-async function sendRegistryEmail(env, { to, subject, html, idempotencyKey }) {
-  if (!env?.RESEND_API_KEY || typeof to !== 'string' || !to.trim()) return false;
-  const fromEmail = env.RESEND_FROM_EMAIL || 'noreply@adrianrasmussen.com';
-  try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
-      },
-      body: JSON.stringify({
-        from: `Adrian Rasmussen Art <${fromEmail}>`,
-        to: [to.trim()],
-        subject,
-        html,
-      }),
-    });
-    return response.ok;
-  } catch (error) {
-    console.error('[claimSilence] email send failed:', error?.message);
-    return false;
-  }
-}
-
 function deliveryKey(windowId, kind) {
   return `claim-silence:${windowId}:${kind}`;
 }
@@ -168,34 +132,35 @@ async function sendDurableDelivery(db, env, { windowId, kind, to, message, now }
   }
 }
 
-function reminderEmail(pieceLabel) {
-  const safe = escapeHtml(pieceLabel);
+function reminderEmail(title, link) {
   return {
-    subject: `A passing awaits your word · ${pieceLabel}`,
-    html: `
-<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#3d3024">
-  <h2 style="font-size:22px;font-weight:400;margin-bottom:24px">A passing begins</h2>
-  <p style="line-height:1.7">Someone holding ${safe} has asked to become its keeper.
-  Nothing moves without you. Sign in to your account to confirm the letting go,
-  or to say the piece is still yours.</p>
-  <p style="line-height:1.7">If we do not hear from you within thirty days of the request,
-  the piece will pass to the person holding it, and both of you will be told.</p>
-</div>`.trim(),
+    subject: `${title} is waiting for your answer`,
+    html: registryLetter({
+      heading: 'A passing awaits your word',
+      paragraphs: [
+        `Someone holding ${title} has asked to become its keeper. Nothing has moved. Tell us if the piece is still yours, or let it go to them.`,
+        'If we do not hear from you within thirty days of the request, the piece will pass to the person holding it, and both of you will be told.',
+      ],
+      link,
+      linkLabel: 'Answer for the piece',
+    }),
   };
 }
 
-function passEmail(pieceLabel, side) {
-  const safe = escapeHtml(pieceLabel);
-  const body = side === 'steward'
-    ? `Thirty days passed without your word, after several reminders. ${safe} has passed to the person holding it. If this is not right, contact Adrian and it will be looked at by a human.`
-    : `The thirty days of silence have completed. ${safe} is now yours to carry. Its story continues with you.`;
+function passEmail(title, side, link, letGo) {
+  const lines = {
+    steward: letGo
+      ? `You let ${title} go. It now rests with the person holding it, and everything you placed in it stays with it.`
+      : `Thirty days passed without your word, after several reminders. ${title} has passed to the person holding it. If this is not right, write to ${REGISTRY_CONTACT} and Adrian will look at it himself.`,
+    claimant: letGo
+      ? `Its keeper has let ${title} go to you. It is now yours to carry. Its story continues with you.`
+      : `The thirty days of silence have completed. ${title} is now yours to carry. Its story continues with you.`,
+  };
   return {
-    subject: `The passing is complete · ${pieceLabel}`,
-    html: `
-<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#3d3024">
-  <h2 style="font-size:22px;font-weight:400;margin-bottom:24px">The passing is complete</h2>
-  <p style="line-height:1.7">${body}</p>
-</div>`.trim(),
+    subject: `The passing is complete: ${title}`,
+    html: registryLetter({
+      heading: 'The passing is complete', paragraphs: [lines[side]], link, linkLabel: 'Open the piece',
+    }),
   };
 }
 
@@ -208,12 +173,13 @@ async function stewardEmailFor(db, keeperUserId) {
   return email || null;
 }
 
-export async function sendInitialSilenceNotice(db, env, { windowId, keeperUserId, pieceLabel }, now) {
+export async function sendInitialSilenceNotice(db, env, { windowId, keeperUserId, pieceId, publicCode }, now) {
   const to = await stewardEmailFor(db, keeperUserId);
   if (!to) return { sent: false };
-  return sendDurableDelivery(db, env, {
-    windowId, kind: 'initial_steward', to, message: reminderEmail(pieceLabel), now,
-  });
+  const message = reminderEmail(
+    await pieceTitle(env, pieceId), pieceLink(env, { pieceId, publicCode, answer: true }),
+  );
+  return sendDurableDelivery(db, env, { windowId, kind: 'initial_steward', to, message, now });
 }
 
 /**
@@ -268,7 +234,7 @@ async function loadPiece(db, selector) {
     ? selector.publicCode.trim()
     : requiredId(selector?.keeperPieceId, 'invalid_silence_selector');
   return db.prepare(
-    `SELECT id, piece_id, edition_number, keeper_user_id, claimed_at,
+    `SELECT id, piece_id, public_code, edition_number, keeper_user_id, claimed_at,
             released_at, current_display_location, steward_version,
             lineage_event_count, lineage_head_hash
        FROM keeper_pieces
@@ -331,10 +297,12 @@ async function sendDueReminders(db, env, { piece, window }, now) {
     console.error('[claimSilence] no steward email; reminders withheld for', window.window_id);
     return 0;
   }
-  const pieceLabel = `${piece.piece_id} · ${piece.edition_number}`;
+  const message = reminderEmail(
+    await pieceTitle(env, piece.piece_id),
+    pieceLink(env, { pieceId: piece.piece_id, publicCode: piece.public_code, answer: true }),
+  );
   let recorded = 0;
   for (const entry of due) {
-    const message = reminderEmail(pieceLabel);
     const sent = await sendRegistryEmail(env, {
       to: stewardEmail, ...message,
       idempotencyKey: deliveryKey(window.window_id, `reminder-${entry.kind}`),
@@ -387,8 +355,13 @@ function passEligible(window, reminders, now) {
  * transfer flow commits, so migration 024's triggers perform and verify the
  * steward mutation atomically. Deterministic per window (idempotency key,
  * transfer time, snapshots), so concurrent touches converge on one receipt.
+ *
+ * `letGoBy` is the present keeper saying yes before the thirty days are over:
+ * the same transfer under the same key, committed on their word instead of
+ * their silence. Its claim and window are settled inside the same batch, and
+ * the window reads 'superseded' because 'passed' means the silence ran out.
  */
-async function executeSilencePass(db, env, { piece, window }, now) {
+async function executeSilencePass(db, env, { piece, window, letGoBy = null }, now) {
   const dbEnv = { DB: db };
   const keeperPieceId = piece.id;
   const targetUserId = window.requester_user_id;
@@ -397,7 +370,9 @@ async function executeSilencePass(db, env, { piece, window }, now) {
   // authorizes the pass; it does not backdate ownership.
   const transferAt = now;
   const transferKind = 'inheritance';
-  const reason = `silence_pass: thirty days of silence after reminders passed stewardship to the claimant (claim ${window.claim_id}).`;
+  const reason = letGoBy
+    ? `keeper_let_go: the current keeper let the piece go to the claimant (claim ${window.claim_id}).`
+    : `silence_pass: thirty days of silence after reminders passed stewardship to the claimant (claim ${window.claim_id}).`;
 
   const target = await db.prepare(
     'SELECT id, email FROM user WHERE id = ?1',
@@ -434,7 +409,8 @@ async function executeSilencePass(db, env, { piece, window }, now) {
       generatedAt: transferAt,
       includeLegacySections: legacyEnabled(),
     });
-    const pieceLabel = `${piece.piece_id} · ${piece.edition_number}`;
+    const title = await pieceTitle(env, piece.piece_id);
+    const link = pieceLink(env, { pieceId: piece.piece_id, publicCode: piece.public_code });
     const stewardEmail = await stewardEmailFor(db, piece.keeper_user_id);
     const claimantEmail = typeof window.requester_email === 'string'
       ? window.requester_email
@@ -444,13 +420,13 @@ async function executeSilencePass(db, env, { piece, window }, now) {
     if (stewardEmail) {
       await sendDurableDelivery(db, env, {
         windowId: window.window_id, kind: 'completion_steward', to: stewardEmail,
-        message: passEmail(pieceLabel, 'steward'), now,
+        message: passEmail(title, 'steward', link, Boolean(letGoBy)), now,
       });
     }
     if (claimantEmail) {
       await sendDurableDelivery(db, env, {
         windowId: window.window_id, kind: 'completion_claimant', to: claimantEmail,
-        message: passEmail(pieceLabel, 'claimant'), now,
+        message: passEmail(title, 'claimant', link, Boolean(letGoBy)), now,
       });
     }
   };
@@ -562,7 +538,7 @@ async function executeSilencePass(db, env, { piece, window }, now) {
       eventType: 'steward_transferred',
       keeperPieceId,
       artworkId: piece.piece_id,
-      authorization: SILENCE_PASS_ACTOR,
+      authorization: letGoBy || SILENCE_PASS_ACTOR,
       reason,
       before,
       after,
@@ -572,6 +548,18 @@ async function executeSilencePass(db, env, { piece, window }, now) {
     },
     expectedVersion: piece.steward_version,
     beforeStatements: [
+      ...(letGoBy ? [
+        db.prepare(
+          `UPDATE artwork_claim_requests
+              SET status = CASE WHEN id = ?2 THEN 'approved' ELSE 'declined' END,
+                  resolved_at = ?3, resolved_by_user_id = ?4
+            WHERE keeper_piece_id = ?1 AND status = 'pending'`,
+        ).bind(keeperPieceId, window.claim_id, transferAt, letGoBy.userId),
+        db.prepare(
+          `UPDATE claim_silence_windows SET status = 'superseded'
+            WHERE keeper_piece_id = ?1 AND status IN ('open', 'reminded')`,
+        ).bind(keeperPieceId),
+      ] : []),
       intentStatement,
       partyStatement('from', before.keeperUserId, fromRef),
       partyStatement('to', targetUserId, toRef),
@@ -644,7 +632,7 @@ export async function evaluateSilence(db, env, selector, now) {
 
 async function retryCompletionDeliveries(db, env, windowId, now) {
   const row = await db.prepare(
-    `SELECT window.id AS window_id, keeper.piece_id, keeper.edition_number,
+    `SELECT window.id AS window_id, keeper.piece_id, keeper.public_code,
             claim.requester_email, prior.email AS steward_email,
             claimant.email AS claimant_email
        FROM claim_silence_windows window
@@ -658,12 +646,13 @@ async function retryCompletionDeliveries(db, env, windowId, now) {
       WHERE window.id = ?1 AND window.status = 'passed'`,
   ).bind(windowId).first();
   if (!row) return { checked: 0, sent: 0 };
-  const pieceLabel = `${row.piece_id} · ${row.edition_number}`;
+  const title = await pieceTitle(env, row.piece_id);
+  const link = pieceLink(env, { pieceId: row.piece_id, publicCode: row.public_code });
   let sent = 0;
   if (row.steward_email) {
     const result = await sendDurableDelivery(db, env, {
       windowId, kind: 'completion_steward', to: row.steward_email,
-      message: passEmail(pieceLabel, 'steward'), now,
+      message: passEmail(title, 'steward', link, false), now,
     });
     if (result.sent && !result.replayed) sent += 1;
   }
@@ -671,7 +660,7 @@ async function retryCompletionDeliveries(db, env, windowId, now) {
   if (claimantEmail) {
     const result = await sendDurableDelivery(db, env, {
       windowId, kind: 'completion_claimant', to: claimantEmail,
-      message: passEmail(pieceLabel, 'claimant'), now,
+      message: passEmail(title, 'claimant', link, false), now,
     });
     if (result.sent && !result.replayed) sent += 1;
   }
@@ -680,7 +669,7 @@ async function retryCompletionDeliveries(db, env, windowId, now) {
 
 async function retryInitialDelivery(db, env, windowId, now) {
   const row = await db.prepare(
-    `SELECT keeper.keeper_user_id, keeper.piece_id, keeper.edition_number
+    `SELECT keeper.keeper_user_id, keeper.piece_id, keeper.public_code
        FROM claim_silence_windows window
        JOIN keeper_pieces keeper ON keeper.id = window.keeper_piece_id
       WHERE window.id = ?1 AND window.status IN ('open', 'reminded')`,
@@ -688,7 +677,7 @@ async function retryInitialDelivery(db, env, windowId, now) {
   if (!row) return { sent: false };
   return sendInitialSilenceNotice(db, env, {
     windowId, keeperUserId: row.keeper_user_id,
-    pieceLabel: `${row.piece_id} · ${row.edition_number}`,
+    pieceId: row.piece_id, publicCode: row.public_code,
   }, now);
 }
 
@@ -826,4 +815,33 @@ export async function refuseSilencePass(db, env, input, now) {
     }
   }
   return { status: 'refused', windows: refused };
+}
+
+/**
+ * The keeper's other answer: let the piece go to the person who asked, now,
+ * without waiting out the thirty days. The caller must have authenticated the
+ * keeper; this verifies they still hold the piece. The oldest open request is
+ * the one answered, the same one the silence itself would have passed.
+ */
+export async function letGoToClaimant(db, env, input, now) {
+  if (!validIso(now)) throw new Error('invalid_silence_timestamp');
+  const stewardUserId = requiredId(input?.stewardUserId, 'invalid_steward_user');
+  let piece;
+  let windows;
+  try {
+    piece = await loadPiece(db, input);
+    if (!piece) return { status: 'none' };
+    windows = await activeWindows(db, piece.id);
+  } catch (error) {
+    if (missingInfrastructure(error)) return { status: 'unavailable' };
+    throw error;
+  }
+  if (piece.keeper_user_id !== stewardUserId || !piece.claimed_at || piece.released_at) {
+    return { status: 'not_steward' };
+  }
+  if (windows.length === 0) return { status: 'none' };
+  const email = (await stewardEmailFor(db, stewardUserId)) || `${stewardUserId}@account.invalid`;
+  return executeSilencePass(db, env, {
+    piece, window: windows[0], letGoBy: { userId: stewardUserId, email },
+  }, now);
 }
