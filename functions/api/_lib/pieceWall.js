@@ -38,6 +38,9 @@
  *     kept, and the studio can put back words that were not abuse. The studio
  *     keeps its own abuse removal everywhere, and never opens or closes a
  *     caretaker's fire.
+ *   - Whoever wrote words may write on under them, never change them (G78,
+ *     migration 072, yourWords.js). An addition can be taken down as abuse on
+ *     its own, by the same rules, leaving the words before it.
  *   - A way to reach someone (Instagram, website, email) can be taken down on
  *     its own, by the same rules, leaving the words (G68, migration 067).
  */
@@ -57,6 +60,7 @@ import {
   waysMissing,
 } from './guestWays.js';
 import { secondKeeperOf } from './keepTogether.js';
+import { ADDED_STANDING, addedMissing, isAddedId, readAdded, readClaims, removeAdded, restoreAdded } from './wordsAdded.js';
 
 export const WALL_NEEDS_APPROVAL = false;
 export const WALL_MAX_BODY = 2000;
@@ -76,7 +80,7 @@ function coded(code) {
 }
 
 function missingTable(error) {
-  return /no such table:\s*piece_(wall|fire)/i.test(String(error?.message));
+  return /no such table:\s*piece_(wall|fire)/i.test(String(error?.message)) || addedMissing(error);
 }
 
 function rows(result) {
@@ -260,15 +264,24 @@ export async function readWall(env, { artworkId, viewer = null, studio = false, 
       ).bind(JSON.stringify(page.map((p) => p.id))).all());
     }
     const who = await writers(env.DB, [...page, ...answers]);
+    const shownIds = [...page, ...answers].map((row) => row.id);
+    const added = await readAdded(env.DB, shownIds);
+    // Guest words their writer took into an account are that account's from then on.
+    const claims = viewer ? await readClaims(env.DB, shownIds) : new Map();
+    const isMine = (row) => Boolean(viewer) && (claims.get(row.id) ?? row.author_user_id) === viewer;
+    const mayTakeDown = (row, createdAt) => keeper && !isMine(row) && withinTheirEra(wall, createdAt);
     const shape = (row) => ({
       id: row.id,
       body: row.body,
       createdAt: row.created_at,
       writer: writerOf(row, who),
       ...(row.id === firstId ? { first: true } : {}),
-      ...(viewer && row.author_user_id === viewer ? { mine: true } : {}),
+      ...(added.has(row.id) ? {
+        added: added.get(row.id).map((more) => ({ ...more, ...(mayTakeDown(row, more.createdAt) ? { canTakeDown: true } : {}) })),
+      } : {}),
+      ...(isMine(row) ? { mine: true } : {}),
       ...(keeper && Number(row.flags) > 0 ? { flags: Number(row.flags) } : {}),
-      ...(keeper && row.author_user_id !== viewer && withinTheirEra(wall, row.created_at) ? { canTakeDown: true } : {}),
+      ...(mayTakeDown(row, row.created_at) ? { canTakeDown: true } : {}),
     });
     return {
       artworkId: wall.artworkId,
@@ -448,13 +461,26 @@ export async function postToWall(env, { userId, emailVerified, artworkId, body, 
  */
 export async function wordsSince(env, { publicCode, since, until, notBy, limit }) {
   const found = rows(await env.DB.prepare(
-    `SELECT post.id, post.author_user_id, post.body FROM piece_wall_posts post
+    `SELECT post.id, post.author_user_id, post.body, post.created_at FROM piece_wall_posts post
       WHERE post.artwork_id = ?1 AND ${SHOWN} AND post.author_user_id <> ?4
         AND julianday(post.created_at) > julianday(?2) AND julianday(post.created_at) <= julianday(?3)
       ORDER BY post.created_at ASC, post.id ASC LIMIT ?5`,
   ).bind(publicCode, since, until, notBy, limit).all());
+  // What someone wrote on under words they had left feeds it too (G78).
+  try {
+    found.push(...rows(await env.DB.prepare(
+      `SELECT post.id, post.author_user_id, added.body, added.created_at FROM words_added added
+         JOIN piece_wall_posts post ON added.target_kind = 'post' AND post.id = added.target_id
+        WHERE post.artwork_id = ?1 AND ${SHOWN} AND ${ADDED_STANDING} AND added.author_user_id <> ?4
+          AND julianday(added.created_at) > julianday(?2) AND julianday(added.created_at) <= julianday(?3)
+        ORDER BY added.created_at ASC, added.id ASC LIMIT ?5`,
+    ).bind(publicCode, since, until, notBy, limit).all()));
+  } catch (error) {
+    if (!addedMissing(error)) throw error;
+  }
+  found.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const who = await writers(env.DB, found);
-  return found.map((row) => ({ body: row.body, name: writerOf(row, who).name }));
+  return found.slice(0, limit).map((row) => ({ body: row.body, name: writerOf(row, who).name }));
 }
 
 /** The writer takes their own words down. */
@@ -533,6 +559,7 @@ export async function removeWallPost(env, { postId, reason, now = new Date().toI
   const why = typeof reason === 'string' ? reason.trim() : '';
   if (!why || why.length > 500) throw coded('invalid_request');
   try {
+    if (isAddedId(postId)) return await removeAdded(env, { addedId: postId, by: 'studio', userId: 'studio', reason: why, now });
     const result = await env.DB.prepare(
       `UPDATE piece_wall_posts SET removed_at = ?2, removed_by = 'studio', removed_reason = ?3
         WHERE id = ?1 AND removed_at IS NULL`,
@@ -577,6 +604,16 @@ export async function keeperRemoveWallPost(env, { userId, studio = false, key, p
   if (!ABUSE.includes(abuse)) throw coded('abuse_required');
   try {
     const wall = await keptWall(env, { key, userId, studio });
+    if (isAddedId(postId)) {
+      const more = await env.DB.prepare(
+        `SELECT added.created_at FROM words_added added
+           JOIN piece_wall_posts post ON added.target_kind = 'post' AND post.id = added.target_id
+          WHERE added.id = ?1 AND post.artwork_id = ?2 AND ${STANDING}`,
+      ).bind(postId, key).first();
+      if (!more) throw coded('post_not_found');
+      if (!withinTheirEra(wall, more.created_at)) throw coded('before_your_time');
+      return await removeAdded(env, { addedId: postId, by: wall.holder, userId: studio && wall.holder === 'studio' ? 'studio' : userId, reason: `abuse: ${abuse}`, now });
+    }
     const post = await env.DB.prepare(
       `SELECT id, author_user_id, created_at FROM piece_wall_posts post WHERE post.id = ?1 AND post.artwork_id = ?2 AND ${STANDING}`,
     ).bind(postId, key).first();
@@ -675,6 +712,7 @@ export async function listGuestBooks(env) {
 export async function restoreKeeperRemoval(env, { postId, now = new Date().toISOString() }) {
   if (!env?.DB) throw coded('db_not_configured');
   try {
+    if (isAddedId(postId)) return await restoreAdded(env, { addedId: postId, now });
     const result = await env.DB.prepare(
       'UPDATE piece_wall_keeper_removals SET restored_at = ?2 WHERE post_id = ?1 AND restored_at IS NULL',
     ).bind(postId, now).run();

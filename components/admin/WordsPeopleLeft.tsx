@@ -35,6 +35,18 @@ type ShiningWords = {
   shoneAt: string;
 };
 
+/** Written on later under words they had left (G78). It comes down on its own; the first words stay. */
+type Added = {
+  id: string;
+  artworkId: string | null;
+  firstWords: string;
+  body: string;
+  createdAt: string;
+  removedAt: string | null;
+  removedBy: string | null;
+  removedReason: string | null;
+};
+
 type Taking = { id: string; reason: string };
 
 const titles = new Map(FULL_ARCHIVE.map((art) => [art.id, art.title]));
@@ -88,6 +100,7 @@ const TakeDown: React.FC<{
 
 const WordsPeopleLeft: React.FC = () => {
   const [posts, setPosts] = useState<FirePost[] | null>(null);
+  const [added, setAdded] = useState<Added[]>([]);
   const [words, setWords] = useState<ShiningWords[] | null>(null);
   const [more, setMore] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -98,7 +111,9 @@ const WordsPeopleLeft: React.FC = () => {
 
   const loadFire = useCallback(async () => {
     try {
-      setPosts((await call('/api/admin/wall')).posts ?? []);
+      const data = await call('/api/admin/wall');
+      setPosts(data.posts ?? []);
+      setAdded(data.added ?? []);
       setFireError('');
     } catch (caught) {
       setFireError(caught instanceof Error && caught.message === 'wall_unavailable'
@@ -204,6 +219,40 @@ const WordsPeopleLeft: React.FC = () => {
           ))}
         </div>
       </AdminSection>
+
+      {added.length > 0 && (
+        <AdminSection title="Added later" description="What people added to words they had left. Newest first.">
+          <div className="divide-y divide-wood-200">
+            {added.map((row) => (
+              <article key={row.id} className="py-5 flex flex-col gap-3" data-words={row.id}>
+                <p className="font-body text-sm text-wood-700 whitespace-pre-wrap break-words line-clamp-2">{row.firstWords}</p>
+                <p className="font-body text-base text-wood-900 whitespace-pre-wrap break-words">{row.body}</p>
+                <p className="font-body text-sm text-wood-700">
+                  {titles.get(row.artworkId ?? '') ?? row.artworkId} · {day(row.createdAt)}
+                </p>
+                {row.removedAt ? (
+                  <p className="font-body text-sm text-wood-700">
+                    {REMOVED_BY[row.removedBy ?? ''] ?? 'Taken down'}
+                    {row.removedReason ? ` · ${row.removedReason}` : ''}
+                  </p>
+                ) : taking?.id === row.id ? (
+                  <TakeDown
+                    taking={taking}
+                    busy={busy}
+                    onChange={setTaking}
+                    onConfirm={() => void changeFire({ action: 'remove', postId: row.id, reason: taking.reason.trim() })}
+                  />
+                ) : (
+                  <div><button type="button" className="btn btn-outline" disabled={busy} onClick={() => setTaking({ id: row.id, reason: '' })}>Take down</button></div>
+                )}
+                {row.removedBy === 'caretaker' && (
+                  <div><button type="button" className="btn btn-outline" disabled={busy} onClick={() => void changeFire({ action: 'restore', postId: row.id })}>Put back</button></div>
+                )}
+              </article>
+            ))}
+          </div>
+        </AdminSection>
+      )}
 
       <AdminSection title="Dreams and garden answers" description="Newest first.">
         {wordsError && <AdminAlert tone="error" live>{wordsError}</AdminAlert>}

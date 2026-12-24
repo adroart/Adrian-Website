@@ -4,6 +4,8 @@ import type { Artwork } from '../../../types';
 import { cutoutFor } from '../../../data/v2/cutouts';
 import { imageSrc } from '../../../utils/media';
 import { LINK_PLACE, linkLabel } from '../../../utils/sharedLinks';
+import type { AddedWords } from '../../../utils/yourWords';
+import { AddedList } from '../words/Added';
 import { whenSaid, type WallPost, type WallThread, type WallWriter } from '../../../utils/pieceWall';
 
 /*
@@ -72,6 +74,9 @@ export const Signature: React.FC<{ writer: WallWriter; createdAt?: string; first
   </div>
 );
 
+/** How many of the newest additions a card shows; the reader holds them all. */
+const ON_CARD = 2;
+
 /** A card of dark glass: the words, "Read on" when there is more, who left them. */
 export const GlassCard: React.FC<{
   words: string;
@@ -79,10 +84,13 @@ export const GlassCard: React.FC<{
   createdAt?: string;
   first?: boolean;
   from?: WallPost['from'];
+  added?: AddedWords[];
+  /** under each addition, for whoever looks after the fire */
+  addedFoot?: (more: AddedWords) => React.ReactNode;
   onRead?: () => void;
   onWrite?: () => void;
   children?: React.ReactNode;
-}> = ({ words, writer, createdAt, first, from, onRead, onWrite, children }) => {
+}> = ({ words, writer, createdAt, first, from, added, addedFoot, onRead, onWrite, children }) => {
   const text = useRef<HTMLParagraphElement>(null);
   const [more, setMore] = useState(false);
   useEffect(() => {
@@ -95,8 +103,9 @@ export const GlassCard: React.FC<{
   return (
     <div className="v2-glass" data-glass-card>
       <p ref={text} className="v2-glass-words">{words}</p>
-      {more && onRead && <button type="button" className="v2-glass-way" onClick={onRead} data-glass-read aria-label={`${BOOK.read}, the words of ${writer.name}`}>{BOOK.read}</button>}
+      {(more || (added?.length ?? 0) > ON_CARD) && onRead && <button type="button" className="v2-glass-way" onClick={onRead} data-glass-read aria-label={`${BOOK.read}, the words of ${writer.name}`}>{BOOK.read}</button>}
       <Signature writer={writer} createdAt={createdAt} first={first} from={from} onWrite={onWrite} />
+      <AddedList added={added} newest={addedFoot ? undefined : ON_CARD} foot={addedFoot} />
       {children}
     </div>
   );
@@ -161,9 +170,10 @@ export const GuestReader: React.FC<{ reading: Reading; onClose: () => void; onSe
               <>
                 <p className="v2-glass-words">{post.body}</p>
                 <Signature writer={post.writer} createdAt={post.createdAt} first={post.first} from={post.from} onWrite={() => setWriting(true)} />
+                <AddedList added={post.added} />
                 {answers.length > 0 && (
                   <ol className="v2-glass-answers">
-                    {answers.map((a) => <li key={a.id}><p className="v2-glass-words">{a.body}</p><Signature writer={a.writer} createdAt={a.createdAt} /></li>)}
+                    {answers.map((a) => <li key={a.id}><p className="v2-glass-words">{a.body}</p><Signature writer={a.writer} createdAt={a.createdAt} /><AddedList added={a.added} /></li>)}
                   </ol>
                 )}
               </>

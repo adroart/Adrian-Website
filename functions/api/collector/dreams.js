@@ -8,7 +8,6 @@ import {
   setCollectorDreamSharing,
   setCollectorDreamTier,
   publishHistoricalCollectorDream,
-  updateCollectorDream,
 } from '../_lib/collectorDreams.js';
 
 // `optional` fields may be present or absent; everything in `required` must
@@ -58,7 +57,7 @@ function errorStatus(code) {
   if (code === 'historical_publication_forbidden') return 403;
   if (code === 'piece_not_held' || code === 'current_dream_missing') return 404;
   if (code === 'current_dream_exists' || code === 'version_conflict'
-    || code === 'idempotency_conflict' || code === 'outside_birthday_window'
+    || code === 'idempotency_conflict' || code === 'outside_birthday_window' || code === 'dream_words_stay'
     || code === 'shine_is_permanent' || code === 'shone_cannot_seal'
     || code === 'dream_sealed' || code === 'tier_unchanged') return 409;
   if (code === 'db_not_configured' || code === 'atomic_batch_unavailable'
@@ -119,10 +118,9 @@ export async function onRequest({ request, env }) {
     } else if (body.action === 'publish_historical') {
       state = await publishHistoricalCollectorDream(env, { ...base, dreamId: body.dreamId });
     } else if (body.action === 'update') {
-      state = await updateCollectorDream(env, {
-        ...base, body: body.body, scope: body.scope,
-        expectedVersion: body.expectedVersion,
-      });
+      // What was written stays as it was written; they can add to it instead
+      // (canon/rulings.md G78, /api/words). This replaced the yearly edit.
+      throw new Error('dream_words_stay');
     } else if (body.action === 'share' || body.action === 'revoke') {
       const validVisibility = body.action === 'revoke'
         ? body.visibility === 'private'

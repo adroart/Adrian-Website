@@ -1202,10 +1202,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         if (outcome.ok) refresh();
         return outcome.ok;
       },
-      /* The yearly gate, pre-empted for the UI: outside the window the
-         standing BODY settles. Unknown eligibility reads open — the server
-         is the real gate, and `place` answers 'locked' when it refuses. */
-      editWindowOpen: ritualEligibility?.eligible !== false,
+      /* What was written stays as it was written (canon/rulings.md G78): the
+         standing body is always settled, and what they add goes under it. */
+      editWindowOpen: false,
       place: async (body: string, tier: DreamTier, heirsMayShare = true) => {
         try {
           const current = dreams.status === 'ready' ? dreams.data?.current ?? null : null;
@@ -1262,7 +1261,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
               });
               const editFail = failCode(edited);
               if (editFail !== null) {
-                if (editFail === 'outside_birthday_window') return 'locked';
+                if (editFail === 'outside_birthday_window' || editFail === 'dream_words_stay') return 'locked';
                 return placementRefusal(editFail);
               }
               landedAny = true;

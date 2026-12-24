@@ -121,27 +121,34 @@ export async function tellKeeperOfFire(env, { publicCode, by = null, now = new D
 export async function runFireLetterSweep(env, { now = new Date().toISOString(), limit = 25 } = {}) {
   try {
     const before = new Date(Date.parse(now) - GATHER_HOURS * 3_600_000).toISOString();
-    const waiting = (keeper) => env.DB.prepare(
+    const waiting = (keeper, fed = 'post') => env.DB.prepare(
       `SELECT DISTINCT letter.public_code FROM fire_letters letter
          JOIN keeper_pieces piece ON piece.public_code = letter.public_code
           AND ${keeper} AND piece.released_at IS NULL
         WHERE letter.stopped_at IS NULL AND (letter.last_sent_at IS NULL OR julianday(letter.last_sent_at) <= julianday(?1))
-          AND EXISTS (SELECT 1 FROM piece_wall_posts post
+          AND EXISTS (SELECT 1 FROM piece_wall_posts post ${fed === 'added' ? "JOIN words_added added ON added.target_kind = 'post' AND added.target_id = post.id" : ''}
             WHERE post.artwork_id = letter.public_code AND post.removed_at IS NULL
-              AND post.approved_at IS NOT NULL AND post.author_user_id <> letter.user_id
-              AND julianday(post.created_at) > MAX(COALESCE(julianday(letter.last_sent_at), 0), julianday(piece.claimed_at))
+              AND post.approved_at IS NOT NULL AND ${fed}.author_user_id <> letter.user_id
+              AND julianday(${fed}.created_at) > MAX(COALESCE(julianday(letter.last_sent_at), 0), julianday(piece.claimed_at))
               AND NOT EXISTS (SELECT 1 FROM piece_wall_keeper_removals kept
                 WHERE kept.post_id = post.id AND kept.restored_at IS NULL))
         ORDER BY letter.last_sent_at ASC LIMIT ?2`,
     ).bind(before, limit).all();
     const main = 'piece.keeper_user_id = letter.user_id';
     const either = `(${main} OR letter.user_id = (SELECT user_id FROM piece_second_keepers WHERE keeper_piece_id = piece.id))`;
-    const { results } = await waiting(pieceIsKeyEnabled() ? either : main).catch((error) => {
+    const gather = (fed) => waiting(pieceIsKeyEnabled() ? either : main, fed).catch((error) => {
       if (!isMissingTableError(error)) throw error;
-      return waiting(main);
+      return waiting(main, fed);
+    });
+    const { results } = await gather('post');
+    // Words written on under earlier ones (G78); nothing before migration 072.
+    const more = await gather('added').catch((error) => {
+      if (!isMissingTableError(error)) throw error;
+      return { results: [] };
     });
     let sent = 0;
-    for (const row of results ?? []) if (await tellKeeperOfFire(env, { publicCode: row.public_code, now })) sent += 1;
+    const codes = new Set([...(results ?? []), ...(more.results ?? [])].map((row) => row.public_code));
+    for (const publicCode of codes) if (await tellKeeperOfFire(env, { publicCode, now })) sent += 1;
     return { sent };
   } catch (error) {
     console.error('[fireLetters] sweep failed:', error?.message);

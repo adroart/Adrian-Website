@@ -4,7 +4,7 @@
  * the v2 layout draws its own. Everything else, and above all the collector
  * house (/works, /viewing, /account, /qr, /collector), keeps the old shell.
  */
-const EXACT = new Set(['/', '/creations', '/gallery', '/making', '/commission', '/about', '/studio', '/door']);
+const EXACT = new Set(['/', '/creations', '/gallery', '/making', '/commission', '/about', '/studio', '/door', '/words']);
 const PREFIXES = ['/room/', '/gallery/', '/making/', '/commission/', '/wall/'];
 const NOT_A_PIECE = new Set(['multidimensional-art', 'illuminated-works', 'oracle-cards']);
 

@@ -32,6 +32,20 @@ const AccountDashboard: React.FC = () => {
           </p>
         </a>
 
+        {LAUNCH_FLAGS.artExperience && (
+          <Link
+            to="/words"
+            className="block p-6 border border-wood-200 rounded hover:border-bronze-500/60 transition-colors"
+          >
+            <div className="font-display text-xl text-wood-900 mb-1">
+              Your words
+            </div>
+            <p className="font-serif text-sm text-wood-700">
+              Everything you wrote, and adding to it.
+            </p>
+          </Link>
+        )}
+
         <Link
           to="/account/orders"
           className="block p-6 border border-wood-200 rounded hover:border-bronze-500/60 transition-colors"

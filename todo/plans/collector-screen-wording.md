@@ -638,7 +638,8 @@ written yet."
 > **Superseded by section 6 (2026-08-10).** The dream is no longer one quiet thing planted
 > at registration and kept private by default. It **leads the piece page as the first thing
 > every guest reads**, placing it is itself the choice to show it (no switch, ever), and it
-> can be changed once a year on the birthday. The four scopes and the drawing question below
+> can be changed once a year on the birthday (since 24 December 2026 added to, never rewritten,
+> G78). The four scopes and the drawing question below
 > are still open; everything about its privacy and placement is not.
 
 One dream at registration, planted, not filled in. Never work, always a gift. Skippable
@@ -829,7 +830,8 @@ The main dream is **the first thing any guest reads**, above the rows, in the pi
 - **The words show; who wrote them does not.** Identity stays opt-in tick by tick, exactly
   as the privacy model already holds. This keeps the rule intact rather than punching a
   hole in it.
-- **It can be changed once a year, on the birthday.** The lock is what makes it worth
+- **It can be changed once a year, on the birthday.** (Superseded 24 December 2026, G78: its
+  words are never rewritten, only added to; a new dream can still be planted.) The lock is what makes it worth
   reading: a line anyone can edit at any time carries no weight, and knowing the date is
   coming is what produces the intentionality.
 - **Caretakers with no birth details** fall back to the registration anniversary, silently.

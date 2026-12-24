@@ -196,3 +196,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   everything else works as before. Not yet applied anywhere.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/071_piece_people.sql`
+
+- `072_words_added.sql` (people come back to words they left and write on under
+  them, Adrian 24 December 2026, canon/rulings.md G78). `words_added` holds each
+  addition, `words_added_removals` one taken down as abuse, and
+  `guest_words_claims` which guest words someone took into their account.
+  Nothing in them can be edited or deleted. Needs 056, 063, 065 and 070 first.
+  Safe to run twice. Until it is applied everything reads as before and adding
+  says it is not open yet. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/072_words_added.sql`

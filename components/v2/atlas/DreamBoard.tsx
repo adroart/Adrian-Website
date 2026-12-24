@@ -27,6 +27,7 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor } from '../workDisplay';
 import PiecePlaces from '../foundation/PiecePlaces';
 import GatherWords from './GatherWords';
+import { AddedList } from '../words/Added';
 import type { BoardView, DreamBoardState } from './useDreamBoard';
 
 /*
@@ -541,6 +542,7 @@ const Record: React.FC<{
                       threadOf={threadWord}
                       className="font-body text-xl md:text-2xl leading-relaxed text-v2-title whitespace-pre-line"
                     />
+                    <AddedList added={card.dreamAdded} wordsClass="font-body text-lg leading-relaxed text-v2-title whitespace-pre-line" />
                   </article>
                 ) : (
                   <p className="font-body text-lg text-v2-ink-muted">{card.status === 'at-studio' ? 'At the studio in Bali, waiting for its keeper.' : 'Waiting for a dream.'}</p>
@@ -554,6 +556,7 @@ const Record: React.FC<{
                           <span className="font-body text-sm italic text-v2-ink-muted">{whenSaid(answer.sharedAt)}</span>
                         </p>
                         <GatherWords as="span" still text={answer.body} onWord={onWord} threadOf={threadWord} className="font-body text-lg leading-relaxed text-v2-ink whitespace-pre-line" />
+                        <AddedList added={answer.added} wordsClass="font-body text-lg leading-relaxed text-v2-ink whitespace-pre-line" />
                       </li>
                     ))}
                   </ul>
