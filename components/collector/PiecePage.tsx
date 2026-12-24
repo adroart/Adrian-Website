@@ -137,7 +137,7 @@ type Props = {
    * A signed-in person who no longer keeps this piece but wrote entries while
    * they did. Their own words, read only. Absent for everyone else.
    */
-  pastKeeper?: { title: string; entries: { id: string; body: string; createdAt: string }[] } | null;
+  pastKeeper?: { title: string; line?: string; entries: { id: string; body: string; createdAt: string }[] } | null;
 };
 
 export const PiecePage: React.FC<Props> = ({
@@ -416,8 +416,11 @@ export const PiecePage: React.FC<Props> = ({
         <Row label={COPY.page.rowStory} onClick={() => setRoom('story')} />
         <Row label={COPY.page.rowInformation} onClick={() => setRoom('information')} />
         <Row label={COPY.page.rowHistory} onClick={() => setRoom('history')} />
-        <Row label={COPY.page.rowDreams} onClick={() => setRoom('dreams')} last={!isCaretaker && !canOpenGarden} />
+        <Row label={COPY.page.rowDreams} onClick={() => setRoom('dreams')} last={!isCaretaker && !canOpenGarden && !live?.mayWrite} />
 
+        {!isCaretaker && live?.mayWrite && (
+          <Row label={KEEP.yourWords} warm onClick={() => setRoom('history')} last={!canOpenGarden} />
+        )}
         {!isCaretaker && canOpenGarden && (
           <Row label={COPY.page.rowGarden} warm onClick={() => setRoom('garden')} last />
         )}
@@ -425,8 +428,10 @@ export const PiecePage: React.FC<Props> = ({
         {isCaretaker && (
           <>
             <Row label={COPY.page.rowGarden} warm onClick={() => setRoom('garden')} />
-            <Row label={COPY.page.rowFamily} onClick={() => setRoom('family')} />
-            <Row label={COPY.page.rowPassing} onClick={() => onWalk?.('passfork')} />
+            {!live?.second && <>
+              <Row label={COPY.page.rowFamily} onClick={() => setRoom('family')} />
+              <Row label={COPY.page.rowPassing} onClick={() => onWalk?.('passfork')} />
+            </>}
             {live?.backup !== undefined && !live.backup?.confirmed && (
               <Row label={live.backup ? KEEP.backupWaiting : KEEP.backupHead} onClick={() => onWalk?.('__backup')} />
             )}
@@ -437,7 +442,7 @@ export const PiecePage: React.FC<Props> = ({
         {pastKeeper && pastKeeper.entries.length > 0 && (
           <section data-testid="past-keeper-words" style={{ paddingTop: 17 }}>
             <Eyebrow size={10.5}>{COPY.page.pastHead}</Eyebrow>
-            <Note top={8}>{COPY.page.pastLine(pastKeeper.title)}</Note>
+            <Note top={8}>{pastKeeper.line ?? COPY.page.pastLine(pastKeeper.title)}</Note>
             {pastKeeper.entries.map(entry => (
               <p
                 key={entry.id}

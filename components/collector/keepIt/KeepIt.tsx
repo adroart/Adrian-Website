@@ -33,7 +33,7 @@ export const newKeepDraft = (code: string, { kept, handed = false }: { kept: boo
 const EMAIL = /^\S+@\S+\.\S{2,}$/;
 
 /** An account made earlier may have no name yet. Never replaces one it has. */
-async function nameIfMissing(name: string) {
+export async function nameIfMissing(name: string) {
   if (!name) return;
   const session = await authClient.getSession();
   if (session.data?.user && !session.data.user.name) await authClient.updateUser({ name });

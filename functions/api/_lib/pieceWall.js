@@ -56,6 +56,7 @@ import {
   readLinkRemovals,
   waysMissing,
 } from './guestWays.js';
+import { secondKeeperOf } from './keepTogether.js';
 
 export const WALL_NEEDS_APPROVAL = false;
 export const WALL_MAX_BODY = 2000;
@@ -95,15 +96,16 @@ export function isWallKey(key) {
  * What a wall is and who looks after it.
  *   { kind: 'work',  key, artworkId, holder: 'studio', open: true }
  *   { kind: 'piece', key, artworkId, holder: 'caretaker' | 'studio', keeperUserId, keeperSince, open }
- * keeperUserId and keeperSince never leave this file.
+ * second is the piece's second keeper, or null (keepTogether.js).
+ * keeperUserId, keeperSince and second never leave the server.
  */
 export async function wallFor(env, key) {
   if (isWallWork(key)) {
-    return { kind: 'work', key, artworkId: key, holder: 'studio', keeperUserId: null, keeperSince: null, open: true };
+    return { kind: 'work', key, artworkId: key, holder: 'studio', keeperUserId: null, keeperSince: null, second: null, open: true };
   }
   if (!isPublicRegistryCode(key)) throw coded('wall_not_found');
   const piece = await env.DB.prepare(
-    'SELECT piece_id, keeper_user_id, claimed_at, released_at FROM keeper_pieces WHERE public_code = ?1',
+    'SELECT id, piece_id, keeper_user_id, claimed_at, released_at FROM keeper_pieces WHERE public_code = ?1',
   ).bind(key).first();
   if (!piece || !isWallWork(piece.piece_id)) throw coded('wall_not_found');
   const keeperUserId = piece.keeper_user_id && !piece.released_at ? piece.keeper_user_id : null;
@@ -122,6 +124,7 @@ export async function wallFor(env, key) {
     keeperUserId,
     // Their era begins when they took it into their care.
     keeperSince: keeperUserId ? piece.claimed_at ?? null : null,
+    second: keeperUserId ? await secondKeeperOf(env, piece.id) : null,
     open: holds ? Number(setting.open) === 1 : false,
   };
 }
@@ -136,10 +139,10 @@ function withinTheirEra(wall, createdAt) {
   return Date.parse(createdAt) >= Date.parse(wall.keeperSince);
 }
 
-/** Whether this viewer looks after this wall: its caretaker, or the studio for a piece still Adrian's. */
+/** Whether this viewer looks after this wall: either of its keepers, or the studio for a piece still Adrian's. */
 export function looksAfter(wall, { userId = null, studio = false } = {}) {
   if (wall.kind !== 'piece') return false;
-  if (wall.holder === 'caretaker') return Boolean(userId) && userId === wall.keeperUserId;
+  if (wall.holder === 'caretaker') return Boolean(userId) && (userId === wall.keeperUserId || userId === wall.second?.userId);
   return studio === true;
 }
 
@@ -696,7 +699,7 @@ export async function setPieceFire(env, { userId, studio = false, key, open, now
        VALUES (?1, ?2, ?3, ?4, ?5)
        ON CONFLICT(public_code) DO UPDATE SET open = excluded.open,
          set_by = excluded.set_by, set_by_user_id = excluded.set_by_user_id, updated_at = excluded.updated_at`,
-    ).bind(key, open ? 1 : 0, by, by === 'caretaker' ? userId : null, now).run();
+    ).bind(key, open ? 1 : 0, by, by === 'caretaker' ? wall.keeperUserId : null, now).run();
     return { open };
   } catch (error) {
     if (missingTable(error)) throw coded('wall_unavailable');

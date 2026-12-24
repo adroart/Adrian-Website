@@ -27,6 +27,7 @@ import {
   json,
   migrationNotApplied,
 } from '../_lib/keeper.js';
+import { isSecondKeeper } from '../_lib/keepTogether.js';
 
 const LIGHT_HIDE_LIMIT = { max: 30, windowMs: 10 * 60 * 1000 };
 
@@ -64,13 +65,13 @@ export async function onRequest(context) {
   try {
     const row = await env.DB
       .prepare(
-        `SELECT keeper_user_id, released_at, claimed_at
+        `SELECT id, keeper_user_id, released_at, claimed_at
            FROM keeper_pieces WHERE public_code = ?1`,
       )
       .bind(publicCode)
       .first();
-    if (!row || !row.keeper_user_id || row.keeper_user_id !== auth.userId
-      || row.released_at || !row.claimed_at) {
+    if (!row || !row.keeper_user_id || row.released_at || !row.claimed_at
+      || (row.keeper_user_id !== auth.userId && !await isSecondKeeper(env, row.id, auth.userId))) {
       return json({ ok: false, error: 'not_your_piece' }, 403);
     }
     const outcome = await setPieceLightHidden(env, publicCode, body.hidden);

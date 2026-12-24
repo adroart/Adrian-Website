@@ -11,7 +11,9 @@
  * Soft throughout: words are never lost or refused because a letter failed.
  */
 import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
-import { looksAfter, wallFor, wordsSince } from './pieceWall.js';
+import { wallFor, wordsSince } from './pieceWall.js';
+import { pieceIsKeyEnabled } from './backupEmail.js';
+import { isMissingTableError } from './keeper.js';
 import { escapeHtml, pieceTitle, sendRegistryEmail } from './registryMail.js';
 
 export const GATHER_HOURS = 24;
@@ -52,13 +54,13 @@ async function rowFor(env, { publicCode, userId, now }) {
 }
 
 /** Sends one keeper what their fire was fed since their last letter, if it is time. True when a letter went. */
-async function writeToKeeper(env, { wall, userId, now }) {
+async function writeToKeeper(env, { wall, userId, keeperSince, now }) {
   const publicCode = wall.key;
   const row = await rowFor(env, { publicCode, userId, now });
   if (!row || row.stopped_at) return false;
   if (row.last_sent_at && Date.parse(now) - Date.parse(row.last_sent_at) < GATHER_HOURS * 3_600_000) return false;
   // Never words from before their time: those were the last keeper's letters.
-  const since = [row.last_sent_at, wall.keeperSince].filter(Boolean).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+  const since = [row.last_sent_at, keeperSince].filter(Boolean).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
   if (!since) return false;
   const found = await wordsSince(env, { publicCode, since, until: now, notBy: userId, limit: LETTER_WORDS + 1 });
   if (!found.length) return false;
@@ -102,8 +104,13 @@ export async function tellKeeperOfFire(env, { publicCode, by = null, now = new D
   try {
     const wall = await wallFor(env, publicCode);
     // The studio is not written to: it sees every wall in its own room.
-    if (!wall.keeperUserId || looksAfter(wall, { userId: by })) return false;
-    return await writeToKeeper(env, { wall, userId: wall.keeperUserId, now });
+    if (!wall.keeperUserId) return false;
+    // Two keepers are each told what the other leaves, never what they left themselves.
+    let sent = false;
+    for (const { userId, since } of [{ userId: wall.keeperUserId, since: wall.keeperSince }, wall.second].filter(Boolean)) {
+      if (userId !== by && await writeToKeeper(env, { wall, userId, keeperSince: since, now })) sent = true;
+    }
+    return sent;
   } catch (error) {
     console.error('[fireLetters] letter failed:', error?.message);
     return false;
@@ -114,10 +121,10 @@ export async function tellKeeperOfFire(env, { publicCode, by = null, now = new D
 export async function runFireLetterSweep(env, { now = new Date().toISOString(), limit = 25 } = {}) {
   try {
     const before = new Date(Date.parse(now) - GATHER_HOURS * 3_600_000).toISOString();
-    const { results } = await env.DB.prepare(
-      `SELECT letter.public_code FROM fire_letters letter
+    const waiting = (keeper) => env.DB.prepare(
+      `SELECT DISTINCT letter.public_code FROM fire_letters letter
          JOIN keeper_pieces piece ON piece.public_code = letter.public_code
-          AND piece.keeper_user_id = letter.user_id AND piece.released_at IS NULL
+          AND ${keeper} AND piece.released_at IS NULL
         WHERE letter.stopped_at IS NULL AND (letter.last_sent_at IS NULL OR julianday(letter.last_sent_at) <= julianday(?1))
           AND EXISTS (SELECT 1 FROM piece_wall_posts post
             WHERE post.artwork_id = letter.public_code AND post.removed_at IS NULL
@@ -127,6 +134,12 @@ export async function runFireLetterSweep(env, { now = new Date().toISOString(), 
                 WHERE kept.post_id = post.id AND kept.restored_at IS NULL))
         ORDER BY letter.last_sent_at ASC LIMIT ?2`,
     ).bind(before, limit).all();
+    const main = 'piece.keeper_user_id = letter.user_id';
+    const either = `(${main} OR letter.user_id = (SELECT user_id FROM piece_second_keepers WHERE keeper_piece_id = piece.id))`;
+    const { results } = await waiting(pieceIsKeyEnabled() ? either : main).catch((error) => {
+      if (!isMissingTableError(error)) throw error;
+      return waiting(main);
+    });
     let sent = 0;
     for (const row of results ?? []) if (await tellKeeperOfFire(env, { publicCode: row.public_code, now })) sent += 1;
     return { sent };

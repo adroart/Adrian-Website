@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { answerBackupLink, readBackupLink, recoverByBackupEmail, type BackupLinkView } from '../api';
+import { COPY } from '../copy';
 import { CollectorStyles } from '../styles';
 import { C } from '../tokens';
-import { heldAnswer } from './arrival';
+import { heldAnswer, heldJoin } from './arrival';
 import { KEEP } from './copy';
+import { JoinPiece } from './JoinPiece';
 import { Box, KeepScreen, Tonal } from './ui';
 
 /**
  * /keep: what a link sent to a backup email opens, and the way back in for a
- * keeper who lost their main email. The inbox is the proof, so nobody signs in.
+ * keeper who lost their main email. An invitation's link opens JoinPiece. The inbox is the proof, so nobody signs in.
  * Opening it changes nothing; the button does.
  */
 type View =
@@ -17,7 +19,8 @@ type View =
   | { kind: 'ask' | 'done'; link: BackupLinkView };
 
 const KeepAnswerPage: React.FC = () => {
-  useMetaTags({ title: KEEP.lostHead });
+  const [joining] = useState(heldJoin);
+  useMetaTags({ title: joining ? COPY.people.joinLetterHead : KEEP.lostHead });
   const [token] = useState(heldAnswer);
   const [view, setView] = useState<View>({ kind: token ? 'reading' : 'lost' });
   const [email, setEmail] = useState('');
@@ -100,7 +103,7 @@ const KeepAnswerPage: React.FC = () => {
     <div className="collector-root" data-marks="0" style={{ background: C.void, paddingTop: 'var(--nav-height)' }}>
       <CollectorStyles />
       <div style={{ position: 'relative', maxWidth: 430, height: '100dvh', margin: '0 auto', background: C.ground, overflow: 'hidden' }}>
-        {screen}
+        {joining ? <JoinPiece token={joining} /> : screen}
       </div>
     </div>
   );
