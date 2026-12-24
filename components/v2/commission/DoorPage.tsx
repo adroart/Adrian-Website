@@ -22,7 +22,7 @@ import { WorkingWords } from '../words/KindWords';
  */
 const DoorPage: React.FC<{
   flow: DoorFlow;
-  reference?: { id: string; title: string };
+  reference?: { id: string; title: string; card?: number };
   initial?: Record<string, string>;
   placeholder: { items: Parameters<typeof Placeholder>[0]['items']; what: string };
 }> = ({ flow, reference, initial, placeholder }) => {

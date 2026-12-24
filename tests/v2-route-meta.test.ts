@@ -18,7 +18,7 @@ describe('version 2 route heads and sitemap (backlog BP5)', () => {
   });
 
   it('stays out of the live build until version 2 is switched on', () => {
-    assert.equal(v2RoutesInBuild({}), false);
+    assert.equal(v2RoutesInBuild({}, false), false);
     assert.equal(v2RoutesInBuild({ VITE_ART_EXPERIENCE: '1' }), true);
     const live = sitemapEntries(false, false).map((e) => e.loc);
     assert.ok(!live.some((l) => l.endsWith('/gallery') || l.includes('/commission') || l.includes('/room/')));

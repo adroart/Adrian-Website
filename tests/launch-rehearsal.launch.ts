@@ -102,6 +102,31 @@ test.describe('launch rehearsal: what the public sees', () => {
     await expect(page.locator('#main-content')).toHaveCount(1);
   });
 
+  // From a Mandala Codes card to the request the studio reads: the piece, the size and the card arrive with it.
+  test('a purchase request and a commission carry the piece, size and card', async ({ page }) => {
+    const sent: Record<string, unknown>[] = [];
+    await open(page, '/creations/UL-102?from=mandalacodes&card=48');
+    await page.route('**/api/inquire', (r) => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true } }); });
+    const buy = page.locator('[data-configurator]').first();
+    await buy.locator('[data-config-size="90 cm"]').click();
+    await buy.locator('[data-config-go]').click();
+    await page.getByLabel('Name', { exact: true }).fill('Synthetic Collector');
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill('synthetic@example.test');
+    await page.getByRole('button', { name: 'Send purchase request' }).first().click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ inquiryType: 'purchase', pieceId: 'UL-102', purchaseSize: '90 cm', source: 'mandalacodes', cardNumber: 48 });
+
+    await page.goto('/commission/personal?piece=UL-102&size=150%20cm&from=mandalacodes&card=48');
+    const form = page.locator('form[data-conversation]');
+    await form.locator('textarea').first().fill('Synthetic words');
+    await form.locator('#q-name').fill('Synthetic Collector');
+    await form.locator('#q-email').fill('synthetic@example.test');
+    await form.locator('button[type="submit"]').click();
+    await expect(page.locator('[data-sent]')).toBeVisible();
+    expect(sent[1]).toMatchObject({ door: 'personal', pieceId: 'UL-102', source: 'mandalacodes', cardNumber: 48 });
+    expect(String(sent[1].vision)).toContain('150 cm');
+  });
+
   test('every word in the menu opens a real room', async ({ page }) => {
     await open(page, '/');
     const hrefs = await page.locator('[data-v2-furniture="menu"] a[href^="/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')!))]);

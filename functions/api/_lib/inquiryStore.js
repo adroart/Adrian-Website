@@ -81,7 +81,7 @@ export async function storeInquiry(env, row) {
     return true;
   } catch (error) {
     // The email still goes, but a request that is not kept must leave a trace.
-    console.error('Inquiry not stored:', error instanceof Error ? error.message : String(error));
+    console.error('Inquiry not stored:', error);
     return false;
   }
 }
