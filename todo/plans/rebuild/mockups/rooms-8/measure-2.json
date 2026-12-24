@@ -1,0 +1,234 @@
+{
+  "veranda-A": {
+    "day": "R8-veranda-A-day.jpg",
+    "evening": "R8-veranda-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1374,
+    "wallLeftPx": 94,
+    "ref": {
+      "aPx": [
+        94,
+        711
+      ],
+      "bPx": [
+        2304,
+        711
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 268
+    },
+    "furniture": {
+      "centreXPx": 1178,
+      "wCm": 275,
+      "hCm": 52
+    }
+  },
+  "veranda-B": {
+    "day": "R8-veranda-B-day.jpg",
+    "evening": "R8-veranda-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1360,
+    "wallLeftPx": 95,
+    "ref": {
+      "aPx": [
+        95,
+        687
+      ],
+      "bPx": [
+        2338,
+        687
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 263
+    },
+    "furniture": {
+      "centreXPx": 1088,
+      "wCm": 232,
+      "hCm": 78
+    }
+  },
+  "meditation-A": {
+    "day": "R8-meditation-A-day.jpg",
+    "evening": "R8-meditation-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1364,
+    "wallLeftPx": 263,
+    "ref": {
+      "aPx": [
+        263,
+        597
+      ],
+      "bPx": [
+        2309,
+        597
+      ],
+      "distanceCm": 400
+    },
+    "wallCm": {
+      "w": 400,
+      "h": 238
+    },
+    "furniture": {
+      "centreXPx": 1196,
+      "wCm": 222,
+      "hCm": 15
+    }
+  },
+  "meditation-B": {
+    "day": "R8-meditation-B-day.jpg",
+    "evening": "R8-meditation-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1295,
+    "wallLeftPx": 65,
+    "ref": {
+      "aPx": [
+        65,
+        460
+      ],
+      "bPx": [
+        2291,
+        460
+      ],
+      "distanceCm": 400
+    },
+    "wallCm": {
+      "w": 400,
+      "h": 210
+    },
+    "furniture": {
+      "centreXPx": 1173,
+      "wCm": 230,
+      "hCm": 13
+    }
+  },
+  "library-A": {
+    "day": "R8-library-A-day.jpg",
+    "evening": "R8-library-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1383,
+    "wallLeftPx": 283,
+    "ref": {
+      "aPx": [
+        283,
+        467
+      ],
+      "bPx": [
+        2116,
+        467
+      ],
+      "distanceCm": 300
+    },
+    "wallCm": {
+      "w": 300,
+      "h": 220
+    },
+    "furniture": {
+      "centreXPx": 214,
+      "wCm": 90,
+      "hCm": 74
+    }
+  },
+  "library-B": {
+    "day": "R8-library-B-day.jpg",
+    "evening": "R8-library-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1416,
+    "wallLeftPx": 297,
+    "ref": {
+      "aPx": [
+        297,
+        487
+      ],
+      "bPx": [
+        2154,
+        487
+      ],
+      "distanceCm": 300
+    },
+    "wallCm": {
+      "w": 300,
+      "h": 220
+    },
+    "furniture": {
+      "centreXPx": 1880,
+      "wCm": 79,
+      "hCm": 78
+    }
+  },
+  "restaurant-A": {
+    "day": "R8-restaurant-A-day.jpg",
+    "evening": "R8-restaurant-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1390,
+    "wallLeftPx": 102,
+    "ref": {
+      "aPx": [
+        102,
+        829
+      ],
+      "bPx": [
+        2347,
+        829
+      ],
+      "distanceCm": 600
+    },
+    "wallCm": {
+      "w": 600,
+      "h": 349
+    },
+    "furniture": {
+      "centreXPx": 1225,
+      "wCm": 600,
+      "hCm": 100
+    }
+  },
+  "restaurant-B": {
+    "day": "R8-restaurant-B-day.jpg",
+    "evening": "R8-restaurant-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1380,
+    "wallLeftPx": 44,
+    "ref": {
+      "aPx": [
+        44,
+        803
+      ],
+      "bPx": [
+        2354,
+        803
+      ],
+      "distanceCm": 600
+    },
+    "wallCm": {
+      "w": 600,
+      "h": 345
+    },
+    "furniture": {
+      "centreXPx": 1201,
+      "wCm": 600,
+      "hCm": 98
+    }
+  }
+}

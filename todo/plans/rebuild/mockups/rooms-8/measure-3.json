@@ -1,0 +1,234 @@
+{
+  "spa-A": {
+    "day": "R8-spa-A-day.jpg",
+    "evening": "R8-spa-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1350,
+    "wallLeftPx": 202,
+    "ref": {
+      "aPx": [
+        202,
+        672
+      ],
+      "bPx": [
+        2237,
+        672
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 273
+    },
+    "furniture": {
+      "centreXPx": 1214,
+      "wCm": 222,
+      "hCm": 73
+    }
+  },
+  "spa-B": {
+    "day": "R8-spa-B-day.jpg",
+    "evening": "R8-spa-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1358,
+    "wallLeftPx": 89,
+    "ref": {
+      "aPx": [
+        89,
+        650
+      ],
+      "bPx": [
+        2212,
+        650
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 276
+    },
+    "furniture": {
+      "centreXPx": 894,
+      "wCm": 213,
+      "hCm": 82
+    }
+  },
+  "boardroom-A": {
+    "day": "R8-boardroom-A-day.jpg",
+    "evening": "R8-boardroom-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1297,
+    "wallLeftPx": 286,
+    "ref": {
+      "aPx": [
+        286,
+        694
+      ],
+      "bPx": [
+        2295,
+        694
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 292
+    },
+    "furniture": {
+      "centreXPx": 1188,
+      "wCm": 130,
+      "hCm": 75
+    }
+  },
+  "boardroom-B": {
+    "day": "R8-boardroom-B-day.jpg",
+    "evening": "R8-boardroom-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1245,
+    "wallLeftPx": 152,
+    "ref": {
+      "aPx": [
+        152,
+        640
+      ],
+      "bPx": [
+        2170,
+        640
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 268
+    },
+    "furniture": {
+      "centreXPx": 1190,
+      "wCm": 124,
+      "hCm": 75
+    }
+  },
+  "ceremony-A": {
+    "day": "R8-ceremony-A-day.jpg",
+    "evening": "R8-ceremony-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1240,
+    "wallLeftPx": 219,
+    "ref": {
+      "aPx": [
+        219,
+        728
+      ],
+      "bPx": [
+        2266,
+        728
+      ],
+      "distanceCm": 600
+    },
+    "wallCm": {
+      "w": 600,
+      "h": 311
+    },
+    "furniture": {
+      "centreXPx": 1202,
+      "wCm": 55,
+      "hCm": 13
+    }
+  },
+  "ceremony-B": {
+    "day": "R8-ceremony-B-day.jpg",
+    "evening": "R8-ceremony-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1288,
+    "wallLeftPx": 114,
+    "ref": {
+      "aPx": [
+        114,
+        777
+      ],
+      "bPx": [
+        2157,
+        777
+      ],
+      "distanceCm": 600
+    },
+    "wallCm": {
+      "w": 600,
+      "h": 325
+    },
+    "furniture": {
+      "centreXPx": 1150,
+      "wCm": 60,
+      "hCm": 13
+    }
+  },
+  "kitchen-A": {
+    "day": "R8-kitchen-A-day.jpg",
+    "evening": "R8-kitchen-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1309,
+    "wallLeftPx": 299,
+    "ref": {
+      "aPx": [
+        299,
+        710
+      ],
+      "bPx": [
+        2096,
+        710
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 276
+    },
+    "furniture": {
+      "centreXPx": 1188,
+      "wCm": 307,
+      "hCm": 75
+    }
+  },
+  "kitchen-B": {
+    "day": "R8-kitchen-B-day.jpg",
+    "evening": "R8-kitchen-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1337,
+    "wallLeftPx": 234,
+    "ref": {
+      "aPx": [
+        234,
+        660
+      ],
+      "bPx": [
+        2266,
+        660
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 283
+    },
+    "furniture": {
+      "centreXPx": 1180,
+      "wCm": 260,
+      "hCm": 75
+    }
+  }
+}
