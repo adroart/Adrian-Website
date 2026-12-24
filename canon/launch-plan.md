@@ -12,13 +12,13 @@ superseded_by: none
 
 > One ordered checklist. Work it from the top: each stage makes the next one safe. A box is ticked only with evidence beside it. Above this file: [the rulings](rulings.md) and [the blueprint](blueprint.md) (they win). This file is about replacing adrianrasmussen.com with version 2 without losing a visitor, an inquiry, a search ranking or a record.
 
-Reviewed 16 December 2026 against the `v2` branch. Method: version 2 was built twice (as the preview, and as the public will see it), 70 pages of each were opened by a browser on a desktop and a phone screen, and the code behind purchases, the database, email, search, errors, legal pages and images was read.
+Reviewed 16 December 2026, and again on 24 December 2026 with a full rehearsal in a private copy ([what was run](#the-rehearsal-of-24-december-2026)).
 
 This plan is about the launch. Its companion, [the system audit](system-audit.md), is about the data and caretaker systems underneath; its open findings 5 to 9 are part of launch and are named in the stages below.
 
 ## Where it stands, in one paragraph
 
-Version 2 is a working site on the preview. What stands between it and launch is not the rooms themselves. It is five things: the production database has none of version 2's tables; requests arrive only by email, and the studio has no screen to read the ones the database keeps; a third of the addresses (Journal, Poetry, Inquire, the series pages, Privacy, Terms) still open in the old site's frame with the old menu; the privacy page does not describe what version 2 collects; and several rooms hold stand-ins that vanish or need a ruling when the public build is made. Nothing found would lose existing data: every version 2 migration only adds.
+Version 2 is ready to be switched on as a site: every public page opens at desktop and phone size, every address on the current site still leads somewhere, requests and sign-in work, and the switch and the way back were both tried. What stands between it and launch now is mostly not building. It is the list below.
 
 ## Until then: adrianrasmussen.com/v2
 
@@ -30,15 +30,16 @@ It must come down before the switch, because version 2 keeps its own files under
 
 ## Waiting on Adrian
 
-Each of these blocks a box below. None blocks the building.
+In the order they are needed. Only 1 to 4 hold the launch.
 
-1. **Rendered rooms at launch.** P2 says rendered pictures are preview only and launch uses a real photograph or none. R14 (later the same day) chose Spaces as his art rendered into rooms. Today the public build shows eight drawn rooms labelled "Render". Do labelled room renders ship at launch (R14 wins for rooms), or do Spaces and the room view stay preview only until photographs exist?
-2. **The privacy page and the terms.** Both were written for the old site. A draft that matches what version 2 really does is in [Stage 8](#stage-8--legal-and-privacy). It needs his read and his yes before it goes live, because it speaks in his name.
-3. **Stock.** S2: nothing reads "available" without a counted original. The public build today shows "Confirm availability" on every piece and an "Available originals" link that leads to an empty list. Either he counts at least the pieces he wants shown as ready (the studio screen exists), or the "Available originals" links stay hidden until he has.
-4. **Which mailbox receives requests.** The site sends requests to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page tells visitors to write to hello@adrianrasmussen.com. Confirm that hello@ is read, and which address should receive requests.
-5. **The one-line yes for production.** Applying migrations to the production database and flipping the switch each need his typed yes on the day (the Mac's safety check asks for it).
-6. **The count wording** on a piece page ("One of five at this size"). Already open as rulings conflict 16; the public build shows a proposed line today.
-7. **The app icon.** The home screen and browser icons were missing files. They are now the letter A from the existing favicon. If he has a mark, it replaces three small files.
+1. **Rendered rooms at launch.** P2 says launch uses a real photograph or none. R14, later the same day, chose Spaces as his art rendered into rooms. Do rooms labelled Render go public, or do Spaces and the room view wait for photographs?
+2. **The privacy page and the terms.** What each must cover is listed in [Stage 8](#stage-8--legal-and-privacy). The words are his.
+3. **Yes to the live database.** First to read it, then to back it up and add version 2's tables (Stage 2). Two separate yeses.
+4. **Which mailbox receives requests.** They go to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page says hello@adrianrasmussen.com.
+5. **Stock.** S2: until he counts a piece it reads "Confirm availability". The site can launch like that.
+6. **Yes to two small fixes on the live site.** The film on the current home page, which Safari may refuse (Stage 9), and `www` going to the bare address (Stage 12).
+7. **The count wording** on a piece page ("One of five at this size"). Rulings conflict 16.
+8. **The app icon.** The letter A stands in for a mark.
 
 ## The checklist
 
@@ -48,8 +49,8 @@ Each of these blocks a box below. None blocks the building.
 - [x] A way to see the public build before launch. `VITE_ART_EXPERIENCE=live npm run build` builds version 2 with no stand-ins. (PR 234)
 - [x] A rehearsal that fails loudly. `npm run test:launch` opens every room of the public build with every API down and checks: no placeholder or creation list code, one heading, its own title and description, the right canonical address, private addresses hidden from search, no page error, every menu word opens a room. 25 of 25 pass on 16 December. (PR 234)
 - [x] Bring `main` into `v2`. Done 23 December 2026 (11 commits). Do it again after every change to `main`, so launch day is a clean merge.
-- [ ] `main` carried its own `056_inquiries.sql`, a differently shaped `inquiries` table. It is dropped here in favour of `058_inquiries.sql`. If it was ever applied to production, `058` would quietly do nothing and requests would not be kept, so look at production's `inquiries` table before applying (the live site's own code still writes the old shape).
-- [ ] Run `npm run test:launch`, `npm run test:v2` and `npm run test:e2e` in CI on pull requests into `v2`. Today CI runs type checks and unit tests only; the browser suites run by hand.
+- [x] Launching does not break its own checks. Three unit tests and the browser smoke suite described the old site and would have refused the launch pull request. They now follow the switch, and a new test holds that the switch and the sitemap change together. (24 December)
+- [ ] CI runs type checks, unit tests and the browser smoke suite. Once the switch is on, the smoke suite runs the launch rehearsal by itself. `npm run test:launch` before that, `npm run test:v2` and `npm run test:e2e` run by hand; seven `test:v2` tests fail on `v2` itself (23 December).
 
 ### Stage 2 · The database
 
@@ -70,15 +71,16 @@ The hazard is the journal, not the SQL. D1 remembers applied files by name. File
   | `056` to `059` | missing | apply |
   | `060_personal_data_erasures.sql`, `061_original_registry_link.sql` | missing | apply |
 
-  The journal ends at `051_invoice_quote_source.sql`. So one `wrangler d1 migrations apply adrian-website --remote` brings production level, running eleven files in order. Note that 052 (the living record) goes in with them: it was held back until now and the keeper rollout flag stays off.
+  The journal ends at `051_invoice_quote_source.sql`. That was 16 December. Files have been added since: on 24 December the run is nineteen files, `052` to `069`. Note that 052 (the living record) goes in with them: it was held back until now and the keeper rollout flag stays off.
 
   **Preview** (`adrian-website-preview`): 63 journal rows, 109 tables. It holds everything, but 056 to 061 were applied by hand. 060 and 061 cannot run twice, so a blind apply there is not safe until their six names are recorded in its journal.
-- [ ] Preview only: record `056` to `061` in its journal with one reviewed `INSERT INTO d1_migrations (name) VALUES (...)` per file, so the journal tells the truth. Production needs none of this.
+- [x] The preview's journal tells the truth up to `067` (24 December). `068` and `069` came after; whether they are applied there is not confirmed.
+- [x] Two `inquiries` tables. `main` has its own `056_inquiries.sql` with other columns. Rehearsed: if production has that table, the run stops at `058` with half the files applied. The check used to call that database safe; it now says so and stops. What to do then is in [scripts/v2/launch-inquiries-carry-over.md](../scripts/v2/launch-inquiries-carry-over.md): move the old table aside, apply, carry every old request over. `tests/launch-inquiries.test.mjs`. **Whether production has that table is still unknown.** The check answers it.
 - [ ] From now on apply with `wrangler d1 migrations apply`, never `d1 execute --file`, so the journal stays true. `060` and `061` are not safe to run twice.
 - [ ] Back up production first: `npx wrangler d1 export adrian-website --remote --output backup-YYYY-MM-DD.sql`, kept off the repo.
-- [ ] Apply to production with his typed yes: `npx wrangler d1 migrations apply adrian-website --remote`. Eleven files, listed above.
+- [ ] Apply to production with his typed yes: `npx wrangler d1 migrations apply adrian-website --remote`. Nineteen files, `052` to `069`.
 - [ ] Run the check again. It must print "Safe".
-- [ ] Rehearse on a copy first: import the backup into a scratch D1, run the same commands there, run the check. Migrating a populated database has never been rehearsed (docs/rehearsal-2026-12-15.md says so).
+- [ ] Rehearse on the real backup first: import it into a scratch D1, run the same commands there, run the check. The commands were rehearsed on 24 December on a local database built from the migrations, with and without the old `inquiries` table. Not yet on a copy of his real data.
 - [ ] Stock and the registry are two records of one object (system audit, finding 6). Settle before real stock is counted in production.
 - [ ] The preview's stock seed (`scripts/v2/preview-stock-seed.sql`) is never run on production. Production stock is only what Adrian counts.
 
@@ -87,18 +89,20 @@ The hazard is the journal, not the SQL. D1 remembers applied files by name. File
 Checkout is off on purpose (Adrian, 2 September: shipping origin and lead time depend on the piece and the buyer; a conversation answers better than a cart). So the purchase path at launch is: piece page, "Ask about this original", the request form, an email to the studio and a row in the database.
 
 - [x] No request is lost when email fails. `/api/inquire` used to refuse before saving when the mail key was missing; it now saves the row first, then tries email, and tells the visitor to write directly if email could not go. Fixed by the system audit ([system-audit.md](system-audit.md), finding 3); `tests/inquiry-store.test.ts` also holds it when the mail service refuses.
-- [ ] A studio screen for requests. The API exists (`/api/admin/inquiries`: list, mark replied or closed) and nothing shows it. Until it does, a request whose email failed sits unseen in the database. Smallest version: a list at `/admin/inquiries` with new first and "email not sent" marked.
+- [x] A studio screen for requests: `/admin/inquiries`.
 - [ ] A copy to the visitor. Today the visitor gets a line on the page and nothing in their inbox. One short confirmation email, in his words, with what they asked about.
-- [ ] One request form, in the version 2 frame. "Ask about this original" opens the old `/inquire` page with the old menu; "Commission a piece like this" opens the version 2 form. Both post to the same endpoint. Carry the purchase request (piece, size, price, availability, add-ons) into the version 2 conversation and send `/inquire` there.
+- [ ] One request form, in the version 2 frame. A purchase opens `/inquire`, which wears the version 2 menu but keeps the older form; a commission opens the version 2 form. Both work and both reach the studio, so this is polish.
+- [x] A request keeps its story. The place a person typed for a commission was kept but missing from the studio email, and version 2 forgot which Mandala Codes card someone came from. Both now arrive. (24 December)
 - [ ] Spam. The only guard is a per-server memory counter (5 a minute per address), which resets whenever the server restarts. Add Cloudflare Turnstile (free, no puzzle for most people) to the request form, the door and the newsletter.
-- [ ] Walk it for real on the preview: send a purchase request and a commission request, confirm the row, the email, the reply-to, and the availability recheck against a counted original.
+- [x] Walked for real. In the private copy a purchase, both commission doors, a door letter with a photograph and a new account were each sent and found in the database. One commission email from the preview was delivered. Not walked: the recheck against a counted original.
 - [ ] When checkout is wanted later: `todo/plans/shop-launch.md`. Not part of this launch.
 
 ### Stage 4 · Email
 
 Mail goes out through Resend from `noreply@adrianrasmussen.com`: requests to the studio, the caretaker letters, invitations, sign-in and password mail.
 
-- [ ] In Resend, confirm adrianrasmussen.com is a verified sending domain with SPF and DKIM passing, and add a DMARC record (start at `p=none` with a report address). Without these, letters to past caretakers land in spam.
+- [x] adrianrasmussen.com sends through Resend, and its SPF and DKIM records exist (24 December).
+- [ ] Add a DMARC record (start at `p=none` with a report address). There is none, and letters to past keepers are likelier to land in spam without it.
 - [ ] Set in the production Pages settings: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `INQUIRY_TO_EMAIL`, `ARTIST_REPLY_TO_EMAIL`, `ARTIST_NOTIFY_EMAIL`.
 - [ ] Send one of each kind to a Gmail, an Outlook and an iCloud address and read the headers.
 - [ ] A welcome pressed on the preview can write to a real person (system audit, finding 5). The preview must not send mail to anyone but Adrian: give it no live mail key, or a key limited to his address.
@@ -106,15 +110,12 @@ Mail goes out through Resend from `noreply@adrianrasmussen.com`: requests to the
 
 ### Stage 5 · One house
 
-On version 2 these addresses still open in the old site's frame, with the old menu and footer: `/writings` (the menu calls it Journal), `/poetry`, `/inquire`, `/oracle`, `/privacy`, `/terms`, `/welcome`, the four series pages under `/creations/multidimensional-art/`, `/creations/illuminated-works`. A visitor who taps Journal lands in a different site and its menu leads back with different words. This is the largest visible gap.
-
-- [ ] Give these pages the version 2 frame (menu and globe foot) and its ground. Their words and order stay as they are (R13). The series pages matter most for search: they hold the Universal Language copy and rankings.
-- [ ] Since PR 233 the older public pages wear the version 2 bar and globe foot (`wearsV2Bar` in `components/v2/foundation/v2Paths.ts`). Recheck the list above against it.
+- [x] The older pages (Writings, Poetry, Inquire, Oracle, Privacy, Terms, the series pages, Illuminated Works) wear the version 2 menu and globe foot. Their words are unchanged (R13).
 - [ ] Journeys gap J13 ([journeys.md](journeys.md)): the series pages are a second catalogue beside All works. Proposed: keep the Universal Language page for search, and redirect the other series pages and Illuminated Works to All works with that series chosen. This changes the sitemap and the prerendered heads, and old addresses (flagged for review by CLAUDE.md).
 - [ ] Decide the series pages' place: kept as they are in the new frame (recommended, they rank), or folded into All works with the series filter and redirected.
 - [ ] The collector house (`/works`, `/viewing`, `/account`, `/qr`, `/collector`, `/door`) stays separate on purpose (R7). No change.
-- [ ] The cart drawer is still mounted on every page with checkout off. Do not mount it while `shopEnabled` is false.
-- [ ] Two "skip" links open every version 2 page ("Skip to main content", then "Skip to the page"). Keep one.
+- [x] No cart drawer on version 2 while the shop is off, and one skip link instead of two. (24 December)
+- [x] `/collector`, the keeper's screens with a pretend piece, opens on the preview only. (24 December)
 
 ### Stage 6 · Content without stand-ins
 
@@ -142,40 +143,69 @@ The public build hides anything marked as a stand-in. What that leaves, room by 
 - [x] Titles carry his name once. The opening read "Adrian Rasmussen | Bringing the Formless into Form | Adrian Rasmussen". (PR 234)
 - [x] Home screen and browser icons exist (three files were missing and answered with the app). (PR 234)
 - [x] The build writes the sitemap for its own mode. (PR 234)
-- [ ] On launch day run `npm run sitemap` and commit it; `tests/sitemap.test.ts` fails until this is done, which is the reminder. Add `/atlas` to the version 2 routes in `data/v2/routeMeta.ts` so it has a prerendered head and a sitemap line.
-- [ ] Old addresses. Kept and working: every Wix redirect, the oracle redirects to mandalacodes.com, `/collection`, `/gallery`. Two to tidy: `/shop`, `/cart`, `/checkout`, `/all-products` and `/product-page/*` redirect to `/shop`, which then hops in the browser to `/commission`; send them straight to `/creations` with a real 301. And `/gallery` was a permanent redirect to `/creations` for years, so browsers that cached it will not see Spaces until their cache clears; nothing to do, worth knowing.
-- [ ] No address that exists on the live site today is missing on version 2. Checked by route table on 16 December: none is. Recheck from the live sitemap (196 addresses) against the public build before the switch.
-- [ ] Each version 2 room shares with its own picture. Today every new room shares the same home image.
+- [ ] On launch day run `npm run sitemap` and commit it; `tests/sitemap.test.ts` fails until this is done, which is the reminder. Rehearsed: 195 addresses become 204.
+- [x] Every version 2 room, `/atlas` and `/studio` included, has its own head for search and shared links, and the rehearsal holds that it says what the page says. The series pages, Privacy and Terms were served the home page's head; fixed. (24 December)
+- [x] Missing writings, poems, series and plates, and a keeper's own garden pages, now say noindex. (24 December)
+- [x] Old addresses. All 195 in the current sitemap exist on version 2, and 77 older or private ones land where they should. The Wix shop addresses go straight to `/creations`, in one step. `/shop` goes there too while the shop is closed: take that line out of `public/_redirects` when `shopEnabled` turns true. (24 December)
+- [ ] `/gallery` was a permanent redirect for years, so a browser that remembers it will not see Spaces there until its memory clears. Nothing to do, worth knowing.
+- [x] Version 2's rooms share with their own picture. (24 December)
 - [ ] Search Console: submit the new sitemap after launch and watch coverage for two weeks.
 - [ ] Preview hosts stay out of search (`public/_headers`, and the script at the top of `index.html`). Confirmed present.
 
 ### Stage 8 · Legal and privacy
 
-The privacy page (last updated March 2026) says the site collects a name and an email and uses no analytics. Version 2 does much more, and the page must say so before launch:
+Adrian writes both (24 December: no AI writing). This is only the list of what each must cover, read from the code. It is not legal advice; someone who knows the law where he sells should read the result.
 
-- Accounts (email, password or Google sign-in), shared with mandalacodes.com.
-- Requests are stored, not only emailed.
-- A caretaker's record: name, the city they choose to show, photographs, their dream and garden answers, and what they paid (private).
-- Birth date, time and place, shown to nobody (A4).
-- What is public and what is not: a dream that shines and a city on the globe are public by the caretaker's own choice; a name and a city never join unless both were opened (A3).
-- The door: someone without an account sends photographs and a story.
-- Cloudflare Web Analytics (no cookies, no personal profile). The page currently says there is none.
-- Who processes it: Cloudflare (hosting, database, files), Resend (email), Kit (newsletter), Google (sign-in), Stripe (only when checkout opens).
-- How to have it removed, and what cannot be removed (a plate number and the fact of a registration, G24).
+**The privacy page already covers** the inquiry form and that requests are kept, the newsletter, accounts, sessions, sign-in with Google or a code, saved collections, Resend, Kit, Stripe, Cloudflare, Zaraz, and how to ask for deletion.
 
-- [ ] A way to forget someone. The privacy page promises deletion on request and nothing in the studio can do it (system audit, finding 9). Needed before the page can honestly say so.
-- [ ] Adrian approves a rewritten privacy page (Waiting 2). A draft can be written from the list above in his plain voice in one sitting.
-- [ ] Terms: the "Purchases" section describes Stripe checkout, which is off; it should describe request, invoice and made-to-order terms, and returns. "Most pieces ship internationally from the studio" should match the real shipping picture.
+**It does not yet cover:**
+
+| What | What the site does |
+|---|---|
+| A purchase or commission request | Keeps the piece, size, place, budget and pieces held, beside name and email |
+| The door for older pieces | Name, email, city, the story and up to four photographs, from someone without an account. Only the studio sees them |
+| A keeper's piece | Name, chosen city or region, photographs, dream, garden answers, letters, and what they paid |
+| Birth date, time and place | Asked of keepers who want it, shown to nobody (A4) |
+| What becomes public | A dream that shines, a city on the globe, links: each only by the keeper's own choice (A3) |
+| A keeper's links | Website and social accounts, off until ticked |
+| The guest book at a piece's fire | Words from people with no account, public. Instagram and website shown beside them. The email is never shown and is used only after they confirm it |
+| Who can take those words down | The keeper of the piece, and the studio |
+| A scrambled fingerprint of the sender's address | Kept with guest words and door letters, to stop abuse |
+| Letters | What a keeper is sent, and that a fire letter can be stopped in one tap |
+| A backup email | For each keeper, and the links sent to it. Off today |
+| The engraved codes | What scanning one opens, and that the code never dies |
+| Held pieces, room settings and drafts | Kept in the visitor's own browser |
+| Google Fonts | Pages ask Google for one Chinese typeface, which shows Google the visitor's address. Or load it only where used (Stage 10) |
+| Web analytics | Say so if Cloudflare Web Analytics is on. Not checked |
+| Accounts shared with mandalacodes.com | One sign-in, two sites |
+| Safe copies | Where backups of the records are kept, once they are switched on |
+| How long each is kept, and what cannot be removed | A plate number and the fact of a registration (G24) |
+| Children, visitors from other countries, and who to write to | Not mentioned anywhere |
+
+**The terms must cover:**
+
+- How buying really works: a request, a reply, an invoice. The page still says every purchase goes through Stripe on the site.
+- Made to order: how long, deposit, changes, what happens if either side stops.
+- Returns, and a piece that arrives broken. "All sales are final" may not hold for buyers in some countries.
+- Where it ships from, who pays shipping, duties and insurance.
+- What a keeper may do: pass a piece on, what the certificate and the code prove, a lost code.
+- What people may write on a fire or the dream board, and who can take it down.
+- Who owns the words and photographs people send, and what the site may do with them.
+- Photographs of his work, and making things from it.
+- Which country's law applies.
+
+- [ ] Adrian writes and approves both (Waiting 2).
+- [ ] Forgetting someone. The studio can erase a door letter or a request (`/api/admin/erasures`). It has no such button for an account, a keeper's record or a guest's words, though the page promises deletion of all of it.
 - [ ] Both pages set text at the 500 step of the wood scale, which fails contrast on the light ground (D5).
-- [ ] No cookie banner is needed while the site sets only sign-in cookies and uses cookieless analytics. This changes if a marketing pixel is ever added.
 
 ### Stage 9 · Images and media
 
 Photographs and film live in R2 (`adrian-website-media`) and are served and resized by the media Worker on `adrianrasmussen.com/media/*`, cached for a year. The Worker is deployed by hand, not by merging.
 
 - [ ] Confirm the deployed media Worker is the version in `workers/media.js` on `v2` (deploy with `wrangler deploy -c wrangler.media.toml` if not).
-- [ ] Every catalogue image answers. `live-artwork-media.yml` checks this for the live site; run it against the version 2 catalogue before the switch (version 2 shows 173 works).
-- [ ] The opening film is one MP4. Confirm it answers range requests through the Worker, has a poster frame, and never autoplays with sound.
+- [x] Every catalogue picture loads: 183 checked on 24 December.
+- [x] Films in version 2's own folder are sent in pieces when a browser asks. Safari asks for that and may refuse a film without it; Cloudflare Pages does not do it. `functions/v2/film/`, `tests/film-range.test.ts`. Not yet seen playing in a real Safari.
+- [ ] Two films come from the media Worker, which has the same gap: the studio film on `/studio` (also on the current home page) and the Star Dance film on About. The fix belongs in `workers/media.js`. Its cache may drop the request for a piece before the Worker sees it, so it needs a trial deployment first, and deploying changes the live site: his yes (Waiting 6).
 - [ ] Version 2's own files in `public/v2` are 14 MB and ship with every deploy. Fine for Pages. The globe's `earth.jpg` is 834 KB and loads on every page through the globe foot; a WebP at the same size is about a quarter of that.
 - [ ] Renders in `public/v2/renders` ship in the build even when hidden. If the ruling is "no renders at launch", remove them from the public build, not only from the page.
 
@@ -206,7 +236,8 @@ The preview has its own database and buckets (`[env.preview]` in `wrangler.toml`
 - [ ] New with version 2: `CARETAKER_DOOR_SALT` (the door), `CARETAKER_PASSING_SECRET`, `COLLECTOR_LETTERS_SERVICE_KEY`.
 - [ ] Registry (already live): the `REGISTRY_*` and `OWNERSHIP_CODE_*` values, the three R2 buckets, the `SHARED_ALLOWANCE` binding.
 - [ ] Never set `VITE_ART_EXPERIENCE` on production. The switch is the one line.
-- [ ] `www` redirects to the bare domain, and http to https, at Cloudflare.
+- [x] http goes to https (24 December).
+- [ ] `www` answers with the whole site instead of sending people to the bare address. Add a redirect rule at Cloudflare (Waiting 6).
 
 ### Stage 13 · Launch day
 
@@ -214,16 +245,31 @@ In this order. Each step can be undone except where it says so.
 
 1. `main` merged into `v2`; all suites green, including `npm run test:launch`.
 2. Production backup taken (Stage 2).
-3. Migrations applied to production with his typed yes; the check prints "Safe". One way only in the sense that tables now exist; they are inert until the switch.
-4. Settings present (Stage 12); one request and one letter sent from a production preview build to prove mail.
-5. Take down the pass-through at `/v2`: `npx wrangler delete -c wrangler.v2.toml`. Left up, it would answer for version 2's own files.
-6. Pull request `v2` into `main` with `V2_LAUNCHED = true` and the regenerated sitemap. Cloudflare deploys on merge.
-7. Within ten minutes: open the twelve rooms on a phone, send one real request, sign in, open one caretaker piece page, open `/qr/1` (the QR redirects are permanent and must not have moved).
-8. Submit the sitemap in Search Console.
+3. The check run on production. If it says clash, follow [the carry-over](../scripts/v2/launch-inquiries-carry-over.md).
+4. Migrations applied to production with his typed yes; the check prints "Safe". One way only in the sense that tables now exist; they are inert until the switch.
+5. Settings present (Stage 12); one request and one letter sent from a production preview build to prove mail.
+6. Take down the pass-through at `/v2`: `npx wrangler delete -c wrangler.v2.toml`. Left up, it would answer for version 2's own files.
+7. Pull request `v2` into `main` with `V2_LAUNCHED = true` and the regenerated sitemap. Cloudflare deploys on merge.
+8. Within ten minutes: open the twelve rooms on a phone, send one real request, sign in, open one caretaker piece page, open `/qr/1` (the QR redirects are permanent and must not have moved).
+9. Submit the sitemap in Search Console.
 
 **Rollback.** Set `V2_LAUNCHED` back to `false` on `main` and merge. The old site returns exactly as it was; the new tables stay and hurt nothing; requests made in between are in the `inquiries` table. Cloudflare Pages can also roll back to the previous deployment in one click, which is faster than a merge.
 
-## What this review changed
+Tried on 24 December: with the switch back off, the old pages, titles and 195 address sitemap returned and its browser checks passed. The new redirects stay, so `/shop` keeps going to `/creations`.
+
+## The rehearsal of 24 December 2026
+
+In a private copy, built from `v2` with the switch on. No live setting, database or page was touched.
+
+- 204 public pages at desktop and phone size: none missing, none wider than the screen, no page errors, one heading each.
+- 77 old and private addresses.
+- The whole unit suite, and 78 browser checks with the switch on; the old site's 12 with it off.
+- The database run, twice, on a local database: clean, and with the old `inquiries` table in the way.
+- Real requests, a door letter with a photograph, an account made and signed in to.
+
+Not covered: a real Safari or iPhone, the poems' sound (no music in the copy), the newsletter, a copy of the real database, and speed.
+
+## What the first review changed
 
 - PR 234: the switch, the rehearsal, search fixes, titles, icons, sitemap in the build, the Feed the fire label.
 - The follow-up: the database check, a second test that a refused email never loses a request, the error page and the stale-tab reload, and this plan.
