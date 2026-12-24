@@ -14,6 +14,7 @@ import { LAND } from '../../../../data/v2/globe/land';
 import type { IgnitionFrame } from './ignition';
 import { clusterLights, places, swarmOffset, swarmRadius, type Cluster } from './cluster';
 import { buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
+import { kinLines, type KinLine } from './kin';
 import { GRID_LOOK, arcFed, arcLift, arcPath, arcPoint, arcTaper, gridBreath, pulseAt } from './arcs';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
@@ -45,6 +46,8 @@ export interface SceneLight {
    * grid lines are what is brighter.
    */
   focus?: boolean;
+  /** The works this light is, so a touched light can find its kin (G54). */
+  artworkIds?: string[];
 }
 
 export interface GlobeScene {
@@ -538,6 +541,8 @@ export function createGlobe(
   let placeEdges: Edge[] = [];
   let clusters: Cluster[] = [];
   let clusterOf: number[] = [];
+  let kin: KinLine[] = [];
+  let kinKey = '';
   let clusterKey = '';
   /** Where each light is seated on the planet, eased, in world space (so a turn never leaves it behind). */
   let seats: Array<Vec3 | undefined> = [];
@@ -882,22 +887,32 @@ export function createGlobe(
       const focusCluster = focusIndex >= 0 ? clusterOf[focusIndex] : -1;
       const woken = look.hover && hoverCluster >= 0 && hoverCluster < clusters.length ? hoverCluster : -1;
       let edge = 0;
-      for (const [pi, pj] of placeEdges) {
+      // G53, G54: no lines at rest, and a touched light (or this page's piece) raises threads to its kin only,
+      // never to its neighbours or to where it was made. The exact same design: clear. The same series: very faint.
+      const litKey = `${focusCluster}|${woken}|${clusters.length}`;
+      if (litKey !== kinKey) {
+        kinKey = litKey;
+        kin = look.atRest ? [] : kinLines(sceneLights, clusterOf, [focusCluster, woken]);
+      }
+      for (const line of kin) {
+        const ci = line.a;
+        const cj = line.b;
+        if (ignition && (ci === clusterOf[ignition.index] || cj === clusterOf[ignition.index])) continue;
+        edge += 1;
+        const clear = line.kin === 'design';
+        const alpha = (clear ? 0.8 : 0.2) * V.web * (woken >= 0 ? 1.4 : 1);
+        if (traceArc(clusters[ci].vec, clusters[cj].vec, 1, clear ? 1.4 : 0.8, arcColour, Math.min(1, alpha), edge, feedOf[ci], feedOf[cj])) webAlive = true;
+      }
+      // The old standing web, kept only for the look switch GRID_LOOK.atRest (off since G53).
+      if (look.atRest) for (const [pi, pj] of placeEdges) {
         const ci = clusterOf[placeFirst[pi]];
         const cj = clusterOf[placeFirst[pj]];
         if (ci === undefined || cj === undefined || ci === cj) continue;
-        // During ignition the new light's own lines are drawn by the timeline below, once.
-        if (ignition && (ci === clusterOf[ignition.index] || cj === clusterOf[ignition.index])) continue;
         const ek = ci < cj ? `${ci}-${cj}` : `${cj}-${ci}`;
         if (seen.has(ek)) continue;
         seen.add(ek);
         edge += 1;
-        const lit = ci === focusCluster || cj === focusCluster || ci === woken || cj === woken;
-        // The lit Earth: no lines at rest; a place's lines rise only when it is touched or is this page's piece.
-        if (!lit && !look.atRest) continue;
-        const quiet = woken >= 0 && !lit ? 0.18 : 1;
-        const alpha = (lit ? 0.75 : 0.32) * V.web * quiet * (woken >= 0 && lit ? 1.6 : 1);
-        if (traceArc(clusters[ci].vec, clusters[cj].vec, 1, lit ? 1.4 : 0.9, arcColour, Math.min(1, alpha), edge, feedOf[ci], feedOf[cj])) webAlive = true;
+        if (traceArc(clusters[ci].vec, clusters[cj].vec, 1, 0.9, arcColour, Math.min(1, 0.32 * V.web), edge, feedOf[ci], feedOf[cj])) webAlive = true;
       }
     }
     flushStrokes();

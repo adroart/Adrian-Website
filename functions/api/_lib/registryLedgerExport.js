@@ -108,8 +108,8 @@ async function engravedCodeRecords(env) {
   }));
 }
 
-/** Reads the registry from D1 and returns the serialized ledger file. */
-export async function buildLedgerFile(env) {
+/** Everything the registry holds about pieces, codes and what happened to them. */
+export async function readRegistryRecords(env) {
   const [platesResult, eventsResult, sourceChainsResult, sourceEventsResult] = await Promise.all([
     env.DB.prepare(
       `SELECT id, piece_id, edition_number, public_code, plate_status,
@@ -136,13 +136,18 @@ export async function buildLedgerFile(env) {
     ).all(),
   ]);
 
-  const records = [
+  return [
     ...(platesResult.results || []).map(plateRecordFromRow),
     ...(eventsResult.results || []).map(eventRecordFromRow),
     ...(sourceChainsResult.results || []).map(sourceChainRecordFromRow),
     ...(sourceEventsResult.results || []).map(sourceEventRecordFromRow),
     ...await engravedCodeRecords(env),
   ];
+}
+
+/** Reads the registry from D1 and returns the serialized ledger file. */
+export async function buildLedgerFile(env) {
+  const records = await readRegistryRecords(env);
   const lines = await computeLedgerLines(records);
   const headHash = lines.length ? lines[lines.length - 1].hash : null;
   const header = {

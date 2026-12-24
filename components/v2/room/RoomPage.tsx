@@ -214,6 +214,20 @@ const RoomPage: React.FC = () => {
     else setFull((f) => !f);
   };
 
+  // A link straight into a grand room (Room.opensAtCm) opens the piece large as well, once.
+  useEffect(() => {
+    if (!art || own) return;
+    const p = physicalFor(art, size) ?? physicalFor(art, ONE_SIZE);
+    const large = p ? opensLarge(room, p, readCustom(params.get('cw')).get(art.id)) : null;
+    if (!large) return;
+    setParams((prev) => {
+      const q = new URLSearchParams(prev);
+      q.set('cw', writeCustom(readCustom(q.get('cw')).set(art.id, large), [art.id, ...(q.get('with') ?? '').split(',').filter(Boolean)]));
+      return q;
+    }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [art?.id]);
+
   if (!art) return <NotFound />;
 
   const sizeOf = (s: string) => physicalFor(art, s) ?? physicalFor(art, ONE_SIZE);
@@ -347,6 +361,8 @@ const RoomPage: React.FC = () => {
       else p.set('room', t);
       if (wallId) p.set('wall', wallId);
       else p.delete('wall');
+      const large = !wallId && physical ? opensLarge(rooms.find((r) => r.type === t), physical, readCustom(p.get('cw')).get(art.id)) : null;
+      if (large) p.set('cw', writeCustom(readCustom(p.get('cw')).set(art.id, large), [art.id, ...withIds]));
       return p;
     }, { replace: true });
 
@@ -1100,6 +1116,18 @@ function CustomWidth({ now, max, unit, onSet, units }: { now: number | null; max
       {said && <span className="v2-preset-cm w-full" role="status">{said}</span>}
     </form>
   );
+}
+
+/**
+ * The width a grand wall opens the piece at (Room.opensAtCm): only when the visitor has not chosen a width of
+ * their own and the piece is smaller, stepped down until the wall takes it, never stretched (A43).
+ */
+function opensLarge(room: Room | undefined, physical: WorkSize, ownCm: number | null | undefined): number | null {
+  if (!room?.opensAtCm || ownCm || physical.widthCm >= room.opensAtCm) return null;
+  for (let w = room.opensAtCm; w > physical.widthCm; w -= CUSTOM_STEP_CM) {
+    if (hangWork(room, scaledTo(physical, w)).fits) return w;
+  }
+  return null;
 }
 
 export default RoomPage;

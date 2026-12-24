@@ -40,7 +40,7 @@ jobs:
 
           directories='^(components|contexts|hooks|lib|utils|data|src|public|functions|content|tests/shared)/'
           root_files='^(playwright[^/]*\.ts|package[^/]*\.json|[^/]*\.css|App\.tsx|index\.(tsx|html)|types\.ts|launchFlags\.ts|vite\.config\.ts|postcss\.config\.js|tsconfig\.json|wrangler\.(toml|jsonc?)|\.nvmrc)$'
-          suite_files='^(\.github/workflows/browser-smoke\.yml|tests/(production\.smoke\.ts|purchase-inquiry\.spec\.ts|configurator-integration\.spec\.ts|fixtures\.ts)|scripts/(prerender-meta\.ts|generate-stories\.ts|story-source\.ts|build-pages-allowance\.mjs))$'
+          suite_files='^(\.github/workflows/browser-smoke\.yml|tests/(production\.smoke\.ts|purchase-inquiry\.spec\.ts|launch-rehearsal\.launch\.ts|configurator-integration\.spec\.ts|fixtures\.ts)|scripts/(prerender-meta\.ts|generate-stories\.ts|story-source\.ts|build-pages-allowance\.mjs))$'
           while IFS= read -r -d '' path; do
             if [[ "$path" =~ $directories || "$path" =~ $root_files || "$path" =~ $suite_files ]]; then
               exit 0

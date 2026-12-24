@@ -739,6 +739,26 @@ test('R21: a long name never breaks inside a word on the piece page', async ({ p
   expect(fit).toBe(true);
 });
 
+test('Add to your piece (Adrian, 24 December): crystals, a wood frame and light, as on the live site, move the total and go with the request', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const cfg = page.locator('[data-configurator]');
+  await cfg.locator('[data-config-size="58 cm"]').click();
+  await expect(cfg.locator('[data-config-price]')).toHaveText('$1,111');
+  await expect(cfg.locator('[data-config-group="add"]')).toHaveText('Add to your piece');
+  await expect(cfg.locator('[data-config-addon] > span:first-child > span:first-child')).toHaveText(['Add crystals', 'Add wood frame', 'Illuminate this piece']);
+  await cfg.locator('[data-config-addon="crystals"]').click();
+  await cfg.locator('[data-config-addon="illumination"]').click();
+  await expect(cfg.locator('[data-config-addon="crystals"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(cfg.locator('[data-config-price]')).toHaveText('$1,491');
+  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', /addons=crystals%2Cillumination|addons=crystals,illumination/);
+  // Under 30 cm a piece takes no light; a custom size is priced by Adrian, so nothing is added here.
+  await cfg.locator('[data-config-size="29 cm"]').click();
+  await expect(cfg.locator('[data-config-addon="illumination"]')).toHaveCount(0);
+  await cfg.locator('[data-config-size="custom"]').click();
+  await expect(cfg.locator('[data-config-addons]')).toHaveCount(0);
+});
+
 test('H14: one configurator: buy this very one, or begin yours and watch the price, with no text links under it', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
@@ -1260,7 +1280,7 @@ test('P33: a close-up on the left swaps into the picture, and the whole piece is
   await expect(frame).toHaveAttribute('data-look-now', 'whole');
 });
 
-test('In your room: twenty-one rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
+test('In your room: thirty rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
   await openTab(page, 'room');
@@ -1271,11 +1291,13 @@ test('In your room: twenty-one rooms, the work clears the furniture, and true si
     'Living room', 'Bedroom', 'Dining room',
     // Rooms round 8 (R46), on the preview only.
     'Kitchen', 'Entrance hall', 'Library', 'Loft', 'Private gallery', 'Hotel lounge', 'Restaurant', 'Boardroom', 'Spa', 'Meditation room', 'Ceremony hall', 'Veranda',
+    // Round 9 (R46), on the preview only.
+    'Hotel reception', 'Retreat reception', 'Hotel suite', 'Yoga studio', 'Villa', 'Private dining', 'Stair landing', 'Waiting room', 'Tasting room',
     'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house',
   ]);
   expect((await rooms.first().boundingBox())!.height).toBeGreaterThan(60);
   await expect(page.locator('[data-room-hang]')).toHaveCount(0);
-  await rooms.nth(15).click();
+  await rooms.nth(24).click();
   await expect(page).toHaveURL(/room=hallway/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'hallway');
   const work = page.locator('[data-room-work]');
@@ -1286,6 +1308,17 @@ test('In your room: twenty-one rooms, the work clears the furniture, and true si
 
   // One screen (Adrian, 19 December 10:02): nothing under the picture to scroll to.
   await expect(page.locator('[data-true-size]')).toHaveCount(0);
+});
+
+test('In your room (Adrian, 24 December): the Villa\'s tall wall opens with the piece hung large, unless a width was typed', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
+  await openTab(page, 'room');
+  await page.locator('[data-room-pick="villa"]').click();
+  await expect(page).toHaveURL(/cw=[^&]*%3A250|cw=[^&]*:250/);
+  // A width the visitor typed is theirs and stays.
+  await page.goto('/room/doorways-of-the-unknown-48?room=villa&cw=UL-102%3A120');
+  await expect(page).toHaveURL(/cw=UL-102(%3A|:)120$/);
 });
 
 test('In your room (R16, H14): one bar under the picture with Room, Art, day and evening; light travels with the room, every swap says what changed', async ({ page }) => {

@@ -1,5 +1,5 @@
 /**
- * The people on a piece (migration 070, canon G71): family, who may
+ * The people on a piece (migration 071, canon G71): family, who may
  * place their words in it, and one optional second keeper, who looks after it
  * as the main keeper does. Only the main keeper asks someone on, takes someone
  * off, or passes the piece on, so when two people part it stays with one.
@@ -28,7 +28,7 @@ async function sha256Hex(value) {
 
 const rows = (result) => result?.results ?? [];
 
-/** The second keeper of a piece now, or null. Quiet while 070 is not applied. */
+/** The second keeper of a piece now, or null. Quiet while 071 is not applied. */
 export async function secondKeeperOf(env, keeperPieceId) {
   if (!pieceIsKeyEnabled() || !keeperPieceId) return null;
   try {

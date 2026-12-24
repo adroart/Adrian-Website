@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { V2_LAUNCHED } from '../utils/v2/launch';
 import { onRequest } from '../functions/qr/[number].js';
 
 const PUBLIC_CODE = 'AR-7KQ9M2WX';
@@ -17,7 +18,7 @@ test('gallery links reach an actual catalog piece', async ({ page }) => {
   await expect(piece).toBeVisible();
   await piece.click();
   await expect(page).toHaveURL('/creations/art-of-living-32');
-  await expect(page.getByRole('heading', { name: 'Art of Living - 32', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: V2_LAUNCHED ? /^Art of Living/i : 'Art of Living - 32', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });
 

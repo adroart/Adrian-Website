@@ -9,6 +9,7 @@
  */
 
 import { createAuth } from '../../../lib/account/auth.server.js';
+import { refuseTooManySignIns } from '../_lib/signInLimits.js';
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
@@ -25,6 +26,10 @@ export async function onRequest(context) {
     );
   }
 
-  const auth = createAuth(context.env, context.waitUntil?.bind(context));
+  const waitUntil = context.waitUntil?.bind(context);
+  const refused = await refuseTooManySignIns(context.request, context.env, waitUntil);
+  if (refused) return refused;
+
+  const auth = createAuth(context.env, waitUntil);
   return auth.handler(context.request);
 }

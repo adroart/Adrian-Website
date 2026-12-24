@@ -15,6 +15,7 @@ import PieceConstellation from './legacy/PieceConstellation';
 import KeeperPanel from './legacy/KeeperPanel';
 import CertificateScreen from './collector/legacy/CertificateScreen';
 import PublicDream from './collector/legacy/PublicDream';
+import MissingPage from './MissingPage';
 import {
     isPublicRegistryCode,
     validatePublicPlateIdentity,
@@ -394,6 +395,7 @@ function DraftArtworkRecord({
 function WorkNotFound({ compact }: { compact: boolean }) {
     return (
         <section className={`${compact ? 'pt-16' : 'min-h-screen pt-32'} pb-32 px-6 flex items-center justify-center`}>
+            <MissingPage />
             <div className="max-w-xl text-center">
                 <span className="font-label text-label uppercase tracking-[0.2em] text-bronze-600 block mb-6 font-semibold">
                     Works Registry
@@ -833,6 +835,7 @@ function PublicIdentityRecord({
         return (
             <section data-testid="public-registry-not-found" className="pt-28 px-6" role="status">
                 <div className="max-w-2xl mx-auto border border-wood-200 p-8 md:p-12 text-center">
+                    <MissingPage />
                     <h1 className="font-label text-label uppercase tracking-[0.2em] text-bronze-600 mb-4 font-semibold">
                         Registry identity not found
                     </h1>

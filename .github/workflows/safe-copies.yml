@@ -1,0 +1,84 @@
+# Once a day this looks whether anything on the site changed. If so, what changed
+# is copied to two places Cloudflare has no part in: Adrian's Google Drive and a
+# private repository. If not, nothing is written (canon/rulings.md H30). What it does and why: canon/system/permanence.md. How to switch it
+# on: docs/safe-copies-setup.md.
+#
+# It waits until the repository variable SAFE_COPIES_ENABLED is 'true'.
+#
+# GitHub stops schedules in a public repository after 60 quiet days, and says
+# little about it. The website notices: three days without a receipt from this
+# job and it writes to Adrian (functions/api/_lib/safeCopies.js).
+#
+# This repository is public and so is this log. Private things arrive here
+# already locked, and the job prints counts, never names.
+name: Safe copies
+
+on:
+  schedule:
+    - cron: '41 18 * * *' # 02:41 in Bali
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safe-copies
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    if: vars.SAFE_COPIES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # A build that fails must not stop the database from being copied: the
+      # job then keeps the older pages and says so.
+      - name: Build the site
+        continue-on-error: true
+        run: npm run build
+      - name: Pack the code
+        run: |
+          git archive --format=tar.gz -o "$RUNNER_TEMP/code.tar.gz" HEAD
+          echo "COPIES_CODE_FILE=$RUNNER_TEMP/code.tar.gz" >> "$GITHUB_ENV"
+          echo "COPIES_CODE_TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
+      # Two repositories, each with its own key. The first holds everything, the
+      # private part locked. The second holds only Adrian's own work and the open ledger, so it
+      # can be shared one day (SHAREABLE in scripts/copies/places.mjs).
+      - name: Fetch the GitHub places
+        continue-on-error: true
+        env:
+          WHOLE_KEY: ${{ secrets.COPIES_DEPLOY_KEY }}
+          WHOLE_PLACE: ${{ vars.COPIES_REPOSITORY }}
+          SHARED_KEY: ${{ secrets.COPIES_SHARED_DEPLOY_KEY }}
+          SHARED_PLACE: ${{ vars.COPIES_SHARED_REPOSITORY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          # GitHub's own published host key, so nobody can stand in for it.
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
+          fetch() { # name, key, repository
+            printf '%s\n' "$2" > ~/.ssh/"$1" && chmod 600 ~/.ssh/"$1"
+            git clone --quiet --depth 1 --config "core.sshCommand=ssh -i $HOME/.ssh/$1 -o IdentitiesOnly=yes" "git@github.com:$3.git" "$RUNNER_TEMP/$1"
+          }
+          if [ -n "$SHARED_PLACE" ]; then
+            # Named first, so that a failure to open it is reported.
+            echo "COPIES_SHARED_GIT_DIR=$RUNNER_TEMP/shared" >> "$GITHUB_ENV"
+            fetch shared "$SHARED_KEY" "$SHARED_PLACE" || echo 'the shareable place could not be opened'
+          fi
+          test -n "$WHOLE_KEY" && test -n "$WHOLE_PLACE"
+          fetch whole "$WHOLE_KEY" "$WHOLE_PLACE"
+          echo "COPIES_GIT_DIR=$RUNNER_TEMP/whole" >> "$GITHUB_ENV"
+      - name: Copy
+        env:
+          COPIES_SERVICE_KEY: ${{ secrets.COPIES_SERVICE_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          COPIES_WARN_TO: ${{ secrets.COPIES_WARN_TO }}
+        run: npm run copies

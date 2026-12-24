@@ -39,7 +39,7 @@ const Conversation: React.FC<{
   commissionType: 'personal' | 'spatial';
   door: 'spaces' | 'personal';
   forText: string;
-  reference?: { id: string; title: string };
+  reference?: { id: string; title: string; card?: number };
   /** Builds the vision text the studio reads from the answers. */
   compose: (answers: Record<string, string>) => string;
   location?: (answers: Record<string, string>) => string;
@@ -86,6 +86,7 @@ const Conversation: React.FC<{
     location: location?.(answers) ?? '',
     timeline: timeline?.(answers) ?? '',
     ...(reference ? { pieceId: reference.id, pieceTitle: reference.title } : {}),
+    ...(reference?.card !== undefined ? { source: 'mandalacodes', cardNumber: reference.card } : {}),
     ...(held.length ? { held } : {}),
   };
 

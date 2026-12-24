@@ -1,6 +1,6 @@
 -- The people a keeper asks onto a piece: family, and one optional second keeper.
 -- OWNED BY ADRIAN-WEBSITE. Applied by hand, after review (migrations/README.md):
---   npx wrangler d1 execute adrian-website-preview --remote --file migrations/070_piece_people.sql
+--   npx wrangler d1 execute adrian-website-preview --remote --file migrations/071_piece_people.sql
 -- Every statement is safe to run twice. Nothing reads these while
 -- LAUNCH_FLAGS.pieceIsKey is false.
 --

@@ -165,10 +165,9 @@ async function writers(db, posts) {
   const ways = await readGuestWays(db, guestPosts);
   const gone = await readLinkRemovals(db, posts.map((p) => p.id));
   if (!ids.length) return { names, people: new Map(), tags: new Map(), guests, ways, gone };
-  const marks = ids.map((_, i) => `?${i + 1}`).join(', ');
   const found = rows(await db.prepare(
-    `SELECT id, substr(trim(name), 1, 80) AS name FROM user WHERE emailVerified = 1 AND id IN (${marks})`,
-  ).bind(...ids).all());
+    `SELECT id, substr(trim(name), 1, 80) AS name FROM user WHERE emailVerified = 1 AND id IN (SELECT value FROM json_each(?1))`,
+  ).bind(JSON.stringify(ids)).all());
   for (const row of found) if (typeof row.name === 'string' && row.name.trim()) names.set(row.id, row.name.trim());
   const tags = await readTags(db, ids);
   return { names, tags, people: await readSharedPeople(db, ids), guests, ways, gone };
@@ -178,11 +177,10 @@ async function writers(db, posts) {
 async function readGuests(db, postIds) {
   const guests = new Map();
   if (!postIds.length) return guests;
-  const marks = postIds.map((_, i) => `?${i + 1}`).join(', ');
   try {
     const found = rows(await db.prepare(
-      `SELECT post_id, name, instagram FROM piece_wall_guests WHERE post_id IN (${marks})`,
-    ).bind(...postIds).all());
+      `SELECT post_id, name, instagram FROM piece_wall_guests WHERE post_id IN (SELECT value FROM json_each(?1))`,
+    ).bind(JSON.stringify(postIds)).all());
     for (const row of found) guests.set(row.post_id, row);
   } catch (error) {
     if (!/no such table:\s*piece_wall_guests/i.test(String(error?.message))) throw error;
@@ -253,14 +251,13 @@ export async function readWall(env, { artworkId, viewer = null, studio = false, 
     const firstId = firstRow?.id ?? null;
     let answers = [];
     if (page.length) {
-      const marks = page.map((_, i) => `?${i + 1}`).join(', ');
       answers = rows(await env.DB.prepare(
         `SELECT post.id, post.parent_id, post.author_user_id, post.body, post.created_at, post.approved_at,
                 (SELECT COUNT(*) FROM piece_wall_flags flag WHERE flag.post_id = post.id) AS flags
            FROM piece_wall_posts post
-          WHERE post.parent_id IN (${marks}) AND ${seen}
+          WHERE post.parent_id IN (SELECT value FROM json_each(?1)) AND ${seen}
           ORDER BY post.created_at ASC, post.id ASC`,
-      ).bind(...page.map((p) => p.id)).all());
+      ).bind(JSON.stringify(page.map((p) => p.id))).all());
     }
     const who = await writers(env.DB, [...page, ...answers]);
     const shape = (row) => ({

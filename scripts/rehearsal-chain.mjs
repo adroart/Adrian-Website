@@ -379,7 +379,8 @@ async function main() {
   check('7', 'QR /qr/:code resolves exact artwork and edition before any keeper (302)',
     qrBefore.status === 302 && locBefore.includes(`/works/${artworkId}`) && locBefore.includes(`instance=${publicCode}`), locBefore);
   const qrBogus = await call(anon, 'GET', '/qr/AR-ZZZZZZZZ');
-  check('7', 'QR for an unissued AR- code is 404, not a plausible route', qrBogus.status === 404, `status ${qrBogus.status}`);
+  check('7', 'QR for an unissued AR- code leads to the "Work Not Found" page (#240)',
+    qrBogus.status === 302 && (qrBogus.headers.get('location') || '').endsWith('/works/AR-ZZZZZZZZ?ref=qr'), `status ${qrBogus.status}`);
   const regBefore = await call(anon, 'GET', `/api/registry/${publicCode}`);
   check('7', 'public registry record resolves the same artwork and edition',
     regBefore.status === 200 && regBefore.json?.identity?.artworkId === artworkId && regBefore.json?.identity?.publicCode === publicCode,
@@ -667,6 +668,21 @@ async function main() {
   }
   finalDb.close();
   check('7', 'Ownership Code stored in no table in clear text (verifier and encrypted envelope only)', clearTextHits.length === 0, clearTextHits.join(', '));
+
+  // 8. Bringing it back, on the real D1: it allows far less in one query than the SQLite the unit tests run on.
+  const recovery = await call(admin, 'GET', '/api/admin/registry-recovery-export');
+  check('8', 'the private recovery file is made, locked, with no code readable in it',
+    recovery.status === 200 && Boolean(recovery.json?.ciphertext) && !recovery.text.includes(ownershipCode), `status ${recovery.status} ${recovery.json?.error || ''}`);
+  const rebuilt = await call(admin, 'POST', '/api/admin/records/rebuild', {});
+  check('8', "every piece's record can be made again",
+    rebuilt.status === 200 && rebuilt.json?.failed === 0 && rebuilt.json?.total > 0, `status ${rebuilt.status} total ${rebuilt.json?.total} failed ${rebuilt.json?.failed}`);
+
+  // 9. Someone trying again and again to sign in.
+  const tries = [];
+  for (let i = 0; i < 12; i += 1) {
+    tries.push((await call(null, 'POST', '/api/auth/sign-in/email', { email: 'nobody@example.test', password: `wrong password ${i}` })).status);
+  }
+  check('9', 'ten wrong passwords, then a wait (429)', tries.slice(0, 10).every((status) => status === 401) && tries.slice(10).every((status) => status === 429), tries.join(' '));
 
   return { startedAt, publicCode, keeperPieceId, passing, sale, dbPath: localDbPath() };
 }

@@ -13,6 +13,7 @@ import { piecePath } from '../utils/pieceSlug';
 import { StoryBody, storyLinksArtwork } from './shared/StoryBody';
 import { LAUNCH_FLAGS } from '../launchFlags';
 import WritingWorks from './v2/writings/WritingWorks';
+import MissingPage from './MissingPage';
 
 // On version 2 a writing leads to the works it speaks of and to their lights on
 // the Atlas, so the writing never floats apart from the art (canon/journeys.md, J14).
@@ -193,6 +194,7 @@ export const WritingArticle: React.FC = () => {
         return (
             <section className="bg-surface-page min-h-screen pt-32 pb-32 px-6">
                 <div className="max-w-3xl mx-auto text-center">
+                    <MissingPage />
                     <h1 className="font-serif text-4xl text-wood-900 mb-6 font-medium">Writing Not Found</h1>
                     <p className="font-sans text-lg text-wood-600 mb-8">The piece you're looking for doesn't exist or has been moved.</p>
                     <Link

@@ -90,6 +90,8 @@ export function safeReturnPath(value, fallback = '/') {
   try {
     const parsed = new URL(candidate, 'https://internal.invalid');
     if (parsed.origin !== 'https://internal.invalid') return safeFallback;
+    // "/.//elsewhere" becomes "//elsewhere" once it is read as an address.
+    if (parsed.pathname.startsWith('//')) return safeFallback;
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return safeFallback;

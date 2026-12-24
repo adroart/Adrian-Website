@@ -1,6 +1,6 @@
 import StatusLine from '../foundation/StatusLine';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { splitSizes } from '../../../data/v2/builtSizes';
 import { cutoutAt } from '../../../data/v2/cutouts';
@@ -8,7 +8,8 @@ import { CUSTOM_SIZE, sizeChoicesFor, type SizeChoice } from '../../../data/v2/s
 import { useOriginals } from '../../../hooks/useOriginals';
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
-import { inquiryHref } from '../../../utils/inquiryLink';
+import { cardInSearch, inquiryHref, withCard } from '../../../utils/inquiryLink';
+import { addOnsFor, type AddOnKey } from '../../../utils/addOns';
 import { img } from '../../../utils/media';
 import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { isHeld } from '../../../utils/v2/held';
@@ -36,8 +37,8 @@ import { pieceFacts } from '../piece/pieceFacts';
  * original (S2).
  */
 
-/** How long a made-to-order piece takes, as shown beside its size. */
-export const MADE_IN = 'About two weeks';
+/** How soon a piece on hand is with you. Anything made is timed in the conversation, never promised here (Adrian, 24 December 2026, S14). */
+export const READY_IN = 'About two weeks';
 /** The largest custom size the slider offers, in cm. */
 export const CUSTOM_MAX_CM = 300;
 
@@ -88,7 +89,7 @@ export function configFor(
     return { path: 'none', action: null, href: null, price: null, label, note: 'With its keeper' };
   }
   if (facts.status.kind === 'made_to_order' || chosen?.origin === 'series') {
-    return { path: 'make', action: 'Begin yours', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: 'Made to order' }), price: facts.price ?? null, label, note: MADE_IN };
+    return { path: 'make', action: 'Begin yours', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: 'Made to order' }), price: facts.price ?? null, label, note: facts.status.label };
   }
   // An original that has not been counted (S2): the visitor asks first.
   return { path: 'make', action: 'Confirm availability', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: facts.status.label }), price: facts.price ?? null, label, note: facts.status.label };
@@ -145,7 +146,17 @@ const Configurator: React.FC<{
   useEffect(() => setCustomCm((v) => Math.max(min, Math.min(CUSTOM_MAX_CM, v))), [min]);
 
   const still = useReducedMotion();
-  const state = configFor(art, size, customCm, originals, loaded);
+  const base = configFor(art, size, customCm, originals, loaded);
+  // Crystals, a wood frame and light, the live site's own choices, prices and words (utils/addOns.ts). Offered
+  // where the price is known; a custom size is priced by Adrian, so its extras are asked for in the letter.
+  const [picked, setPicked] = useState<AddOnKey[]>([]);
+  const extras = base.price != null && base.href && base.path !== 'custom' ? addOnsFor(art, size === ONE_SIZE ? art.dimensions ?? '' : size) : [];
+  const chosenExtras = extras.filter((a) => picked.includes(a.key));
+  const state = chosenExtras.length && base.href
+    ? { ...base, price: (base.price ?? 0) + chosenExtras.reduce((t, a) => t + a.price, 0), href: `${base.href}&addons=${chosenExtras.map((a) => a.key).join(',')}` }
+    : base;
+  const toggle = (k: AddOnKey) => setPicked((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
+  const card = cardInSearch(art, useLocation().search);
   const shown = useCountTo(state.price, still);
   const held = useHeld();
   const sizeParam = size === ONE_SIZE || size === CUSTOM_SIZE ? undefined : size;
@@ -174,7 +185,7 @@ const Configurator: React.FC<{
             <img src={thumb} alt="" aria-hidden="true" />
             <span className="flex flex-col gap-1">
               <span className="v2-cfg-name">Buy this one</span>
-              <span className="v2-cfg-sub" data-config-where>{c.label}, {c.where.charAt(0).toLowerCase() + c.where.slice(1)}</span>
+              <span className="v2-cfg-sub" data-config-where>{c.label}, {c.where.charAt(0).toLowerCase() + c.where.slice(1)} · {READY_IN}</span>
             </span>
             <span className="v2-cfg-price tabular-nums">{p != null ? formatPrice(p) : ''}</span>
           </button>
@@ -203,9 +214,26 @@ const Configurator: React.FC<{
         </label>
       )}
 
+      {extras.length > 0 && (
+        <>
+          <p className="v2-cfg-group" data-config-group="add">Add to your piece</p>
+          <div role="group" aria-label="Add to your piece" className="v2-cfg-sizes" data-config-addons>
+            {extras.map((a) => (
+              <button key={a.key} type="button" className="v2-cfg-size" aria-pressed={picked.includes(a.key)} onClick={() => toggle(a.key)} data-config-addon={a.key}>
+                <span className="flex flex-col gap-1 text-left">
+                  <span>{a.label}</span>
+                  {a.note && <span className="v2-cfg-sub">{a.note}</span>}
+                </span>
+                <span className="tabular-nums">+{formatPrice(a.price)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       <div className="v2-cfg-total">
         {state.action && state.href ? (
-          <Link to={state.href} className="v2-cfg-go" data-config-go>
+          <Link to={withCard(state.href, card)} className="v2-cfg-go" data-config-go>
             <span>{state.action}</span>
             <span className="tabular-nums" data-config-price>{shown != null ? formatPrice(shown) : ''}</span>
           </Link>

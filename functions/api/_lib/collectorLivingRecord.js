@@ -178,9 +178,11 @@ export async function writeLivingRecord(db, publicCode, userId, input, now) {
       throw new Error('invalid_record_entry');
     }
     if (visibility === 'public') await requireAdult(db, userId, now);
+    // A keeper's private words go to the next keeper unless they choose
+    // otherwise (G76). A guest's reflection above stays closed until they open it.
     const saved = await db.prepare(`
-      INSERT INTO collector_place_milestones (id, keeper_piece_id, author_user_id, place_id, grain, year, visibility, created_at, steward_version)
-      SELECT ?3, piece.id, ?2, c.id, ?5, ?6, ?7, ?8, piece.steward_version
+      INSERT INTO collector_place_milestones (id, keeper_piece_id, author_user_id, place_id, grain, year, visibility, created_at, steward_version, successor_access)
+      SELECT ?3, piece.id, ?2, c.id, ?5, ?6, ?7, ?8, piece.steward_version, 1
         FROM keeper_pieces piece JOIN atlas_source_cities c ON c.id = ?4
        WHERE piece.id = ?1 AND ${activeKeeper}
          AND (?5 = 'city' OR length(trim(c.region)) > 0)

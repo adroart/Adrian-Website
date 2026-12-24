@@ -1,0 +1,18 @@
+<p class="screen"><a href="START-HERE.html">Back to the start</a></p>
+<h1>Open the private records</h1>
+<p>These files hold what is not public: who keeps each piece, the words people left, letters, inquiries and invoices. They are locked. Everything happens on this computer, and nothing is sent anywhere. It works without internet.</p>
+<form id="open">
+<h2>1. The locked files</h2>
+<p>In the folder <strong>private</strong>, then <strong>database</strong>, choose the file with the newest date. For photographs, choose any files from <strong>private</strong>, then <strong>files</strong>.</p>
+<p><input type="file" id="locked" multiple required aria-label="The locked files"></p>
+<h2>2. The envelope</h2>
+<p>A small file called <strong>custody-envelope.json</strong>.</p>
+<p><input type="file" id="envelope" accept=".json,application/json" required aria-label="The envelope"></p>
+<h2>3. The six words</h2>
+<p>They are written on paper. Type them in order, with a space between each.</p>
+<p><input type="password" id="words" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-label="The six words" style="font:inherit;width:100%;padding:.6rem"></p>
+<p><label><input type="checkbox" id="show"> Show the words</label></p>
+<p><button style="font:inherit;padding:.6rem 1.5rem;cursor:pointer">Open</button></p>
+</form>
+<p id="said" role="status" aria-live="polite"></p>
+<div id="found"></div>

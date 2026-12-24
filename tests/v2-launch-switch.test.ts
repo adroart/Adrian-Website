@@ -42,7 +42,8 @@ describe('the one switch for version 2 (canon/launch-plan.md)', () => {
     }
   });
 
-  it('is not launched on this branch by accident', () => {
-    assert.equal(V2_LAUNCHED, false);
+  it('is never flipped alone: launching is the switch and the new sitemap together', () => {
+    const listed = readFileSync('public/sitemap.xml', 'utf8').includes('<loc>https://adrianrasmussen.com/commission</loc>');
+    assert.equal(V2_LAUNCHED, listed, 'V2_LAUNCHED and public/sitemap.xml disagree: run `npm run sitemap` with the switch where you mean it');
   });
 });

@@ -125,9 +125,9 @@ describe('while the switch is off, or before the migration, nothing changes', ()
     for (const handler of [people, join]) assert.equal((await send('maya', handler, {})).status, 404);
   });
 
-  it('without migration 070 the piece, its fire and a claim still work', async () => {
+  it('without migration 071 the piece, its fire and a claim still work', async () => {
     database.close();
-    await setUp(files.filter((name) => name < '070'));
+    await setUp(files.filter((name) => name < '071'));
     assert.equal((await list()).ok, false);
     assert.equal((await status('maya')).byYou, true);
     assert.equal((await wallFor(env, publicCode)).second, null);
@@ -136,7 +136,7 @@ describe('while the switch is off, or before the migration, nothing changes', ()
     assert.deepEqual(await runFireLetterSweep(env), { sent: 0 });
   });
 
-  it('migration 070 can be run twice', () => { database.exec(read(['070_piece_people.sql'])); });
+  it('migration 071 can be run twice', () => { database.exec(read(['071_piece_people.sql'])); });
 });
 
 describe('an invitation', () => {
@@ -229,7 +229,7 @@ describe('a second keeper', () => {
     assert.equal(seen.stewardHistory, undefined);
     assert.equal((await send('sam', pieceStatus, { publicCode, currentDisplayLocation: 'Lisbon' }, { method: 'PUT' })).status, 200);
     assert.equal((await status('maya')).currentDisplayLocation, 'Lisbon');
-    // Writing down a city used to take everyone off the piece (migration 070).
+    // Writing down a city used to take everyone off the piece (migration 071).
     assert.equal((await list()).people.length, 1);
     assert.deepEqual((await send('sam', pieceStatus, undefined, { method: 'GET', query: '?work=UL-101' })).body.mine, [publicCode]);
     await joins('noa');

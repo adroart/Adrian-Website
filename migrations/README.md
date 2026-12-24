@@ -178,13 +178,23 @@ Some migrations are applied to production by hand, on purpose, after review:
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/069_keeper_backup_email.sql`
 
-- `070_piece_people.sql` (the people on a piece, Adrian 23 December 2026,
+- `070_private_words_on_passing.sql` (what happens to a keeper's private words
+  when their piece passes on, Adrian 24 December 2026, canon/rulings.md G76).
+  `keeper_private_words_choices` holds the keeper's choice, shared or destroyed;
+  a trigger on `keeper_pieces` destroys the words in the moment the piece gets a
+  new keeper. Adds `destroyed_at` to `collector_garden_answers`, so it needs 056
+  first and **cannot run twice**. Until it is applied the choice is not shown
+  and private words are shared. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/070_private_words_on_passing.sql`
+
+- `071_piece_people.sql` (the people on a piece, Adrian 23 December 2026,
   canon/rulings.md G71). `piece_invitations` holds each letter asking someone on,
   its link as a hash; `piece_second_keepers` is the view of who keeps a piece
   beside its main keeper now. It also changes two older rules: moving a piece to
   another city no longer counts as a change of keeper (it silently took everyone
   off the piece), and someone already on a piece may ask for it or be handed it.
-  Safe to run twice. Apply after 069. Until it is, nobody can be asked on and
+  Safe to run twice. Apply after 070. Until it is, nobody can be asked on and
   everything else works as before. Not yet applied anywhere.
 
-  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/070_piece_people.sql`
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/071_piece_people.sql`

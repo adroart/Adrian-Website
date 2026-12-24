@@ -169,7 +169,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     lightsRef.current = lights;
     const centre = lights[focus] ?? lights[0];
     handle.current.setScene({
-      lights: lights.map((l, i) => ({ lat: l.lat, lng: l.lng, size: l.size, glow: l.glow, focus: !!work && i === focus })),
+      lights: lights.map((l, i) => ({ lat: l.lat, lng: l.lng, size: l.size, glow: l.glow, focus: !!work && i === focus, artworkIds: l.artworkIds })),
       centre: { lat: centre.lat, lng: centre.lng },
     });
   }, [live, data, work?.id]);
