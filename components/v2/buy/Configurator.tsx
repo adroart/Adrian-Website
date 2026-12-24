@@ -9,6 +9,7 @@ import { useOriginals } from '../../../hooks/useOriginals';
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
 import { cardInSearch, inquiryHref, withCard } from '../../../utils/inquiryLink';
+import { addOnsFor, type AddOnKey } from '../../../utils/addOns';
 import { img } from '../../../utils/media';
 import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { isHeld } from '../../../utils/v2/held';
@@ -145,7 +146,16 @@ const Configurator: React.FC<{
   useEffect(() => setCustomCm((v) => Math.max(min, Math.min(CUSTOM_MAX_CM, v))), [min]);
 
   const still = useReducedMotion();
-  const state = configFor(art, size, customCm, originals, loaded);
+  const base = configFor(art, size, customCm, originals, loaded);
+  // Crystals, a wood frame and light, the live site's own choices, prices and words (utils/addOns.ts). Offered
+  // where the price is known; a custom size is priced by Adrian, so its extras are asked for in the letter.
+  const [picked, setPicked] = useState<AddOnKey[]>([]);
+  const extras = base.price != null && base.href && base.path !== 'custom' ? addOnsFor(art, size === ONE_SIZE ? art.dimensions ?? '' : size) : [];
+  const chosenExtras = extras.filter((a) => picked.includes(a.key));
+  const state = chosenExtras.length && base.href
+    ? { ...base, price: (base.price ?? 0) + chosenExtras.reduce((t, a) => t + a.price, 0), href: `${base.href}&addons=${chosenExtras.map((a) => a.key).join(',')}` }
+    : base;
+  const toggle = (k: AddOnKey) => setPicked((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
   const card = cardInSearch(art, useLocation().search);
   const shown = useCountTo(state.price, still);
   const held = useHeld();
@@ -202,6 +212,23 @@ const Configurator: React.FC<{
             aria-label="Custom size in centimetres"
           />
         </label>
+      )}
+
+      {extras.length > 0 && (
+        <>
+          <p className="v2-cfg-group" data-config-group="add">Add to your piece</p>
+          <div role="group" aria-label="Add to your piece" className="v2-cfg-sizes" data-config-addons>
+            {extras.map((a) => (
+              <button key={a.key} type="button" className="v2-cfg-size" aria-pressed={picked.includes(a.key)} onClick={() => toggle(a.key)} data-config-addon={a.key}>
+                <span className="flex flex-col gap-1 text-left">
+                  <span>{a.label}</span>
+                  {a.note && <span className="v2-cfg-sub">{a.note}</span>}
+                </span>
+                <span className="tabular-nums">+{formatPrice(a.price)}</span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
 
       <div className="v2-cfg-total">

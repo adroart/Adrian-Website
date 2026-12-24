@@ -739,6 +739,26 @@ test('R21: a long name never breaks inside a word on the piece page', async ({ p
   expect(fit).toBe(true);
 });
 
+test('Add to your piece (Adrian, 24 December): crystals, a wood frame and light, as on the live site, move the total and go with the request', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const cfg = page.locator('[data-configurator]');
+  await cfg.locator('[data-config-size="58 cm"]').click();
+  await expect(cfg.locator('[data-config-price]')).toHaveText('$1,111');
+  await expect(cfg.locator('[data-config-group="add"]')).toHaveText('Add to your piece');
+  await expect(cfg.locator('[data-config-addon] > span:first-child > span:first-child')).toHaveText(['Add crystals', 'Add wood frame', 'Illuminate this piece']);
+  await cfg.locator('[data-config-addon="crystals"]').click();
+  await cfg.locator('[data-config-addon="illumination"]').click();
+  await expect(cfg.locator('[data-config-addon="crystals"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(cfg.locator('[data-config-price]')).toHaveText('$1,491');
+  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', /addons=crystals%2Cillumination|addons=crystals,illumination/);
+  // Under 30 cm a piece takes no light; a custom size is priced by Adrian, so nothing is added here.
+  await cfg.locator('[data-config-size="29 cm"]').click();
+  await expect(cfg.locator('[data-config-addon="illumination"]')).toHaveCount(0);
+  await cfg.locator('[data-config-size="custom"]').click();
+  await expect(cfg.locator('[data-config-addons]')).toHaveCount(0);
+});
+
 test('H14: one configurator: buy this very one, or begin yours and watch the price, with no text links under it', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
