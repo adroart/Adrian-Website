@@ -32,6 +32,7 @@
 
 import { LAUNCH_FLAGS } from '../../launchFlags';
 import { isGridGlowStep } from '../../utils/resonantGrid';
+import type { AddedWords } from '../../utils/yourWords';
 import { parseCollectorFieldResponse } from '../../utils/collectorField';
 import { ignitionScene, type IgnitionScene } from './ignitionScene';
 import type {
@@ -1226,6 +1227,8 @@ export interface CollectorDream {
    * words on a piece you no longer hold), the server sends `body` as null;
    * use TieredCollectorDream where that possibility must be typed. */
   sealed?: boolean;
+  /** what its writer added later, oldest first (canon/rulings.md G78) */
+  added?: AddedWords[];
   /** True when the original writer deliberately published this archived seal. */
   historicalPublication?: boolean;
 }
@@ -1429,6 +1432,7 @@ export interface PublicCollectorDream {
   visibility: 'anonymous' | 'attributed';
   attribution: string | null;
   sharedAt: string | null;
+  added?: AddedWords[];
 }
 
 export async function getPublicDream(
@@ -1711,6 +1715,8 @@ export interface CollectorGardenAnswer {
   shoneAt: string | null;
   /** whether the signed in person wrote it */
   yours: boolean;
+  /** what its writer added later, oldest first (canon/rulings.md G78) */
+  added?: AddedWords[];
 }
 
 export interface CollectorGardenState {

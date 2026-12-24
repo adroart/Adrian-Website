@@ -631,7 +631,7 @@ describe('collector dream tiers (migration 042)', () => {
         idempotencyKey: 'wire-edit-locked',
       });
       assert.equal(lockedEdit.status, 409);
-      assert.deepEqual(lockedEdit.body, { error: 'outside_birthday_window' });
+      assert.deepEqual(lockedEdit.body, { error: 'dream_words_stay' });
     } finally {
       db.close();
     }

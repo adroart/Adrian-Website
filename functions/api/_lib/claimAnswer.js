@@ -1,5 +1,5 @@
 /**
- * The one-tap links in the letters about a claim (migration 072, canon G75).
+ * The one-tap links in the letters about a claim (migration 073, canon G75).
  * The keeper's opens a page with both answers; Adrian's does the same once the
  * keeper has been silent for thirty days. The inbox is the proof, as it is for
  * signing in. Opening a link changes nothing; the button on the page does.

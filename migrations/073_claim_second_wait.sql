@@ -1,7 +1,7 @@
 -- When a keeper stays silent, Adrian is asked before a piece passes, and the
 -- letters about a claim can be answered with one tap.
 -- OWNED BY ADRIAN-WEBSITE. Applied by hand, after review (migrations/README.md):
---   npx wrangler d1 execute adrian-website-preview --remote --file migrations/072_claim_second_wait.sql
+--   npx wrangler d1 execute adrian-website-preview --remote --file migrations/073_claim_second_wait.sql
 -- Every statement is safe to run twice. Nothing reads these tables while
 -- LAUNCH_FLAGS.pieceIsKey is false.
 --

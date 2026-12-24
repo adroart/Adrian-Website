@@ -26,6 +26,8 @@ import { fireCardSvg } from '../../../utils/fireCard';
 import { LASTING_LINE } from '../../../data/v2/lastingLine';
 import FireFound, { type GuestMark } from './FireFound';
 import { guestToken } from '../../../utils/fireGuest';
+import { addWords, type AddedWords } from '../../../utils/yourWords';
+import { AddedList, WriteOn } from '../words/Added';
 import { BOOK, GlassCard, GuestReader, PieceRoom, Signature, type Reading, type SendLetter } from './GuestBook';
 
 /*
@@ -311,13 +313,19 @@ const WallPage: React.FC = () => {
           {flagLabel}
         </button>
       )}
-      {/* Whoever holds the piece looks after its fire (Adrian, 20 December 2026). */}
-      {/* Only abuse, and only from their own era: it holds the record (Adrian, 00:31 20 December). */}
-      {keeper && p.canTakeDown && (takingDown?.id === p.id ? (
+      {abuse(p, waysOf(p))}
+    </div>
+  );
+
+  // Whoever holds the piece looks after its fire (Adrian, 20 December 2026): only abuse, and only
+  // from their own era, because it holds the record (Adrian, 00:31 20 December). One addition can
+  // come down on its own, leaving the words before it (G78).
+  const abuse = (p: { id: string; canTakeDown?: boolean }, ways: { key: string; label: string }[] = []) => (
+      keeper && p.canTakeDown && (takingDown?.id === p.id ? (
         <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1" role="group" aria-label={takingDown.what ? FIRE.which : FIRE.what} data-wall-keep-abuse>
           <span className="text-v2-ink-muted">{takingDown.what ? FIRE.which : FIRE.what}</span>
           {/* All of it, or only one way to reach them, leaving the words (G68). */}
-          {!takingDown.what && [{ key: 'words', label: FIRE.allOfIt }, ...waysOf(p)].map((part) => (
+          {!takingDown.what && [{ key: 'words', label: FIRE.allOfIt }, ...ways].map((part) => (
             <button key={part.key} type="button" className="v2-link" data-wall-keep-what={part.key} onClick={() => setTakingDown({ id: p.id, what: part.key })}>{part.label}</button>
           ))}
           {takingDown.what && ABUSE_KINDS.map((kind) => (
@@ -336,12 +344,27 @@ const WallPage: React.FC = () => {
         </span>
       ) : (
         <button type="button" className="text-v2-ink-muted hover:text-v2-ink underline underline-offset-4" data-wall-keep-remove
-          onClick={() => setTakingDown({ id: p.id, what: waysOf(p).length ? null : 'words' })}>
+          onClick={() => setTakingDown({ id: p.id, what: ways.length ? null : 'words' })}>
           {FIRE.takeDown}
         </button>
-      ))}
-    </div>
+      ))
   );
+
+  // Their own words stay as they left them; they can write on under them (G78).
+  const writeOn = (p: WallPost) => (p.mine ? (
+    <WriteOn all onAdd={async (body, attempt) => {
+      if (load.state === 'ready' && load.sample) {
+        const onto = <T extends WallPost>(post: T): T => (post.id !== p.id ? post
+          : { ...post, added: [...(post.added ?? []), { id: attempt, body, createdAt: new Date().toISOString() }] });
+        setLoad({ ...load, wall: { ...load.wall, posts: load.wall.posts.map((t) => ({ ...onto(t), answers: t.answers.map(onto) })) } });
+        return null;
+      }
+      const failed = await addWords(account.fetchAuthed, p.id, body, attempt, isFire ? guestToken() : null);
+      if (!failed) await refresh();
+      return failed;
+    }} />
+  ) : null);
+  const addedFoot = keeper ? (more: AddedWords) => abuse(more) || null : undefined;
 
   const keeperMarks = (p: WallPost) => (keeper && p.flags ? (
     <p className="v2-data text-v2-ink-muted" data-wall-keeper-marks>{FIRE.marked(p.flags)}</p>
@@ -459,10 +482,11 @@ const WallPage: React.FC = () => {
           <ol className="v2-glass-cards" data-wall-posts>
             {posts.map((p) => (
               <li key={p.id} data-wall-post={p.id}>
-                <GlassCard words={p.body} writer={p.writer} createdAt={p.createdAt} first={isFire && p.first} from={p.from}
+                <GlassCard words={p.body} writer={p.writer} createdAt={p.createdAt} first={isFire && p.first} from={p.from} added={p.added} addedFoot={addedFoot}
                   onRead={() => setReading({ post: p })} onWrite={() => setReading({ post: p, writing: true })}>
                   {keeperMarks(p)}
                   {/* words left on Mandala Codes are answered and looked after there */}
+                  {!p.from && writeOn(p)}
                   {!p.from && actions(p, true)}
                   {(p.answers.length > 0 || answering === p.id) && (
                     <ol className="v2-glass-answers" data-wall-answers>
@@ -471,6 +495,8 @@ const WallPage: React.FC = () => {
                           {keeperMarks(a)}
                           <p className="v2-glass-words">{a.body}</p>
                           <Signature writer={a.writer} createdAt={a.createdAt} onWrite={() => setReading({ post: a, writing: true })} />
+                          <AddedList added={a.added} foot={addedFoot} />
+                          {writeOn(a)}
                           {actions(a, false)}
                         </li>
                       ))}

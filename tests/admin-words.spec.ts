@@ -22,7 +22,7 @@ test('the studio takes words down with a reason, and dreams wait for the registr
         : { ...row, removedAt: null, removedBy: null, removedReason: null }));
       return route.fulfill({ json: { ok: true } });
     }
-    return route.fulfill({ json: { ok: true, posts } });
+    return route.fulfill({ json: { ok: true, posts, added: [{ id: 'wad-1', artworkId: 'UL-1', firstWords: 'kind words', body: 'an addition', createdAt: '2026-12-24T00:00:00.000Z', removedAt: null, removedBy: null, removedReason: null }] } });
   });
   await page.route('**/api/admin/shine-removals**', (route) => {
     if (route.request().method() === 'POST') {
@@ -40,6 +40,9 @@ test('the studio takes words down with a reason, and dreams wait for the registr
   await expect(answer.getByRole('button', { name: 'Take down' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sign in again to unlock' })).toBeVisible();
 
+  // what someone added later comes down on its own (G78)
+  await expect(page.locator('[data-words="wad-1"]')).toContainText('an addition');
+  await expect(page.locator('[data-words="wad-1"]').getByRole('button', { name: 'Take down' })).toBeVisible();
   await rude.getByRole('button', { name: 'Take down' }).click();
   await expect(rude.getByRole('button', { name: 'Take down for good' })).toBeDisabled();
   await rude.getByLabel('Why (kept privately)').fill('lewd');
