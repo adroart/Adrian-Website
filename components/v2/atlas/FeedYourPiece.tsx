@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { cutoutFor } from '../../../data/v2/cutouts';
 import { PUBLIC_VENUES } from '../../../data/v2/globe/venues';
+import type { Artwork } from '../../../types';
 import { piecePath } from '../../../utils/pieceSlug';
 import { isPreview } from '../foundation/isPreview';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -145,7 +146,7 @@ const Grow: React.FC = () => (
   </>
 );
 
-const FeedYourPiece: React.FC = () => {
+const FeedYourPiece: React.FC<{ /** the piece someone is with, who stands in the middle */ piece?: Artwork }> = ({ piece }) => {
   const preview = isPreview();
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -172,11 +173,12 @@ const FeedYourPiece: React.FC = () => {
   // The piece in the middle is one a visitor can really go and stand with.
   const venue = PUBLIC_VENUES[0];
   const art = FULL_ARCHIVE.find((a) => a.id === venue?.workId) ?? garden;
-  const cut = cutoutFor(art);
+  const shown = piece && cutoutFor(piece) ? piece : art;
+  const cut = cutoutFor(shown);
   const DRAWINGS = [<Find key="find" cut={cut} />, <Open key="open" />, <Hold key="hold" />, <Grow key="grow" />];
 
   return (
-    <section aria-labelledby="feed-heading" className="v2-how" data-v2="feed-your-piece">
+    <section aria-labelledby="feed-heading" className="v2-how" id="feeding" data-v2="feed-your-piece">
       <header className="flex flex-col gap-3">
         <h2 id="feed-heading" className="v2-heading">{HOW.title}</h2>
         <p className="font-body text-lg text-v2-ink">{HOW.lead}</p>
@@ -195,7 +197,7 @@ const FeedYourPiece: React.FC = () => {
       <div ref={box} className="v2-how-stage" data-live={live && !reduced ? '1' : '0'} onPointerLeave={() => setHeld(false)}>
         <div className="v2-how-piece" data-feed-piece style={{ '--fed': reduced ? 0.8 : [0.12, 0.35, 0.7, 1][step] } as React.CSSProperties}>
           <SoftGlow level={reduced ? 0.8 : 0.2 + step * 0.26} className="v2-how-glow" />
-          {cut && <img src={cut} alt={altFor(art)} />}
+          {cut && <img src={cut} alt={altFor(shown)} />}
         </div>
         <ol className="contents" data-feed-steps>
           {HOW.steps.map((s, i) => (

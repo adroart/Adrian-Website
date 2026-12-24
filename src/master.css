@@ -3217,6 +3217,45 @@ button.v2-glass-way { padding: 0; line-height: inherit; }
 .v2-letter .v2-found-field { min-height: 9rem; }
 @media (prefers-reduced-motion: reduce) { .v2-room img, .v2-atlas-book[open], .v2-reader[open] .v2-reader-sheet { animation: none; } }
 [data-v2-worn] article h1 + p { font-family: var(--font-body); font-size: clamp(1.125rem, 2vw, 1.5rem); color: var(--color-v2-ink-muted); }
+/* One piece, every place it lives (components/v2/foundation/PiecePlaces.tsx): five stops on one thread of light, in the
+   same order wherever they stand. The place you are in is lit; the light runs along to it. */
+.v2-places ol { list-style: none; margin: 0 auto; padding: 0; display: flex; max-width: 34rem; }
+.v2-places li { position: relative; flex: 1 1 0; min-width: 0; }
+.v2-places li + li::before { content: ''; position: absolute; top: 1.5rem; right: calc(50% + 1.65rem); left: calc(-50% + 1.65rem); height: 1px; background: linear-gradient(to right, transparent, color-mix(in srgb, var(--color-v2-title) 55%, transparent) 25% 75%, transparent); }
+.v2-places-stop { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-height: 4.5rem; color: var(--color-v2-ink-muted); text-align: center; }
+.v2-places-mark { position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; isolation: isolate; }
+.v2-places-mark::before { content: ''; position: absolute; inset: -0.6rem; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 150 / 0.5), rgb(255 170 90 / 0.16) 55%, transparent); opacity: 0; transition: opacity 0.4s ease; }
+.v2-places-mark svg { width: 1.65rem; height: 1.65rem; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.v2-places-mark svg[data-hexagram] { stroke-width: 1.5; stroke-linecap: butt; }
+.v2-places-mark img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
+.v2-places-heart { fill: currentColor; stroke: none; }
+.v2-places-word { font-family: var(--font-label); font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.3; }
+@media (max-width: 40rem) { .v2-places-word { letter-spacing: 0.03em; } }
+.v2-places-stop[aria-current] { color: var(--color-v2-title); }
+.v2-places-stop[aria-current] .v2-places-mark::before { opacity: 1; animation: v2-places-breathe 4.8s ease-in-out infinite; }
+a.v2-places-stop:hover, a.v2-places-stop:focus-visible { color: var(--color-v2-title); }
+a.v2-places-stop:hover .v2-places-mark::before, a.v2-places-stop:focus-visible .v2-places-mark::before { opacity: 0.8; }
+a.v2-places-stop:focus-visible { outline: 1px solid var(--color-v2-title); outline-offset: 0.25rem; }
+@keyframes v2-places-breathe { 50% { opacity: 0.55; } }
+/* The way back to a reading on Mandala Codes, in every room of the visit (ReadingReturn.tsx). */
+.v2-book-foot .v2-places { padding: 1rem 0.5rem 0.75rem; background: rgb(22 15 9 / 0.78); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+.v2-reading-return { position: fixed; right: 1.25rem; bottom: 1.25rem; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 3rem; padding: 0 1.1rem 0 0.9rem; border: 1px solid color-mix(in srgb, var(--color-v2-title) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--color-v2-ground) 92%, transparent); color: var(--color-v2-title); font-family: var(--font-label); font-size: 0.875rem; letter-spacing: 0.04em; white-space: nowrap; }
+.v2-reading-return svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.v2-reading-long { display: none; }
+@media (min-width: 40rem) { .v2-reading-long { display: inline; } .v2-reading-short { display: none; } }
+.v2-reading-return:hover, .v2-reading-return:focus-visible { background: var(--color-v2-raised); border-color: var(--color-v2-title); }
+/* Clear of the dock on All works, and the held works. */
+@media (max-width: 79.99rem) {
+  body:has([data-held-tray]) .v2-reading-return, body:has(.v2-dock) .v2-reading-return { bottom: 6rem; }
+  /* A fire's own screens end with the way to the reading, so nothing stands over them. */
+  body:has([data-wall-found]) .v2-reading-return { display: none; }
+}
+/* With room for it, it sits in the bar beside the name. */
+@media (min-width: 80rem) {
+  .v2-reading-return { position: absolute; right: auto; bottom: 0.5rem; min-height: 2.5rem; left: calc(max(0px, (100vw - 80rem) / 2) + 16rem); }
+}
+@media (prefers-reduced-motion: reduce) { .v2-places-stop[aria-current] .v2-places-mark::before { animation: none; } }
+
 /* Type pass, 23 Dec 2026 (Adrian: "too many fonts and too many font styles ... make everything readable.
    Less italics, less font styles"; canon D20). Inside version 2 there are two faces: Jost for titles,
    headings, labels, buttons and figures, Lora upright for everything read. The older names (serif, label,
