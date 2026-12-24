@@ -7,6 +7,8 @@
  *       currentDisplayLocation?: string, pendingClaim?: {...} }
  *   - kept:  does a governed steward record exist at all (any user)?
  *   - byYou: is the signed-in user the active steward?
+ *   - second: true for the piece's second keeper (canon G71), who sees what
+ *     the steward sees below, except the steward's own history.
  *   currentDisplayLocation is returned only to the piece's own steward.
  *   pendingClaim is returned only to the piece's own steward (byYou), and
  *   only when a thirty-day silence window is currently open against this
@@ -17,7 +19,8 @@
  *   for the steward's one door to refuse it.
  *
  * GET  ?work=<artwork id>
- *   Which of this work's pieces the signed-in user holds now:
+ *   Which of this work's pieces the signed-in user looks after now, as main or
+ *   second keeper:
  *     { ok: true, mine: string[] }   (their own public codes, oldest first)
  *   Only the asker's own active bindings come back, never anyone else's, and
  *   nothing says whether other pieces of the work are held. The v2 piece page
@@ -47,7 +50,9 @@ import {
   migrationNotApplied,
   isMissingTableError,
 } from '../_lib/keeper.js';
-import { noteKeeperSeen } from '../_lib/claimSilence.js';
+import { deadlineSinceSeen, noteKeeperSeen } from '../_lib/claimSilence.js';
+import { pieceIsKeyEnabled } from '../_lib/backupEmail.js';
+import { isSecondKeeper, secondKept } from '../_lib/keepTogether.js';
 
 const LOCATION_MAX = 200;
 
@@ -90,7 +95,7 @@ async function handleGet(context, auth) {
       )
       .bind(work, auth.userId)
       .all();
-    const mine = (rows?.results || [])
+    const mine = [...(rows?.results || []), ...await secondKept(env, { artworkId: work, userId: auth.userId })]
       .map((row) => row.public_code)
       .filter((code) => isPublicRegistryCode(code));
     return json({ ok: true, mine });
@@ -117,6 +122,7 @@ async function handleGet(context, auth) {
 
   const kept = Boolean(row.keeper_user_id);
   const byYou = kept && !row.released_at && row.keeper_user_id === auth.userId;
+  const second = kept && !byYou && !row.released_at && await isSecondKeeper(env, row.id, auth.userId);
   const contributorRow = await env.DB.prepare(
     `SELECT EXISTS (
        SELECT 1
@@ -131,6 +137,7 @@ async function handleGet(context, auth) {
        WHERE keeper_piece_id = ?1 AND author_user_id = ?2
     ) AS has_history
   `).bind(row.id, auth.userId).first() : null;
+  const wroteHere = pieceIsKeyEnabled() && !byYou && !second && await wroteInGarden(env, row.id, auth.userId);
   const authorHistory = !byYou && Number(authoredRow?.has_history) === 1;
   let stewardHistory = [];
   let keeperLight = null;
@@ -139,7 +146,7 @@ async function handleGet(context, auth) {
   // migration 038 silently omits the field rather than failing the whole
   // lookup — the same fail-open-on-absence stance evaluateSilence takes.
   let pendingClaim;
-  if (byYou) {
+  if (byYou || second) {
     const lightRead = await readPieceLight(env, publicCode);
     if (lightRead.light) keeperLight = { ...lightRead.light, hidden: lightRead.hidden };
     const historyRows = await env.DB.prepare(
@@ -152,14 +159,19 @@ async function handleGet(context, auth) {
 
     try {
       const openWindow = await env.DB.prepare(
-        `SELECT id, opened_at, deadline_at
-           FROM claim_silence_windows
-          WHERE keeper_piece_id = ?1 AND status IN ('open', 'reminded')
-          ORDER BY opened_at
+        `SELECT silence.id, silence.opened_at, silence.deadline_at
+           FROM claim_silence_windows AS silence
+           JOIN artwork_claim_requests AS claim ON claim.id = silence.claim_request_id
+          WHERE silence.keeper_piece_id = ?1 AND silence.status IN ('open', 'reminded')
+            AND claim.requester_user_id <> ?2
+          ORDER BY silence.opened_at
           LIMIT 1`,
-      ).bind(row.id).first();
+      ).bind(row.id, auth.userId).first();
       if (openWindow) {
-        const laterDeadline = await noteKeeperSeen(env.DB, openWindow.id, new Date().toISOString());
+        // Only the main keeper looking begins the thirty days again.
+        const laterDeadline = byYou
+          ? await noteKeeperSeen(env.DB, openWindow.id, new Date().toISOString())
+          : await deadlineSinceSeen(env.DB, openWindow.id);
         const reminderCount = await env.DB.prepare(
           'SELECT COUNT(*) AS count FROM claim_silence_reminders WHERE window_id = ?1',
         ).bind(openWindow.id).first();
@@ -180,17 +192,30 @@ async function handleGet(context, auth) {
     byYou,
     contributor,
     // Display location is the steward's own data; only surface it to them.
-    ...((byYou || authorHistory) ? { keeperPieceId: row.id } : {}),
+    ...(second ? { second: true } : {}),
+    ...((byYou || second || authorHistory || wroteHere) ? { keeperPieceId: row.id } : {}),
     ...(authorHistory ? { authorHistory: true } : {}),
-    ...(byYou ? {
+    ...((byYou || second) ? {
       currentDisplayLocation: row.current_display_location ?? null,
-      stewardHistory,
+      ...(byYou ? { stewardHistory } : {}),
       // The light inside this piece, for its keeper only. hidden says whether
       // the keeper has kept it off the public record.
       ...(keeperLight ? { light: keeperLight } : {}),
     } : {}),
     ...(pendingClaim ? { pendingClaim } : {}),
   });
+}
+
+/** Words left in its garden by someone who no longer looks after it: still theirs to read. */
+async function wroteInGarden(env, keeperPieceId, userId) {
+  try {
+    return Boolean(await env.DB.prepare(
+      'SELECT 1 AS yes FROM collector_garden_answers WHERE keeper_piece_id = ?1 AND author_user_id = ?2 LIMIT 1',
+    ).bind(keeperPieceId, userId).first());
+  } catch (error) {
+    if (isMissingTableError(error)) return false;
+    throw error;
+  }
 }
 
 async function handlePut(context, auth) {
@@ -222,8 +247,8 @@ async function handlePut(context, auth) {
   if (
     !row
     || !hasExactStoredIdentity(row, publicCode)
-    || row.keeper_user_id !== auth.userId
     || row.released_at
+    || (row.keeper_user_id !== auth.userId && !await isSecondKeeper(env, row.id, auth.userId))
   ) {
     return json({ ok: false, error: 'not_your_piece' }, 403);
   }
@@ -233,7 +258,7 @@ async function handlePut(context, auth) {
       `UPDATE keeper_pieces SET current_display_location = ?1
         WHERE id = ?2 AND keeper_user_id = ?3 AND released_at IS NULL`,
     )
-    .bind(location || null, row.id, auth.userId)
+    .bind(location || null, row.id, row.keeper_user_id)
     .run();
 
   if (!updated?.success || (updated.meta?.changes ?? 0) === 0) {

@@ -20,6 +20,7 @@ import type {
   CurrentKeeperPriceEntry,
   DreamTier,
   LineageOutcome,
+  PieceRole,
 } from './api';
 
 /** A network-backed value with the quiet loading/failure presentation. */
@@ -43,6 +44,8 @@ export type GardenPlaceOutcome = 'landed' | 'held' | 'locked' | 'unready';
 
 /** What the wired garden can do. All writes go through api.ts in wired.tsx. */
 export type GardenLive = {
+  /** a second keeper: the piece's one dream is the main keeper's, so the garden leaves it out */
+  withoutDream?: boolean;
   /** the piece's dream state, for the index */
   dreams: Quiet<CollectorDreamState | null>;
   /**
@@ -102,8 +105,8 @@ export type GardenLive = {
  * or words model, and no screen may pretend otherwise.
  */
 export type FamilyPerson =
-  | { kind: 'contributor'; accessId: string; email: string; grantedAt: string }
-  | { kind: 'invited'; invitationId: string; email: string; invitedAt: string };
+  | { kind: 'contributor'; accessId: string; email: string; grantedAt: string; name?: string | null; role?: PieceRole }
+  | { kind: 'invited'; invitationId: string; email: string; invitedAt: string; expiresAt?: string; role?: PieceRole };
 
 /**
  * What the wired household room reads. The WRITES (invite, the grave
@@ -122,6 +125,10 @@ export type ShiningAnswer = { id: string; question: string | null; body: string;
 
 /** Everything the live piece page and its rooms read. */
 export type PieceLive = {
+  /** the person here is the piece's second keeper, so what is the main keeper's alone is left out */
+  second?: boolean;
+  /** someone who may place words in the piece, through its history */
+  mayWrite?: boolean;
   /** the keeper's backup email; absent while its switch is off or it cannot be read */
   backup?: { email: string; confirmed: boolean } | null;
   identity: PublicPlateIdentity;

@@ -186,12 +186,23 @@ Some migrations are applied to production by hand, on purpose, after review:
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/070_private_words_on_passing.sql`
 
+- `071_piece_people.sql` (the people on a piece, Adrian 23 December 2026,
+  canon/rulings.md G71). `piece_invitations` holds each letter asking someone on,
+  its link as a hash; `piece_second_keepers` is the view of who keeps a piece
+  beside its main keeper now. It also changes two older rules: moving a piece to
+  another city no longer counts as a change of keeper (it silently took everyone
+  off the piece), and someone already on a piece may ask for it or be handed it.
+  Safe to run twice. Apply after 070. Until it is, nobody can be asked on and
+  everything else works as before. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/071_piece_people.sql`
+
 - `072_words_added.sql` (people come back to words they left and write on under
   them, Adrian 24 December 2026, canon/rulings.md G78). `words_added` holds each
   addition, `words_added_removals` one taken down as abuse, and
   `guest_words_claims` which guest words someone took into their account.
   Nothing in them can be edited or deleted. Needs 056, 063, 065 and 070 first.
   Safe to run twice. Until it is applied everything reads as before and adding
-  says it is not open yet. (071 belongs to PR 432.) Not yet applied anywhere.
+  says it is not open yet. Not yet applied anywhere.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/072_words_added.sql`

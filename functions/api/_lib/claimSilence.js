@@ -43,6 +43,9 @@ import { prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
 import { legacyEnabled } from './keeper.js';
 import { pieceIsKeyEnabled, sendBackupClaimNotice, sendBackupMovedNotice } from './backupEmail.js';
+import {
+  isSecondKeeper, secondKeeperBeforePassing, tellSecondKeeperMoved, tellSecondKeeperOfClaim,
+} from './keepTogether.js';
 import { showLightAfterPassing } from './pieceLight.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 import {
@@ -196,6 +199,7 @@ export async function sendInitialSilenceNotice(db, env, { windowId, keeperUserId
   const delivery = await sendDurableDelivery(db, env, { windowId, kind: 'initial_steward', to, message, now });
   if (delivery.sent && !delivery.replayed) {
     await sendBackupClaimNotice({ ...env, DB: db }, { userId: keeperUserId, windowId, pieceId, now });
+    await tellSecondKeeperOfClaim({ ...env, DB: db }, { windowId });
   }
   return delivery;
 }
@@ -350,6 +354,7 @@ async function sendDueReminders(db, env, { piece, window }, now) {
     await sendBackupClaimNotice({ ...env, DB: db }, {
       userId: piece.keeper_user_id, windowId: window.window_id, pieceId: piece.piece_id, now,
     });
+    await tellSecondKeeperOfClaim({ ...env, DB: db }, { windowId: window.window_id });
   }
   if (recorded > 0 && window.window_status === 'open') {
     await db.prepare(
@@ -372,6 +377,13 @@ export async function noteKeeperSeen(db, windowId, now) {
      ON CONFLICT(window_id) DO UPDATE SET seen_at = excluded.seen_at, reminded_at = NULL`,
   ).bind(windowId, now).run();
   return isoAfterDays(now, SILENCE_WINDOW_DAYS);
+}
+
+/** The last day once the main keeper has looked, read without looking for them. */
+export async function deadlineSinceSeen(db, windowId) {
+  if (!pieceIsKeyEnabled()) return null;
+  const seen = await db.prepare('SELECT seen_at FROM claim_silence_seen WHERE window_id = ?1').bind(windowId).first();
+  return seen ? isoAfterDays(seen.seen_at, SILENCE_WINDOW_DAYS) : null;
 }
 
 /**
@@ -410,6 +422,7 @@ async function silentSinceSeen(db, env, { piece, window }, now) {
   await sendBackupClaimNotice({ ...env, DB: db }, {
     userId: piece.keeper_user_id, windowId: window.window_id, pieceId: piece.piece_id, now,
   });
+  await tellSecondKeeperOfClaim({ ...env, DB: db }, { windowId: window.window_id });
   return { silent: false, sent: 1 };
 }
 
@@ -458,6 +471,8 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
     return { status: 'pending' };
   }
 
+  const secondKeeperEmail = await secondKeeperBeforePassing(dbEnv, { keeperPieceId, toUserId: targetUserId });
+
   const finalize = async (transferIntentId, { fresh = false } = {}) => {
     await db.prepare(
       `UPDATE artwork_claim_requests
@@ -474,6 +489,7 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
     ).bind(keeperPieceId, window.window_id).run();
     if (transferIntentId && fresh) {
       await sendBackupMovedNotice({ ...env, DB: db }, { userId: piece.keeper_user_id, pieceId: piece.piece_id });
+      await tellSecondKeeperMoved({ ...env, DB: db }, { to: secondKeeperEmail, pieceId: piece.piece_id });
       await showLightAfterPassing({ ...env, DB: db }, { transferIntentId });
     }
     if (transferIntentId) {
@@ -822,7 +838,8 @@ export async function runClaimSilenceSweep(env, { now, cursor = '', limit = 25 }
  * refused, decline the claim, and surface it to Adrian's maintenance desk as
  * a 'claim_refusal_review' registry maintenance event (017's table). The
  * caller must have authenticated the steward; this verifies they are the
- * current keeper before acting. Idempotent.
+ * current keeper, or its second keeper answering someone else's claim, before
+ * acting. Idempotent.
  */
 export async function refuseSilencePass(db, env, input, now) {
   if (!validIso(now)) throw new Error('invalid_silence_timestamp');
@@ -839,8 +856,10 @@ export async function refuseSilencePass(db, env, input, now) {
     if (missingInfrastructure(error)) return { status: 'unavailable' };
     throw error;
   }
-  if (piece.keeper_user_id !== stewardUserId || !piece.claimed_at || piece.released_at) {
-    return { status: 'not_steward' };
+  if (!piece.claimed_at || piece.released_at) return { status: 'not_steward' };
+  if (piece.keeper_user_id !== stewardUserId) {
+    if (!await isSecondKeeper({ DB: db }, piece.id, stewardUserId)) return { status: 'not_steward' };
+    windows = windows.filter((window) => window.requester_user_id !== stewardUserId);
   }
   if (windows.length === 0) return { status: 'none' };
 

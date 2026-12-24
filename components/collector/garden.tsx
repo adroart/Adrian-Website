@@ -240,6 +240,7 @@ export const Garden: React.FC<{
         ? live.dreams.data?.history.filter(dream => dream.tier === 'seal' && Boolean(dream.body)) ?? []
         : []}
       onPublishHistorical={live?.publishHistorical}
+      withoutDream={live?.withoutDream}
     />
   );
 };
@@ -330,7 +331,8 @@ const GardenDeck: React.FC<{
   landed: number | null;
   historicalSeals?: Array<{ id: string; body: string }>;
   onPublishHistorical?: (dreamId: string) => Promise<boolean>;
-}> = ({ onPick, onClose, placed, tiers = [], own, landed, historicalSeals = [], onPublishHistorical }) => {
+  withoutDream?: boolean;
+}> = ({ withoutDream = false, onPick, onClose, placed, tiers = [], own, landed, historicalSeals = [], onPublishHistorical }) => {
   const [publishing, setPublishing] = useState<string | null>(null);
   const [publishFailed, setPublishFailed] = useState<string | null>(null);
   const publish = async (dreamId: string) => {
@@ -360,7 +362,7 @@ const GardenDeck: React.FC<{
         {landed !== null && <p className="garden-landed" data-garden-landed style={{ ...brassLine, margin: '14px 0 0', cursor: undefined }}><Flag text={LANDED_LINE} /></p>}
 
         {/* the dream leads, as it leads the piece's page */}
-        <div style={{ marginTop: 22 }}>
+        {!withoutDream && <div style={{ marginTop: 22 }}>
           <Eyebrow tone={C.brass}>{DREAM_LABEL}</Eyebrow>
           <button type="button" data-garden-card="dream" onClick={() => onPick(0)} style={{ ...cardStyle(Boolean(dream), landed === 0), marginTop: 10, padding: '20px 20px 18px' }}>
             {dream ? (
@@ -382,7 +384,7 @@ const GardenDeck: React.FC<{
               <Flag text={TEND_IT} />
             </button>
           )}
-        </div>
+        </div>}
 
         {GARDEN_TIMES.map(({ time, label }) => (
           <div key={time} style={{ marginTop: 30 }} data-garden-time={time}>

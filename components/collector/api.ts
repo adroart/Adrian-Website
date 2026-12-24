@@ -586,6 +586,8 @@ export interface KeeperPieceLight {
 export interface KeeperPieceStatus {
   kept: boolean;
   byYou: boolean;
+  /** the piece's second keeper: everything a keeper does, except passing it on and who is on it */
+  second?: boolean;
   contributor: boolean;
   keeperPieceId?: string;
   authorHistory?: boolean;
@@ -850,6 +852,51 @@ export async function answerBackupLink(token: string): Promise<ApiOutcome<Backup
 export async function recoverByBackupEmail(email: string): Promise<ApiOutcome<{ ok: true }>> {
   if (pieceIsKeyDark()) return DARK;
   return jsonRequest('/api/keeper/backup-answer', { method: 'POST', body: JSON.stringify({ email: email.trim() }) });
+}
+
+// ============================================================================
+// keeper/people and keeper/join: the people on a piece (canon G71)
+// ============================================================================
+
+export type PieceRole = 'family' | 'second';
+
+export interface PiecePeople {
+  people: { id: string; role: PieceRole; email: string; name: string | null; since: string }[];
+  invitations: { id: string; role: PieceRole; email: string; sentAt: string; expiresAt: string }[];
+}
+
+export async function getPiecePeople(publicCode: string): Promise<ApiOutcome<PiecePeople>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest(`/api/keeper/people?${new URLSearchParams({ publicCode })}`);
+}
+
+const changePeople = (body: Record<string, string>): Promise<ApiOutcome<{ ok: true }>> =>
+  (pieceIsKeyDark() ? Promise.resolve(DARK) : jsonRequest('/api/keeper/people', { method: 'POST', body: JSON.stringify(body) }));
+
+/** Writes to them. The same address again gets a fresh letter. */
+export const askOntoPiece = (publicCode: string, email: string, role: PieceRole) =>
+  changePeople({ publicCode, action: 'invite', email: email.trim(), role });
+export const takeOffPiece = (publicCode: string, id: string) => changePeople({ publicCode, action: 'take-off', id });
+export const stepBackFromPiece = (publicCode: string) => changePeople({ publicCode, action: 'step-back' });
+
+export interface PieceInvitationView {
+  role: PieceRole;
+  email: string;
+  from: string | null;
+  title: string;
+  artworkId: string;
+  publicCode: string;
+}
+
+/** What an invitation asks. Looking changes nothing. */
+export async function readPieceInvitation(token: string): Promise<ApiOutcome<PieceInvitationView>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/join', { method: 'POST', body: JSON.stringify({ token }) });
+}
+
+export async function acceptPieceInvitation(token: string): Promise<ApiOutcome<PieceInvitationView>> {
+  if (pieceIsKeyDark()) return DARK;
+  return jsonRequest('/api/keeper/join', { method: 'POST', body: JSON.stringify({ token, answer: true }) });
 }
 
 // ============================================================================
