@@ -7,7 +7,8 @@
  */
 import { jsonResponse } from '../_lib/auth.js';
 import { clientErrorCode } from '../_lib/clientError.js';
-import { listGuestBooks } from '../_lib/pieceWall.js';
+import { readMandalaWords } from '../_lib/mandalaWords.js';
+import { isWallWork, listGuestBooks } from '../_lib/pieceWall.js';
 import { isV2Request } from '../../gallery.js';
 import { wallErrorStatus } from './[artworkId].js';
 
@@ -17,7 +18,10 @@ export async function onRequest({ request, env }) {
     return jsonResponse({ error: 'method_not_allowed' }, { status: 405, headers: { Allow: 'GET' } }, request, env);
   }
   try {
-    return jsonResponse({ books: await listGuestBooks(env) }, { status: 200, headers: { 'Cache-Control': 'no-store' } }, request, env);
+    const [own, elsewhere] = await Promise.all([listGuestBooks(env), readMandalaWords()]);
+    // A piece whose words were left on Mandala Codes has a book to open too (J16).
+    const books = [...new Set([...own, ...elsewhere.map((word) => word.pieceId).filter(isWallWork)])];
+    return jsonResponse({ books }, { status: 200, headers: { 'Cache-Control': 'no-store' } }, request, env);
   } catch (error) {
     const code = clientErrorCode(error, 'wall_failed');
     return jsonResponse({ error: code }, { status: wallErrorStatus(code) }, request, env);

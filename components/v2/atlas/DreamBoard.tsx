@@ -25,6 +25,7 @@ import { LINK_PLACE, linkLabel, type Signature } from '../../../utils/sharedLink
 import ArtImage from '../../ArtImage';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor } from '../workDisplay';
+import PiecePlaces from '../foundation/PiecePlaces';
 import GatherWords from './GatherWords';
 import type { BoardView, DreamBoardState } from './useDreamBoard';
 
@@ -452,9 +453,8 @@ const Record: React.FC<{
   hasNext: boolean;
   onStep: (dir: 1 | -1) => void;
   onClose: () => void;
-  onGlobe: () => void;
   onBook?: () => void;
-}> = ({ card, span, sample, kin, onOpenKin, onWord, hasPrev, hasNext, onStep, onClose, onGlobe, onBook }) => {
+}> = ({ card, span, sample, kin, onOpenKin, onWord, hasPrev, hasNext, onStep, onClose, onBook }) => {
   const art = archiveById.get(card.artworkId);
   const [face, setFace] = useState<'words' | 'art'>(holdsWords(card) ? 'words' : 'art');
   const panel = useRef<HTMLDivElement>(null);
@@ -470,6 +470,8 @@ const Record: React.FC<{
   useEffect(() => setFace(hasWords ? 'words' : 'art'), [card.key, hasWords]);
 
   useLayoutEffect(() => {
+    // The planet was asked for, or how a fire is fed: leave the page there.
+    if (new URLSearchParams(window.location.search).get('face') === 'planet' || window.location.hash === '#feeding') return;
     // Start at its top, held clear of the menu bar by scroll-margin (scroll-mt below).
     panel.current?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
     panel.current?.focus({ preventScroll: true });
@@ -598,13 +600,12 @@ const Record: React.FC<{
           )}
         </div>
 
+        {/* A piece standing in public always has its book; a held one shows it once guests have left words in it (G63, G67). */}
+        {art && <PiecePlaces art={art} at="dream" lightKey={card.key} bookKey={onBook ? bookKeyOf(card) : null} className="px-5 md:px-8 pb-5" />}
         <div className="shrink-0 border-t border-v2-line px-3 md:px-5 h-14 flex items-center gap-4">
           <button type="button" className="v2-word" disabled={!hasPrev} onClick={() => onStep(-1)} aria-label="The piece before">before</button>
           <span className="mx-auto flex items-center gap-6">
-            {card.city && <button type="button" className="v2-link font-body text-sm" onClick={onGlobe}>on the globe</button>}
             {href && <Link to={href} className="v2-link font-body text-sm">its page</Link>}
-            {/* A piece standing in public always has its book; a held one shows it once guests have left words in it (G63, G67). */}
-            {onBook && <button type="button" className="v2-link font-body text-sm" onClick={onBook} data-record-book>its guest book</button>}
             <button type="button" className="v2-word" onClick={onClose}>close</button>
           </span>
           <button type="button" className="v2-word" disabled={!hasNext} onClick={() => onStep(1)} aria-label="The piece after">after</button>
@@ -629,7 +630,6 @@ const VIEW_LABEL: Record<BoardView, string> = { dreams: 'Dreams', art: 'Art', pe
  */
 const DreamBoard: React.FC<{
   board: DreamBoardState;
-  onGlobe: (card: BoardCard) => void;
   /** "How to feed a piece": the way to the steps under the board */
   onFeed?: () => void;
   /** The piece being read or pointed at, so the planet beside the board turns to it */
@@ -637,7 +637,7 @@ const DreamBoard: React.FC<{
   /** whether a piece's guest book holds words, and opening it over the globe */
   hasBook?: (key: string | null) => boolean;
   onBook?: (key: string) => void;
-}> = ({ board, onGlobe, onFeed, onHot, hasBook, onBook }) => {
+}> = ({ board, onFeed, onHot, hasBook, onBook }) => {
   const reduced = useReducedMotion();
   const list = useRef<HTMLUListElement>(null);
   const { shown, leaving } = useDroppingList(board.visible, reduced);
@@ -666,7 +666,6 @@ const DreamBoard: React.FC<{
       hasNext={openIndex < board.visible.length - 1}
       onStep={board.step}
       onClose={board.close}
-      onGlobe={() => onGlobe(card)}
       onBook={bookOf(card)}
     />
   );

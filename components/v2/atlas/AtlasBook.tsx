@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
 import { useAccount } from '../../../lib/account/useAccount';
-import { piecePath } from '../../../utils/pieceSlug';
 import { WALL_ERRORS, isPieceFireKey, readGuestBooks, readPieceWall, sampleFire, type PieceWall } from '../../../utils/pieceWall';
 import { PUBLIC_VENUES, publicVenueFor } from '../../../data/v2/globe/venues';
 import type { BoardCard } from '../../../utils/dreamBoard';
 import { isPreview } from '../foundation/isPreview';
 import { displayTitle } from '../workDisplay';
+import PiecePlaces from '../foundation/PiecePlaces';
 import { GlassCard, GuestReader, PieceRoom, type Reading, type SendLetter } from '../wall/GuestBook';
 
 /*
@@ -26,8 +26,6 @@ const WORDS = {
   empty: 'Nobody has left words here yet.',
   unread: 'Its guest book could not be opened right now.',
   how: 'Words are left here by those who stand with the piece.',
-  dream: 'Read its dream',
-  piece: 'See the piece',
   wall: 'Leave words here',
   close: 'Close',
 };
@@ -65,9 +63,9 @@ const AtlasBook: React.FC<{
   /** where it is, at city level */
   place: string | null;
   onClose: () => void;
-  /** set when the piece also holds its keeper's dream */
-  onDream?: () => void;
-}> = ({ bookKey, art, place, onClose, onDream }) => {
+  /** this original on the dream board */
+  lightKey?: string;
+}> = ({ bookKey, art, place, onClose, lightKey }) => {
   const box = useRef<HTMLDialogElement>(null);
   const account = useAccount();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -132,7 +130,7 @@ const AtlasBook: React.FC<{
               <ol className="v2-glass-cards" data-book-posts>
                 {load.wall.posts.map((post) => (
                   <li key={post.id}>
-                    <GlassCard words={post.body} writer={post.writer} createdAt={post.createdAt} first={post.first}
+                    <GlassCard words={post.body} writer={post.writer} createdAt={post.createdAt} first={post.first} from={post.from}
                       onRead={() => setReading({ post })} onWrite={() => setReading({ post, writing: true })} />
                   </li>
                 ))}
@@ -142,11 +140,8 @@ const AtlasBook: React.FC<{
             {load.state === 'failed' && <p className="v2-glass-words" role="status">{WORDS.unread}</p>}
             <footer className="v2-book-foot">
               <p className="v2-glass-when">{WORDS.how}</p>
-              <p className="flex flex-wrap gap-x-6 gap-y-1">
-                {onDream && <button type="button" className="v2-glass-way" onClick={onDream} data-book-dream>{WORDS.dream}</button>}
-                {art && <Link to={piecePath(art)} className="v2-glass-way">{WORDS.piece}</Link>}
-                {!isPieceFireKey(bookKey) && <Link to={`/wall/${encodeURIComponent(bookKey)}`} className="v2-glass-way" data-book-wall>{WORDS.wall}</Link>}
-              </p>
+              {!isPieceFireKey(bookKey) && <Link to={`/wall/${encodeURIComponent(bookKey)}`} className="v2-glass-way" data-book-wall>{WORDS.wall}</Link>}
+              {art && <PiecePlaces art={art} at="fire" lightKey={lightKey} bookKey={bookKey} className="basis-full" />}
             </footer>
           </div>
           <GuestReader reading={reading} onClose={() => setReading(null)} onSend={send} />

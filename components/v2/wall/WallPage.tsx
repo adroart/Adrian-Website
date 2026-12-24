@@ -460,10 +460,11 @@ const WallPage: React.FC = () => {
           <ol className="v2-glass-cards" data-wall-posts>
             {posts.map((p) => (
               <li key={p.id} data-wall-post={p.id}>
-                <GlassCard words={p.body} writer={p.writer} createdAt={p.createdAt} first={isFire && p.first}
+                <GlassCard words={p.body} writer={p.writer} createdAt={p.createdAt} first={isFire && p.first} from={p.from}
                   onRead={() => setReading({ post: p })} onWrite={() => setReading({ post: p, writing: true })}>
                   {keeperMarks(p)}
-                  {actions(p, true)}
+                  {/* words left on Mandala Codes are answered and looked after there */}
+                  {!p.from && actions(p, true)}
                   {(p.answers.length > 0 || answering === p.id) && (
                     <ol className="v2-glass-answers" data-wall-answers>
                       {p.answers.map((a) => (

@@ -13,6 +13,8 @@ export type WallPost = {
   first?: boolean;
   /** only for whoever looks after a piece's fire: how many people marked it, and whether it is theirs to take down as abuse */
   flags?: number; canTakeDown?: boolean;
+  /** left for this piece on Mandala Codes, and looked after there (functions/api/_lib/mandalaWords.js) */
+  from?: 'mandalacodes';
 };
 export type WallThread = WallPost & { answers: WallPost[] };
 /** A physical piece's fire (migration 064): open to new words from guests, and who holds it. */
@@ -82,6 +84,7 @@ function post(v: unknown): WallPost | null {
     ...(p.mine === true ? { mine: true } : {}),
     ...(p.first === true ? { first: true } : {}),
     ...(p.canTakeDown === true ? { canTakeDown: true } : {}),
+    ...(p.from === 'mandalacodes' ? { from: 'mandalacodes' as const } : {}),
     ...(typeof p.flags === 'number' && Number.isSafeInteger(p.flags) && p.flags > 0 ? { flags: p.flags } : {}),
   };
 }

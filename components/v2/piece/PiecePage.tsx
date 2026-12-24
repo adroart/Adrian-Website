@@ -10,6 +10,7 @@ import { ONE_SIZE } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
 import { ulMetaDescription, ulMetaTitle } from '../../../utils/universalLanguage';
 import NotFound from '../../NotFound';
+import PiecePlaces from '../foundation/PiecePlaces';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
 import { displayTitle, metaLine } from '../workDisplay';
@@ -160,8 +161,13 @@ const PiecePage: React.FC = () => {
           <div className="lg:hidden max-lg:order-3"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
           {/* His words first, then the card and Mandala Codes, then the globe. */}
           <div className="max-lg:order-4 lg:mt-14" data-piece-story>
-            <WordsLayer art={art} place={place} />
+            <WordsLayer art={art} />
             <LivingWords workId={art.id} />
+          </div>
+          {/* Where its light is, and every place this piece lives: its card, its dream, its fire, the globe. */}
+          <div className="max-lg:order-4 lg:mt-12 flex flex-col items-center gap-4" data-piece-globe-line>
+            <p className="font-body text-sm text-v2-ink-muted">{place}</p>
+            <PiecePlaces art={art} at="piece" className="w-full" />
           </div>
         </div>
 

@@ -11,8 +11,9 @@ import { COPY } from '../../collector/copy';
 import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from '../../collector/garden';
 import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
+import PiecePlaces from '../foundation/PiecePlaces';
 import PieceFireDoor from '../wall/PieceFireDoor';
-import { companionCardUrl, ulCardNumber } from '../../../utils/universalLanguage';
+import { ulCardNumber } from '../../../utils/universalLanguage';
 import { FROM_CARD, questionsForPiece, type RingQuestion } from '../../../utils/gardenGroups';
 import { OWN_STARTERS, WHY_DOORS, WHY_KEY, pieceQuestions } from '../../../utils/gardenPieceQuestions';
 
@@ -41,8 +42,6 @@ type Mode = 'garden' | 'write' | 'placing';
 const SAMPLE = 'Sample. Nothing here is sent.';
 const TOUCH = 'Touch a light to answer it';
 const DREAM_LABEL = 'The dream it holds';
-// the piece page's own words for its companion card (WordsLayer.tsx)
-const CARD_DOOR = 'Explore this piece’s companion card on Mandala Codes';
 const PLANT_IT = 'Plant it';
 const LANDED = 'Placed. It lives with the piece now, and its light is warmer.';
 const MARK: Record<DreamTier, string> = { shine: 'Shining with the piece', keep: 'Kept with the piece', seal: 'Sealed' };
@@ -169,7 +168,6 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
   const warmth = gardenWarmth(placed.size + own.length);
   // what the piece itself carries: its first paragraph, and its companion card
   const about = (art.longDescription || art.description || '').split(/\n{2,}/).find(Boolean) ?? '';
-  const cardUrl = companionCardUrl(art);
   const hasCard = art.coverImage ? pieceQuestions(ulCardNumber(art.coverImage)).length > 0 : false;
   // one light for every third piece in the archive: a few, never a crowd
   const sky = useMemo(() => FULL_ARCHIVE.map((w) => w.id).filter((id, i) => id !== art.id && i % 3 === 0), [art.id]);
@@ -317,7 +315,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
           <PieceFireDoor code={art.id} className="gx-own" sample />
           <p className="gx-title"><span className="gx-eyebrow">{seriesLine(art)}</span><span className="gx-name">{displayTitle(art)}</span></p>
           {about && <p className="gx-about" data-garden-about>{about}</p>}
-          {cardUrl && <a className="gx-card" href={cardUrl} target="_blank" rel="noopener noreferrer" data-garden-card-door>{CARD_DOOR}</a>}
+          <PiecePlaces art={art} at="dream" className="w-full" />
           <div className="gx-ways">
             <Link to={piecePath(art)} className="gx-back" data-caretaker-back>{COPY.page.back}</Link>
             <span className="gx-sample" data-garden-sample>{SAMPLE}</span>
