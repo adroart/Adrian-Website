@@ -1260,7 +1260,7 @@ test('P33: a close-up on the left swaps into the picture, and the whole piece is
   await expect(frame).toHaveAttribute('data-look-now', 'whole');
 });
 
-test('In your room: twenty-one rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
+test('In your room: thirty rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
   await openTab(page, 'room');
@@ -1271,11 +1271,13 @@ test('In your room: twenty-one rooms, the work clears the furniture, and true si
     'Living room', 'Bedroom', 'Dining room',
     // Rooms round 8 (R46), on the preview only.
     'Kitchen', 'Entrance hall', 'Library', 'Loft', 'Private gallery', 'Hotel lounge', 'Restaurant', 'Boardroom', 'Spa', 'Meditation room', 'Ceremony hall', 'Veranda',
+    // Round 9 (R46), on the preview only.
+    'Hotel reception', 'Retreat reception', 'Hotel suite', 'Yoga studio', 'Villa', 'Private dining', 'Stair landing', 'Waiting room', 'Tasting room',
     'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house',
   ]);
   expect((await rooms.first().boundingBox())!.height).toBeGreaterThan(60);
   await expect(page.locator('[data-room-hang]')).toHaveCount(0);
-  await rooms.nth(15).click();
+  await rooms.nth(24).click();
   await expect(page).toHaveURL(/room=hallway/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'hallway');
   const work = page.locator('[data-room-work]');
