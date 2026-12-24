@@ -9,8 +9,9 @@
  * While mounted, an address that starts at the root belongs to the current
  * site. So the router gets MOUNT as its basename, and requests and plain links
  * written as '/api/...' or '/shop' are moved under the mount here, once, so no
- * page has to know. Two kinds stay as written: '/media/...' (the shared
- * picture Worker) and addresses already under the mount.
+ * page has to know. Three kinds stay as written: '/media/...' (the shared
+ * picture Worker), '/cdn-cgi/...' (Cloudflare's own, such as its visitor
+ * counter) and addresses already under the mount.
  */
 
 declare global {
@@ -27,7 +28,7 @@ const under = (path: string, mount: string) => path === mount || /^[/?#]/.test(p
 /** A root address as the browser must ask for it. Anything else is returned untouched. */
 export function withMount(path: string, mount: string = MOUNT): string {
   if (!mount || !path.startsWith('/') || path.startsWith('//')) return path;
-  if (path.startsWith('/media/') || under(path, mount)) return path;
+  if (path.startsWith('/media/') || path.startsWith('/cdn-cgi/') || under(path, mount)) return path;
   return `${mount}${path}`;
 }
 
