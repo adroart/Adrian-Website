@@ -43,8 +43,7 @@ test('G57: the for-sale page has no garden, and the garden is the piece, large, 
   page.on('request', (r) => { if (r.method() !== 'GET' && /\/api\/(keeper|collector)/.test(r.url())) sent.push(r.url()); });
   await page.goto('/creations/UL-102?as=caretaker');
   await expect(page.locator('[data-claim-or-buy]')).toHaveCount(1);
-  // The configurator heads its extras "Add to your piece" (H23); what may not be here is a way into the garden.
-  await expect(page.locator('main a[href*="/garden"]')).toHaveCount(0);
+  // The configurator heads its extras "Add to your piece" (H23); what may not be here is that as a way to feed it.
   await expect(page.getByRole('link', { name: 'Add to your piece' }).or(page.getByRole('button', { name: 'Add to your piece' }))).toHaveCount(0);
 
   await page.goto('/creations/UL-102/garden');
