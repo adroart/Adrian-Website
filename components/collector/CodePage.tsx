@@ -70,6 +70,8 @@ type Props = {
    * its stage on the return passage too.
    */
   initialCode?: string;
+  /** the code came from a scan, so nobody needs to press: it is answered once, after a breath */
+  scanned?: boolean;
   /** land directly on the wrong-code state (a mismatch after account creation) */
   initialWrong?: boolean;
 };
@@ -84,6 +86,7 @@ export const CodePage: React.FC<Props> = ({
   pieceName,
   initialCode,
   initialWrong,
+  scanned = false,
 }) => {
   const [code, setCode] = useState(() =>
     (initialCode ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16),
@@ -141,8 +144,16 @@ export const CodePage: React.FC<Props> = ({
   );
 
   useEffect(() => {
-    input.current?.focus();
-  }, []);
+    if (!scanned) input.current?.focus();
+  }, [scanned]);
+
+  const latestAnswer = useRef(answer);
+  latestAnswer.current = answer;
+  useEffect(() => {
+    if (!scanned || !initialCode) return;
+    const breath = window.setTimeout(() => latestAnswer.current(initialCode), 900);
+    return () => window.clearTimeout(breath);
+  }, [scanned, initialCode]);
 
   /* ordinary append/paste path. Only live while nothing is selected for
      per-character editing — a tap on a box owns the keystrokes until it is

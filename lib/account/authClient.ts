@@ -35,9 +35,9 @@ export function sendSignInCode(email: string) {
   return authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
 }
 
-/** Verify the code and create a session. */
-export function verifySignInCode(email: string, otp: string) {
-  return authClient.signIn.emailOtp({ email, otp });
+/** Verify the code and create a session. The name is used only for a new account. */
+export function verifySignInCode(email: string, otp: string, name?: string) {
+  return authClient.signIn.emailOtp({ email, otp, ...(name ? { name } : {}) });
 }
 
 /** Create an account with email + password. */

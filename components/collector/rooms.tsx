@@ -16,6 +16,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { C, F } from './tokens';
+import { KEEP } from './keepIt/copy';
 import { COPY, PIECE, PLACEHOLDERS } from './copy';
 import { Body, Brass, Eyebrow, Field, Flag, Ground, Ledger, Note, Plus, RoomBody, RoomHead, SegmentedTabs, TLink } from './ui';
 import { Drawing } from './drawings';
@@ -1563,6 +1564,19 @@ export const LiveAccountRoom: React.FC<{
             <Eyebrow>Email</Eyebrow>
             <div style={{ paddingTop: 6, fontFamily: F.body, fontSize: 15, color: C.ink }}>
               {live.accountEmail}
+            </div>
+          </div>
+        )}
+
+        {live.backup && (
+          <div data-testid="keeper-backup-email" style={{ borderBottom: `1px solid ${C.hair}`, padding: '15px 0 13px' }}>
+            <Eyebrow>{KEEP.backupLabel}</Eyebrow>
+            <div style={{ paddingTop: 6, fontFamily: F.body, fontSize: 'var(--text-body)', color: C.ink, overflowWrap: 'anywhere' }}>
+              {live.backup.email}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, paddingTop: 8 }}>
+              {live.backup.confirmed ? <span /> : <Note>{KEEP.backupWaiting}</Note>}
+              <TLink onClick={() => onWalk?.('__backup')}>{KEEP.backupChange}</TLink>
             </div>
           </div>
         )}

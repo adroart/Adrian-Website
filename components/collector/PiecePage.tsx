@@ -24,6 +24,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { CollectorSiteHref } from './siteLink';
 import { publicRecordUrl } from './api';
 import { C, F } from './tokens';
+import { KEEP } from './keepIt/copy';
 import { COPY, PIECE, PLACEHOLDERS } from './copy';
 import { Brass, Eyebrow, Flag, Ground, Note, Row, TLink } from './ui';
 import { Drawing } from './drawings';
@@ -426,6 +427,9 @@ export const PiecePage: React.FC<Props> = ({
             <Row label={COPY.page.rowGarden} warm onClick={() => setRoom('garden')} />
             <Row label={COPY.page.rowFamily} onClick={() => setRoom('family')} />
             <Row label={COPY.page.rowPassing} onClick={() => onWalk?.('passfork')} />
+            {live?.backup !== undefined && !live.backup?.confirmed && (
+              <Row label={live.backup ? KEEP.backupWaiting : KEEP.backupHead} onClick={() => onWalk?.('__backup')} />
+            )}
             <Row label={COPY.page.rowAccount} onClick={() => setRoom('account')} last />
           </>
         )}

@@ -53,8 +53,10 @@ import {
   hashRecoveryCode,
 } from '../_lib/keeper.js';
 import { openContestedClaim } from '../_lib/claimRequests.js';
+import { pieceIsKeyEnabled } from '../_lib/backupEmail.js';
+import { takeHandOver } from '../_lib/handOver.js';
 import {
-  evaluateSilence, openSilenceWindow, sendInitialSilenceNotice,
+  evaluateSilence, letGoToClaimant, openSilenceWindow, sendInitialSilenceNotice,
 } from '../_lib/claimSilence.js';
 import { claimEvidenceStatement } from '../_lib/lineage.js';
 import { prepareFirstKeeperBind } from '../_lib/keeperClaim.js';
@@ -245,6 +247,9 @@ export async function onRequest(context) {
     // old invitation or transfer from being used against later code custody.
     if (existing.claimed_at && existing.keeper_user_id !== auth.userId
       && existing.keeper_user_id && !existing.released_at
+      // Once the piece is the key, every keeper is asked first, however the
+      // piece came to them (canon G73).
+      && !pieceIsKeyEnabled()
       && await currentNonCodeCustodyProof(env.DB, existing)) {
       const elevated = await elevateOwnershipCodeClaim(env, {
         piece: existing,
@@ -349,6 +354,18 @@ export async function onRequest(context) {
             keeperPieceId: existing.id,
             createdAt: nowIso,
           }, nowIso);
+          // Its keeper is handing it over in person: their yes came first, so
+          // the piece moves now and nobody is asked by email.
+          if (openedWindow.ok && pieceIsKeyEnabled()
+            && await takeHandOver(env, { keeperPieceId: existing.id, userId: auth.userId, now: nowIso })) {
+            const handed = await letGoToClaimant(env.DB, env, {
+              keeperPieceId: existing.id, stewardUserId: existing.keeper_user_id,
+              claimRequestId: claim.requestId,
+            }, nowIso);
+            if (handed.status === 'passed') {
+              return json({ ok: true, keeper: { pieceId, editionNumber, claimedAt: handed.claimedAt } });
+            }
+          }
           if (openedWindow.ok && openedWindow.windowId) {
             await sendInitialSilenceNotice(env.DB, env, {
               windowId: openedWindow.windowId,
