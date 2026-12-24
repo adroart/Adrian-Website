@@ -1982,6 +1982,9 @@ test('the making ends on the wall, goes into the globe, then back to every work,
   await expect(page.locator('[data-v2="making"] [data-pullback-piece]')).toHaveCSS('visibility', 'hidden');
   // Pulled off, not copied (P53): the wall is bare while it travels.
   await expect(page.locator('[data-making-stage] [data-forming-piece]').last()).toHaveCSS('opacity', '0');
+  // The crystals live with it (P54): they travel on the piece and stay on it over the globe.
+  await expect(page.locator('[data-making-flyer] [data-piece-stones] img')).toHaveCount(9);
+  await expect(page.locator('[data-v2="making"] [data-pullback-piece] [data-piece-stones] img')).toHaveCount(9);
 });
 
 // Adrian, 23 December 15:37: the works into the commission, into his words, into the writings, as one way of moving.

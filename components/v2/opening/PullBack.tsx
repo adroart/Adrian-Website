@@ -48,7 +48,9 @@ const PullBack: React.FC<{
   ending?: React.ReactNode;
   /** The piece as its own cut-out, with no ground around it, where the scene follows a dark page (the making, P48). */
   picture?: string;
-}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas, picture }) => {
+  /** Laid over the picture, in its own box: the crystals the piece carries from the making (24 Dec). */
+  over?: React.ReactNode;
+}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas, picture, over }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -326,7 +328,7 @@ const PullBack: React.FC<{
             <MeasuredRule cm={heightCm} className="absolute right-full mr-3 md:mr-5 inset-y-0 py-4" />
             <Link to={piecePath(work)} className="block">
               {picture
-                ? <img src={picture} alt={altFor(work)} className="w-full max-h-[60svh] object-contain" />
+                ? <span className="relative block"><img src={picture} alt={altFor(work)} className="w-full max-h-[60svh] object-contain" />{over}</span>
                 : <ArtImage publicId={work.coverImage} alt={altFor(work)} variant="gallery" className="w-full max-h-[60svh] object-contain" />}
             </Link>
           </div>
