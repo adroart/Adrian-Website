@@ -1968,6 +1968,18 @@ test('the making ends on the wall, goes into the globe, then back to every work,
     return !!globe && !!works && !!(globe.compareDocumentPosition(works) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
   expect(order).toBe(true);
+  // One piece the whole way (P52): between the wall and the globe only the travelling piece shows.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const mid = await page.evaluate(() => {
+    const sec = document.querySelector('[data-making-scroll]')!;
+    const pb = document.querySelector('[data-v2="making"] .v2-pullback')!;
+    const a = sec.getBoundingClientRect().bottom + scrollY - innerHeight;
+    const b = pb.getBoundingClientRect().top + scrollY;
+    return (a + b) / 2;
+  });
+  await page.evaluate((y) => window.scrollTo(0, y), mid);
+  await expect(page.locator('[data-making-flyer]')).toHaveCSS('visibility', 'visible');
+  await expect(page.locator('[data-v2="making"] [data-pullback-piece]')).toHaveCSS('visibility', 'hidden');
 });
 
 // Adrian, 23 December 15:37: the works into the commission, into his words, into the writings, as one way of moving.
