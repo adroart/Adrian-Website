@@ -31,6 +31,7 @@ import { requireUser } from '../_lib/auth.js';
 import { getUserByAuthId } from '../_lib/db.js';
 import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
 import { revealForKeeperUser } from '../_lib/artistMessage.js';
+import { pieceIsKeyEnabled } from '../_lib/backupEmail.js';
 import {
   legacyEnabled,
   notFound,
@@ -97,7 +98,8 @@ async function handleGet(context, auth) {
   const met = await revealForKeeperUser(env.DB, row.id, auth.userId, new Date().toISOString(), {
     claimedAt: row.claimed_at,
   });
-  if (!met) return json({ ok: true, message: null });
+  const wishes = await giftWords(env, row.id);
+  if (!met) return json({ ok: true, message: null, ...(wishes ? { wishes } : {}) });
 
   return json({
     ok: true,
@@ -107,7 +109,22 @@ async function handleGet(context, auth) {
       revealedAt: met.revealedAt,
       firstReveal: met.firstReveal,
     },
+    ...(wishes ? { wishes } : {}),
   });
+}
+
+/** What the giver sealed into the piece before anyone kept it (migration 069). */
+async function giftWords(env, keeperPieceId) {
+  if (!pieceIsKeyEnabled()) return null;
+  try {
+    const row = await env.DB.prepare(
+      'SELECT body, created_at FROM piece_gift_words WHERE keeper_piece_id = ?1',
+    ).bind(keeperPieceId).first();
+    return row ? { body: row.body, sealedAt: row.created_at } : null;
+  } catch (error) {
+    if (isMissingTableError(error)) return null;
+    throw error;
+  }
 }
 
 function hasExactStoredIdentity(row, publicCode) {

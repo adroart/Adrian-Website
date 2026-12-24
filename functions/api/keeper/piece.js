@@ -47,6 +47,7 @@ import {
   migrationNotApplied,
   isMissingTableError,
 } from '../_lib/keeper.js';
+import { noteKeeperSeen } from '../_lib/claimSilence.js';
 
 const LOCATION_MAX = 200;
 
@@ -158,12 +159,13 @@ async function handleGet(context, auth) {
           LIMIT 1`,
       ).bind(row.id).first();
       if (openWindow) {
+        const laterDeadline = await noteKeeperSeen(env.DB, openWindow.id, new Date().toISOString());
         const reminderCount = await env.DB.prepare(
           'SELECT COUNT(*) AS count FROM claim_silence_reminders WHERE window_id = ?1',
         ).bind(openWindow.id).first();
         pendingClaim = {
           openedAt: openWindow.opened_at,
-          deadline: openWindow.deadline_at,
+          deadline: laterDeadline || openWindow.deadline_at,
           remindersSent: Number(reminderCount?.count ?? 0),
         };
       }

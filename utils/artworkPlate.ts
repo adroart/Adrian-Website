@@ -76,6 +76,17 @@ export function publicPlateUrl(publicCode: string): string {
   return `https://adrianrasmussen.com/qr/${publicCode}`;
 }
 
+/**
+ * What the underside's own square opens (canon G72, not yet cut into any
+ * plate): the same permanent address, with the Ownership Code after the #, the
+ * part a browser never sends to a server. The page takes it off the address
+ * bar at once (components/collector/keepIt/arrival.ts).
+ */
+export function undersidePlateUrl(publicCode: string, ownershipCode: string): string {
+  if (!isWellFormedRecoveryCode(ownershipCode)) throw new Error('Invalid ownership code');
+  return `${publicPlateUrl(publicCode)}#${normalizeRecoveryCode(ownershipCode)}`;
+}
+
 function escapeXml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
