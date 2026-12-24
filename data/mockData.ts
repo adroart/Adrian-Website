@@ -50,19 +50,19 @@ export const MADE_TO_ORDER_ADD_ONS = {
     medium: {
       id: 'illumination_medium',
       label: 'Illuminate this piece',
-      price: 350, // [DUMMY] - sizes 12–24"
+      price: 350, // sizes 12–24"; Adrian kept it, 24 Dec 2026 (H23)
       stripePriceId: 'price_illum_medium_REPLACE_WITH_REAL_ID',
     },
     large: {
       id: 'illumination_large',
       label: 'Illuminate this piece',
-      price: 500, // [DUMMY] - sizes 24–36"
+      price: 500, // sizes 24–36"; Adrian kept it (H23)
       stripePriceId: 'price_illum_large_REPLACE_WITH_REAL_ID',
     },
     major: {
       id: 'illumination_major',
       label: 'Illuminate this piece',
-      price: 750, // [DUMMY] - sizes 36"+
+      price: 750, // sizes 36"+; Adrian kept it (H23)
       stripePriceId: 'price_illum_major_REPLACE_WITH_REAL_ID',
     },
   },
