@@ -168,3 +168,19 @@ describe('several pieces on one wall (R16)', () => {
     assert.deepEqual(one, hangWork(room, { widthCm: 58, heightCm: 58 }));
   });
 });
+
+describe('rooms round 8 (R46)', () => {
+  it('keeps both takes of every place, with their pictures, and shows the pick on the preview', async () => {
+    const { existsSync } = await import('node:fs');
+    const { ROUND_8, ROUND_8_PICKS, ROUND_8_PLACES } = await import('../data/v2/roomRenders8');
+    for (const place of ROUND_8_PLACES) {
+      for (const t of ['A', 'B'] as const) {
+        const take = ROUND_8[place][t];
+        assert.ok(existsSync(`public${take.day}`), take.day);
+        if (take.evening) assert.ok(existsSync(`public${take.evening}`), take.evening);
+      }
+      assert.equal(roomByType(place, true).photo?.day, ROUND_8[place][ROUND_8_PICKS[place]].day);
+      assert.ok(!roomsFor(false).some((r) => r.type === place), `${place} stays on the preview`);
+    }
+  });
+});
