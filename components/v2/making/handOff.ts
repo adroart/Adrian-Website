@@ -14,7 +14,7 @@ import { useEffect, type RefObject } from 'react';
  * whole way. Only the picture and the two pieces' visibility change; the globe's
  * stage is never faded (PR 397).
  */
-export function useHandOff(page: RefObject<HTMLElement | null>, flyer: RefObject<HTMLImageElement | null>): void {
+export function useHandOff(page: RefObject<HTMLElement | null>, flyer: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const root = page.current;
     const fly = flyer.current;

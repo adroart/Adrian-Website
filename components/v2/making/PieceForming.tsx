@@ -354,4 +354,21 @@ const PieceForming: React.FC<{
   );
 };
 
+/**
+ * The crystals once they are set, laid over any picture of the piece that fills
+ * its box exactly (Adrian, 24 December 2026: "The crystals that you put on should
+ * live with it"): the piece carries them off the wall, into the globe, and on.
+ */
+export const PieceStones: React.FC<{ id: string }> = ({ id }) => {
+  const points = CRYSTAL_POINTS[id] ?? [];
+  if (!points.length) return null;
+  return (
+    <span className="v2-stones-over" aria-hidden="true" data-piece-stones>
+      {points.map(([x, y]) => (
+        <span key={`${x}-${y}`} className="v2-stones-over-stone" style={{ '--v2-stone-x': x, '--v2-stone-y': y } as React.CSSProperties}>{GEM}</span>
+      ))}
+    </span>
+  );
+};
+
 export default PieceForming;
