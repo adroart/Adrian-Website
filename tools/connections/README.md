@@ -8,7 +8,7 @@ It uses [MNSTRY's Atelier](https://github.com/MNSTRY/atelier) to find broken lin
 
 ## The five rules
 
-1. **A name is the project, then the thing.** `art:ruling:D19`, `mandala:card-links`, `teajia:claim:…`, `i64os:production-brain`. Projects: `art`, `mandala`, `teajia`, `i64os`, `ar-create`, `led`, `library`.
+1. **A name is the project, then the thing.** `art:ruling:D19`, `mandala:card-links`, `teajia:claim:…`, `i64os:production-brain`. Projects: `art`, `mandala`, `teajia`, `i64os`, `ar-create`, `led`, `library`, `portfolio`.
 2. **A name never changes.** Files can move and titles can change. A name in use is never given to something else.
 3. **Every fact has one home.** Other places link to its name and keep no copy.
 4. **Links say one of two things:** `depends_on` (if that changes, look at this) or `supersedes` (this replaces that).
@@ -44,7 +44,7 @@ npm --prefix tools/connections ci --ignore-scripts
 node tools/connections/check.mjs                        # the whole project
 node tools/connections/check.mjs --on art:part:piece    # what relies on one thing
 node tools/connections/check.mjs --since origin/v2      # what a change touches
-node tools/connections/check.mjs --with ../mandalacodes --with ../teajia --with ../ar-create --with ../i64os  # every project together
+node tools/connections/check.mjs --with ../mandalacodes --with ../teajia --with ../ar-create --with ../i64os --with ../led  # every project together
 npm --prefix tools/connections test
 ```
 
@@ -56,8 +56,10 @@ On GitHub it runs on each pull request and writes its report on the run's summar
 2. Give a name to each page another project relies on. Naming everything is noise.
 3. Run the check from here with `--with`.
 
-Lightweaver (`led`) has a name reserved and nothing linked yet.
+Lightweaver (`led`) names the page that reads this site's registry: `led:registry-keepers`.
 
 Adrian's library (`library`) holds the stories, teachings and meaning behind the works. It is private, so this project's CI never reads it; run the check with `--with` and its folder. Links go one way: the library points to the names here, and nothing in a public project names a library page. Read together, `--on` still shows which stories lead to a thing. The story of a single work is `library:piece:` and its catalogue number (`UL-102`). The number is already the work's lasting name, so works get no second one.
+
+Adrian's private catalogue (`portfolio`, the atelier-portfolio repository) lists his repositories and points at things here. It is private and links one way, like the library. Its record of a thing is its own, such as `portfolio:card:32`, and relies on the real one, `mandala:card:32`.
 
 Keep out of it: customers, keepers, guests' words, stock and anything else that lives in a database. Names here are for pages, decisions and parts.
