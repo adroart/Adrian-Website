@@ -248,10 +248,26 @@ test('crossings carry the piece: its card on Mandala Codes, its light on the Atl
   await page.goto('/creations/UL-102?from=mandalacodes&card=7');
   await expect(page.locator('[data-card-link]')).toHaveAttribute('data-card-link', 'card');
 
-  // A work outside the 64 has no card.
+  // The way back is kept for the whole visit, in every room, and back on the piece itself.
+  await page.goto('/creations/UL-102?from=mandalacodes&card=48');
+  await expect(page.locator('[data-reading-return="48"]')).toHaveCount(1);
+  for (const path of ['/atlas', '/creations', '/writings', '/wall/UL-102']) {
+    await page.goto(path);
+    await expect(page.locator('[data-reading-return]'), path).toHaveAttribute('href', 'https://mandalacodes.com/universal-language/48');
+  }
+  await page.goto('/creations/UL-102');
+  await expect(page.locator('[data-card-link]')).toHaveAttribute('data-card-link', 'return');
+
+  // A work outside the 64 has no card, and its thread leaves that stop out.
   await page.goto('/creations/SIG-105');
+  await expect(page.locator('[data-piece-places="SIG-105"] [data-stop]')).toHaveCount(4);
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('[data-card-door]')).toHaveCount(0);
+
+  // A card alone opens the Atlas on the piece it is, and the way out to Mandala Codes carries that piece.
+  await page.goto('/atlas?from=mandalacodes&card=1');
+  await expect(page).toHaveURL(/light=UL-122/);
+  await expect(page.locator('[data-mandala-door] a')).toHaveAttribute('href', 'https://mandalacodes.com/atlas?piece=UL-122');
 
   // The Atlas opens on the piece a link names.
   await page.goto('/atlas?light=UL-102');
@@ -1167,6 +1183,28 @@ test('with reduced motion the globe is a still and there is no pull back', async
   await expect(page.locator('#atlas-globe [data-globe-canvas="atlas"]')).toHaveAttribute('data-globe-state', 'still');
 });
 
+test('one piece, five places in one row: piece, card, dream, fire and globe, each leading to the next (journeys J16)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations/UL-102');
+  const thread = page.locator('[data-piece-places="UL-102"]');
+  await expect(thread.locator('[data-stop]')).toHaveText([/Piece/, /Card/, /Dream/, /Fire/, /Globe/]);
+  await expect(thread.locator('[data-stop="piece"] [aria-current]')).toHaveCount(1);
+  await thread.locator('[data-stop="dream"] a').click();
+  const record = page.locator('[data-board-record]');
+  await expect(record.locator('[data-stop="dream"] [aria-current]')).toHaveCount(1);
+  await record.locator('[data-stop="fire"] a').click();
+  const book = page.locator('[data-atlas-book="UL-102"]');
+  await expect(book.locator('[data-stop="fire"] [aria-current]')).toHaveCount(1);
+  await book.locator('[data-stop="globe"] a').click();
+  await expect(book).toHaveCount(0);
+  await expect(page.locator('[data-globe-shows]')).toContainText('Doorways');
+  await expect(page.locator('#atlas-globe')).toBeInViewport();
+  // A piece nobody can stand before yet leads to how a fire is fed, with that piece in the middle.
+  await page.goto('/atlas?light=UL-131');
+  await page.locator('[data-board-record] [data-stop="fire"] a').click();
+  await expect(page.locator('#feeding h2')).toBeInViewport();
+});
+
 test('every piece page carries a story from his writings; his own words come first (P33)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
@@ -1177,7 +1215,7 @@ test('every piece page carries a story from his writings; his own words come fir
   await expect(slot.getByRole('link', { name: /Read the story · \d+ minutes/ })).toHaveAttribute('href', '/writings/the-universal-language');
   // Then the card on Mandala Codes, then the globe.
   await expect(slot.locator('[data-card-door]')).toContainText('Universal Language');
-  await expect(slot.locator('[data-piece-globe-line] a')).toHaveAttribute('href', '/atlas?light=UL-102');
+  await expect(page.locator('[data-piece-places] [data-stop="globe"] a')).toHaveAttribute('href', '/atlas?face=planet&light=UL-102');
   await expect(slot.locator('[data-card-door]')).not.toContainText(/oracle/i);
 });
 
@@ -1222,7 +1260,7 @@ test('P33: a close-up on the left swaps into the picture, and the whole piece is
   await expect(frame).toHaveAttribute('data-look-now', 'whole');
 });
 
-test('In your room: twenty-one rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
+test('In your room: thirty rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
   await openTab(page, 'room');
@@ -1233,11 +1271,13 @@ test('In your room: twenty-one rooms, the work clears the furniture, and true si
     'Living room', 'Bedroom', 'Dining room',
     // Rooms round 8 (R46), on the preview only.
     'Kitchen', 'Entrance hall', 'Library', 'Loft', 'Private gallery', 'Hotel lounge', 'Restaurant', 'Boardroom', 'Spa', 'Meditation room', 'Ceremony hall', 'Veranda',
+    // Round 9 (R46), on the preview only.
+    'Hotel reception', 'Retreat reception', 'Hotel suite', 'Yoga studio', 'Villa', 'Private dining', 'Stair landing', 'Waiting room', 'Tasting room',
     'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house',
   ]);
   expect((await rooms.first().boundingBox())!.height).toBeGreaterThan(60);
   await expect(page.locator('[data-room-hang]')).toHaveCount(0);
-  await rooms.nth(15).click();
+  await rooms.nth(24).click();
   await expect(page).toHaveURL(/room=hallway/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'hallway');
   const work = page.locator('[data-room-work]');
@@ -1248,6 +1288,17 @@ test('In your room: twenty-one rooms, the work clears the furniture, and true si
 
   // One screen (Adrian, 19 December 10:02): nothing under the picture to scroll to.
   await expect(page.locator('[data-true-size]')).toHaveCount(0);
+});
+
+test('In your room (Adrian, 24 December): the Villa\'s tall wall opens with the piece hung large, unless a width was typed', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
+  await openTab(page, 'room');
+  await page.locator('[data-room-pick="villa"]').click();
+  await expect(page).toHaveURL(/cw=[^&]*%3A250|cw=[^&]*:250/);
+  // A width the visitor typed is theirs and stays.
+  await page.goto('/room/doorways-of-the-unknown-48?room=villa&cw=UL-102%3A120');
+  await expect(page).toHaveURL(/cw=UL-102(%3A|:)120$/);
 });
 
 test('In your room (R16, H14): one bar under the picture with Room, Art, day and evening; light travels with the room, every swap says what changed', async ({ page }) => {

@@ -1,6 +1,6 @@
 import StatusLine from '../foundation/StatusLine';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { splitSizes } from '../../../data/v2/builtSizes';
 import { cutoutAt } from '../../../data/v2/cutouts';
@@ -8,7 +8,7 @@ import { CUSTOM_SIZE, sizeChoicesFor, type SizeChoice } from '../../../data/v2/s
 import { useOriginals } from '../../../hooks/useOriginals';
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
-import { inquiryHref } from '../../../utils/inquiryLink';
+import { cardInSearch, inquiryHref, withCard } from '../../../utils/inquiryLink';
 import { img } from '../../../utils/media';
 import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { isHeld } from '../../../utils/v2/held';
@@ -146,6 +146,7 @@ const Configurator: React.FC<{
 
   const still = useReducedMotion();
   const state = configFor(art, size, customCm, originals, loaded);
+  const card = cardInSearch(art, useLocation().search);
   const shown = useCountTo(state.price, still);
   const held = useHeld();
   const sizeParam = size === ONE_SIZE || size === CUSTOM_SIZE ? undefined : size;
@@ -205,7 +206,7 @@ const Configurator: React.FC<{
 
       <div className="v2-cfg-total">
         {state.action && state.href ? (
-          <Link to={state.href} className="v2-cfg-go" data-config-go>
+          <Link to={withCard(state.href, card)} className="v2-cfg-go" data-config-go>
             <span>{state.action}</span>
             <span className="tabular-nums" data-config-price>{shown != null ? formatPrice(shown) : ''}</span>
           </Link>

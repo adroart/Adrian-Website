@@ -16,30 +16,32 @@ Walked on 16 December 2026: every page of the `v2` branch crawled on a desktop (
 
 ## The map
 
+Redrawn 24 December 2026. The heart of it is one piece with five places, always in this order, always carrying the same piece from one to the next.
+
 ```
-                         ┌──────────── one bar on every page ────────────┐
-                         │  Works · Spaces · Atlas · Studio · Commission │
-                         └───────────────────────────────────────────────┘
+        ┌────────────────────── one bar on every page ───────────────────────┐
+        │  Works · Spaces · Atlas · Writings · Studio            Commission  │
+        └────────────────────────────────────────────────────────────────────┘
 
- OPENING  ──▶  ALL WORKS  ◀──────────▶  PIECE  ──▶  ROOM VIEW
-   /           /creations   zoom out    /creations/:piece   /room/:piece
-   │           Wander · See all · Globe     │  │  │
-   │                 ▲                       │  │  └──▶ ITS CARD on mandalacodes.com (the 64)
-   │                 │ switch                │  └─────▶ ASK · COMMISSION  /inquire · /commission
-   ▼                 ▼                       ▼
- ATLAS  /atlas ◀──── its light ──────── globe under the piece, globe foot
-   ├─ Globe (lights, embers at the studio)
-   ├─ Feed the fire
-   ├─ Dream board ──▶ a piece opened in place ──▶ PIECE
-   └─ "Do you live with one of these?" ──▶ THE DOOR /door
+ OPENING /  ──▶  ALL WORKS /creations  ──▶  one piece, five places
 
- THE CARETAKER'S HOUSE (its own dark rooms, no bar, no selling)
-   letter or QR ──▶ /works/:id ──▶ the four screens ──▶ "You are Light N" ──▶ their page
-                                                                        │
-        their page: the dot · the dream · the garden ──▶ glow on the Atlas globe
-        ways out: "Into the artist's website" ──▶ /  ·  "See it on the Atlas" ──▶ /atlas
+     PIECE ─────── CARD ─────── DREAM ─────── FIRE ─────── GLOBE
+       │            │             │             │             │
+  /creations/     mandalacodes  /atlas?       /atlas?face=  /atlas?face=
+  :piece          .com/         light=<id>    planet&       planet&
+                  universal-                  book=<id>     light=<id>
+                  language/N                  (no book yet:
+                  (the 64 only)               light=<id>#feeding)
 
- STUDIO: Coming into form /making · Journal /writings · Adrian /about      every page ends at the globe
+ The five stand on the piece page, the opened dream, the guest book over the globe,
+ the garden and the last screen of a scanned fire. One component: PiecePlaces.tsx.
+
+ STANDING WITH A PIECE   the engraved code ──▶ /wall/<code> ──▶ its words ──▶ the five
+ HOLDING A PIECE         letter or code ──▶ /works/:id (own rooms, no bar, no selling)
+                         the garden /creations/:piece/garden ──▶ the five
+ FROM A READING          card ──▶ /creations/:piece?from=mandalacodes&card=N
+                         "Return to your reading" stays in every room for that visit
+ WRITINGS                each ends with the works it speaks of and their lights
 ```
 
 ## Journey 1 · A first-time visitor
@@ -64,18 +66,19 @@ Walked on 16 December 2026: every page of the `v2` branch crawled on a desktop (
 | Feeding the glow | Garden answers, the dream, the year turning | Seen as glow on the Atlas globe and words on the dream board | Works in data |
 | Coming back another day | They open the site at `/` | There was no way in from version 2: no Sign in anywhere on the bar or the foot (gap J7) | Fixed in this change |
 | From their piece to the planet | "See it on the Atlas" on `/works/:id` | Opens their light on this site's Atlas | Works |
-| The garden on the piece page | `/creations/:piece` | A caretaker looking at their own work on the public page sees nothing of what they placed (gap J10) | Open, dreams thread |
+| The garden | `/creations/:piece/garden` | From the piece page, "Sign in to tend it"; from the garden, the five places | Works (gap J10 closed by ruling G57: the page for sale and the garden stay apart) |
 
 ## Journey 3 · Mandala Codes and the oracle
 
 | Step | Where | How they get to the next step | State |
 |---|---|---|---|
-| From a card to the sculpture | mandalacodes.com card, "see the piece" | Lands on `/creations/:piece?from=mandalacodes&card=N` | Works: "Return to your reading on Mandala Codes" |
+| From a card to the sculpture | mandalacodes.com card, "see the piece" | Lands on `/creations/:piece?from=mandalacodes&card=N` | Works: the way back stays in every room of the visit (J17) |
 | From a sculpture to its card | A Universal Language piece page | "Explore this piece's companion card on Mandala Codes" on the live site | Works on version 2 too. This is the connector Adrian asked for |
 | The QR on a plaque | `/qr/:n` | 1 to 64 open the card, others open the original's page | Works, permanent, not touched |
 | The oracle hub | `/oracle` | Out to mandalacodes.com | Works, but nothing on version 2 leads to it (gap J3) |
 | One account | Sign in on either site | The same person on both | Works |
-| The dream board | `/atlas` | Built after the Mandala Codes wall | Works. The two Atlases do not point at each other (gap J11) |
+| The dream board | `/atlas` | Built after the Mandala Codes wall. Its line to the other Atlas carries the opened piece | Works from here. The line back is Mandala Codes' to write (gap J11) |
+| Words left for a piece on either site | `/wall/:piece` here, the intention wall there | The fire here shows both, each saying where it was left (J16) | Works one way: Mandala Codes does not show the words left here yet |
 
 ## Journey 4 · Phone and desktop
 
@@ -103,12 +106,35 @@ Fixed means merged into `v2`. Each open gap names who it belongs to.
 | J7 | No way in for a returning caretaker: version 2 had no Sign in | Someone who lives with a piece has to remember an address | Journeys thread | Fixed: Sign in sits in the foot line of every page, beside Privacy and Terms |
 | J8 | An original's own page says the Atlas is "kept on Mandala Codes" and sends people there | They leave the site to see their own light | Journeys thread | Fixed: on version 2 "See it on the Atlas" opens `/atlas?light=<work id>` here |
 | J9 | The door ends at "Return to the site" and reloads the opening | After giving their piece they are shown the front door, not the grid they were just promised | Past caretakers | Fixed in PR 238: "See the grid" goes to the Atlas (stand-in words) |
-| J10 | The garden and the dream are not on the version 2 piece page for its caretaker | Their page and the public page feel like two different pieces | Dreams wall and garden (already their next step) | Open |
-| J11 | The Atlas here and the Atlas on Mandala Codes do not point at each other | Two maps of one grid | Journeys thread here; Mandala Codes repo for the line back | Half fixed, provisional: this site's Atlas is the front one and names the other. The line back from Mandala Codes is not written yet |
+| J10 | The garden and the dream are not on the version 2 piece page for its caretaker | Their page and the public page feel like two different pieces | Dreams wall and garden (already their next step) | Closed: ruling G57 keeps the garden off the page for sale. The garden has its own page, and the five places join it to the rest |
+| J11 | The Atlas here and the Atlas on Mandala Codes do not point at each other | Two maps of one grid | Journeys thread here; Mandala Codes repo for the line back | Fixed here: this Atlas's line to Mandala Codes carries the opened piece. The line back is number 1 in the list for Mandala Codes below |
 | J12 | "Ask about this original" goes to the old Inquire form while Commission has its own rebuilt form | Two forms that look alike and behave differently | Remaining sections | Open, asked |
-| J13 | The old series pages (`/creations/multidimensional-art/*`) still stand as a second catalogue, reached from Journal entries and search | A second way to browse that ignores Wander, See all and the globe | Journeys thread: point them at All works with the series chosen, keeping the Universal Language page for search | Open |
-| J15 | On a Universal Language piece the line above the work reads its place in the alphabet ("15 of 64") while the title line reads its code (48) | Two numbers for one piece | Grid thread: order the 64 by their number | Open, asked |
+| J13 | The old series pages (`/creations/multidimensional-art/*`) still stand as a second catalogue, reached from Journal entries and search | A second way to browse that ignores Wander, See all and the globe | Journeys thread: point them at All works with the series chosen, keeping the Universal Language page for search | Mostly fixed 24 Dec: nothing on version 2 leads into the second catalogue. The old addresses still open, for search. Whether they redirect at launch is in the launch plan |
+| J15 | On a Universal Language piece the line above the work reads its place in the alphabet ("15 of 64") while the title line reads its code (48) | Two numbers for one piece | Grid thread: order the 64 by their number | Fixed 24 Dec: the 64 stand in the order of their own numbers, so both lines read 48 and the arrow keys go to 47 and 49 (`components/v2/piece/neighbours.ts`) |
 | J14 | A Journal entry about a work does not lead to that work or its light | The writing floats apart from the art | Remaining sections | Fixed 19 Dec: on version 2 every writing ends with "The works it speaks of", each piece with its light on the Atlas, read from the same scopes that put a story on a piece page (`components/v2/writings/WritingWorks.tsx`, `data/v2/stories.ts`). Ye Ming Zhu, Path of Tea and the poetry story name no works yet |
+| J16 | The dream, the fire, the card and the globe each knew the piece and not each other. The same piece had two books of words, one on each site, and neither showed the other | "I'm trying to integrate the dream system and the fire and all this together. What is it located in?" (Adrian, 24 December 2026) | Garden and fire thread | Fixed here 24 Dec: the five places (`components/v2/foundation/PiecePlaces.tsx`), and words left on Mandala Codes read into the same piece's fire (`functions/api/_lib/mandalaWords.js`), read live and never copied. Number 2 below is the other half |
+| J17 | The way back to a reading was only on the first page someone landed on | One step further into the site and the reading was lost | Garden and fire thread | Fixed 24 Dec: the card is kept for the visit, in that tab only (`utils/reading.ts`, `ReadingReturn.tsx`) |
+
+## Where each part lives
+
+| Part | Its home | The other site |
+|---|---|---|
+| The cards and the readings | Mandala Codes | Here: a door to the piece's own card, and the way back to a reading |
+| The piece, its page, its price, who holds it | Here | Mandala Codes links to the exact work |
+| The dream and the garden | Here, with the registry | Mandala Codes reads the public feed |
+| The fire and its guest book | Here | Mandala Codes has its own intention wall for the same works. Its words show here; it should show these |
+| The globe | Here is the front one | Mandala Codes draws the same lights from this site's feed |
+
+## What the Mandala Codes side needs
+
+Nothing was changed there. Read from its code at `cec8d19`, 24 December 2026. In order of what a person would feel. Its own project decides and words these. Numbers 1 to 4 wait until version 2 is the live site, because the addresses they use do not exist on the live site yet.
+
+1. **A line back from its Atlas.** An opened piece there links to `https://adrianrasmussen.com/atlas?light=<work id>`. The work ids are the same on both sites. Closes J11. `CollectorBoundaryPage.tsx` avoids linking to this Atlas on purpose, because today it only points back; that reason ends at launch.
+2. **One fire.** Its wall page (`IntentionWall.tsx`) also shows the words left here, read on its server from `GET /api/wall/<work id>`. When it reads them it must leave out any post marked `from: "mandalacodes"`, which are its own words coming back.
+3. **One place to leave words.** "Place your intention" at the end of a reading (`ArtworkPath.tsx`, step 3) could open the fire here, `/wall/<work id>?from=mandalacodes&card=N`. Today it carries the question someone asked into its own wall; do not put that question in an address, it is private. Until there is a safe way to hand it over, keep step 3 there.
+4. **Carry the card on every way over.** `artDesignHref` already adds `from=mandalacodes&card=N`. The links in `SiteFooter`, `OracleGateway`, `LightCodesPages`, `AboutPage`, `AccountPieces` and the empty state of `TheWall` do not, and most open the old series page. `/atlas?from=mandalacodes&card=N` works on its own: the Atlas here opens on that card's piece.
+5. **Make its wall last.** Its words are one file (`intention-wall/intentions.json`) that keeps the newest 5,000 and drops the oldest, and it is not in the nightly copies of this site's database. Words are meant to stay with a piece for good (G58). Move them into the shared database beside `piece_wall_posts`, or at least stop the drop and copy the file each night.
+6. **The same words for the same things.** Its screens still say intention, steward and collector where the rulings say dream, words and keeper (G64). Those lines are Adrian's to choose.
 
 ## Provisional decisions, Adrian may overturn any of them
 
@@ -121,7 +147,7 @@ These were not decided by Adrian. They were taken on 16 December 2026 so the wor
 ## Rules for anyone adding a crossing
 
 1. One bar. A public page on version 2 is inside the version 2 bar and ends at the globe. The caretaker's house (`/works`, `/collector`, `/door`, `/viewing`, `/qr`) stays its own rooms with no bar and no selling (ruling R7).
-2. Carry the piece. A link from a piece to the Atlas names the piece (`/atlas?light=<id>`); a link from the Atlas to a piece goes to its page. Nobody should have to find the same work twice.
+2. Carry the piece. Where one piece is in view, use the five places (`PiecePlaces`) rather than new links. A link from a piece to the Atlas names the piece (`/atlas?light=<id>`); a link from the Atlas to a piece goes to its page. Nobody should have to find the same work twice.
 3. A way back. Every zoom in has a zoom out: canvas to piece to globe, and back.
 4. Words are his. A new line that is not already Adrian's is marked as a stand-in where it lives, and listed for him.
 5. Few words (ruling D9). A crossing is one word or the picture itself, never a paragraph.

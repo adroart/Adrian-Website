@@ -2,7 +2,7 @@
  * Rooms round 8 (24 December 2026): twelve places, two takes each (A and B),
  * rendered by Codex on Adrian's Mac (his rule, 24 December: new rooms come
  * through Codex only). Every take is kept here with its measurements, so a
- * pick is swapped by changing one letter in ROUND_8_PICKS. Pictures are in
+ * pick is swapped by changing one letter (roomPicks.ts; ROUND_8_PICKS is round 8's own first pick). Pictures are in
  * public/v2/renders/rooms/R8-*; the full set with both evenings, contact
  * sheets and notes is on branch claude/rooms-round-8
  * (todo/plans/rebuild/mockups/rooms-8/). Preview only, like every render.

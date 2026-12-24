@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
+import { cardInSearch } from '../../../utils/inquiryLink';
 import DoorPage from './DoorPage';
 import { PERSONAL_FLOW } from './doors';
 import { CUSTOM_SIZE } from '../../../data/v2/sizes';
@@ -25,7 +26,7 @@ const PersonalDoor: React.FC = () => {
   return (
     <DoorPage
       flow={PERSONAL_FLOW}
-      reference={ref ? { id: ref.id, title: ref.title } : undefined}
+      reference={ref ? { id: ref.id, title: ref.title, card: cardInSearch(ref, `?${params.toString()}`) } : undefined}
       initial={initial}
       placeholder={{
         items: ['C20', 'C31'],

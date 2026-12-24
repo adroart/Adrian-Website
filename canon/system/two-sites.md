@@ -27,6 +27,7 @@ Source: Mandala Codes `PRODUCT.md`.
 | The 64 cards, their names and prose | Mandala Codes, `oracle/cards/` | The art site reads the card name. It never keeps the prose |
 | How a card is written | Mandala Codes, `oracle/GUIDELINE.md` | Linked |
 | The join between the 64 cards and the catalogue | Mandala Codes, `docs/card-link-contract.md` | The art site is its second input |
+| Words guests leave for a piece | Art site, the piece's fire (`functions/api/_lib/pieceWall.js`) | Mandala Codes keeps its own intention wall for the same works; the art site reads those words live and never copies them ([journeys.md](../journeys.md) J16) |
 | Commission requests | Art site, the two doors (R3) | The "Make yours" door on Mandala Codes is retired (R8) |
 | How Adrian sounds (cadence, positions) | i64os, `substrate/directions/voice-profile.md` and `body-of-work.md` | [voice.md](voice.md) links up to them and holds only his rulings |
 | How things should look to him | i64os, `substrate/directions/visual-taste.md` | Linked |

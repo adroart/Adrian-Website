@@ -48,12 +48,12 @@ export const PieceRoom: React.FC<{ art: Artwork; width?: number }> = ({ art, wid
 };
 
 /** Who left the words, and the ways they chose to be reached. */
-export const Signature: React.FC<{ writer: WallWriter; createdAt?: string; first?: boolean; onWrite?: () => void }> = ({ writer, createdAt, first, onWrite }) => (
+export const Signature: React.FC<{ writer: WallWriter; createdAt?: string; first?: boolean; /** where it was left, when that was Mandala Codes */ from?: WallPost['from']; onWrite?: () => void }> = ({ writer, createdAt, first, from, onWrite }) => (
   <div className="v2-glass-sign" data-wall-writer>
     {first && <p className="v2-glass-when" data-wall-first>{BOOK.first}</p>}
     <p className="v2-glass-who">
       <span className="v2-glass-name">{writer.name}</span>
-      {createdAt && <span className="v2-glass-when">{whenSaid(createdAt)}</span>}
+      {createdAt && <span className="v2-glass-when">{whenSaid(createdAt)}{from && ' · mandalacodes.com'}</span>}
     </p>
     {writer.about && <p className="v2-glass-when">{writer.about}</p>}
     {writer.openTo && <p className="v2-glass-when">{writer.openTo}</p>}
@@ -78,10 +78,11 @@ export const GlassCard: React.FC<{
   writer: WallWriter;
   createdAt?: string;
   first?: boolean;
+  from?: WallPost['from'];
   onRead?: () => void;
   onWrite?: () => void;
   children?: React.ReactNode;
-}> = ({ words, writer, createdAt, first, onRead, onWrite, children }) => {
+}> = ({ words, writer, createdAt, first, from, onRead, onWrite, children }) => {
   const text = useRef<HTMLParagraphElement>(null);
   const [more, setMore] = useState(false);
   useEffect(() => {
@@ -95,7 +96,7 @@ export const GlassCard: React.FC<{
     <div className="v2-glass" data-glass-card>
       <p ref={text} className="v2-glass-words">{words}</p>
       {more && onRead && <button type="button" className="v2-glass-way" onClick={onRead} data-glass-read aria-label={`${BOOK.read}, the words of ${writer.name}`}>{BOOK.read}</button>}
-      <Signature writer={writer} createdAt={createdAt} first={first} onWrite={onWrite} />
+      <Signature writer={writer} createdAt={createdAt} first={first} from={from} onWrite={onWrite} />
       {children}
     </div>
   );
@@ -159,7 +160,7 @@ export const GuestReader: React.FC<{ reading: Reading; onClose: () => void; onSe
             : (
               <>
                 <p className="v2-glass-words">{post.body}</p>
-                <Signature writer={post.writer} createdAt={post.createdAt} first={post.first} onWrite={() => setWriting(true)} />
+                <Signature writer={post.writer} createdAt={post.createdAt} first={post.first} from={post.from} onWrite={() => setWriting(true)} />
                 {answers.length > 0 && (
                   <ol className="v2-glass-answers">
                     {answers.map((a) => <li key={a.id}><p className="v2-glass-words">{a.body}</p><Signature writer={a.writer} createdAt={a.createdAt} /></li>)}

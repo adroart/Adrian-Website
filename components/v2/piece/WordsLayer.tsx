@@ -7,6 +7,7 @@ import { formatDuration, resolveStory, type StoryMedia } from '../../../data/v2/
 import type { Artwork } from '../../../types';
 import { img, mediaUrl } from '../../../utils/media';
 import { companionCardUrl, contextualCardReturn, ulCardNumber } from '../../../utils/universalLanguage';
+import { cardUrl as urlOfCard, currentReading } from '../../../utils/reading';
 import HonestLabel from '../foundation/HonestLabel';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 
@@ -30,13 +31,13 @@ export function largeLines(artId: string, own: { reason: string; line: string } 
  * it's my words and my story that's first and foremost"). In order: his
  * lines in large type (or silence), the piece's own description, the way into
  * the whole story, then for a Universal Language piece its card on Mandala
- * Codes, then where its light is on the globe. Each part rises in once as it
+ * Codes. Then the page itself says where its light is, with every place the
+ * piece lives (PiecePlaces). Each part rises in once as it
  * comes into view, upward only (R25), never replayed.
  */
 const WordsLayer: React.FC<{
   art: Pick<Artwork, 'id' | 'series' | 'relatedStorySlug' | 'coverImage' | 'longDescription' | 'description'>;
-  place: string;
-}> = ({ art, place }) => {
+}> = ({ art }) => {
   const location = useLocation();
   const resolved = resolveStory(art, STORIES);
   const lines = largeLines(art.id, resolved);
@@ -44,8 +45,9 @@ const WordsLayer: React.FC<{
   const film = resolved?.media.find((m) => m.kind === 'film');
   const voice = resolved?.media.find((m) => m.kind === 'voice');
   const cardUrl = companionCardUrl(art);
-  const back = cardUrl ? contextualCardReturn(art, location.search) : null;
   const cardNo = cardUrl ? ulCardNumber(art.coverImage) : null;
+  // Their reading is kept for the whole visit, so the way back stays after they have walked on and returned.
+  const back = cardUrl ? contextualCardReturn(art, location.search) ?? (cardNo !== null && currentReading(location.search) === cardNo ? urlOfCard(cardNo) : null) : null;
   const intro = PIECE_LINES[art.id]?.intro;
 
   const root = useRef<HTMLElement>(null);
@@ -111,9 +113,6 @@ const WordsLayer: React.FC<{
         </div>
       )}
 
-      <p className="font-body text-sm text-v2-ink-muted" data-rise data-piece-globe-line>
-        {place} · <Link to={`/atlas?light=${encodeURIComponent(art.id)}`} className="v2-link">Find this piece on the Atlas</Link>
-      </p>
     </section>
   );
 };

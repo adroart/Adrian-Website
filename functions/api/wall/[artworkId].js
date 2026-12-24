@@ -33,6 +33,7 @@ import {
   flagWallPost,
   guestIdFor,
   ipHashFor,
+  isWallWork,
   postAsGuest,
   keeperRemoveWallPost,
   postToWall,
@@ -44,6 +45,7 @@ import {
 } from '../_lib/pieceWall.js';
 import { tellKeeperOfFire } from '../_lib/fireLetters.js';
 import { answerGuestLetters } from '../_lib/guestWays.js';
+import { gatherWords, readMandalaWords } from '../_lib/mandalaWords.js';
 import { isAdminEmail } from '../_lib/staff.js';
 import { isV2Request } from '../../gallery.js';
 
@@ -101,15 +103,18 @@ export async function onRequest({ request, env, params, waitUntil }) {
   try {
     if (request.method === 'GET') {
       // Reading needs no account; a signed in reader is told which posts are theirs.
+      const before = new URL(request.url).searchParams.get('before');
+      // The words left for this piece on Mandala Codes stand in the same fire (J16), on its first page.
+      const elsewhere = !before && isWallWork(artworkId) ? readMandalaWords(artworkId) : [];
       const viewer = await verifyRequest(request, env).catch(() => null);
       const guest = viewer?.userId ? null : await guestIdFor(request.headers.get('X-Fire-Guest'));
       const wall = await readWall(env, {
         artworkId,
         viewer: viewer?.userId ?? guest,
         studio: await isStudio(env, viewer),
-        before: new URL(request.url).searchParams.get('before'),
+        before,
       });
-      return jsonResponse(wall, { status: 200, headers: { 'Cache-Control': 'no-store' } }, request, env);
+      return jsonResponse(gatherWords(wall, await elsewhere), { status: 200, headers: { 'Cache-Control': 'no-store' } }, request, env);
     }
     let body;
     try {

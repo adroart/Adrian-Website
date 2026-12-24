@@ -3,14 +3,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { onRequest } from '../functions/gallery.js';
+import { V2_LAUNCHED } from '../utils/v2/launch';
 
 const assets = (answers: Record<string, Response>) => ({
   fetch: async (req: Request) => answers[new URL(req.url).pathname]?.clone() ?? new Response('nope', { status: 404 }),
 });
 
 describe('/gallery: old redirect on the live site, Spaces on version 2', () => {
-  it('keeps the live 301 to /creations, with the query', async () => {
-    const res = await onRequest({ request: new Request('https://adrianrasmussen.com/gallery?x=1'), env: { ASSETS: assets({}) } } as any);
+  it('keeps the live 301 to /creations, with the query, until version 2 is launched', async () => {
+    const res = await onRequest({ request: new Request('https://adrianrasmussen.com/gallery?x=1'), env: { ASSETS: assets({ '/gallery': new Response('spaces') }) } } as any);
+    if (V2_LAUNCHED) {
+      assert.equal(await res.text(), 'spaces');
+      return;
+    }
     assert.equal(res.status, 301);
     assert.equal(res.headers.get('Location'), 'https://adrianrasmussen.com/creations?x=1');
   });

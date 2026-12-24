@@ -1,26 +1,18 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 
 import { hasObject, parseMigration, planMigrations, safeToApply, strayJournalRows } from '../scripts/lib/migrationPlan.mjs';
 
 const files = readdirSync('migrations').filter((f) => f.endsWith('.sql')).map((name) => ({ name, sql: readFileSync(`migrations/${name}`, 'utf8') }));
 const file = (name) => files.find((f) => f.name === name);
 
-/** A schema holding everything the given files make. */
+/** The schema a database really has after the given files have run, in order. */
 function schemaOf(list) {
-  const rows = [];
-  for (const f of list) {
-    for (const o of parseMigration(f.sql).objects) {
-      if (o.type === 'column') {
-        const t = rows.find((r) => r.type === 'table' && r.name === o.table) ?? rows[rows.push({ type: 'table', name: o.table, sql: `CREATE TABLE ${o.table} (id TEXT)` }) - 1];
-        t.sql = t.sql.replace(/\)$/, `, ${o.name} TEXT )`);
-      } else if (!rows.some((r) => r.type === o.type && r.name === o.name)) {
-        rows.push({ type: o.type, name: o.name, sql: `CREATE ${o.type} ${o.name} (id TEXT)` });
-      }
-    }
-  }
-  return rows;
+  const db = new DatabaseSync(':memory:');
+  for (const f of list.slice().sort((x, y) => x.name.localeCompare(y.name))) db.exec(f.sql);
+  return db.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all();
 }
 
 describe('migration preflight: what a database still needs', () => {
