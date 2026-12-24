@@ -146,7 +146,7 @@ export const FLOWS: [label: string, start: View, note: string][] = [
   ['Passing it to someone you love', { kind: 'walk', key: 'passfork' }, 'It stays inside the house, and the line was set privately.'],
   ['Selling it to a stranger', { kind: 'walk', key: 'passsell' }, 'What travels is stated in one line rather than triaged.'],
   ['Accepting a piece passed to you', { kind: 'walk', key: 'passaccept' }, 'Arrives by letter. Nothing moves without their hand on it.'],
-  ['Claiming one someone else holds', { kind: 'walk', key: 'receiving' }, 'Thirty silent days with reminders, and only refusal reaches Adrian.'],
+  ['Claiming one someone else holds', { kind: 'walk', key: 'receiving' }, 'Thirty silent days with reminders, then Adrian is asked, and thirty more pass it.'],
   ['Being asked onto a piece', { kind: 'walk', key: 'joinletter' }, 'Two screens, never five. She is not registering it and not receiving it.'],
   ['Inheriting it', { kind: 'walk', key: 'inheritletter' }, 'The payoff of the three tiers, and the one that needs call 5 settled.'],
   ['The year turning', { kind: 'walk', key: 'ritual' }, 'One occasion, and every person has their own birthday window.'],

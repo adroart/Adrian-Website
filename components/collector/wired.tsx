@@ -1632,8 +1632,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       if (isMain && (key === 'passready' || key === 'claimsure')) {
         screen.choice = <PrivateWords publicCode={publicCode} />;
       }
+      if (key === 'written' && PIECE_IS_KEY()) screen.body = KEEP.writtenBody(identity.title);
       if (key === 'claimanswer' && pendingClaim) {
-        screen.note = `If you do not answer by ${formatShortDate(pendingClaim.deadline)}, it passes to them.`;
+        const day = formatShortDate(pendingClaim.deadline);
+        screen.note = pendingClaim.adrianAsked ? KEEP.claimWhenAsked(day) : KEEP.claimWhen(day);
       }
       if (key === 'passaccept') {
         screen.to = '__acceptPassing';
@@ -1647,7 +1649,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       return screen;
     },
-    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim, lightsHref, keeping, isMain, isSecond, publicCode],
+    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim, lightsHref, keeping, isMain, isSecond, publicCode, identity.title],
   );
 
   /* ---------------- navigation ---------------- */

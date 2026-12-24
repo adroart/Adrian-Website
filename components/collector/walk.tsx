@@ -290,7 +290,7 @@ const PASSCONFIRM_CHANGE = ph('Change the address');
    Adrian reads these on the real screens first. */
 const CLAIM_HEAD = ph('Is Earth’s Breath still yours?');
 const CLAIM_BODY = ph('Someone holding it entered its code and asked to become its keeper. Nothing has moved.');
-const CLAIM_NOTE = ph('If you do not answer, it passes to them when the thirty days are over.');
+const CLAIM_NOTE = ph('If you do not answer for thirty days, we ask Adrian. Thirty days after that, it passes to them.');
 const CLAIM_KEEP = ph('It is still mine');
 const CLAIM_LET_GO = ph('Let it go to them');
 const CLAIM_SURE_BODY = ph('Your hold ends and theirs begins, now. Everything you placed in it stays with the piece, as its story.');

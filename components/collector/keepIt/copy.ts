@@ -64,6 +64,12 @@ export const KEEP = {
   backupChange: ph('Change it'),
   go: ph('Continue'),
 
+  /* told to each new keeper, so it is no surprise when they pass it on */
+  howItPasses: ph('When you pass it on one day, the next person scans the underside and we write to you. One tap says yes.'),
+
+  /* after the request, in place of the line that ends with thirty days (canon G75) */
+  writtenBody: (title: string) => ph(`We asked the keeper of ${title} to say yes. If you got it from them, it can be yours in a minute. If they do not answer for thirty days, we ask Adrian. If nobody has said no thirty days after that, it passes to you.`),
+
   handHead: ph('Pass it on'),
   handBody: ph('If you are together, tap below, then give them the piece. They scan the underside, and it becomes theirs.'),
   handApart: ph('If you are apart, just send it. When they scan it, we will ask you.'),
@@ -84,6 +90,21 @@ export const KEEP = {
   refuseBody: ph('Someone entered the code written under it and asked to become its keeper. Nothing has moved.'),
   refusePill: ph('It is still mine'),
   refuseNote: ph('To let it go to them, sign in and open the piece.'),
+  claimHead: (title: string) => ph(`Did ${title} change hands?`),
+  claimBody: ph('Someone scanned the code on its underside and asked to become its keeper. If you sold it or gave it to them, say yes.'),
+  claimYes: ph('Yes, it is theirs now'),
+  claimNote: ph('Yes cannot be undone. What you placed in it stays with the piece.'),
+  claimWords: ph('To choose what happens to your private words first, sign in and open the piece.'),
+  claimGoneHead: ph('It is theirs now'),
+  claimGoneBody: ph('We have written to you both.'),
+  settleHead: (title: string) => ph(`Should ${title} pass on?`),
+  settleBody: ph('Its keeper has not answered for thirty days. The letter says who is asking.'),
+  settleYes: ph('Let it pass to them'),
+  settleNo: ph('It stays with its keeper'),
+  settledHead: ph('It has passed on'),
+  settledNoBody: ph('Nothing moved. We have told the person who asked.'),
+  claimWhen: (day: string) => ph(`If you do not answer by ${day}, we ask Adrian. Thirty days after that, it passes to them.`),
+  claimWhenAsked: (day: string) => ph(`Adrian has been asked too. If nobody answers by ${day}, it passes to them.`),
   refusedHead: ph('It stays with you'),
   refusedBody: ph('Nothing moved.'),
   recoverHead: ph('Make this your main email?'),

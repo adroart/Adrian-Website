@@ -34,7 +34,7 @@ export const BackupEmail: React.FC<{ title: string; onDone: () => void }> = ({ t
     return <KeepScreen head={KEEP.backupSentHead} body={KEEP.backupSentBody(sentTo)} foot={<Tonal onClick={onDone}>{KEEP.go}</Tonal>} />;
   }
   return (
-    <KeepScreen head={KEEP.backupHead} body={KEEP.backupBody(title)} notice={notice} onSubmit={() => void protect()}
+    <KeepScreen head={KEEP.backupHead} body={KEEP.backupBody(title)} body2={KEEP.howItPasses} notice={notice} onSubmit={() => void protect()}
       foot={<>
         <Tonal busy={busy}>{KEEP.backupPill}</Tonal>
         <Quiet busy={busy} onClick={onDone}>{KEEP.later}</Quiet>

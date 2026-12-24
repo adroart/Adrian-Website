@@ -18,6 +18,10 @@
  * active refusal reaches Adrian (a claim_refusal_review maintenance event on
  * the maintenance desk). A piece is never orphaned.
  *
+ * Once the piece is the key (LAUNCH_FLAGS.pieceIsKey, canon G74 and G75) that
+ * changes: the thirty silent days bring the request to Adrian, only thirty more
+ * without Adrian's answer pass the piece, and a refusal ends it there.
+ *
  * FAIL CLOSED: a reminder is recorded only after its email actually sent, and
  * the pass never executes unless every reminder kind is recorded AND the last
  * one has soaked (so a first touch on day 31 can send the reminders but can
@@ -48,6 +52,7 @@ import {
 } from './keepTogether.js';
 import { showLightAfterPassing } from './pieceLight.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
+import { createClaimAnswerLink } from './claimAnswer.js';
 import {
   REGISTRY_CONTACT, pieceLink, pieceTitle, registryLetter, sendRegistryEmail,
 } from './registryMail.js';
@@ -67,6 +72,11 @@ export const SILENCE_PASS_ACTOR = {
   userId: 'system-silence-pass',
   email: 'registry-silence@adrianrasmussen.com',
 };
+
+/** Adrian's own answer, from the letter that asks for it. */
+const ADRIAN_ACTOR = { userId: 'system-adrian-answer', email: REGISTRY_CONTACT };
+/** Adrian is asked again this many days into the second wait. */
+const SECOND_WAIT_REMINDER_DAYS = 21;
 
 const DAY_MS = 86_400_000;
 
@@ -136,7 +146,32 @@ async function sendDurableDelivery(db, env, { windowId, kind, to, message, now }
   }
 }
 
-function reminderEmail(title, link) {
+const longDate = (iso) => new Date(iso).toLocaleDateString('en-GB', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+});
+
+/** How passing on works, told to each new keeper so it is no surprise later. */
+const HOW_IT_PASSES = 'When you pass it on one day, the next person scans the underside and we write to you. One tap says yes, and it is theirs.';
+
+/** `passesOn` is set once Adrian has been asked too: the day it passes by itself. */
+function reminderEmail(title, link, passesOn = null) {
+  if (pieceIsKeyEnabled()) {
+    return {
+      subject: `${title} is waiting for your answer`,
+      html: registryLetter({
+        heading: `Did ${title} change hands?`,
+        paragraphs: [
+          `We are writing because you are the keeper of ${title}. Someone scanned the code on its underside and asked to become its keeper. Nothing has moved.`,
+          'If you sold it or gave it to them, say yes and it is theirs. If it is still with you, say so and it stays yours.',
+          passesOn
+            ? `We have not heard from you, so Adrian has been asked too. If neither of you answers by ${longDate(passesOn)}, it passes to them.`
+            : 'If we do not hear from you for thirty days, we ask Adrian. If Adrian does not answer for thirty more, it passes to them.',
+        ],
+        link,
+        linkLabel: 'Answer with one tap',
+      }),
+    };
+  }
   return {
     subject: `${title} is waiting for your answer`,
     html: registryLetter({
@@ -151,30 +186,67 @@ function reminderEmail(title, link) {
   };
 }
 
-function passEmail(title, side, link, letGo) {
+/** `letGoBy` is the actor whose yes moved it, or null when the silence did. */
+function passEmail(title, side, link, letGoBy) {
+  const letGo = Boolean(letGoBy);
+  const isKey = pieceIsKeyEnabled();
+  const byAdrian = letGoBy === ADRIAN_ACTOR;
   const lines = {
-    steward: letGo
+    steward: isKey && (byAdrian || !letGo)
+      ? `We wrote to you several times and did not hear from you${byAdrian ? ', so Adrian answered' : ', and Adrian did not answer either'}. ${title} has passed to the person holding it. If this is not right, write to ${REGISTRY_CONTACT}.`
+      : letGo
       ? `You let ${title} go. It now rests with the person holding it, and everything you placed in it stays with it.`
       : `Thirty days passed without your word, after several reminders. ${title} has passed to the person holding it. If this is not right, write to ${REGISTRY_CONTACT} and Adrian will look at it himself.`,
-    claimant: letGo
+    claimant: isKey && (byAdrian || !letGo)
+      ? `Its keeper did not answer, so ${title} has passed to you. It is now yours to carry. Its story continues with you.`
+      : letGo
       ? `Its keeper has let ${title} go to you. It is now yours to carry. Its story continues with you.`
       : `The thirty days of silence have completed. ${title} is now yours to carry. Its story continues with you.`,
   };
   return {
     subject: `The passing is complete: ${title}`,
     html: registryLetter({
-      heading: 'The passing is complete', paragraphs: [lines[side]], link, linkLabel: 'Open the piece',
+      heading: 'The passing is complete',
+      paragraphs: [lines[side], ...(isKey && side === 'claimant' ? [HOW_IT_PASSES] : [])],
+      link, linkLabel: 'Open the piece',
     }),
   };
 }
 
-function refusedEmail(title) {
+function askAdrianEmail(title, link, { keeperEmail, claimantEmail, askedOn, passesOn }) {
+  return {
+    subject: `${title} needs your answer`,
+    html: registryLetter({
+      heading: `Should ${title} pass on?`,
+      paragraphs: [
+        `${claimantEmail} scanned the code under ${title} and asked to become its keeper on ${longDate(askedOn)}. We wrote to its keeper, ${keeperEmail}, several times and heard nothing.`,
+        `If you do not answer by ${longDate(passesOn)}, it passes to them by itself.`,
+      ],
+      link,
+      linkLabel: 'Answer with one tap',
+    }),
+  };
+}
+
+function adrianAskedEmail(title, passesOn) {
+  return {
+    subject: `We are still asking about ${title}`,
+    html: registryLetter({
+      heading: `We are still asking about ${title}`,
+      paragraphs: [`Its keeper has not answered, so Adrian has been asked. If nobody says no by ${longDate(passesOn)}, it passes to you. We will write to you either way.`],
+    }),
+  };
+}
+
+function refusedEmail(title, byAdrian) {
   return {
     subject: `${title} stays with its keeper`,
     html: registryLetter({
       heading: 'It stays with its keeper',
       paragraphs: [
-        `We asked the keeper of ${title} to let it go to you, and they said it is still theirs. Nothing has moved.`,
+        byAdrian
+          ? `Its keeper did not answer, so we asked Adrian, who has decided that ${title} stays with its keeper. Nothing has moved.`
+          : `We asked the keeper of ${title} to let it go to you, and they said it is still theirs. Nothing has moved.`,
         `If you bought it or were given it, talk to the person it came from. They can say yes the next time you ask. If you can't settle it, write to ${REGISTRY_CONTACT}.`,
       ],
     }),
@@ -190,12 +262,24 @@ async function stewardEmailFor(db, keeperUserId) {
   return email || null;
 }
 
+/** The letter that asks the keeper, with a link of its own to answer from. */
+async function keeperLetter(db, env, { windowId, keeperUserId, pieceId, publicCode, passesOn }, now) {
+  const link = await createClaimAnswerLink(db, env, { windowId, userId: keeperUserId, now })
+    || pieceLink(env, { pieceId, publicCode, answer: true });
+  return reminderEmail(await pieceTitle(env, pieceId), link, passesOn);
+}
+
 export async function sendInitialSilenceNotice(db, env, { windowId, keeperUserId, pieceId, publicCode }, now) {
   const to = await stewardEmailFor(db, keeperUserId);
   if (!to) return { sent: false };
-  const message = reminderEmail(
-    await pieceTitle(env, pieceId), pieceLink(env, { pieceId, publicCode, answer: true }),
-  );
+  // Asked again on every sweep: a letter that went out makes no new link.
+  try {
+    if (await deliveryRecorded(db, windowId, 'initial_steward')) return { sent: true, replayed: true };
+  } catch (error) {
+    if (missingInfrastructure(error)) return { sent: false, unavailable: true };
+    throw error;
+  }
+  const message = await keeperLetter(db, env, { windowId, keeperUserId, pieceId, publicCode }, now);
   const delivery = await sendDurableDelivery(db, env, { windowId, kind: 'initial_steward', to, message, now });
   if (delivery.sent && !delivery.replayed) {
     await sendBackupClaimNotice({ ...env, DB: db }, { userId: keeperUserId, windowId, pieceId, now });
@@ -294,6 +378,13 @@ async function ensureWindowsForPendingClaims(db, keeperPieceId, now) {
   }
 }
 
+function letterAbout(piece, window) {
+  return {
+    windowId: window.window_id, keeperUserId: piece.keeper_user_id,
+    pieceId: piece.piece_id, publicCode: piece.public_code,
+  };
+}
+
 async function recordedReminders(db, windowId) {
   const rows = await db.prepare(
     'SELECT kind, sent_at FROM claim_silence_reminders WHERE window_id = ?1',
@@ -319,10 +410,7 @@ async function sendDueReminders(db, env, { piece, window }, now) {
     console.error('[claimSilence] no steward email; reminders withheld for', window.window_id);
     return 0;
   }
-  const message = reminderEmail(
-    await pieceTitle(env, piece.piece_id),
-    pieceLink(env, { pieceId: piece.piece_id, publicCode: piece.public_code, answer: true }),
-  );
+  const message = await keeperLetter(db, env, letterAbout(piece, window), now);
   let recorded = 0;
   for (const entry of due) {
     const sent = await sendRegistryEmail(env, {
@@ -376,6 +464,8 @@ export async function noteKeeperSeen(db, windowId, now) {
     `INSERT INTO claim_silence_seen (window_id, seen_at) VALUES (?1, ?2)
      ON CONFLICT(window_id) DO UPDATE SET seen_at = excluded.seen_at, reminded_at = NULL`,
   ).bind(windowId, now).run();
+  // They are there after all, so Adrian is no longer being asked.
+  await db.prepare('DELETE FROM claim_second_waits WHERE window_id = ?1').bind(windowId).run();
   return isoAfterDays(now, SILENCE_WINDOW_DAYS);
 }
 
@@ -412,8 +502,7 @@ async function silentSinceSeen(db, env, { piece, window }, now) {
   const to = await stewardEmailFor(db, piece.keeper_user_id);
   const sent = Boolean(to) && await sendRegistryEmail(env, {
     to,
-    ...reminderEmail(await pieceTitle(env, piece.piece_id),
-      pieceLink(env, { pieceId: piece.piece_id, publicCode: piece.public_code, answer: true })),
+    ...await keeperLetter(db, env, letterAbout(piece, window), now),
     idempotencyKey: deliveryKey(window.window_id, `seen-${seen.seen_at}`),
   });
   if (!sent) return { silent: false, sent: 0 };
@@ -424,6 +513,82 @@ async function silentSinceSeen(db, env, { piece, window }, now) {
   });
   await tellSecondKeeperOfClaim({ ...env, DB: db }, { windowId: window.window_id });
   return { silent: false, sent: 1 };
+}
+
+/** The day the piece passes by itself, once Adrian has been asked, or null. */
+export async function secondWaitEnds(db, windowId) {
+  if (!pieceIsKeyEnabled()) return null;
+  const wait = await db.prepare('SELECT asked_at FROM claim_second_waits WHERE window_id = ?1').bind(windowId).first();
+  return wait ? isoAfterDays(wait.asked_at, SILENCE_WINDOW_DAYS) : null;
+}
+
+/**
+ * The keeper's thirty silent days are over, so Adrian is asked (canon G75).
+ * Thirty more, with a second letter that has soaked, and the piece may pass:
+ * the registry has to go on when nobody is there to answer. Both the keeper
+ * and Adrian are written to each time, and nothing is recorded unless both
+ * letters went out.
+ */
+async function secondWait(db, env, { piece, window }, now) {
+  if (!pieceIsKeyEnabled()) return { over: true, sent: 0 };
+  let wait;
+  try {
+    wait = await db.prepare('SELECT asked_at, reminded_at FROM claim_second_waits WHERE window_id = ?1')
+      .bind(window.window_id).first();
+  } catch (error) {
+    if (missingInfrastructure(error)) return { over: false, sent: 0 };
+    throw error;
+  }
+  if (wait?.reminded_at) {
+    return {
+      over: Date.parse(now) >= Date.parse(isoAfterDays(wait.asked_at, SILENCE_WINDOW_DAYS))
+        && Date.parse(now) >= Date.parse(isoAfterDays(wait.reminded_at, SILENCE_PASS_SOAK_DAYS)),
+      sent: 0,
+    };
+  }
+  if (wait && Date.parse(now) < Date.parse(isoAfterDays(wait.asked_at, SECOND_WAIT_REMINDER_DAYS))) {
+    return { over: false, sent: 0 };
+  }
+
+  const keeperEmail = await stewardEmailFor(db, piece.keeper_user_id);
+  if (!keeperEmail) return { over: false, sent: 0 };
+  // A letter that goes out late still gives its two days.
+  const passesOn = [
+    isoAfterDays(wait?.asked_at ?? now, SILENCE_WINDOW_DAYS), isoAfterDays(now, SILENCE_PASS_SOAK_DAYS),
+  ].sort().at(-1);
+  const title = await pieceTitle(env, piece.piece_id);
+  const round = wait ? `again-${wait.asked_at}` : `first-${now.slice(0, 10)}`;
+  const toAdrian = await sendRegistryEmail(env, {
+    to: env.INQUIRY_TO_EMAIL || REGISTRY_CONTACT,
+    ...askAdrianEmail(title, await createClaimAnswerLink(db, env, { windowId: window.window_id, now }), {
+      keeperEmail, claimantEmail: window.requester_email, askedOn: window.opened_at, passesOn,
+    }),
+    idempotencyKey: deliveryKey(window.window_id, `adrian-${round}`),
+  });
+  const toKeeper = toAdrian && await sendRegistryEmail(env, {
+    to: keeperEmail,
+    ...await keeperLetter(db, env, { ...letterAbout(piece, window), passesOn }, now),
+    idempotencyKey: deliveryKey(window.window_id, `keeper-${round}`),
+  });
+  if (!toKeeper) {
+    console.error('[claimSilence] second wait letters not sent; nothing moves:', window.window_id);
+    return { over: false, sent: 0 };
+  }
+  await db.prepare(wait
+    ? 'UPDATE claim_second_waits SET reminded_at = ?2 WHERE window_id = ?1 AND reminded_at IS NULL'
+    : 'INSERT INTO claim_second_waits (window_id, asked_at) VALUES (?1, ?2) ON CONFLICT(window_id) DO NOTHING',
+  ).bind(window.window_id, now).run();
+  await sendBackupClaimNotice({ ...env, DB: db }, {
+    userId: piece.keeper_user_id, windowId: window.window_id, pieceId: piece.piece_id, now,
+  });
+  await tellSecondKeeperOfClaim({ ...env, DB: db }, { windowId: window.window_id });
+  if (!wait && window.requester_email) {
+    await sendRegistryEmail(env, {
+      to: window.requester_email, ...adrianAskedEmail(title, passesOn),
+      idempotencyKey: deliveryKey(window.window_id, `claimant-${round}`),
+    });
+  }
+  return { over: false, sent: 1 };
 }
 
 function passEligible(window, reminders, now) {
@@ -445,7 +610,7 @@ function passEligible(window, reminders, now) {
  * steward mutation atomically. Deterministic per window (idempotency key,
  * transfer time, snapshots), so concurrent touches converge on one receipt.
  *
- * `letGoBy` is the present keeper saying yes before the thirty days are over:
+ * `letGoBy` is the present keeper, or Adrian once asked, saying yes before the wait is over:
  * the same transfer under the same key, committed on their word instead of
  * their silence. Its claim and window are settled inside the same batch, and
  * the window reads 'superseded' because 'passed' means the silence ran out.
@@ -460,7 +625,9 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
   const transferAt = now;
   const transferKind = 'inheritance';
   const reason = letGoBy
-    ? `keeper_let_go: the current keeper let the piece go to the claimant (claim ${window.claim_id}).`
+    ? letGoBy === ADRIAN_ACTOR
+      ? `adrian_let_go: the keeper stayed silent and Adrian passed the piece to the claimant (claim ${window.claim_id}).`
+      : `keeper_let_go: the current keeper let the piece go to the claimant (claim ${window.claim_id}).`
     : `silence_pass: thirty days of silence after reminders passed stewardship to the claimant (claim ${window.claim_id}).`;
 
   const target = await db.prepare(
@@ -513,13 +680,13 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
     if (stewardEmail) {
       await sendDurableDelivery(db, env, {
         windowId: window.window_id, kind: 'completion_steward', to: stewardEmail,
-        message: passEmail(title, 'steward', link, Boolean(letGoBy)), now,
+        message: passEmail(title, 'steward', link, letGoBy), now,
       });
     }
     if (claimantEmail) {
       await sendDurableDelivery(db, env, {
         windowId: window.window_id, kind: 'completion_claimant', to: claimantEmail,
-        message: passEmail(title, 'claimant', link, Boolean(letGoBy)), now,
+        message: passEmail(title, 'claimant', link, letGoBy), now,
       });
     }
   };
@@ -719,6 +886,9 @@ export async function evaluateSilence(db, env, selector, now) {
     if (!since.silent) continue;
     const reminders = await recordedReminders(db, window.window_id);
     if (!passEligible(window, reminders, now)) continue;
+    const second = await secondWait(db, env, { piece, window }, now);
+    remindersSent += second.sent;
+    if (!second.over) break;
     const passed = await executeSilencePass(db, env, { piece, window }, now);
     if (passed.status === 'passed') return { ...passed, remindersSent };
     break;
@@ -748,7 +918,7 @@ async function retryCompletionDeliveries(db, env, windowId, now) {
   if (row.steward_email) {
     const result = await sendDurableDelivery(db, env, {
       windowId, kind: 'completion_steward', to: row.steward_email,
-      message: passEmail(title, 'steward', link, false), now,
+      message: passEmail(title, 'steward', link, null), now,
     });
     if (result.sent && !result.replayed) sent += 1;
   }
@@ -756,7 +926,7 @@ async function retryCompletionDeliveries(db, env, windowId, now) {
   if (claimantEmail) {
     const result = await sendDurableDelivery(db, env, {
       windowId, kind: 'completion_claimant', to: claimantEmail,
-      message: passEmail(title, 'claimant', link, false), now,
+      message: passEmail(title, 'claimant', link, null), now,
     });
     if (result.sent && !result.replayed) sent += 1;
   }
@@ -839,11 +1009,14 @@ export async function runClaimSilenceSweep(env, { now, cursor = '', limit = 25 }
  * a 'claim_refusal_review' registry maintenance event (017's table). The
  * caller must have authenticated the steward; this verifies they are the
  * current keeper, or its second keeper answering someone else's claim, before
- * acting. Idempotent.
+ * acting. Idempotent. `byAdrian` is Adrian's own answer, from the letter sent
+ * after the keeper's thirty silent days. `claimRequestId` answers one request
+ * and leaves any other open.
  */
 export async function refuseSilencePass(db, env, input, now) {
   if (!validIso(now)) throw new Error('invalid_silence_timestamp');
-  const stewardUserId = requiredId(input?.stewardUserId, 'invalid_steward_user');
+  const byAdrian = input?.byAdrian === true;
+  const stewardUserId = byAdrian ? ADRIAN_ACTOR.userId : requiredId(input?.stewardUserId, 'invalid_steward_user');
   const noteValue = typeof input?.note === 'string' ? input.note.trim() : '';
   const note = noteValue ? noteValue.slice(0, 500) : null;
   let piece;
@@ -857,7 +1030,8 @@ export async function refuseSilencePass(db, env, input, now) {
     throw error;
   }
   if (!piece.claimed_at || piece.released_at) return { status: 'not_steward' };
-  if (piece.keeper_user_id !== stewardUserId) {
+  if (input?.claimRequestId) windows = windows.filter((window) => window.claim_id === input.claimRequestId);
+  if (!byAdrian && piece.keeper_user_id !== stewardUserId) {
     if (!await isSecondKeeper({ DB: db }, piece.id, stewardUserId)) return { status: 'not_steward' };
     windows = windows.filter((window) => window.requester_user_id !== stewardUserId);
   }
@@ -918,7 +1092,7 @@ export async function refuseSilencePass(db, env, input, now) {
     if (ends && window.requester_email) {
       await sendRegistryEmail(env, {
         to: window.requester_email,
-        ...refusedEmail(await pieceTitle(env, piece.piece_id)),
+        ...refusedEmail(await pieceTitle(env, piece.piece_id), byAdrian),
         idempotencyKey: deliveryKey(window.window_id, 'refused-claimant'),
       });
     }
@@ -931,10 +1105,12 @@ export async function refuseSilencePass(db, env, input, now) {
  * without waiting out the thirty days. The caller must have authenticated the
  * keeper; this verifies they still hold the piece. The oldest open request is
  * the one answered, the same one the silence itself would have passed.
+ * `byAdrian` is the same yes from Adrian, once the keeper has stayed silent.
  */
 export async function letGoToClaimant(db, env, input, now) {
   if (!validIso(now)) throw new Error('invalid_silence_timestamp');
-  const stewardUserId = requiredId(input?.stewardUserId, 'invalid_steward_user');
+  const byAdrian = input?.byAdrian === true;
+  const stewardUserId = byAdrian ? null : requiredId(input?.stewardUserId, 'invalid_steward_user');
   let piece;
   let windows;
   try {
@@ -945,14 +1121,15 @@ export async function letGoToClaimant(db, env, input, now) {
     if (missingInfrastructure(error)) return { status: 'unavailable' };
     throw error;
   }
-  if (piece.keeper_user_id !== stewardUserId || !piece.claimed_at || piece.released_at) {
+  if ((!byAdrian && piece.keeper_user_id !== stewardUserId) || !piece.claimed_at || piece.released_at) {
     return { status: 'not_steward' };
   }
   // A hand-over names the one request it answers.
   if (input?.claimRequestId) windows = windows.filter((window) => window.claim_id === input.claimRequestId);
   if (windows.length === 0) return { status: 'none' };
-  const email = (await stewardEmailFor(db, stewardUserId)) || `${stewardUserId}@account.invalid`;
-  return executeSilencePass(db, env, {
-    piece, window: windows[0], letGoBy: { userId: stewardUserId, email },
-  }, now);
+  const letGoBy = byAdrian ? ADRIAN_ACTOR : {
+    userId: stewardUserId,
+    email: (await stewardEmailFor(db, stewardUserId)) || `${stewardUserId}@account.invalid`,
+  };
+  return executeSilencePass(db, env, { piece, window: windows[0], letGoBy }, now);
 }
