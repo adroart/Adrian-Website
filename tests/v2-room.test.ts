@@ -169,18 +169,27 @@ describe('several pieces on one wall (R16)', () => {
   });
 });
 
-describe('rooms round 8 (R46)', () => {
+describe('rooms rounds 8 and 9 (R46)', () => {
   it('keeps both takes of every place, with their pictures, and shows the pick on the preview', async () => {
     const { existsSync } = await import('node:fs');
-    const { ROUND_8, ROUND_8_PICKS, ROUND_8_PLACES } = await import('../data/v2/roomRenders8');
-    for (const place of ROUND_8_PLACES) {
-      for (const t of ['A', 'B'] as const) {
-        const take = ROUND_8[place][t];
-        assert.ok(existsSync(`public${take.day}`), take.day);
-        if (take.evening) assert.ok(existsSync(`public${take.evening}`), take.evening);
+    const { ROUND_8 } = await import('../data/v2/roomRenders8');
+    const { ROUND_9 } = await import('../data/v2/roomRenders9');
+    const { RENDERED_ROOMS, picked } = await import('../data/v2/roomPicks');
+    for (const round of [ROUND_8, ROUND_9]) {
+      for (const takes of Object.values(round)) {
+        for (const take of Object.values(takes)) {
+          assert.ok(existsSync(`public${take.day}`), take.day);
+          if (take.evening) assert.ok(existsSync(`public${take.evening}`), take.evening);
+        }
       }
-      assert.equal(roomByType(place, true).photo?.day, ROUND_8[place][ROUND_8_PICKS[place]].day);
+    }
+    assert.equal(RENDERED_ROOMS.length, 21);
+    for (const place of RENDERED_ROOMS) {
+      assert.equal(roomByType(place, true).photo?.day, picked(place).day);
       assert.ok(!roomsFor(false).some((r) => r.type === place), `${place} stays on the preview`);
     }
+    // The remade beds are the ones shown (Adrian, 24 December: "the beds are a little bit off").
+    assert.match(picked('veranda').day, /R9-veranda/);
+    assert.match(picked('spa').day, /R9-spa/);
   });
 });

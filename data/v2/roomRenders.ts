@@ -7,7 +7,7 @@
  * todo/plans/rebuild/mockups/round-6/ on claude/codex-round-6.
  */
 import type { RoomPhoto, RoomType } from './rooms';
-import { ROUND_8_PLACES, round8 } from './roomRenders8';
+import { picked, RENDERED_ROOMS } from './roomPicks';
 
 /**
  * Round 7 places (R12, R14): rendered and measured, and offered as rooms in
@@ -110,6 +110,6 @@ export const ROOM_RENDERS: Partial<Record<RoomType | RenderedPlace, RoomPhoto>> 
     floorPx: 1391,
     wallLeftPx: 114,
   },
-  // Rooms round 8: the picked take of each place (roomRenders8.ts).
-  ...Object.fromEntries(ROUND_8_PLACES.map((p) => [p, round8(p)])),
+  // Rooms rounds 8 and 9: the picked take of each place (roomPicks.ts).
+  ...Object.fromEntries(RENDERED_ROOMS.map((p) => [p, picked(p)])),
 };
