@@ -62,7 +62,6 @@ export const V2Bar: React.FC = () => {
 
   return (
     <>
-      <a href="#v2-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 v2-link">Skip to the page</a>
       <header className="sticky top-0 z-40 bg-v2-ground border-b border-v2-line" data-v2-furniture="menu">
         <div className="max-w-7xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between gap-3 lg:gap-6">
           <Link to="/" className="v2-caps text-sm text-v2-ink whitespace-nowrap v2-bar-item v2-name" data-v2-name>
@@ -149,14 +148,23 @@ export const V2Bar: React.FC = () => {
  * three words beneath. Each page draws its own Globe foot, so Wander
  * can leave it to See all. Never used on collector routes.
  */
-const V2Layout: React.FC = () => (
-  <div className="v2 min-h-screen" data-v2-shell>
-    <V2Bar />
-    <div id="v2-main">
-      <Outlet />
+const V2Layout: React.FC = () => {
+  // One skip link for the whole site (index.html). In a version 2 room the bar
+  // sits inside <main>, so here the link leads past it, to the room itself.
+  useEffect(() => {
+    const skip = document.querySelector('a[href="#main-content"]');
+    skip?.setAttribute('href', '#v2-main');
+    return () => skip?.setAttribute('href', '#main-content');
+  }, []);
+  return (
+    <div className="v2 min-h-screen" data-v2-shell>
+      <V2Bar />
+      <div id="v2-main" tabIndex={-1} className="outline-none">
+        <Outlet />
+      </div>
+      <HeldTray />
     </div>
-    <HeldTray />
-  </div>
-);
+  );
+};
 
 export default V2Layout;

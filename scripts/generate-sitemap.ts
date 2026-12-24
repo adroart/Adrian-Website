@@ -50,7 +50,7 @@ export function sitemapEntries(shopEnabled = LAUNCH_FLAGS.shopEnabled, artExperi
   );
   const poetryRoutes = TRACKS.map(track => url(`/poetry/${encodeURIComponent(track.slug)}`, '0.7'));
   // Version 2 rooms join the index only in a build with version 2 switched on (backlog BP5).
-  const v2Routes = artExperience ? v2RouteMeta().map(r => url(`/${r.path}`, r.priority)) : [];
+  const v2Routes = artExperience ? v2RouteMeta().filter(r => !r.passage).map(r => url(`/${r.path}`, r.priority)) : [];
   const entries = [...staticRoutes, ...artworkRoutes, ...storyRoutes, ...poetryRoutes, ...v2Routes];
   const locations = new Set<string>();
   for (const entry of entries) {

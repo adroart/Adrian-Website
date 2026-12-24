@@ -79,7 +79,9 @@ export async function storeInquiry(env, row) {
       .bind(row.id, row.door, row.work_id, row.size, row.original_id, row.answers_json, row.held_json, row.name, row.email, row.availability_at_submit)
       .run();
     return true;
-  } catch {
+  } catch (error) {
+    // The email still goes, but a request that is not kept must leave a trace.
+    console.error('Inquiry not stored:', error instanceof Error ? error.message : String(error));
     return false;
   }
 }

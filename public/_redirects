@@ -8,8 +8,12 @@
 /home-page                      /                               301
 
 # ── Shop ────────────────────────────────────────────────────
-/all-products                   /shop                           301
-/all-art                        /shop                           301
+# Checkout is off (launchFlags.ts, shopEnabled), so shop addresses open the works.
+# /shop is a 302 on purpose: browsers keep a 301 for good, and the shop may return.
+# Take the /shop line out when shopEnabled turns true.
+/shop                           /creations                      302
+/all-products                   /creations                      301
+/all-art                        /creations                      301
 
 # Shop collection filters (Wix standalone pages → new site)
 /mandala-art                    /creations/multidimensional-art/mandala    301
@@ -17,10 +21,10 @@
 /mini-mandalas                  /creations/multidimensional-art/mandala    301
 /lightcodes                     /creations/multidimensional-art/light-codes 301
 /light-codes                    /creations/multidimensional-art/light-codes 301
-/sphere-stands                  /shop                           301
+/sphere-stands                  /creations                      301
 
 # Product pages (Wix /product-page/slug → /creations or /shop)
-/product-page/*                 /shop                           301
+/product-page/*                 /creations                      301
 
 # ── Custom Work / Commissions ───────────────────────────────
 /about-3                        /inquire                        301
@@ -34,7 +38,7 @@
 /multidimensional-art-gallery                   /creations/multidimensional-art                     301
 /multidimensional-ar                            /creations/multidimensional-art                     301
 /mandala-gallery                                /creations/multidimensional-art/mandala             301
-/alters                                         /creations                                          301
+/alters                                         /creations      301
 /projectionmap                                  /creations/illuminated-works                        301
 
 # ── YeMingZhu ───────────────────────────────────────────────
@@ -42,13 +46,13 @@
 
 # ── Wix system paths (prevent 404s) ────────────────────────
 /members/*                      /                               301
-/cart                           /shop                           301
-/checkout                       /shop                           301
-/thank-you                      /shop                           301
-/product-page                   /shop                           301
+/cart                           /creations                      301
+/checkout                       /creations                      301
+/thank-you                      /creations                      301
+/product-page                   /creations                      301
 
 # ── Shop collection sub-paths ──────────────────────────────
-/shop/mandalas-layered/*        /shop                           301
+/shop/mandalas-layered/*        /creations                      301
 
 # ============================================================
 # Oracle deck → mandalacodes.com (the deck moved domains).

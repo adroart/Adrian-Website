@@ -23,7 +23,8 @@ describe('version 2 route heads and sitemap (backlog BP5)', () => {
     const live = sitemapEntries(false, false).map((e) => e.loc);
     assert.ok(!live.some((l) => l.endsWith('/gallery') || l.includes('/commission') || l.includes('/room/')));
     const v2 = sitemapEntries(false, true).map((e) => e.loc);
-    assert.ok(v2.includes('https://adrianrasmussen.com/gallery'));
+    assert.ok(!v2.includes('https://adrianrasmussen.com/gallery'), 'Spaces leads straight into a room, and the room is listed');
+    assert.ok(v2.includes('https://adrianrasmussen.com/atlas') && v2.includes('https://adrianrasmussen.com/studio'));
     assert.ok(v2.includes('https://adrianrasmussen.com/commission/personal'));
   });
 });

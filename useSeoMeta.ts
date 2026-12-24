@@ -7,7 +7,8 @@ interface SeoConfig {
   robots?: string; // when set, written to <meta name="robots">. Use 'noindex, nofollow' to hide from search engines.
 }
 
-const SEO_BY_ROUTE: Record<string, SeoConfig> = {
+/** Also read by scripts/prerender-meta.ts, for the pages that have no other head of their own. */
+export const SEO_BY_ROUTE: Record<string, SeoConfig> = {
   '/': {
     title: 'Adrian Rasmussen | Bringing the Formless into Form',
     description:
@@ -167,8 +168,11 @@ export function isLiveHost(hostname: string): boolean {
  */
 const PRIVATE_PREFIXES = ['/admin', '/account', '/invoice', '/viewing', '/qr', '/collector', '/door', '/keystatic', '/order-confirmed', '/font-preview'];
 
+/** A keeper's own walks from a piece (its garden, registering it), and the guests' words on its wall: for the people there, not for search. */
+const PEOPLES_OWN = /^\/(?:creations\/[^/]+\/(?:garden|begin)|wall\/[^/]+)\/?$/;
+
 export function isPrivatePath(pathname: string): boolean {
-  return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return PEOPLES_OWN.test(pathname) || PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 /** How many mounted pages say "this address has nothing" (components/NotFound.tsx). */

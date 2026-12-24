@@ -13,14 +13,20 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
+import { V2_HEADS, v2RouteMeta } from '../data/v2/routeMeta';
+
 // /gallery is not here: it leads straight into a room (H14), and the room is.
 const ROOMS = [
   '/', '/creations', '/creations?view=all', '/making', '/commission',
   '/commission/spaces', '/commission/personal', '/about', '/atlas',
   '/creations/creation-unfolding', '/creations/doorways-of-the-unknown-48',
-  '/room/doorways-of-the-unknown-48', '/writings', '/poetry', '/inquire', '/privacy', '/terms',
+  '/room/doorways-of-the-unknown-48', '/studio', '/writings', '/poetry', '/inquire', '/privacy', '/terms',
 ];
-const HIDDEN = ['/door', '/account', '/qr', '/collector', '/no-such-page', '/creations/no-such-piece'];
+const HIDDEN = [
+  '/door', '/account', '/qr', '/collector', '/no-such-page', '/creations/no-such-piece', '/room/no-such-piece',
+  '/writings/no-such-writing', '/poetry/no-such-poem', '/creations/multidimensional-art/no-such-series', '/works/no-such-plate',
+  '/creations/creation-unfolding/garden', '/creations/creation-unfolding/begin', '/wall/UL-102',
+];
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
@@ -74,6 +80,27 @@ test.describe('launch rehearsal: what the public sees', () => {
       expect((await head(page)).robots).toMatch(/^noindex/);
     });
   }
+
+  // A shared link shows the head the build wrote; the open page shows its own. They must say the same.
+  test('the heads written for shared links match the pages', async ({ page }) => {
+    const roomsOnce = v2RouteMeta().filter((r) => !r.passage && !r.path.startsWith('room/'));
+    for (const r of [...V2_HEADS, ...roomsOnce]) {
+      await open(page, `/${r.path}`);
+      await expect(page, r.path).toHaveTitle(r.title);
+      expect((await head(page)).description, r.path).toBe(r.description);
+    }
+  });
+
+  test('one skip link, and it leads past the menu', async ({ page }) => {
+    await open(page, '/creations');
+    await expect(page.locator('h1').first()).toBeVisible();
+    const skips = page.getByRole('link', { name: /^skip to/i });
+    await expect(skips).toHaveCount(1);
+    await expect(skips).toHaveAttribute('href', '#v2-main');
+    await open(page, '/privacy');
+    await expect(page.getByRole('link', { name: /^skip to/i })).toHaveAttribute('href', '#main-content');
+    await expect(page.locator('#main-content')).toHaveCount(1);
+  });
 
   test('every word in the menu opens a real room', async ({ page }) => {
     await open(page, '/');

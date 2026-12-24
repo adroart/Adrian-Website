@@ -19,11 +19,14 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
-import { FULL_ARCHIVE, CREATION_CATEGORIES, MULTIDIMENSIONAL_CATEGORIES } from '../data/mockData';
+import { FULL_ARCHIVE, MULTIDIMENSIONAL_CATEGORIES } from '../data/mockData';
+import { SERIES_PAGES } from '../data/seriesPages';
+import { SEO_BY_ROUTE } from '../useSeoMeta';
+import { ulMetaDescription, ulMetaTitle } from '../utils/universalLanguage';
 import { STORIES } from '../data/generatedStories';
 import { pieceSlug } from '../utils/pieceSlug';
 import type { Artwork } from '../types';
-import { v2RouteMeta, v2RoutesInBuild } from '../data/v2/routeMeta';
+import { V2_HEADS, v2RouteMeta, v2RoutesInBuild } from '../data/v2/routeMeta';
 
 const DIST = join(process.cwd(), 'dist');
 const SITE = 'https://adrianrasmussen.com';
@@ -32,6 +35,9 @@ const media = (publicId: string, query: string) => `${SITE}/media/image/${public
 const og = (publicId: string) => media(publicId, 'w=1200&h=630&format=jpg');
 /** Square crop — Pinterest and WhatsApp both prefer it for a single object. */
 const ogSquare = (publicId: string) => media(publicId, 'w=1200&h=1200&format=jpg');
+
+/** A media id cropped for sharing, or one of this site's own files as it is. */
+const ogFor = (image: string) => (image.startsWith('/') ? `${SITE}${image}` : og(image));
 
 const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -59,6 +65,7 @@ interface Route {
 /* ─── Build the route list from the real catalog ─────────────────────────── */
 
 const routes: Route[] = [];
+const V2 = v2RoutesInBuild();
 
 /* Home. The placeholder OG image is replaced with an actual piece — the site's
    own front door was sharing as a stock crop of a file called "placeholder". */
@@ -109,26 +116,22 @@ for (const [path, title, description] of STATIC) {
     routes.push({ path, title, description, image: og(homeHero.coverImage) });
 }
 
-/* Category and subcategory indexes. */
-for (const cat of CREATION_CATEGORIES as Array<{ slug?: string; name?: string; title?: string; description?: string; image?: string; hidden?: boolean }>) {
-    if (cat.hidden || !cat.slug) continue;
-    const name = cat.title ?? cat.name ?? cat.slug;
+/* Series pages, headed by the page's own words. */
+for (const [slug, words] of Object.entries(SERIES_PAGES)) {
+    const tile = MULTIDIMENSIONAL_CATEGORIES.find((sub) => 'slug' in sub && sub.slug === slug);
     routes.push({
-        path: `creations/${cat.slug}`,
-        title: `${name} | Adrian Rasmussen`,
-        description: clamp(cat.description ?? `${name} by Adrian Rasmussen. Original multi-dimensional work from the studio.`),
-        image: cat.image ? og(cat.image) : og(homeHero.coverImage),
+        path: `creations/multidimensional-art/${slug}`,
+        title: `${words.title} | Adrian Rasmussen`,
+        description: clamp(words.description),
+        image: og(tile?.image ?? homeHero.coverImage),
     });
 }
-for (const sub of MULTIDIMENSIONAL_CATEGORIES as Array<{ slug?: string; name?: string; title?: string; description?: string; image?: string; hidden?: boolean }>) {
-    if (sub.hidden || !sub.slug) continue;
-    const name = sub.title ?? sub.name ?? sub.slug;
-    routes.push({
-        path: `creations/multidimensional-art/${sub.slug}`,
-        title: `${name} | Adrian Rasmussen`,
-        description: clamp(sub.description ?? `${name}. Original multi-dimensional wooden sculptures by Adrian Rasmussen.`),
-        image: sub.image ? og(sub.image) : og(homeHero.coverImage),
-    });
+
+/* Pages with a fixed head in useSeoMeta. Without a file of their own they were
+   served the home page's, canonical address included. */
+for (const path of ['creations/multidimensional-art', 'creations/illuminated-works', 'privacy', 'terms']) {
+    const words = SEO_BY_ROUTE[`/${path}`];
+    routes.push({ path, title: words.title, description: clamp(words.description), image: og(homeHero.coverImage) });
 }
 
 /* Every piece — under its canonical slug, and again under its legacy catalog id so
@@ -136,6 +139,7 @@ for (const sub of MULTIDIMENSIONAL_CATEGORIES as Array<{ slug?: string; name?: s
 function pieceRoute(art: Artwork, path: string, canonicalPath: string): Route {
     const priced = typeof art.price === 'number' && art.price > 0;
     const sold = art.availability === 'SOLD';
+    const isUL = art.series === 'Universal Language';
     const detail = [art.dimensions, art.material, art.year].filter(Boolean).join(' · ');
 
     const schema: unknown[] = [
@@ -156,7 +160,9 @@ function pieceRoute(art: Artwork, path: string, canonicalPath: string): Route {
                     '@type': 'Offer',
                     price: art.price,
                     priceCurrency: 'USD',
-                    availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+                    // S2: nothing says it is in stock without a counted original, and the build cannot
+                    // see the count. Every work can be made in the size asked for (S6).
+                    availability: sold ? 'https://schema.org/SoldOut' : V2 ? 'https://schema.org/MadeToOrder' : 'https://schema.org/InStock',
                     url: `${SITE}${canonicalPath}`,
                     seller: { '@type': 'Person', name: 'Adrian Rasmussen' },
                 },
@@ -166,11 +172,13 @@ function pieceRoute(art: Artwork, path: string, canonicalPath: string): Route {
 
     return {
         path,
-        title: `${art.title} | Adrian Rasmussen`,
-        description: clamp(
-            art.description ||
-                `${art.title}. ${detail || 'Original multi-dimensional work by Adrian Rasmussen.'}`,
-        ),
+        title: `${isUL ? ulMetaTitle(art) : art.title} | Adrian Rasmussen`,
+        description: isUL
+            ? ulMetaDescription(art)
+            : clamp(
+                art.description ||
+                    `${art.title}. ${detail || 'Original multi-dimensional work by Adrian Rasmussen.'}`,
+            ),
         image: ogSquare(art.coverImage),
         ogType: priced && !sold ? 'product' : 'website',
         schema,
@@ -213,10 +221,14 @@ for (const story of STORIES) {
     });
 }
 
-/* Version 2 rooms (backlog BP5), only in a build with version 2 switched on. */
-if (v2RoutesInBuild()) {
-    for (const r of v2RouteMeta()) {
-        routes.push({ path: r.path, title: r.title, description: clamp(r.description), image: og(homeHero.coverImage) });
+/* Version 2 (backlog BP5), only in a build with it switched on: its new rooms,
+   and its own words for the pages the live site has too. */
+if (V2) {
+    for (const r of [...V2_HEADS, ...v2RouteMeta()]) {
+        const route = { path: r.path, title: r.title, description: clamp(r.description), image: r.image ? ogFor(r.image) : og(homeHero.coverImage) };
+        const at = routes.findIndex(x => x.path === r.path);
+        if (at === -1) routes.push(route);
+        else routes[at] = { ...routes[at], ...route };
     }
 }
 
@@ -259,11 +271,11 @@ function render(route: Route): string {
         html = html.replace(/(<meta property="og:type"\s+content=")[^"]*(")/, `$1${route.ogType}$2`);
     }
 
-    // Square crops need honest dimensions or Slack and WhatsApp letterbox them.
-    if (route.image.includes('h_1200')) {
-        html = html
-            .replace(/(<meta property="og:image:width"\s+content=")[^"]*(")/, '$11200$2')
-            .replace(/(<meta property="og:image:height"\s+content=")[^"]*(")/, '$11200$2');
+    // The template says 1200x630. Say the real size, or say nothing: a wrong one is letterboxed by Slack and WhatsApp.
+    if (route.image.includes('h=1200')) {
+        html = html.replace(/(<meta property="og:image:height"\s+content=")[^"]*(")/, (_, before, after) => `${before}1200${after}`);
+    } else if (!route.image.includes('h=630')) {
+        html = html.replace(/\s*<meta property="og:image:(?:width|height)"[^>]*>/g, '');
     }
 
     const head: string[] = [`    <meta property="og:url" content="${esc(canonical)}" />`,

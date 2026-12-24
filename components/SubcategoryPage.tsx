@@ -10,6 +10,8 @@ import { img } from '../utils/media';
 import { ulCardNumber } from '../utils/universalLanguage';
 import { artworkById } from './gallery/galleryContent';
 import { useMetaTags } from '../hooks/useMetaTags';
+import { SERIES_PAGES } from '../data/seriesPages';
+import MissingPage from './MissingPage';
 
 // --- Subcategory config ---
 
@@ -26,8 +28,7 @@ interface SubcategoryConfig {
 
 const SLUG_MAP: Record<string, SubcategoryConfig> = {
     'universal-language': {
-        title: 'Universal Language',
-        description: 'Sixty-four works. Each connected to a hexagram from the I Ching and a corresponding Gene Key. A complete symbolic language encoded in layered wood.',
+        ...SERIES_PAGES['universal-language'],
         image: SERIES_DATA.find(s => s.name === 'Universal Language')?.image,
         getPieces: (a) => a.filter(p => p.series === 'Universal Language').sort((left, right) =>
             (ulCardNumber(left.coverImage) ?? Infinity) - (ulCardNumber(right.coverImage) ?? Infinity)
@@ -37,8 +38,7 @@ const SLUG_MAP: Record<string, SubcategoryConfig> = {
         seriesName: 'Universal Language',
     },
     'mandala': {
-        title: 'Mandala',
-        description: 'Sacred geometry forms. Maps of the inner and outer cosmos. Each layer a ring of the palace, moving inward toward the bindu.',
+        ...SERIES_PAGES['mandala'],
         image: SERIES_DATA.find(s => s.name === 'Mandala')?.image,
         getPieces: (a) => a.filter(p => p.series === 'Mandala'),
         filters: ['availability', 'finish', 'hasStory'],
@@ -46,8 +46,7 @@ const SLUG_MAP: Record<string, SubcategoryConfig> = {
         seriesName: 'Mandala',
     },
     'light-codes': {
-        title: 'Light Codes',
-        description: 'Frequencies anchored in matter. Three groups of works engraved in wood, each encoding a different dimension of resonance.',
+        ...SERIES_PAGES['light-codes'],
         image: SERIES_DATA.find(s => s.name === 'Light Codes')?.image,
         getPieces: (a) => a.filter(p => p.series === 'Light Codes'),
         filters: ['availability', 'subcategory'],
@@ -55,8 +54,7 @@ const SLUG_MAP: Record<string, SubcategoryConfig> = {
         seriesName: 'Light Codes',
     },
     'signature-pieces': {
-        title: 'Signature Pieces',
-        description: 'Works outside any series. An animal. A scene. A world compressed into layers of wood and light. Each arrives with its own reason for existing.',
+        ...SERIES_PAGES['signature-pieces'],
         getPieces: (a) => a.filter(p => p.category === 'Multidimensional Art' && p.isSignaturePiece),
         filters: ['availability', 'finish', 'hasStory'],
         showCommissionInvite: true,
@@ -179,6 +177,7 @@ const SubcategoryPage: React.FC = () => {
         return (
             <section className="bg-surface-page min-h-screen pt-32 pb-32 px-6">
                 <div className="max-w-3xl mx-auto text-center">
+                    <MissingPage />
                     <h1 className="font-serif text-4xl text-wood-900 mb-6 font-medium">Not Found</h1>
                     <p className="font-sans text-lg text-wood-600 mb-8">This section does not exist.</p>
                     <Link
