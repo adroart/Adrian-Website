@@ -7,6 +7,7 @@ import type { WallThread, WallWriter } from '../../../utils/pieceWall';
 import { cutoutFor } from '../../../data/v2/cutouts';
 import ArtImage from '../../ArtImage';
 import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
+import PiecePlaces from '../foundation/PiecePlaces';
 import { neighboursOf } from '../piece/neighbours';
 import { STORIES } from '../../../data/generatedStories';
 import { resolveStory } from '../../../data/v2/stories';
@@ -16,7 +17,6 @@ import { wordsCard } from './wordsCard';
 import { instagramHandle, websiteAddress } from '../../../utils/fireGuest';
 import { GlassCard, GuestReader, type Reading, type SendLetter } from './GuestBook';
 import { imageSrc } from '../../../utils/media';
-import { atlasLightPath } from '../foundation/v2Paths';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { altFor, displayTitle } from '../workDisplay';
 
@@ -85,9 +85,10 @@ export const FOUND = {
   shareWords: 'Share your words',
   // Adrian, 00:17 UTC 23 December 2026: the second part is "staying connected not only to the piece
   // and its journey, but also the art project... and other things that I will do in the future".
-  // Drafted, not his: what is offered is a proposal until he says yes.
-  close: 'Stay close to this piece',
-  closeLine: 'Hear when it finds a new home, and see new work first. Rarely, and only that.',
+  // Drafted, not his: what is offered is a proposal until he says yes. It offers only what is
+  // really sent: nothing on the site can tell a guest when a piece moves, so it does not say so.
+  close: 'Stay close',
+  closeLine: 'See new work first. Rarely, and only that.',
   closeEmail: 'Your email',
   closeSend: 'Keep me close',
   closeDone: 'Thank you. Look for one email to confirm.',
@@ -101,10 +102,6 @@ export const FOUND = {
   // Adrian, 19 December 2026 (canon/why/grid-story.md).
   deeper: 'Our dreams, when we show up for them and we put our love into them, they become stronger.',
   deeperUnder: 'Go deeper',
-  piece: 'This piece',
-  pieceLine: 'Its story and how it was made',
-  theGrid: 'The grid',
-  theGridLine: 'Every light, and what they hold',
   own: 'One of your own',
   ownLine: 'Every work, and pieces made for you',
   oneOf: (n: number) => `One of ${n.toLocaleString('en')} lights`,
@@ -700,9 +697,8 @@ const FireFound: React.FC<{
             <p className="v2-found-under">{FOUND.gridUnder}</p>
             {lightCount > 1 && <p className="v2-found-count" data-found-count>{FOUND.oneOf(lightCount)}</p>}
             <p className="v2-found-under v2-found-deeper-line">{FOUND.deeper}</p>
+            <PiecePlaces art={art} at="fire" className="w-full" />
             <nav className="v2-found-ways" aria-label={FOUND.deeperUnder} data-wall-ways>
-              <Link to={piecePath(art)} className="v2-wall-way" data-wall-way="piece"><span className="v2-wall-way-name">{FOUND.piece}</span><span className="v2-wall-way-line">{FOUND.pieceLine}</span></Link>
-              <Link to={atlasLightPath(art.id)} className="v2-wall-way" data-wall-way="grid"><span className="v2-wall-way-name">{FOUND.theGrid}</span><span className="v2-wall-way-line">{FOUND.theGridLine}</span></Link>
               <Link to="/creations" className="v2-wall-way" data-wall-way="own"><span className="v2-wall-way-name">{FOUND.own}</span><span className="v2-wall-way-line">{FOUND.ownLine}</span></Link>
               <a href={ADRIAN_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="v2-wall-way" data-wall-way="follow"><span className="v2-wall-way-name">{FOUND.follow}</span><span className="v2-wall-way-line">{FOUND.followLine}</span></a>
             </nav>

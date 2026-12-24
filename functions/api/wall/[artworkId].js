@@ -33,6 +33,7 @@ import {
   flagWallPost,
   guestIdFor,
   ipHashFor,
+  isWallWork,
   postAsGuest,
   keeperRemoveWallPost,
   postToWall,
@@ -42,7 +43,9 @@ import {
   keeperRemoveLink,
   writeToGuest,
 } from '../_lib/pieceWall.js';
+import { tellKeeperOfFire } from '../_lib/fireLetters.js';
 import { answerGuestLetters } from '../_lib/guestWays.js';
+import { gatherWords, readMandalaWords } from '../_lib/mandalaWords.js';
 import { isAdminEmail } from '../_lib/staff.js';
 import { isV2Request } from '../../gallery.js';
 
@@ -84,7 +87,14 @@ function exact(body) {
     && keys.every((k) => fields.required.includes(k) || fields.optional.includes(k));
 }
 
-export async function onRequest({ request, env, params }) {
+/** Lets the keeper know their fire was fed, after the answer has gone back to the person who fed it. */
+function letterAfter(waitUntil, env, input) {
+  const letter = tellKeeperOfFire(env, input);
+  if (typeof waitUntil === 'function') waitUntil(letter);
+  return letter;
+}
+
+export async function onRequest({ request, env, params, waitUntil }) {
   if (!isV2Request(request, env)) return new Response('Not found', { status: 404 });
   const artworkId = typeof params?.artworkId === 'string' ? params.artworkId : '';
   if (request.method !== 'GET' && request.method !== 'POST') {
@@ -93,15 +103,18 @@ export async function onRequest({ request, env, params }) {
   try {
     if (request.method === 'GET') {
       // Reading needs no account; a signed in reader is told which posts are theirs.
+      const before = new URL(request.url).searchParams.get('before');
+      // The words left for this piece on Mandala Codes stand in the same fire (J16), on its first page.
+      const elsewhere = !before && isWallWork(artworkId) ? readMandalaWords(artworkId) : [];
       const viewer = await verifyRequest(request, env).catch(() => null);
       const guest = viewer?.userId ? null : await guestIdFor(request.headers.get('X-Fire-Guest'));
       const wall = await readWall(env, {
         artworkId,
         viewer: viewer?.userId ?? guest,
         studio: await isStudio(env, viewer),
-        before: new URL(request.url).searchParams.get('before'),
+        before,
       });
-      return jsonResponse(wall, { status: 200, headers: { 'Cache-Control': 'no-store' } }, request, env);
+      return jsonResponse(gatherWords(wall, await elsewhere), { status: 200, headers: { 'Cache-Control': 'no-store' } }, request, env);
     }
     let body;
     try {
@@ -141,6 +154,7 @@ export async function onRequest({ request, env, params }) {
           ipHash: await ipHashFor(clientIp(request)),
           now,
         });
+        if (result.id) letterAfter(waitUntil, env, { publicCode: artworkId, now });
       } else {
         const guestId = await guestIdFor(token);
         if (!guestId) return jsonResponse({ error: 'invalid_input' }, { status: 400 }, request, env);
@@ -164,6 +178,7 @@ export async function onRequest({ request, env, params }) {
         studio,
         now,
       });
+      letterAfter(waitUntil, env, { publicCode: artworkId, by: auth.userId, now });
     } else if (body.action === 'remove') {
       result = await removeOwnWallPost(env, { userId: auth.userId, postId: body.postId, now });
     } else if (body.action === 'flag') {

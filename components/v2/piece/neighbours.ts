@@ -1,5 +1,6 @@
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import type { Artwork } from '../../../types';
+import { ulCardNumber } from '../../../utils/universalLanguage';
 import { groupOf } from '../collection/filters';
 import { sortItems, type GridItem } from '../collection/gridField';
 import { displayTitle, largestCm } from '../workDisplay';
@@ -27,7 +28,9 @@ export function neighboursOf(art: Pick<Artwork, 'id'>, works: Artwork[] = FULL_A
   const items: GridItem[] = shown
     .filter((a) => groupOf(a) === group)
     .map((a) => ({ id: a.id, group, title: displayTitle(a), cm: largestCm(a) }));
-  const order = sortItems(items, 'series');
+  // The 64 have an order of their own: their number, so "48 of 64" and "Universal Language 48" agree (journeys J15).
+  const numbered = group === 'Universal Language' ? new Map(shown.map((a) => [a.id, ulCardNumber(a.coverImage) ?? Infinity])) : null;
+  const order = numbered ? items.sort((a, b) => numbered.get(a.id)! - numbered.get(b.id)!) : sortItems(items, 'series');
   const at = order.findIndex((it) => it.id === me.id);
   const byId = new Map(shown.map((a) => [a.id, a]));
   const n = order.length;

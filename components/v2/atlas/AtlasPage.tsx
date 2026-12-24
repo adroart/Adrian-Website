@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { piecePath } from '../../../utils/pieceSlug';
+import { pieceOfCard, readingIn } from '../../../utils/reading';
 import GlobeCanvas, { useGlobeLights, type AtlasHere, type GlobeHandle } from '../foundation/globe/GlobeCanvas';
 import DoorInvite from '../door/DoorInvite';
 import Placeholder from '../foundation/Placeholder';
@@ -49,6 +50,7 @@ const AtlasPage: React.FC = () => {
   });
 
   const navigate = useNavigate();
+  const location = useLocation();
   const globe = useGlobeLights();
   const board = useDreamBoard();
   const opened = board.openKey ? board.cards.find((c) => c.key === board.openKey) : undefined;
@@ -101,10 +103,27 @@ const AtlasPage: React.FC = () => {
     }, { replace: !key, preventScrollReset: true });
   const bookCard = book ? board.cards.find((c) => bookKeyOf(c) === book) : undefined;
   const bookArt = bookCard ? FULL_ARCHIVE.find((a) => a.id === bookCard.artworkId) : undefined;
-  const toGlobe = (card: BoardCard) => {
-    setSent(card);
+  // Arriving from a card's reading with no piece named: open on the piece that card is.
+  const from = readingIn(location.search);
+  useEffect(() => {
+    const art = from !== null && !params.has('light') && !params.has('book') ? pieceOfCard(from) : null;
+    if (art) setParams((prev) => { const p = new URLSearchParams(prev); p.set('light', art.id); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [from]);
+  // "Fire" on a piece with no book to read yet leads to how a fire is fed, below the board.
+  useEffect(() => {
+    if (location.hash !== '#feeding') return undefined;
+    const t = window.setTimeout(() => document.getElementById('feeding')?.scrollIntoView({ block: 'start' }), 400);
+    return () => window.clearTimeout(t);
+  }, [location.hash, location.key]);
+  // "Globe" on a piece's thread: the planet, turned to this piece's light, which stays named when its record closes.
+  const openedKey = opened?.key;
+  useEffect(() => {
+    if (!opened || face !== 'planet') return;
+    setSent(opened);
     document.getElementById('atlas-globe')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openedKey, face]);
   // And back: from the light on the globe to its words on the board.
   const backToWords = (card: BoardCard) => {
     setFace('dreams');
@@ -186,13 +205,12 @@ const AtlasPage: React.FC = () => {
         <div className="flex flex-col gap-24">
           <DreamBoard
             board={board}
-            onGlobe={toGlobe}
             onHot={setHot}
             hasBook={books.has}
             onBook={setBook}
             onFeed={() => document.querySelector('[data-v2="feed-your-piece"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           />
-          <FeedYourPiece />
+          <FeedYourPiece piece={shown ? FULL_ARCHIVE.find((a) => a.id === shown.artworkId) : undefined} />
         </div>
       </div>
       </div>
@@ -226,7 +244,7 @@ const AtlasPage: React.FC = () => {
         <DoorInvite />
         {/* The other window onto the same grid (journeys J3, J11). Stand-in words until Adrian writes his. */}
         <p className="v2-data text-v2-ink-muted" data-mandala-door>
-          <a href="https://mandalacodes.com/atlas" className="underline underline-offset-4 hover:text-v2-ink">
+          <a href={shown ? `https://mandalacodes.com/atlas?piece=${encodeURIComponent(shown.artworkId)}` : 'https://mandalacodes.com/atlas'} className="underline underline-offset-4 hover:text-v2-ink">
             The 64 as cards, and this grid seen through them · mandalacodes.com
           </a>
         </p>
@@ -236,15 +254,7 @@ const AtlasPage: React.FC = () => {
         art={bookArt}
         place={bookCard?.place ? `${bookCard.place.city}, ${bookCard.place.country}` : bookCard && publicVenueFor(bookCard.artworkId)?.city || null}
         onClose={() => setBook(null)}
-        onDream={bookCard?.dream || bookCard?.answers.length ? () => {
-          setParams((prev) => {
-            const p = new URLSearchParams(prev);
-            p.delete('book');
-            p.delete('face');
-            p.set('light', bookCard.key);
-            return p;
-          });
-        } : undefined}
+        lightKey={bookCard?.key}
       />
       <Placeholder items={['C33']} what="Works in public venues, as their own kind of light." size="min-h-16" className="max-w-6xl mx-auto px-5 md:px-8 mb-10" />
     </div>

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import HeldTray from './HeldTray';
 import { syncNotes } from './notes';
+import ReadingReturn from './ReadingReturn';
 import MenuIcon from './MenuIcons';
 
 /**
@@ -137,6 +138,7 @@ export const V2Bar: React.FC = () => {
             </ul>
           </nav>
         </div>
+        <ReadingReturn />
       </header>
     </>
   );

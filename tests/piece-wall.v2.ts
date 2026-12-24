@@ -65,7 +65,7 @@ test('an address that names no piece says so', async ({ page }) => {
 test('an opened dream leads to its piece\'s guest book', async ({ page }) => {
   await stub(page, WALL);
   await page.goto('/atlas?light=UL-102');
-  await page.locator('[data-record-book]').click();
+  await page.locator('[data-board-record] [data-stop="fire"] a').click();
   const book = page.locator('[data-atlas-book="UL-102"]');
   await expect(book.locator('[data-book-posts]')).toContainText('Standing here in the rain.');
   await expect(book.locator('[data-book-wall]')).toHaveAttribute('href', '/wall/UL-102');
@@ -107,8 +107,8 @@ test('whoever scans the card finds the piece, what others left, their own turn w
   await found.getByRole('button', { name: 'Not now' }).click();
   await expect(found.locator('[data-found="grid"]')).toBeVisible();
   const ways = found.locator('[data-wall-way]');
-  await expect(ways).toHaveCount(4);
-  await expect(found.locator('[data-wall-way="grid"]')).toHaveAttribute('href', '/atlas?light=UL-102');
+  await expect(ways).toHaveCount(2);
+  await expect(found.locator('[data-stop="globe"] a')).toHaveAttribute('href', '/atlas?face=planet&light=UL-102');
   await expect(found.locator('[data-wall-way="follow"]')).toHaveAttribute('href', 'https://www.instagram.com/adrianrasmussen');
   await expect(found.locator('[data-wall-way="own"]')).toHaveAttribute('href', '/creations');
 });
@@ -117,7 +117,7 @@ test('the wall is the public piece\'s own: a piece in someone\'s home opens on t
   await page.goto('/atlas?light=SIG-107');
   const record = page.locator('[data-board-record]');
   await expect(record).toBeVisible();
-  await expect(record.locator('[data-record-book]')).toHaveCount(0);
+  await expect(record.locator('[data-stop="fire"] a')).toHaveAttribute('href', '/atlas?light=SIG-107#feeding');
   await expect(record.locator('[data-record-visitors]')).toHaveCount(0);
 });
 
