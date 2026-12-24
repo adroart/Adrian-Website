@@ -140,7 +140,7 @@ export function sentWords(door: 'spaces' | 'personal', budget: string): { title:
       ? "I'll be in touch within a few days. If the project feels like a fit, we'll schedule a call to talk it through."
       : "I'll be in touch within a few days by email.",
     suggest: door === 'spaces'
-      ? { to: '/creations/multidimensional-art', label: 'See Spatial Installations' }
+      ? { to: '/creations?view=all&category=Multidimensional+Art', label: 'See Spatial Installations' }
       : { to: '/creations', label: 'Explore the Creations' },
   };
 }

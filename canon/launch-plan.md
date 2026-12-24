@@ -111,6 +111,7 @@ On version 2 these addresses still open in the old site's frame, with the old me
 - [ ] Give these pages the version 2 frame (menu and globe foot) and its ground. Their words and order stay as they are (R13). The series pages matter most for search: they hold the Universal Language copy and rankings.
 - [ ] Since PR 233 the older public pages wear the version 2 bar and globe foot (`wearsV2Bar` in `components/v2/foundation/v2Paths.ts`). Recheck the list above against it.
 - [ ] Journeys gap J13 ([journeys.md](journeys.md)): the series pages are a second catalogue beside All works. Proposed: keep the Universal Language page for search, and redirect the other series pages and Illuminated Works to All works with that series chosen. This changes the sitemap and the prerendered heads, and old addresses (flagged for review by CLAUDE.md).
+- [ ] Once version 2 is live, hand Mandala Codes its list ([journeys.md](journeys.md), "What the Mandala Codes side needs", numbers 1 to 4).
 - [ ] Decide the series pages' place: kept as they are in the new frame (recommended, they rank), or folded into All works with the series filter and redirected.
 - [ ] The collector house (`/works`, `/viewing`, `/account`, `/qr`, `/collector`, `/door`) stays separate on purpose (R7). No change.
 - [ ] The cart drawer is still mounted on every page with checkout off. Do not mount it while `shopEnabled` is false.
