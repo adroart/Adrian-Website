@@ -126,7 +126,7 @@ function dreamSql({ tier, removals, filter }) {
 /* Garden questions whose answers stay with the piece and never reach the
    public wall (utils/gardenQuestions.ts onWall: false, canon G48). Keys are
    [a-z0-9-] by the table's own check, so quoting them inline is safe. */
-const OFF_WALL_KEYS_SQL = GARDEN_QUESTIONS.filter((q) => q.onWall === false).map((q) => `'${q.key}'`).join(', ') || "''";
+export const OFF_WALL_KEYS_SQL = GARDEN_QUESTIONS.filter((q) => q.onWall === false).map((q) => `'${q.key}'`).join(', ') || "''";
 
 /* A shining garden answer. Once it shines it stays shining (G17), so it
    outlives a passing of the piece; Adrian's removals leave it out (G18). */

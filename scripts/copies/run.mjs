@@ -22,12 +22,15 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { wordsFromMandala } from '../../functions/api/_lib/mandalaWords.js';
 import { lockedHeader } from '../../utils/wholeCopy.ts';
 import { parseLedgerJsonl, verifyLedgerFile } from '../../utils/registryLedger.ts';
 import { datesToKeep, openPath, settleGone } from './keep.mjs';
 import { drivePlace, folderPlace, safePath, SHAREABLE } from './places.mjs';
-import { LASTING_LINE } from '../../data/v2/lastingLine.ts';
-import { plainFolder, readStoredZip, webPicture, webPicturePath, wordsPage, PICTURE_STYLE } from './plain-folder.mjs';
+import { LASTING_LINE, LASTING_SINCE } from '../../data/v2/lastingLine.ts';
+import { plainFolder, readStoredZip, webPicture, webPicturePath, wordsInRecords, wordsPage, PICTURE_STYLE } from './plain-folder.mjs';
+
+const MANDALA_WALL = 'https://mandalacodes.com/api/wall';
 
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const code = (error) => (/^[a-z][a-z0-9_]*$/.test(error?.message || '') ? error.message : 'unexpected');
@@ -67,6 +70,39 @@ export function siteSource({ base, key, fetchImpl = fetch, wait = pause }) {
       } while (cursor);
       return all;
     },
+    /** Words at the fires and walls, and garden answers that shine. */
+    async words() {
+      const all = [];
+      for (const kind of ['posts', 'answers']) {
+        let after = '';
+        do {
+          const page = await (await locked(`words?${new URLSearchParams({ kind, ...(after ? { after } : {}) })}`)).json();
+          all.push(...page.words);
+          after = page.next || '';
+        } while (after);
+      }
+      return all;
+    },
+    /**
+     * Words left on Mandala Codes, from its public wall. It says itself since when
+     * its visitors are told that words last (lastingSince); null is not yet.
+     */
+    async mandalaWords() {
+      const all = [];
+      let after = '';
+      do {
+        const page = await (await ask(`${MANDALA_WALL}${after ? `?${new URLSearchParams({ after })}` : ''}`)).json();
+        if (page?.ok !== true || !Array.isArray(page.intentions) || page.lastingSince === undefined) throw new Error('mandala_wall_not_understood');
+        if (!page.lastingSince) return [];
+        const since = Date.parse(page.lastingSince);
+        const known = page.intentions.map(wordsFromMandala).filter(Boolean);
+        const told = known.filter(({ post }) => Date.parse(post.createdAt) >= since);
+        all.push(...told.map(({ pieceId, post }) => ({ code: null, work: pieceId, on: post.createdAt, words: post.body })));
+        // Newest first: once one is older, the rest are too.
+        after = told.length < known.length ? '' : page.next || '';
+      } while (after);
+      return all;
+    },
     /** What any visitor can read. Null when there is none. */
     async open(path) { try { return await (await ask(path)).text(); } catch { return null; } },
     receipt: (body) => locked('receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
@@ -76,10 +112,11 @@ export function siteSource({ base, key, fetchImpl = fetch, wait = pause }) {
 /**
  * One look. `places` are copied to independently: one that fails does not stop
  * the others, and a part that fails leaves the copy that was there. `told` is the
- * line people read before they share words; while it is empty, no page of words is made.
+ * line people read before they share words, `since` the moment they began to;
+ * while either is empty, no page of words is made.
  */
 export async function safeCopy({
-  source, places, dist = null, now = new Date(), codeFile = null, minutes = 150, workers = 6, log = console.log, told = LASTING_LINE,
+  source, places, dist = null, now = new Date(), codeFile = null, minutes = 150, workers = 6, log = console.log, told = LASTING_LINE, since = LASTING_SINCE,
 }) {
   const today = now.toISOString().slice(0, 10);
   const stopAt = Date.now() + minutes * 60000;
@@ -156,9 +193,12 @@ export async function safeCopy({
     }
   }));
   // Nobody's words go where they can't come back from before people are told so (G80).
-  if (told && whole.get('records/')) {
+  if (told && since && whole.get('records/')) {
     await part('the words people shared', async () => {
-      const words = Buffer.from(wordsPage(records));
+      const { FULL_ARCHIVE } = await import('../../data/mockData.ts');
+      const titles = new Map(FULL_ARCHIVE.map((work) => [work.id, work.title]));
+      const all = [...wordsInRecords(records), ...await source.words(), ...await source.mandalaWords()];
+      const words = Buffer.from(wordsPage(all, { since, titleOf: (id) => titles.get(id) }));
       await keep('the-words.html', sha(words), async () => words);
     });
   }
@@ -261,6 +301,7 @@ const WHY = {
   second_place_not_set_up: 'the second place is not set up yet',
   shared_place_not_reached: 'its GitHub repository could not be opened',
   record_not_readable: 'the words could not be read out of a piece record, so the older page was kept',
+  mandala_wall_not_understood: 'the wall on Mandala Codes answered in a way the job does not know, so the older page was kept',
   drive_not_set_up: 'Google Drive is not connected yet',
 };
 

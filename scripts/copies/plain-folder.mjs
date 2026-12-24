@@ -178,28 +178,41 @@ function recordData(html) {
   return JSON.parse(found[1]);
 }
 
+/** The dreams and notes in the piece records, as words. The towns in a record stay behind. */
+export function wordsInRecords(records) {
+  return records.map(recordData).flatMap(({ piece, shines, livingHistory }) => {
+    const from = { code: piece.publicCode, work: piece.artworkId, title: piece.title };
+    return [
+      ...(shines?.entries ?? []).map((w) => ({ ...from, on: w.shoneAt, words: w.words, added: w.added ?? [] })),
+      ...(livingHistory?.reflections ?? []).map((w) => ({ ...from, on: w.publishedAt, words: w.words })),
+    ];
+  });
+}
+
 /**
  * The words people let everyone read, piece by piece, for good (canon/rulings.md
- * G80). They come from the piece records, which never hold a name, a private
- * word, or anything the moderator took down. Only the words and their days are
- * taken: the towns in a record stay behind. Practice pieces have no page here.
+ * G80): from the piece records, the fires and walls, the garden, and the wall on
+ * Mandala Codes. None of those hand over a name, a private word, or anything a
+ * moderator took down. `since` is when people began to be told, before they
+ * share, that it lasts; what was shared earlier is left out. Practice pieces too.
  */
-export function wordsPage(records) {
+export function wordsPage(all, { since = '', titleOf = (_id) => undefined } = {}) {
   const day = (value) => esc(String(value).slice(0, 10));
   const lines = (words) => esc(words).replace(/\r?\n/g, '<br>');
-  const pieces = records.map(recordData).filter(({ piece }) => !PRACTICE.test(piece.artworkId)).map(({ piece, shines, livingHistory }) => ({
-    piece,
-    words: [
-      ...(shines?.entries ?? []).map((w) => ({ on: w.shoneAt, words: w.words, added: w.added ?? [] })),
-      ...(livingHistory?.reflections ?? []).map((w) => ({ on: w.publishedAt, words: w.words, added: [] })),
-    ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0)),
-  })).filter(({ words }) => words.length)
-    .sort((a, b) => a.piece.title.localeCompare(b.piece.title, 'en') || (a.piece.publicCode < b.piece.publicCode ? -1 : 1));
-  const one = ({ piece, words }) => `<section id="${esc(piece.publicCode)}"><h2>${esc(piece.title)}</h2><p class="quiet">${esc(piece.artworkId)} · ${esc(piece.publicCode)}</p>${
-    words.map((w) => `<blockquote><p>${lines(w.words)}</p><p class="quiet">${day(w.on)}</p>${
-      w.added.map((more) => `<p>${lines(more.words)}</p><p class="quiet">Added ${day(more.addedAt)}</p>`).join('')}</blockquote>`).join('\n')}</section>`;
+  const told = (value) => !since || Date.parse(value) >= Date.parse(since);
+  const kept = all.filter((w) => told(w.on) && !PRACTICE.test(w.work ?? '')).sort((a, b) => Date.parse(a.on) - Date.parse(b.on));
+  const ids = new Set(kept.map((w) => w.id).filter(Boolean));
+  const under = Map.groupBy(kept.filter((w) => ids.has(w.parent)), (w) => w.parent);
+  const pieces = [...Map.groupBy(kept.filter((w) => !ids.has(w.parent)), (w) => w.code || w.work)].map(([key, words]) => {
+    const work = words.find((w) => w.work)?.work ?? '';
+    return { key, work, title: words.find((w) => w.title)?.title ?? titleOf(work) ?? key, words };
+  }).sort((a, b) => a.title.localeCompare(b.title, 'en') || (a.key < b.key ? -1 : 1));
+  const said = (w) => `${w.question ? `<p class="quiet">${esc(w.question)}</p>` : ''}<p>${lines(w.words)}</p><p class="quiet">${day(w.on)}</p>${
+    (w.added ?? []).filter((more) => told(more.addedAt)).map((more) => `<p>${lines(more.words)}</p><p class="quiet">Added ${day(more.addedAt)}</p>`).join('')}`;
+  const one = ({ key, work, title, words }) => `<section id="${esc(key)}"><h2>${esc(title)}</h2><p class="quiet">${[...new Set([work, key])].filter(Boolean).map(esc).join(' · ')}</p>${
+    words.map((w) => `<blockquote>${said(w)}${(under.get(w.id) ?? []).map((answer) => `<blockquote>${said(answer)}</blockquote>`).join('')}</blockquote>`).join('\n')}</section>`;
   return page('The words people left', `<p class="screen"><a href="START-HERE.html">Back to the start</a></p><h1>The words</h1>
-<p>What people chose to share with a piece, without their names. The code under each title is the same one as in <a href="the-ledger.html">the ledger</a>.</p>
+<p>What people chose to share with a piece, without their names. The code under a title is the same one as in <a href="the-ledger.html">the ledger</a>. Words with only a number under the title were left for the work itself, wherever it hangs.</p>
 ${pieces.map(one).join('\n') || '<p class="quiet">Nobody has shared any words yet.</p>'}`);
 }
 

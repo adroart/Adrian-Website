@@ -7,3 +7,10 @@
  * shown for private words, which their keeper can still destroy.
  */
 export const LASTING_LINE: string = '';
+
+/**
+ * The moment from which everybody saw that line before sharing, such as
+ * '2027-01-15T00:00:00Z': the day after it went live, never earlier. Only words
+ * shared from then on go into a copy that lasts. Set the two together.
+ */
+export const LASTING_SINCE: string = '';
