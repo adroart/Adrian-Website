@@ -193,7 +193,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   another city no longer counts as a change of keeper (it silently took everyone
   off the piece), and someone already on a piece may ask for it or be handed it.
   Safe to run twice. Apply after 070. Until it is, nobody can be asked on and
-  everything else works as before. Not yet applied anywhere.
+  everything else works as before. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/071_piece_people.sql`
 
@@ -203,7 +203,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   `guest_words_claims` which guest words someone took into their account.
   Nothing in them can be edited or deleted. Needs 056, 063, 065 and 070 first.
   Safe to run twice. Until it is applied everything reads as before and adding
-  says it is not open yet. Not yet applied anywhere.
+  says it is not open yet. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/072_words_added.sql`
 
