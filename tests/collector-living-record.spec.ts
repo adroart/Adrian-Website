@@ -319,13 +319,20 @@ test('authors control each private entry after an actual passing, without giving
       await page.getByRole('button', { name: tab, exact: true }).click();
     };
     await openHistory(nextKeeper, 'How it moved');
-    await expect(page.getByText('Bali, Indonesia', { exact: false })).toHaveCount(0);
+    // The keeper never chose, so the next one reads their place (G76). A guest's reflection stays closed.
+    await expect(page.getByText(/Bali, Indonesia/)).toBeVisible();
     await page.getByRole('button', { name: 'What was written', exact: true }).click();
     await expect(page.getByText(reflectionBody, { exact: true })).toHaveCount(0);
     await openHistory(keeper, 'How it moved');
     await expect(page.getByText(/Bali, Indonesia/)).toBeVisible();
     const permission = page.getByRole('checkbox', { name: 'Later keepers may read this' });
+    await expect(permission).toBeChecked();
+    await permission.uncheck();
     await expect(permission).not.toBeChecked();
+    await openHistory(nextKeeper, 'How it moved');
+    await expect(page.getByRole('button', { name: 'Add a place milestone' })).toBeVisible();
+    await expect(page.getByText('Bali, Indonesia', { exact: false })).toHaveCount(0);
+    await openHistory(keeper, 'How it moved');
     await permission.check();
     await expect(permission).toBeChecked();
     if (process.env.STUDIO_SCREENSHOTS) await page.screenshot({ path: `${process.env.STUDIO_SCREENSHOTS}/former-author-permission-${testInfo.project.name}.png`, fullPage: true, animations: 'disabled' });
