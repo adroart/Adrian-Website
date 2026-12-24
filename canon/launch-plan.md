@@ -74,7 +74,7 @@ The hazard is the journal, not the SQL. D1 remembers applied files by name. File
   The journal ends at `051_invoice_quote_source.sql`. That was 16 December. Files have been added since: on 24 December the run is twenty files, `052` to `070`. Note that 052 (the living record) goes in with them: it was held back until now and the keeper rollout flag stays off.
 
   **Preview** (`adrian-website-preview`): 63 journal rows, 109 tables. It holds everything, but 056 to 061 were applied by hand. 060 and 061 cannot run twice, so a blind apply there is not safe until their six names are recorded in its journal.
-- [x] The preview's journal tells the truth up to `067` (24 December). `068` and `069` came after; whether they are applied there is not confirmed.
+- [x] The preview's journal tells the truth up to `070`, with nothing pending (24 December, reported by the session that applied `068` to `070`).
 - [x] Two `inquiries` tables. `main` has its own `056_inquiries.sql` with other columns. Rehearsed: if production has that table, the run stops at `058` with half the files applied. The check used to call that database safe; it now says so and stops. What to do then is in [scripts/v2/launch-inquiries-carry-over.md](../scripts/v2/launch-inquiries-carry-over.md): move the old table aside, apply, carry every old request over. `tests/launch-inquiries.test.mjs`. **Whether production has that table is still unknown.** The check answers it.
 - [ ] From now on apply with `wrangler d1 migrations apply`, never `d1 execute --file`, so the journal stays true. `060` and `061` are not safe to run twice.
 - [ ] Back up production first: `npx wrangler d1 export adrian-website --remote --output backup-YYYY-MM-DD.sql`, kept off the repo.

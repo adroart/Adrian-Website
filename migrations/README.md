@@ -103,8 +103,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   person signed, never on an anonymous dream or a garden answer. Safe to run
   twice. Until it is applied, `/api/collector/links` answers 503
   `links_unavailable` and the wall shows signatures without links. Also holds
-  two short lines of their own (`about`, `open_to`), added before any apply. Not yet
-  applied anywhere; preview first.
+  two short lines of their own (`about`, `open_to`), added before any apply. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/062_caretaker_links.sql`
 
@@ -114,7 +113,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   with when, by whom and why; the words cannot change once posted. Safe to run
   twice. Until it is applied, `/api/wall/<id>` answers 503 `wall_unavailable`
   and the wall page says it is not open yet (the preview shows labelled
-  sample words). Not yet applied anywhere; preview first, after 062.
+  sample words). Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/063_piece_walls.sql`
 
@@ -125,7 +124,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   holder took off their piece's fire, with its kind; never deleted, only put
   back by the studio; the post's row is never touched). Safe to
   run twice. Apply right after 063, together: once 064 is missing the wall
-  reads answer 503 `wall_unavailable`. Not yet applied anywhere.
+  reads answer 503 `wall_unavailable`. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/064_piece_fires.sql`
 
@@ -135,7 +134,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   and a one-way hash of where the words came from to slow floods (never read
   back). The words themselves stay ordinary `piece_wall_posts` rows. Safe to
   run twice. Apply right after 064. Until it is, guests are asked to sign in
-  as before. Not yet applied anywhere.
+  as before. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/065_piece_wall_guests.sql`
 
@@ -144,7 +143,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   `short_link_changes` keeps every change of direction. A link is never
   deleted and its code never changes. Safe to run twice. Until it is applied
   `/Q/<code>` answers 503 and the directory on `/qr` lists everything else.
-  Not yet applied anywhere. Apply to production before anything is engraved.
+  Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production. Apply to production before anything is engraved.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/066_short_links.sql`
 
@@ -154,7 +153,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   says yes from their inbox; `piece_wall_link_removals` holds one link taken down
   as abuse while the words stay; `piece_wall_letters` counts letters passed on,
   never their words. Safe to run twice. Apply right after 065. Until it is,
-  guests can still leave a name and an Instagram. Not yet applied anywhere.
+  guests can still leave a name and an Instagram. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/067_guest_book_ways.sql`
 
@@ -162,8 +161,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   fed, Adrian 23 December 2026, canon/rulings.md G70). One table,
   `fire_letters`: for each keeper and piece, when the last letter went, whether
   they stopped them, and the random key in the stop link. Safe to run twice.
-  Until it is applied, fires work as before and no letter is sent. Not yet
-  applied anywhere.
+  Until it is applied, fires work as before and no letter is sent. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/068_fire_letters.sql`
 
@@ -174,7 +172,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   holds what a giver seals in a piece before anyone keeps it;
   `piece_hand_overs` and `claim_silence_seen` belong to passing it on (G74).
   Safe to run twice. Nothing reads these while
-  `LAUNCH_FLAGS.pieceIsKey` is off. Not yet applied anywhere.
+  `LAUNCH_FLAGS.pieceIsKey` is off. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/069_keeper_backup_email.sql`
 
@@ -184,6 +182,6 @@ Some migrations are applied to production by hand, on purpose, after review:
   a trigger on `keeper_pieces` destroys the words in the moment the piece gets a
   new keeper. Adds `destroyed_at` to `collector_garden_answers`, so it needs 056
   first and **cannot run twice**. Until it is applied the choice is not shown
-  and private words are shared. Not yet applied anywhere.
+  and private words are shared. Applied to adrian-website-preview (by its journal, 24 December 2026); not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/070_private_words_on_passing.sql`
