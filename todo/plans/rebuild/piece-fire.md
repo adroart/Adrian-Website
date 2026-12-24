@@ -42,9 +42,14 @@ with no sign in, sees what others left first ("be the first" when empty, the fir
 marked for good), shows a first name and, if they like, an Instagram handle beside their
 words on the public wall, and can share a story card of their words beside the piece. No
 likes, no counts, no messages from the artist. Without accounts: a hashed device token
-(so they can take their own words down), a hidden field for machines, six posts an hour
-from one place. Migration 065 `piece_wall_guests`; until it is applied, guests are asked
+(so they can take their own words down), a hidden field for machines, sixty posts an hour
+from one connection (raised from six, 23 December, so a full gallery fits). Migration 065 `piece_wall_guests`; until it is applied, guests are asked
 to sign in as before. The hold is about one second.
+
+23 December, 12:01 (G70): the keeper gets a letter when someone feeds the fire, with the words
+in it and one link to stop. The first words go at once; what comes in the next day is gathered
+into one. Words that nothing follows wait for the timed run (`collector/letters-runner.js`),
+which has to be switched on at launch.
 
 ## How it works
 
@@ -102,7 +107,7 @@ Dark glass, his pick of ten, in two places: the scanning screens with the page u
   (`FIRE_CARD_WORDS` in `utils/fireCard.ts`) and the holder's panel (`FIRE` in
   `components/v2/wall/WallPage.tsx`).
 - ~~Whether guests should be able to feed without an account (a name only). Today they need one.~~ Superseded 23 December 2026: they do, with a first name and an optional Instagram handle (G62, below).
-- Migrations 063 to 067 applied (preview first), with his typed yes. Until then nothing real can be left or sent.
+- Migrations 063 to 068 applied (preview first), with his typed yes. Until then nothing real can be left or sent.
 - The guest book's drafted words (`BOOK` in `GuestBook.tsx`, `WORDS` in `AtlasBook.tsx`, the letters lines in `WallPage.tsx`) and the two emails in `guestWays.js`.
 
 ## Where

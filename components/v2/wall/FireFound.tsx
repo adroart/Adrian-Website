@@ -85,9 +85,10 @@ export const FOUND = {
   shareWords: 'Share your words',
   // Adrian, 00:17 UTC 23 December 2026: the second part is "staying connected not only to the piece
   // and its journey, but also the art project... and other things that I will do in the future".
-  // Drafted, not his: what is offered is a proposal until he says yes.
-  close: 'Stay close to this piece',
-  closeLine: 'Hear when it finds a new home, and see new work first. Rarely, and only that.',
+  // Drafted, not his: what is offered is a proposal until he says yes. It offers only what is
+  // really sent: nothing on the site can tell a guest when a piece moves, so it does not say so.
+  close: 'Stay close',
+  closeLine: 'See new work first. Rarely, and only that.',
   closeEmail: 'Your email',
   closeSend: 'Keep me close',
   closeDone: 'Thank you. Look for one email to confirm.',

@@ -12,8 +12,9 @@
  */
 
 import { ROOM_RENDERS } from './roomRenders';
+import { round8 } from './roomRenders8';
 
-export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'hallway', 'office', 'lobby', 'terrace', 'garden', 'teahouse'] as const;
+export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'kitchen', 'entrance', 'library', 'loft', 'gallery', 'lounge', 'restaurant', 'boardroom', 'spa', 'meditation', 'ceremony', 'veranda', 'hallway', 'office', 'lobby', 'terrace', 'garden', 'teahouse'] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 
 export type FurnitureKind = 'sofa' | 'bed' | 'table' | 'console' | 'desk' | 'bench' | 'plant' | 'door' | 'lamp' | 'chair';
@@ -97,6 +98,116 @@ export const ROOMS: Room[] = [
       { kind: 'chair', xCm: 130, widthCm: 48, heightCm: 90 },
       { kind: 'chair', xCm: 270, widthCm: 48, heightCm: 90 },
     ],
+  },
+  // Rooms round 8 (24 December 2026): rendered places, measured; on the preview only. The take shown is ROUND_8_PICKS.
+  {
+    type: 'kitchen',
+    name: 'Kitchen',
+    previewOnly: true,
+    wallWidthCm: round8('kitchen').ref.distanceCm,
+    wallHeightCm: round8('kitchen').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('kitchen').furniture,
+  },
+  {
+    type: 'entrance',
+    name: 'Entrance hall',
+    previewOnly: true,
+    wallWidthCm: round8('entrance').ref.distanceCm,
+    wallHeightCm: round8('entrance').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('entrance').furniture,
+  },
+  {
+    type: 'library',
+    name: 'Library',
+    previewOnly: true,
+    wallWidthCm: round8('library').ref.distanceCm,
+    wallHeightCm: round8('library').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('library').furniture,
+  },
+  {
+    type: 'loft',
+    name: 'Loft',
+    previewOnly: true,
+    wallWidthCm: round8('loft').ref.distanceCm,
+    wallHeightCm: round8('loft').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('loft').furniture,
+  },
+  {
+    type: 'gallery',
+    name: 'Private gallery',
+    previewOnly: true,
+    wallWidthCm: round8('gallery').ref.distanceCm,
+    wallHeightCm: round8('gallery').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('gallery').furniture,
+  },
+  {
+    type: 'lounge',
+    name: 'Hotel lounge',
+    previewOnly: true,
+    wallWidthCm: round8('lounge').ref.distanceCm,
+    wallHeightCm: round8('lounge').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('lounge').furniture,
+  },
+  {
+    type: 'restaurant',
+    name: 'Restaurant',
+    previewOnly: true,
+    wallWidthCm: round8('restaurant').ref.distanceCm,
+    wallHeightCm: round8('restaurant').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('restaurant').furniture,
+  },
+  {
+    type: 'boardroom',
+    name: 'Boardroom',
+    previewOnly: true,
+    wallWidthCm: round8('boardroom').ref.distanceCm,
+    wallHeightCm: round8('boardroom').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('boardroom').furniture,
+  },
+  {
+    type: 'spa',
+    name: 'Spa',
+    previewOnly: true,
+    wallWidthCm: round8('spa').ref.distanceCm,
+    wallHeightCm: round8('spa').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('spa').furniture,
+  },
+  {
+    type: 'meditation',
+    name: 'Meditation room',
+    previewOnly: true,
+    wallWidthCm: round8('meditation').ref.distanceCm,
+    wallHeightCm: round8('meditation').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('meditation').furniture,
+  },
+  {
+    type: 'ceremony',
+    name: 'Ceremony hall',
+    previewOnly: true,
+    wallWidthCm: round8('ceremony').ref.distanceCm,
+    wallHeightCm: round8('ceremony').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('ceremony').furniture,
+  },
+  {
+    type: 'veranda',
+    name: 'Veranda',
+    setting: 'outside',
+    previewOnly: true,
+    wallWidthCm: round8('veranda').ref.distanceCm,
+    wallHeightCm: round8('veranda').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: round8('veranda').furniture,
   },
   {
     type: 'hallway',
