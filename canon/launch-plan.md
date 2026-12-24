@@ -30,12 +30,12 @@ It must come down before the switch, because version 2 keeps its own files under
 
 ## Waiting on Adrian
 
-In the order they are needed. Only 1 to 4 hold the launch.
+In the order they are needed. Only 2 to 4 hold the launch.
 
-1. **Rendered rooms at launch.** P2 says launch uses a real photograph or none. R14, later the same day, chose Spaces as his art rendered into rooms. Do rooms labelled Render go public, or do Spaces and the room view wait for photographs?
+1. **Rendered rooms at launch.** Answered 24 December: they go public, marked "Render" (P2, R14).
 2. **The privacy page and the terms.** What each must cover is listed in [Stage 8](#stage-8--legal-and-privacy). The words are his.
 3. **Yes to the live database.** First to read it, then to back it up and add version 2's tables (Stage 2). Two separate yeses.
-4. **Which mailbox receives requests.** They go to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page says hello@adrianrasmussen.com.
+4. **Which mailbox receives requests.** They go to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page says hello@adrianrasmussen.com. He agreed to hello@ on 24 December; move requests there once he confirms mail to it arrives.
 5. **Stock.** S2: until he counts a piece it reads "Confirm availability". The site can launch like that.
 6. **Yes to two small fixes on the live site.** The film on the current home page, which Safari may refuse (Stage 9), and `www` going to the bare address (Stage 12).
 7. **The count wording** on a piece page ("One of five at this size"). Rulings conflict 16.
@@ -127,7 +127,7 @@ The public build hides anything marked as a stand-in. What that leaves, room by 
 | Opening | Film, tag, five originals, doors. Every original reads "Confirm availability" | Stock counted (Waiting 3) |
 | All works | 173 works, filters. "Available" filter is empty | Stock |
 | Piece page | Price, size, story, family. "One of five at this size" | Count wording (Waiting 6) |
-| Spaces, room view | Eight drawn rooms labelled Render | His ruling (Waiting 1) |
+| Spaces, room view | Eight drawn rooms labelled Render | Ready (his yes, 24 December) |
 | Coming into form | Film and words; four of five stages have no picture | His sketch time-lapses and stage photographs, or the band shortens |
 | Atlas | Globe with only the studio lit, an empty dream board, Feed the fire as a try-it | Production has no placements or dreams yet. Decide whether the dream board shows before the first dream |
 | Commission | His words and both doors | Ready |
