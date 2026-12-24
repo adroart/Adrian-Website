@@ -46,6 +46,7 @@ const ArtworkInvitations = lazy(() => import('./components/admin/ArtworkInvitati
 const CaretakerDoorAdmin = lazy(() => import('./components/admin/CaretakerDoor'));
 const StockCountAdmin = lazy(() => import('./components/admin/StockCount'));
 const InquiriesAdmin = lazy(() => import('./components/admin/Inquiries'));
+const WordsPeopleLeft = lazy(() => import('./components/admin/WordsPeopleLeft'));
 const CollectorSales = lazy(() => import('./components/admin/CollectorSales'));
 const PaidInvoiceReview = lazy(() => import('./components/admin/PaidInvoiceReview'));
 const PeopleAndPieces = lazy(() => import('./components/admin/PeopleAndPieces'));
@@ -304,6 +305,7 @@ const SiteShell: React.FC = () => {
               <Route path="door" element={<CaretakerDoorAdmin />} />
               <Route path="stock" element={<StockCountAdmin />} />
               <Route path="inquiries" element={<InquiriesAdmin />} />
+              <Route path="words" element={<WordsPeopleLeft />} />
               <Route path="collector-sales" element={<CollectorSales />} />
               <Route path="collector-sales/invoices/:invoiceId" element={<PaidInvoiceReview />} />
               <Route path="atlas-sales" element={<AtlasPendingSales />} />

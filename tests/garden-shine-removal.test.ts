@@ -119,4 +119,37 @@ describe('removing a shining garden answer from the studio', () => {
     assert.equal((await call(env, removal({ keeperPieceId: 'kp-two' }))).status, 404);
     assert.equal((await call(env, removal({ contentId: 'cga-nothing' }))).status, 404);
   });
+
+  it('lists the words that shine for the studio screen, and drops one once it is taken down', async () => {
+    const { db, env } = fixture();
+    db.exec(`INSERT INTO profiles (user_id, birth_date, birth_time, birth_place_label, lat, lng, tz_id, computed_json)
+      SELECT id, '1980-01-15', '12:00', 'Private birthplace', 0, 0, 'UTC', '{}' FROM users WHERE auth_user_id = 'auth-adult'`);
+    db.exec(`INSERT INTO collector_dreams
+      (id, keeper_piece_id, author_user_id, body, scope, visibility, public_shared_at, idempotency_key, created_at, updated_at)
+      VALUES ('dream-shared', 'kp-two', 'auth-adult', 'a shared dream', 'family', 'anonymous', '${NOW}', 'key-dream-shared', '${NOW}', '${NOW}')`);
+    const list = async () => {
+      sessionData = { session: { id: 'session-1' }, user: { id: 'user-1', email: 'artist@example.com', emailVerified: true } };
+      const { onRequest } = await import('../functions/api/admin/shine-removals.js');
+      const response = await onRequest({ env, request: new Request(`${ORIGIN}/api/admin/shine-removals?list=shining`) } as any);
+      assert.equal(response.status, 200);
+      return (await response.json()).words;
+    };
+    const before = await list();
+    assert.deepEqual(before.map((w: any) => w.id).sort(), ['cga-shining', 'dream-shared']);
+    assert.ok(!JSON.stringify(before).includes('Private Name') && !JSON.stringify(before).includes('auth-adult'));
+    for (const word of before) {
+      assert.equal((await call(env, removal({
+        contentId: word.id, keeperPieceId: word.keeperPieceId, idempotencyKey: `studio-words-${word.id}`,
+      }))).status, 201);
+    }
+    assert.deepEqual(await list(), []);
+  });
+
+  it('does not list anything to someone who is not the studio', async () => {
+    const { env } = fixture();
+    sessionData = null;
+    const { onRequest } = await import('../functions/api/admin/shine-removals.js');
+    const response = await onRequest({ env, request: new Request(`${ORIGIN}/api/admin/shine-removals?list=shining`) } as any);
+    assert.equal(response.status, 401);
+  });
 });

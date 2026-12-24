@@ -24,6 +24,7 @@
  * answer of the garden (migration 056, collector_garden_shine_removals).
  *
  * GET lists the dream removals recorded for one piece.
+ * GET ?list=shining lists every shone word still standing, for /admin/words.
  *
  * Guarded like every registry-wide admin write: admin session for reads,
  * plus the registry step-up unlock for the write (mirrors maintenance.js and
@@ -78,13 +79,75 @@ async function regenerateOne(env, keeperPieceId, generatedAt) {
   });
 }
 
+/**
+ * Every shone dream and garden answer still standing, newest first, with the
+ * two ids a removal needs. Body and piece only: the writer is never named.
+ * It leans wide on purpose. A dream hidden for another reason may be listed,
+ * but nothing the public can read is left out.
+ */
+const SHINING_LIMIT = 500;
+
+async function listShining(env) {
+  const read = async (sql) => {
+    try {
+      const { results } = await env.DB.prepare(sql).bind(SHINING_LIMIT).all();
+      return results || [];
+    } catch (error) {
+      if (isMissingTableError(error)) return null;
+      throw error;
+    }
+  };
+  try {
+    const [dreams, answers] = await Promise.all([
+      read(`SELECT dream.id, dream.keeper_piece_id, piece.piece_id AS artwork_id, piece.public_code,
+                   NULL AS question, dream.body, dream.public_shared_at AS shone_at
+              FROM collector_dreams dream
+              JOIN keeper_pieces piece ON piece.id = dream.keeper_piece_id
+              LEFT JOIN collector_shine_removals removal ON removal.content_id = dream.id
+             WHERE dream.public_shared_at IS NOT NULL
+               AND (dream.public_revoked_at IS NULL OR dream.public_revoked_at = dream.archived_at)
+               AND removal.id IS NULL
+             ORDER BY dream.public_shared_at DESC, dream.id DESC LIMIT ?1`),
+      read(`SELECT answer.id, answer.keeper_piece_id, piece.piece_id AS artwork_id, piece.public_code,
+                   answer.question_text AS question, answer.body, answer.shone_at
+              FROM collector_garden_answers answer
+              JOIN keeper_pieces piece ON piece.id = answer.keeper_piece_id
+              LEFT JOIN collector_garden_shine_removals removal ON removal.answer_id = answer.id
+             WHERE answer.tier = 'shine' AND removal.id IS NULL
+             ORDER BY answer.shone_at DESC, answer.id DESC LIMIT ?1`),
+    ]);
+    if (!dreams && !answers) return migrationNotApplied();
+    const all = [...(dreams || []), ...(answers || [])]
+      .sort((a, b) => String(b.shone_at).localeCompare(String(a.shone_at)));
+    return jsonResponse({
+      ok: true,
+      // More exist than are shown: the screen says so instead of looking complete.
+      more: all.length > SHINING_LIMIT
+        || dreams?.length === SHINING_LIMIT || answers?.length === SHINING_LIMIT,
+      words: all.slice(0, SHINING_LIMIT).map((row) => ({
+        id: row.id,
+        keeperPieceId: row.keeper_piece_id,
+        artworkId: row.artwork_id,
+        publicCode: row.public_code ?? null,
+        question: row.question ?? null,
+        body: row.body,
+        shoneAt: row.shone_at,
+      })),
+    });
+  } catch {
+    return jsonResponse({ ok: false, error: 'shining_list_failed' }, 500);
+  }
+}
+
 async function handleGet(request, env) {
   const unauthorized = await requireAdmin(request, env);
   if (unauthorized) return unauthorized;
   const missingDb = requireDb(env);
   if (missingDb) return missingDb;
 
-  const keeperPieceId = normalizedId(new URL(request.url).searchParams.get('keeperPieceId'));
+  const params = new URL(request.url).searchParams;
+  if (params.get('list') === 'shining') return listShining(env);
+  const keeperPieceId = normalizedId(params.get('keeperPieceId'));
   if (!keeperPieceId) return jsonResponse({ ok: false, error: 'invalid_keeper_piece_id' }, 400);
 
   try {

@@ -58,6 +58,7 @@ export const STUDIO_AREAS: Record<'sales' | 'publishing' | 'tools', { title: str
           { label: 'The door', href: '/admin/door' },
           { label: 'Plate registry', href: '/admin/pieces' },
           { label: 'People and pieces', href: '/admin/people' },
+          { label: 'Words people left', href: '/admin/words' },
           { label: 'Plate and recovery wizard', href: '/admin/pieces/wizard' },
           { label: 'Maintenance', href: '/admin/maintenance' },
           { label: 'Succession', href: '/admin/succession' },
@@ -85,7 +86,7 @@ export function studioNavigationArea(pathname: string): string | undefined {
   if (isWithin(pathname, '/admin/publishing') || publishingTools.some(tool => isWithin(pathname, tool.href))) {
     return '/admin/publishing';
   }
-  if (['artworks', 'register', 'registrations', 'certificates', 'invitations', 'door', 'pieces', 'people', 'maintenance', 'succession']
+  if (['artworks', 'register', 'registrations', 'certificates', 'invitations', 'door', 'pieces', 'people', 'words', 'maintenance', 'succession']
     .some(path => isWithin(pathname, `/admin/${path}`))) return '/admin/artworks';
   return undefined;
 }
