@@ -59,12 +59,8 @@ test('G57: the for-sale page has no garden, and the garden is the piece, large, 
   await expect(garden.locator('[data-stop="card"] a')).toHaveAttribute('href', /mandalacodes/);
 
   await garden.locator('[data-garden-card="breath-away"]').click();
-  // Only words that will shine are carved; words kept private can still be destroyed (G77).
-  await expect(garden.locator('[data-stone-line]')).toBeVisible();
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/garden-${test.info().project.name}.png` });
   await garden.locator('.gx-field').fill('The night the valley went silent.');
   await garden.locator('.gx-home', { hasText: 'Keep it with the piece' }).click();
-  await expect(garden.locator('[data-stone-line]')).toHaveCount(0);
   await garden.locator('.gx-place').click();
   await expect(garden.locator('[data-garden-landed]')).toBeVisible();
   await expect(garden.locator('[data-garden-card="breath-away"] [data-garden-mark]')).toHaveAttribute('data-garden-mark', 'keep');

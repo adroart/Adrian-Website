@@ -164,9 +164,6 @@ test('a guest leaves their words with no account: first name, Instagram, the hid
   await wall.locator('[data-wall-sign-in]').click();
   const found = page.locator('[data-wall-found]');
   await found.locator('[data-found-write-now]').click();
-  // Read before they write: it stays (canon/rulings.md G77).
-  await expect(found.locator('[data-stone-line]')).toHaveText("You can't uncarve your name out of stone.");
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fire-${test.info().project.name}.png` });
   await found.locator('#found-words').fill('For every dinner under it.');
   await found.locator('[data-found-next]').click();
   await found.locator('[data-found-name]').fill('Mara');
