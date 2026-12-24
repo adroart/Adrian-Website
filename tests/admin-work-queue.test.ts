@@ -17,7 +17,7 @@ const keepers = [
   front_svg_sha256: null, back_svg_sha256: null,
   identity_backup_status: 'verified', identity_backup_reference: `identity/${id}.json`,
   identity_backup_sha256: 'a'.repeat(64), registration_status: 'registered',
-  plate_generated_at: null, plate_activated_at: null,
+  plate_generated_at: null, plate_activated_at: null, lineage_event_count: 0,
 }));
 
 function rows(sql: string, bindings: unknown[]): Row[] {
@@ -146,6 +146,19 @@ describe('admin work queue', () => {
       /collector@example\.com|paid-token|request-token|accepted-private-token|Private Collector|\bMira\b|\bNoah\b|\bLeah\b/,
     );
     assert.deepEqual(await readAdminWorkQueue({ DB: database() }, { now: NOW }), result);
+  });
+
+  it('puts a piece whose history does not check out first, by name', async () => {
+    const damaged = keepers.find(({ id }) => id === 'kp-ready')!;
+    damaged.lineage_event_count = 1;
+    try {
+      const result = await readAdminWorkQueue({ DB: database() }, { now: NOW });
+      assert.equal(result.queue.items[0].state, 'kept_off_the_map');
+      assert.equal(result.queue.items[0].title, 'Artwork UL-102');
+      assert.equal(result.queue.items[0].href, '/admin/pieces?keeperPieceId=kp-ready');
+    } finally {
+      damaged.lineage_event_count = 0;
+    }
   });
 
   it('fails closed instead of returning a clean queue when any source fails', async () => {

@@ -89,10 +89,13 @@ describe('how one piece is made (P24, P28, P30)', () => {
     assert.equal(layersApart(undefined), 0);
   });
 
-  it('the one cut sheet grows into the whole stack, each sheet painted after it lands', () => {
+  it('the whole piece stands in bare wood first, then each sheet is painted in turn', () => {
     // At the start of the painting only the first sheet is there, bare.
     assert.deepEqual(sheetAt(0, 0), { land: 1, paint: 0 });
     for (let place = 1; place <= 5; place += 1) assert.deepEqual(sheetAt(0, place), { land: 0, paint: 0 });
+    // By a fifth of the way every sheet stands in bare wood, and nothing is painted yet but the first begins.
+    for (let place = 0; place <= 5; place += 1) assert.equal(sheetAt(0.15, place).land, 1);
+    for (let place = 0; place <= 5; place += 1) assert.equal(sheetAt(0.15, place).paint, 0);
     // Sheets join in order, and none is painted before it has landed.
     for (let q = 0; q <= 1; q += 0.05) {
       for (let place = 1; place <= 5; place += 1) {
@@ -170,7 +173,7 @@ describe('how one piece is made (P24, P28, P30)', () => {
 it('P45: the figure beside the piece reads the same scroll as the piece', () => {
   assert.equal(nowFor('cutting', { in: 1, hold: 0 }, 6, 9)?.figure, '0%');
   assert.equal(nowFor('cutting', { in: 1, hold: 1 }, 6, 9)?.figure, '100%');
-  assert.equal(nowFor('painting', { in: 0, hold: 0 }, 6, 9)?.figure, '1 / 6');
+  assert.equal(nowFor('painting', { in: 0, hold: 0 }, 6, 9)?.figure, '0 / 6');
   assert.equal(nowFor('painting', { in: 1, hold: 1 }, 6, 9)?.figure, '6 / 6');
   assert.equal(nowFor('crystals', { in: 1, hold: 1 }, 6, 9)?.figure, '9 / 9');
   assert.equal(nowFor('sketch', { in: 1, hold: 1 }, 6, 9), null);

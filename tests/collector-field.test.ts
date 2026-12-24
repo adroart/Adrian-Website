@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { describe, it } from 'node:test';
 
-import { onRequest as atlasRequest } from '../functions/api/atlas.js';
+import { onRequest as atlasRequest, piecesKeptOffTheMap } from '../functions/api/atlas.js';
 import { projectCollectorField } from '../functions/api/_lib/collectorField.js';
 import { buildLineageEvent } from '../functions/api/_lib/lineage.js';
 
@@ -525,12 +525,16 @@ describe('canonical collector field projection', () => {
     }
   });
 
-  it('fails closed when native lineage is tampered after registration', async () => {
+  it('leaves only the damaged piece off the map when its history is tampered after registration', async () => {
     const database = databaseThroughCollectorField();
     try {
       await insertRegisteredIdentity(database, {
         id: 'kp-tampered', artworkId: 'UL-100', keeperUserId: 'auth-holder',
         eventAt: '2026-08-09T01:00:00.000Z', eventHashSeed: 'a',
+      });
+      await insertRegisteredIdentity(database, {
+        id: 'kp-sound', artworkId: 'UL-101', keeperUserId: 'auth-holder',
+        eventAt: '2026-08-09T02:00:00.000Z', eventHashSeed: 'b',
       });
       database.exec(`
         DROP TRIGGER artwork_lineage_no_update;
@@ -542,19 +546,26 @@ describe('canonical collector field projection', () => {
         request: new Request('https://adrianrasmussen.com/api/atlas'),
         env: { DB: d1(database) },
       });
-      assert.equal(response.status, 409);
-      assert.deepEqual(await response.json(), { ok: false, error: 'atlas_integrity_error' });
+      assert.equal(response.status, 200);
+      const { state } = await response.json() as any;
+      assert.deepEqual(state.lights.map((light: any) => light.artworkId), ['UL-101']);
+      assert.equal(state.lights[0].identity[0].ordinal !== null, true);
+      assert.deepEqual((await piecesKeptOffTheMap({ DB: d1(database) })).map((piece) => piece.id), ['kp-tampered']);
     } finally {
       database.close();
     }
   });
 
-  it('fails closed when a permanent ordinal is detached from its first bind', async () => {
+  it('leaves only the damaged piece off the map when its ordinal is detached from its first bind', async () => {
     const database = databaseThroughCollectorField();
     try {
       await insertRegisteredIdentity(database, {
         id: 'kp-detached-ordinal', artworkId: 'UL-100', keeperUserId: 'auth-holder',
         eventAt: '2026-08-09T01:00:00.000Z', eventHashSeed: 'a',
+      });
+      await insertRegisteredIdentity(database, {
+        id: 'kp-sound', artworkId: 'UL-101', keeperUserId: 'auth-holder',
+        eventAt: '2026-08-09T02:00:00.000Z', eventHashSeed: 'b',
       });
       database.exec(`
         DROP TRIGGER collector_claim_ordinals_no_delete;
@@ -565,8 +576,11 @@ describe('canonical collector field projection', () => {
         request: new Request('https://adrianrasmussen.com/api/atlas'),
         env: { DB: d1(database) },
       });
-      assert.equal(response.status, 409);
-      assert.deepEqual(await response.json(), { ok: false, error: 'atlas_integrity_error' });
+      assert.equal(response.status, 200);
+      const { state } = await response.json() as any;
+      assert.deepEqual(state.lights.map((light: any) => light.artworkId), ['UL-101']);
+      assert.equal(state.lights[0].identity[0].ordinal !== null, true);
+      assert.deepEqual((await piecesKeptOffTheMap({ DB: d1(database) })).map((piece) => piece.id), ['kp-detached-ordinal']);
     } finally {
       database.close();
     }

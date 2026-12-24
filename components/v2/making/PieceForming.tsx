@@ -23,7 +23,7 @@ const TakeApart3D = lazy(() => import('../three/TakeApart3D'));
  * December 2026: "At no point is it coming out of connection"):
  *   the sketch       a pencil render of the piece (SKETCH_RENDERS), or its traced outline;
  *   the cutting      the drawing does not move: a blank of wood stands on it, the laser traces each opening of the top sheet and the cut-outs drop away;
- *   the painting     the other sheets join beneath it, one by one, each painted as it joins;
+ *   the painting     the other sheets join beneath it in bare wood, then each is painted in turn;
  *   glued together   the painted stack splits apart, so every sheet is seen, then seats, slowly, with no shadows;
  *   the crystals     eight cut gemstones are set around the centre, then one in the centre;
  *   the wall         the view draws back and the piece hangs in a room.
@@ -74,43 +74,19 @@ export function paintingAt(stage: StepStage | undefined): number {
   return clamp01(stage.in * 0.14 + stage.hold * 0.9);
 }
 
-/** One sheet in the growing stack: how far it has landed and how far it is painted, 0 to 1 each. The first sheet is already there; the others join in `order`. */
+/**
+ * One sheet of the stack through the painting: how far it has arrived and how far it is painted, 0 to 1 each.
+ * The whole piece stands first in bare wood (Adrian, 23 December 2026: "the vector with the basic wood color on it
+ * and then each one being painted till it comes more and more into focus"): every sheet is in place early, and
+ * then each is painted in turn, so there is never a dark gap where a sheet has yet to come.
+ */
 export function sheetAt(q: number, place: number): { land: number; paint: number } {
-  if (place === 0) return { land: 1, paint: clamp01(q / 0.14) };
-  const t = clamp01((q - (0.1 + (place - 1) * 0.15)) / 0.24);
-  return { land: clamp01(t / 0.4), paint: clamp01((t - 0.4) / 0.6) };
+  const land = place === 0 ? 1 : clamp01((q - 0.015 * place) / 0.07);
+  return { land, paint: clamp01((q - (0.15 + place * 0.14)) / 0.14) };
 }
 
-/** A cut gemstone seen from above: girdle, table and the facets between them, drawn as a vector. */
-const GEM_RING = (r: number, turn: number) => Array.from({ length: 8 }, (_, i) => {
-  const a = ((i + turn) / 8) * 2 * Math.PI;
-  return [50 + Math.cos(a) * r, 50 + Math.sin(a) * r] as const;
-});
-const GEM_OUT = GEM_RING(48, 0.5);
-const GEM_MID = GEM_RING(34, 0);
-const GEM_TABLE = GEM_RING(21, 0.5);
-const pts = (list: ReadonlyArray<readonly [number, number]>) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-/* The facet tones live in master.css (.v2-gem-0 to .v2-gem-7, -girdle, -table, -line). */
-const GEM = (
-  <svg viewBox="0 0 100 100" data-gem>
-    <polygon points={pts(GEM_OUT)} className="v2-gem-girdle" />
-    {GEM_OUT.map((p, i) => (
-      <React.Fragment key={i}>
-        {/* Girdle facets: two triangles from each corner of the girdle to the star points. */}
-        <polygon points={pts([p, GEM_MID[i], GEM_MID[(i + 1) % 8]])} className={`v2-gem-${i}`} />
-        <polygon points={pts([p, GEM_MID[(i + 1) % 8], GEM_OUT[(i + 1) % 8]])} className={`v2-gem-${(i + 3) % 8}`} />
-        {/* Star and kite facets, up to the table. */}
-        <polygon points={pts([GEM_MID[i], GEM_TABLE[(i + 7) % 8], GEM_TABLE[i]])} className={`v2-gem-${(i + 5) % 8}`} />
-        <polygon points={pts([GEM_MID[i], GEM_TABLE[i], GEM_MID[(i + 1) % 8]])} className={`v2-gem-${(i + 2) % 8}`} />
-      </React.Fragment>
-    ))}
-    <polygon points={pts(GEM_TABLE)} className="v2-gem-table" />
-    <polygon points={pts([GEM_TABLE[4], GEM_TABLE[5], GEM_TABLE[6], [50, 50]])} className="v2-gem-0" />
-    <polygon points={pts(GEM_OUT)} className="v2-gem-line" strokeWidth="1.5" />
-    <polygon points={pts(GEM_MID)} className="v2-gem-line" strokeWidth="0.6" opacity="0.6" />
-    <polygon points={pts(GEM_TABLE)} className="v2-gem-line" strokeWidth="0.8" opacity="0.7" />
-  </svg>
-);
+/** A cut gemstone seen from above: a picture of one clear stone, shaded facet by facet (scripts/v2/making/build-gem.py), until a real stone is photographed. */
+const GEM = <img src="/v2/making/gem.webp" alt="" data-gem />;
 
 const PieceForming: React.FC<{
   art: Artwork;
@@ -236,6 +212,12 @@ const PieceForming: React.FC<{
   const count = flat ? flat.order.length + 1 : 0;
   const liftOf = (n: number) => (count > 1 ? ((n - 1) / (count - 1)) * smooth(clamp01(spread * 1.35 - (count - n) * 0.07)) : 0);
   const sheets = flat ? [flat.first, ...flat.order].map((n, place) => ({ n, ...sheetAt(q, place) })) : [];
+  // The painting itself (P47): the photograph in the bare wood colour covers the stack, and colour comes to it softly,
+  // one sheet's share at a time. Both are the same photograph, so nothing gaps; it gives way to the stack as the gluing begins.
+  const woodIn = flat && stage.painting && laser >= 1 ? smooth(clamp01(q / 0.12)) : 0;
+  const woodOut = 1 - clamp01((gluing?.in ?? 0) * 5);
+  const painting = woodIn > 0 && woodOut > 0;
+  const covered = woodIn >= 1 && woodOut >= 1;
 
   return (
     <div
@@ -279,7 +261,7 @@ const PieceForming: React.FC<{
                 className="v2-forming-sheet"
                 data-sheet={s.n}
                 data-landing={s.land < 1 ? 'true' : undefined}
-                style={{ ...(s.land < 1 ? { opacity: s.land } : {}), '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, '--v2-sheet-lift': liftOf(s.n).toFixed(4), ...(s.land <= 0 ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
+                style={{ ...(s.land < 1 ? { opacity: s.land } : {}), '--v2-sheet-in': s.land.toFixed(3), '--v2-sheet-side': s.n > flat.first ? 1 : -1, '--v2-sheet-lift': liftOf(s.n).toFixed(4), ...(s.land <= 0 || covered ? { visibility: 'hidden' as const } : {}) } as React.CSSProperties}
               >
                 {s.n === flat.first && laser < 1
                   ? <CutTrace src={`${flat.base}/bare-${s.n}.webp`} blank={`${flat.base}/blank.webp`} progress={laser} />
@@ -289,6 +271,30 @@ const PieceForming: React.FC<{
                 <img src={`${flat.base}/painted-${s.n}.webp`} alt="" style={sweep(s.paint)} />
               </div>
             ))}
+            {painting && flat && (
+              <div className="v2-forming-sheet v2-forming-paint" data-forming-paint style={{ opacity: Math.min(woodIn, woodOut) }}>
+                <img src={`${flat.base}/wood.webp`} alt="" />
+                {sheets.map((s, place) => {
+                  if (s.paint <= 0) return null;
+                  // Colour blooms outward from the centre, soft at its edge; the back board, last, simply completes the photograph.
+                  const reach = -22 + smooth(s.paint) * 110;
+                  const bloom = `radial-gradient(circle at 50% 50%, black ${reach.toFixed(1)}%, transparent ${(reach + 22).toFixed(1)}%)`;
+                  const sheet = `url("${flat.base}/mask-${s.n}.webp")`;
+                  const last = place === sheets.length - 1;
+                  const mask = s.paint >= 1 ? (last ? undefined : sheet) : last ? bloom : `${bloom}, ${sheet}`;
+                  return (
+                    <React.Fragment key={s.n}>
+                      <img
+                        src={`${flat.base}/photo.webp`}
+                        alt=""
+                        data-paint-sheet={s.n}
+                        style={mask ? { WebkitMaskImage: mask, maskImage: mask, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' } : undefined}
+                      />
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -345,6 +351,23 @@ const PieceForming: React.FC<{
         })}
       </div>
     </div>
+  );
+};
+
+/**
+ * The crystals once they are set, laid over any picture of the piece that fills
+ * its box exactly (Adrian, 24 December 2026: "The crystals that you put on should
+ * live with it"): the piece carries them off the wall, into the globe, and on.
+ */
+export const PieceStones: React.FC<{ id: string }> = ({ id }) => {
+  const points = CRYSTAL_POINTS[id] ?? [];
+  if (!points.length) return null;
+  return (
+    <span className="v2-stones-over" aria-hidden="true" data-piece-stones>
+      {points.map(([x, y]) => (
+        <span key={`${x}-${y}`} className="v2-stones-over-stone" style={{ '--v2-stone-x': x, '--v2-stone-y': y } as React.CSSProperties}>{GEM}</span>
+      ))}
+    </span>
   );
 };
 
