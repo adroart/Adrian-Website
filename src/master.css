@@ -953,6 +953,8 @@
 .v2-about-step { position: relative; display: grid; gap: 1.5rem; align-items: center; }
 @media (min-width: 768px) { .v2-about-step { grid-template-columns: 3fr 2fr; gap: 3rem; } .v2-about-step > p { grid-column: 1; } }
 .v2-about-step > * { transform: translate3d(0, calc((1 - var(--in)) * 48px), 0); opacity: calc(0.25 + min(1, var(--in) * 1.4) * 0.75); }
+/* Words rise but never dim below reading contrast (D21: dim words by colour, not opacity); only the works fade in. */
+.v2-about-step > p { opacity: 1; }
 .v2-timeline > li.v2-about-step::before { transform: scale(calc(0.4 + 0.6 * var(--in))); opacity: calc(0.3 + 0.7 * var(--in)); }
 .v2-about-step-works { display: flex; align-items: center; gap: 1rem; }
 .v2-about-step-works .v2-about-work img { height: clamp(5rem, 11vw, 8.5rem); }
@@ -2479,6 +2481,10 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 @media (max-width: 63.99rem) { .v2-pullback-globe { --drop: -12svh; } }
 /* R39: the works rise in behind the held globe, not after it: the field slides under the end of the pull back, its top edge soft. */
 .v2-pullback + .v2-opening-field { margin-top: -55svh; z-index: 0; }
+/* Phones (24 Dec walk): the Atlas words fill the lower half under the globe, so the works rise later and never run under them. */
+@media (max-width: 47.99rem) { .v2-pullback + .v2-opening-field { margin-top: -22svh; } }
+/* Wide screens: the works still slide under the globe's end (R40) but start below the Atlas words, never under them. */
+@media (min-width: 48rem) { .v2-pullback + .v2-opening-field { margin-top: -32svh; } }
 /* Boxes whose words run long keep their title at the top, not at the foot. */
 @media (min-width: 48rem) { .v2-tag-wide.v2-tag-top { align-items: start; } }
 .v2-tag-wide .v2-tag-body > :last-child { margin-bottom: 0; }
@@ -3079,6 +3085,14 @@ html:not([data-v2-notes]) [data-honest-label="placeholder"] { visibility: hidden
 .v2-board-mark i { width: 0.45rem; height: 0.45rem; border: 1px solid currentColor; }
 @media (min-width: 64rem) { .v2-board-back { left: 2rem; bottom: 2rem; } }
 body:has([data-held-tray]) .v2-board-back { bottom: 6rem; }
+/* Phones (24 Dec walk): the button folds to its mark while scrolling down, so it never sits on the words,
+   and the page ends with room for it, so the foot line is never under it. */
+.v2-board-word { display: inline-block; max-width: 10rem; overflow: hidden; white-space: nowrap; transition: max-width 0.28s ease, opacity 0.2s ease; }
+.v2-board-back { transition: padding 0.28s ease, gap 0.28s ease, border-color 0.2s, background 0.2s; }
+.v2-board-back[data-folded] { gap: 0; padding: 0 0.95rem; }
+.v2-board-back[data-folded] .v2-board-word { max-width: 0; opacity: 0; }
+@media (max-width: 63.99rem) { body:has([data-board-back]) { padding-bottom: 5rem; } }
+@media (prefers-reduced-motion: reduce) { .v2-board-word, .v2-board-back { transition: none; } }
 /* Writings on version 2 (23 Dec 2026, "just look like a block grid of text"): one writing leads with its
    picture and his line, then the four chapters as rows of picture, title and first line. Pictures whole (A43). */
 .v2-wpage { padding: 0 1.25rem 4rem; max-width: 80rem; margin: 0 auto; background: transparent; }
@@ -3322,3 +3336,7 @@ html[data-piece-hold='on'] [data-v2='piece'] [data-piece-story], html[data-piece
   background: linear-gradient(to bottom, transparent, var(--color-v2-title) 30%, var(--color-v2-title) 70%, transparent);
   box-shadow: 0 0 8px rgb(255 226 180 / 0.55);
   transform: scaleY(clamp(0, calc((var(--in) - 0.15) * 1.6), 1)); opacity: calc(0.9 - var(--out) * 0.6); will-change: transform; }
+
+/* Old pages worn under the v2 bar (24 Dec walk): the round floating up arrow sat over the reading text on phones and is an
+   icon; these pages already end with a Return to top line, so the floating one stays away. */
+body:has([data-v2-worn]) [data-back-to-top] { display: none; }
