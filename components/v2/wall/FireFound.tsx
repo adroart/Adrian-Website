@@ -11,6 +11,7 @@ import PiecePlaces from '../foundation/PiecePlaces';
 import { neighboursOf } from '../piece/neighbours';
 import { STORIES } from '../../../data/generatedStories';
 import { resolveStory } from '../../../data/v2/stories';
+import { LASTING_LINE } from '../../../data/v2/lastingLine';
 import FormingParticles, { type FormingHandle } from '../opening/FormingParticles';
 import SoftGlow from './SoftGlow';
 import { wordsCard } from './wordsCard';
@@ -575,6 +576,7 @@ const FireFound: React.FC<{
                   {art.coverImage && <ArtImage publicId={art.coverImage} alt="" variant="tile" className="v2-found-warm-art" />}
                 </div>
                 <p className="v2-found-line v2-found-line-small">{FOUND.toWhoever}</p>
+                {LASTING_LINE && <p className="v2-found-seen" data-lasting-line>{LASTING_LINE}</p>}
                 <label className="sr-only" htmlFor="found-words">{FOUND.words}</label>
                 <textarea id="found-words" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={7}
                   placeholder={FOUND.wordsHint} className="v2-found-field" autoFocus />

@@ -168,7 +168,7 @@ const YourWordsPage: React.FC = () => {
       {ready && ready.mine.words.length > 0 && (
         <section className="flex flex-col gap-6" aria-label={PAGE.title} data-words-list>
           {ready.mine.words.map((entry) => (
-            <Entry key={entry.id} entry={entry}><WriteOn onAdd={add(entry)} max={entry.kind === 'post' ? 2000 : 4000} /></Entry>
+            <Entry key={entry.id} entry={entry}><WriteOn onAdd={add(entry)} max={entry.kind === 'post' ? 2000 : 4000} privately={entry.home !== 'shine'} /></Entry>
           ))}
         </section>
       )}

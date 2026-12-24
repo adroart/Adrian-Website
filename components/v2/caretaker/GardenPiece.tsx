@@ -10,6 +10,7 @@ import { dayOf, type AddedWords } from '../../../utils/yourWords';
 import { ADDED, AddedList } from '../words/Added';
 import type { DreamTier } from '../../collector/api';
 import { COPY } from '../../collector/copy';
+import { LASTING_LINE } from '../../../data/v2/lastingLine';
 import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from '../../collector/garden';
 import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
@@ -371,6 +372,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
               <AddedList added={standing.added} wordsClass="gx-standing-words" />
             </div>
           )}
+          {LASTING_LINE && (open === 0 || tier === 'shine') && <p className="gx-guide" data-lasting-line>{LASTING_LINE}</p>}
           <textarea
             ref={field}
             className="gx-field"

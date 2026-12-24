@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { LASTING_LINE } from '../../../data/v2/lastingLine';
 import { dayOf, newAdditionKey, type AddedWords } from '../../../utils/yourWords';
 
 /*
@@ -49,7 +50,9 @@ export const WriteOn: React.FC<{
   max?: number;
   /** also offer the way to everything they wrote */
   all?: boolean;
-}> = ({ onAdd, max = 2000, all = false }) => {
+  /** private words: their keeper can still have them destroyed, so the lasting line is not for them (G76, G77) */
+  privately?: boolean;
+}> = ({ onAdd, max = 2000, all = false, privately = false }) => {
   const field = useId();
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState('');
@@ -78,6 +81,7 @@ export const WriteOn: React.FC<{
   }
   return (
     <form onSubmit={send} className="v2-letter" data-write-on-form>
+      {LASTING_LINE && !privately && <p className="v2-glass-when" data-lasting-line>{LASTING_LINE}</p>}
       <label className="sr-only" htmlFor={field}>{ADDED.field}</label>
       <textarea id={field} value={body} onChange={(e) => setBody(e.target.value)} maxLength={max} rows={4} placeholder={ADDED.field} autoFocus className="v2-found-field" />
       {said && <p className="v2-glass-when" role="alert">{said}</p>}
