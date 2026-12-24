@@ -1132,6 +1132,10 @@ same code it has always carried; no piece ever receives a second public code. An
 claim, binding the piece with the true Ownership Code, outranks any earlier claim made
 without it, so the number can never be permanently taken from its rightful caretaker.
 
+> 23 December 2026: this holds only over an invitation or an artist's transfer, and never for
+> someone who has already kept the piece. A keeper who passes a piece on by email has chosen the
+> next one, and the code they still know cannot undo it (G21, G24). They ask like anyone else.
+
 **The passing by email waits for acceptance, and it can be stopped.** A caretaker-initiated
 passing reads the receiver's email back before sending, requires the receiver to sign in with
 a verified account matching that exact address, expires after 30 days unaccepted, and can be

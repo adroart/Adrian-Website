@@ -284,7 +284,7 @@ describe('thirty-day passing via lazy silence windows', () => {
       assert.deepEqual(await touch(DAY7), { status: 'pending', remindersSent: 0 });
       assert.equal(sentEmails.length, 1);
       assert.deepEqual(sentEmails[0].to, ['steward@example.com']);
-      assert.match(sentEmails[0].subject, /UL-100/);
+      assert.match(sentEmails[0].subject, /^Art of Living is waiting for your answer$/);
       assert.equal(windowRow(fx, windowId).status, 'reminded');
 
       // Day 21 and day 28 touches send their reminders. The final immutable

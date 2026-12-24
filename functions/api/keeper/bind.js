@@ -353,7 +353,7 @@ export async function onRequest(context) {
             await sendInitialSilenceNotice(env.DB, env, {
               windowId: openedWindow.windowId,
               keeperUserId: existing.keeper_user_id,
-              pieceLabel: `${pieceId} · ${editionNumber}`,
+              pieceId, publicCode,
             }, nowIso);
           }
         } catch (windowError) {
