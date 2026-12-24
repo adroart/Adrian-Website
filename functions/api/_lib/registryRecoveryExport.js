@@ -14,104 +14,119 @@ function plainRows(result) {
   return (Array.isArray(result?.results) ? result.results : []).map((row) => ({ ...row }));
 }
 
-const REFERENCED_AUTH_USER_IDS_SQL = `
-  SELECT sender_user_id AS id FROM caretaker_passing_requests
-  UNION SELECT keeper_user_id AS id FROM keeper_pieces WHERE keeper_user_id IS NOT NULL
-  UNION SELECT author_user_id FROM keeper_intentions WHERE author_user_id IS NOT NULL
-  UNION SELECT actor_user_id FROM artwork_claim_evidence WHERE actor_user_id IS NOT NULL
-  UNION SELECT requester_user_id FROM artwork_claim_requests WHERE requester_user_id IS NOT NULL
-  UNION SELECT routed_to_user_id FROM artwork_claim_requests WHERE routed_to_user_id IS NOT NULL
-  UNION SELECT resolved_by_user_id FROM artwork_claim_requests WHERE resolved_by_user_id IS NOT NULL
-  UNION SELECT expected_from_user_id FROM artwork_transfer_intents WHERE expected_from_user_id IS NOT NULL
-  UNION SELECT target_user_id FROM artwork_transfer_intents WHERE target_user_id IS NOT NULL
-  UNION SELECT user_id FROM artwork_transfer_parties WHERE user_id IS NOT NULL
-  UNION SELECT administrator_user_id FROM registry_maintenance_events
-    WHERE administrator_user_id IS NOT NULL
-  UNION SELECT administrator_user_id FROM registry_recovery_qualifications
-    WHERE administrator_user_id IS NOT NULL
-  UNION SELECT registered_by_user_id FROM keeper_pieces WHERE registered_by_user_id IS NOT NULL
-  UNION SELECT administrator_user_id FROM artwork_identity_recovery_qualifications
-    WHERE administrator_user_id IS NOT NULL
-  UNION SELECT created_by_user_id FROM artwork_invitations WHERE created_by_user_id IS NOT NULL
-  UNION SELECT revoked_by_user_id FROM artwork_invitations WHERE revoked_by_user_id IS NOT NULL
-  UNION SELECT redeemed_by_user_id FROM artwork_invitation_redemptions
-    WHERE redeemed_by_user_id IS NOT NULL
-  UNION SELECT created_by_user_id FROM certificate_templates WHERE created_by_user_id IS NOT NULL
-  UNION SELECT assigned_by_user_id FROM certificate_assignment_operations
-    WHERE assigned_by_user_id IS NOT NULL
-  UNION SELECT updated_by_user_id FROM certificate_artwork_overrides
-    WHERE updated_by_user_id IS NOT NULL
-  UNION SELECT changed_by_user_id FROM certificate_override_history
-    WHERE changed_by_user_id IS NOT NULL
-  UNION SELECT author_user_id FROM collector_dreams WHERE author_user_id IS NOT NULL
-  UNION SELECT author_user_id FROM collector_dream_markers WHERE author_user_id IS NOT NULL
-  UNION SELECT author_user_id FROM collector_dream_mutations WHERE author_user_id IS NOT NULL
-  UNION SELECT keeper_user_id FROM collector_dream_rituals WHERE keeper_user_id IS NOT NULL
-  UNION SELECT created_by_user_id FROM artist_reconnection_cases
-    WHERE created_by_user_id IS NOT NULL
-  UNION SELECT created_by_user_id FROM artist_artwork_records
-    WHERE created_by_user_id IS NOT NULL
-  UNION SELECT verified_by_user_id FROM artist_verified_sales
-    WHERE verified_by_user_id IS NOT NULL
-  UNION SELECT actor_user_id FROM artist_reconnection_events
-    WHERE actor_user_id IS NOT NULL
-  UNION SELECT actor_user_id FROM artist_artwork_record_events
-    WHERE actor_user_id IS NOT NULL
-  UNION SELECT actor_user_id FROM artist_verified_sale_events
-    WHERE actor_user_id IS NOT NULL
-  UNION SELECT json_extract(before_json, '$.verifiedByUserId')
+/**
+ * D1 refuses a SELECT joined from more than five others, though the SQLite the
+ * tests run on allows hundreds. So a long list of places to look is asked in
+ * nested groups of four, each opened by an empty row that names the column.
+ */
+function unionOf(selects) {
+  if (selects.length === 1) return selects[0];
+  const groups = [];
+  for (let start = 0; start < selects.length; start += 4) {
+    groups.push(`SELECT id FROM (SELECT NULL AS id WHERE 0 UNION ${selects.slice(start, start + 4).join(' UNION ')})`);
+  }
+  return unionOf(groups);
+}
+
+/** Every place that names an account the registry depends on. */
+const REFERENCED_AUTH_USER_IDS = [
+  `SELECT sender_user_id AS id FROM caretaker_passing_requests`,
+  `SELECT keeper_user_id AS id FROM keeper_pieces WHERE keeper_user_id IS NOT NULL`,
+  `SELECT author_user_id FROM keeper_intentions WHERE author_user_id IS NOT NULL`,
+  `SELECT actor_user_id FROM artwork_claim_evidence WHERE actor_user_id IS NOT NULL`,
+  `SELECT requester_user_id FROM artwork_claim_requests WHERE requester_user_id IS NOT NULL`,
+  `SELECT routed_to_user_id FROM artwork_claim_requests WHERE routed_to_user_id IS NOT NULL`,
+  `SELECT resolved_by_user_id FROM artwork_claim_requests WHERE resolved_by_user_id IS NOT NULL`,
+  `SELECT expected_from_user_id FROM artwork_transfer_intents WHERE expected_from_user_id IS NOT NULL`,
+  `SELECT target_user_id FROM artwork_transfer_intents WHERE target_user_id IS NOT NULL`,
+  `SELECT user_id FROM artwork_transfer_parties WHERE user_id IS NOT NULL`,
+  `SELECT administrator_user_id FROM registry_maintenance_events
+    WHERE administrator_user_id IS NOT NULL`,
+  `SELECT administrator_user_id FROM registry_recovery_qualifications
+    WHERE administrator_user_id IS NOT NULL`,
+  `SELECT registered_by_user_id FROM keeper_pieces WHERE registered_by_user_id IS NOT NULL`,
+  `SELECT administrator_user_id FROM artwork_identity_recovery_qualifications
+    WHERE administrator_user_id IS NOT NULL`,
+  `SELECT created_by_user_id FROM artwork_invitations WHERE created_by_user_id IS NOT NULL`,
+  `SELECT revoked_by_user_id FROM artwork_invitations WHERE revoked_by_user_id IS NOT NULL`,
+  `SELECT redeemed_by_user_id FROM artwork_invitation_redemptions
+    WHERE redeemed_by_user_id IS NOT NULL`,
+  `SELECT created_by_user_id FROM certificate_templates WHERE created_by_user_id IS NOT NULL`,
+  `SELECT assigned_by_user_id FROM certificate_assignment_operations
+    WHERE assigned_by_user_id IS NOT NULL`,
+  `SELECT updated_by_user_id FROM certificate_artwork_overrides
+    WHERE updated_by_user_id IS NOT NULL`,
+  `SELECT changed_by_user_id FROM certificate_override_history
+    WHERE changed_by_user_id IS NOT NULL`,
+  `SELECT author_user_id FROM collector_dreams WHERE author_user_id IS NOT NULL`,
+  `SELECT author_user_id FROM collector_dream_markers WHERE author_user_id IS NOT NULL`,
+  `SELECT author_user_id FROM collector_dream_mutations WHERE author_user_id IS NOT NULL`,
+  `SELECT keeper_user_id FROM collector_dream_rituals WHERE keeper_user_id IS NOT NULL`,
+  `SELECT created_by_user_id FROM artist_reconnection_cases
+    WHERE created_by_user_id IS NOT NULL`,
+  `SELECT created_by_user_id FROM artist_artwork_records
+    WHERE created_by_user_id IS NOT NULL`,
+  `SELECT verified_by_user_id FROM artist_verified_sales
+    WHERE verified_by_user_id IS NOT NULL`,
+  `SELECT actor_user_id FROM artist_reconnection_events
+    WHERE actor_user_id IS NOT NULL`,
+  `SELECT actor_user_id FROM artist_artwork_record_events
+    WHERE actor_user_id IS NOT NULL`,
+  `SELECT actor_user_id FROM artist_verified_sale_events
+    WHERE actor_user_id IS NOT NULL`,
+  `SELECT json_extract(before_json, '$.verifiedByUserId')
     FROM artist_verified_sale_events
     WHERE json_valid(before_json)
       AND json_type(before_json, '$.verifiedByUserId') = 'text'
       AND length(json_extract(before_json, '$.verifiedByUserId')) BETWEEN 1 AND 256
       AND json_extract(before_json, '$.verifiedByUserId') =
-        trim(json_extract(before_json, '$.verifiedByUserId'))
-  UNION SELECT json_extract(after_json, '$.verifiedByUserId')
+        trim(json_extract(before_json, '$.verifiedByUserId'))`,
+  `SELECT json_extract(after_json, '$.verifiedByUserId')
     FROM artist_verified_sale_events
     WHERE json_valid(after_json)
       AND json_type(after_json, '$.verifiedByUserId') = 'text'
       AND length(json_extract(after_json, '$.verifiedByUserId')) BETWEEN 1 AND 256
       AND json_extract(after_json, '$.verifiedByUserId') =
-        trim(json_extract(after_json, '$.verifiedByUserId'))
-  UNION SELECT uploaded_by_user_id FROM artist_artwork_media
-    WHERE uploaded_by_user_id IS NOT NULL
-  UNION SELECT created_by_user_id FROM artist_artwork_ledger_entries
-    WHERE created_by_user_id IS NOT NULL
-  UNION SELECT keeper_user_id FROM artwork_contributor_invitations
-    WHERE keeper_user_id IS NOT NULL
-  UNION SELECT intended_recipient_user_id FROM artwork_contributor_invitations
-    WHERE intended_recipient_user_id IS NOT NULL
-  UNION SELECT revoked_by_keeper_user_id FROM artwork_contributor_revocations
-    WHERE revoked_by_keeper_user_id IS NOT NULL
-  UNION SELECT accepted_by_user_id FROM artwork_contributor_invitation_acceptances
-    WHERE accepted_by_user_id IS NOT NULL
-  UNION SELECT contributor_user_id FROM artwork_contributor_access_grants
-    WHERE contributor_user_id IS NOT NULL
-  UNION SELECT keeper_user_id FROM artwork_contributor_access_grants
-    WHERE keeper_user_id IS NOT NULL
-  UNION SELECT bridge.auth_user_id FROM users AS bridge
+        trim(json_extract(after_json, '$.verifiedByUserId'))`,
+  `SELECT uploaded_by_user_id FROM artist_artwork_media
+    WHERE uploaded_by_user_id IS NOT NULL`,
+  `SELECT created_by_user_id FROM artist_artwork_ledger_entries
+    WHERE created_by_user_id IS NOT NULL`,
+  `SELECT keeper_user_id FROM artwork_contributor_invitations
+    WHERE keeper_user_id IS NOT NULL`,
+  `SELECT intended_recipient_user_id FROM artwork_contributor_invitations
+    WHERE intended_recipient_user_id IS NOT NULL`,
+  `SELECT revoked_by_keeper_user_id FROM artwork_contributor_revocations
+    WHERE revoked_by_keeper_user_id IS NOT NULL`,
+  `SELECT accepted_by_user_id FROM artwork_contributor_invitation_acceptances
+    WHERE accepted_by_user_id IS NOT NULL`,
+  `SELECT contributor_user_id FROM artwork_contributor_access_grants
+    WHERE contributor_user_id IS NOT NULL`,
+  `SELECT keeper_user_id FROM artwork_contributor_access_grants
+    WHERE keeper_user_id IS NOT NULL`,
+  `SELECT bridge.auth_user_id FROM users AS bridge
     WHERE bridge.id IN (
       SELECT user_id FROM collector_person_privacy
       UNION SELECT user_id FROM collector_piece_privacy
       UNION SELECT user_id FROM collector_consent_history
-    ) AND bridge.auth_user_id IS NOT NULL
-  UNION SELECT COALESCE(
+    ) AND bridge.auth_user_id IS NOT NULL`,
+  `SELECT COALESCE(
       json_extract(before_json, '$.keeperUserId'),
       json_extract(before_json, '$.keeper_user_id')
     ) FROM registry_maintenance_events
     WHERE json_valid(before_json) AND COALESCE(
       json_extract(before_json, '$.keeperUserId'),
       json_extract(before_json, '$.keeper_user_id')
-    ) IS NOT NULL
-  UNION SELECT COALESCE(
+    ) IS NOT NULL`,
+  `SELECT COALESCE(
       json_extract(after_json, '$.keeperUserId'),
       json_extract(after_json, '$.keeper_user_id')
     ) FROM registry_maintenance_events
     WHERE json_valid(after_json) AND COALESCE(
       json_extract(after_json, '$.keeperUserId'),
       json_extract(after_json, '$.keeper_user_id')
-    ) IS NOT NULL
-`;
+    ) IS NOT NULL`,
+];
 
 const REFERENCED_COLLECTOR_USER_IDS_SQL = `
   SELECT user_id AS id FROM collector_person_privacy
@@ -127,10 +142,11 @@ const REFERENCED_COLLECTOR_USER_IDS_SQL = `
 `;
 
 function tableStatement(env, table, livingTablesPresent = true) {
-  const referencedUsersSql = REFERENCED_AUTH_USER_IDS_SQL + (livingTablesPresent ? `
-    UNION SELECT author_user_id FROM collector_reflections
-    UNION SELECT author_user_id FROM collector_place_milestones
-  ` : '');
+  const referencedUsersSql = unionOf(livingTablesPresent ? [
+    ...REFERENCED_AUTH_USER_IDS,
+    'SELECT author_user_id FROM collector_reflections',
+    'SELECT author_user_id FROM collector_place_milestones',
+  ] : REFERENCED_AUTH_USER_IDS);
   if (table === 'user') {
     return env.DB.prepare(
       `WITH referenced_users(id) AS (${referencedUsersSql})
