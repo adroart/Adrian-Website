@@ -13,14 +13,20 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
+import { V2_HEADS, v2RouteMeta } from '../data/v2/routeMeta';
+
 // /gallery is not here: it leads straight into a room (H14), and the room is.
 const ROOMS = [
   '/', '/creations', '/creations?view=all', '/making', '/commission',
   '/commission/spaces', '/commission/personal', '/about', '/atlas',
   '/creations/creation-unfolding', '/creations/doorways-of-the-unknown-48',
-  '/room/doorways-of-the-unknown-48', '/writings', '/poetry', '/inquire', '/privacy', '/terms',
+  '/room/doorways-of-the-unknown-48', '/studio', '/writings', '/poetry', '/inquire', '/privacy', '/terms',
 ];
-const HIDDEN = ['/door', '/account', '/qr', '/collector', '/no-such-page', '/creations/no-such-piece'];
+const HIDDEN = [
+  '/door', '/account', '/qr', '/collector', '/no-such-page', '/creations/no-such-piece', '/room/no-such-piece',
+  '/writings/no-such-writing', '/poetry/no-such-poem', '/creations/multidimensional-art/no-such-series', '/works/no-such-plate',
+  '/creations/creation-unfolding/garden', '/creations/creation-unfolding/begin', '/wall/UL-102',
+];
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
@@ -74,6 +80,52 @@ test.describe('launch rehearsal: what the public sees', () => {
       expect((await head(page)).robots).toMatch(/^noindex/);
     });
   }
+
+  // A shared link shows the head the build wrote; the open page shows its own. They must say the same.
+  test('the heads written for shared links match the pages', async ({ page }) => {
+    const roomsOnce = v2RouteMeta().filter((r) => !r.passage && !r.path.startsWith('room/'));
+    for (const r of [...V2_HEADS, ...roomsOnce]) {
+      await open(page, `/${r.path}`);
+      await expect(page, r.path).toHaveTitle(r.title);
+      expect((await head(page)).description, r.path).toBe(r.description);
+    }
+  });
+
+  test('one skip link, and it leads past the menu', async ({ page }) => {
+    await open(page, '/creations');
+    await expect(page.locator('h1').first()).toBeVisible();
+    const skips = page.getByRole('link', { name: /^skip to/i });
+    await expect(skips).toHaveCount(1);
+    await expect(skips).toHaveAttribute('href', '#v2-main');
+    await open(page, '/privacy');
+    await expect(page.getByRole('link', { name: /^skip to/i })).toHaveAttribute('href', '#main-content');
+    await expect(page.locator('#main-content')).toHaveCount(1);
+  });
+
+  // From a Mandala Codes card to the request the studio reads: the piece, the size and the card arrive with it.
+  test('a purchase request and a commission carry the piece, size and card', async ({ page }) => {
+    const sent: Record<string, unknown>[] = [];
+    await open(page, '/creations/UL-102?from=mandalacodes&card=48');
+    await page.route('**/api/inquire', (r) => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true } }); });
+    const buy = page.locator('[data-configurator]').first();
+    await buy.locator('[data-config-size="90 cm"]').click();
+    await buy.locator('[data-config-go]').click();
+    await page.getByLabel('Name', { exact: true }).fill('Synthetic Collector');
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill('synthetic@example.test');
+    await page.getByRole('button', { name: 'Send purchase request' }).first().click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ inquiryType: 'purchase', pieceId: 'UL-102', purchaseSize: '90 cm', source: 'mandalacodes', cardNumber: 48 });
+
+    await page.goto('/commission/personal?piece=UL-102&size=150%20cm&from=mandalacodes&card=48');
+    const form = page.locator('form[data-conversation]');
+    await form.locator('textarea').first().fill('Synthetic words');
+    await form.locator('#q-name').fill('Synthetic Collector');
+    await form.locator('#q-email').fill('synthetic@example.test');
+    await form.locator('button[type="submit"]').click();
+    await expect(page.locator('[data-sent]')).toBeVisible();
+    expect(sent[1]).toMatchObject({ door: 'personal', pieceId: 'UL-102', source: 'mandalacodes', cardNumber: 48 });
+    expect(String(sent[1].vision)).toContain('150 cm');
+  });
 
   test('every word in the menu opens a real room', async ({ page }) => {
     await open(page, '/');

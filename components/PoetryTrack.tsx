@@ -5,6 +5,7 @@ import { Track, Stanza } from '../types';
 import { usePlayer, formatTime } from '../PlayerContext';
 import { useMetaTags } from '../hooks/useMetaTags';
 import { img } from '../utils/media';
+import MissingPage from './MissingPage';
 
 // Find the index of the active stanza given the current playback time.
 // Returns -1 if no stanza has a startSeconds <= time, or if no stanzas have timestamps.
@@ -95,6 +96,7 @@ const PoetryTrack: React.FC = () => {
         return (
             <section className="min-h-screen bg-surface-page pt-32 pb-32 px-6">
                 <div className="max-w-2xl mx-auto text-center">
+                    <MissingPage />
                     <h1 className="font-serif text-4xl text-wood-900 mb-6 font-medium">Poem not found</h1>
                     <Link
                         to="/poetry"

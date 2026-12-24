@@ -103,6 +103,7 @@ import Navigation from './components/Navigation';
 import CartDrawer from './components/CartDrawer';
 import MiniPlayer from './components/MiniPlayer';
 import { FULL_ARCHIVE } from './data/mockData';
+import { isPreview } from './components/v2/foundation/isPreview';
 import { isV2Path, wearsV2Bar } from './components/v2/foundation/v2Paths';
 import { V2Bar } from './components/v2/foundation/V2Layout';
 
@@ -110,6 +111,8 @@ import { V2Bar } from './components/v2/foundation/V2Layout';
 const V2 = LAUNCH_FLAGS.artExperience;
 /** /atlas keeps the collector field page while livingLegacy routes it there (structure.md, Routes). */
 const V2_ATLAS = V2 && !LAUNCH_FLAGS.livingLegacy;
+/** The keeper's screens with a pretend piece, for Adrian to walk (R13): on the version 2 preview, never on the public site. */
+const COLLECTOR_WALK = import.meta.env.DEV || isPreview();
 
 const AppInner: React.FC = () => {
   const location = useLocation();
@@ -160,10 +163,10 @@ const SiteShell: React.FC = () => {
   const isViewing = location.pathname.startsWith('/viewing/');
   // The collector journey is its own dark room: no site nav, no footer, no
   // generative background. It is drawn for a phone and reviewed at 390 wide.
-  // On version 2 hosts it is open too, as Adrian's step-through flow to build
+  // On the version 2 preview it is open too, as Adrian's step-through flow to build
   // on (canon/rulings.md R13): look and navigation only there, because the
   // shell wires itself to the api only in development builds (DEV_SHELL).
-  const isCollector = (import.meta.env.DEV || V2) && location.pathname.startsWith('/collector');
+  const isCollector = COLLECTOR_WALK && location.pathname.startsWith('/collector');
   // Version 2 rooms draw their own bar and globe foot (components/v2/foundation).
   const isV2 = isV2Path(location.pathname, { enabled: V2, atlas: V2_ATLAS });
   // Older public pages on a version 2 host wear the version 2 bar and end at
@@ -317,7 +320,7 @@ const SiteShell: React.FC = () => {
             {/* The collector journey, as a look-and-navigation shell. Nothing
                 is wired to the registry: this is where the design is reviewed
                 before it is folded into /works/:code. */}
-            <Route path="/collector" element={import.meta.env.DEV || V2 ? <CollectorShell /> : <NotFound />} />
+            <Route path="/collector" element={COLLECTOR_WALK ? <CollectorShell /> : <NotFound />} />
             <Route path="/qr" element={<QRIndex />} />
             <Route path="/viewing/:token" element={<Viewing />} />
             {!V2_ATLAS && <Route path="/atlas" element={LAUNCH_FLAGS.livingLegacy ? <CollectorFieldPage /> : <AtlasPage />} />}
@@ -340,7 +343,7 @@ const SiteShell: React.FC = () => {
 
       {!isWelcome && !isAdmin && !isChromeless && <Footer />}
       {wearsBar && <div className="v2" data-v2-worn-foot><GlobeFootV2 /><HeldTrayV2 /></div>}
-      {!isAdmin && <CartDrawer />}
+      {!isAdmin && (LAUNCH_FLAGS.shopEnabled || !V2) && <CartDrawer />}
       {!isAdmin && <MiniPlayer />}
     </div>
     </Suspense>

@@ -111,6 +111,7 @@ function buildEmailHtml(data) {
   if (source) rows.push(['Source', source]);
   if (budget) rows.push(['Budget', budget]);
   if (timeline) rows.push(['Timeline', timeline]);
+  if (location) rows.push(['Location', location]);
   if (referral) rows.push(['How they found you', referral]);
 
   const tableRows = rows

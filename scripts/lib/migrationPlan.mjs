@@ -52,6 +52,55 @@ export function parseMigration(sql) {
   return { objects, removed, repeatable: repeatable && !writesData, writesData };
 }
 
+/** Split a table's body on the commas that separate its lines, not the ones inside brackets. */
+function topLevel(body) {
+  const parts = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < body.length; i += 1) {
+    if (body[i] === '(') depth += 1;
+    else if (body[i] === ')') depth -= 1;
+    else if (body[i] === ',' && depth === 0) { parts.push(body.slice(from, i)); from = i + 1; }
+  }
+  return [...parts, body.slice(from)].map((part) => part.trim()).filter(Boolean);
+}
+
+/** The column names in one CREATE TABLE statement, lower case. */
+export function columnsOf(createTable) {
+  const text = stripComments(createTable ?? '');
+  const open = text.indexOf('(');
+  if (open === -1) return [];
+  let depth = 0;
+  let close = open;
+  for (; close < text.length; close += 1) {
+    if (text[close] === '(') depth += 1;
+    else if (text[close] === ')' && --depth === 0) break;
+  }
+  return topLevel(text.slice(open + 1, close))
+    .filter((line) => !/^(CONSTRAINT|PRIMARY\s+KEY|UNIQUE|CHECK|FOREIGN\s+KEY)\b/i.test(line))
+    .map((line) => pick(line.match(new RegExp(`^${NAME}`)) ?? [], 1)?.toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Tables this file would make that already exist in another shape. `CREATE
+ * TABLE IF NOT EXISTS` leaves such a table as it is, so the file looks applied
+ * and is not: the next statement fails, or rows are quietly never kept.
+ */
+export function clashes(sql, schema) {
+  const found = [];
+  const text = stripComments(sql);
+  for (const m of text.matchAll(new RegExp(`\\bCREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?${NAME}\\s*\\(`, 'gi'))) {
+    const name = pick(m, 1);
+    const there = schema.find((r) => r.type === 'table' && r.name === name);
+    if (!there) continue;
+    const has = new Set(columnsOf(there.sql));
+    const missing = columnsOf(text.slice(m.index)).filter((column) => !has.has(column));
+    if (missing.length) found.push({ table: name, missing });
+  }
+  return found;
+}
+
 /** Does the database hold this object? `schema` is rows of sqlite_master: { type, name, tbl_name, sql }. */
 export function hasObject(schema, object) {
   if (object.type === 'column') {
@@ -61,12 +110,18 @@ export function hasObject(schema, object) {
   return schema.some((r) => r.type === object.type && r.name === object.name);
 }
 
+/** What to run when a known clash is found. */
+const CLASH_HELP = {
+  '058_inquiries.sql': 'Follow scripts/v2/launch-inquiries-carry-over.md, which keeps every request',
+};
+
 /**
  * One line per migration file, oldest first.
  *   state 'journaled'  the journal says it ran and nothing it makes is missing.
  *   state 'by hand'    not in the journal, yet everything it makes is there.
  *   state 'partial'    some of what it makes is there and some is not. Stop and read.
  *   state 'missing'    not applied.
+ *   state 'clash'      not in the journal, and a table it makes exists with other columns. Stop.
  *   state 'drifted'    the journal says it ran, yet something it makes is gone.
  *   state 'unknown'    it makes nothing this can look for (data only). Go by the journal.
  * action says what to do before `wrangler d1 migrations apply` is safe.
@@ -75,7 +130,7 @@ export function planMigrations(files, journal, schema) {
   const journaled = new Set(journal);
   const ordered = files.slice().sort((a, b) => a.name.localeCompare(b.name)).map((f) => ({ ...f, parsed: parseMigration(f.sql) }));
   return ordered
-    .map(({ name, parsed: whole }, at) => {
+    .map(({ name, sql, parsed: whole }, at) => {
       // Scaffolding does not count: anything this file or a later one drops or renames away
       // (a rebuilt table's "_new" copy, a guard table, an index a later file replaces).
       const gone = ordered.slice(at).flatMap((f) => f.parsed.removed);
@@ -84,8 +139,10 @@ export function planMigrations(files, journal, schema) {
       const present = parsed.objects.filter((o) => hasObject(schema, o));
       const absent = parsed.objects.filter((o) => !hasObject(schema, o));
       const inJournal = journaled.has(name);
+      const clash = inJournal ? [] : clashes(sql, schema).filter((c) => parsed.objects.some((o) => o.type === 'table' && o.name === c.table));
       let state;
-      if (parsed.objects.length === 0) state = inJournal ? 'journaled' : 'unknown';
+      if (clash.length) state = 'clash';
+      else if (parsed.objects.length === 0) state = inJournal ? 'journaled' : 'unknown';
       else if (inJournal) state = absent.length ? 'drifted' : 'journaled';
       else if (absent.length === 0) state = 'by hand';
       else if (present.length === 0) state = 'missing';
@@ -95,6 +152,7 @@ export function planMigrations(files, journal, schema) {
       if (state === 'missing') action = 'apply';
       else if (state === 'by hand') action = parsed.repeatable ? 'apply (safe twice) or record in the journal' : 'record in the journal, never run again';
       else if (state === 'partial') action = parsed.repeatable ? 'apply (safe twice)' : 'stop: read the file and the database by hand';
+      else if (state === 'clash') action = `stop: ${clash.map((c) => `table ${c.table} is there in another shape (no ${c.missing.join(', ')})`).join('; ')}. ${CLASH_HELP[name] ?? 'Move it aside by hand first'}`;
       else if (state === 'drifted') action = 'stop: something this file made is gone';
       else if (state === 'unknown') action = 'read the file: it only changes data';
       return { name, state, action, repeatable: parsed.repeatable, absent: absent.map(label), inJournal };
