@@ -84,7 +84,7 @@ test('whoever scans the card finds the piece, what others left, their own turn w
   await stage.click({ position: { x: 10, y: 10 } });
   await expect(found.locator('[data-found="fed"]')).toBeVisible();
   // What others left stands on dark glass with the piece drifting behind it, signed (Adrian, 14:27 23 December).
-  await expect(found.locator('[data-found="fed"] [data-piece-room]')).toBeAttached();
+  await expect(page.locator('[data-wall-fire] > [data-piece-room]')).toHaveCount(1);
   await expect(found.locator('[data-found="fed"] [data-glass-card] [data-wall-writer]').first()).toBeVisible();
   await stage.click({ position: { x: 10, y: 10 } });
   await expect(found.locator('[data-found-write-now]')).toBeVisible();
@@ -274,4 +274,19 @@ test('a piece\'s guest book opens over the globe, reads in full, and closes back
   await book.locator('[data-book-close]').click();
   await expect(page).not.toHaveURL(/book=/);
   await expect(page.locator('[data-atlas-book]')).toHaveCount(0);
+});
+
+test('the piece stays still behind the fire while its words scroll, once and never repeated (Adrian, 01:50, 24 December)', async ({ page }) => {
+  await stub(page, 'closed');
+  await page.goto('/wall/UL-102?as=guest');
+  await page.locator('.v2-found-stage').click({ position: { x: 8, y: 60 } });
+  await expect(page.locator('[data-found="fed"]')).toBeVisible();
+  const rooms = page.locator('[data-piece-room] img');
+  await expect(rooms).toHaveCount(1);
+  const at = async () => { const b = await rooms.boundingBox(); return [Math.round(b!.x), Math.round(b!.y), Math.round(b!.width)]; };
+  const before = await at();
+  for (const top of [40, 400, 800, 4000]) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
+    expect(await at()).toEqual(before);
+  }
 });

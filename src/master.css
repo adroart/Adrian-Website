@@ -1927,7 +1927,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (min-width: 768px) { .v2-board-select { width: 11rem; } }
 /* A dream on dark glass, its own piece behind it (Adrian, 15:37 UTC 23 December 2026, G69; was craft paper). */
 .v2-dream-card { position: relative; display: flex; width: 100%; aspect-ratio: 1; overflow: hidden; padding: 0.75rem; text-align: left; outline: none; background: rgb(16 11 7); transition: transform 0.4s ease; }
-.v2-dream-card .v2-room img { width: 165%; animation-play-state: paused; }
+.v2-dream-card .v2-room img { width: 165%; animation: v2-room-drift 60s ease-in-out infinite alternate paused; }
 .v2-dream-card:hover .v2-room img, .v2-dream-card:focus-visible .v2-room img { animation-play-state: running; }
 .v2-dream-card .v2-room::after { background: rgb(16 11 7 / 0.3); transition: opacity 0.4s ease; }
 .v2-dream-card:hover .v2-room::after { opacity: 0.4; }
@@ -2413,7 +2413,6 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 .v2-found-hold-light { position: absolute; inset: -45%; display: block; pointer-events: none; }
 /* backwards, not both: a finished fade that still fills would keep the glass from blurring the room behind it */
 .v2-found-scene[data-found="fed"] { margin-top: auto; margin-bottom: 2.5rem; animation-fill-mode: backwards; }
-.v2-found-scene[data-found="fed"] > .v2-room::after { background: linear-gradient(to bottom, rgb(16 11 7 / 0.8) 0, rgb(16 11 7 / 0.45) 30%, rgb(16 11 7 / 0.62) 58%, rgb(16 11 7 / 0.93) 78%, rgb(16 11 7 / 0.96) 100%); }
 .v2-found-scene[data-found="fed"] .v2-found-line { text-shadow: 0 0 24px var(--color-v2-ground), 0 0 48px var(--color-v2-ground); }
 .v2-found-hold-word { position: absolute; top: calc(100% + 1.1rem); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-label); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-v2-title); }
 .v2-found-words { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
@@ -3162,14 +3161,12 @@ body:has([data-held-tray]) .v2-board-back { bottom: 6rem; }
   .v2-how-step:nth-child(3) { grid-area: 2 / 1; }
   .v2-how-step:nth-child(4) { grid-area: 2 / 3; }
 }
-/* The guest book (Adrian, 14:27 UTC 23 December 2026, canon G67): the piece fills the room and drifts, the words
+/* The guest book (Adrian, 14:27 UTC 23 December 2026, canon G67): the piece fills the room and is held still (01:50 UTC 24 December), the words
    rest on dark glass in front of it. Used where a piece is scanned and on the globe. */
 .v2-room { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.v2-room img { position: absolute; left: 50%; top: 50%; width: max(120%, 70rem); max-width: none; height: auto; animation: v2-room-drift 60s ease-in-out infinite alternate; }
-.v2-room[data-live='0'] img { animation-play-state: paused; }
+.v2-room img { position: absolute; left: 50%; top: 50%; width: max(120%, 70rem); max-width: none; height: auto; transform: translate(-50%, -50%); }
 .v2-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(16 11 7 / 0.92) 0, rgb(16 11 7 / 0.52) 34%, rgb(16 11 7 / 0.4) 70%, rgb(16 11 7 / 0.82) 100%); }
 @keyframes v2-room-drift { from { transform: translate(-54%, -58%) scale(1); } to { transform: translate(-46%, -42%) scale(1.12); } }
-.v2-found-scene[data-found] > .v2-room:not(canvas) { position: absolute; z-index: 0; }
 .v2-glass { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1.75rem; text-align: left; min-width: 0; overflow-wrap: anywhere; color: var(--color-v2-title); background: rgb(22 15 9 / 0.72); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); box-shadow: inset 0 1px 0 rgb(255 236 204 / 0.35), inset 0 0 0 1px rgb(255 236 204 / 0.12), 0 30px 60px -30px #000; --glass-quiet: #dccab0; }
 .v2-glass-words { font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.65; margin: 0; white-space: pre-line; color: var(--color-v2-title); }
 .v2-glass > .v2-glass-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; white-space: normal; }
@@ -3190,7 +3187,14 @@ button.v2-glass-way { padding: 0; line-height: inherit; }
 .v2-glass .text-v2-ink-muted { color: var(--glass-quiet); }
 /* Where it is read: the room stays while the cards pass in front of it. */
 .v2-book { position: relative; min-height: calc(100svh - 3.5rem); overflow: clip; }
-.v2-book > .v2-room { position: sticky; inset: auto; top: 0; display: block; height: 100svh; margin-bottom: -100svh; }
+.v2-fire { position: relative; }
+/* It rests just under the menu from the first moment, so it never moves at all. */
+.v2-fire { --menu: calc(3.5rem + 1px); }
+.v2-fire > .v2-room { position: sticky; inset: auto; top: var(--menu); display: block; height: calc(100lvh - var(--menu)); margin-bottom: calc(var(--menu) - 100lvh); }
+.v2-fire > .v2-found { background: var(--color-v2-ground); }
+.v2-fire > .v2-found:has([data-found="fed"]) .v2-found-tap { color: var(--color-v2-title); text-shadow: 0 0 10px rgb(16 11 7), 0 0 22px rgb(16 11 7), 0 0 34px rgb(16 11 7); }
+/* What others left: the same piece shows through, darker only where the line is read, with no edge at either end. */
+.v2-fire > .v2-found:has([data-found="fed"]) { background: linear-gradient(to bottom, transparent 0, rgb(16 11 7 / 0.25) 45%, rgb(16 11 7 / 0.78) 72%, rgb(16 11 7 / 0.82) 93%, transparent 100%); }
 .v2-book-inner button.v2-caps, .v2-book .v2-found-field { background-color: rgb(22 15 9 / 0.8); }
 .v2-book-inner button.v2-caps:disabled { opacity: 1; color: var(--color-v2-ink-muted); }
 .v2-atlas-book:focus { outline: none; }

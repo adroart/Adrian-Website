@@ -14,7 +14,7 @@ import FormingParticles, { type FormingHandle } from '../opening/FormingParticle
 import SoftGlow from './SoftGlow';
 import { wordsCard } from './wordsCard';
 import { instagramHandle, websiteAddress } from '../../../utils/fireGuest';
-import { GlassCard, GuestReader, PieceRoom, type Reading, type SendLetter } from './GuestBook';
+import { GlassCard, GuestReader, type Reading, type SendLetter } from './GuestBook';
 import { imageSrc } from '../../../utils/media';
 import { atlasLightPath } from '../foundation/v2Paths';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -524,7 +524,6 @@ const FireFound: React.FC<{
 
         {step === 1 && (
           <div className="v2-found-scene" data-found="fed">
-            <PieceRoom art={art} />
             <Embers level={0.35} />
             {posts.length > 0 && <Rising posts={posts} onRead={(post, writing) => setReading({ post, writing })} />}
             <p className="v2-found-line">{posts.length ? FOUND.fed : FOUND.unfed}</p>

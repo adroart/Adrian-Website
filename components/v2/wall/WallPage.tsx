@@ -365,6 +365,10 @@ const WallPage: React.FC = () => {
         )}
       </section>
     )}
+    {/* One piece, held still behind the whole fire while everything scrolls in front of it
+        (Adrian, 01:50 UTC 24 December 2026: "static, not scrolling"). */}
+    <div className="v2-fire" data-wall-fire>
+    <PieceRoom art={art} />
     {found && (
       <FireFound
         key={again}
@@ -387,7 +391,7 @@ const WallPage: React.FC = () => {
         where={venue ? `${venue.venue}, ${venue.city}` : null}
       />
     )}
-    {keeper && <div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
+    {keeper && <div className="relative bg-v2-ground"><div className="max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-16 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
       {/* For its holder the piece stands large; on a wide screen it stays in view while they read. */}
       <figure className="lg:sticky lg:top-24 self-start flex flex-col gap-4">
         <div className="bg-v2-raised [&>div]:h-full">
@@ -437,11 +441,10 @@ const WallPage: React.FC = () => {
         )}
 
       </section>
-    </div>}
+    </div></div>}
 
     {/* The guest book itself: the piece fills the room, every card of dark glass in front of it (G67). */}
     <section id="leave" className="v2-book scroll-mt-14" aria-labelledby="book-heading" data-wall-book>
-      <PieceRoom art={art} />
       <div className="v2-book-inner">
         <div className="flex flex-col gap-4 max-w-2xl">
           <h2 id="book-heading" className="v2-heading">{isFire ? FIRE.heading : 'Its wall'}</h2>
@@ -495,6 +498,7 @@ const WallPage: React.FC = () => {
         ) : <p className="v2-glass-words" data-wall-empty>{isFire ? FIRE.empty : 'Nobody has left words here yet. Be the first.'}</p>)}
       </div>
     </section>
+    </div>
     <GuestReader reading={reading} onClose={() => setReading(null)} onSend={onLetter} />
     {signingIn && <SignInModal onClose={() => setSigningIn(false)} onSignedIn={() => { setSigningIn(false); void refresh(); }} />}
     </div>

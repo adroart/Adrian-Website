@@ -34,23 +34,14 @@ export const BOOK = {
 /** Sends a letter to whoever left these words; null when it went, else what to say. */
 export type SendLetter = (postId: string, letter: { from: string; name: string; words: string; fax: string }) => Promise<string | null>;
 
-/** The piece filling the room behind the words, drifting slowly, at its own proportions. */
+/** The piece filling the room behind the words, held still, at its own proportions. */
 export const PieceRoom: React.FC<{ art: Artwork; width?: number }> = ({ art, width = 2000 }) => {
   const small = cutoutFor(art);
   const full = art.coverImage ? imageSrc(art.coverImage, { w: width }) : small;
   const [failed, setFailed] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  // It drifts only while someone can see it.
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    if (!box.current || typeof IntersectionObserver === 'undefined') return undefined;
-    const watch = new IntersectionObserver(([entry]) => setLive(entry.isIntersecting));
-    watch.observe(box.current);
-    return () => watch.disconnect();
-  }, []);
   const src = failed ? small : full;
   return (
-    <span ref={box} className="v2-room" aria-hidden="true" data-live={live ? '1' : '0'} data-piece-room>
+    <span className="v2-room" aria-hidden="true" data-piece-room>
       {src && <img src={src} alt="" onError={() => setFailed(true)} />}
     </span>
   );
