@@ -25,6 +25,7 @@
  * receipts, never errors, and nothing written is ever lost.
  */
 
+import { LASTING_LINE } from '../../data/v2/lastingLine';
 import React, { useState } from 'react';
 import { C, F } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
@@ -172,7 +173,10 @@ export const GardenReview: React.FC<{
               <Note top={8}>{T.tierSealWriterNote}</Note>
             </>
           ) : (
-            <Note top={6}>{draft.tier === 'keep' ? T.tierKeepBody : T.tierShineBody}</Note>
+            <>
+              <Note top={6}>{draft.tier === 'keep' ? T.tierKeepBody : T.tierShineBody}</Note>
+              {LASTING_LINE && draft.tier !== 'keep' && <Note top={8}>{LASTING_LINE}</Note>}
+            </>
           )}
           {draft.tier === 'keep' && draft.heirsShown && (
             <Note top={8}>{draft.heirsMayShare ? T.heirsOnTitle : T.heirsOffTitle}</Note>

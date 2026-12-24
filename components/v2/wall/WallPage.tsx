@@ -23,6 +23,7 @@ import { isPreview } from '../foundation/isPreview';
 import { altFor } from '../workDisplay';
 import { publicVenueFor } from '../../../data/v2/globe/venues';
 import { fireCardSvg } from '../../../utils/fireCard';
+import { LASTING_LINE } from '../../../data/v2/lastingLine';
 import FireFound, { type GuestMark } from './FireFound';
 import { guestToken } from '../../../utils/fireGuest';
 import { BOOK, GlassCard, GuestReader, PieceRoom, Signature, type Reading, type SendLetter } from './GuestBook';
@@ -111,6 +112,7 @@ const Compose: React.FC<{
   };
   return (
     <form onSubmit={send} className="flex flex-col gap-3" data-wall-compose>
+      {LASTING_LINE && <p className="font-body text-sm text-v2-ink" data-lasting-line>{LASTING_LINE}</p>}
       <label className="sr-only" htmlFor={`${label}-words`}>{label}</label>
       <textarea
         id={`${label}-words`}
@@ -301,11 +303,8 @@ const WallPage: React.FC = () => {
       {top && (canWrite
         ? <button type="button" className="v2-link" onClick={() => setAnswering(answering === p.id ? null : p.id)}>Answer</button>
         : <button type="button" className="v2-link" onClick={() => setSigningIn(true)}>Answer</button>)}
-      {p.mine && (
-        <button type="button" className="text-v2-ink-muted hover:text-v2-ink underline underline-offset-4" onClick={async () => setNotice(await act({ action: 'remove', postId: p.id }))}>
-          Take my words down
-        </button>
-      )}
+      {/* No way back for the writer: they can add to their words, never remove them (G77). The server's own
+          'remove' action is left in place, unused, until the lawyer has answered. */}
       {!p.mine && canWrite && !keeper && (
         <button type="button" className="text-v2-ink-muted hover:text-v2-ink underline underline-offset-4" data-wall-flag
           onClick={async () => setNotice((await act({ action: 'flag', postId: p.id })) ?? `Thank you. ${isFire && fire?.holder !== 'studio' ? 'Whoever holds it' : 'The studio'} will look at it.`)}>

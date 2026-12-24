@@ -8,6 +8,7 @@ import { piecePath } from '../../../utils/pieceSlug';
 import { DREAM_PROMPT, GARDEN_TIMES, askedGardenQuestions, type GardenTime } from '../../../utils/gardenQuestions';
 import type { DreamTier } from '../../collector/api';
 import { COPY } from '../../collector/copy';
+import { LASTING_LINE } from '../../../data/v2/lastingLine';
 import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from '../../collector/garden';
 import { altFor, displayTitle } from '../workDisplay';
 import { seriesLine } from './realPiece';
@@ -355,6 +356,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
           ) : (
             writing.guide && <p className="gx-guide">{writing.guide}</p>
           )}
+          {LASTING_LINE && (open === 0 || tier === 'shine') && <p className="gx-guide" data-lasting-line>{LASTING_LINE}</p>}
           <textarea
             ref={field}
             className="gx-field"
