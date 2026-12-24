@@ -1260,17 +1260,22 @@ test('P33: a close-up on the left swaps into the picture, and the whole piece is
   await expect(frame).toHaveAttribute('data-look-now', 'whole');
 });
 
-test('In your room: nine rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
+test('In your room: twenty-one rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
   await openTab(page, 'room');
   await expect(page.locator('[data-room-tab="room"]')).toHaveAttribute('aria-expanded', 'true');
   const rooms = page.getByRole('group', { name: 'Room', exact: true }).getByRole('button');
   // Pictures of the rooms, not word labels (H14); the names are for screen readers.
-  expect(await rooms.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Living room', 'Bedroom', 'Dining room', 'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house']);
+  expect(await rooms.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual([
+    'Living room', 'Bedroom', 'Dining room',
+    // Rooms round 8 (R46), on the preview only.
+    'Kitchen', 'Entrance hall', 'Library', 'Loft', 'Private gallery', 'Hotel lounge', 'Restaurant', 'Boardroom', 'Spa', 'Meditation room', 'Ceremony hall', 'Veranda',
+    'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house',
+  ]);
   expect((await rooms.first().boundingBox())!.height).toBeGreaterThan(60);
   await expect(page.locator('[data-room-hang]')).toHaveCount(0);
-  await rooms.nth(3).click();
+  await rooms.nth(15).click();
   await expect(page).toHaveURL(/room=hallway/);
   await expect(page.locator('[data-room-wall]')).toHaveAttribute('data-room', 'hallway');
   const work = page.locator('[data-room-work]');
