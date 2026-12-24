@@ -144,12 +144,11 @@ export async function forgetGuestEmail(db, { postId, now }) {
 export async function readGuestWays(db, postIds) {
   const ways = new Map();
   if (!postIds.length) return ways;
-  const marks = postIds.map((_, i) => `?${i + 1}`).join(', ');
   try {
     const found = await db.prepare(
       `SELECT post_id, website, (email IS NOT NULL AND confirmed_at IS NOT NULL) AS letters
-         FROM piece_wall_guest_ways WHERE post_id IN (${marks})`,
-    ).bind(...postIds).all();
+         FROM piece_wall_guest_ways WHERE post_id IN (SELECT value FROM json_each(?1))`,
+    ).bind(JSON.stringify(postIds)).all();
     for (const row of found?.results ?? []) ways.set(row.post_id, { website: row.website ?? null, letters: Number(row.letters) === 1 });
   } catch (error) {
     if (!waysMissing(error)) throw error;
@@ -161,11 +160,10 @@ export async function readGuestWays(db, postIds) {
 export async function readLinkRemovals(db, postIds) {
   const gone = new Map();
   if (!postIds.length) return gone;
-  const marks = postIds.map((_, i) => `?${i + 1}`).join(', ');
   try {
     const found = await db.prepare(
-      `SELECT post_id, link FROM piece_wall_link_removals WHERE restored_at IS NULL AND post_id IN (${marks})`,
-    ).bind(...postIds).all();
+      `SELECT post_id, link FROM piece_wall_link_removals WHERE restored_at IS NULL AND post_id IN (SELECT value FROM json_each(?1))`,
+    ).bind(JSON.stringify(postIds)).all();
     for (const row of found?.results ?? []) gone.set(row.post_id, (gone.get(row.post_id) ?? new Set()).add(row.link));
   } catch (error) {
     if (!waysMissing(error)) throw error;

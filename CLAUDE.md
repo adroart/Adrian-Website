@@ -46,9 +46,12 @@ Personal art website for Adrian Rasmussen, a multidisciplinary artist. It showca
 - **QR index (private registry)** → `components/QRIndex.tsx` at `/qr`
 - **QR redirect function** → `functions/qr/[number].js` (Cloudflare Function, permanent infrastructure)
 - **Short links (codes engraved in wood)** → `functions/Q/[code].js`, table `short_links` (migration 066), managed on `/qr`; a code is drawn for the laser with `scripts/v2/gateway/draw_gateway.py` (the dandelion, D18). Permanent once engraved: read `canon/system/permanence.md` before moving anything they lead to.
+- **The ledger as a plain text file on GitHub** → `functions/api/_lib/plainLedger.js` (writes it, from `functions/api/_middleware.js`), `utils/openLedger.ts` (what goes in), `todo/plans/plain-ledger.md`. Off until its two settings exist. Never let a name, a secret code or a price into it.
+- **Copies out of Cloudflare when something changed, and bringing the site back without it** → `canon/system/permanence.md` (what and why), `docs/safe-copies-setup.md` (switching it on), `utils/wholeCopy.ts`, `scripts/copies/`. A new table is copied by itself; a new R2 bucket must be added to `COPIED_BUCKETS`.
 - **Artwork / product data** → `data/mockData.ts`
 - **Images (`/media/image/*`)** → `docs/MEDIA-DELIVERY.md`. Originals are in R2 (`adrian-website-media`), served and resized by the media Worker `workers/media.js` (`wrangler.media.toml`, zone route `adrianrasmussen.com/media/*`, deployed by hand, not by merging). URLs come from `utils/media.ts`. Not Cloudinary: `todo/plans/archive/IMAGE-WORKFLOW-PLAN.md` is a superseded plan.
 - **Accounts and registry data** → `functions/api/`, `migrations/`, and the shared D1 database
+- **Before writing a database query** → D1 allows far less in one query than the SQLite the unit tests run on, so a query can pass here and never work on the site. `tests/d1-limits.test.ts` guards the known limits; give a list of ids as one JSON value with `json_each`; `npm run rehearsal` runs the real D1.
 - **Registry source-chain import** → `utils/atlasSourceImport.ts` and `scripts/import-atlas-source.ts`
 - **Public Atlas projection** → `functions/api/atlas.js` at `/api/atlas`
 - **Creations / category pages** → `components/Creations.tsx`, `components/MultidimensionalArt.tsx`, `components/SubcategoryPage.tsx`

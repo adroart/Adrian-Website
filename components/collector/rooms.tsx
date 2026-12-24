@@ -22,6 +22,7 @@ import { Body, Brass, Eyebrow, Field, Flag, Ground, Ledger, Note, Plus, RoomBody
 import { Drawing } from './drawings';
 import { ResonantGrid } from './ResonantGrid';
 import { Garden } from './garden';
+import { PrivateWords } from './PrivateWords';
 import { RecordEntries } from './RecordEntries';
 import type { FamilyPerson, PieceLive } from './live';
 import type { CurrentKeeperPriceEntry } from './api';
@@ -1244,6 +1245,7 @@ const LiveHistoryRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ l
               </>
             )}
             <RecordEntries publicCode={live.identity.publicCode} tab={tab === 0 ? 'places' : 'writing'} />
+            <PrivateWords publicCode={live.identity.publicCode} />
           </RoomBody>
         </>
       )}

@@ -430,13 +430,13 @@ test('artwork workspace keeps its header stable and renders exact relationships 
     artworkId: 'UL-100', keeperPieceId: 'keeper-1', artistArtworkRecordId: 'record-1',
   });
   for (const title of [
-    'Identity and recovery', 'Certificate', 'Sale and ledger', 'Keeper', 'Recent activity',
+    'Identity and recovery', 'Certificate', 'Sale', 'Keeper', 'Recent activity',
   ]) await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await expect(page.locator('.studio-record').getByRole('heading', { level: 2 })).toHaveCount(5);
   await expect(page.getByText('Unique work · UL-100 · AR-BCDEFGHJ', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Edit certificate' })).toHaveAttribute('href', '/admin/certificates?artworkId=UL-100');
   await expect(page.getByRole('link', { name: 'View invitations' })).toHaveAttribute('href', '/admin/invitations?keeperPieceId=keeper-1');
-  await expect(page.getByRole('link', { name: 'Open sale and ledger' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Open the sale' })).toHaveAttribute(
     'href', '/admin/collector-sales?artistArtworkRecordId=record-1&keeperPieceId=keeper-1',
   );
   await expect(page.getByRole('link', { name: 'View public piece' })).toHaveAttribute(

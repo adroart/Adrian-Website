@@ -187,7 +187,7 @@ function WorkspaceSummaries({ workspace, artworkReturnPath, artworkListReturnPat
   const saleStatus = workspace.sale?.state === 'verified' ? 'Sale verified'
     : workspace.sale?.state === 'legacy_candidate' ? 'Earlier sale needs verification'
     : recordId ? 'Sales record on file' : 'No sale recorded';
-  const ledgerLabel = workspace.sale?.state === 'verified' ? 'Open sale and ledger' : 'Open sales record';
+  const ledgerLabel = workspace.sale?.state === 'verified' ? 'Open the sale' : 'Open sales record';
   const saleAction = action(legacyPath, 'Verify earlier sale') ?? action(salePath, ledgerLabel);
   const saleSecondary = legacyPath ? action(salePath, ledgerLabel) : null;
 
@@ -217,7 +217,7 @@ function WorkspaceSummaries({ workspace, artworkReturnPath, artworkListReturnPat
       <RecordSection id="artwork-record-certificate" title="Certificate" returnState={returnState}
         status={certificateStatus} note={certificateNote}
         action={action(certificatePath, 'Edit certificate')} />
-      <RecordSection id="artwork-sale-ledger" title="Sale and ledger" returnState={returnState}
+      <RecordSection id="artwork-sale-ledger" title="Sale" returnState={returnState}
         status={saleStatus} action={saleAction} secondary={saleSecondary} />
       <RecordSection id="artwork-invitation-caretaker" title="Keeper" returnState={returnState}
         status={keeperStatus} note={invitationNote} action={action(invitePath, invitationLabel)} />

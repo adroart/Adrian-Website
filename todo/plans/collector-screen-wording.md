@@ -1184,6 +1184,8 @@ screens above in whichever direction Adrian picks, one screen per session.
 
 ### Private record permissions at handoff. OWNER UPDATE, 19 November 2026
 
+*Superseded in part 24 December 2026, see canon/rulings.md (G76): private words go to the next keeper unless this keeper chooses to have them destroyed.*
+
 Adrian clarified in the Studio finishing conversation:
 
 > When it is handed off, the previous owner who sells it gets to decide if it comes with it. If later on he wants it to transfer, he can also decide that.
@@ -1226,5 +1228,7 @@ Pressing it ends the passing. Nothing has moved, and the caretaker can begin aga
 > **What travels with it**
 >
 > Everything you let shine stays shining, always. What you kept private stays with the piece, closed, until you choose to open it for whoever holds it.
+
+*Superseded 24 December 2026 (canon/rulings.md G76). The second sentence is no longer true. It stands only in the drawn walkthrough; the real screen says something else. It needs his own new words.*
 
 The note under it is unchanged. The control that lets an author open a private entry for the next caretaker is not built and has no wording yet.

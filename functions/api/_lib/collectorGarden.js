@@ -8,7 +8,8 @@
  *
  * Who reads what:
  *   shine  anyone who meets the piece, as words with no name
- *   keep   whoever holds the piece now, and the writer
+ *   keep   whoever holds the piece now, and the writer; the writer alone when
+ *          they turned "the ones who come after may share this" off
  *   seal   the writer alone, forever ("only the writer keeps access to their
  *          own words, every tier including seal, even after the piece transfers")
  *
@@ -19,6 +20,10 @@
  *   the caretaker who holds it now, when the writer left "heirs may share" on:
  *          keep -> shine
  *   shine never moves.
+ *
+ * A keeper may instead have their private answers destroyed when the piece
+ * passes on (G76, migration 070). Those rows stay, emptied, because the light
+ * they fed belongs to the piece; nobody is ever shown one.
  *
  * Every function tolerates a database where 056 has not been applied yet:
  * writes answer `garden_unavailable`, public reads answer nothing.
@@ -115,8 +120,9 @@ export async function getGardenState(env, { userId, keeperPieceId }) {
     if (missingTable(error)) throw new Error('garden_unavailable');
     throw error;
   }
-  const readable = all.filter((row) => row.author_user_id === viewer
-    || (holds && (row.tier === 'shine' || row.tier === 'keep')));
+  const readable = all.filter((row) => !row.destroyed_at && (row.author_user_id === viewer
+    || (holds && (row.tier === 'shine'
+      || (row.tier === 'keep' && Number(row.heirs_may_share) === 1)))));
   if (!holds && readable.length === 0) throw new Error('piece_not_held');
   return {
     keeperPieceId: pieceId,
@@ -201,11 +207,12 @@ export async function setGardenAnswerTier(env, input) {
     if (missingTable(error)) throw new Error('garden_unavailable');
     throw error;
   }
-  if (!row) throw new Error('garden_answer_missing');
+  if (!row || row.destroyed_at) throw new Error('garden_answer_missing');
   const piece = await pieceRow(db, row.keeper_piece_id);
   const writer = row.author_user_id === userId;
   const holder = heldBy(piece, userId);
-  if (!writer && !(holder && row.tier !== 'seal')) throw new Error('garden_answer_missing');
+  if (!writer && !(holder && (row.tier === 'shine'
+    || (row.tier === 'keep' && Number(row.heirs_may_share) === 1)))) throw new Error('garden_answer_missing');
   const state = () => getGardenState(env, { userId, keeperPieceId: row.keeper_piece_id });
   if (row.tier === tier) return state();
   if (row.tier === 'shine') throw new Error('shine_is_permanent');
@@ -215,13 +222,9 @@ export async function setGardenAnswerTier(env, input) {
   // reads their own words and may seal them, but can no longer make them
   // public on someone else's piece; the dream has the same rule.
   if (tier === 'shine' && !holder) throw new Error('forbidden_tier_transition');
-  if (!writer) {
-    // The caretaker who holds it now may only let a kept answer shine, and
-    // only where its writer left that open to them.
-    if (!(row.tier === 'keep' && tier === 'shine' && Number(row.heirs_may_share) === 1)) {
-      throw new Error('forbidden_tier_transition');
-    }
-  }
+  // The caretaker who holds it now may only let a kept answer shine. One its
+  // writer closed to those who come after never got this far.
+  if (!writer && tier !== 'shine') throw new Error('forbidden_tier_transition');
   if (tier === 'seal' && row.tier !== 'keep') throw new Error('forbidden_tier_transition');
   if (tier === 'shine') await requireAdult(db, userId, input.now);
   await db.prepare(`
