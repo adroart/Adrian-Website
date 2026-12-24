@@ -10,13 +10,14 @@ import { JoinPiece } from './JoinPiece';
 import { Box, KeepScreen, Tonal } from './ui';
 
 /**
- * /keep: what a link sent to a backup email opens, and the way back in for a
- * keeper who lost their main email. An invitation's link opens JoinPiece. The inbox is the proof, so nobody signs in.
+ * /keep: what a link in one of our letters opens, and the way back in for a
+ * keeper who lost their main email. A letter about a claim has two answers. An invitation's link opens JoinPiece. The inbox is the proof, so nobody signs in.
  * Opening it changes nothing; the button does.
  */
 type View =
   | { kind: 'reading' | 'over' | 'lost' | 'lost-sent' | 'unreachable' }
-  | { kind: 'ask' | 'done'; link: BackupLinkView };
+  | { kind: 'ask'; link: BackupLinkView }
+  | { kind: 'done'; link: BackupLinkView; answer: true | 'yes' | 'no' };
 
 const KeepAnswerPage: React.FC = () => {
   const [joining] = useState(heldJoin);
@@ -48,9 +49,9 @@ const KeepAnswerPage: React.FC = () => {
     setBusy(false);
   };
 
-  const answer = (link: BackupLinkView) => run(async () => {
-    const outcome = await answerBackupLink(token!);
-    if (outcome.ok) setView({ kind: 'done', link });
+  const answer = (link: BackupLinkView, says: true | 'yes' | 'no' = true) => run(async () => {
+    const outcome = await answerBackupLink(token!, says);
+    if (outcome.ok) setView({ kind: 'done', link, answer: says });
     else if (outcome.status === 404) setView({ kind: 'over' });
     else setNotice('error' in outcome && outcome.error === 'email_in_use' ? KEEP.inUse : KEEP.unreachable);
   });
@@ -62,12 +63,26 @@ const KeepAnswerPage: React.FC = () => {
   });
 
   let screen: React.ReactNode;
-  if (view.kind === 'ask') {
+  if (view.kind === 'ask' && (view.link.purpose === 'claim' || view.link.purpose === 'settle')) {
+    const { link } = view;
+    const theirs = link.purpose === 'claim';
+    screen = (
+      <KeepScreen
+        head={(theirs ? KEEP.claimHead : KEEP.settleHead)(link.title ?? '')}
+        body={theirs ? KEEP.claimBody : KEEP.settleBody}
+        body2={theirs ? KEEP.claimWords : undefined}
+        notice={notice ?? (theirs ? KEEP.claimNote : null)}
+        foot={<>
+          <Tonal busy={busy} onClick={() => void answer(link, 'yes')}>{theirs ? KEEP.claimYes : KEEP.settleYes}</Tonal>
+          <Tonal busy={busy} onClick={() => void answer(link, 'no')}>{theirs ? KEEP.refusePill : KEEP.settleNo}</Tonal>
+        </>} />
+    );
+  } else if (view.kind === 'ask') {
     const words = {
       confirm: [KEEP.confirmHead, KEEP.confirmBody, KEEP.confirmPill],
       refuse: [KEEP.refuseHead(view.link.title ?? ''), KEEP.refuseBody, KEEP.refusePill],
       recover: [KEEP.recoverHead, KEEP.recoverBody, KEEP.recoverPill],
-    }[view.link.purpose];
+    }[view.link.purpose as 'confirm' | 'refuse' | 'recover'];
     screen = (
       <KeepScreen head={words[0]} body={words[1]} notice={notice ?? (view.link.purpose === 'refuse' ? KEEP.refuseNote : null)}
         foot={<Tonal busy={busy} onClick={() => void answer(view.link)}>{words[2]}</Tonal>} />
@@ -77,6 +92,8 @@ const KeepAnswerPage: React.FC = () => {
       confirm: [KEEP.confirmedHead, KEEP.confirmedBody],
       refuse: [KEEP.refusedHead, KEEP.refusedBody],
       recover: [KEEP.recoveredHead, KEEP.recoveredBody],
+      claim: view.answer === 'yes' ? [KEEP.claimGoneHead, KEEP.claimGoneBody] : [KEEP.refusedHead, KEEP.toldThem],
+      settle: view.answer === 'yes' ? [KEEP.settledHead, KEEP.claimGoneBody] : [KEEP.settleNo, KEEP.settledNoBody],
     }[view.link.purpose];
     screen = <KeepScreen head={words[0]} body={words[1]} />;
   } else if (view.kind === 'lost') {

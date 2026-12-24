@@ -572,6 +572,8 @@ export interface KeeperPendingClaim {
   openedAt: string;
   deadline: string;
   remindersSent: number;
+  /** the keeper stayed silent and Adrian was asked; `deadline` is now the day it passes */
+  adrianAsked?: boolean;
 }
 
 /** The light inside a piece, as its keeper sees it (functions/api/_lib/pieceLight.js). */
@@ -833,19 +835,20 @@ export async function setKeeperBackupEmail(email: string): Promise<ApiOutcome<Ke
 }
 
 export interface BackupLinkView {
-  purpose: 'confirm' | 'refuse' | 'recover';
+  /** 'claim' and 'settle' have two answers: the keeper's, and Adrian's after them */
+  purpose: 'confirm' | 'refuse' | 'recover' | 'claim' | 'settle';
   title?: string;
 }
 
-/** What a link sent to a backup email is for. Looking changes nothing. */
+/** What a link in one of our letters is for. Looking changes nothing. */
 export async function readBackupLink(token: string): Promise<ApiOutcome<BackupLinkView>> {
   if (pieceIsKeyDark()) return DARK;
   return jsonRequest('/api/keeper/backup-answer', { method: 'POST', body: JSON.stringify({ token }) });
 }
 
-export async function answerBackupLink(token: string): Promise<ApiOutcome<BackupLinkView>> {
+export async function answerBackupLink(token: string, answer: true | 'yes' | 'no' = true): Promise<ApiOutcome<BackupLinkView>> {
   if (pieceIsKeyDark()) return DARK;
-  return jsonRequest('/api/keeper/backup-answer', { method: 'POST', body: JSON.stringify({ token, answer: true }) });
+  return jsonRequest('/api/keeper/backup-answer', { method: 'POST', body: JSON.stringify({ token, answer }) });
 }
 
 export async function recoverByBackupEmail(email: string): Promise<ApiOutcome<{ ok: true }>> {

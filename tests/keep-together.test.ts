@@ -354,7 +354,7 @@ describe('when things change', () => {
     assert.deepEqual((await list('noa')).people, []);
   });
 
-  it('the main keeper dies: their partner scans it, is asked nothing of themselves, and thirty silent days pass it', async () => {
+  it('the main keeper dies: their partner scans it, is asked nothing of themselves, and it passes once nobody has answered', async () => {
     await joins('sam', 'second');
     mails = [];
     assert.equal((await scan('sam')).status, 202);
@@ -362,7 +362,9 @@ describe('when things change', () => {
     assert.equal(mailTo('maya').length, 1);
     assert.equal((await status('sam')).pendingClaim, undefined);
     assert.equal((await send('sam', refusal, { publicCode })).status, 404, 'they cannot answer their own question');
-    for (const n of [7.1, 21.1, 28.1, 31]) await runClaimSilenceSweep(env, { now: day(n) });
+    for (const n of [7.1, 21.1, 28.1, 31, 53]) await runClaimSilenceSweep(env, { now: day(n) });
+    assert.equal(keeper(), 'maya');
+    await runClaimSilenceSweep(env, { now: day(62) });
     assert.equal(keeper(), 'sam');
     assert.equal((await status('sam')).byYou, true);
   });

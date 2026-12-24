@@ -208,8 +208,8 @@ const NoAccount: React.FC<{
  * automated." The former screen routed this through a letter to Adrian;
  * the backend already runs the real settlement without him, so the screen
  * now describes that process instead: claiming with the true code opens a
- * claim, the registered caretaker is told and has their say, and thirty
- * days of silence (with reminders) passes the piece on. `onClaim` opens the
+ * claim, the registered caretaker is told and has their say, thirty days of
+ * silence bring it to Adrian, and thirty more pass the piece on (canon G75). `onClaim` opens the
  * code page when a caller supplies one; StateScreen wires it from its own
  * `onPrimary` prop, falling back to `onBack` exactly like every other state
  * here does when no wiring is provided.
@@ -221,7 +221,7 @@ const HELD_BODY_1 = ph(
   'Someone already tends this piece. If it has truly come to you, the code in your hands is enough to begin the passing.',
 );
 const HELD_BODY_2 = ph(
-  'Its keeper is told, and has their say. Thirty days of silence, with reminders along the way, settles the piece to you; a word from them settles it the other way.',
+  'Its keeper is told, and has their say. If they stay silent for thirty days, Adrian is asked. After thirty more with no answer, the piece passes to you.',
 );
 const HELD_BODY_3 = ph('The piece keeps what it holds either way. Nothing is lost by either of you.');
 const HELD_CLAIM = ph('Say it is yours');

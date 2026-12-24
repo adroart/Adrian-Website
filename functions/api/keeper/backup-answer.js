@@ -1,8 +1,11 @@
 /**
- * POST /api/keeper/backup-answer, the links sent to a backup email.
+ * POST /api/keeper/backup-answer, the one-tap links in our letters.
  *
  * { token }                what the link is for: { purpose, title? }
  * { token, answer: true }  does it, once
+ * { token, answer: 'yes' | 'no' }  a letter about a claim: let the piece go to
+ *                          the one who asked, or not. Purpose 'claim' is the
+ *                          keeper's, 'settle' is Adrian's (canon G75)
  * { email }                a lost main email: writes to the backup, and answers
  *                          the same whether or not the address is known
  *
@@ -12,11 +15,32 @@ import { isSameOrigin } from '../_lib/auth.js';
 import { json, notFound, migrationNotApplied, isMissingTableError } from '../_lib/keeper.js';
 import { clientIp, rateLimit } from '../_lib/ratelimit.js';
 import { pieceTitle } from '../_lib/registryMail.js';
-import { refuseSilencePass } from '../_lib/claimSilence.js';
+import { letGoToClaimant, refuseSilencePass } from '../_lib/claimSilence.js';
+import { openClaimAnswerLink } from '../_lib/claimAnswer.js';
 import {
   confirmBackupEmail, openBackupLink, pieceIsKeyEnabled, recoverWithBackup, sendRecovery,
   useLinkStatement,
 } from '../_lib/backupEmail.js';
+
+/** The question in a letter about a claim. It is over once anyone has answered it. */
+async function answerClaim(env, claim, answer, now) {
+  const about = {
+    purpose: claim.answers_for === 'adrian' ? 'settle' : 'claim',
+    title: await pieceTitle(env, claim.piece_id),
+  };
+  if (answer !== 'yes' && answer !== 'no') return json({ ok: true, ...about });
+  const from = {
+    publicCode: claim.public_code,
+    ...(claim.answers_for === 'adrian' ? { byAdrian: true } : { stewardUserId: claim.user_id }),
+    claimRequestId: claim.claim_request_id,
+  };
+  const result = answer === 'yes'
+    ? await letGoToClaimant(env.DB, env, from, now)
+    : await refuseSilencePass(env.DB, env, from, now);
+  if (result.status === 'pending') return json({ ok: false, error: 'letting_go_retryable' }, 503);
+  if (result.status !== 'passed' && result.status !== 'refused') return json({ ok: false, error: 'link_over' }, 404);
+  return json({ ok: true, done: true, ...about });
+}
 
 export async function onRequest({ request, env }) {
   if (!pieceIsKeyEnabled()) return notFound();
@@ -34,6 +58,8 @@ export async function onRequest({ request, env }) {
       await sendRecovery(env, { email: body.email, now });
       return json({ ok: true });
     }
+    const claim = await openClaimAnswerLink(env, body?.token);
+    if (claim) return await answerClaim(env, claim, body.answer, now);
     const link = await openBackupLink(env, body?.token, now);
     if (!link) return json({ ok: false, error: 'link_over' }, 404);
     const about = {

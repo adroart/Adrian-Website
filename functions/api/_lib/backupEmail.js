@@ -67,19 +67,31 @@ async function confirmedBackup(env, userId) {
   }
 }
 
-async function createLink(env, { userId, email, purpose, windowId = null, now }) {
-  const token = [...crypto.getRandomValues(new Uint8Array(32))]
+export function mintAnswerToken() {
+  return [...crypto.getRandomValues(new Uint8Array(32))]
     .map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** What is stored in place of a token, or null for something that is not one. */
+export async function answerTokenHash(token) {
+  return typeof token === 'string' && TOKEN.test(token) ? sha256Hex(token) : null;
+}
+
+export function answerLinkUrl(env, token) {
+  return `${env?.PUBLIC_SITE_URL || 'https://adrianrasmussen.com'}/keep#answer=${token}`;
+}
+
+async function createLink(env, { userId, email, purpose, windowId = null, now }) {
+  const token = mintAnswerToken();
   await env.DB.prepare(
     `INSERT INTO keeper_backup_links
        (token_hash, user_id, email, purpose, window_id, created_at, expires_at)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
   ).bind(
-    await sha256Hex(token), userId, email, purpose, windowId, now,
+    await answerTokenHash(token), userId, email, purpose, windowId, now,
     new Date(Date.parse(now) + LINK_DAYS[purpose] * DAY_MS).toISOString(),
   ).run();
-  const origin = env?.PUBLIC_SITE_URL || 'https://adrianrasmussen.com';
-  return `${origin}/keep#answer=${token}`;
+  return answerLinkUrl(env, token);
 }
 
 async function tooManyLinks(env, { userId, purpose, now }) {
@@ -223,7 +235,8 @@ export async function sendRecovery(env, { email: raw, now }) {
 
 /** The link's row while it can still be used, or null. */
 export async function openBackupLink(env, token, now) {
-  if (typeof token !== 'string' || !TOKEN.test(token)) return null;
+  const hash = await answerTokenHash(token);
+  if (!hash) return null;
   const link = await env.DB.prepare(
     `SELECT link.token_hash, link.user_id, link.email, link.purpose, link.window_id,
             piece.piece_id, piece.public_code, silence.status AS window_status
@@ -234,7 +247,7 @@ export async function openBackupLink(env, token, now) {
        LEFT JOIN keeper_pieces AS piece ON piece.id = silence.keeper_piece_id
       WHERE link.token_hash = ?1 AND link.used_at IS NULL AND link.expires_at > ?2
         AND (link.purpose = 'confirm' OR backup.confirmed_at IS NOT NULL)`,
-  ).bind(await sha256Hex(token), now).first();
+  ).bind(hash, now).first();
   if (!link) return null;
   if (link.purpose === 'refuse' && !['open', 'reminded'].includes(link.window_status)) return null;
   return link;

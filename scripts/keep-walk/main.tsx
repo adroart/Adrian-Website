@@ -6,7 +6,7 @@
  *
  *   node scripts/build-collector-prototype.mjs keep-walk.html --from=keep-walk
  */
-import { onChange, PUBLIC_CODE, UNDERSIDE, world, type Letter, type Phone } from './registry';
+import { onChange, PUBLIC_CODE, thirtyDaysPass, UNDERSIDE, world, type Letter, type Phone } from './registry';
 import React, { useReducer, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -37,7 +37,7 @@ const Walk: React.FC = () => {
     setPage(({ key }) => ({ key: key + 1, answer }));
     setReading(false);
   };
-  const letters = world.letters.filter(letter => letter.phone === world.phone);
+  const letters = world.letters.filter(letter => letter.phone === world.phone || letter.phone === 'adrian');
   const open = (letter: Letter) => {
     const { token, join } = letter.open ?? {};
     if (token) arrive(`#answer=${token}`);
@@ -80,6 +80,7 @@ const Walk: React.FC = () => {
         <div>
           <button type="button" onClick={() => show()}>Scan the front</button>
           <button type="button" onClick={() => { arrive(`#${UNDERSIDE}`, `?instance=${PUBLIC_CODE}`); show(); }}>Scan underside</button>
+          {world.asking && <button type="button" onClick={thirtyDaysPass}>30 days pass</button>}
           <button type="button" aria-pressed={reading} onClick={() => setReading(now => !now)}>
             {reading ? 'Close' : `Letters (${letters.length})`}
           </button>

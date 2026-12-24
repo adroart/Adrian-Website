@@ -15,9 +15,10 @@ export const TITLE = 'Earth’s Breath';
 
 export type Phone = 'first' | 'next';
 export type Letter = {
-  id: number; phone: Phone; to: string; head: string; body: string;
+  id: number; phone: Phone | 'adrian'; to: string; head: string; body: string;
   open?: { label: string; token?: string; join?: string };
 };
+type Purpose = 'confirm' | 'refuse' | 'recover' | 'claim' | 'settle';
 type Person = { id: string; name: string; email: string };
 
 const NUMBER = '314159';
@@ -28,21 +29,22 @@ export const world = {
   city: null as string | null,
   wishes: null as string | null,
   backup: null as { email: string; confirmed: boolean } | null,
-  asking: null as { phone: Phone; at: string } | null,
+  /** `adrian` once the keeper has been silent for thirty days */
+  asking: null as { phone: Phone; at: string; adrian?: boolean } | null,
   handing: false,
   letters: [] as Letter[],
   /** who was asked onto the piece, and whether they said yes */
   asked: null as { token: string; email: string; role: 'family' | 'second'; at: string; joined: boolean } | null,
-  tokens: {} as Record<string, 'confirm' | 'refuse' | 'recover'>,
+  tokens: {} as Record<string, Purpose>,
 };
 
 let changed = () => {};
 export const onChange = (listener: () => void) => { changed = listener; };
 
-const write = (phone: Phone, to: string, head: string, body: string, open?: Letter['open']) => {
+const write = (phone: Letter['phone'], to: string, head: string, body: string, open?: Letter['open']) => {
   world.letters.unshift({ id: Date.now() + Math.random(), phone, to, head, body, open });
 };
-const link = (purpose: 'confirm' | 'refuse' | 'recover') => {
+const link = (purpose: Purpose) => {
   const token = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
   world.tokens[token] = purpose;
   return token;
@@ -50,10 +52,12 @@ const link = (purpose: 'confirm' | 'refuse' | 'recover') => {
 const other = (phone: Phone): Phone => (phone === 'first' ? 'next' : 'first');
 const mailOf = (phone: Phone) => world.signedIn[phone]?.email ?? '';
 
-function moveTo(phone: Phone) {
+const HOW_IT_PASSES = 'When you pass it on one day, the next person scans the underside and we write to you. One tap says yes, and it is theirs.';
+
+function moveTo(phone: Phone, told = `You let ${TITLE} go. It now rests with the person holding it, and everything you placed in it stays with it.`) {
   const before = world.keeper;
   if (before) {
-    write(before, mailOf(before), 'The passing is complete', `You let ${TITLE} go. It now rests with the person holding it, and everything you placed in it stays with it.`);
+    write(before, mailOf(before), 'The passing is complete', told);
     if (world.backup?.confirmed) write(before, world.backup.email, `${TITLE} has a new keeper`, 'If this was not you, write to Adrian and it can be put right.');
   }
   world.keeper = phone;
@@ -64,9 +68,40 @@ function moveTo(phone: Phone) {
   world.handing = false;
 }
 
-function sayNo() {
+const inThirtyDays = () => new Date(Date.now() + 30 * 86_400_000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function askKeeper(last: string) {
+  write(world.keeper!, mailOf(world.keeper!), `Did ${TITLE} change hands?`,
+    `We are writing because you are the keeper of ${TITLE}. Someone scanned the code on its underside and asked to become its keeper. Nothing has moved. If you sold it or gave it to them, say yes and it is theirs. If it is still with you, say so and it stays yours. ${last}`,
+    { label: 'Answer with one tap', token: link('claim') });
+}
+
+/** The practice clock: nobody answers for thirty days (canon G75). */
+export function thirtyDaysPass() {
+  const { asking } = world;
+  if (!asking || !world.keeper) return;
+  if (asking.adrian) {
+    moveTo(asking.phone, `We wrote to you several times and did not hear from you, and Adrian did not answer either. ${TITLE} has passed to the person holding it.`);
+    write(asking.phone, mailOf(asking.phone), 'The passing is complete', `Its keeper did not answer, so ${TITLE} has passed to you. It is now yours to carry. ${HOW_IT_PASSES}`);
+  } else {
+    asking.adrian = true;
+    askKeeper(`We have not heard from you, so Adrian has been asked too. If neither of you answers by ${inThirtyDays()}, it passes to them.`);
+    write(asking.phone, mailOf(asking.phone), `We are still asking about ${TITLE}`, `Its keeper has not answered, so Adrian has been asked. If nobody says no by ${inThirtyDays()}, it passes to you.`);
+    write('adrian', 'Adrian', `Should ${TITLE} pass on?`, `${mailOf(asking.phone)} scanned the code under ${TITLE} and asked to become its keeper. We wrote to its keeper, ${mailOf(world.keeper)}, several times and heard nothing. If you do not answer by ${inThirtyDays()}, it passes to them by itself.`, { label: 'Answer with one tap', token: link('settle') });
+  }
+  changed();
+}
+
+function sayYes(told?: string) {
+  if (!world.asking) return;
+  const { phone } = world.asking;
+  moveTo(phone, told);
+  write(phone, mailOf(phone), 'The passing is complete', `${told ? 'Its keeper did not answer, so' : 'Its keeper has let'} ${TITLE} ${told ? 'has passed' : 'go'} to you. It is now yours to carry. ${HOW_IT_PASSES}`, { label: 'Open the piece' });
+}
+
+function sayNo(byAdrian = false) {
   if (!world.asking) return false;
-  write(world.asking.phone, mailOf(world.asking.phone), 'It stays with its keeper', `We asked the keeper of ${TITLE} to let it go to you, and they said it is still theirs. Nothing has moved.`);
+  write(world.asking.phone, mailOf(world.asking.phone), 'It stays with its keeper', byAdrian ? `Its keeper did not answer, so we asked Adrian, who has decided that ${TITLE} stays with its keeper. Nothing has moved.` : `We asked the keeper of ${TITLE} to let it go to you, and they said it is still theirs. Nothing has moved.`);
   world.asking = null;
   return true;
 }
@@ -108,7 +143,7 @@ function answer(path: string, method: string, body: any): [number, unknown] {
       }
       if (!world.asking) {
         world.asking = { phone: world.phone, at: new Date().toISOString() };
-        write(world.keeper, mailOf(world.keeper), 'A passing awaits your word', `Someone holding ${TITLE} has asked to become its keeper. Nothing has moved. Tell us if the piece is still yours, or let it go to them.`, { label: 'Answer for the piece' });
+        askKeeper('If we do not hear from you for thirty days, we ask Adrian. If Adrian does not answer for thirty more, it passes to them.');
         if (world.backup?.confirmed) write(world.keeper, world.backup.email, `Is ${TITLE} still yours?`, 'Someone entered the code written under it and asked to become its keeper. If it is still yours, one tap says no.', { label: 'It is still mine', token: link('refuse') });
       }
       return [202, { ok: true, status: 'claim_requested', message: '', claim: { outcome: 'opened' } }];
@@ -156,8 +191,7 @@ function answer(path: string, method: string, body: any): [number, unknown] {
       return sayNo() ? [200, { ok: true, refused: { publicCode: PUBLIC_CODE } }] : [404, { ok: false, error: 'no_open_claim' }];
     case '/api/keeper/claim-letting-go':
       if (!world.asking) return [404, { ok: false, error: 'no_open_claim' }];
-      { const { phone } = world.asking; moveTo(phone);
-        write(phone, mailOf(phone), 'The passing is complete', `Its keeper has let ${TITLE} go to you. It is now yours to carry. Its story continues with you.`, { label: 'Open the piece' }); }
+      sayYes();
       return [200, { ok: true, letGo: { publicCode: PUBLIC_CODE } }];
     case '/api/keeper/message': {
       const wishes = world.wishes;
@@ -181,10 +215,12 @@ function answer(path: string, method: string, body: any): [number, unknown] {
         return [200, { ok: true }];
       }
       const purpose = world.tokens[body.token];
-      if (!purpose || (purpose === 'refuse' && !world.asking)) return [404, { ok: false, error: 'link_over' }];
+      const about = purpose === 'refuse' || purpose === 'claim' || purpose === 'settle';
+      if (!purpose || (about && !world.asking) || (purpose === 'settle' && !world.asking?.adrian)) return [404, { ok: false, error: 'link_over' }];
       if (body.answer) {
         if (purpose === 'confirm' && world.backup) world.backup.confirmed = true;
-        if (purpose === 'refuse') sayNo();
+        if (purpose === 'refuse' || (about && body.answer === 'no')) sayNo(purpose === 'settle');
+        if (about && body.answer === 'yes') sayYes(purpose === 'settle' ? `We wrote to you several times and did not hear from you, so Adrian answered. ${TITLE} has passed to the person holding it.` : undefined);
         if (purpose === 'recover' && world.backup) {
           const person = world.signedIn[world.phone];
           if (person) person.email = world.backup.email;
@@ -193,7 +229,7 @@ function answer(path: string, method: string, body: any): [number, unknown] {
         }
         delete world.tokens[body.token];
       }
-      return [200, { ok: true, purpose, ...(purpose === 'refuse' ? { title: TITLE } : {}), ...(body.answer ? { done: true } : {}) }];
+      return [200, { ok: true, purpose, ...(about ? { title: TITLE } : {}), ...(body.answer ? { done: true } : {}) }];
     }
     case '/api/atlas':
       return [200, { ok: true, state: { lights: world.keeper ? [{ identity: [{ publicCode: PUBLIC_CODE, ordinal: 47 }] }] : [] } }];

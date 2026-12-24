@@ -196,3 +196,12 @@ Some migrations are applied to production by hand, on purpose, after review:
   everything else works as before. Not yet applied anywhere.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/071_piece_people.sql`
+
+- `072_claim_second_wait.sql` (Adrian is asked before silence passes a piece,
+  Adrian 24 December 2026, canon/rulings.md G75). `claim_second_waits` holds when
+  Adrian was asked and asked again; `claim_answer_links` holds the one-tap links
+  in the letters about a claim, as hashes. Safe to run twice. Nothing reads these
+  while `LAUNCH_FLAGS.pieceIsKey` is off; with it on and this not applied, silence
+  passes nothing. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/072_claim_second_wait.sql`

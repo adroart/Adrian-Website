@@ -48,6 +48,7 @@ const migrations = readdirSync(new URL('../migrations/', import.meta.url))
 const code = 'K7QM-9XTR-2PHV-N4WB';
 const publicCode = 'AR-7KQ9M2WX';
 const home = 'maya.home@example.com';
+const studio = 'hello@adrianrasmussen.com';
 
 type Mail = { to: string[]; subject: string; html: string };
 let mails: Mail[] = [];
@@ -239,7 +240,7 @@ describe('someone else has the code', () => {
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
     for (const n of [7.1, 21.1, 28.1]) await runClaimSilenceSweep(env, { now: day(n) });
     assert.equal(mailTo(home).length, 4);
-    await runClaimSilenceSweep(env, { now: day(31) });
+    for (const n of [31, 53, 62]) await runClaimSilenceSweep(env, { now: day(n) });
     assert.equal(keeper(), 'stranger');
     assert.match(mailTo(home).at(-1)!.subject, /has a new keeper/);
   });
@@ -381,7 +382,117 @@ describe('passing it on (canon G74)', () => {
     await runClaimSilenceSweep(env, { now: day(58) });
     assert.equal(keeper(), 'maya');
     await runClaimSilenceSweep(env, { now: day(60) });
-    assert.equal(keeper(), 'stranger');
+    assert.equal(keeper(), 'maya');
+    assert.equal(mailTo(studio).length, 1);
+  });
+
+  describe('nobody answers (canon G75)', () => {
+    const letter = (address: string) => tokenIn(mailTo(address).at(-1)!);
+    const sweep = async (...days: number[]) => { for (const n of days) await runClaimSilenceSweep(env, { now: day(n) }); };
+    beforeEach(async () => { mayaKeepsIt(); await strangerAsks(); await sweep(7.1, 21.1, 28.1); });
+
+    it('thirty silent days bring it to Adrian, and thirty more pass it by itself', async () => {
+      await sweep(29.9);
+      assert.equal(mailTo(studio).length, 0);
+      await sweep(31);
+      assert.equal(mailTo(studio).length, 1);
+      assert.match(mailTo('maya@example.com').at(-1)!.html, /Adrian has been asked too/);
+      assert.match(mailTo('stranger@example.com').at(-1)!.html, /Adrian has been asked/);
+      await sweep(32, 40, 51);
+      assert.equal(mailTo(studio).length, 1);
+      await sweep(53, 60.9);
+      assert.equal(mailTo(studio).length, 2);
+      assert.equal(keeper(), 'maya');
+      await sweep(61.1);
+      assert.equal(keeper(), 'stranger');
+      assert.match(mailTo('stranger@example.com').at(-1)!.html, /scans the underside/);
+      assert.deepEqual(database.prepare('PRAGMA foreign_key_check').all(), []);
+    });
+
+    it('a server that slept for months still asks Adrian twice before anything moves', async () => {
+      await sweep(200, 200.1);
+      assert.equal(mailTo(studio).length, 1);
+      await sweep(300, 301);
+      assert.equal(mailTo(studio).length, 2);
+      assert.equal(keeper(), 'maya');
+      await sweep(302.1);
+      assert.equal(keeper(), 'stranger');
+    });
+
+    it('nothing moves while Adrian’s letter cannot be sent', async () => {
+      mailWorks = false;
+      await sweep(31, 70, 200);
+      assert.equal((database.prepare('SELECT COUNT(*) AS n FROM claim_second_waits').get() as any).n, 0);
+      assert.equal(keeper(), 'maya');
+    });
+
+    it('Adrian says yes: it passes at once, with nobody signed in', async () => {
+      await sweep(31);
+      const token = letter(studio);
+      person = 'nobody';
+      assert.equal((await send(answer, { token })).body.purpose, 'settle');
+      assert.equal(keeper(), 'maya');
+      assert.equal((await send(answer, { token, answer: true })).body.done, undefined);
+      assert.equal(keeper(), 'maya');
+      assert.equal((await send(answer, { token, answer: 'yes' })).body.done, true);
+      assert.equal(keeper(), 'stranger');
+      assert.equal((await send(answer, { token, answer: 'no' })).status, 404);
+    });
+
+    it('Adrian says no: it stays, and the one who asked is told', async () => {
+      await sweep(31);
+      assert.equal((await send(answer, { token: letter(studio), answer: 'no' })).body.done, true);
+      assert.match(mailTo('stranger@example.com').at(-1)!.html, /asked Adrian, who has decided/);
+      await sweep(53, 62, 200);
+      assert.equal(keeper(), 'maya');
+    });
+
+    it('the keeper opening the piece takes the question back from Adrian', async () => {
+      await sweep(31);
+      const token = letter(studio);
+      person = 'maya';
+      const seen = await send(pieceStatus, undefined, { method: 'GET', query: `?publicCode=${publicCode}` });
+      assert.equal(seen.body.pendingClaim.adrianAsked, undefined);
+      assert.equal((await send(answer, { token, answer: 'yes' })).status, 404);
+      database.prepare('UPDATE claim_silence_seen SET seen_at = ?1').run(day(32));
+      await sweep(54, 61.9);
+      assert.equal(mailTo(studio).length, 1);
+      await sweep(63);
+      assert.equal(mailTo(studio).length, 2);
+      assert.equal(keeper(), 'maya');
+    });
+  });
+
+  describe('the keeper’s own letter', () => {
+    beforeEach(async () => { mayaKeepsIt(); await strangerAsks(); });
+    const token = () => tokenIn(mailTo('maya@example.com')[0]);
+
+    it('says why it came, and one tap says yes without signing in', async () => {
+      assert.match(mailTo('maya@example.com')[0].html, /because you are the keeper/);
+      person = 'nobody';
+      const link = token();
+      assert.equal((await send(answer, { token: link })).body.purpose, 'claim');
+      assert.equal(keeper(), 'maya');
+      assert.equal((await send(answer, { token: link, answer: 'yes' })).body.done, true);
+      assert.equal(keeper(), 'stranger');
+      assert.match(mailTo('stranger@example.com').at(-1)!.html, /scans the underside/);
+      // The one who let it go holds a link that is over, even if they ask for it back.
+      person = 'maya';
+      assert.equal((await scan()).status, 202);
+      assert.equal((await send(answer, { token: link, answer: 'yes' })).status, 404);
+    });
+
+    it('one tap says no, and that ends it', async () => {
+      assert.equal((await send(answer, { token: token(), answer: 'no' })).body.done, true);
+      assert.equal(events(), 0);
+      await runClaimSilenceSweep(env, { now: day(100) });
+      assert.equal(keeper(), 'maya');
+    });
+
+    it('makes one link for each letter, however often the clock runs', async () => {
+      for (const n of [1, 2, 3]) await runClaimSilenceSweep(env, { now: day(n) });
+      assert.equal((database.prepare('SELECT COUNT(*) AS n FROM claim_answer_links').get() as any).n, 1);
+    });
   });
 
   it('is never begun by typing an address', async () => {

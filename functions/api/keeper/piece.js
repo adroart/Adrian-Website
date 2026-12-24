@@ -50,7 +50,7 @@ import {
   migrationNotApplied,
   isMissingTableError,
 } from '../_lib/keeper.js';
-import { deadlineSinceSeen, noteKeeperSeen } from '../_lib/claimSilence.js';
+import { deadlineSinceSeen, noteKeeperSeen, secondWaitEnds } from '../_lib/claimSilence.js';
 import { pieceIsKeyEnabled } from '../_lib/backupEmail.js';
 import { isSecondKeeper, secondKept } from '../_lib/keepTogether.js';
 
@@ -172,12 +172,15 @@ async function handleGet(context, auth) {
         const laterDeadline = byYou
           ? await noteKeeperSeen(env.DB, openWindow.id, new Date().toISOString())
           : await deadlineSinceSeen(env.DB, openWindow.id);
+        // Adrian has been asked too: the day it passes by itself.
+        const passesOn = await secondWaitEnds(env.DB, openWindow.id);
         const reminderCount = await env.DB.prepare(
           'SELECT COUNT(*) AS count FROM claim_silence_reminders WHERE window_id = ?1',
         ).bind(openWindow.id).first();
         pendingClaim = {
           openedAt: openWindow.opened_at,
-          deadline: laterDeadline || openWindow.deadline_at,
+          deadline: passesOn || laterDeadline || openWindow.deadline_at,
+          ...(passesOn ? { adrianAsked: true } : {}),
           remindersSent: Number(reminderCount?.count ?? 0),
         };
       }

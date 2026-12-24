@@ -167,6 +167,31 @@ test('the backup inbox says no in one tap', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'It stays with you' })).toBeVisible();
 });
 
+for (const [purpose, head, yes, no, after] of [
+  ['claim', 'Did Three Rivers change hands?', 'Yes, it is theirs now', 'It is still mine', ['It is theirs now', 'It stays with you']],
+  ['settle', 'Should Three Rivers pass on?', 'Let it pass to them', 'It stays with its keeper', ['It has passed on', 'It stays with its keeper']],
+] as const) {
+  for (const [says, pill, done] of [['yes', yes, after[0]], ['no', no, after[1]]] as const) {
+    test(`a letter about a claim (${purpose}): ${says} in one tap, with nobody signed in`, async ({ page }) => {
+      const state = await open(page, '/');
+      await page.route('**/api/keeper/backup-answer', route => {
+        state.sent.push(['answer', route.request().postDataJSON()]);
+        return json(route, { ok: true, purpose, title: 'Three Rivers' });
+      });
+      state.sent.length = 0;
+      await page.goto('about:blank');
+      await page.goto(`/keep#answer=${'b'.repeat(64)}`);
+      await expect(page.getByRole('heading', { name: head })).toBeVisible();
+      await expect(page.getByRole('button', { name: pill })).toBeInViewport({ ratio: 1 });
+      expect(state.sent).toEqual([['answer', { token: 'b'.repeat(64) }]]);
+      if (says === 'yes') await shot(page, `10-${purpose}`);
+      await page.getByRole('button', { name: pill }).click();
+      await expect(page.getByRole('heading', { name: done })).toBeVisible();
+      expect(state.sent.at(-1)).toEqual(['answer', { token: 'b'.repeat(64), answer: says }]);
+    });
+  }
+}
+
 test('on a short phone every box and the button can be reached', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 560 });
   await open(page, scan);
