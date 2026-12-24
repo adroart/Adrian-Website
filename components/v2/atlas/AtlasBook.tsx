@@ -130,7 +130,7 @@ const AtlasBook: React.FC<{
               <ol className="v2-glass-cards" data-book-posts>
                 {load.wall.posts.map((post) => (
                   <li key={post.id}>
-                    <GlassCard words={post.body} writer={post.writer} createdAt={post.createdAt} first={post.first} from={post.from}
+                    <GlassCard words={post.body} writer={post.writer} createdAt={post.createdAt} first={post.first} from={post.from} added={post.added}
                       onRead={() => setReading({ post })} onWrite={() => setReading({ post, writing: true })} />
                   </li>
                 ))}

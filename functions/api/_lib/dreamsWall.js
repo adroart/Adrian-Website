@@ -25,6 +25,8 @@
  *     your dream" line of Adrian's dream board on Mandala Codes (Ring 4,
  *     2026-07-19). A garden answer is never signed.
  *
+ *   - what its writer later wrote on under those words, each with its date (G78)
+ *
  * Never: an unsigned name, an author id, a scope, an email, a birth detail,
  * a price, or anything sealed or kept.
  *
@@ -34,6 +36,7 @@
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
 import { FULL_ARCHIVE } from '../../../data/mockData.ts';
 import { readSharedPeople, readTags } from './collectorLinks.js';
+import { readAdded, withAdded } from './wordsAdded.js';
 import { GARDEN_QUESTIONS } from '../../../utils/gardenQuestions.ts';
 
 const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, place]));
@@ -303,7 +306,8 @@ export async function buildDreamsWall(env, {
   ]);
   const links = await signerLinks(env.DB, dreams);
   const all = [...dreams, ...answers, ...past].map((row) => entryFromRow(row, titles, links)).sort(byNewest);
-  const entries = all.slice(0, take);
+  const added = await readAdded(env.DB, all.slice(0, take).map((entry) => entry.id));
+  const entries = all.slice(0, take).map((entry) => ({ ...entry, ...withAdded(added, entry.id) }));
   return {
     entries,
     next: all.length > take ? entries[entries.length - 1].sharedAt : null,
@@ -330,6 +334,7 @@ export async function readPieceShine(env, { publicCode, now = new Date().toISOSt
   const shining = answers.map((row) => entryFromRow(row, titles))
     .sort((a, b) => -byNewest(a, b));
   const piece = dream ?? shining[0];
+  const added = await readAdded(env.DB, [dream, ...shining].filter(Boolean).map((entry) => entry.id));
   return {
     artworkId: piece.artworkId,
     title: piece.title,
@@ -337,9 +342,9 @@ export async function readPieceShine(env, { publicCode, now = new Date().toISOSt
     publicCode: piece.publicCode,
     light: piece.light,
     city: piece.city,
-    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt, signedBy: dream.signedBy } : null,
+    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt, signedBy: dream.signedBy, ...withAdded(added, dream.id) } : null,
     answers: shining.map((entry) => ({
-      id: entry.id, question: entry.question, body: entry.body, sharedAt: entry.sharedAt,
+      id: entry.id, question: entry.question, body: entry.body, sharedAt: entry.sharedAt, ...withAdded(added, entry.id),
     })),
   };
 }

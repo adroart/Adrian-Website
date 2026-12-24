@@ -6,6 +6,8 @@ import type { Artwork } from '../../../types';
 import { img } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
 import { DREAM_PROMPT, GARDEN_TIMES, askedGardenQuestions, type GardenTime } from '../../../utils/gardenQuestions';
+import { dayOf, type AddedWords } from '../../../utils/yourWords';
+import { ADDED, AddedList } from '../words/Added';
 import type { DreamTier } from '../../collector/api';
 import { COPY } from '../../collector/copy';
 import { OWN_SLOT, gardenPlaced, gardenTiers, gardenWarmth, slotQuestion } from '../../collector/garden';
@@ -35,7 +37,7 @@ import { OWN_STARTERS, WHY_DOORS, WHY_KEY, pieceQuestions } from '../../../utils
  * drafted below are new. It shows the sample and sends nothing.
  */
 
-type Placed = { body: string; tier: DreamTier };
+type Placed = { body: string; tier: DreamTier; added?: AddedWords[] };
 type Mode = 'garden' | 'write' | 'placing';
 
 /** Drafted 22 December 2026, not his. */
@@ -176,7 +178,8 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
   const begin = (slot: number) => {
     setOpen(slot);
     setNear(null);
-    setText(placed.get(slot)?.body ?? '');
+    // what was placed stays as it was placed: opening it again offers an empty field to add to it (G78)
+    setText('');
     setTier(placed.get(slot)?.tier ?? 'shine');
     setOwnQuestion('');
     setWhy(null);
@@ -216,7 +219,12 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
     }
     window.setTimeout(() => {
       if (slot === OWN_SLOT) setOwn((was) => [...was, { question, body }]);
-      else setPlaced((was) => new Map(was).set(slot, { body, tier: slot === 0 ? 'shine' : tier }));
+      else setPlaced((was) => {
+        const before = was.get(slot);
+        return new Map(was).set(slot, before
+          ? { ...before, added: [...(before.added ?? []), { id: `${slot}-${before.added?.length ?? 0}`, body, createdAt: new Date().toISOString() }] }
+          : { body, tier: slot === 0 ? 'shine' : tier });
+      });
       setFlare((n) => n + 1);
       setLit(slot);
       setMode('garden');
@@ -230,6 +238,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
   // a light names where it comes from, its card or its group, before its time
   const withSource = (label: string | null | undefined, slot: number | null) => [askedAt(slot)?.source, label].filter(Boolean).join(' · ');
   const time = open !== null && open > 0 ? GARDEN_TIMES.find((t) => t.time === asked[open - 1]?.time)?.label : null;
+  const standing = open !== null && open !== OWN_SLOT ? placed.get(open) : undefined;
   const whisper = near !== null ? asked[near - 1] : null;
   const whisperAnswer = near !== null ? placed.get(near) : undefined;
 
@@ -294,6 +303,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
               <p className="gx-eyebrow">{withSource(GARDEN_TIMES.find((t) => t.time === whisper.time)?.label, near)}</p>
               <p className="gx-ask">{whisper.text}</p>
               {whisperAnswer && <p className="gx-answer">{whisperAnswer.body}</p>}
+              {whisperAnswer?.added?.slice(-1).map((more) => <p key={more.id} className="gx-answer"><span className="gx-eyebrow">{ADDED.on(dayOf(more.createdAt))}</span>{more.body}</p>)}
             </div>
           ) : (
             <button type="button" className="gx-dream" data-garden-card="dream" onClick={() => begin(0)}>
@@ -355,18 +365,26 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
           ) : (
             writing.guide && <p className="gx-guide">{writing.guide}</p>
           )}
+          {standing && (
+            <div className="gx-standing" data-garden-standing>
+              <p className="gx-standing-words">{standing.body}</p>
+              <AddedList added={standing.added} wordsClass="gx-standing-words" />
+            </div>
+          )}
           <textarea
             ref={field}
             className="gx-field"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={T.answerHint}
+            placeholder={standing ? ADDED.add : T.answerHint}
             rows={4}
-            aria-label={writing.text}
+            aria-label={standing ? ADDED.add : writing.text}
             autoFocus={open !== OWN_SLOT}
             data-fading={mode === 'placing' ? '1' : '0'}
           />
-          {open === 0 ? (
+          {standing ? (
+            <p className="gx-guide" data-garden-standing-home>{MARK[standing.tier]}</p>
+          ) : open === 0 ? (
             <p className="gx-guide">{COPY.ritual.note}</p>
           ) : (
             <div className="gx-homes">
@@ -383,7 +401,7 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
           )}
           <div className="gx-actions">
             <button type="button" className="gx-later" onClick={close}>{T.finishLater}</button>
-            <button type="button" className="gx-place" onClick={place} disabled={mode === 'placing' || !text.trim() || (open === OWN_SLOT && !ownQuestion.trim())}>{T.place}</button>
+            <button type="button" className="gx-place" onClick={place} disabled={mode === 'placing' || !text.trim() || (open === OWN_SLOT && !ownQuestion.trim())}>{standing ? ADDED.place : T.place}</button>
           </div>
         </div>
       )}

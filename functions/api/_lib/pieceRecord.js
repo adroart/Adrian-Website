@@ -20,6 +20,7 @@
  * and no randomness anywhere in generation.
  */
 
+import { readAdded } from './wordsAdded.js';
 import { buildLineageEvent } from './lineage.js';
 import { resolveArtworkCertificate } from './certificateContent.js';
 import { latestCatalogSnapshot } from './catalogSnapshot.js';
@@ -315,8 +316,10 @@ export async function gatherShines(env, keeperPieceId) {
   } catch (error) {
     if (!isMissingTableError(error)) throw error;
   }
-  return rows
-    .filter((row) => !removed.has(row.id))
+  const standing = rows.filter((row) => !removed.has(row.id));
+  // What the writer added since is part of the record too, each with its day (G78).
+  const added = await readAdded(env.DB, standing.map((row) => row.id));
+  return standing
     .sort((left, right) => String(left.public_shared_at).localeCompare(String(right.public_shared_at))
       || String(left.created_at).localeCompare(String(right.created_at))
       || String(left.id).localeCompare(String(right.id)))
@@ -324,6 +327,7 @@ export async function gatherShines(env, keeperPieceId) {
       words: String(row.body),
       scope: String(row.scope),
       shoneAt: String(row.public_shared_at),
+      ...(added.has(row.id) ? { added: added.get(row.id).map((more) => ({ words: more.body, addedAt: more.createdAt })) } : {}),
     }));
 }
 
@@ -790,6 +794,10 @@ function shinesSection(shines) {
       lines.push('<div class="shine">');
       lines.push(`<p>${escapeHtml(entry.words)}</p>`);
       lines.push(`<p class="shine-note">For ${escapeHtml(entry.scope)} · first shone ${escapeHtml(dateOnly(entry.shoneAt))}</p>`);
+      for (const more of entry.added || []) {
+        lines.push(`<blockquote class="shine">${escapeHtml(more.words)}</blockquote>`);
+        lines.push(`<p class="shine-note">Added ${escapeHtml(dateOnly(more.addedAt))}</p>`);
+      }
       lines.push('</div>');
     }
   }

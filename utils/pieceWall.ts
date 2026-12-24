@@ -5,6 +5,7 @@
  * Rules: functions/api/_lib/pieceWall.js.
  */
 import { readLine, readSharedLinks, type SharedLink } from './sharedLinks';
+import { addedPart, type AddedWords } from './yourWords';
 
 export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string; /** left with no account (G62) */ guest?: boolean; /** they said yes to being written to; the address never leaves the server (G67) */ letters?: boolean };
 export type WallPost = {
@@ -15,6 +16,8 @@ export type WallPost = {
   flags?: number; canTakeDown?: boolean;
   /** left for this piece on Mandala Codes, and looked after there (functions/api/_lib/mandalaWords.js) */
   from?: 'mandalacodes';
+  /** what they wrote on under these words later, oldest first (G78) */
+  added?: AddedWords[];
 };
 export type WallThread = WallPost & { answers: WallPost[] };
 /** A physical piece's fire (migration 064): open to new words from guests, and who holds it. */
@@ -84,6 +87,7 @@ function post(v: unknown): WallPost | null {
     ...(p.mine === true ? { mine: true } : {}),
     ...(p.first === true ? { first: true } : {}),
     ...(p.canTakeDown === true ? { canTakeDown: true } : {}),
+    ...addedPart(p.added),
     ...(p.from === 'mandalacodes' ? { from: 'mandalacodes' as const } : {}),
     ...(typeof p.flags === 'number' && Number.isSafeInteger(p.flags) && p.flags > 0 ? { flags: p.flags } : {}),
   };
@@ -176,6 +180,7 @@ export function sampleWall(artworkId: string, now = Date.now()): PieceWall {
     posts: [
       {
         id: 'sample-1', createdAt: at(14), body: 'Came for coffee, stayed for this. I keep finding a new shape in the middle every time I step back.',
+        added: [{ id: 'sample-1b', createdAt: at(3), body: 'Still here. The coffee is cold.' }],
         writer: { name: 'Lena', tag: 'lena.walks', links: [{ kind: 'instagram', url: 'https://example.com/@lena.walks' }], about: 'Walks the city with a sketchbook.' },
         answers: [
           { id: 'sample-2', createdAt: at(9), body: 'The star in the centre? I saw it too. It shifts when the sun moves.', writer: { name: 'Ketut', tag: 'ketut', links: [] } },

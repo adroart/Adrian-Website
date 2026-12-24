@@ -82,6 +82,7 @@ const PieceGardenV2 = lazy(() => import('./components/v2/caretaker/CaretakerHous
 const PieceBeginV2 = lazy(() => import('./components/v2/caretaker/CaretakerHouse').then((m) => ({ default: m.CaretakerBegin })));
 const AtlasV2 = lazy(() => import('./components/v2/atlas/AtlasPage'));
 const WallV2 = lazy(() => import('./components/v2/wall/WallPage'));
+const YourWordsV2 = lazy(() => import('./components/v2/words/YourWordsPage'));
 const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
 const SpacesDoorV2 = lazy(() => import('./components/v2/commission/SpacesDoor'));
 const PersonalDoorV2 = lazy(() => import('./components/v2/commission/PersonalDoor'));
@@ -221,6 +222,8 @@ const SiteShell: React.FC = () => {
                 {V2_ATLAS && <Route path="/atlas" element={<AtlasV2 />} />}
                 {/* A piece's own wall: what a QR beside a public piece opens (Adrian, 16 December). */}
                 <Route path="/wall/:id" element={<WallV2 />} />
+                {/* Everything one person wrote, and writing on (Adrian, 24 December; canon/rulings.md G78). */}
+                <Route path="/words" element={<YourWordsV2 />} />
               </Route>
             ) : (
               <Route path="/" element={<><Hero /><Home /></>} />

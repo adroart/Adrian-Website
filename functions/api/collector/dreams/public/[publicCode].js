@@ -46,6 +46,7 @@ export async function onRequest({ request, env, params }) {
         visibility: dream.visibility,
         attribution: dream.attribution,
         sharedAt: dream.sharedAt,
+        ...(dream.added ? { added: dream.added } : {}),
       },
     });
   } catch {

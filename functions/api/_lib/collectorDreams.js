@@ -1,5 +1,6 @@
 import { legacyEnabled } from './keeper.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
+import { readAdded, withAdded } from './wordsAdded.js';
 
 const DREAM_SCOPES = new Set([
   'self', 'family', 'community', 'planet',
@@ -306,10 +307,15 @@ export async function getCollectorDreamState(env, { userId, keeperPieceId }) {
     `).bind(current.id).all();
     markers = (markerResult?.results ?? []).map(markerFromRow);
   }
+  const shownCurrent = dreamFromRow(current, viewer);
+  const history = historyRows.map((row) => dreamFromRow(row, viewer));
+  // What was added is read only by those who may read the dream itself (G78).
+  const added = await readAdded(db, [shownCurrent, ...history].filter((dream) => dream && dream.body !== null).map((dream) => dream.id));
+  for (const dream of [shownCurrent, ...history]) if (dream && added.has(dream.id)) Object.assign(dream, withAdded(added, dream.id));
   return {
     keeperPieceId: pieceId,
-    current: dreamFromRow(current, viewer),
-    history: historyRows.map((row) => dreamFromRow(row, viewer)),
+    current: shownCurrent,
+    history,
     markers,
   };
 }
@@ -836,6 +842,7 @@ export async function getPublicCollectorDream(env, { keeperPieceId, now = new Da
     visibility: row.visibility,
     attribution,
     sharedAt: row.public_shared_at,
+    ...withAdded(await readAdded(db, [row.id]), row.id),
   };
 }
 

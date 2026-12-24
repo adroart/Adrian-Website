@@ -42,7 +42,8 @@ import { C, F } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
 import { Area, Brass, Eyebrow, Field, Flag, Ground, Note, Plus, RoomBody, RoomHead, TLink } from './ui';
 import { GlowDot } from './glowDot';
-import { GARDEN_HELD_LINE, GardenReview, answersQuestion, type GardenDraft } from './gardenReview';
+import { dayOf } from '../../utils/yourWords';
+import { GardenReview, answersQuestion, type GardenDraft } from './gardenReview';
 import type { GardenLive } from './live';
 import type { DreamTier } from './api';
 import { DREAM_PROMPT, GARDEN_TIMES, OWN_QUESTION_MAX, askedGardenQuestions } from '../../utils/gardenQuestions';
@@ -695,7 +696,14 @@ export const QuestionPage: React.FC<{
             <p style={{ margin: 0, fontFamily: F.body, fontSize: 15, lineHeight: 1.7, color: C.inkBody }}>
               {current?.body}
             </p>
-            <Note top={14}>{GARDEN_HELD_LINE}</Note>
+            {(current?.added ?? []).map(more => (
+              <React.Fragment key={more.id}>
+                <Note top={14}>{`Added ${dayOf(more.createdAt)}`}</Note>
+                <p style={{ margin: '4px 0 0', fontFamily: F.body, fontSize: 15, lineHeight: 1.7, color: C.inkBody, whiteSpace: 'pre-line' }}>{more.body}</p>
+              </React.Fragment>
+            ))}
+            {/* what was written stays; writing on it has its own page (canon/rulings.md G78) */}
+            <p style={{ margin: '16px 0 0' }}><a href="/words" data-garden-write-on style={{ ...brassLine, minHeight: 44, display: 'inline-flex', alignItems: 'center', textDecoration: 'underline', textUnderlineOffset: 4 }}>Add to this</a></p>
           </div>
         ) : (
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' }}>

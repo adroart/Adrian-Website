@@ -15,6 +15,7 @@ import FormingParticles, { type FormingHandle } from '../opening/FormingParticle
 import SoftGlow from './SoftGlow';
 import { wordsCard } from './wordsCard';
 import { instagramHandle, websiteAddress } from '../../../utils/fireGuest';
+import { ADDED } from '../words/Added';
 import { GlassCard, GuestReader, type Reading, type SendLetter } from './GuestBook';
 import { imageSrc } from '../../../utils/media';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -232,7 +233,7 @@ const Rising: React.FC<{ posts: WallThread[]; onRead: (post: WallThread, writing
       <li key={p.id} style={{ '--i': i } as React.CSSProperties}
         onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) e.stopPropagation(); }}
         onKeyDown={(e) => { if ((e.target as HTMLElement).closest('a, button')) e.stopPropagation(); }}>
-        <GlassCard words={p.body} writer={p.writer} onRead={() => onRead(p)} onWrite={() => onRead(p, true)} />
+        <GlassCard words={p.body} writer={p.writer} added={p.added} onRead={() => onRead(p)} onWrite={() => onRead(p, true)} />
       </li>
     ))}
   </ul>
@@ -651,6 +652,7 @@ const FireFound: React.FC<{
                 {left && <div className="v2-found-mine" data-found-left><GlassCard words={left.words} writer={left.writer} onRead={() => setReading({ post: { id: 'mine', body: left.words, createdAt: new Date().toISOString(), writer: left.writer } })} /></div>}
                 {said && <p className="v2-found-said" role="status">{said}</p>}
                 {left && <button type="button" className="v2-found-place" onClick={shareWords} data-found-share-words>{FOUND.shareWords}</button>}
+                {left && <Link to="/words" className="v2-found-quiet" data-found-your-words>{ADDED.yours}</Link>}
                 {/* The purpose of the whole flow (Adrian, 00:38 UTC 23 December 2026): they leave with a practice
                     for their own life. The practice comes first; the invitation to the grid sits quieter beneath it. */}
                 <div className="v2-found-practice" data-found-practice>

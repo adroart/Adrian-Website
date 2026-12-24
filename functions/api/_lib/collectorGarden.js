@@ -33,6 +33,7 @@ import {
   distinctQuestionsAnswered,
   resolveGardenQuestion,
 } from '../../../utils/gardenQuestions.ts';
+import { readAdded, withAdded } from './wordsAdded.js';
 import { requireAdult } from './collectorDreams.js';
 
 export const GARDEN_TIERS = new Set(['shine', 'keep', 'seal']);
@@ -124,10 +125,11 @@ export async function getGardenState(env, { userId, keeperPieceId }) {
     || (holds && (row.tier === 'shine'
       || (row.tier === 'keep' && Number(row.heirs_may_share) === 1)))));
   if (!holds && readable.length === 0) throw new Error('piece_not_held');
+  const added = await readAdded(db, readable.map((row) => row.id));
   return {
     keeperPieceId: pieceId,
     holds,
-    answers: readable.map((row) => answerFromRow(row, viewer)),
+    answers: readable.map((row) => ({ ...answerFromRow(row, viewer), ...withAdded(added, row.id) })),
     questionsAnswered: distinctQuestionsAnswered(all.map((row) => row.question_key)),
   };
 }

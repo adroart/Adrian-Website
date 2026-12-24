@@ -9,6 +9,7 @@
  * server carries and why.
  */
 
+import { addedPart, type AddedWords } from './yourWords';
 import { readLine, readSharedLinks, type Signature } from './sharedLinks';
 
 export type WallCity = { id: string; city: string; country: string; lat: number; lng: number };
@@ -33,6 +34,8 @@ export type WallEntry = {
    * with the links they chose to share (none unless they ticked it).
    */
   signedBy?: Signature | null;
+  /** what its writer added later, oldest first (G78) */
+  added?: AddedWords[];
 };
 
 export type DreamsWallPage = { entries: WallEntry[]; next: string | null };
@@ -44,8 +47,8 @@ export type PieceShine = {
   publicCode: string | null;
   light: number | null;
   city: WallCity | null;
-  dream: { id: string; body: string; sharedAt: string; signedBy?: Signature | null } | null;
-  answers: Array<{ id: string; question: string | null; body: string; sharedAt: string }>;
+  dream: { id: string; body: string; sharedAt: string; signedBy?: Signature | null; added?: AddedWords[] } | null;
+  answers: Array<{ id: string; question: string | null; body: string; sharedAt: string; added?: AddedWords[] }>;
 };
 
 const PUBLIC_CODE = /^AR-[A-Z0-9]{8}$/;
@@ -110,6 +113,7 @@ export function readWallEntry(value: unknown): WallEntry | null {
     light: light(e.light),
     city: city(e.city),
     signedBy: kind === 'dream' ? signature(e.signedBy) : null,
+    ...addedPart(e.added),
   };
 }
 
@@ -136,7 +140,7 @@ export function readPieceShine(value: unknown): PieceShine | null {
       const id = text(r.id, 128);
       const body = text(r.body);
       const sharedAt = iso(r.sharedAt);
-      return id && body && sharedAt ? [{ id, body, sharedAt, question: text(r.question, 300) }] : [];
+      return id && body && sharedAt ? [{ id, body, sharedAt, question: text(r.question, 300), ...addedPart(r.added) }] : [];
     })
     : [];
   return {
@@ -147,7 +151,7 @@ export function readPieceShine(value: unknown): PieceShine | null {
     light: light(p.light),
     city: city(p.city),
     dream: dreamBody && dreamId && dreamAt
-      ? { id: dreamId, body: dreamBody, sharedAt: dreamAt, signedBy: signature(dreamRaw?.signedBy) }
+      ? { id: dreamId, body: dreamBody, sharedAt: dreamAt, signedBy: signature(dreamRaw?.signedBy), ...addedPart(dreamRaw?.added) }
       : null,
     answers,
   };
@@ -188,10 +192,10 @@ export function shineFromEntries(entries: readonly WallEntry[], key: string): Pi
     publicCode: first.publicCode,
     light: first.light,
     city: first.city,
-    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt, signedBy: dream.signedBy ?? null } : null,
+    dream: dream ? { id: dream.id, body: dream.body, sharedAt: dream.sharedAt, signedBy: dream.signedBy ?? null, ...addedPart(dream.added) } : null,
     answers: mine.filter((e) => e.kind === 'answer')
       .sort((a, b) => (a.sharedAt < b.sharedAt ? -1 : 1))
-      .map((e) => ({ id: e.id, question: e.question, body: e.body, sharedAt: e.sharedAt })),
+      .map((e) => ({ id: e.id, question: e.question, body: e.body, sharedAt: e.sharedAt, ...addedPart(e.added) })),
   };
 }
 

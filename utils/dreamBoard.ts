@@ -20,6 +20,7 @@ import type { Artwork } from '../types';
 import type { CollectorFieldState } from './collectorField';
 import type { WallEntry } from './dreamsWall';
 import type { Signature } from './sharedLinks';
+import type { AddedWords } from './yourWords';
 import { OFF_WALL_QUESTIONS } from './gardenQuestions';
 import { ulCardNumber } from './universalLanguage';
 
@@ -27,7 +28,7 @@ export type BoardStatus = 'anchored' | 'waiting-dream' | 'held-private' | 'at-st
 
 export type BoardPlace = { city: string; country: string; lat: number; lng: number };
 
-export type BoardAnswer = { id: string; question: string | null; body: string; sharedAt: string };
+export type BoardAnswer = { id: string; question: string | null; body: string; sharedAt: string; added?: AddedWords[] };
 
 export type BoardCard = {
   /** `${artworkId}` for a work nobody has registered; `${artworkId}:${publicCode}` for an original */
@@ -51,6 +52,8 @@ export type BoardCard = {
   /** its Light number */
   light: number | null;
   dream: string | null;
+  /** what its writer added to the dream later (G78) */
+  dreamAdded?: AddedWords[];
   signedBy: Signature | null;
   answers: BoardAnswer[];
   /** when its newest words began to shine, for the "newest words" order */
@@ -126,15 +129,15 @@ function statusOf(registered: boolean, city: string | null, dream: string | null
   return dream ? 'anchored' : 'waiting-dream';
 }
 
-type Words = { dream: string | null; signedBy: Signature | null; answers: BoardAnswer[]; shoneAt: string | null };
+type Words = { dream: string | null; dreamAdded?: AddedWords[]; signedBy: Signature | null; answers: BoardAnswer[]; shoneAt: string | null };
 
 function wordsFor(entries: readonly WallEntry[]): Words {
   const dream = entries.find((e) => e.kind === 'dream') ?? null;
   const answers = entries.filter((e) => e.kind === 'answer' && !(e.question && OFF_WALL_QUESTIONS.has(e.question)))
     .sort((a, b) => (a.sharedAt < b.sharedAt ? -1 : 1))
-    .map((e) => ({ id: e.id, question: e.question, body: e.body, sharedAt: e.sharedAt }));
+    .map((e) => ({ id: e.id, question: e.question, body: e.body, sharedAt: e.sharedAt, ...(e.added ? { added: e.added } : {}) }));
   const shoneAt = entries.reduce<string | null>((max, e) => (!max || e.sharedAt > max ? e.sharedAt : max), null);
-  return { dream: dream?.body ?? null, signedBy: dream?.signedBy ?? null, answers, shoneAt };
+  return { dream: dream?.body ?? null, ...(dream?.added ? { dreamAdded: dream.added } : {}), signedBy: dream?.signedBy ?? null, answers, shoneAt };
 }
 
 /**
@@ -288,7 +291,8 @@ export function leadWords(card: Pick<BoardCard, 'dream' | 'answers'>, question?:
 export function matchesSearch(card: BoardCard, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return [card.title, card.group, card.city, card.dream, card.signedBy?.name, card.signedBy?.about, card.signedBy?.openTo, ...card.answers.map((a) => `${a.question ?? ''} ${a.body}`)]
+  return [card.title, card.group, card.city, card.dream, card.signedBy?.name, card.signedBy?.about, card.signedBy?.openTo, ...(card.dreamAdded ?? []).map((a) => a.body),
+    ...card.answers.map((a) => `${a.question ?? ''} ${a.body} ${(a.added ?? []).map((more) => more.body).join(' ')}`)]
     .filter(Boolean).join('  ').toLowerCase().includes(q);
 }
 
