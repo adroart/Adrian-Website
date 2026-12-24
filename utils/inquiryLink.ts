@@ -7,6 +7,7 @@
 import { FULL_ARCHIVE } from '../data/mockData';
 import type { Artwork } from '../types';
 import { formatPrice } from './formatPrice';
+import { addOnsFor, readAddOns, type AddOnKey } from './addOns';
 import { contextualCardReturn, ulCardNumber } from './universalLanguage';
 
 export interface InquiryRouterState {
@@ -28,9 +29,10 @@ const AVAILABILITY_WORDS = new Set([
   'Confirm availability',
 ]);
 
-export function inquiryHref(input: { pieceId: string; size?: string; purchase: boolean; availability?: string }): string {
+export function inquiryHref(input: { pieceId: string; size?: string; purchase: boolean; availability?: string; addOns?: AddOnKey[] }): string {
   const params = new URLSearchParams({ piece: input.pieceId });
   if (input.size) params.set('size', input.size);
+  if (input.addOns?.length) params.set('addons', input.addOns.join(','));
   if (input.purchase) params.set('mode', 'purchase');
   if (input.availability && AVAILABILITY_WORDS.has(input.availability)) params.set('status', input.availability);
   return `/inquire?${params.toString()}`;
@@ -57,14 +59,18 @@ export function inquiryStateFromSearch(search: string): InquiryRouterState | nul
   const status = params.get('status');
   const purchase = params.get('mode') === 'purchase';
   const mandalaCard = cardInSearch(art, search);
+  // Crystals, frame and light: named in the address, priced again from the catalogue (utils/addOns.ts).
+  const base = variant ? variant.price : art.price ?? null;
+  const wanted = readAddOns(params.get('addons'));
+  const extras = purchase && (size || base != null) ? addOnsFor(art, size ?? art.dimensions ?? '').filter((a) => wanted.includes(a.key)) : [];
   return {
     piece: art.title,
     pieceId: art.id,
     ...(mandalaCard !== undefined ? { mandalaCard } : {}),
     ...(purchase ? { mode: 'purchase' as const } : {}),
     ...(size ? { size } : {}),
-    ...(purchase && variant ? { price: formatPrice(variant.price) } : {}),
-    ...(purchase && !variant && art.price != null ? { price: formatPrice(art.price) } : {}),
+    ...(purchase && base != null ? { price: formatPrice(base + extras.reduce((t, a) => t + a.price, 0)) } : {}),
+    ...(purchase && extras.length ? { addOns: extras.map((a) => a.asked) } : {}),
     ...(status && AVAILABILITY_WORDS.has(status) ? { availability: status } : {}),
   };
 }

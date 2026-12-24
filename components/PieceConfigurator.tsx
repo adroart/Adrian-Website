@@ -6,30 +6,7 @@ import { ArrowRight, ShoppingBag } from 'lucide-react';
 import { useCart } from '../CartContext';
 import { LAUNCH_FLAGS } from '../launchFlags';
 import { formatPrice } from '../utils/formatPrice';
-
-// Determine illumination tier from a size string like '29 cm', '58 cm', '24"'
-function getIlluminationTier(sizeStr: string): 'none' | 'medium' | 'large' | 'major' {
-    const match = sizeStr.match(/(\d+)/);
-    if (!match) return 'medium';
-    const value = parseInt(match[1], 10);
-    const isCm = /cm/i.test(sizeStr);
-    const cm = isCm ? value : value * 2.54;
-    if (cm < 30) return 'none';
-    if (cm <= 60) return 'medium';
-    if (cm <= 90) return 'large';
-    return 'major';
-}
-
-function getAddOnSizeTier(sizeStr: string): 'small' | 'medium' | 'large' {
-    const match = sizeStr.match(/(\d+)/);
-    if (!match) return 'small';
-    const value = parseInt(match[1], 10);
-    const isCm = /cm/i.test(sizeStr);
-    const cm = isCm ? value : value * 2.54;
-    if (cm <= 35) return 'small';
-    if (cm <= 65) return 'medium';
-    return 'large';
-}
+import { getAddOnSizeTier, getIlluminationTier } from '../utils/addOns';
 
 function getEditionDisplay(art: Artwork, selectedVariant?: SizeVariant | null): string | null {
     if (art.editionSize) {
