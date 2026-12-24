@@ -40,8 +40,8 @@ async function listInvoices(request, env) {
     return jsonResponse({ ok: false, error: 'invalid_query' }, 400);
   }
   const status = url.searchParams.get('status');
-  const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 50), 1), 100);
-  const offset = Math.max(0, Number(url.searchParams.get('offset') || 0) || 0);
+  const limit = Math.min(Math.max(Math.trunc(Number(url.searchParams.get('limit'))) || 50, 1), 100);
+  const offset = Math.min(Math.max(Math.trunc(Number(url.searchParams.get('offset'))) || 0, 0), Number.MAX_SAFE_INTEGER);
 
   let query = 'SELECT * FROM invoices';
   const bindings = [];
@@ -64,6 +64,7 @@ async function createInvoice(request, env) {
   } catch {
     return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
   }
+  if (!body || typeof body !== 'object') return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
 
   const invoiceNumber = body?.invoiceNumber || await nextInvoiceNumber(env);
   const requestedPresetIds = normalizeRequestedPresetIds(body);

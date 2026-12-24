@@ -206,19 +206,18 @@ export async function readSharedPeople(db, authorIds) {
   const found = new Map();
   if (!ids.length) return found;
   try {
-    const marks = ids.map((_, index) => `?${index + 1}`).join(', ');
     const [shared, list] = await Promise.all([
       db.prepare(
         `SELECT auth_user_id, about, open_to FROM collector_person_link_sharing
-          WHERE share_links = 1 AND auth_user_id IN (${marks})`,
-      ).bind(...ids).all(),
+          WHERE share_links = 1 AND auth_user_id IN (SELECT value FROM json_each(?1))`,
+      ).bind(JSON.stringify(ids)).all(),
       db.prepare(
         `SELECT link.auth_user_id, link.kind, link.url
            FROM collector_person_links link
            JOIN collector_person_link_sharing sharing ON sharing.auth_user_id = link.auth_user_id
-          WHERE sharing.share_links = 1 AND link.auth_user_id IN (${marks})
+          WHERE sharing.share_links = 1 AND link.auth_user_id IN (SELECT value FROM json_each(?1))
           ORDER BY link.auth_user_id, link.position`,
-      ).bind(...ids).all(),
+      ).bind(JSON.stringify(ids)).all(),
     ]);
     for (const row of shared?.results ?? []) {
       found.set(row.auth_user_id, { links: [], about: safeLine(row.about), openTo: safeLine(row.open_to) });
@@ -241,10 +240,9 @@ export async function readTags(db, authorIds) {
   const found = new Map();
   if (!ids.length) return found;
   try {
-    const marks = ids.map((_, index) => `?${index + 1}`).join(', ');
     const result = await db.prepare(
-      `SELECT auth_user_id, tag FROM collector_person_link_sharing WHERE tag IS NOT NULL AND auth_user_id IN (${marks})`,
-    ).bind(...ids).all();
+      `SELECT auth_user_id, tag FROM collector_person_link_sharing WHERE tag IS NOT NULL AND auth_user_id IN (SELECT value FROM json_each(?1))`,
+    ).bind(JSON.stringify(ids)).all();
     for (const row of result?.results ?? []) {
       if (typeof row.tag === 'string' && /^[a-z0-9._]{2,30}$/.test(row.tag)) found.set(row.auth_user_id, row.tag);
     }
