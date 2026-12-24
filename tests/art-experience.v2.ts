@@ -1290,6 +1290,17 @@ test('In your room: thirty rooms, the work clears the furniture, and true size r
   await expect(page.locator('[data-true-size]')).toHaveCount(0);
 });
 
+test('In your room (Adrian, 24 December): the Villa\'s tall wall opens with the piece hung large, unless a width was typed', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
+  await openTab(page, 'room');
+  await page.locator('[data-room-pick="villa"]').click();
+  await expect(page).toHaveURL(/cw=[^&]*%3A250|cw=[^&]*:250/);
+  // A width the visitor typed is theirs and stays.
+  await page.goto('/room/doorways-of-the-unknown-48?room=villa&cw=UL-102%3A120');
+  await expect(page).toHaveURL(/cw=UL-102(%3A|:)120$/);
+});
+
 test('In your room (R16, H14): one bar under the picture with Room, Art, day and evening; light travels with the room, every swap says what changed', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
