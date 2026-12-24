@@ -1,3 +1,4 @@
+import { piecesKeptOffTheMap } from '../atlas.js';
 import {
   identityRecoveryDependenciesForRow,
   identityRecoveryQualificationStatus,
@@ -89,6 +90,21 @@ function uniqueExactTasks(items) {
     hrefs.add(value.href);
     return true;
   });
+}
+
+/** A piece whose history does not check out is off the public map until someone looks. */
+async function readMapItems(env) {
+  try {
+    return (await piecesKeptOffTheMap(env)).map((piece) => item(
+      'map', `Artwork ${piece.artworkId}`, 'kept_off_the_map',
+      'Its history does not check out, so it is not on the public map',
+      'Look at this piece', exactPath('/admin/pieces', { keeperPieceId: piece.id }), null, -1,
+    ));
+  } catch (error) {
+    // The map's own tables may not be there yet; the rest of the queue still matters.
+    if (/no such table/i.test(String(error?.message))) return [];
+    throw error;
+  }
 }
 
 async function readRecoveryItems(env, keepers, now) {
@@ -228,7 +244,7 @@ export async function readAdminWorkQueue(env, options = {}) {
         ORDER BY last_touched_at DESC, reconnect.id DESC LIMIT 20`),
       ]);
 
-    const queue = [...recoveryItems];
+    const queue = [...await readMapItems(env), ...recoveryItems];
     const saleById = new Map(verifiedSales.map((row) => [row.id, row]));
     const saleItemByRecord = new Map();
     for (const row of saleItems) if (!saleItemByRecord.has(row.artwork_record_id)) {

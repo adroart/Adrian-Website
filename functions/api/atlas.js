@@ -21,6 +21,11 @@ function rows(result) {
   return Array.isArray(result) ? result : result?.results;
 }
 
+/**
+ * Checks every piece's history against its own hashes. Returns the pieces that
+ * fail, by id, with why. One damaged record keeps only itself off the map; the
+ * studio's work queue names it (piecesKeptOffTheMap).
+ */
 async function verifyLocalLineage(env, pieces) {
   const result = await env.DB.prepare(
     `SELECT id, keeper_piece_id, sequence, event_type, event_at, previous_hash,
@@ -37,53 +42,63 @@ async function verifyLocalLineage(env, pieces) {
     byPiece.set(event.keeper_piece_id, list);
   }
   const seenOrdinals = new Set();
+  const setAside = new Map();
   for (const piece of pieces) {
-    const events = byPiece.get(piece.id) || [];
-    const count = Number(piece.lineage_event_count);
-    if (!Number.isSafeInteger(count) || count < 0 || count !== events.length) {
-      throw new Error('atlas_local_lineage_count');
+    try {
+      await verifyPieceLineage(piece, byPiece.get(piece.id) || [], seenOrdinals);
+    } catch (error) {
+      setAside.set(piece.id, error.message);
     }
-    let previousHash = null;
-    for (let index = 0; index < events.length; index += 1) {
-      const event = events[index];
-      if (Number(event.sequence) !== index + 1 || event.previous_hash !== previousHash) {
-        throw new Error('atlas_local_lineage_link');
-      }
-      let publicPayload;
-      try {
-        publicPayload = JSON.parse(event.public_payload_json);
-      } catch {
-        throw new Error('atlas_local_lineage_payload');
-      }
-      const recomputed = await buildLineageEvent({
-        keeperPieceId: piece.id,
-        sequence: Number(event.sequence),
-        eventType: event.event_type,
-        eventAt: event.event_at,
-        previousHash: event.previous_hash,
-        publicPayload,
-      });
-      if (recomputed.eventHash !== event.event_hash) {
-        throw new Error('atlas_local_lineage_hash');
-      }
-      previousHash = event.event_hash;
-    }
-    if ((piece.lineage_head_hash || null) !== previousHash) {
-      throw new Error('atlas_local_lineage_anchor');
-    }
-    const firstBounds = events.filter((event) => event.event_type === 'first_bound');
-    const ordinal = Number(piece.claim_ordinal);
-    if (firstBounds.length > 1
-      || (firstBounds.length === 0
-        && (piece.claim_ordinal != null || piece.first_bound_event_id != null))
-      || (firstBounds.length === 1
-        && (!Number.isSafeInteger(ordinal) || ordinal <= 0
-          || piece.first_bound_event_id !== firstBounds[0].id
-          || seenOrdinals.has(ordinal)))) {
-      throw new Error('atlas_local_lineage_ordinal');
-    }
-    if (firstBounds.length === 1) seenOrdinals.add(ordinal);
   }
+  return setAside;
+}
+
+/** Throws when one piece's own history does not hold together. */
+async function verifyPieceLineage(piece, events, seenOrdinals) {
+  const count = Number(piece.lineage_event_count);
+  if (!Number.isSafeInteger(count) || count < 0 || count !== events.length) {
+    throw new Error('atlas_local_lineage_count');
+  }
+  let previousHash = null;
+  for (let index = 0; index < events.length; index += 1) {
+    const event = events[index];
+    if (Number(event.sequence) !== index + 1 || event.previous_hash !== previousHash) {
+      throw new Error('atlas_local_lineage_link');
+    }
+    let publicPayload;
+    try {
+      publicPayload = JSON.parse(event.public_payload_json);
+    } catch {
+      throw new Error('atlas_local_lineage_payload');
+    }
+    const recomputed = await buildLineageEvent({
+      keeperPieceId: piece.id,
+      sequence: Number(event.sequence),
+      eventType: event.event_type,
+      eventAt: event.event_at,
+      previousHash: event.previous_hash,
+      publicPayload,
+    });
+    if (recomputed.eventHash !== event.event_hash) {
+      throw new Error('atlas_local_lineage_hash');
+    }
+    previousHash = event.event_hash;
+  }
+  if ((piece.lineage_head_hash || null) !== previousHash) {
+    throw new Error('atlas_local_lineage_anchor');
+  }
+  const firstBounds = events.filter((event) => event.event_type === 'first_bound');
+  const ordinal = Number(piece.claim_ordinal);
+  if (firstBounds.length > 1
+    || (firstBounds.length === 0
+      && (piece.claim_ordinal != null || piece.first_bound_event_id != null))
+    || (firstBounds.length === 1
+      && (!Number.isSafeInteger(ordinal) || ordinal <= 0
+        || piece.first_bound_event_id !== firstBounds[0].id
+        || seenOrdinals.has(ordinal)))) {
+    throw new Error('atlas_local_lineage_ordinal');
+  }
+  if (firstBounds.length === 1) seenOrdinals.add(ordinal);
 }
 
 async function loadAndVerifySourceChains(env, pieces) {
@@ -115,65 +130,78 @@ async function loadAndVerifySourceChains(env, pieces) {
   if ([...eventsByChain.keys()].some((chainId) => !chainIds.has(chainId))) {
     throw new Error('atlas_source_orphan_event');
   }
+  const sourceCities = cities.map((city) => ({
+    id: city.id,
+    city: city.city,
+    ...(city.region ? { region: city.region } : {}),
+    country: city.country,
+    countryCode: city.country_code,
+    lat: Number(city.lat),
+    lng: Number(city.lng),
+  }));
   const verified = new Map();
+  const setAside = new Map();
   for (const chain of chains) {
-    if (!pieceIds.has(chain.keeper_piece_id)) throw new Error('atlas_source_orphan');
-    const chainRows = eventsByChain.get(chain.id) || [];
-    if (Number(chain.source_event_count) !== chainRows.length || chainRows.length === 0) {
-      throw new Error('atlas_source_count');
-    }
-    const sourceEvents = [];
-    for (let index = 0; index < chainRows.length; index += 1) {
-      const row = chainRows[index];
-      if (Number(row.source_sequence) !== index + 1) throw new Error('atlas_source_sequence');
-      let event;
-      try {
-        event = JSON.parse(row.source_event_json);
-      } catch {
-        throw new Error('atlas_source_json');
-      }
-      if (canonicalizeAtlasSourceEvent(event) !== row.source_event_json
-        || event.id !== row.source_event_id || event.type !== row.source_event_type
-        || event.date !== row.source_event_at || event.prevHash !== row.source_previous_hash
-        || event.hash !== row.source_event_hash) {
-        throw new Error('atlas_source_envelope');
-      }
-      sourceEvents.push(event);
-    }
-    verified.set(chain.keeper_piece_id, sourceEvents);
-  }
-  if (chains.length === 0 && events.length !== 0) throw new Error('atlas_source_orphan_event');
-  if (chains.length > 0) {
-    const sourceCities = cities.map((city) => ({
-      id: city.id,
-      city: city.city,
-      ...(city.region ? { region: city.region } : {}),
-      country: city.country,
-      countryCode: city.country_code,
-      lat: Number(city.lat),
-      lng: Number(city.lng),
-    }));
-    const strict = await verifyAtlasSourceChains(
-      [...verified.values()].flat(),
-      sourceCities,
-    );
-    const strictByHead = new Map(strict.chains.map((sourceChain) => [sourceChain.headHash, sourceChain]));
-    for (const chain of chains) {
-      const sourceChain = strictByHead.get(chain.source_head_hash);
-      const keeper = piecesById.get(chain.keeper_piece_id);
-      if (!sourceChain || !keeper
-        || sourceChain.events.length !== Number(chain.source_event_count)
-        || sourceChain.pieceId !== keeper.piece_id
-        || sourceChain.editionNumber !== Number(keeper.edition_number ?? 0)) {
-        throw new Error('atlas_source_keeper_identity');
-      }
-      const storedEvents = verified.get(chain.keeper_piece_id) || [];
-      if (storedEvents.some((event, index) => event.hash !== sourceChain.events[index]?.hash)) {
-        throw new Error('atlas_source_order');
-      }
+    // Filed under a piece the map does not show (its plate was retired): nothing to place.
+    if (!pieceIds.has(chain.keeper_piece_id)) continue;
+    try {
+      const sourceEvents = readSourceChain(chain, eventsByChain.get(chain.id) || []);
+      await checkSourceChains([chain], new Map([[chain.keeper_piece_id, sourceEvents]]), piecesById, sourceCities);
+      verified.set(chain.keeper_piece_id, sourceEvents);
+    } catch (error) {
+      setAside.set(chain.keeper_piece_id, error.message);
     }
   }
-  return { sourceEventsByPiece: verified, cities };
+  const sound = chains.filter((chain) => verified.has(chain.keeper_piece_id));
+  // Each holds on its own; together they must hold too (no event or piece told twice).
+  if (sound.length > 1) await checkSourceChains(sound, verified, piecesById, sourceCities);
+  return { sourceEventsByPiece: verified, cities, setAside };
+}
+
+/** One imported chain's events, checked against the rows that store them. */
+function readSourceChain(chain, chainRows) {
+  if (Number(chain.source_event_count) !== chainRows.length || chainRows.length === 0) {
+    throw new Error('atlas_source_count');
+  }
+  return chainRows.map((row, index) => {
+    if (Number(row.source_sequence) !== index + 1) throw new Error('atlas_source_sequence');
+    let event;
+    try {
+      event = JSON.parse(row.source_event_json);
+    } catch {
+      throw new Error('atlas_source_json');
+    }
+    if (canonicalizeAtlasSourceEvent(event) !== row.source_event_json
+      || event.id !== row.source_event_id || event.type !== row.source_event_type
+      || event.date !== row.source_event_at || event.prevHash !== row.source_previous_hash
+      || event.hash !== row.source_event_hash) {
+      throw new Error('atlas_source_envelope');
+    }
+    return event;
+  });
+}
+
+/** Throws unless these chains hold together and belong to the pieces they are filed under. */
+async function checkSourceChains(chains, eventsByPiece, piecesById, sourceCities) {
+  const strict = await verifyAtlasSourceChains(
+    chains.flatMap((chain) => eventsByPiece.get(chain.keeper_piece_id)),
+    sourceCities,
+  );
+  const strictByHead = new Map(strict.chains.map((sourceChain) => [sourceChain.headHash, sourceChain]));
+  for (const chain of chains) {
+    const sourceChain = strictByHead.get(chain.source_head_hash);
+    const keeper = piecesById.get(chain.keeper_piece_id);
+    if (!sourceChain || !keeper
+      || sourceChain.events.length !== Number(chain.source_event_count)
+      || sourceChain.pieceId !== keeper.piece_id
+      || sourceChain.editionNumber !== Number(keeper.edition_number ?? 0)) {
+      throw new Error('atlas_source_keeper_identity');
+    }
+    const storedEvents = eventsByPiece.get(chain.keeper_piece_id);
+    if (storedEvents.some((event, index) => event.hash !== sourceChain.events[index]?.hash)) {
+      throw new Error('atlas_source_order');
+    }
+  }
 }
 
 /*
@@ -251,9 +279,9 @@ export async function readFeedingByIdentity(env) {
   return feeding;
 }
 
-export async function buildPublicAtlasState(env, generatedAt = new Date().toISOString()) {
-  const [pieceResult, catalogResult, consentResult] = await Promise.all([
-    env.DB.prepare(
+/** Every minted piece, as the map reads it. */
+async function readMintedPieces(env) {
+  const pieces = rows(await env.DB.prepare(
     `SELECT piece.id, piece.piece_id, piece.edition_number, piece.public_code,
             piece.registration_status, piece.lineage_head_hash,
             piece.lineage_event_count, ordinal.claim_ordinal,
@@ -263,7 +291,31 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
          ON ordinal.keeper_piece_id = piece.id
       WHERE piece.plate_status IN ('legacy', 'generated', 'active')
       ORDER BY piece.piece_id ASC, piece.edition_number ASC, piece.id ASC`,
-    ).all(),
+  ).all());
+  if (!Array.isArray(pieces)) throw new Error('atlas_registry_unavailable');
+  return pieces;
+}
+
+/** Checks every history once. `setAside` maps a damaged piece's id to why. */
+async function verifyPieces(env, pieces) {
+  const local = await verifyLocalLineage(env, pieces);
+  const source = await loadAndVerifySourceChains(env, pieces);
+  const setAside = new Map([...source.setAside, ...local]);
+  for (const id of setAside.keys()) source.sourceEventsByPiece.delete(id);
+  return { sourceEventsByPiece: source.sourceEventsByPiece, setAside };
+}
+
+/** For the studio: the pieces kept off the public map because their history does not check out. */
+export async function piecesKeptOffTheMap(env) {
+  const pieces = await readMintedPieces(env);
+  const { setAside } = await verifyPieces(env, pieces);
+  return pieces.filter((piece) => setAside.has(piece.id))
+    .map((piece) => ({ id: piece.id, artworkId: piece.piece_id, reason: setAside.get(piece.id) }));
+}
+
+export async function buildPublicAtlasState(env, generatedAt = new Date().toISOString()) {
+  const [minted, catalogResult, consentResult] = await Promise.all([
+    readMintedPieces(env),
     env.DB.prepare(
       `SELECT artwork_id, series, category
          FROM registry_catalog_membership
@@ -291,14 +343,19 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
         ORDER BY privacy.keeper_piece_id ASC`,
     ).bind(generatedAt).all(),
   ]);
-  const pieces = rows(pieceResult);
-  const catalogRows = rows(catalogResult);
+  const everyCatalogRow = rows(catalogResult);
   const consentRows = rows(consentResult);
-  if (!Array.isArray(pieces) || !Array.isArray(catalogRows) || !Array.isArray(consentRows)) {
+  if (!Array.isArray(everyCatalogRow) || !Array.isArray(consentRows)) {
     throw new Error('atlas_registry_unavailable');
   }
-  await verifyLocalLineage(env, pieces);
-  const { sourceEventsByPiece } = await loadAndVerifySourceChains(env, pieces);
+  const { sourceEventsByPiece, setAside } = await verifyPieces(env, minted);
+  for (const [id, reason] of setAside) console.error('[atlas] piece kept off the map:', id, reason);
+  const pieces = minted.filter((piece) => !setAside.has(piece.id));
+  // A work whose piece is set aside is left out altogether: without its record
+  // the catalogue would show it as never registered, which may not be true.
+  const damagedWorks = new Set(minted.filter((piece) => setAside.has(piece.id)).map((piece) => piece.piece_id));
+  const soundWorks = new Set(pieces.map((piece) => piece.piece_id));
+  const catalogRows = everyCatalogRow.filter((row) => !damagedWorks.has(row.artwork_id) || soundWorks.has(row.artwork_id));
   /* The registry's own artwork catalogue. An artwork registered through the
      wizard lives only here, never in the published archive, so without this
      its light reaches the map as a bare identifier with no series, and

@@ -28,7 +28,7 @@ const ROUTES: Array<[string, boolean]> = [
   [PIECE, true],
   ['/room/doorways-of-the-unknown-48', true],
   ['/gallery', true],
-  ['/making', true],
+  ['/making', false], // ends on the pull back to the globe, like the opening (P48)
   ['/atlas', false], // the Atlas is the globe
   ['/commission', true],
   ['/commission/spaces', true],
@@ -282,10 +282,16 @@ test('P36: in the making the layers of Creation Unfolding come together as the r
   const paint = page.locator('[data-element="painting"]');
   const stack = page.locator('[data-forming-stack]');
   await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.6));
-  await expect(stack).toHaveAttribute('data-sheets', '1');
+  await expect(stack).toHaveAttribute('data-painted', '0');
   await expect(stack).toBeVisible();
   await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height * 0.5));
-  expect(Number(await stack.getAttribute('data-sheets'))).toBeGreaterThan(2);
+  // 23 December 2026: by the middle the whole piece stands in bare wood and is being painted sheet by sheet.
+  await expect(stack).toHaveAttribute('data-sheets', '6');
+  expect(Number(await stack.getAttribute('data-painted'))).toBeGreaterThan(0);
+  // P47: the painting is the photograph itself, bare wood first, colour arriving softly; nothing can gap.
+  await expect(page.locator('[data-forming-paint] img[src$="wood.webp"]')).toBeAttached();
+  await expect(page.locator('[data-forming-paint] [data-paint-sheet]').first()).toBeAttached();
+  expect(Number(await stack.getAttribute('data-painted'))).toBeLessThan(6);
   await paint.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().bottom - window.innerHeight * 0.95));
   await expect(stack).toHaveAttribute('data-sheets', '6');
   await expect(stack).toHaveAttribute('data-painted', '6');
@@ -1946,6 +1952,39 @@ test('P49: from anywhere on a piece page, one button in reach leads back to the 
   await back.click();
   await expect(page).toHaveURL(/\/creations\?view=wander/);
   await expect(back).toHaveCount(0);
+});
+
+// Adrian, 23 December 15:36: from the wall the piece goes into the globe, and from the globe back to every work to choose.
+test('the making ends on the wall, goes into the globe, then back to every work, and can be skipped', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/making');
+  await expect(page.locator('[data-making-skip]')).toHaveAttribute('href', '#making-works');
+  const field = page.locator('#making-works [data-opening-field], #making-works section').first();
+  await expect(field).toHaveCount(1);
+  // The board comes after the globe.
+  const order = await page.evaluate(() => {
+    const globe = document.querySelector('[data-v2="making"] .v2-pullback');
+    const works = document.getElementById('making-works');
+    return !!globe && !!works && !!(globe.compareDocumentPosition(works) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(order).toBe(true);
+  // One piece the whole way (P52): between the wall and the globe only the travelling piece shows.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const mid = await page.evaluate(() => {
+    const sec = document.querySelector('[data-making-scroll]')!;
+    const pb = document.querySelector('[data-v2="making"] .v2-pullback')!;
+    const a = sec.getBoundingClientRect().bottom + scrollY - innerHeight;
+    const b = pb.getBoundingClientRect().top + scrollY;
+    return (a + b) / 2;
+  });
+  await page.evaluate((y) => window.scrollTo(0, y), mid);
+  await expect(page.locator('[data-making-flyer]')).toHaveCSS('visibility', 'visible');
+  await expect(page.locator('[data-v2="making"] [data-pullback-piece]')).toHaveCSS('visibility', 'hidden');
+  // Pulled off, not copied (P53): the wall is bare while it travels.
+  await expect(page.locator('[data-making-stage] [data-forming-piece]').last()).toHaveCSS('opacity', '0');
+  // The crystals live with it (P54): they travel on the piece and stay on it over the globe.
+  await expect(page.locator('[data-making-flyer] [data-piece-stones] img')).toHaveCount(9);
+  await expect(page.locator('[data-v2="making"] [data-pullback-piece] [data-piece-stones] img')).toHaveCount(9);
 });
 
 // Adrian, 23 December 15:37: the works into the commission, into his words, into the writings, as one way of moving.

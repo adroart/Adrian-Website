@@ -695,7 +695,7 @@ describe('canonical public Atlas reader', () => {
     }
   });
 
-  it('returns empty arrays for an empty registry and fails closed on source tampering', async () => {
+  it('returns empty arrays for an empty registry and leaves only a tampered piece off the map', async () => {
     const empty = databaseWithSchema();
     try {
       const response = await atlasRequest({
@@ -724,14 +724,15 @@ describe('canonical public Atlas reader', () => {
         request: new Request('https://adrianrasmussen.com/api/atlas'),
         env: { DB: d1(tampered) },
       });
-      assert.equal(response.status, 409);
-      assert.deepEqual(await response.json(), { ok: false, error: 'atlas_integrity_error' });
+      // Every chain here was tampered with, so nothing is shown, and the map still answers.
+      assert.equal(response.status, 200);
+      assert.deepEqual((await response.json() as any).state.lights, []);
     } finally {
       tampered.close();
     }
   });
 
-  it('fails closed when a hash-valid source chain has invalid semantics or disagrees with its keeper row', async () => {
+  it('leaves a piece off the map when its hash-valid source chain has invalid semantics or disagrees with its keeper row', async () => {
     for (const corruption of ['semantics', 'keeper'] as const) {
       const database = databaseWithSchema();
       try {
@@ -761,8 +762,9 @@ describe('canonical public Atlas reader', () => {
           request: new Request('https://adrianrasmussen.com/api/atlas'),
           env: { DB: d1(database) },
         });
-        assert.equal(response.status, 409, corruption);
-        assert.deepEqual(await response.json(), { ok: false, error: 'atlas_integrity_error' });
+        assert.equal(response.status, 200, corruption);
+        const { state } = await response.json() as any;
+        assert.deepEqual(state.lights.map((light: any) => light.artworkId), ['UL-100'], corruption);
       } finally {
         database.close();
       }
