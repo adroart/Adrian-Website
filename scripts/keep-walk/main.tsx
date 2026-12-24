@@ -1,5 +1,6 @@
 /**
- * The walkable copy of keeping a piece and passing it on (canon G72 to G74):
+ * The walkable copy of keeping a piece, asking someone onto it, and passing it
+ * on (canon G71 to G74):
  * the site's own screens over a pretend registry, with a strip at the foot
  * that stands in for the scan, the inbox and the second person's phone.
  *
@@ -38,8 +39,10 @@ const Walk: React.FC = () => {
   };
   const letters = world.letters.filter(letter => letter.phone === world.phone);
   const open = (letter: Letter) => {
-    if (letter.open?.token) arrive(`#answer=${letter.open.token}`);
-    show(Boolean(letter.open?.token));
+    const { token, join } = letter.open ?? {};
+    if (token) arrive(`#answer=${token}`);
+    if (join) arrive(`#join=${join}`);
+    show(Boolean(token || join));
   };
 
   return (

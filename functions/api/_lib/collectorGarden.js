@@ -29,6 +29,7 @@ import {
   resolveGardenQuestion,
 } from '../../../utils/gardenQuestions.ts';
 import { requireAdult } from './collectorDreams.js';
+import { isSecondKeeper } from './keepTogether.js';
 
 export const GARDEN_TIERS = new Set(['shine', 'keep', 'seal']);
 const MAX_BODY = 4000;
@@ -78,6 +79,12 @@ function heldBy(piece, userId) {
     && !piece.released_at && !['void', 'superseded'].includes(piece.plate_status));
 }
 
+/** Whether this person looks after the piece now: its main keeper or its second (canon G71). */
+async function caresFor(db, piece, userId) {
+  if (heldBy(piece, userId)) return true;
+  return Boolean(piece) && isSecondKeeper({ DB: db }, piece.id, userId);
+}
+
 function answerFromRow(row, viewerId) {
   return {
     id: row.id,
@@ -104,7 +111,7 @@ export async function getGardenState(env, { userId, keeperPieceId }) {
   const pieceId = requiredText(keeperPieceId, 'invalid_keeper_piece_id', 128);
   const piece = await pieceRow(db, pieceId);
   if (!piece) throw new Error('piece_not_held');
-  const holds = heldBy(piece, viewer);
+  const holds = await caresFor(db, piece, viewer);
   let all;
   try {
     all = rows(await db.prepare(`
@@ -150,7 +157,7 @@ export async function placeGardenAnswer(env, input) {
   if (typeof heirsMayShare !== 'boolean') throw new Error('invalid_heirs_choice');
 
   const piece = await pieceRow(db, keeperPieceId);
-  if (!heldBy(piece, userId)) throw new Error('piece_not_held');
+  if (!await caresFor(db, piece, userId)) throw new Error('piece_not_held');
 
   let replay;
   try {
@@ -204,7 +211,7 @@ export async function setGardenAnswerTier(env, input) {
   if (!row) throw new Error('garden_answer_missing');
   const piece = await pieceRow(db, row.keeper_piece_id);
   const writer = row.author_user_id === userId;
-  const holder = heldBy(piece, userId);
+  const holder = await caresFor(db, piece, userId);
   if (!writer && !(holder && row.tier !== 'seal')) throw new Error('garden_answer_missing');
   const state = () => getGardenState(env, { userId, keeperPieceId: row.keeper_piece_id });
   if (row.tier === tier) return state();
@@ -218,7 +225,9 @@ export async function setGardenAnswerTier(env, input) {
   if (!writer) {
     // The caretaker who holds it now may only let a kept answer shine, and
     // only where its writer left that open to them.
-    if (!(row.tier === 'keep' && tier === 'shine' && Number(row.heirs_may_share) === 1)) {
+    // Between two keepers of one piece, each lets only their own words shine.
+    if (!(row.tier === 'keep' && tier === 'shine' && Number(row.heirs_may_share) === 1)
+      || await caresFor(db, piece, row.author_user_id)) {
       throw new Error('forbidden_tier_transition');
     }
   }

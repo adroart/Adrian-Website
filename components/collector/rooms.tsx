@@ -1138,7 +1138,7 @@ const formatFullDate = (iso: string): string | null => {
 };
 
 const LiveHistoryRoom: React.FC<{ live: PieceLive; onChrome?: OnChrome }> = ({ live, onChrome }) => {
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(live.mayWrite ? 1 : 0);
   const [reading, setReading] = useState<Reading | null>(null);
   useEffect(() => {
     onChrome?.(reading ? { backLabel: HISTORY_BACK, onBack: () => setReading(null) } : null);
@@ -1476,9 +1476,10 @@ const LiveFamilyRoom: React.FC<{ live: PieceLive; onWalk?: (key: string) => void
             >
               <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 14 }}>
                 <span style={{ fontFamily: F.body, fontSize: 16, color: C.ink, minWidth: 0, overflowWrap: 'anywhere' }}>
-                  {person.email}
+                  {(person.kind === 'contributor' && person.name) || person.email}
                 </span>
-                <Eyebrow>{person.kind === 'contributor' ? FAMILY_ON_PIECE : FAMILY_INVITED}</Eyebrow>
+                <Eyebrow>{person.role === 'second' && person.kind === 'contributor' ? KEEP.onItSecond
+                  : person.kind === 'contributor' ? FAMILY_ON_PIECE : FAMILY_INVITED}</Eyebrow>
               </span>
               {person.kind === 'invited' && (
                 <span style={{ display: 'block', paddingTop: 5, fontFamily: F.body, fontSize: 12.5, color: C.inkQuiet }}>
@@ -1631,7 +1632,7 @@ export const LiveAccountRoom: React.FC<{
           </div>
         )}
 
-        <button
+        {!live.second && <><button
           type="button"
           onClick={() => onWalk?.('shows')}
           style={{
@@ -1655,7 +1656,9 @@ export const LiveAccountRoom: React.FC<{
         >
           <span style={{ fontFamily: F.body, fontSize: 15, color: C.ink }}>{ACCOUNT_LETTERS_ROW}</span>
           <span style={{ fontFamily: F.body, fontSize: 15, color: C.inkQuiet, flex: 'none' }}>›</span>
-        </button>
+        </button></>}
+
+        {live.second && <div style={{ paddingTop: 15 }}><TLink onClick={() => onWalk?.('__stepBack')}>{KEEP.stepBack}</TLink></div>}
 
         <Note top={20}>{COPY.rooms.accountFoot}</Note>
       </RoomBody>

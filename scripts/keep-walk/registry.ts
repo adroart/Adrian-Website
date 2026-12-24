@@ -16,7 +16,7 @@ export const TITLE = 'Earth’s Breath';
 export type Phone = 'first' | 'next';
 export type Letter = {
   id: number; phone: Phone; to: string; head: string; body: string;
-  open?: { label: string; token?: string };
+  open?: { label: string; token?: string; join?: string };
 };
 type Person = { id: string; name: string; email: string };
 
@@ -31,6 +31,8 @@ export const world = {
   asking: null as { phone: Phone; at: string } | null,
   handing: false,
   letters: [] as Letter[],
+  /** who was asked onto the piece, and whether they said yes */
+  asked: null as { token: string; email: string; role: 'family' | 'second'; at: string; joined: boolean } | null,
   tokens: {} as Record<string, 'confirm' | 'refuse' | 'recover'>,
 };
 
@@ -45,6 +47,7 @@ const link = (purpose: 'confirm' | 'refuse' | 'recover') => {
   world.tokens[token] = purpose;
   return token;
 };
+const other = (phone: Phone): Phone => (phone === 'first' ? 'next' : 'first');
 const mailOf = (phone: Phone) => world.signedIn[phone]?.email ?? '';
 
 function moveTo(phone: Phone) {
@@ -57,6 +60,7 @@ function moveTo(phone: Phone) {
   world.city = null;
   world.backup = null;
   world.asking = null;
+  world.asked = null;
   world.handing = false;
 }
 
@@ -70,6 +74,7 @@ function sayNo() {
 function answer(path: string, method: string, body: any): [number, unknown] {
   const me = world.signedIn[world.phone];
   const mine = Boolean(me) && world.keeper === world.phone;
+  const joined = Boolean(me) && !mine && world.asked?.joined ? world.asked.role : null;
   switch (path) {
     case '/api/auth/get-session':
       return [200, me ? { user: { ...me, emailVerified: true }, session: { id: me.id, userId: me.id } } : null];
@@ -110,12 +115,40 @@ function answer(path: string, method: string, body: any): [number, unknown] {
     case '/api/keeper/piece':
       if (method === 'PUT') { world.city = body.currentDisplayLocation; return [200, { ok: true, currentDisplayLocation: world.city }]; }
       return [200, {
-        ok: true, kept: world.keeper !== null, byYou: mine, contributor: false,
-        ...(mine ? {
+        ok: true, kept: world.keeper !== null, byYou: mine, contributor: joined !== null,
+        ...(joined === 'second' ? { second: true } : {}),
+        ...(mine || joined === 'second' ? {
           keeperPieceId: 'kp-practice', currentDisplayLocation: world.city, stewardHistory: [],
-          ...(world.asking ? { pendingClaim: { openedAt: world.asking.at, deadline: new Date(Date.now() + 30 * 86_400_000).toISOString(), remindersSent: 0 } } : {}),
+          ...(world.asking && world.asking.phone !== world.phone ? { pendingClaim: { openedAt: world.asking.at, deadline: new Date(Date.now() + 30 * 86_400_000).toISOString(), remindersSent: 0 } } : {}),
         } : {}),
       }];
+    case '/api/keeper/people': {
+      const { asked } = world;
+      if (method === 'GET') {
+        return mine ? [200, {
+          ok: true,
+          people: asked?.joined ? [{ id: asked.token, role: asked.role, email: asked.email, name: world.signedIn[other(world.phone)]?.name || null, since: asked.at }] : [],
+          invitations: asked && !asked.joined ? [{ id: asked.token, role: asked.role, email: asked.email, sentAt: asked.at, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() }] : [],
+        }] : [403, { ok: false, error: 'not_keeper' }];
+      }
+      if (body.action !== 'invite') { world.asked = null; return [200, { ok: true }]; }
+      if (!/^\S+@\S+\.\S{2,}$/.test(body.email)) return [400, { ok: false, error: 'invalid_email' }];
+      const token = 'a'.repeat(60) + String(Math.floor(1000 + Math.random() * 9000));
+      const from = me?.name || 'Someone';
+      world.asked = { token, email: body.email.toLowerCase(), role: body.role, at: new Date().toISOString(), joined: false };
+      const second = body.role === 'second';
+      write(other(world.phone), body.email, second ? `Keep ${TITLE} together` : 'A piece has asked for you', second
+        ? `${from} keeps ${TITLE}, a piece by Adrian Rasmussen, and asks you to look after it with them, as its second keeper.`
+        : `${from} keeps ${TITLE}, a piece by Adrian Rasmussen, and asks you to place your love in it. The piece stays with them; what you put in it is yours.`,
+      { label: 'Open it', join: token });
+      return [201, { ok: true }];
+    }
+    case '/api/keeper/join': {
+      const { asked } = world;
+      if (!asked || asked.joined || asked.token !== body.token) return [404, { ok: false, error: 'link_over' }];
+      if (body.answer) asked.joined = true;
+      return [200, { ok: true, role: asked.role, email: asked.email, from: world.keeper ? world.signedIn[world.keeper]?.name || null : null, title: TITLE, artworkId: PIECE, publicCode: PUBLIC_CODE }];
+    }
     case '/api/keeper/hand-over':
       world.handing = method === 'POST';
       return [200, { ok: true, closesAt: new Date(Date.now() + 1_800_000).toISOString() }];
