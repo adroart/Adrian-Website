@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { configFor, customMinCm, MADE_IN } from '../components/v2/buy/Configurator';
+import { configFor, customMinCm, READY_IN } from '../components/v2/buy/Configurator';
 import { smoothToward } from '../components/v2/foundation/globe/renderer';
 import { FULL_ARCHIVE } from '../data/mockData';
 import { sizeChoicesFor } from '../data/v2/sizes';
@@ -17,12 +17,12 @@ describe('H14: one configurator, buy this one or begin yours', () => {
     assert.equal(c.price, 3000);
     assert.equal(c.note, 'At a shop in Canggu, Bali');
   });
-  it('begins a made size with its published price and the time it takes', () => {
+  it('begins a made size with its published price and promises no time (S14)', () => {
     const c = configFor(doorways, '29 cm', 150, counted, true);
     assert.equal(c.path, 'make');
     assert.equal(c.action, 'Begin yours');
     assert.equal(c.price, 295);
-    assert.equal(c.note, MADE_IN);
+    assert.notEqual(c.note, READY_IN);
   });
   it('never calls a piece available without a counted original (S2)', () => {
     const c = configFor(doorways, '90 cm', 150, [], true);

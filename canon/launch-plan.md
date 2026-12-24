@@ -196,7 +196,7 @@ Adrian writes both (24 December: no AI writing). This is only the list of what e
 - Which country's law applies.
 
 - [ ] Adrian writes and approves both (Waiting 2).
-- [ ] Forgetting someone. The studio can erase a door letter or a request (`/api/admin/erasures`). It has no such button for an account, a keeper's record or a guest's words, though the page promises deletion of all of it.
+- [ ] Forgetting someone. The studio can erase a door letter or a request (`/api/admin/erasures`). It has no such button for an account, a keeper's record or a guest's words, though the page promises deletion of all of it. Lewd or abusive words can be taken down at `/admin/words` (G77), which hides them and does not delete them.
 - [ ] Both pages set text at the 500 step of the wood scale, which fails contrast on the light ground (D5).
 
 ### Stage 9 · Images and media
