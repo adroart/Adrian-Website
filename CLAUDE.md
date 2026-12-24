@@ -51,6 +51,7 @@ Personal art website for Adrian Rasmussen, a multidisciplinary artist. It showca
 - **Artwork / product data** → `data/mockData.ts`
 - **Images (`/media/image/*`)** → `docs/MEDIA-DELIVERY.md`. Originals are in R2 (`adrian-website-media`), served and resized by the media Worker `workers/media.js` (`wrangler.media.toml`, zone route `adrianrasmussen.com/media/*`, deployed by hand, not by merging). URLs come from `utils/media.ts`. Not Cloudinary: `todo/plans/archive/IMAGE-WORKFLOW-PLAN.md` is a superseded plan.
 - **Accounts and registry data** → `functions/api/`, `migrations/`, and the shared D1 database
+- **Before writing a database query** → D1 allows far less in one query than the SQLite the unit tests run on, so a query can pass here and never work on the site. `tests/d1-limits.test.ts` guards the known limits; give a list of ids as one JSON value with `json_each`; `npm run rehearsal` runs the real D1.
 - **Registry source-chain import** → `utils/atlasSourceImport.ts` and `scripts/import-atlas-source.ts`
 - **Public Atlas projection** → `functions/api/atlas.js` at `/api/atlas`
 - **Creations / category pages** → `components/Creations.tsx`, `components/MultidimensionalArt.tsx`, `components/SubcategoryPage.tsx`

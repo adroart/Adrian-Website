@@ -669,6 +669,21 @@ async function main() {
   finalDb.close();
   check('7', 'Ownership Code stored in no table in clear text (verifier and encrypted envelope only)', clearTextHits.length === 0, clearTextHits.join(', '));
 
+  // 8. Bringing it back, on the real D1: it allows far less in one query than the SQLite the unit tests run on.
+  const recovery = await call(admin, 'GET', '/api/admin/registry-recovery-export');
+  check('8', 'the private recovery file is made, locked, with no code readable in it',
+    recovery.status === 200 && Boolean(recovery.json?.ciphertext) && !recovery.text.includes(ownershipCode), `status ${recovery.status} ${recovery.json?.error || ''}`);
+  const rebuilt = await call(admin, 'POST', '/api/admin/records/rebuild', {});
+  check('8', "every piece's record can be made again",
+    rebuilt.status === 200 && rebuilt.json?.failed === 0 && rebuilt.json?.total > 0, `status ${rebuilt.status} total ${rebuilt.json?.total} failed ${rebuilt.json?.failed}`);
+
+  // 9. Someone trying again and again to sign in.
+  const tries = [];
+  for (let i = 0; i < 12; i += 1) {
+    tries.push((await call(null, 'POST', '/api/auth/sign-in/email', { email: 'nobody@example.test', password: `wrong password ${i}` })).status);
+  }
+  check('9', 'ten wrong passwords, then a wait (429)', tries.slice(0, 10).every((status) => status === 401) && tries.slice(10).every((status) => status === 429), tries.join(' '));
+
   return { startedAt, publicCode, keeperPieceId, passing, sale, dbPath: localDbPath() };
 }
 
