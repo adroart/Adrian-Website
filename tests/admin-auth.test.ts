@@ -111,6 +111,9 @@ describe('central Better Auth identity', () => {
     assert.equal(safeReturnPath('https://example.com/steal', '/admin'), '/admin');
     assert.equal(safeReturnPath('//example.com/steal', '/admin'), '/admin');
     assert.equal(safeReturnPath('admin/pieces', '/admin'), '/admin');
+    for (const path of ['/.//example.com', '/a/..//example.com', '/%2e//example.com', '/\t/example.com', '/\\example.com']) {
+      assert.equal(safeReturnPath(path, '/admin').startsWith('//'), false, path);
+    }
   });
 });
 

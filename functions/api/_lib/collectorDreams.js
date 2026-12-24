@@ -85,7 +85,8 @@ function openPublicShare(row) {
  * Project one dream row for one viewer. Post-041 the body obeys the tier:
  * the writer always reads their own words (every tier, forever, even after
  * the piece transfers); shine is readable by anyone the state is served to;
- * keep opens only to the piece's current holder; seal opens to nobody but
+ * keep opens only to the piece's current holder, unless its writer closed it
+ * to those who come after (heirs_may_share off); seal opens to nobody but
  * the writer -- not the next caretaker, not heirs. A withheld body is null.
  * Without a viewer (internal holder-only paths) the body passes through
  * unredacted, matching pre-041 behavior.
@@ -99,7 +100,7 @@ function dreamFromRow(row, viewer) {
     const effectiveTier = row.historical_published_at ? 'shine' : row.tier;
     const readable = own
       || effectiveTier === 'shine'
-      || (row.tier === 'keep' && viewer.holds === true);
+      || (row.tier === 'keep' && viewer.holds === true && Number(row.heirs_may_share) === 1);
     if (!readable) body = null;
   }
   const projected = {

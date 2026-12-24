@@ -142,9 +142,11 @@ describe('living artwork record', () => {
     assert.deepEqual((await readPublicLivingRecord(DB, code)).milestones, [
       { id: publicId, year: 2025, grain: 'region', place: 'Bali', country: 'Indonesia' },
     ]);
-    // Passing preserves all chapters, while withholding private access by default.
+    // Passing preserves all chapters. The keeper never chose, so their private place
+    // goes to the next keeper (G76); a guest's reflection stays closed.
     assert.equal((await view(keeper)).milestones[0]?.id, privateId);
-    assert.deepEqual((await view(nextKeeper)).milestones, []);
+    assert.equal((await view(nextKeeper)).milestones[0]?.id, privateId);
+    assert.deepEqual((await view(other)).milestones, []);
     assert.deepEqual((await view(nextKeeper)).reflections, []);
     assert.equal(sqlite.prepare('SELECT count(*) AS count FROM collector_reflections').get()?.count, 4);
     assert.equal(sqlite.prepare('SELECT count(*) AS count FROM collector_place_milestones').get()?.count, 2);
@@ -177,7 +179,7 @@ describe('living artwork record', () => {
     await assert.rejects(publish(nextKeeper, pendingId), /record_permission_required/);
   });
 
-  it('carries only author-selected private entries into the next caretakership', async t => {
+  it('carries private entries into the next caretakership, except those the author withheld (G76)', async t => {
     const { DB, sqlite, env } = await livingFixture();
     t.after(() => sqlite.close());
     const sharedId = crypto.randomUUID();
@@ -185,7 +187,7 @@ describe('living artwork record', () => {
     for (const id of [sharedId, withheldId]) {
       await writeLivingRecord(DB, code, keeper, { action: 'milestone', id, placeId: 'atlas-city-1', grain: 'region', year: 2025, visibility: 'private' }, now);
     }
-    await writeLivingRecord(DB, code, keeper, { action: 'successor-access', id: sharedId, kind: 'milestone', allow: true }, now);
+    await writeLivingRecord(DB, code, keeper, { action: 'successor-access', id: withheldId, kind: 'milestone', allow: false }, now);
     assert.deepEqual((await readPrivateLivingRecord(DB, code, nextKeeper)).milestones, []);
     const passingEnv = { ...env, CARETAKER_PASSING_SECRET: 'selected-record-passing-secret-at-least-32' };
     const recipientEmail = `${nextKeeper}@example.test`;

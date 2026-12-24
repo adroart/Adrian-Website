@@ -24,10 +24,9 @@ export async function onRequest(context) {
     .all();
   if (!cols?.length) return jsonResponse([], { status: 200 }, request, env);
 
-  const placeholders = cols.map((_, i) => `?${i + 1}`).join(',');
   const { results: items } = await env.DB
-    .prepare(`SELECT collection_id, kind, ref FROM collection_items WHERE collection_id IN (${placeholders}) ORDER BY added_at`)
-    .bind(...cols.map((c) => c.id))
+    .prepare(`SELECT collection_id, kind, ref FROM collection_items WHERE collection_id IN (SELECT value FROM json_each(?1)) ORDER BY added_at`)
+    .bind(JSON.stringify(cols.map((c) => c.id)))
     .all();
 
   const itemsByCol = new Map();

@@ -72,6 +72,7 @@ import { LAUNCH_FLAGS } from '../../launchFlags';
 import { takeUnderside } from './keepIt/arrival';
 import { BackupEmail } from './keepIt/BackupEmail';
 import { HandOver } from './keepIt/HandOver';
+import { PrivateWords } from './PrivateWords';
 import { KEEP } from './keepIt/copy';
 import { KeepIt, newKeepDraft, type KeepDraft } from './keepIt/KeepIt';
 import { PendingBindProvider, usePendingBind, normalizeTypedCode } from './pendingBind';
@@ -1587,9 +1588,13 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       if (key === 'passsell') {
         screen.body = ph('The piece keeps its history. What was shared stays shared. You choose whether later keepers may read your private records.');
-        screen.note = ph('Your private records stay preserved. You can change their sharing choices later, even after the passing. Anything sealed stays sealed.');
+        screen.note = ph('You can change their sharing choices later, even after the passing. Anything sealed stays sealed.');
         screen.link = ph('Review your private records');
         screen.linkTo = '__privateHistory';
+      }
+      /* what happens to their private words, asked where they let it go (G76) */
+      if (isYours && (key === 'passready' || key === 'claimsure')) {
+        screen.choice = <PrivateWords publicCode={publicCode} />;
       }
       if (key === 'claimanswer' && pendingClaim) {
         screen.note = `If you do not answer by ${formatShortDate(pendingClaim.deadline)}, it passes to them.`;
@@ -1606,7 +1611,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       return screen;
     },
-    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim, lightsHref, keeping],
+    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim, lightsHref, keeping, isYours, publicCode],
   );
 
   /* ---------------- navigation ---------------- */

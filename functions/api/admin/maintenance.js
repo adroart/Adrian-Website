@@ -105,8 +105,7 @@ function searchPieces(env, filters) {
       .map((artwork) => artwork.id);
     const registryClause = `instr(lower(COALESCE(ra.title, '')), lower(${bind(title)})) > 0`;
     if (staticIds.length) {
-      const placeholders = staticIds.map((id) => bind(id));
-      where.push(`(${registryClause} OR kp.piece_id IN (${placeholders.join(', ')}))`);
+      where.push(`(${registryClause} OR kp.piece_id IN (SELECT value FROM json_each(${bind(JSON.stringify(staticIds))})))`);
     } else {
       where.push(registryClause);
     }

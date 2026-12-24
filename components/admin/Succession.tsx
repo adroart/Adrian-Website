@@ -57,15 +57,48 @@ type ConfigStatus = {
   recoveryExportConfigured: boolean;
   recordsBucketConfigured: boolean;
   driveConfigured: boolean;
+  /** Whether every line is in ledger.txt on GitHub; null when that is not switched on. */
+  ledgerFile: { lines: number; waiting: number; problem: string | null; written: boolean } | null;
+  /** The last report of the safe copies job; null when it has never run. */
+  safeCopies: {
+    at: string; ok: boolean; lastGoodAt: string | null; late: boolean;
+    places: { name: string; ok: boolean; files: number; waiting: number }[];
+  } | null;
 };
 
 const emptyConfigStatus: ConfigStatus = {
   recoveryExportConfigured: false,
   recordsBucketConfigured: false,
   driveConfigured: false,
+  ledgerFile: null,
+  safeCopies: null,
 };
 
 type Tone = 'done' | 'todo' | 'off';
+
+/** One plain sentence on the ledger file, for the foot of the page. */
+function ledgerLine(ledger: ConfigStatus['ledgerFile']): string {
+  if (!ledger) return 'Not switched on yet.';
+  if (ledger.problem?.startsWith('ledger_')) {
+    return 'A line in the file was changed or taken out. Nothing more is written until that is put right.';
+  }
+  if (ledger.problem) {
+    return `${ledger.waiting} still to be written. GitHub could not be reached, or no longer takes the key.`;
+  }
+  return ledger.written ? `Every line is written, ${ledger.lines} so far.` : 'Writing.';
+}
+
+/** One plain sentence on the safe copies, place by place. */
+function safeCopiesLine(copies: ConfigStatus['safeCopies']): string {
+  if (!copies) return 'Not switched on yet.';
+  const looked = copies.lastGoodAt
+    ? `Last looked ${new Date(copies.lastGoodAt).toLocaleDateString()}${copies.late ? ', which is late' : ''}.`
+    : 'Not complete yet.';
+  const places = copies.places.map((place) => (
+    `${place.name}: ${place.ok ? `${place.files} files` : 'failed'}${place.waiting ? `, ${place.waiting} still to come` : ''}`
+  )).join(' · ');
+  return places ? `${looked} ${places}` : looked;
+}
 
 function messageFor(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -242,6 +275,8 @@ const Succession: React.FC = () => {
         recoveryExportConfigured: Boolean(data.recoveryExportConfigured),
         recordsBucketConfigured: Boolean(data.recordsBucketConfigured),
         driveConfigured: Boolean(data.driveConfigured),
+        ledgerFile: data.ledgerFile ?? null,
+        safeCopies: data.safeCopies ?? null,
       });
     } catch (error) {
       setLoadError(messageFor(error, 'Could not read the succession state.'));
@@ -579,6 +614,9 @@ const Succession: React.FC = () => {
             <p className="succ-rule">
               Keep the paper and the files in different places. Whoever holds both holds the whole registry.
             </p>
+
+            <p className="succ-small">The ledger on GitHub: {ledgerLine(config.ledgerFile)}</p>
+            <p className="succ-small">Safe copies: {safeCopiesLine(config.safeCopies)}</p>
 
             <div className="succ-foot">
               <button type="button" onClick={downloadGuide}>Successor guide</button>

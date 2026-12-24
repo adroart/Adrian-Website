@@ -346,10 +346,11 @@ export async function passingRehearsal(h) {
   const rPiece = await call(R, 'GET', `/api/keeper/piece?publicCode=${publicCode}`);
   const rIntent = await call(R, 'GET', '/api/keeper/intention?pieceId=ZZ-903&editionNumber=0');
   const rPrivacy = await call(R, 'GET', `/api/collector/privacy?piece=${keeperPieceId}`);
+  const rLeft = (rIntent.json?.inherited || []).map((entry) => entry.body);
   const rText = text(rPiece.json) + text(rIntent.json) + text(rPrivacy.json);
-  check('P9', 'new keeper R: sees the piece as theirs; S\'s private note is gone (display location null); R\'s intentions list is empty and carries none of S\'s words; R\'s privacy reads as default, not S\'s',
+  check('P9', 'new keeper R: sees the piece as theirs; S\'s private note is gone (display location null); R\'s own intentions list is empty, and S, who never chose, leaves their journal and yearly intention to R (G76); R\'s privacy reads as default, not S\'s',
     rPiece.json?.byYou === true && rPiece.json?.currentDisplayLocation === null && (rIntent.json?.intentions || []).length === 0
-      && !rText.includes(PRIVATE.journal) && !rText.includes(PRIVATE.note) && !rText.includes('denpasar-id') && !rText.includes(S.name),
+      && rLeft.includes(PRIVATE.journal) && rLeft.includes('PASSING-S-MOTIVATION-MARKER') && !rText.includes(PRIVATE.note) && !rText.includes('denpasar-id') && !rText.includes(S.name),
     `byYou ${rPiece.json?.byYou} loc ${JSON.stringify(rPiece.json?.currentDisplayLocation)} intentions ${(rIntent.json?.intentions || []).length} privacy ${rPrivacy.status} ${text(rPrivacy.json).slice(0, 200)}`);
   const rLight = rPiece.json?.light;
   const lightAfter = rows('SELECT look_name, hidden_at, updated_at FROM piece_lights WHERE public_code = ?', publicCode)[0];
@@ -383,9 +384,9 @@ export async function passingRehearsal(h) {
       && lockedNow.some((r) => r.author_user_id === ids.S) && lockedNow.some((r) => r.author_user_id === ids.R),
     `compose ${rMotivation.made.status} ${rMotivation.made.json?.error || ''} confirm ${rMotivation.locked?.status} ${rMotivation.locked?.json?.error || ''} locked rows ${lockedNow.length}`);
   const rIntentAfter = await call(R, 'GET', '/api/keeper/intention?pieceId=ZZ-903&editionNumber=0');
-  check('P9', 'R still reads none of S\'s words; R sees only their own yearly intention',
-    rIntentAfter.status === 200 && !text(rIntentAfter.json).includes(PRIVATE.journal) && !text(rIntentAfter.json).includes('PASSING-S-MOTIVATION-MARKER')
-      && text(rIntentAfter.json).includes('PASSING-R-MOTIVATION-MARKER'),
+  check('P9', 'R\'s own list holds only their own yearly intention; S\'s words stay apart from it',
+    rIntentAfter.status === 200 && !text(rIntentAfter.json?.intentions).includes(PRIVATE.journal) && !text(rIntentAfter.json?.intentions).includes('PASSING-S-MOTIVATION-MARKER')
+      && text(rIntentAfter.json?.intentions).includes('PASSING-R-MOTIVATION-MARKER'),
     `${rIntentAfter.status} rows ${(rIntentAfter.json?.intentions || []).length}`);
   // R now places the piece themselves, through the endpoint: only R's own choices show.
   const rPlace = await call(R, 'PUT', '/api/collector/privacy', { piece: { keeperPieceId, shareCity: true, cityId: 'denpasar-id' } });

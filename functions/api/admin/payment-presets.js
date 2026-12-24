@@ -43,6 +43,7 @@ async function createPaymentPreset(request, env) {
   } catch {
     return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
   }
+  if (!body || typeof body !== 'object') return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
 
   const preset = normalizePaymentPresetInput(body);
   const error = validatePaymentPreset(preset);
