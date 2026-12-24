@@ -80,3 +80,19 @@ for n,a in enumerate(alphas,1):
 # whole blank for the cutting: wood over the full outline, no openings
 A=np.asarray(alphas[0]).astype(np.float32)/255
 Image.fromarray(np.dstack([wood(0.86+0.028*6),A*255]).astype(np.uint8),'RGBA').save(f'{out}/blank.webp',quality=86,method=6)
+# The painting (Adrian, 23 December 2026: "you don't see these hard lines with the painting, you just see slight
+# different color changes ... there's gaps in different places"): the photograph itself in the bare wood colour, the
+# photograph itself in the same frame, and one soft mask per sheet. Colour arrives through the masks, so both pictures
+# are the same photograph and nothing can gap or misfit.
+pa=np.asarray(photo.getchannel('A')).astype(np.float32)/255
+lum=(rgb*np.array([0.299,0.587,0.114],np.float32)).sum(-1)
+inside=pa>0.5
+lo,hi=np.percentile(lum[inside],[2,98])
+t=np.clip((lum-lo)/(hi-lo),0,1)
+shade=(0.66+0.4*t)[...,None]
+bare=np.clip(np.array([232,210,172],np.float32)*shade*(1+grain*0.5)[...,None],0,255)
+Image.fromarray(np.dstack([bare,pa*255]).astype(np.uint8),'RGBA').save(f'{out}/wood.webp',quality=88,method=6)
+photo.save(f'{out}/photo.webp',quality=90,method=6)
+for n,a in enumerate(alphas,1):
+    m=a.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(14)).resize((W//2,H//2),Image.LANCZOS)
+    Image.merge('RGBA',(m,m,m,m)).save(f'{out}/mask-{n}.webp',quality=80,method=6)
