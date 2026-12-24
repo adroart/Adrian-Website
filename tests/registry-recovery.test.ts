@@ -2033,7 +2033,7 @@ describe('clean-only private registry restore', () => {
   it('keeps an authentic v11 archive before migration 052 and rejects a partially installed living schema', async () => {
     const source = createSqliteD1(); const target = createSqliteD1();
     try {
-      source.database.exec(registryMigrationNames.filter(name => name !== '052_living_record.sql').map(readMigration).join('\n'));
+      source.database.exec(registryMigrationNames.filter(name => !['052_living_record.sql', '070_private_words_on_passing.sql'].includes(name)).map(readMigration).join('\n'));
       target.database.exec(registryMigrations); seedCompleteRegistry(source.database);
       const env = { ...source.env, REGISTRY_RECOVERY_EXPORT_KEY: exportKey, REGISTRY_RECOVERY_EXPORT_KEY_ID: exportKeyId };
       const archive = await buildPrivateRecoveryExport(env, { exportedAt });

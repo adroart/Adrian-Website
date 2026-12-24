@@ -175,7 +175,7 @@ This moved three times. The current state, newest ruling first:
 - **Birth date, time and place are shown to nobody, ever.** "No switch exists." Only what they produce can be shown, and only by choice. They quietly feed the oracle reading and the yearly moment.
 - **What was paid is for the caretaker only, always.** The current signed in caretaker sees the full private price history. A former caretaker loses it at once. (RECONNECT)
 - **A child's words** can shine only as words alone, with no name and no age, and can be withdrawn. On adulthood the choice becomes theirs.
-- **At a passing** the previous caretaker decides whether their private entries come with the piece, and may decide later. (WORDING, owner update 19 November 2026)
+- **At a passing** the keeper decides whether the next keeper reads their private words or they are destroyed. Never chosen means shared. Dreams and what shines stay for good. (G76, 24 December 2026)
 - **The chain holds no personal data.** No name, email, free text, birth datum or photo ever goes into a hashed event. (JOURNEY, "The rules that survive")
 - **The public feed** (`/api/atlas`) shows a city only when placement is on, the caretaker is an adult, and the city is on the trusted list. It carries a name only when the caretaker also opened their name. Public transfer history carries random references and a kind, nothing else. (`functions/api/atlas.js`, REHEARSAL check 4 and P7)
 

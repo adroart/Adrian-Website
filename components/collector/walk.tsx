@@ -49,6 +49,8 @@ export type Screen = {
    * will show.
    */
   preNote?: string;
+  /** a live choice the wired page adds to this screen */
+  choice?: React.ReactNode;
   /** rows of lit fields; an inner array is one row */
   fields?: [string, string?][];
   hints?: Record<string, string>;
@@ -1209,6 +1211,7 @@ export const WalkScreen: React.FC<Props> = ({
           {screen.body2 && <Body top={14}>{screen.body2}</Body>}
 
           {/* the rule that must be read before writing */}
+          {screen.choice}
           {screen.preNote && (
             <div style={{ position: 'relative', flex: 'none' }}>
               <Note top={22}>{screen.preNote}</Note>

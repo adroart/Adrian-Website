@@ -242,6 +242,20 @@ describe('the garden keeps many answers', () => {
     assert.equal(writer.holds, false);
   });
 
+  it('keeps from the next keeper what its writer closed to those who come after (G76)', async () => {
+    const db = database();
+    const env = { DB: d1(db) };
+    const id = (await place(env, { body: 'only mine', tier: 'keep', heirsMayShare: false })).answers[0].id;
+    db.exec('DROP TRIGGER keeper_pieces_governed_steward_update');
+    db.exec("UPDATE keeper_pieces SET keeper_user_id = 'auth-next', claimed_at = '2026-12-01T00:00:00.000Z' WHERE id = 'kp-one'");
+    const next = await getGardenState(env, { userId: 'auth-next', keeperPieceId: 'kp-one' });
+    assert.deepEqual(next.answers, []);
+    assert.equal(next.questionsAnswered, 1);
+    await assert.rejects(setGardenAnswerTier(env, { userId: 'auth-next', answerId: id, tier: 'shine', now: NOW }), /garden_answer_missing/);
+    const writer = await getGardenState(env, { userId: 'auth-adult', keeperPieceId: 'kp-one' });
+    assert.equal(writer.answers[0].body, 'only mine');
+  });
+
   it('lets only the caretaker who holds the piece make words shine from it (G19)', async () => {
     const db = database();
     const env = { DB: d1(db) };

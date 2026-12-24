@@ -39,6 +39,7 @@ test('reflection approval and deliberately shared places appear only in the expe
   type Role = 'guest' | 'keeper' | 'contributor';
   let reflection: { id: string; body: string; visibility: 'private' | 'offered' | 'public' } | undefined;
   let publicationExports = 0;
+  let atPassing = 'share';
   const publications: Array<{ id: string; year: number; grain: string; place: string; country: string }> = [];
   const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = [];
   async function open(role: Role): Promise<Page> {
@@ -56,6 +57,10 @@ test('reflection approval and deliberately shared places appear only in the expe
         user: { id: role, email: `${role}@example.test`, emailVerified: true }, session: { id: `session-${role}` },
       },
     }));
+    await page.route('**/api/keeper/private-words**', route => {
+      if (route.request().method() === 'POST') atPassing = route.request().postDataJSON().atPassing;
+      return route.fulfill({ json: { ok: true, atPassing } });
+    });
     await page.route('**/api/auth/sync-user', route => route.fulfill({ json: {} }));
     await page.route(`**/api/registry/${code}`, route => route.fulfill({ json: { ok: true, identity } }));
     await page.route('**/api/works/UL-100', route => route.fulfill({
@@ -158,6 +163,14 @@ test('reflection approval and deliberately shared places appear only in the expe
     if (process.env.STUDIO_SCREENSHOTS) await keeper.screenshot({ path: `${process.env.STUDIO_SCREENSHOTS}/handoff-permissions-${test.info().project.name}.png`, fullPage: true, animations: 'disabled' });
     await keeper.getByRole('button', { name: 'Review your private records', exact: true }).click();
     await expect(keeper.getByRole('button', { name: 'How it moved', exact: true })).toBeVisible();
+    // G76: shared unless they tick it, and the tick is what was really saved.
+    const destroy = keeper.getByRole('checkbox', { name: 'Destroy my private words when this piece is passed on' });
+    await expect(destroy).not.toBeChecked();
+    await destroy.click();
+    await expect(keeper.getByText('This cannot be undone.')).toBeVisible();
+    await expect(destroy).toBeChecked();
+    expect(atPassing).toBe('destroy');
+    if (process.env.STUDIO_SCREENSHOTS) await keeper.screenshot({ path: `${process.env.STUDIO_SCREENSHOTS}/private-words-${test.info().project.name}.png` });
 
     const reader = await open('guest');
     await reader.getByRole('button', { name: /^The history/ }).click();

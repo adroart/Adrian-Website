@@ -24,6 +24,8 @@ const { onRequest: intentionEndpoint } = await import('../functions/api/keeper/i
 const { onRequest: messageEndpoint } = await import('../functions/api/keeper/message.js');
 const { acceptCaretakerPassing, createCaretakerPassing } = await import('../functions/api/_lib/caretakerPassing.js');
 const { createArtistMessage, revealForKeeper, revealForKeeperUser } = await import('../functions/api/_lib/artistMessage.js');
+const { onRequest: privateWordsEndpoint } = await import('../functions/api/keeper/private-words.js');
+const { getGardenState, listPublicGardenAnswers, placeGardenAnswer, setGardenAnswerTier } = await import('../functions/api/_lib/collectorGarden.js');
 const { showLightAfterPassing } = await import('../functions/api/_lib/pieceLight.js');
 
 const originalFlag = LAUNCH_FLAGS.livingLegacy;
@@ -309,7 +311,9 @@ describe('3 and 4. the journal after a passing, and the yearly intention per per
       assert.equal(recipient.status, 200);
       assert.equal(recipientBody.readOnly, undefined);
       assert.deepEqual(recipientBody.intentions, []);
-      assert.doesNotMatch(JSON.stringify(recipientBody), /private line/);
+      // G76: the sender never chose, so the next keeper reads it, apart from their own.
+      assert.deepEqual(recipientBody.inherited.map((i: any) => i.body), ['Before the passing, a private line.']);
+      assert.doesNotMatch(JSON.stringify(recipientBody.inherited), /sender/);
     } finally { fx.database.close(); }
   });
 
@@ -368,6 +372,118 @@ describe('3 and 4. the journal after a passing, and the yearly intention per per
       insert.run('i1', 'sender');
       insert.run('i2', 'recipient');
       assert.throws(() => insert.run('i3', 'sender'), /UNIQUE/i);
+    } finally { fx.database.close(); }
+  });
+});
+
+describe('5. what happens to private words when a piece passes (G76)', () => {
+  const choose = (env: any, atPassing: unknown) => privateWordsEndpoint({
+    request: new Request('https://adrianrasmussen.com/api/keeper/private-words', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ publicCode: CODE, atPassing }),
+    }),
+    env,
+  });
+  const chosen = async (env: any) => (await privateWordsEndpoint({
+    request: new Request(`https://adrianrasmussen.com/api/keeper/private-words?publicCode=${CODE}`), env,
+  })).json() as any;
+  const journal = async (env: any) => (await intentionEndpoint({
+    request: new Request('https://adrianrasmussen.com/api/keeper/intention?pieceId=UL-100&editionNumber=0'), env,
+  })).json() as any;
+  const write = async (fx: ReturnType<typeof fixture>) => {
+    const made = await intentionEndpoint({
+      request: new Request('https://adrianrasmussen.com/api/keeper/intention', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pieceId: 'UL-100', editionNumber: 0, action: 'compose', kind: 'journal', body: 'SECRET journal' }),
+      }),
+      env: fx.env,
+    });
+    assert.equal(made.status, 200);
+    for (const tier of ['keep', 'seal']) {
+      await placeGardenAnswer(fx.env, {
+        userId: 'sender', keeperPieceId: 'keeper-pass', questionKey: 'own', ownQuestion: `SECRET ${tier} question`,
+        body: `SECRET ${tier} answer`, tier, idempotencyKey: `private-words-${tier}`, now: new Date().toISOString(),
+      });
+    }
+    fx.database.exec(`INSERT INTO collector_garden_answers
+      (id, keeper_piece_id, author_user_id, question_key, question_text, body, tier, idempotency_key, created_at, updated_at, shone_at)
+      VALUES ('cga-shone', 'keeper-pass', 'sender', 'brought-home', 'Why', 'shining words', 'shine', 'key-shone', '2026-12-01', '2026-12-01', '2026-12-01')`);
+  };
+  const everything = (fx: ReturnType<typeof fixture>) => JSON.stringify([
+    fx.database.prepare('SELECT * FROM collector_garden_answers').all(),
+    fx.database.prepare('SELECT * FROM keeper_intentions').all(),
+  ]);
+
+  it('never chosen: the next keeper reads what was kept, not what was sealed', async () => {
+    const fx = fixture();
+    try {
+      await write(fx);
+      assert.equal((await chosen(fx.env)).atPassing, 'share');
+      await (await pass(fx)).accept();
+      authResult = as('recipient');
+      const garden = await getGardenState(fx.env, { userId: 'recipient', keeperPieceId: 'keeper-pass' });
+      assert.deepEqual(garden.answers.map((a: any) => a.body).sort(), ['SECRET keep answer', 'shining words']);
+      assert.deepEqual((await journal(fx.env)).inherited.map((i: any) => i.body), ['SECRET journal']);
+      assert.deepEqual((await listPublicGardenAnswers(fx.env, { keeperPieceId: 'keeper-pass' })).map((a: any) => a.body), ['shining words']);
+    } finally { fx.database.close(); }
+  });
+
+  it('chosen: the private words are gone from the database for everyone, and only when the piece moves', async () => {
+    const fx = fixture();
+    try {
+      await write(fx);
+      const answered = (await getGardenState(fx.env, { userId: 'sender', keeperPieceId: 'keeper-pass' })).questionsAnswered;
+      assert.equal((await choose(fx.env, 'destroy')).status, 200);
+      assert.equal((await chosen(fx.env)).atPassing, 'destroy');
+      const { accept } = await pass(fx);
+      assert.match(everything(fx), /SECRET keep answer/);
+      await accept();
+      assert.doesNotMatch(everything(fx), /SECRET/);
+      assert.match(everything(fx), /shining words/);
+      for (const userId of ['sender', 'recipient']) {
+        const garden = await getGardenState(fx.env, { userId, keeperPieceId: 'keeper-pass' });
+        assert.deepEqual(garden.answers.map((a: any) => a.body), ['shining words']);
+        assert.equal(garden.questionsAnswered, answered);
+      }
+      const gone = fx.database.prepare("SELECT id FROM collector_garden_answers WHERE destroyed_at IS NOT NULL LIMIT 1").get() as any;
+      await assert.rejects(setGardenAnswerTier(fx.env, { userId: 'sender', answerId: gone.id, tier: 'seal', now: new Date().toISOString() }), /garden_answer_missing/);
+      assert.throws(() => fx.database.exec("UPDATE collector_garden_answers SET body = 'back' WHERE destroyed_at IS NOT NULL"), /garden_answer_words_fixed/);
+      assert.equal(fx.database.prepare('SELECT COUNT(*) n FROM keeper_private_words_choices').get()!.n, 0);
+      authResult = as('recipient');
+      assert.deepEqual((await journal(fx.env)).inherited, []);
+    } finally { fx.database.close(); }
+  });
+
+  it('a change of mind before the passing holds', async () => {
+    const fx = fixture();
+    try {
+      await write(fx);
+      await choose(fx.env, 'destroy');
+      await choose(fx.env, 'share');
+      await (await pass(fx)).accept();
+      assert.match(everything(fx), /SECRET keep answer/);
+    } finally { fx.database.close(); }
+  });
+
+  it('only the current keeper chooses, and only between the two', async () => {
+    const fx = fixture();
+    try {
+      assert.equal((await choose(fx.env, 'burn')).status, 400);
+      authResult = as('recipient');
+      assert.equal((await choose(fx.env, 'destroy')).status, 403);
+      assert.equal((await chosen(fx.env)).error, 'not_your_piece');
+      authResult = as('sender');
+      await (await pass(fx)).accept();
+      assert.equal((await choose(fx.env, 'destroy')).status, 403);
+    } finally { fx.database.close(); }
+  });
+
+  it('words cannot be emptied any other way, and shining words never', () => {
+    const fx = fixture();
+    try {
+      fx.database.exec(`INSERT INTO collector_garden_answers
+        (id, keeper_piece_id, author_user_id, question_key, question_text, body, tier, idempotency_key, created_at, updated_at, shone_at)
+        VALUES ('cga-shone', 'keeper-pass', 'sender', 'brought-home', 'Why', 'shining words', 'shine', 'key-shone', '2026-12-01', '2026-12-01', '2026-12-01')`);
+      assert.throws(() => fx.database.exec("UPDATE collector_garden_answers SET body = '-', destroyed_at = '2026-12-02'"), /garden_answer_words_fixed/);
     } finally { fx.database.close(); }
   });
 });

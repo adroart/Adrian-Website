@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { closeHandOver, getKeeperPieceStatus, openHandOver } from '../api';
+import { PrivateWords } from '../PrivateWords';
 import { KEEP } from './copy';
 import { KeepScreen, Quiet, Tonal } from './ui';
 
@@ -74,6 +75,8 @@ export const HandOver: React.FC<{
       foot={<>
         <Tonal busy={busy} onClick={() => void begin()}>{KEEP.handPill}</Tonal>
         <Quiet busy={busy} onClick={onLeave}>{KEEP.notNow}</Quiet>
-      </>} />
+      </>}>
+      <PrivateWords publicCode={publicCode} />
+    </KeepScreen>
   );
 };

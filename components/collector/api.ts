@@ -788,6 +788,21 @@ export async function closeHandOver(publicCode: string): Promise<ApiOutcome<unkn
   return jsonRequest('/api/keeper/hand-over', { method: 'DELETE', body: JSON.stringify({ publicCode }) });
 }
 
+/** What happens to a keeper's private words when the piece passes on (canon G76). */
+export type PrivateWordsAtPassing = 'share' | 'destroy';
+
+export async function getPrivateWordsChoice(publicCode: string): Promise<ApiOutcome<{ atPassing: PrivateWordsAtPassing }>> {
+  if (livingLegacyDark()) return DARK;
+  return jsonRequest(`/api/keeper/private-words?${new URLSearchParams({ publicCode })}`);
+}
+
+export async function setPrivateWordsChoice(
+  publicCode: string, atPassing: PrivateWordsAtPassing,
+): Promise<ApiOutcome<{ atPassing: PrivateWordsAtPassing }>> {
+  if (livingLegacyDark()) return DARK;
+  return jsonRequest('/api/keeper/private-words', { method: 'POST', body: JSON.stringify({ publicCode, atPassing }) });
+}
+
 /** A giver's wishes, sealed until the piece has its first keeper. */
 export async function sealGiftWords(publicCode: string, ownershipCode: string, words: string): Promise<ApiOutcome<{ sealed: true }>> {
   if (pieceIsKeyDark()) return DARK;

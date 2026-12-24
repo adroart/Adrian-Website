@@ -29,8 +29,10 @@
  * Auth: Better Auth session cookie (requireUser). A caller may only write
  * intentions for a piece they actively keep (keeper_pieces binding). After a
  * passing, the previous keeper can still READ their own entries on the piece
- * (GET answers readOnly:true); the successor never reads them, and the
- * author permitting the successor to read is not built.
+ * (GET answers readOnly:true). The keeper who holds the piece now also reads
+ * what earlier keepers left, in `inherited`, apart from their own entries
+ * (canon/rulings.md G76). An earlier keeper who chose to have their private
+ * words destroyed leaves nothing there (migration 070).
  */
 
 import { requireUser } from '../_lib/auth.js';
@@ -153,10 +155,30 @@ async function handleGet(context, auth, user) {
     return json({ ok: true, intentions, birthdayWindow: null, readOnly: true });
   }
 
+  // Only what they finished: a yearly intention never confirmed was a draft.
+  const left = await env.DB
+    .prepare(
+      `SELECT id, kind, body, created_at, sets_for_year
+         FROM keeper_intentions
+        WHERE piece_id = ?1 AND edition_number = ?2 AND author_user_id <> ?3
+          AND confirmed_at IS NOT NULL AND erased_at IS NULL AND body IS NOT NULL
+        ORDER BY created_at DESC
+        LIMIT 200`,
+    )
+    .bind(pieceId, editionNumber, auth.userId)
+    .all();
+  const inherited = (left.results ?? []).map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    body: row.body,
+    createdAt: row.created_at,
+    setsForYear: row.sets_for_year ?? null,
+  }));
+
   const birthdayMonthDay = await readKeeperBirthdayMonthDay(env, user.id);
   const birthday = birthdayWindowState(birthdayMonthDay, new Date().toISOString());
 
-  return json({ ok: true, intentions, birthdayWindow: birthday });
+  return json({ ok: true, intentions, inherited, birthdayWindow: birthday });
 }
 
 async function handlePost(context, auth, user) {

@@ -177,3 +177,13 @@ Some migrations are applied to production by hand, on purpose, after review:
   `LAUNCH_FLAGS.pieceIsKey` is off. Not yet applied anywhere.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/069_keeper_backup_email.sql`
+
+- `070_private_words_on_passing.sql` (what happens to a keeper's private words
+  when their piece passes on, Adrian 24 December 2026, canon/rulings.md G76).
+  `keeper_private_words_choices` holds the keeper's choice, shared or destroyed;
+  a trigger on `keeper_pieces` destroys the words in the moment the piece gets a
+  new keeper. Adds `destroyed_at` to `collector_garden_answers`, so it needs 056
+  first and **cannot run twice**. Until it is applied the choice is not shown
+  and private words are shared. Not yet applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/070_private_words_on_passing.sql`
