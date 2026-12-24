@@ -1,0 +1,234 @@
+{
+  "hotelreception-A": {
+    "day": "R9-hotelreception-A-day.jpg",
+    "evening": "R9-hotelreception-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1333,
+    "wallLeftPx": 200,
+    "ref": {
+      "aPx": [
+        200,
+        833
+      ],
+      "bPx": [
+        2202,
+        833
+      ],
+      "distanceCm": 600
+    },
+    "wallCm": {
+      "w": 600,
+      "h": 382
+    },
+    "furniture": {
+      "centreXPx": 1198,
+      "wCm": 460,
+      "hCm": 105
+    }
+  },
+  "hotelreception-B": {
+    "day": "R9-hotelreception-B-day.jpg",
+    "evening": "R9-hotelreception-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1322,
+    "wallLeftPx": 141,
+    "ref": {
+      "aPx": [
+        141,
+        791
+      ],
+      "bPx": [
+        2265,
+        791
+      ],
+      "distanceCm": 600
+    },
+    "wallCm": {
+      "w": 600,
+      "h": 359
+    },
+    "furniture": {
+      "centreXPx": 1204,
+      "wCm": 395,
+      "hCm": 102
+    }
+  },
+  "retreatreception-A": {
+    "day": "R9-retreatreception-A-day.jpg",
+    "evening": "R9-retreatreception-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1330,
+    "wallLeftPx": 204,
+    "ref": {
+      "aPx": [
+        204,
+        677
+      ],
+      "bPx": [
+        2164,
+        677
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 288
+    },
+    "furniture": {
+      "centreXPx": 1149,
+      "wCm": 320,
+      "hCm": 80
+    }
+  },
+  "retreatreception-B": {
+    "day": "R9-retreatreception-B-day.jpg",
+    "evening": "R9-retreatreception-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1321,
+    "wallLeftPx": 158,
+    "ref": {
+      "aPx": [
+        158,
+        626
+      ],
+      "bPx": [
+        2243,
+        626
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 257
+    },
+    "furniture": {
+      "centreXPx": 1215,
+      "wCm": 310,
+      "hCm": 78
+    }
+  },
+  "suite-A": {
+    "day": "R9-suite-A-day.jpg",
+    "evening": "R9-suite-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1314,
+    "wallLeftPx": 296,
+    "ref": {
+      "aPx": [
+        296,
+        538
+      ],
+      "bPx": [
+        2365,
+        538
+      ],
+      "distanceCm": 400
+    },
+    "wallCm": {
+      "w": 400,
+      "h": 245
+    },
+    "furniture": {
+      "centreXPx": 1200,
+      "wCm": 184,
+      "hCm": 76
+    }
+  },
+  "suite-B": {
+    "day": "R9-suite-B-day.jpg",
+    "evening": "R9-suite-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1289,
+    "wallLeftPx": 80,
+    "ref": {
+      "aPx": [
+        80,
+        454
+      ],
+      "bPx": [
+        2308,
+        454
+      ],
+      "distanceCm": 400
+    },
+    "wallCm": {
+      "w": 400,
+      "h": 223
+    },
+    "furniture": {
+      "centreXPx": 1213,
+      "wCm": 160,
+      "hCm": 78
+    }
+  },
+  "veranda-A": {
+    "day": "R9-veranda-A-day.jpg",
+    "evening": "R9-veranda-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1371,
+    "wallLeftPx": 121,
+    "ref": {
+      "aPx": [
+        121,
+        720
+      ],
+      "bPx": [
+        2290,
+        720
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 281
+    },
+    "furniture": {
+      "centreXPx": 1150,
+      "wCm": 255,
+      "hCm": 60
+    }
+  },
+  "veranda-B": {
+    "day": "R9-veranda-B-day.jpg",
+    "evening": "R9-veranda-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1391,
+    "wallLeftPx": 96,
+    "ref": {
+      "aPx": [
+        96,
+        733
+      ],
+      "bPx": [
+        2288,
+        733
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 269
+    },
+    "furniture": {
+      "centreXPx": 1202,
+      "wCm": 270,
+      "hCm": 84
+    }
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "spa-A": {
+    "day": "R9-spa-A-day.jpg",
+    "evening": "R9-spa-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1283,
+    "wallLeftPx": 175,
+    "ref": {
+      "aPx": [
+        175,
+        567
+      ],
+      "bPx": [
+        2324,
+        567
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 232
+    },
+    "furniture": {
+      "centreXPx": 1176,
+      "wCm": 185,
+      "hCm": 60
+    }
+  },
+  "spa-B": {
+    "day": "R9-spa-B-day.jpg",
+    "evening": "R9-spa-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1302,
+    "wallLeftPx": 115,
+    "ref": {
+      "aPx": [
+        115,
+        617
+      ],
+      "bPx": [
+        2170,
+        617
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 254
+    },
+    "furniture": {
+      "centreXPx": 1054,
+      "wCm": 180,
+      "hCm": 57
+    }
+  },
+  "yoga-A": {
+    "day": "R9-yoga-A-day.jpg",
+    "evening": "R9-yoga-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1231,
+    "wallLeftPx": 260,
+    "ref": {
+      "aPx": [
+        260,
+        787
+      ],
+      "bPx": [
+        2334,
+        787
+      ],
+      "distanceCm": 700
+    },
+    "wallCm": {
+      "w": 700,
+      "h": 396
+    },
+    "furniture": {
+      "centreXPx": 418,
+      "wCm": 71,
+      "hCm": 84
+    }
+  },
+  "yoga-B": {
+    "day": "R9-yoga-B-day.jpg",
+    "evening": "R9-yoga-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1319,
+    "wallLeftPx": 54,
+    "ref": {
+      "aPx": [
+        54,
+        850
+      ],
+      "bPx": [
+        2241,
+        850
+      ],
+      "distanceCm": 700
+    },
+    "wallCm": {
+      "w": 700,
+      "h": 385
+    },
+    "furniture": {
+      "centreXPx": 2125,
+      "wCm": 70,
+      "hCm": 93
+    }
+  },
+  "villa-A": {
+    "day": "R9-villa-A-day.jpg",
+    "evening": "R9-villa-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1286,
+    "wallLeftPx": 522,
+    "ref": {
+      "aPx": [
+        522,
+        917
+      ],
+      "bPx": [
+        1874,
+        917
+      ],
+      "distanceCm": 550
+    },
+    "wallCm": {
+      "w": 550,
+      "h": 600
+    },
+    "furniture": {
+      "centreXPx": 1215,
+      "wCm": 390,
+      "hCm": 89
+    }
+  },
+  "villa-B": {
+    "day": "R9-villa-B-day.jpg",
+    "evening": "R9-villa-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1271,
+    "wallLeftPx": 713,
+    "ref": {
+      "aPx": [
+        713,
+        1009
+      ],
+      "bPx": [
+        1674,
+        1009
+      ],
+      "distanceCm": 550
+    },
+    "wallCm": {
+      "w": 550,
+      "h": 662
+    },
+    "furniture": {
+      "centreXPx": 1197,
+      "wCm": 250,
+      "hCm": 80
+    }
+  },
+  "privatedining-A": {
+    "day": "R9-privatedining-A-day.jpg",
+    "evening": "R9-privatedining-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1260,
+    "wallLeftPx": 248,
+    "ref": {
+      "aPx": [
+        248,
+        468
+      ],
+      "bPx": [
+        2360,
+        468
+      ],
+      "distanceCm": 400
+    },
+    "wallCm": {
+      "w": 400,
+      "h": 234
+    },
+    "furniture": {
+      "centreXPx": 1190,
+      "wCm": 115,
+      "hCm": 75
+    }
+  },
+  "privatedining-B": {
+    "day": "R9-privatedining-B-day.jpg",
+    "evening": "R9-privatedining-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1172,
+    "wallLeftPx": 84,
+    "ref": {
+      "aPx": [
+        84,
+        382
+      ],
+      "bPx": [
+        2191,
+        382
+      ],
+      "distanceCm": 400
+    },
+    "wallCm": {
+      "w": 400,
+      "h": 250
+    },
+    "furniture": {
+      "centreXPx": 1201,
+      "wCm": 120,
+      "hCm": 75
+    }
+  }
+}

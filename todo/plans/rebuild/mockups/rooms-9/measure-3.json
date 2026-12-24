@@ -1,0 +1,176 @@
+{
+  "landing-A": {
+    "day": "R9-landing-A-day.jpg",
+    "evening": "R9-landing-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1434,
+    "wallLeftPx": 241,
+    "ref": {
+      "aPx": [
+        241,
+        505
+      ],
+      "bPx": [
+        2099,
+        505
+      ],
+      "distanceCm": 300
+    },
+    "wallCm": {
+      "w": 300,
+      "h": 222
+    },
+    "furniture": {
+      "centreXPx": 1200,
+      "wCm": 167,
+      "hCm": 40
+    }
+  },
+  "landing-B": {
+    "day": "R9-landing-B-day.jpg",
+    "evening": "R9-landing-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1389,
+    "wallLeftPx": 297,
+    "ref": {
+      "aPx": [
+        297,
+        480
+      ],
+      "bPx": [
+        2116,
+        480
+      ],
+      "distanceCm": 300
+    },
+    "wallCm": {
+      "w": 300,
+      "h": 203
+    },
+    "furniture": {
+      "centreXPx": 1207,
+      "wCm": 0,
+      "hCm": 0
+    }
+  },
+  "clinic-A": {
+    "day": "R9-clinic-A-day.jpg",
+    "evening": "R9-clinic-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1377,
+    "wallLeftPx": 223,
+    "ref": {
+      "aPx": [
+        223,
+        708
+      ],
+      "bPx": [
+        2231,
+        708
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 286
+    },
+    "furniture": {
+      "centreXPx": 1267,
+      "wCm": 285,
+      "hCm": 78
+    }
+  },
+  "clinic-B": {
+    "day": "R9-clinic-B-day.jpg",
+    "evening": "R9-clinic-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1445,
+    "wallLeftPx": 179,
+    "ref": {
+      "aPx": [
+        179,
+        768
+      ],
+      "bPx": [
+        2211,
+        768
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 298
+    },
+    "furniture": {
+      "centreXPx": 1186,
+      "wCm": 344,
+      "hCm": 65
+    }
+  },
+  "tasting-A": {
+    "day": "R9-tasting-A-day.jpg",
+    "evening": "R9-tasting-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1281,
+    "wallLeftPx": 166,
+    "ref": {
+      "aPx": [
+        166,
+        513
+      ],
+      "bPx": [
+        2213,
+        513
+      ],
+      "distanceCm": 400
+    },
+    "wallCm": {
+      "w": 400,
+      "h": 239
+    },
+    "furniture": {
+      "centreXPx": 1191,
+      "wCm": 190,
+      "hCm": 44
+    }
+  },
+  "tasting-B": {
+    "day": "R9-tasting-B-day.jpg",
+    "evening": "R9-tasting-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1350,
+    "wallLeftPx": 299,
+    "ref": {
+      "aPx": [
+        299,
+        602
+      ],
+      "bPx": [
+        2294,
+        602
+      ],
+      "distanceCm": 400
+    },
+    "wallCm": {
+      "w": 400,
+      "h": 246
+    },
+    "furniture": {
+      "centreXPx": 1287,
+      "wCm": 320,
+      "hCm": 83
+    }
+  }
+}
