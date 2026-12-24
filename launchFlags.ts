@@ -146,6 +146,9 @@ export const LAUNCH_FLAGS = {
    * 23 December 2026, canon/rulings.md G72 to G74). Works only while
    * livingLegacy is on too; off, the journey is exactly as it was.
    * Needs migration 069.
+   * Turn both on together, never livingLegacy alone: without this one, a new
+   * person with the code still takes a piece that came by invitation or was
+   * moved by the studio at once, and its keeper is not asked (G73).
    * Files affected: components/collector/keepIt/*, components/collector/wired.tsx,
    *   functions/api/keeper/{underside,backup-email,backup-answer,message}.js
    */

@@ -116,6 +116,29 @@ async function strangerAsks() {
   assert.equal((await send(bind, { publicCode, ownershipCode: code })).status, 202);
 }
 
+it('the launch switch is never on without the piece being the key', () => {
+  // `prior` is what launchFlags.ts ships with, before any test touches it. On
+  // its own, livingLegacy lets the code take an invited piece unasked.
+  assert.ok(!prior.livingLegacy || prior.pieceIsKey, 'turn pieceIsKey on together with livingLegacy');
+});
+
+it('a piece that came by invitation is asked about, and with livingLegacy alone it would not be', async () => {
+  const { currentNonCodeCustodyProof } = await import('../functions/api/_lib/elevatedOwnershipClaim.js');
+  mayaKeepsIt();
+  const at = '2026-08-01T00:00:00.000Z';
+  const byInvitation = { prepare: (sql: string) => /AS proof_kind/.test(sql)
+    ? { bind: () => ({ first: async () => ({ proof_kind: 'invitation' }) }) } : d1(database).prepare(sql) };
+  assert.equal(await currentNonCodeCustodyProof(byInvitation, { id: 'kp', keeper_user_id: 'maya', claimed_at: at }), 'invitation');
+  const real = env.DB;
+  env.DB = { ...byInvitation, batch: real.batch };
+  person = 'stranger';
+  assert.equal((await send(bind, { publicCode, ownershipCode: code })).status, 202);
+  assert.equal(keeper(), 'maya');
+  LAUNCH_FLAGS.pieceIsKey = false;
+  assert.equal((await send(bind, { publicCode, ownershipCode: code })).status, 200);
+  assert.equal(keeper(), 'stranger');
+});
+
 describe('while either switch is off nothing answers', () => {
   for (const flag of ['livingLegacy', 'pieceIsKey'] as const) {
     it(`${flag} off`, async () => {
