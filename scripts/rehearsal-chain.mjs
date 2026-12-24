@@ -379,7 +379,8 @@ async function main() {
   check('7', 'QR /qr/:code resolves exact artwork and edition before any keeper (302)',
     qrBefore.status === 302 && locBefore.includes(`/works/${artworkId}`) && locBefore.includes(`instance=${publicCode}`), locBefore);
   const qrBogus = await call(anon, 'GET', '/qr/AR-ZZZZZZZZ');
-  check('7', 'QR for an unissued AR- code is 404, not a plausible route', qrBogus.status === 404, `status ${qrBogus.status}`);
+  check('7', 'QR for an unissued AR- code leads to the "Work Not Found" page (#240)',
+    qrBogus.status === 302 && (qrBogus.headers.get('location') || '').endsWith('/works/AR-ZZZZZZZZ?ref=qr'), `status ${qrBogus.status}`);
   const regBefore = await call(anon, 'GET', `/api/registry/${publicCode}`);
   check('7', 'public registry record resolves the same artwork and edition',
     regBefore.status === 200 && regBefore.json?.identity?.artworkId === artworkId && regBefore.json?.identity?.publicCode === publicCode,
