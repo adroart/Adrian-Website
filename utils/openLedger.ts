@@ -66,6 +66,9 @@ its mark, without the " | " in between. Keep the first 16 characters.
 
 `;
 
+/** Pieces registered only to try things out. A line can never be taken back, so they never get one. */
+const PRACTICE = /^ZZ-/;
+
 const day = (value: string | null) => (/^\d{4}-\d{2}-\d{2}/.exec(value ?? '')?.[0] ?? '');
 const engravedIn = (details = '') => /^([A-Z2-9]{4}) opens (.*)$/.exec(details);
 
@@ -78,7 +81,12 @@ export function openEntries(records: readonly LedgerRecord[], titleOf: (pieceId:
   const chains = new Map<string, string>();
   const withdrawn = new Set<string>();
   const said: OpenEntry[] = [];
+  const practice = new Set<string>();
   for (const r of records) {
+    if (r.kind === 'plate' && PRACTICE.test(r.pieceId)) {
+      if (r.publicCode) practice.add(r.publicCode);
+      continue;
+    }
     // The pieces a visitor can look up. A plate that was only drawn is not a piece yet.
     if (r.kind === 'plate' && r.publicCode && (registered.has(r.id) || ['active', 'superseded', 'void'].includes(r.plateStatus))) {
       if (r.plateStatus === 'void') withdrawn.add(r.publicCode);
@@ -96,6 +104,7 @@ export function openEntries(records: readonly LedgerRecord[], titleOf: (pieceId:
     if (r.kind === 'engraved-code') {
       // With its piece when the address names one, so that four characters in the wood are enough to find it.
       const known = /AR-[A-Z2-9]{8}/.exec(r.destination)?.[0] ?? '';
+      if (practice.has(known)) continue;
       const piece = [...codes.values()].includes(known) ? known : r.code;
       said.push({ on: day(r.createdAt), piece, what: ENGRAVED, details: `${r.code} opens ${r.destination}` });
     }

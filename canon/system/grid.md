@@ -153,7 +153,7 @@ Words that were tried and retired, so they are not brought back: **steward** (th
 14. **The heirs' right is on by default.** The writer decides in advance, "because the writer is the only person who knows which thing is which". Seal it is the place for what must never be read. (WORDING section 6)
 15. **No approval step before a dream shows.** "An approval step demotes the project." Adrian tends after publication and may remove abuse. He is "never the editor of anyone's piece". Family words pass through the caretaker once, "for typos, never for permission". (JOURNEY step 11, WORDING)
 16. **No visible support counts, ever.** It is "the fastest path to becoming social media for prayers". Witnessing, not applause. (JOURNEY, LEGACY)
-17. **The code alone never moves a piece.** Claiming a held piece writes to its caretaker. Thirty silent days with reminders pass it on, so "a piece is never orphaned". Only an active refusal reaches Adrian. A caretaker's own passing waits for the receiver to accept and can be stopped. (WORDING sections 3 and 8)
+17. **The code alone never moves a piece.** Claiming a held piece writes to its caretaker. Silence never passes it: after thirty silent days with reminders the case comes to Adrian (G75, which replaces the thirty silent days that passed it on). An active refusal reaches Adrian too. A caretaker's own passing waits for the receiver to accept and can be stopped. (WORDING sections 3 and 8)
 18. **Placing love is never ownership.** An invited person gets their own account and their own birthday, and no code, no transfer right, no inheritance. Naming someone next is private, one tap inside a person, because it "is a will". (WORDING)
 19. **One account across everything.** The same sign in opens Mandala Codes readings and ordering. "it makes people have an easy time ordering as well." (WORDING section 6)
 20. **Honest scale.** "Never claim a crowd. Claim the pieces." Being early is the privilege. "Do not build a surface whose magic depends on a crowd that does not exist yet." "A filter must dim, never empty, the map." (WORDING, JOURNEY)
@@ -195,7 +195,7 @@ Everything below sits behind one switch, `livingLegacy`, which is off. Nothing o
 - The invitation for a piece with no code: single use, tied to one piece and one verified email, with expiry and revoke. Its letter screen and words.
 - **The reconnection workspace for pieces sold long ago** (Studio, Collector sales). Adrian can start with nothing but an email and a memory, keep a case open for years, add the collector's photograph privately, identify the piece later, register it and send the invitation. A sale records prices and buyer privately. A creator's message and a chosen certificate picture stay sealed until the piece is claimed, then show.
 - A paid sale now makes the buyer's invitation in the same step.
-- A caretaker's passing by email: read back, accept, decline, cancel, thirty day expiry. The artist's own transfer. The thirty day silence path.
+- A caretaker's passing by email: read back, accept, decline, cancel, thirty day expiry. The artist's own transfer. The thirty day silence path (it still passes the piece in code; G75 changes that).
 - People invited onto a piece: access, invitations, removal.
 - The piece's physical light (its name and colours, written by the lighting software) shown on the record and the globe, and the caretaker's choice to hide it.
 - The Piece Record files, the ledger, the encrypted archive, the successor's handbook.

@@ -33,6 +33,7 @@ The ledger and the book are joined by the catalogue number, such as `UL-102`. A 
 - Seven generations. No will now. No printed cards, shared keys or custodians: they were built and he refused them (H18).
 - An engraved code works for good and is never reused (D19). The dandelion is the chosen design (D18).
 - The person who holds a piece is its **keeper** (G64).
+- Silence never passes a piece. After thirty silent days the case comes to Adrian (G75, 24 December). Who decides when he no longer can is open.
 - Mandala Codes reads who holds what from this site. It never writes it (G28).
 - Never in the ledger: a keeper's name, address or words, a price, or an Ownership Code, also not a sealed one. Those people were not asked, and a public line cannot be taken back.
 

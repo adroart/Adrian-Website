@@ -78,6 +78,8 @@ const secrets = Object.fromEntries(readFileSync(join(OLD, 'tree/.dev.vars'), 'ut
 {
   const db = new DatabaseSync(sqliteIn(state));
   const now = '2026-12-23T00:00:00.000Z';
+  // The chain registers practice pieces, which the ledger leaves out. All but one stand in for real ones here.
+  db.exec("UPDATE keeper_pieces SET piece_id = replace(piece_id, 'ZZ-', 'UL-') WHERE piece_id LIKE 'ZZ-%' AND piece_id <> 'ZZ-906'");
   const code = db.prepare('SELECT public_code FROM keeper_pieces WHERE public_code IS NOT NULL LIMIT 1').get().public_code;
   db.prepare('INSERT INTO short_links (code, destination, label, created_at, updated_at) VALUES (?,?,?,?,?)').run('ABCD', '/creations/UL-1', 'practice', now, now);
   db.prepare('INSERT INTO short_links (code, destination, label, created_at, updated_at) VALUES (?,?,?,?,?)').run('WXYZ', `/works/${code}`, 'practice two', now, now);
@@ -165,9 +167,10 @@ writeFileSync(envelopeFile, JSON.stringify(envelope));
 {
   const held = readFileSync(join(copyDir, 'ledger.txt'), 'utf8');
   check('the copy holds the same ledger file as GitHub', held === hub.text);
-  const pieces = JSON.parse(before.rows.keeper_pieces).filter((p) => p.registration_status === 'registered' && p.plate_status !== 'void');
+  const pieces = JSON.parse(before.rows.keeper_pieces).filter((p) => p.registration_status === 'registered' && p.plate_status !== 'void' && !p.piece_id.startsWith('ZZ-'));
   const back = fromLedger(held);
   check('every registered piece is in it, with its number', pieces.length > 0 && pieces.every((p) => back.pieces.get(p.public_code)?.pieceId === p.piece_id), `${pieces.length} pieces`);
+  check('and no practice piece', !held.includes('ZZ-') && JSON.parse(before.rows.keeper_pieces).some((p) => p.piece_id === 'ZZ-906'));
   const passed = JSON.parse(before.rows.artwork_lineage_events).filter((e) => e.event_type === 'transferred' && pieces.some((p) => p.id === e.keeper_piece_id)).length;
   check('and every time one passed on', [...back.pieces.values()].flatMap((p) => p.lines).filter((l) => l.what === 'Passed to a new keeper').length === passed && passed > 0, `${passed} times`);
   check('and no secret, name or email address', !/rehearsal\.invalid|@/.test(held) && !sealed.some((s) => held.includes(s)));

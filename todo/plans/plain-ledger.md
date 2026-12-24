@@ -42,5 +42,5 @@ Tried on 23 December 2026 with practice pieces and a pretend GitHub (`tests/plai
 ## What changes in the rulings when it is switched on
 - **G28**: the file becomes the ownership record's public part, and this site its only writer. Mandala Codes still reads and never writes.
 - **H17**: copies are made when something changed, not every day.
-- **Unchanged**: G21 (30 days), S4 (prices stay private), D19 (engraved codes), G24 (one number, forever).
+- **Unchanged**: G21 and G75 (nothing passes by the code alone, or by silence), S4 (prices stay private), D19 (engraved codes), G24 (one number, forever).
 

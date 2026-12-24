@@ -85,6 +85,12 @@ describe('the open ledger', () => {
     assert.deepEqual(missingLines(text, now('void')).map((e) => e.what), ['Withdrawn from the record']);
   });
 
+  it('never holds a piece registered only to try things out', () => {
+    const tried = [{ ...plate('kp-7', 'AR-PRACTCEX'), pieceId: 'ZZ-901' }, event('kp-7', 1, 'first_bound', '2026-05-01T00:00:00.000Z'),
+      code('PRAC', '/works/AR-PRACTCEX')];
+    assert.deepEqual(openEntries(tried as never, () => 'Practice', new Set(['kp-7'])), []);
+  });
+
   it('brings every piece and engraved code back from the file alone', async () => {
     const { pieces, engraved } = fromLedger(await made());
     assert.equal(pieces.get('AR-ABCDEFGH')?.pieceId, 'UL-001');

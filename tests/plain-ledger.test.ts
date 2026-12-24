@@ -28,7 +28,7 @@ function registry() {
       LEDGER_REPOSITORY: 'someone/the-ledger', LEDGER_GITHUB_KEY: 'key', RESEND_API_KEY: 're',
     },
     register(code: string) {
-      db.prepare("INSERT INTO keeper_pieces (id, piece_id, public_code, plate_status, registration_status, recovery_code_hash, registered_at) VALUES (?, 'ZZ-901', ?, 'legacy', 'registered', 'secret', '2027-01-02T00:00:00Z')").run(code, code);
+      db.prepare("INSERT INTO keeper_pieces (id, piece_id, public_code, plate_status, registration_status, recovery_code_hash, registered_at) VALUES (?, 'UL-101', ?, 'legacy', 'registered', 'secret', '2027-01-02T00:00:00Z')").run(code, code);
       this.happens(code, 'issued');
     },
     happens(code: string, type: string) { db.prepare("INSERT INTO artwork_lineage_events VALUES (?, ?, ?, '2027-02-03T00:00:00Z', null, ?, '{}')").run(code, n += 1, type, `h${n}`); },
