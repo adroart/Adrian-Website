@@ -122,6 +122,8 @@ export type ShiningAnswer = { id: string; question: string | null; body: string;
 
 /** Everything the live piece page and its rooms read. */
 export type PieceLive = {
+  /** the keeper's backup email; absent while its switch is off or it cannot be read */
+  backup?: { email: string; confirmed: boolean } | null;
   identity: PublicPlateIdentity;
   /** the shared public dream, when the piece lets one shine */
   dream: Quiet<{ body: string; attribution: string | null } | null>;

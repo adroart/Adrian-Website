@@ -1,3 +1,4 @@
+import { sendBackupMovedNotice } from './backupEmail.js';
 import { commitMaintenanceMutation } from './registryMaintenance.js';
 import { prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
@@ -497,6 +498,7 @@ export async function acceptCaretakerPassing(env, input) {
   await syncTransferCollectorLetters(env, { transferIntentId: intentId }).catch(() => {});
   await sendSenderAcceptanceNotice(env, row.id).catch(() => {});
   if (!result.replayed) {
+    await sendBackupMovedNotice(env, { userId: piece.keeper_user_id, pieceId: piece.piece_id });
     await sendNewKeeperNotice(env, { to: accountEmail, pieceId: piece.piece_id,
       publicCode: piece.public_code, transferIntentId: intentId }).catch(() => {});
   }

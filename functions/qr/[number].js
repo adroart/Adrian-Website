@@ -21,6 +21,11 @@
  * POSTs to /api/keeper/bind. Keeping the recovery code out of the redirect path
  * is deliberate: a URL leaks in browser history, referrers, and shoulder-surfs;
  * the typed-secret flow does not. So the existing /works/:code path suffices.
+ *
+ * THE UNDERSIDE'S SQUARE (canon G72, 23 December 2026) opens this same address
+ * with the long code after the #. A browser never sends that part here, and
+ * carries it across this redirect to the page, which takes it off the address
+ * bar at once. Nothing in this function sees it or needs to change.
  */
 
 export async function onRequest({ params, request, env }) {

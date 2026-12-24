@@ -6,7 +6,10 @@
  * network requests of any kind. It opens by double clicking it, and it can be
  * handed to anyone without a repo, a server, or a build.
  *
- *   node scripts/build-collector-prototype.mjs [outfile] [--fragment]
+ *   node scripts/build-collector-prototype.mjs [outfile] [--fragment] [--from=keep-walk]
+ *
+ * `--from` names another folder in scripts/ to build the same way: `keep-walk`
+ * is keeping a piece and passing it on (canon G72 to G74), over a pretend registry.
  *
  * `--fragment` emits the page content without the document skeleton, which is
  * what a published Artifact wants: it supplies its own doctype, head and body.
@@ -22,9 +25,10 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const src = resolve(root, 'scripts/collector-prototype');
 const dist = resolve(root, '.proto-dist');
 const args = process.argv.slice(2);
+const from = args.find(a => a.startsWith('--from='))?.slice(7) ?? 'collector-prototype';
+const src = resolve(root, 'scripts', from);
 const fragment = args.includes('--fragment');
 const out = resolve(root, args.find(a => !a.startsWith('--')) ?? 'collector-prototype.html');
 

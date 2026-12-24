@@ -27,6 +27,7 @@ import { MOUNT, routePath, withMount } from './utils/v2/mount';
 import './src/index.css';
 import App from './App';
 import { captureInvitationFragment } from './components/collector/invitationLink';
+import { captureKeepArrival } from './components/collector/keepIt/arrival';
 import { captureInvitationFromAddressBar } from './utils/invitationLink';
 import { LAUNCH_FLAGS } from './launchFlags';
 
@@ -36,6 +37,8 @@ import { LAUNCH_FLAGS } from './launchFlags';
 const arrivedAt = { hash: window.location.hash, search: window.location.search, pathname: window.location.pathname };
 captureInvitationFromAddressBar(arrivedAt, window.history, { keep: LAUNCH_FLAGS.livingLegacy });
 captureInvitationFragment(arrivedAt, window.history);
+// So does the scanned underside of a piece, and a link sent to a backup email.
+captureKeepArrival(arrivedAt, window.history);
 
 const statusEl = document.getElementById('loader-status');
 if (statusEl) statusEl.innerText = "Loading Modules...";

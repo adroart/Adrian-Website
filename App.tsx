@@ -89,6 +89,7 @@ const StudioV2 = lazy(() => import('./components/v2/studio/StudioPage'));
 const WritingsV2 = lazy(() => import('./components/v2/writings/WritingsPage'));
 const GlobeFootV2 = lazy(() => import('./components/v2/foundation/GlobeFoot'));
 const HeldTrayV2 = lazy(() => import('./components/v2/foundation/HeldTray'));
+const KeepAnswerPage = lazy(() => import('./components/collector/keepIt/KeepAnswerPage'));
 const DoorV2 = lazy(() => import('./components/collector/door/DoorPage'));
 
 import { useSeoMeta } from './useSeoMeta';
@@ -311,6 +312,8 @@ const SiteShell: React.FC = () => {
             </Route>
             <Route path="/invoice/:token" element={<PublicInvoice />} />
             <Route path="/works/:id" element={<WorksPage />} />
+            {/* A link sent to a keeper's backup email, and the way back in with it. */}
+            <Route path="/keep" element={LAUNCH_FLAGS.livingLegacy && LAUNCH_FLAGS.pieceIsKey ? <KeepAnswerPage /> : <NotFound />} />
             {/* The collector journey, as a look-and-navigation shell. Nothing
                 is wired to the registry: this is where the design is reviewed
                 before it is folded into /works/:code. */}
