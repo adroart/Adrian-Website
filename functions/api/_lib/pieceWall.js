@@ -305,7 +305,12 @@ export async function ipHashFor(ip) {
   return sha256Hex(`piece-wall-from:${String(ip || 'unknown')}`);
 }
 
-export const GUEST_PER_PLACE_HOUR = 6;
+/**
+ * How many guests from one internet connection may leave words in an hour. A
+ * whole gallery or a family dinner shares one connection, so this is high; each
+ * device is still held to WALL_PER_MINUTE and WALL_PER_DAY.
+ */
+export const GUEST_PER_PLACE_HOUR = 60;
 export const GUEST_NAME_MAX = 40;
 
 /** A first name a guest shows, or null. */
@@ -431,6 +436,22 @@ export async function postToWall(env, { userId, emailVerified, artworkId, body, 
     if (missingTable(error)) throw coded('wall_unavailable');
     throw error;
   }
+}
+
+/**
+ * What was left at a piece's fire in a stretch of time, oldest first, with the
+ * name each writer shows. For the keeper's letter (fireLetters.js): it never
+ * carries words taken down, or the keeper's own (`notBy`).
+ */
+export async function wordsSince(env, { publicCode, since, until, notBy, limit }) {
+  const found = rows(await env.DB.prepare(
+    `SELECT post.id, post.author_user_id, post.body FROM piece_wall_posts post
+      WHERE post.artwork_id = ?1 AND ${SHOWN} AND post.author_user_id <> ?4
+        AND julianday(post.created_at) > julianday(?2) AND julianday(post.created_at) <= julianday(?3)
+      ORDER BY post.created_at ASC, post.id ASC LIMIT ?5`,
+  ).bind(publicCode, since, until, notBy, limit).all());
+  const who = await writers(env.DB, found);
+  return found.map((row) => ({ body: row.body, name: writerOf(row, who).name }));
 }
 
 /** The writer takes their own words down. */
