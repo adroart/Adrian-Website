@@ -55,6 +55,12 @@ export interface Room {
   photo?: RoomPhoto;
   /** Shown on the v2 preview only (the lobby render, Adrian's pick, 16 December). */
   previewOnly?: boolean;
+  /**
+   * A tall or grand wall opens with the piece hung this wide, made to order, so the wall reads right at
+   * first sight (Adrian, 24 December, of the Villa: "this could be good for bigger pieces. I like the tall
+   * wall"). Only when the visitor has not typed a width of their own; smaller if the wall cannot take it.
+   */
+  opensAtCm?: number;
   /** Indoors or outdoors (Adrian, 16 December: "including outside"). Drawn walls take their palette from it. */
   setting?: 'inside' | 'outside';
 }
@@ -248,6 +254,7 @@ export const ROOMS: Room[] = [
   {
     type: 'villa',
     name: 'Villa',
+    opensAtCm: 250,
     previewOnly: true,
     wallWidthCm: picked('villa').ref.distanceCm,
     wallHeightCm: picked('villa').wallHeightCm,
