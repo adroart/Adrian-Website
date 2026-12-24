@@ -18,6 +18,8 @@ Adrian, 23 December 2026: "the thing probably shouldn't be saved in a Cloudflare
 | The day a piece was registered, found its first keeper, or passed on | Ownership Codes, even hashed or sealed |
 | | Words, dreams, photographs, letters, prices, invoices |
 
+Words people shared are also kept for good in a page of their own beside the file, `the-words.html`, without names (G80).
+
 Names stay out because a line in a kept history can never be taken back, and a person must be able to take their name back.
 
 ## When things go wrong

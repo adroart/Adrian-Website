@@ -6,11 +6,12 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { datesToKeep, openPath, settleGone } from '../scripts/copies/keep.mjs';
 import { drivePlace, folderPlace, safePath, SHAREABLE } from '../scripts/copies/places.mjs';
-import { codePages, openerPage, openLedgerPage, readStoredZip, startPage } from '../scripts/copies/plain-folder.mjs';
+import { codePages, openerPage, openLedgerPage, readStoredZip, startPage, wordsPage } from '../scripts/copies/plain-folder.mjs';
 import { safeCopy, siteSource, warningEmail } from '../scripts/copies/run.mjs';
 import { lock } from '../utils/wholeCopy';
 import { computeLedgerLines, serializeLedgerJsonl } from '../utils/registryLedger';
 import { buildStoredZip } from '../functions/api/_lib/recordArchive.js';
+import { canonicalRecordJson, renderPieceRecordHtml } from '../functions/api/_lib/pieceRecord.js';
 import { daysSilent, readReceipt, saveReceipt, warnIfCopiesStopped } from '../functions/api/_lib/safeCopies.js';
 import { onRequest } from '../functions/api/copies/[[path]].js';
 
@@ -41,6 +42,24 @@ function fakeSource(over: Record<string, unknown> = {}, files: Record<string, Fi
     open: async () => null,
     ...over,
   };
+}
+/** A piece's own record page, made by the code that makes the real ones. */
+async function recordPage(words: string[], over: { artworkId?: string; publicCode?: string; title?: string; reflections?: string[]; place?: string } = {}) {
+  const record = {
+    schema: 'x', schemaVersion: 2, generatedAt: '2026-12-24T00:00:00.000Z', trigger: 'on_demand',
+    piece: {
+      publicCode: over.publicCode ?? 'AR-ABCDEFGH', artworkId: over.artworkId ?? 'UL-001', title: over.title ?? 'First Light', artist: 'Adrian Rasmussen',
+      series: null, edition: { kind: 'unique' }, editionLabel: 'Unique work', year: null, dimensions: null, materials: [], category: null, description: null,
+    },
+    catalog: null, certificate: null, light: { lit: false }, lineage: { included: false }, media: { primaryImage: null },
+    shines: { included: true, entries: words.map((w) => ({ words: w, scope: 'private', shoneAt: '2026-12-10T00:00:00.000Z', added: [{ words: 'And more.', addedAt: '2026-12-20T00:00:00.000Z' }] })) },
+    livingHistory: {
+      included: true,
+      reflections: (over.reflections ?? []).map((w) => ({ words: w, createdAt: '2026-12-01T00:00:00.000Z', publishedAt: '2026-12-02T00:00:00.000Z' })),
+      milestones: over.place ? [{ year: 2026, grain: 'city', place: over.place, country: 'ID' }] : [],
+    },
+  };
+  return renderPieceRecordHtml(record, { canonicalJson: canonicalRecordJson(record), recordHash: 'a'.repeat(64) });
 }
 const inTemp = async (work: (dir: string) => Promise<void>) => {
   const dir = mkdtempSync(join(tmpdir(), 'copies-'));
@@ -161,13 +180,39 @@ describe('one copy', () => {
       assert.doesNotMatch(readFileSync(full, 'latin1'), /adrian-locked-copy|locked by the site|private\/(database|files)\//, name);
     }
     assert.ok(existsSync(join(dir, 'whole/private/database')), 'the whole copy still has it');
-    // What people left or chose to show can be taken down on the site, but never from a copy.
+    // Names and towns can be taken back on the site, but never from a copy.
     assert.deepEqual(readdirSync(join(root, 'site/api')).sort(), ['book', 'originals', 'poems']);
     assert.ok(existsSync(join(dir, 'whole/site/api/atlas/dreams/index.html')));
     // Asked directly, it still refuses, and anything nobody listed stays out.
     for (const path of ['private/database/2026-12-23.locked', 'custody-envelope.json', 'something-new.json', 'registry-ledger.jsonl']) {
       await assert.rejects(shared.put(path, Buffer.from('x'), {}), { message: 'not_for_this_place' });
     }
+  }));
+
+  it('keeps shared words for good beside the ledger, once people are told before they share', async () => inTemp(async (dir) => {
+    const dist = fakeDist(dir);
+    const records = async () => Buffer.from(buildStoredZip([
+      { name: 'records/index.html', bytes: Buffer.from('all') },
+      { name: 'records/AR-ABCDEFGH.html', bytes: Buffer.from(await recordPage(['It kept us company.'])) },
+    ]));
+    const look = (root: string, over: Record<string, unknown>, told: string) => safeCopy({
+      source: fakeSource({ records, ...over }), places: [folderPlace({ dir: join(dir, root), only: SHAREABLE })], dist, log: quiet, told,
+    } as never);
+    // Today the line is empty, and then there is no such page.
+    assert.equal((await look('untold', {}, '')).ok, true);
+    assert.ok(!existsSync(join(dir, 'untold/the-words.html')));
+
+    assert.deepEqual((await look('told', {}, 'This stays for good.')).problems, []);
+    const words = readFileSync(join(dir, 'told/the-words.html'), 'utf8');
+    assert.match(words, /It kept us company\./);
+    assert.doesNotMatch(readFileSync(join(dir, 'told/ledger.txt'), 'utf8'), /kept us company/);
+    assert.ok(!existsSync(join(dir, 'told/records')));
+
+    // Records that can't be read leave the page that was there, and say so.
+    const broken = async () => Buffer.from(buildStoredZip([{ name: 'records/AR-ABCDEFGH.html', bytes: Buffer.from('<!doctype html>') }]));
+    const report = await look('told', { records: broken }, 'This stays for good.');
+    assert.deepEqual(report.problems, [{ what: 'the words people shared', why: 'record_not_readable' }]);
+    assert.equal(readFileSync(join(dir, 'told/the-words.html'), 'utf8'), words);
   }));
 
   it('never prints a name into the public log', async () => {
@@ -207,6 +252,21 @@ describe('what stays and what goes', () => {
     assert.equal(openPath('media', { key: 'image/b.png', type: 'image/png' }), 'media/image/b.png');
     assert.ok(safePath(openPath('media', { key: '../../x: y', type: '' })));
     for (const bad of ['../x', '/x', 'a/../b', 'a//b', 'a\\b', '', 'c:/x']) assert.ok(!safePath(bad), bad);
+  });
+});
+
+describe('the words people shared', () => {
+  it('shows each piece with its words, what was added, and nothing else about anyone', async () => {
+    const page = wordsPage([
+      await recordPage(['Later, <b>quietly</b>.\nTwo lines.'], { reflections: ['Our first winter.'], place: 'Ubud' }),
+      await recordPage(['practice words'], { artworkId: 'ZZ-901', publicCode: 'AR-ZZZZZZZZ' }),
+      await recordPage([], { publicCode: 'AR-BBBBBBBB', title: 'Silent' }),
+    ]);
+    assert.match(page, /First Light/);
+    assert.match(page, /Later, &lt;b&gt;quietly&lt;\/b&gt;\.<br>Two lines\./);
+    assert.match(page, /Added 2026-12-20/);
+    assert.ok(page.indexOf('Our first winter.') < page.indexOf('Later,'), 'oldest first');
+    assert.doesNotMatch(page, /Ubud|practice words|Silent|—/);
   });
 });
 

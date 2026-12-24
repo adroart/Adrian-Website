@@ -67,7 +67,7 @@ its mark, without the " | " in between. Keep the first 16 characters.
 `;
 
 /** Pieces registered only to try things out. A line can never be taken back, so they never get one. */
-const PRACTICE = /^ZZ-/;
+export const PRACTICE = /^ZZ-/;
 
 const day = (value: string | null) => (/^\d{4}-\d{2}-\d{2}/.exec(value ?? '')?.[0] ?? '');
 const engravedIn = (details = '') => /^([A-Z2-9]{4}) opens (.*)$/.exec(details);
