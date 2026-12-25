@@ -25,6 +25,7 @@ import './src/index.css';
 import App from './App';
 import { captureInvitationFromAddressBar } from './utils/invitationLink';
 import { LAUNCH_FLAGS } from './launchFlags';
+import { isMissingPageFile, recoverFromPublish } from './utils/publishRecovery';
 
 // An invitation link carries its token in the fragment. Take it off the address
 // bar before anything else runs; keep it for this tab only when the journey is on.
@@ -41,23 +42,37 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
+  recovering: boolean;
 }
 
 class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, recovering: false };
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
+    return { hasError: true, error, recovering: isMissingPageFile(error) };
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("React Error Boundary Caught:", error, errorInfo);
+    if (isMissingPageFile(error)) {
+      void recoverFromPublish(error).then(reloading => {
+        if (!reloading) this.setState({ recovering: false });
+      });
+    }
   }
 
   render() {
+    if (this.state.hasError && this.state.recovering) {
+      return (
+        <p role="status" style={{ minHeight: '100vh', margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          One moment…
+        </p>
+      );
+    }
+
     if (this.state.hasError) {
       return (
         <div style={{ padding: '40px', fontFamily: 'monospace', color: '#7f1d1d', background: '#fef2f2', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
