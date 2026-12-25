@@ -1919,6 +1919,14 @@ test('Commission: the doors say Select this path, the conversation is a paper pa
   await page.getByLabel('What wants to exist?').fill('Stillness.');
   await expect(page.locator('[data-said]')).toContainText('Stillness.');
   // His estimate: the range rises with the choices, and what was chosen is sent.
+  // The range follows from the kind of design, so it waits for that choice first.
+  await expect(page.locator('[data-estimate-range]')).toHaveCount(0);
+  // A one-of-a-kind design is priced in conversation: no figure is shown or sent (H32).
+  await page.getByRole('radio', { name: /^One of a kind/ }).click();
+  await expect(page.locator('[data-estimate-custom]')).toContainText('in conversation');
+  await expect(page.locator('[data-estimate-range]')).toHaveCount(0);
+  await expect(page.locator('[data-said-range]')).toHaveCount(0);
+  await page.getByRole('radio', { name: /^Based on a design/ }).click();
   const range = page.locator('[data-estimate-range] [aria-live]');
   const before = await range.textContent();
   await page.getByRole('radio', { name: /^Statement/ }).click();
@@ -1928,7 +1936,7 @@ test('Commission: the doors say Select this path, the conversation is a paper pa
   await page.getByLabel('Email', { exact: true }).fill('visitor@example.com');
   await page.getByRole('button', { name: 'Start the conversation' }).click();
   await expect(page.locator('[data-sent]')).toBeVisible();
-  expect((sent[0] as { vision: string }).vision).toMatch(/Stillness\.[\s\S]*Estimate explored: Size: Statement/);
+  expect((sent[0] as { vision: string }).vision).toMatch(/Stillness\.[\s\S]*Estimate explored: Design: Based on a design[\s\S]*Size: Statement/);
   await page.goto('/commission/spaces');
   await expect(page.locator('[data-estimate]')).toHaveCount(0);
   await page.locator('[data-ask]').getByRole('link', { name: 'Change' }).click();

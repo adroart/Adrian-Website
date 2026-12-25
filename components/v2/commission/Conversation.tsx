@@ -73,7 +73,7 @@ const Conversation: React.FC<{
     return `${art?.title ?? i.workId}${i.size ? ` · ${i.size}` : ''}`;
   });
   const estimateText = showEstimate && est?.chosen
-    ? `Estimate explored: ${est.lines.map((l) => `${l.label}: ${l.value}`).join(', ')}. ${ESTIMATE_WORDS.rangeLabel}: ${est.range}.`
+    ? `Estimate explored: ${est.lines.map((l) => `${l.label}: ${l.value}`).join(', ')}.${est.range ? ` ${ESTIMATE_WORDS.rangeLabel}: ${est.range}.` : ''}`
     : '';
   const message = compose(answers);
   const vision = [message, estimateText, heldTitles.length ? `Held: ${heldTitles.join(', ')}` : ''].filter(Boolean).join('\n\n');
@@ -241,7 +241,7 @@ const Conversation: React.FC<{
           {showEstimate && est?.chosen && est.lines.map((l) => (
             <div key={l.label} className="v2c-said"><dt>{l.label}</dt><dd>{l.value}</dd></div>
           ))}
-          {showEstimate && est?.chosen && (
+          {showEstimate && est?.chosen && est.range && (
             <div className="v2c-said" data-said-range><dt>{ESTIMATE_WORDS.rangeLabel}</dt><dd className="v2c-said-figure">{est.range}</dd></div>
           )}
           {heldTitles.length > 0 && <div className="v2c-said" data-held-sent><dt>Held</dt><dd>{heldTitles.join(' · ')}</dd></div>}
