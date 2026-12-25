@@ -135,7 +135,8 @@ test.describe('launch rehearsal: what the public sees', () => {
     for (const href of hrefs) {
       await page.goto(href);
       await expect(page.getByRole('heading', { name: 'Page Not Found' })).toHaveCount(0);
-      await expect(page.locator('h1').first()).toBeVisible();
+      // By role: on a phone the Atlas keeps its title for screen readers only, so the planet has the room.
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
     }
   });
 });
