@@ -21,7 +21,7 @@ import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
 import { usePieceFromParams, useSelectedSize } from '../piece/usePiece';
 import { useHeld } from '../foundation/useHeld';
-import { cutoutFor } from '../../../data/v2/cutouts';
+import { cutoutAt } from '../../../data/v2/cutouts';
 import { img, imageSrc } from '../../../utils/media';
 import { altFor, displayTitle } from '../workDisplay';
 import RoomScene from './RoomScene';
@@ -591,7 +591,7 @@ const RoomPage: React.FC = () => {
   const shelfOpen = shelf ?? (heldWorks.length ? 'favorites' : seriesOf(art) ?? shelves[0] ?? 'none');
   const onWall = (w: (typeof works)[number]) => (w.id === art.id && !bare) || withIds.includes(w.id);
   const thumb = (w: (typeof works)[number]) => {
-    const cut = cutoutFor(w);
+    const cut = cutoutAt(w, 240);
     return cut ? imageSrc(cut, { w: 240 }) : img(w.coverImage, { w: 200, h: 200, crop: 'fill' });
   };
   const shelfList: Array<{ id: string; name: string; items: Array<(typeof works)[number]> }> = [
