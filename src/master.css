@@ -3547,3 +3547,6 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 
 /* H29: an honest label keeps its kind in small capitals (Photograph, Render) and says the rest in plain reading case. */
 .v2-honest-note { font-family: var(--font-body); text-transform: none; letter-spacing: 0.01em; font-size: 0.8125rem; }
+
+/* Round 7: a dream card that carries its number (Legacy 2, 14) keeps room for it above the signature, so the number never sits on the last line of the words. */
+.v2-glass.v2-dream-glass:has(> .v2-claim) { padding-bottom: 4.25rem; }
