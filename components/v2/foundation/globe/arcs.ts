@@ -31,6 +31,9 @@ export const GRID_LOOK = {
 };
 export type GridLook = typeof GRID_LOOK;
 
+/** The line joining pieces in the order people joined (G82): always there, or only while playing or touching a light. */
+export const ORDER_LINE = 'always' as 'always' | 'touch';
+
 /** How far an arc rises at its middle, as a share of the globe's radius. Never higher than 0.09. */
 export const ARC_MAX_LIFT = 0.09;
 export function arcLift(a: Vec3, b: Vec3, look: Pick<GridLook, 'lowArcs'> = GRID_LOOK): number {

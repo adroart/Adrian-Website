@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 import { img } from '../../../utils/media';
 import GlobeFoot from '../foundation/GlobeFoot';
@@ -22,13 +22,20 @@ import { WorkingWords } from '../words/KindWords';
  */
 const DoorPage: React.FC<{
   flow: DoorFlow;
-  reference?: { id: string; title: string; card?: number };
+  reference?: { id: string; title: string; card?: number; path: string };
   initial?: Record<string, string>;
   placeholder: { items: Parameters<typeof Placeholder>[0]['items']; what: string };
 }> = ({ flow, reference, initial, placeholder }) => {
   // Renders are for the preview only (canon P2); the live site keeps the photograph.
   const idea = isPreview() ? flow.idea : undefined;
   const [hero, ...restPictures] = flow.pictures;
+  // Someone who chose a piece and a size arrives at the conversation about it, not at the door's own picture.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#conversation') return undefined;
+    const raf = requestAnimationFrame(() => document.getElementById('conversation')?.scrollIntoView());
+    return () => cancelAnimationFrame(raf);
+  }, [hash]);
   const rest = idea ? flow.pictures.slice(0, 2) : restPictures;
   return (
     <div data-v2={`commission-${flow.door}`}>
@@ -63,6 +70,7 @@ const DoorPage: React.FC<{
             <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
               <h2 id="ask-heading" className="v2c-ask-title">Commission inquiry</h2>
               <p className="v2c-read text-v2-paper-muted">
+                {reference && <><Link to={reference.path} className="v2-link" data-back-to-piece>Back to the piece</Link>{' · '}</>}
                 {flow.forText}. <Link to="/commission" className="v2-link">{INQUIRE_WORDS.change}</Link>
               </p>
             </div>

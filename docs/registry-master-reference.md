@@ -240,16 +240,18 @@ to production or a populated database.
 A copied-file qualification becomes stale when any of these changes:
 
 - backup schema version;
-- deployment commit or deliberately versioned recovery build;
+- the deliberately versioned recovery build;
 - Ownership Code key version;
 - plate generator version;
 - recovery verifier version;
 - backup object reference;
 - backup SHA-256 digest.
 
-The default source version is `registry-recovery-build-v1`. Bump it whenever
-recovery behavior changes if `REGISTRY_BUILD_VERSION` or
-`CF_PAGES_COMMIT_SHA` is not provided at runtime.
+The version is `RECOVERY_BUILD_VERSION` in `functions/api/_lib/recoveryQualification.js`.
+Raise it whenever recovery behavior changes. `REGISTRY_BUILD_VERSION` replaces it when
+set. The deployment commit is not part of it (since 25 December 2026): each release of
+the site cancelled every piece's proof, so no keeper could take a piece until all of
+them were checked again. Proofs made before that carry a commit and need one new check.
 
 Activation and first steward binding fail closed on missing or stale proof. An
 active plate changed through a truthful digital link repair becomes selectable

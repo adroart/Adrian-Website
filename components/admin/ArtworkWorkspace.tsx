@@ -7,6 +7,7 @@ import {
 } from '../../utils/artworkWorkspace';
 import { AdminEmptyState, AdminPage } from './AdminPage';
 import ArtworkWorkspaceHeader from './ArtworkWorkspaceHeader';
+import PieceKind from './PieceKind';
 
 type WorkspaceStatus = 'loading' | 'ready' | 'missing' | 'invalid' | 'conflict' | 'inconsistent' | 'error';
 
@@ -221,6 +222,7 @@ function WorkspaceSummaries({ workspace, artworkReturnPath, artworkListReturnPat
         status={saleStatus} action={saleAction} secondary={saleSecondary} />
       <RecordSection id="artwork-invitation-caretaker" title="Keeper" returnState={returnState}
         status={keeperStatus} note={invitationNote} action={action(invitePath, invitationLabel)} />
+      {keeperPieceId && <PieceKind keeperPieceId={keeperPieceId} />}
       <section className="studio-record-history" id="artwork-maintenance-history" aria-labelledby="artwork-activity-title">
         <div className="studio-record-history-heading">
           <h2 id="artwork-activity-title">Recent activity</h2>

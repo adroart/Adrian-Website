@@ -77,6 +77,7 @@ Redrawn 24 December 2026. The heart of it is one piece with five places, always 
 | The QR on a plaque | `/qr/:n` | 1 to 64 open the card, others open the original's page | Works, permanent, not touched |
 | The oracle hub | `/oracle` | Out to mandalacodes.com | Works, but nothing on version 2 leads to it (gap J3) |
 | One account | Sign in on either site | The same person on both | Works |
+| The order people joined | `/atlas?face=planet` | A number on the line, or a light, turns the planet to its piece and opens its record. The open number at each end leads to `/door` (legacy) and `/creations` (new) (G82) | Works. Real numbers wait for migration 074 |
 | The dream board | `/atlas` | Built after the Mandala Codes wall. Its line to the other Atlas carries the opened piece | Works from here. The line back is Mandala Codes' to write (gap J11) |
 | Words left for a piece on either site | `/wall/:piece` here, the intention wall there | The fire here shows both, each saying where it was left (J16) | Works one way: Mandala Codes does not show the words left here yet |
 
@@ -122,6 +123,7 @@ Fixed means merged into `v2`. Each open gap names who it belongs to.
 | J23 | Invented praise, signed as a hotel owner, showed on Installations with its Sample stamp hidden, and so did the stamp on sample dreams | Visitors to /v2 read made-up people as real | Walk, 25 December | Fixed: sample praise shows only with `?notes=1`; the stamp on sample dreams and wall words always shows (G47, W16) |
 | J24 | Once keepers can register (`livingLegacy`), `/atlas` turned back into the older collector field page | The globe and the dream board vanish on launch day | Walk, 25 December | Fixed: version 2 has one Atlas in every state |
 | J25 | A piece's garden and its fire had no heading, so a screen reader was never told which piece it was | A blind visitor stands in front of nothing | Walk, 25 December | Fixed: the piece's own name is the heading, heard and not shown |
+| J26 | Asking for a piece lost the piece: the purchase page slid past its picture, a custom size opened on an unrelated photograph, and the estimate started at medium whatever size was chosen | The moment someone asks, what they fell for is gone and the price contradicts them | Adrian 23 December, "fifty times better"; walked 25 December | Fixed: the picture stays, a chosen size opens at its own conversation, the estimate starts from that size and is sent only once chosen, and both pages lead back to the piece |
 
 ## Where each part lives
 

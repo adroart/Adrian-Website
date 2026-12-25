@@ -12,7 +12,7 @@ superseded_by: none
 
 > One ordered checklist. Work it from the top: each stage makes the next one safe. A box is ticked only with evidence beside it. Above this file: [the rulings](rulings.md) and [the blueprint](blueprint.md) (they win). This file is about replacing adrianrasmussen.com with version 2 without losing a visitor, an inquiry, a search ranking or a record.
 
-Reviewed 16 December 2026, and again on 24 December 2026 with a full rehearsal in a private copy ([what was run](#the-rehearsal-of-24-december-2026)).
+Reviewed 16 December 2026, again on 24 December 2026 with a full rehearsal in a private copy ([what was run](#the-rehearsal-of-24-december-2026)), and on 25 December with the live site's own code and a database shaped like the live one ([what was run](#the-practice-launch-of-25-december-2026)).
 
 This plan is about the launch. Its companion, [the system audit](system-audit.md), is about the data and caretaker systems underneath; its open findings 5 to 9 are part of launch and are named in the stages below.
 
@@ -48,7 +48,7 @@ In the order they are needed. Only 2 to 4 hold the launch.
 - [x] One switch, read the same way by the page, the build and the server. `utils/v2/launch.ts`, `V2_LAUNCHED`. Before this, launching needed three settings to agree, and the obvious way to set them would have shown every placeholder to the public. `tests/v2-launch-switch.test.ts`. (PR 234)
 - [x] A way to see the public build before launch. `VITE_ART_EXPERIENCE=live npm run build` builds version 2 with no stand-ins. (PR 234)
 - [x] A rehearsal that fails loudly. `npm run test:launch` opens every room of the public build with every API down and checks: no placeholder or creation list code, one heading, its own title and description, the right canonical address, private addresses hidden from search, no page error, every menu word opens a room. 25 of 25 pass on 16 December. (PR 234)
-- [x] Bring `main` into `v2`. Done 23 December 2026 (11 commits). Do it again after every change to `main`, so launch day is a clean merge.
+- [x] Bring `main` into `v2`. Done 23 December 2026 (11 commits). Again on 25 December (six changes). Do it again after every change to `main`, so launch day is a clean merge.
 - [x] Launching does not break its own checks. Three unit tests and the browser smoke suite described the old site and would have refused the launch pull request. They now follow the switch, and a new test holds that the switch and the sitemap change together. (24 December)
 - [ ] CI runs type checks, unit tests and the browser smoke suite. Once the switch is on, the smoke suite runs the launch rehearsal by itself. `npm run test:launch` before that, `npm run test:v2` and `npm run test:e2e` run by hand; seven `test:v2` tests fail on `v2` itself (23 December).
 
@@ -242,21 +242,48 @@ The preview has its own database and buckets (`[env.preview]` in `wrangler.toml`
 
 ### Stage 13 · Launch day
 
-In this order. Each step can be undone except where it says so.
+In this order. **Yes** marks a step that needs Adrian's own yes on the day. The rest can be done without asking.
 
-1. `main` merged into `v2`; all suites green, including `npm run test:launch`.
-2. Production backup taken (Stage 2).
-3. The check run on production. If it says clash, follow [the carry-over](../scripts/v2/launch-inquiries-carry-over.md).
-4. Migrations applied to production with his typed yes; the check prints "Safe". One way only in the sense that tables now exist; they are inert until the switch.
-5. Settings present (Stage 12); one request and one letter sent from a production preview build to prove mail.
-6. Take down the pass-through at `/v2`: `npx wrangler delete -c wrangler.v2.toml`. Left up, it would answer for version 2's own files.
-7. Pull request `v2` into `main` with `V2_LAUNCHED = true` and the regenerated sitemap. Cloudflare deploys on merge.
-8. Within ten minutes: open the twelve rooms on a phone, send one real request, sign in, open one caretaker piece page, open `/qr/1` (the QR redirects are permanent and must not have moved).
-9. Submit the sitemap in Search Console.
+| | Step | Yes | Can it be undone |
+|---|---|---|---|
+| 1 | Bring `main` into `v2` and run every suite, `npm run test:launch` included. The live site keeps moving: on 25 December it had six changes version 2 lacked | | Yes |
+| 2 | See that the shared allowance is up (`i64os-quota-guard`, binding `SHARED_ALLOWANCE`). When it cannot be reached the site opens, but sign-in, requests, shared invoices and the globe all answer 503 | | |
+| 3 | Read the live database with `npm run db:preflight -- adrian-website` | **Yes** | It changes nothing |
+| 4 | Back it up (Stage 2) | **Yes** | It changes nothing |
+| 5 | Add version 2's tables. If the check said clash, follow [the carry-over](../scripts/v2/launch-inquiries-carry-over.md). The check must then print "Safe" | **Yes** | The tables stay. The old site works with them |
+| 6 | Settings present (Stage 12). Prove mail with one request and one letter to himself | **Yes**, for changing settings | Yes |
+| 7 | Take down the pass-through at `/v2`: `npx wrangler delete -c wrangler.v2.toml`. Left up, it answers for version 2's own files | **Yes** | Yes, deploy it again |
+| 8 | Merge the pull request `v2` into `main` with `V2_LAUNCHED = true` and the new sitemap (`npm run sitemap`). Cloudflare deploys it. **This is the launch** | **Yes** | Yes, see below |
+| 9 | Within ten minutes: the twelve rooms on a phone, one real request, sign in, an old shared invoice, one registered piece, `/qr/1` | | |
+| 10 | In the studio, prove recovery once more for every registered piece (`/admin/pieces`). Proofs made before 25 December are tied to an older release and no longer count. Until then nobody can take that piece | | |
+| 11 | Submit the sitemap in Search Console | **Yes** | Yes |
 
-**Rollback.** Set `V2_LAUNCHED` back to `false` on `main` and merge. The old site returns exactly as it was; the new tables stay and hurt nothing; requests made in between are in the `inquiries` table. Cloudflare Pages can also roll back to the previous deployment in one click, which is faster than a merge.
+**The keeper's part is a second switch.** Launching does not open it. `livingLegacy` and `pieceIsKey` in `launchFlags.ts` are off, so keeping a piece, the garden and passing on stay closed on the launched site. Open both together, on another day, with his yes. Until then press no "Welcome this piece" on the studio's door screen: the person would get a link to screens that are still closed. Their letter is kept and can wait.
+
+**The way back.** Two ways, both fine for the database, which stays as it is.
+
+- Fastest: Cloudflare Pages, roll back to the deployment before. It runs the old code, which cannot write into version 2's requests table, so requests then arrive by email only. Use it to stop trouble, then do the next.
+- Proper: set `V2_LAUNCHED` back to `false`, regenerate the sitemap and merge. The old site returns, and requests are kept as well as emailed.
 
 Tried on 24 December: with the switch back off, the old pages, titles and 195 address sitemap returned and its browser checks passed. The new redirects stay, so `/shop` keeps going to `/creations`.
+
+## The practice launch of 25 December 2026
+
+On private copies only. The live site's own code (`main`) filled a database shaped like the live one: 51 journaled files, three run by hand, and the old requests table in the way. Then the steps above, then version 2 with the switch on, then the old code again on the new tables.
+
+| Tried | What happened |
+|---|---|
+| Database steps | The check stopped the run at the old requests table. After the carry-over: safe, about 16 seconds, every old request there |
+| People from before | Still signed in; an old password works; their profile, a shared invoice and a private viewing open |
+| Old addresses | All 195 in today's sitemap answer in place; 36 older ones and the piece codes land somewhere |
+| Requests | Personal, spaces, a purchase and a door letter each kept, also with no mail service. 30 at once: 30 kept |
+| A busy moment | About 3,200 page openings in 12 seconds from 40 visitors at once: none failed, half under 0.2 seconds. This says the code holds, not how fast Cloudflare is |
+| The keeper's part, switched on | A piece registered on the old site was checked again, kept, and passed to a new keeper |
+| The way back | The old code reads everything. Requests are not kept there, as said above |
+
+**Found and fixed:** version 2 lacked six changes from the live site, the preview for shared invoice links among them. Every release of the site cancelled the recovery proof of every piece, so no keeper could take one until the studio had checked it again; a proof now lasts until the recovery code itself changes.
+
+**Not covered:** real mail, his real data, a real iPhone, and the shared allowance itself, which the copy ran without.
 
 ## The rehearsal of 24 December 2026
 

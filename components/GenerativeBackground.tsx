@@ -342,12 +342,20 @@ const LAYER_LINE_ALPHA_MUL = [0.04, 0.08, 0.13] as const;
 const LAYER_LINE_WIDTH = [0.3, 0.5, 0.7] as const;
 const LAYER_CONN_SCALE = [0.6, 1.0, 1.4] as const;
 
+// The dots drift slowly, so they are drawn thirty times a second and still
+// move at the speed they were designed for on any screen (a 120 Hz phone used
+// to run them twice as fast, and draw them twice as often as a 60 Hz one).
+// While the pointer pushes them they are drawn on every step.
+const STEP_MS = 1000 / 60;
+const STEPS_PER_DRAW = 2;
+const POINTER_LIVELY_MS = 1200;
+
 // ---- MAIN COMPONENT ----
 
 const GenerativeBackground: React.FC<Props> = ({ pathname, theme }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const particles = useRef<Particle[]>([]);
-    const mouseRef = useRef({ x: -1000, y: -1000 });
+    const mouseRef = useRef({ x: -1000, y: -1000, at: -Infinity });
     const frameRef = useRef(0);
     const timeRef = useRef(0);
     const resizeTimeoutRef = useRef<any>(null);
@@ -374,7 +382,7 @@ const GenerativeBackground: React.FC<Props> = ({ pathname, theme }) => {
         particles.current = allParticles;
 
         const handleMouseMove = (e: MouseEvent) => {
-            mouseRef.current = { x: e.clientX, y: e.clientY };
+            mouseRef.current = { x: e.clientX, y: e.clientY, at: performance.now() };
         };
         window.addEventListener('mousemove', handleMouseMove);
         return () => window.removeEventListener('mousemove', handleMouseMove);
@@ -414,6 +422,8 @@ const GenerativeBackground: React.FC<Props> = ({ pathname, theme }) => {
                     canvas.height = window.innerHeight;
                     width = canvas.width;
                     height = canvas.height;
+                    // A new size empties the canvas; do not leave it blank until the next draw.
+                    if (isRunning.current) draw();
                 }
             });
         };
@@ -430,161 +440,182 @@ const GenerativeBackground: React.FC<Props> = ({ pathname, theme }) => {
         // isRunning guard - prevents double-starting the rAF loop
         const isRunning = { current: false };
 
-        const animate = () => {
+        // Moves everything one step, a sixtieth of a second.
+        const step = () => {
             timeRef.current += 0.005;
 
-            if (!ctx || !canvas) return;
+            // Advance morph progress (~2.8 seconds at 60fps)
+            if (morphProgressRef.current < 1) {
+                morphProgressRef.current = Math.min(1, morphProgressRef.current + 0.006);
+            }
 
-            // Skip rendering on home page (canvas is opacity: 0)
-            // but still advance the frame so morph state is preserved
-            if (!isHome && !prefersReducedMotion) {
-                // Advance morph progress (~2.8 seconds at 60fps)
-                if (morphProgressRef.current < 1) {
-                    morphProgressRef.current = Math.min(1, morphProgressRef.current + 0.006);
-                }
+            const safeParticles = particles.current || [];
+            const len = safeParticles.length;
+            const time = timeRef.current;
+            const morphT = morphProgressRef.current;
+            const easedT = morphT < 0.5
+                ? 4 * morphT * morphT * morphT
+                : 1 - Math.pow(-2 * morphT + 2, 3) / 2;
+            const isMorphing = easedT < 1;
+            const prevPattern = prevPatternRef.current;
+            const mx = mouseRef.current.x;
+            const my = mouseRef.current.y;
 
-                ctx.clearRect(0, 0, width, height);
+            // --- Update all particle positions ---
+            for (let i = 0; i < len; i++) {
+                const p = safeParticles[i];
+                const target = currentPattern(p, i, len, width, height, time);
+                const tx = target.x;
+                const ty = target.y;
 
-                const isDark = theme === 'DARK' || isDarkMode;
-                const safeParticles = particles.current || [];
-                const len = safeParticles.length;
-                const time = timeRef.current;
-                const morphT = morphProgressRef.current;
-                const easedT = morphT < 0.5
-                    ? 4 * morphT * morphT * morphT
-                    : 1 - Math.pow(-2 * morphT + 2, 3) / 2;
-                const isMorphing = easedT < 1;
-                const prevPattern = prevPatternRef.current;
-                const mx = mouseRef.current.x;
-                const my = mouseRef.current.y;
-
-                // --- Update all particle positions ---
-                for (let i = 0; i < len; i++) {
-                    const p = safeParticles[i];
-                    const target = currentPattern(p, i, len, width, height, time);
-                    const tx = target.x;
-                    const ty = target.y;
-
-                    if (isMorphing) {
-                        const prev = prevPattern(p, i, len, width, height, time);
-                        p.targetX = prev.x + (tx - prev.x) * easedT;
-                        p.targetY = prev.y + (ty - prev.y) * easedT;
-                    } else {
-                        p.targetX = tx;
-                        p.targetY = ty;
-                    }
-
-                    p.update(mx, my);
-                }
-
-                // --- Draw particles batched by layer ---
-                if (isOracle && ORACLE_DEPTH_VALID.current) {
-                    const baseColor = isDark ? '176, 141, 85' : '90, 70, 50';
-                    const bands = 4;
-                    const bandPaths: { r: number; alpha: number }[] = [];
-                    for (let b = 0; b < bands; b++) {
-                        bandPaths.push({
-                            r: 0.55 + (b / (bands - 1)) * 1.65, // 0.55 .. 2.2
-                            alpha: 0.06 + (b / (bands - 1)) * 0.42, // 0.06 .. 0.48
-                        });
-                    }
-                    for (let b = 0; b < bands; b++) {
-                        const { r, alpha } = bandPaths[b];
-                        ctx.fillStyle = `rgba(${baseColor}, ${alpha})`;
-                        ctx.beginPath();
-                        for (let i = 0; i < len; i++) {
-                            const p = safeParticles[i];
-                            const z = i < ORACLE_DEPTH.length ? ORACLE_DEPTH[i] : 0;
-                            // Map z [-1,1] to brightness [0,1] (front bright).
-                            const bright = (z + 1) * 0.5;
-                            const myBand = Math.min(bands - 1, (bright * bands) | 0);
-                            if (myBand !== b) continue;
-                            ctx.moveTo(p.x + r, p.y);
-                            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-                        }
-                        ctx.fill();
-                    }
+                if (isMorphing) {
+                    const prev = prevPattern(p, i, len, width, height, time);
+                    p.targetX = prev.x + (tx - prev.x) * easedT;
+                    p.targetY = prev.y + (ty - prev.y) * easedT;
                 } else {
-                    for (let layer = 0; layer < 3; layer++) {
-                        const alpha = isDark
-                            ? LAYER_PARTICLE_ALPHA_DARK[layer]
-                            : LAYER_PARTICLE_ALPHA_LIGHT[layer];
-                        ctx.fillStyle = isDark
-                            ? `rgba(176, 141, 85, ${alpha})`
-                            : `rgba(90, 70, 50, ${alpha})`;
-
-                        ctx.beginPath();
-                        for (let i = 0; i < len; i++) {
-                            const p = safeParticles[i];
-                            if (p.layer !== layer) continue;
-                            ctx.moveTo(p.x + p.radius, p.y);
-                            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-                        }
-                        ctx.fill();
-                    }
+                    p.targetX = tx;
+                    p.targetY = ty;
                 }
 
-                // --- Draw connections batched by layer pair ---
-                const baseThreshold = isCreations ? 12000 : 18000;
+                p.update(mx, my);
+            }
+        };
 
-                for (let layerMin = 0; layerMin < 3; layerMin++) {
-                    const threshold = baseThreshold * LAYER_CONN_SCALE[layerMin];
-                    const alphaMul = LAYER_LINE_ALPHA_MUL[layerMin];
-                    ctx.lineWidth = LAYER_LINE_WIDTH[layerMin];
+        const draw = () => {
+            ctx.clearRect(0, 0, width, height);
 
-                    // Collect lines at a few alpha buckets to minimize strokeStyle changes
-                    // Use 4 alpha buckets: 0.25, 0.5, 0.75, 1.0 of the max alpha
-                    const buckets: number[][] = [[], [], [], []];
+            const isDark = theme === 'DARK' || isDarkMode;
+            const safeParticles = particles.current || [];
+            const len = safeParticles.length;
 
+            // --- Draw particles batched by layer ---
+            if (isOracle && ORACLE_DEPTH_VALID.current) {
+                const baseColor = isDark ? '176, 141, 85' : '90, 70, 50';
+                const bands = 4;
+                const bandPaths: { r: number; alpha: number }[] = [];
+                for (let b = 0; b < bands; b++) {
+                    bandPaths.push({
+                        r: 0.55 + (b / (bands - 1)) * 1.65, // 0.55 .. 2.2
+                        alpha: 0.06 + (b / (bands - 1)) * 0.42, // 0.06 .. 0.48
+                    });
+                }
+                for (let b = 0; b < bands; b++) {
+                    const { r, alpha } = bandPaths[b];
+                    ctx.fillStyle = `rgba(${baseColor}, ${alpha})`;
+                    ctx.beginPath();
                     for (let i = 0; i < len; i++) {
-                        const p1 = safeParticles[i];
-                        const minL = Math.min(p1.layer, layerMin);
-                        if (minL !== layerMin && p1.layer !== layerMin) continue;
-
-                        for (let j = i + 1; j < len; j++) {
-                            const p2 = safeParticles[j];
-                            if (Math.abs(p1.layer - p2.layer) > 1) continue;
-                            if (Math.min(p1.layer, p2.layer) !== layerMin) continue;
-
-                            const dx = p1.x - p2.x;
-                            const dy = p1.y - p2.y;
-                            const distSq = dx * dx + dy * dy;
-
-                            if (distSq < threshold) {
-                                const alpha = (1 - distSq / threshold) * alphaMul;
-                                // Bucket: 0-25%, 25-50%, 50-75%, 75-100%
-                                const bucket = Math.min(3, (alpha / alphaMul * 4) | 0);
-                                buckets[bucket].push(p1.x, p1.y, p2.x, p2.y);
-                            }
-                        }
+                        const p = safeParticles[i];
+                        const z = i < ORACLE_DEPTH.length ? ORACLE_DEPTH[i] : 0;
+                        // Map z [-1,1] to brightness [0,1] (front bright).
+                        const bright = (z + 1) * 0.5;
+                        const myBand = Math.min(bands - 1, (bright * bands) | 0);
+                        if (myBand !== b) continue;
+                        ctx.moveTo(p.x + r, p.y);
+                        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
                     }
+                    ctx.fill();
+                }
+            } else {
+                for (let layer = 0; layer < 3; layer++) {
+                    const alpha = isDark
+                        ? LAYER_PARTICLE_ALPHA_DARK[layer]
+                        : LAYER_PARTICLE_ALPHA_LIGHT[layer];
+                    ctx.fillStyle = isDark
+                        ? `rgba(176, 141, 85, ${alpha})`
+                        : `rgba(90, 70, 50, ${alpha})`;
 
-                    // Draw each bucket as a single batched path
-                    for (let b = 0; b < 4; b++) {
-                        const lines = buckets[b];
-                        if (lines.length === 0) continue;
+                    ctx.beginPath();
+                    for (let i = 0; i < len; i++) {
+                        const p = safeParticles[i];
+                        if (p.layer !== layer) continue;
+                        ctx.moveTo(p.x + p.radius, p.y);
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    }
+                    ctx.fill();
+                }
+            }
 
-                        const bucketAlpha = ((b + 0.5) / 4) * alphaMul;
-                        ctx.strokeStyle = isDark
-                            ? `rgba(176, 141, 85, ${bucketAlpha})`
-                            : `rgba(80, 65, 45, ${bucketAlpha})`;
+            // --- Draw connections batched by layer pair ---
+            const baseThreshold = isCreations ? 12000 : 18000;
 
-                        ctx.beginPath();
-                        for (let k = 0; k < lines.length; k += 4) {
-                            ctx.moveTo(lines[k], lines[k + 1]);
-                            ctx.lineTo(lines[k + 2], lines[k + 3]);
+            for (let layerMin = 0; layerMin < 3; layerMin++) {
+                const threshold = baseThreshold * LAYER_CONN_SCALE[layerMin];
+                const alphaMul = LAYER_LINE_ALPHA_MUL[layerMin];
+                ctx.lineWidth = LAYER_LINE_WIDTH[layerMin];
+
+                // Collect lines at a few alpha buckets to minimize strokeStyle changes
+                // Use 4 alpha buckets: 0.25, 0.5, 0.75, 1.0 of the max alpha
+                const buckets: number[][] = [[], [], [], []];
+
+                for (let i = 0; i < len; i++) {
+                    const p1 = safeParticles[i];
+                    const minL = Math.min(p1.layer, layerMin);
+                    if (minL !== layerMin && p1.layer !== layerMin) continue;
+
+                    for (let j = i + 1; j < len; j++) {
+                        const p2 = safeParticles[j];
+                        if (Math.abs(p1.layer - p2.layer) > 1) continue;
+                        if (Math.min(p1.layer, p2.layer) !== layerMin) continue;
+
+                        const dx = p1.x - p2.x;
+                        const dy = p1.y - p2.y;
+                        const distSq = dx * dx + dy * dy;
+
+                        if (distSq < threshold) {
+                            const alpha = (1 - distSq / threshold) * alphaMul;
+                            // Bucket: 0-25%, 25-50%, 50-75%, 75-100%
+                            const bucket = Math.min(3, (alpha / alphaMul * 4) | 0);
+                            buckets[bucket].push(p1.x, p1.y, p2.x, p2.y);
                         }
-                        ctx.stroke();
                     }
                 }
+
+                // Draw each bucket as a single batched path
+                for (let b = 0; b < 4; b++) {
+                    const lines = buckets[b];
+                    if (lines.length === 0) continue;
+
+                    const bucketAlpha = ((b + 0.5) / 4) * alphaMul;
+                    ctx.strokeStyle = isDark
+                        ? `rgba(176, 141, 85, ${bucketAlpha})`
+                        : `rgba(80, 65, 45, ${bucketAlpha})`;
+
+                    ctx.beginPath();
+                    for (let k = 0; k < lines.length; k += 4) {
+                        ctx.moveTo(lines[k], lines[k + 1]);
+                        ctx.lineTo(lines[k + 2], lines[k + 3]);
+                    }
+                    ctx.stroke();
+                }
+            }
+        };
+
+        let lastFrame = 0;
+        let owed = 0;
+        const animate = (now: number) => {
+            // Time away (a hidden tab, a long pause) is not caught up on.
+            owed += lastFrame ? Math.min(now - lastFrame, STEP_MS * 4) : STEP_MS * STEPS_PER_DRAW;
+            lastFrame = now;
+
+            const lively = now - mouseRef.current.at < POINTER_LIVELY_MS;
+            // Half a millisecond of slack: frames do not arrive exactly on time.
+            const due = Math.floor((owed + 0.5) / STEP_MS);
+            if (due >= (lively ? 1 : STEPS_PER_DRAW)) {
+                for (let i = 0; i < due; i++) step();
+                owed -= due * STEP_MS;
+                draw();
             }
 
             frameRef.current = requestAnimationFrame(animate);
         };
 
         const startLoop = () => {
-            if (isRunning.current) return;
+            // Nothing to draw on the home page (the canvas is invisible there)
+            // or for someone who asked for less motion.
+            if (isHome || prefersReducedMotion || isRunning.current) return;
             isRunning.current = true;
+            lastFrame = 0;
+            owed = 0;
             frameRef.current = requestAnimationFrame(animate);
         };
 
