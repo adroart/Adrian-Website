@@ -95,7 +95,7 @@ export const KEEP = {
   claimHead: (title: string) => ph(`Did ${title} change hands?`),
   claimBody: ph('Someone used the code on its underside and asked to become its keeper. If you sold it or gave it to them, say yes.'),
   claimYes: ph('Yes, it is theirs now'),
-  claimNote: ph('Yes cannot be undone. What you placed in it stays with the piece.'),
+  claimNote: ph('Yes cannot be undone. What you shared in it stays with the piece.'),
   claimWords: ph('To choose what happens to your private words first, sign in and open the piece.'),
   claimGoneHead: ph('It is theirs now'),
   claimGoneBody: ph('We have written to you both.'),

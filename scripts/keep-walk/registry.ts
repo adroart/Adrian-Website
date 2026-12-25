@@ -54,7 +54,7 @@ const mailOf = (phone: Phone) => world.signedIn[phone]?.email ?? '';
 
 const HOW_IT_PASSES = 'When you pass it on one day, the next person scans the underside and we write to you. One tap says yes, and it is theirs.';
 
-function moveTo(phone: Phone, told = `You let ${TITLE} go. It now rests with the person holding it, and everything you placed in it stays with it.`) {
+function moveTo(phone: Phone, told = `You let ${TITLE} go. It now rests with the person holding it, and what you shared in it stays with it.`) {
   const before = world.keeper;
   if (before) {
     write(before, mailOf(before), `${TITLE} has a new keeper`, told);

@@ -190,7 +190,7 @@ function passEmail(title, side, link, letGoBy) {
     steward: isKey && (byAdrian || !letGo)
       ? `We wrote to you several times and did not hear from you${byAdrian ? ', so Adrian answered' : ', and Adrian did not answer either'}. ${title} has passed to the person holding it. If this is not right, write to ${REGISTRY_CONTACT}.`
       : letGo
-      ? `You let ${title} go. It now rests with the person holding it, and everything you placed in it stays with it.`
+      ? `You let ${title} go. It now rests with the person holding it, and what you shared in it stays with it.`
       : `Thirty days passed without your word, after several reminders. ${title} has passed to the person holding it. If this is not right, write to ${REGISTRY_CONTACT} and Adrian will look at it himself.`,
     claimant: isKey && (byAdrian || !letGo)
       ? `Its keeper did not answer, so ${title} has passed to you. It is now yours to carry. Its story continues with you.`
