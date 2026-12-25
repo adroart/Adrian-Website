@@ -25,7 +25,7 @@
  */
 
 import { LASTING_LINE } from '../../data/v2/lastingLine';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { C, F } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
 import { WHO_BIRTHDAY_PURPOSE } from './birthdayPurpose';
@@ -120,6 +120,12 @@ export const GardenReview: React.FC<{
   const [birthdayGiven, setBirthdayGiven] = useState(false);
   const [birthdayUnread, setBirthdayUnread] = useState(false);
   const askBirthday = held === 'unready' && !birthdayGiven && Boolean(live?.giveBirthday);
+  /* the answer to the press lands under the words: brought into view, or on a
+     long page it would look as if nothing happened */
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (held) answer.current?.scrollIntoView({ block: askBirthday ? 'start' : 'nearest' });
+  }, [held, askBirthday]);
 
   const sealing = draft.tier === 'seal';
   const tierTitle = sealing ? T.tierSealTitle : draft.tier === 'keep' ? T.tierKeepTitle : T.tierShineTitle;
@@ -217,15 +223,17 @@ export const GardenReview: React.FC<{
         {/* the quiet outcomes: a receipt, never an error. The words stay on
             this page and the same brass tries again; the yearly gate is a
             state, answered in the held line's own words. */}
-        {held && (
-          <Note top={14}>
-            {held === 'locked'
-              ? GARDEN_HELD_LINE
-              : held === 'unready'
-                ? birthdayGiven ? GARDEN_YOUNG_LINE : GARDEN_UNREADY_LINE
-                : COPY.states.offlineBody}
-          </Note>
-        )}
+        <div ref={answer}>
+          {held && (
+            <Note top={14}>
+              {held === 'locked'
+                ? GARDEN_HELD_LINE
+                : held === 'unready'
+                  ? birthdayGiven ? GARDEN_YOUNG_LINE : GARDEN_UNREADY_LINE
+                  : COPY.states.offlineBody}
+            </Note>
+          )}
+        </div>
         {askBirthday && (
           <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 24 }}>
             <div style={{ display: 'flex', gap: 16 }}>

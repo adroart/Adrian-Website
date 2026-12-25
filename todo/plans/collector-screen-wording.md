@@ -352,6 +352,9 @@ reads "the resonance you have infused it with.")*
   teach everyone the screens are optional filler.
 - The button is **Begin**, not "Write your story": the press must deliver exactly what it
   promises. The body sets the heart; the button stays honest.
+- 25 December 2026, when a piece is kept by its underside (rulings G72): "So take a moment, and
+  write your story." stands on the next screen, "You are Light N", because that is where the
+  button opens a page to write on. The words are unchanged, and the longer journey keeps them here.
 - No consent language anywhere in the sequence. "If you choose to be seen" was cut; the
   privacy screen makes that offer on its own terms, without implying the light glows more if
   you go public.
@@ -1102,6 +1105,9 @@ until the birthday leaves the writing screen entirely. Placing now passes throug
 page first: the words read back whole, a warning that placing locks them into the record,
 the honesty that the editing mechanics are still being decided, and the one press that
 commits. The seal's second press lives on that same page.
+
+*Settled 24 December 2026 (rulings G77, G78): placed words stay and can be added to, so the line
+saying it was still being decided is gone from the page.*
 
 **A reminder where the name will shine.** When a placing would shine and the name is set to
 show, a small line under the two buttons says so. The wording is drafted and awaits my word.

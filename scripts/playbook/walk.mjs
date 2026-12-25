@@ -122,13 +122,13 @@ const JOURNEYS = {
     await button('Place it').click();
     await button('Place it, truly').click();
     await field(/date/i).fill('14 / 03 / 1984');
-    await see('first-words-birth', { Birth: field(/date/i), Place: button('Place it, truly') }, { show: field(/date/i) });
+    await see('first-words-birth', { Birth: field(/date/i), 'Place it': button('Place it, truly') });
     await field(/time/i).fill('06:20');
     await field(/place/i).fill('Lisbon');
     await button('Place it, truly').click();
     await see('backup-email', { 'Backup email': field('Backup email'), Protect: button('Protect my piece'), Later: button('Later') });
     await button('Later').click();
-    await see('its-page', { 'The piece': words(/Doorways Of The Unknown/i), 'Its light': button(/Add to your piece/), Add: button(/Add to your piece\s*Open/i), Pass: button(/Passing it on/) }, { settle: 3000 });
+    await see('its-page', { 'The piece': words(/Doorways Of The Unknown/i), 'Its light': button(/Add to your piece/), Add: button(/Add to your piece\s*Open/i), Words: words(/stays a place people arrive at/) }, { settle: 3000 });
     // The shortcut: a square on the underside carries the code, so the code screen is never seen.
     const other = await get();
     await other.underside(await register('UL-103'));

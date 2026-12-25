@@ -487,10 +487,12 @@ as you left it."
 
 ### 22. The review page strings
 **Where** `components/collector/gardenReview.tsx`, `REVIEW_HEAD` / `REVIEW_WARN` /
-`REVIEW_HONESTY` / `REVIEW_COMMIT`
+`REVIEW_COMMIT`
 **Now** (placeholder) Head: "Read it back". Warning: "Placing it sets these words into the
 record, and the record keeps them." Honesty: "The way placed words open again for changing is
 still being decided." Commit: "Place it, truly"
+**Settled 24 December 2026** The honesty line is gone from the page: placed words stay and can be
+added to (rulings G78). The other three still await his word.
 **Adrian's note** Carried over from wave one, awaiting his word. (`tierSealWriterNote`, the
 neighboring line on this same page, is already LOCKED and is not part of this entry.)
 **Why it needs rewriting** Unconfirmed rather than flagged wrong. "Place it, truly" reads
