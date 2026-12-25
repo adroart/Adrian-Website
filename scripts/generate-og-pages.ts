@@ -34,7 +34,7 @@ const CARD_NAMES: Record<number, string> = {
   14: 'Ancestors Bloom',
   15: 'Ordinary Valiance',
   16: 'Grand Rising',
-  17: 'Peral of Christos',
+  17: 'Pearl of Christos',
   18: 'Liberation of the Greater',
   19: 'Solection',
   20: 'Emerging as the Code',

@@ -12,9 +12,9 @@ import { ONE_SIZE } from '../utils/originals';
 const RECORD_DIFFERS = new Set(['SIG-101', 'MAN-022', 'MAN-023', 'MAN-030', 'MAN-031']);
 
 /**
- * Objects stand on a table and have no recorded size, so there is no box for
- * their picture to match. The test below fails if one is ever given a size,
- * so this exception cannot hide a wrong shape.
+ * Objects stand on a table. Their one recorded measurement is across the
+ * stand, so there is no wall box for their picture to match. The test below
+ * fails if one is ever given a box, so this exception cannot hide a wrong shape.
  */
 const isObject = (id: string) => FULL_ARCHIVE.find((a) => a.id === id)?.category === 'Objects';
 
@@ -39,7 +39,7 @@ describe('v2 cut-outs for rooms', () => {
     }
   });
 
-  it('skips the shape check only for objects, and only while they have no recorded size', () => {
+  it('skips the shape check only for objects, and only while they have no wall box', () => {
     const objects = Object.keys(CUTOUTS).filter(isObject);
     assert.equal(objects.length, 21);
     for (const id of objects) assert.equal(physicalFor(FULL_ARCHIVE.find((a) => a.id === id)!, ONE_SIZE), null, id);
