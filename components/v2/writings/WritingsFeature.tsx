@@ -75,7 +75,7 @@ const WritingsFeature: React.FC<{ headingId?: string; eyebrow: string; title: st
               <span className="v2-data text-v2-ink-muted">{lead.category}</span>
               <span className="v2-writing-his font-body" data-writing-his-line>{hisLine(lead)}</span>
               <span className="font-display text-2xl md:text-3xl leading-snug text-v2-title">{lead.title}</span>
-              {lead.subtitle && <span className="font-body text-sm md:text-base text-v2-brass">{lead.subtitle}</span>}
+              {lead.subtitle && <span className="font-body text-sm md:text-base text-v2-ink-muted">{lead.subtitle}</span>}
               <span className="font-body text-sm md:text-base leading-relaxed text-v2-ink-muted line-clamp-3">{lead.excerpt}</span>
               <span className="v2-tag-enter">Read · {lead.readMinutes} minutes <span aria-hidden="true">→</span></span>
             </span>
@@ -93,7 +93,7 @@ const WritingsFeature: React.FC<{ headingId?: string; eyebrow: string; title: st
                 )}
                 <span className="flex flex-col gap-1 min-w-0">
                   <span className="font-display text-lg md:text-xl leading-snug text-v2-title">{s.title}</span>
-                  {s.subtitle && <span className="font-body text-sm text-v2-brass">{s.subtitle}</span>}
+                  {s.subtitle && <span className="font-body text-sm text-v2-ink-muted">{s.subtitle}</span>}
                   <span className="font-body text-sm leading-relaxed text-v2-ink-muted line-clamp-2">{s.excerpt}</span>
                 </span>
               </Link>

@@ -130,6 +130,8 @@ export function physicalFor(
   art: Pick<Artwork, 'id' | 'series' | 'dimensions'>,
   size: string,
 ): { widthCm: number; heightCm: number; measured: boolean } | null {
+  // A stand sits on a table: its one measurement is across the lotus, not a box on a wall.
+  if (art.id.startsWith('OBJ-')) return null;
   const p = statedSize(art, size);
   if (!p || p.measured || !SIDES_SWAPPED.has(art.id)) return p;
   return { widthCm: p.heightCm, heightCm: p.widthCm, measured: false };

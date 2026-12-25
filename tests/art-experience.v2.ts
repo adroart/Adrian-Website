@@ -62,14 +62,18 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   const total = page.locator('[data-configurator] [data-config-price]');
   await expect(total).toHaveText('$3,000');
 
+  await expect(page.locator('html')).toHaveAttribute('data-piece-arrived', ''); // the page holds still for a moment on arrival (P50)
   await page.getByRole('button', { name: '29 cm' }).click();
   await expect(status).toHaveText(/29 cm · Made to order/);
   await expect(page).toHaveURL(/size=29\+cm|size=29%20cm/);
   await expect(total).toHaveText('$295');
+  // The site scrolls smoothly, so bring the button into view at once: the click otherwise chases a moving page.
+  await page.getByRole('link', { name: 'Begin yours' }).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.getByRole('link', { name: 'Begin yours' }).click();
   await expect(page).toHaveURL(/\/inquire\?piece=UL-102&size=29\+cm&mode=purchase/);
-  await expect(page.getByText('Doorways Of The Unknown - 48')).toBeVisible();
-  await expect(page.getByText('$295')).toBeVisible();
+  // The asking page opens on the piece itself, with its size and price (J27).
+  await expect(page.getByRole('heading', { level: 1, name: 'Doorways Of The Unknown' })).toBeVisible();
+  await expect(page.locator('[data-ask-facts]')).toHaveText('29 cm · $295');
 });
 
 test('never claims available when the stock record is down', async ({ page }) => {
@@ -801,7 +805,7 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await expect(cfg).toHaveAttribute('data-config-path', 'custom');
   await cfg.locator('[data-config-custom] input').fill('150');
   await expect(cfg.locator('[data-config-cm]')).toHaveText('150 cm');
-  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm');
+  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm#conversation');
   // One list, one button, one line: no thumbnail or drawing beside the button.
   await expect(cfg.locator('[data-config-thumb], [data-config-room]')).toHaveCount(0);
   for (const words of ['Commission a piece like this', 'See it in a space', 'View in your room']) {
@@ -2042,6 +2046,9 @@ test('P49: from anywhere on a piece page, one button in reach leads back to the 
   const back = page.locator('[data-board-back]');
   await expect(back).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+  // On a phone it steps aside while reading down and returns on a small scroll up (H24).
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.scrollBy({ top: -60, behavior: 'instant' }));
   await expect(back).toBeInViewport();
   await back.click();
   await expect(page).toHaveURL(/\/creations\?view=wander/);

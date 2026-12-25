@@ -207,6 +207,15 @@ Some migrations are applied to production by hand, on purpose, after review:
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/072_words_added.sql`
 
+- `074_legacy_pieces.sql` (pieces from before the grid, canon/rulings.md G81 to
+  G85). `legacy_pieces` marks an original before it is claimed, for good;
+  `caretaker_door_shown` and its removals hold what a legacy keeper chose to show;
+  `commissioned_pieces` holds pieces made for one person. Safe to run twice. Until
+  it is applied numbers read as the plain claim order and nothing shows as legacy.
+  Applied to adrian-website-preview on 25 December 2026, with Adrian's yes; not yet to production.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/074_legacy_pieces.sql`
+
 - `073_claim_second_wait.sql` (Adrian is asked before silence passes a piece,
   Adrian 24 December 2026, canon/rulings.md G75). `claim_second_waits` holds when
   Adrian was asked and asked again; `claim_answer_links` holds the one-tap links

@@ -14,6 +14,7 @@
  * own dark, metallic room, and the design doc specifies them in raw hex.
  */
 
+import { LAUNCH_FLAGS } from '../../launchFlags';
 import type { CSSProperties } from 'react';
 
 /** the espresso room's inks, grounds, brass, and hairlines */
@@ -185,3 +186,8 @@ export const espresso: CeremonyTheme = {
 };
 
 export default espresso;
+
+/** A small size on the ceremony and collector screens, held to version 2's 12px floor when
+ *  version 2 is on (design review round 6). The live site keeps the size as drawn; the
+ *  locked wording and shape are untouched. */
+export const small = (px: number): number => (LAUNCH_FLAGS.artExperience ? Math.max(12, px) : px);

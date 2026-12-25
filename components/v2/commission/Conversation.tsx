@@ -48,7 +48,9 @@ const Conversation: React.FC<{
   initial?: Record<string, string>;
   /** Whether this door offers the estimate at all (artworks do). */
   estimate?: boolean;
-}> = ({ questions, commissionType, door, forText, reference, compose, location, timeline, initial, estimate }) => {
+  /** The piece itself stands beside the form with its name, so the first part asks instead of naming it again. */
+  beside?: boolean;
+}> = ({ questions, commissionType, door, forText, reference, compose, location, timeline, initial, estimate, beside }) => {
   const [answers, setAnswers] = useState<Record<string, string>>(() => ({ ...initial }));
   const [state, setState] = useState<'asking' | 'sending' | 'sent' | 'error'>('asking');
   const [error, setError] = useState('');
@@ -217,11 +219,11 @@ const Conversation: React.FC<{
     <form className="v2c-form" onSubmit={submit} noValidate data-conversation>
       <div className="v2c-form-main flex flex-col gap-10">
         {/* The size chosen in the room travels with the piece's name (Adrian, 23 December 15:31). */}
-        {part(reference ? (initial?.size ? `${reference.title} · ${initial.size}` : reference.title) : INQUIRE_WORDS.formTitle, null, required.map(field))}
+        {part(reference && !beside ? (initial?.size ? `${reference.title} · ${initial.size}` : reference.title) : INQUIRE_WORDS.formTitle, null, required.map(field))}
         {showEstimate && part(
           ESTIMATE_WORDS.title,
           null,
-          <Estimate onChange={setEst} />,
+          <Estimate onChange={setEst} size={initial?.size} />,
           preview && !LAUNCH_FLAGS.pricingExplorer ? <HonestLabel kind="placeholder" className="!text-v2-paper-muted">Shown on the preview only until the ranges are tuned</HonestLabel> : null,
         )}
         {optional.length > 0 && part(INQUIRE_WORDS.optional, INQUIRE_WORDS.optionalHelp, <div className="grid sm:grid-cols-2 gap-x-6 gap-y-6 [&>[data-choices]]:sm:col-span-2">{optional.map(field)}</div>)}
@@ -238,7 +240,7 @@ const Conversation: React.FC<{
           {showEstimate && est?.chosen && est.lines.map((l) => (
             <div key={l.label} className="v2c-said"><dt>{l.label}</dt><dd>{l.value}</dd></div>
           ))}
-          {showEstimate && est && (
+          {showEstimate && est?.chosen && (
             <div className="v2c-said" data-said-range><dt>{ESTIMATE_WORDS.rangeLabel}</dt><dd className="v2c-said-figure">{est.range}</dd></div>
           )}
           {heldTitles.length > 0 && <div className="v2c-said" data-held-sent><dt>Held</dt><dd>{heldTitles.join(' · ')}</dd></div>}

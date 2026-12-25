@@ -52,6 +52,7 @@ export async function onRequest({ request, env, waitUntil }) {
       pieceTitle: field('pieceTitle'),
       pieceSize: field('pieceSize'),
       livesCity: field('livesCity'),
+      show: field('show') === 'yes',
       honeypot: field('website'),
     });
   } catch {

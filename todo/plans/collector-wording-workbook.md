@@ -36,6 +36,9 @@ hold this piece. Your words seal into it, greet them the day they make it theirs
 with the piece forever."
 **Adrian's note** "change the leave your wishes to permentaly inscribe your A message for the
 person you are giving this to into the history of the artwork."
+**His answer, 25 December 2026** "The inscription happens when the piece is born, as well as
+which hands touch what would when its creation date was." So neither option's "inscribe"
+is used for a gift: see canon W20.
 **Why it needs rewriting** "Wishes" reads soft and temporary, like a birthday card. Adrian
 wants the weight to land on permanence: this is not a note tucked inside, it is inscribed
 into the piece's history, the same history that survives every caretaker after this one.

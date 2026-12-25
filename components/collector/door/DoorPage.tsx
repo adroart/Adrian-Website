@@ -9,6 +9,7 @@ import { CollectorStyles } from '../styles';
 import { C, F } from '../tokens';
 import { Body, Brass, Eyebrow, Ground, Head, Note, TLink } from '../ui';
 import { WALK, WalkScreen, type Screen } from '../walk';
+import { LASTING_LINE } from '../../../data/v2/lastingLine';
 import { DOOR_COPY as T } from '../../v2/door/copy';
 import {
   addPhotos, canSend, doorGap, DOOR_PHOTO_MAX, EMPTY_ANSWERS, sendDoor, shrinkPhoto,
@@ -228,7 +229,8 @@ const ReviewScreen: React.FC<{
   state: 'asking' | 'sending' | 'failed' | 'too_large';
   onGo: (key: Key) => void;
   onSend: () => void;
-}> = ({ answers: a, state, onGo, onSend }) => {
+  onShow: (show: boolean) => void;
+}> = ({ answers: a, state, onGo, onSend, onShow }) => {
   const gap = doorGap(a);
   const [gapWords, gapKey] = gap ? GAP_WORDS[gap] : [null, null];
   return (
@@ -245,7 +247,12 @@ const ReviewScreen: React.FC<{
         <ReviewRow label={T.fieldName} value={a.name} onEdit={() => onGo('you')} />
         <ReviewRow label={T.fieldEmail} value={a.email} onEdit={() => onGo('you')} />
       </div>
-      <Note top={16}>{T.reviewBody}</Note>
+      <label data-door-show style={{ position: 'relative', flex: 'none', marginTop: 16, display: 'flex', gap: 12, alignItems: 'flex-start', cursor: 'pointer', fontFamily: F.body, fontSize: 'var(--text-meta)', color: C.ink, lineHeight: 1.5 }}>
+        <input type="checkbox" checked={a.show} onChange={(e) => onShow(e.target.checked)} style={{ width: 20, height: 20, flex: 'none', marginTop: 1 }} />
+        <span>{T.show}</span>
+      </label>
+      <Note top={8}>{a.show ? LASTING_LINE : T.showNot}</Note>
+      <Note top={12}>{T.reviewBody}</Note>
       {gapWords && gapKey && (
         <div style={{ position: 'relative', flex: 'none', paddingTop: 10 }}>
           <TLink onClick={() => onGo(gapKey)}>{gapWords}</TLink>
@@ -308,7 +315,7 @@ export const DoorWalk: React.FC<{ initialArtworkId?: string; start?: Key; marks?
   if (key === 'photos') {
     screen = <PhotosScreen photos={answers.photos} onPhotos={(photos) => setAnswers((a) => ({ ...a, photos }))} onBack={() => go('carries')} onNext={() => go('piece')} />;
   } else if (key === 'review') {
-    screen = <ReviewScreen answers={answers} state={state} onGo={go} onSend={() => void send()} />;
+    screen = <ReviewScreen answers={answers} state={state} onGo={go} onSend={() => void send()} onShow={(show) => setAnswers((a) => ({ ...a, show }))} />;
   } else if (key === 'sent') {
     screen = <SentScreen />;
   } else {

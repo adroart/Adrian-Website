@@ -16,9 +16,9 @@ item is checked.
 - [ ] `REGISTRY_RECOVERY_EXPORT_KEY_ID` is a stable non-secret version label.
 - [ ] The recovery export key is stored outside Cloudflare and separately from
   the encrypted private archives.
-- [ ] `REGISTRY_BUILD_VERSION` or `CF_PAGES_COMMIT_SHA` identifies deployments,
-  or the source constant `registry-recovery-build-v1` has been deliberately
-  reviewed and will be bumped with recovery behavior changes.
+- [ ] The source constant `registry-recovery-build-v1` (or `REGISTRY_BUILD_VERSION`)
+  has been deliberately reviewed and will be bumped with recovery behavior changes.
+  A new deployment alone never cancels a proof.
 - [ ] `ARTWORK_REGISTRY_ADMIN_ENABLED=true` is set if private administration is
   needed before the public Living Legacy launch.
 

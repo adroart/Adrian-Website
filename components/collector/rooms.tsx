@@ -15,7 +15,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { C, F } from './tokens';
+import { C, F, small } from './tokens';
 import { KEEP } from './keepIt/copy';
 import { COPY, PIECE, PLACEHOLDERS } from './copy';
 import { Body, Brass, Eyebrow, Field, Flag, Ground, Ledger, Note, Plus, RoomBody, RoomHead, SegmentedTabs, TLink } from './ui';
@@ -28,7 +28,9 @@ import { RecordEntries } from './RecordEntries';
 import type { FamilyPerson, PieceLive } from './live';
 import type { CurrentKeeperPriceEntry } from './api';
 import PieceLightSwatches, { lightDateLabel } from '../PieceLightSwatches';
+import { claimName } from '../../utils/arrivals';
 import { formatLineageEventLabel } from '../../utils/publicLineage';
+import { countInWords } from '../../data/v2/originLine';
 
 /**
  * Strings no copy.ts key exists for yet. copy.ts is frozen this pass, so they
@@ -108,6 +110,8 @@ const STORY_COMMISSIONED_SAMPLE = ph(
 
 /* the history room: the two tab words were inline in the old tab strip, and
    the rest are the written items' honest lines */
+const BORN_LABEL = ph('Born');
+const HANDS_LABEL = ph('By the hands of');
 const HISTORY_TAB_MOVED = ph('How it moved');
 const HISTORY_TAB_WRITTEN = ph('What was written');
 /* the one conventional Back a reading hands to the room's own head while
@@ -421,7 +425,7 @@ const HistoryEntry: React.FC<{
           style={{
             paddingTop: 4,
             fontFamily: F.label,
-            fontSize: 10,
+            fontSize: small(10),
             letterSpacing: '.12em',
             textTransform: 'uppercase',
             color: C.brass,
@@ -651,7 +655,7 @@ const DreamEntryRow: React.FC<{ entry: DreamEntry; lead: boolean; onOpen: () => 
         style={{
           paddingTop: 4,
           fontFamily: F.label,
-          fontSize: 10,
+          fontSize: small(10),
           letterSpacing: '.12em',
           textTransform: 'uppercase',
           color: C.brass,
@@ -1277,7 +1281,7 @@ const OpenEntry: React.FC<{ eyebrow?: string | null; body: string; onOpen: () =>
       >
         {body}
       </p>
-      <div style={{ paddingTop: 4, fontFamily: F.label, fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: C.brass }}>
+      <div style={{ paddingTop: 4, fontFamily: F.label, fontSize: small(10), letterSpacing: '.12em', textTransform: 'uppercase', color: C.brass }}>
         {READ_IT}
       </div>
     </button>
@@ -1402,8 +1406,13 @@ const LiveInformationRoom: React.FC<{ live: PieceLive }> = ({ live }) => {
           <Drawing motif="piece" size={120} />
         </div>
         {identity.series && <Ledger label="Series" value={identity.series} />}
-        <Ledger label="Edition" value={identity.edition.label} />
-        {ready?.yearWording && <Ledger label="Made" value={ready.yearWording} />}
+        <Ledger label="Original" value={countInWords(identity.edition) ?? ''} />
+        {/* Adrian, 25 December 2026: the inscription happens when the piece is
+            born, with whose hands touched it and its date. */}
+        {ready?.yearWording && <Ledger label={BORN_LABEL} value={ready.yearWording} />}
+        {ready?.makers?.map((maker) => (
+          <Ledger key={`${maker.name}:${maker.role}`} label={HANDS_LABEL} value={`${maker.name} · ${maker.role}`} />
+        ))}
         {ready?.materials && ready.materials.length > 0 && (
           <Ledger label="Material" value={ready.materials.join(', ')} />
         )}
@@ -1425,7 +1434,7 @@ const LiveInformationRoom: React.FC<{ live: PieceLive }> = ({ live }) => {
             ))}
           </section>
         )}
-        {ordinal !== null && <Ledger label="Registered" value={`Light ${ordinal}`} />}
+        {ordinal !== null && <Ledger label="Registered" value={claimName(ordinal)} />}
         {caretaker && displayLocation && <Ledger label="Where it lives" value={displayLocation} />}
         {/* what was paid: caretaker only, latest entry, masked until pressed.
             An empty ledger is an absence, never an empty row. */}

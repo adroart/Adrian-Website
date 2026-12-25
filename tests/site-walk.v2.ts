@@ -43,7 +43,7 @@ test('J21: no page can be dragged sideways', async ({ page }) => {
   await stub(page);
   for (const path of ['/atlas', '/qr', '/creations/multidimensional-art', '/creations/illuminated-works']) {
     await page.goto(path);
-    await expect(page.locator('h1').first(), path).toBeVisible();
+    await expect(page.locator('h1').first(), path).toBeAttached(); // on a phone the Atlas keeps its name for screen readers only
     await page.evaluate(() => window.scrollTo(400, document.body.scrollHeight));
     // clientWidth, not innerWidth: a phone's innerWidth grows with whatever sticks out.
     expect(await page.evaluate(() => [window.scrollX, document.documentElement.scrollWidth - document.documentElement.clientWidth]), path).toEqual([0, 0]);
@@ -65,6 +65,33 @@ test('J22: before any scroll the way back to all works covers neither the piece�
     });
     expect(covered, path).toBe(0);
   }
+});
+
+test('H24: on a phone the way back to all works steps aside while reading down and returns on a scroll up', async ({ page }) => {
+  await stub(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/creations/doorways-of-the-unknown-48');
+  const back = page.locator('[data-board-back]');
+  await expect(back).toBeVisible();
+  for (let y = 0; y <= 1600; y += 200) { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(60); }
+  await expect(back).toHaveAttribute('data-folded', '');
+  await expect.poll(() => back.evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await expect(back).not.toHaveAttribute('data-folded', '');
+  await expect.poll(() => back.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+});
+
+test('H25: on a phone See all keeps series and sizes to one line each, and the first works show on the first screen', async ({ page }) => {
+  await stub(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/creations?view=all');
+  await expect(page.locator('[role="group"][aria-label="Size"] > button').first()).toBeVisible();
+  for (const name of ['Series', 'Size']) {
+    const tops = await page.locator(`[role="group"][aria-label="${name}"] > button`).evaluateAll((bs) => new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size);
+    expect(tops, name).toBe(1);
+  }
+  const firstWork = await page.locator('[data-v2="collection"] a[href^="/creations/"] img').first().boundingBox();
+  expect(firstWork!.y).toBeLessThan(844);
 });
 
 test('J23: praise nobody gave shows only with Adrian’s notes on, and carries its stamp', async ({ page }) => {
@@ -95,4 +122,63 @@ test('J25: a piece’s garden and its fire say which piece they are to a screen 
     await page.goto(path);
     await expect(page.locator('main').getByRole('heading', { level: 1 }), path).toHaveCount(1);
   }
+});
+
+test('J26, J27: asking for a piece happens in front of the piece, with the size chosen', async ({ page }) => {
+  await stub(page);
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/inquire', (r) => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true } }); });
+  await page.goto('/inquire?piece=UL-102&size=58+cm&mode=purchase&status=Made+to+order&addons=crystals');
+  await expect(page.locator('[data-ask-art] img')).toBeInViewport();
+  await expect(page.locator('[data-ask-facts]')).toContainText('58 cm');
+  await expect(page.locator('[data-back-to-piece]')).toHaveAttribute('href', /\/creations\//);
+  await page.getByRole('button', { name: 'Send purchase request' }).click();
+  await expect(page.getByText('Please enter your name')).toBeVisible();
+  expect(sent).toHaveLength(0);
+  await page.getByLabel('Name', { exact: true }).fill('Test Visitor');
+  await page.getByLabel('Email', { exact: true }).fill('visitor@example.com');
+  await page.getByLabel('Shipping destination (optional)').fill('Test City');
+  await page.getByLabel('Notes or questions').fill('A test note.');
+  await page.getByRole('button', { name: 'Send purchase request' }).click();
+  await expect(page.locator('[data-sent]')).toContainText('Purchase request received.');
+  // Everything the studio's letter reads, exactly as the live request sends it.
+  expect(sent[0]).toMatchObject({ name: 'Test Visitor', email: 'visitor@example.com', location: 'Test City', vision: 'A test note.', inquiryType: 'purchase', pieceId: 'UL-102', purchaseSize: '58 cm', purchaseAvailability: 'Made to order' });
+  expect(sent[0].purchaseAddOns).toHaveLength(1);
+  expect(sent[0].purchasePrice).toMatch(/^\$/);
+
+  await page.goto('/commission/personal?piece=UL-102&size=150+cm#conversation');
+  await expect(page.locator('[data-ask-art] img')).toBeInViewport();
+  await expect(page.locator('[data-ask-facts]')).toHaveText('150 cm');
+  await expect(page.getByRole('radio', { name: /^Statement/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-said-range]')).toHaveCount(0); // nothing is sent as a choice until it is chosen
+  // From the piece itself, and back to it.
+  await page.locator('[data-back-to-piece]').click();
+  await expect(page.locator('[data-layer="work"]')).toBeVisible();
+  await page.locator('[data-config-size]').first().click();
+  await page.locator('[data-config-go]').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.locator('[data-config-go]').click();
+  await expect(page.locator('[data-ask-stage="UL-102"]')).toBeVisible();
+  // Without a piece the commission page is as it was.
+  await page.goto('/commission/personal');
+  await expect(page.locator('[data-ask-stage]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Artworks' })).toBeVisible();
+});
+
+test('a new page opens at its top at once, never sliding up from where the last one was', async ({ page }) => {
+  await stub(page);
+  await page.goto('/creations/doorways-of-the-unknown-48');
+  await expect(page.locator('[data-config-go]')).toBeVisible();
+  await page.waitForTimeout(3000); // the arrival holds the page for a moment (P50)
+  await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
+  await page.locator('[data-config-size]').last().evaluate((el: HTMLElement) => el.click());
+  // Every scroll the next page makes on its own is recorded: only the top is allowed.
+  await page.evaluate(() => {
+    const w = window as unknown as { calls: unknown[] };
+    w.calls = [];
+    const real = window.scrollTo.bind(window);
+    window.scrollTo = ((...a: unknown[]) => { w.calls.push(a[0]); (real as (...x: unknown[]) => void)(...a); }) as typeof window.scrollTo;
+  });
+  await page.locator('a[href="/studio"]:visible').first().click();
+  await expect(page).toHaveURL(/\/studio/);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { calls: unknown[] }).calls)).toContainEqual({ top: 0, left: 0, behavior: 'instant' });
 });

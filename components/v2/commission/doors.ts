@@ -145,6 +145,19 @@ export function sentWords(door: 'spaces' | 'personal', budget: string): { title:
   };
 }
 
+/** The live purchase request's own words (components/Inquire.tsx), unchanged. */
+export const PURCHASE_WORDS = {
+  title: 'Purchase request',
+  shipping: 'Shipping destination (optional)',
+  shippingHint: 'City, country and postal code, if applicable. I’ll confirm shipping separately.',
+  notes: 'Notes or questions',
+  notesPlaceholder: 'Questions or any special requests...',
+  send: 'Send purchase request',
+  sentTitle: 'Purchase request received.',
+  sentLine: (title: string) => `Your request for "${title}" is on its way to the studio.`,
+  sentNext: 'I will confirm the details and follow up with next steps within a couple of days, including a separate note about shipping for your destination.',
+} as const;
+
 export const EXPECT_STEPS = [
   { label: 'You inquire', sub: 'Right now' },
   { label: 'We talk', sub: 'Within days' },

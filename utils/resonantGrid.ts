@@ -124,6 +124,22 @@ export function feedingActs(inputs: FeedingInputs): number {
     + Math.min(GUEST_FEEDING_CAP, count(inputs.guests));
 }
 
+/**
+ * How warm a work nobody holds yet has become (Adrian, 25 December 2026: "if
+ * you have a piece that has a lot of things being entered into it in the wall
+ * that is not purchased yet maybe on the website it starts to glow brighter").
+ * Counted in people, never words (G5), in coarse steps so nobody reads a count
+ * back out of it (G20), and always short of the fullest light, which only a
+ * keeper can give (G2).
+ */
+export const UNCLAIMED_WARMTH: readonly number[] = [0.42, 0.6, 0.83];
+const WARMTH_PEOPLE = [1, 3, 6] as const;
+
+export function unclaimedWarmth(people: number | undefined): number | null {
+  const step = WARMTH_PEOPLE.filter((n) => count(people) >= n).length;
+  return step ? UNCLAIMED_WARMTH[step - 1] : null;
+}
+
 /** True when a value is a glow the feed may carry for a registered light. */
 export function isGridGlowStep(value: unknown): value is number {
   return typeof value === 'number' && GRID_GLOW_STEPS.includes(value);

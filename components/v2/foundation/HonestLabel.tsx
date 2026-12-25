@@ -20,7 +20,7 @@ export type HonestKind = keyof typeof HONEST_KINDS;
 const HonestLabel: React.FC<{ kind: HonestKind; children?: React.ReactNode; className?: string }> = ({ kind, children, className = '' }) => (
   <p className={`v2-data text-v2-ink-muted ${className}`} data-honest-label={kind}>
     {HONEST_KINDS[kind]}
-    {children ? <> · {children}</> : null}
+    {children ? <> · <span className="v2-honest-note">{children}</span></> : null}
   </p>
 );
 

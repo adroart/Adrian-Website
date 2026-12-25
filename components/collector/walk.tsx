@@ -16,7 +16,7 @@
  */
 
 import React, { useState } from 'react';
-import { C, F, VIGNETTE } from './tokens';
+import { C, F, VIGNETTE, small } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
 import { Motif } from './drawings';
 import { Area, Body, Brass, ChoiceRow, Eyebrow, Field, Flag, Ground, Head, Lamp, Note, Plus, TLink } from './ui';
@@ -221,10 +221,12 @@ const CODETRUE_FORK_LINE = ph('Is this piece for someone else? Leave your messag
 
 /* gift, the artist's second walk: the screen said "write what you wish" but
    had no field to write in. workbook: his own phrasing for head/body gets
-   settled there; the hint below is a plain functional placeholder. */
-const GIFT_HEAD = ph('Inscribe your message'); // workbook
+   settled there; the hint below is a plain functional placeholder.
+   25 December 2026: "The inscription happens when the piece is born", so this
+   screen no longer calls a gift message an inscription (canon W20). */
+const GIFT_HEAD = ph('Leave your message with it'); // workbook 1
 const GIFT_BODY = ph(
-  'What you write here is permanently inscribed into the history of the artwork, and greets them the day they make it theirs.',
+  'The piece was inscribed when it was born, with the hands that made it. This is your message to the one who will hold it next. It stays with the piece, and greets them the day they make it theirs.',
 ); // workbook
 const GIFT_FIELD_KEY = 'gift message';
 const GIFT_FIELD_HINT = ph('Write what you wish for them');
@@ -1480,7 +1482,7 @@ export const WalkScreen: React.FC<Props> = ({
                           padding: 0,
                           cursor: position === 0 ? 'default' : 'pointer',
                           fontFamily: F.label,
-                          fontSize: 10,
+                          fontSize: small(10),
                           letterSpacing: '.12em',
                           textTransform: 'uppercase',
                           color: position === 0 ? 'rgba(161,150,138,.35)' : C.inkQuiet,
@@ -1498,7 +1500,7 @@ export const WalkScreen: React.FC<Props> = ({
                           padding: 0,
                           cursor: position === passOrder.length - 1 ? 'default' : 'pointer',
                           fontFamily: F.label,
-                          fontSize: 10,
+                          fontSize: small(10),
                           letterSpacing: '.12em',
                           textTransform: 'uppercase',
                           color: position === passOrder.length - 1 ? 'rgba(161,150,138,.35)' : C.inkQuiet,

@@ -41,6 +41,7 @@
 
 import React from 'react';
 import type { CeremonyTheme } from './tokens';
+import { small } from './tokens';
 
 export type CeremonyUIOptions = {
   /**
@@ -156,7 +157,7 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
     <span
       style={{
         fontFamily: F.label,
-        fontSize: size,
+        fontSize: small(size),
         letterSpacing: '.16em',
         textTransform: 'uppercase',
         color: tone,
@@ -181,7 +182,7 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
         margin: 0,
         fontFamily: F.display,
         fontWeight: 300,
-        fontSize: size,
+        fontSize: typeof size === "number" ? small(size) : size,
         lineHeight: 1.1,
         letterSpacing: '-.015em',
         color: C.ink,
@@ -216,7 +217,7 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
     size = 15,
     top = 0,
   }) => (
-    <p style={{ margin: `${top}px 0 0`, fontFamily: F.body, fontSize: size, lineHeight: 1.72, color: tone }}>
+    <p style={{ margin: `${top}px 0 0`, fontFamily: F.body, fontSize: small(size), lineHeight: 1.72, color: tone }}>
       <Flag text={children} />
     </p>
   );
@@ -261,7 +262,7 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
         border: 0,
         borderRadius: 999,
         fontFamily: F.label,
-        fontSize: 11.5,
+        fontSize: small(11.5),
         fontWeight: 700,
         letterSpacing: '.16em',
         textTransform: 'uppercase',
@@ -299,7 +300,7 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
         padding: '0 34px',
         borderRadius: 999,
         fontFamily: F.label,
-        fontSize: 11.5,
+        fontSize: small(11.5),
         fontWeight: 700,
         letterSpacing: '.16em',
         textTransform: 'uppercase',
@@ -413,7 +414,7 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
         className="collector-chev"
         style={{
           fontFamily: F.label,
-          fontSize: 9.5,
+          fontSize: small(9.5),
           letterSpacing: '.16em',
           textTransform: 'uppercase',
           color: '#5f574d',
@@ -599,7 +600,7 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
           className="collector-chev"
           style={{
             fontFamily: F.label,
-            fontSize: labelSize,
+            fontSize: small(labelSize),
             letterSpacing: '.16em',
             textTransform: 'uppercase',
             color: labelTone,
@@ -714,7 +715,8 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
 
   const Capsule: React.FC<{
     options: [string, string];
-    active: 0 | 1;
+    /** null while nothing is chosen yet */
+    active: 0 | 1 | null;
     onPick?: (i: 0 | 1) => void;
   }> = ({ options, active, onPick }) => (
     <div style={{ ...theme.trackGlass, display: 'flex', padding: 4, borderRadius: 999 }}>
@@ -756,7 +758,7 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
         padding: '8px 16px',
         background: 'none',
         fontFamily: F.label,
-        fontSize: 10,
+        fontSize: small(10),
         letterSpacing: '.12em',
         textTransform: 'uppercase',
         color: on ? C.brass : C.inkQuiet,

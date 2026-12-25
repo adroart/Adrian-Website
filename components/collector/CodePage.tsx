@@ -31,7 +31,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { C, F } from './tokens';
+import { C, F, small } from './tokens';
 import { COPY, PIECE, placeholder } from './copy';
 import { Brass, Eyebrow, Ground, TLink } from './ui';
 import SoftGlow from '../v2/wall/SoftGlow';
@@ -317,7 +317,7 @@ export const CodePage: React.FC<Props> = ({
             gap: 10,
             height: 14,
             fontFamily: F.mono,
-            fontSize: 9.5,
+            fontSize: small(9.5),
             letterSpacing: '.2em',
             textTransform: 'uppercase',
             color: C.inkQuiet,
@@ -484,7 +484,7 @@ export const CodePage: React.FC<Props> = ({
                     }}
                   />
                 </span>
-                <span style={{ fontFamily: F.mono, fontSize: 9.5, letterSpacing: '.14em', color: C.inkQuiet, flex: 'none' }}>
+                <span style={{ fontFamily: F.mono, fontSize: small(9.5), letterSpacing: '.14em', color: C.inkQuiet, flex: 'none' }}>
                   {filled} / 16
                 </span>
               </>

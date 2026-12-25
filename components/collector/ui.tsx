@@ -19,7 +19,7 @@ import React from 'react';
 import { espresso } from '../ceremony/tokens';
 import { createCeremonyUI } from '../ceremony/ui';
 import { isPlaceholder } from './copy';
-import { C, F } from './tokens';
+import { C, F, small } from './tokens';
 
 const kit = createCeremonyUI(espresso, { isPlaceholder });
 
@@ -159,7 +159,7 @@ export const SegmentedTabs: React.FC<{
           padding: '10px 12px',
           cursor: 'pointer',
           fontFamily: F.label,
-          fontSize: 10,
+          fontSize: small(10),
           letterSpacing: '.12em',
           textTransform: 'uppercase',
           background: i === active ? 'rgba(212,170,110,.13)' : 'none',

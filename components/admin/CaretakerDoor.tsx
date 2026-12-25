@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
+import { IdentityCheckNote } from './IdentityCheckNote';
 
 /**
  * The door, studio side (canon/why/totality.md 8.3, ticket G3). People who
@@ -29,6 +30,8 @@ type DoorRequest = {
   cameWhere: string | null;
   story: string | null;
   hasPhoto: boolean;
+  /** what they chose to show on the globe */
+  shown?: 'shown' | 'removed' | null;
   status: 'new' | 'opened' | 'set_aside' | 'welcomed';
   reconnectionCaseId: string | null;
   createdAt: string;
@@ -231,6 +234,17 @@ const CaretakerDoor: React.FC = () => {
                   )}
                   {row.story && <p className="font-body text-sm text-wood-800 mt-2 whitespace-pre-wrap">{row.story}</p>}
                 </div>
+                {row.shown && (
+                  <p className="font-body text-sm text-wood-800" data-door-shown={row.shown}>
+                    {row.shown === 'removed'
+                      ? 'You took their photograph and story off the globe.'
+                      : 'They chose to show their photograph, when and where, and their story on the globe, once they have claimed it.'}{' '}
+                    <button type="button" className="underline underline-offset-4" disabled={busy === row.requestId}
+                      onClick={() => void act(row.requestId, { action: 'takeDown', removed: row.shown !== 'removed' })}>
+                      {row.shown === 'removed' ? 'Put it back' : 'Take it off'}
+                    </button>
+                  </p>
+                )}
                 {photo?.id === row.requestId && (
                   <div className="grid grid-cols-2 gap-3 max-w-lg">
                     {photo.urls.map((url, i) => <img key={url} src={url} alt={`Their photograph ${i + 1} of ${row.artworkTitle}`} className="w-full" />)}
@@ -246,6 +260,7 @@ const CaretakerDoor: React.FC = () => {
                     {welcomed.link && <> Their personal link, shown once: <span className="break-all">{welcomed.link}</span></>}
                   </AdminAlert>
                 )}
+                {row.welcomed && <IdentityCheckNote keeperPieceId={row.welcomed.keeperPieceId} />}
                 {row.welcomed?.letter === 'not_sent' && row.email !== ERASED_EMAIL && welcomed?.requestId !== row.requestId && (
                   <p className="font-body text-sm text-wood-800" data-door-letter="not_sent">
                     The letter did not go, so they have no link yet.

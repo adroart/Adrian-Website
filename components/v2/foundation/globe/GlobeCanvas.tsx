@@ -1,15 +1,25 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
 import { isPreview } from '../isPreview';
-import { useAtlasField } from '../useAtlasField';
+import { useAtlasField, warmthOf } from '../useAtlasField';
 import { useReducedMotion } from '../useReducedMotion';
 import { FULL_ARCHIVE } from '../../../../data/mockData';
+import { sampleArrivals } from '../../../../utils/arrivals';
 import { studioEmbers } from '../../../../utils/studioEmbers';
 import { PUBLIC_VENUES } from '../../../../data/v2/globe/venues';
-import { composeLights, describeGlobe, focusIndex, type ComposedLights } from './lights';
+import { composeLights, describeGlobe, focusIndex, type ComposedLights, type GlobeLightPoint } from './lights';
 import type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
 
 export type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
+
+const SIGNATURE = new Set(FULL_ARCHIVE.filter((art) => art.isSignaturePiece).map((art) => art.id));
+
+/** How the Atlas dresses its lights: how present each one is, whether the line joining them may show, and the chosen one (G82, G86). */
+export interface GlobeArrangement {
+  level: (light: GlobeLightPoint) => number;
+  ordered: boolean;
+  chosen: string | null;
+}
 
 /** What is at the place in the middle of the zoomed Atlas (ruling A21). */
 export interface AtlasHere {
@@ -20,12 +30,12 @@ export interface AtlasHere {
 
 /** The lights and their description for a page, shared by the globe and the words beside it. */
 export function useGlobeLights(work?: { id: string; title: string }): ComposedLights & { focus: number; description: string } {
-  const { placements } = useAtlasField();
+  const { placements, field } = useAtlasField();
   const preview = isPreview();
   return useMemo(() => {
     // Every work not yet placed rests at the studio as its own dim ember (G6), spiralled there (G30).
-    const embers = studioEmbers(FULL_ARCHIVE, [...(placements ?? []).map((p) => p.artworkId), ...PUBLIC_VENUES.map((v) => v.workId)]);
-    const composed = composeLights(placements, preview, undefined, embers);
+    const embers = studioEmbers(FULL_ARCHIVE, [...(placements ?? []).map((p) => p.artworkId), ...PUBLIC_VENUES.map((v) => v.workId)], warmthOf(field));
+    const composed = composeLights(placements, preview, undefined, embers, SIGNATURE, preview ? sampleArrivals(FULL_ARCHIVE) : []);
     // Development only: ?stress=N adds N stand-in lights, to check the globe holds up at thousands (A34).
     if (import.meta.env.DEV && typeof window !== 'undefined') {
       const n = Math.min(10000, Number(new URLSearchParams(window.location.search).get('stress')) || 0);
@@ -38,7 +48,7 @@ export function useGlobeLights(work?: { id: string; title: string }): ComposedLi
       }
     }
     return { ...composed, focus: focusIndex(composed.lights, work?.id), description: describeGlobe(composed, work) };
-  }, [placements, preview, work?.id, work?.title]);
+  }, [placements, field, preview, work?.id, work?.title]);
 }
 
 /**
@@ -66,11 +76,14 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   onFocusPoint?: (p: FocusPoint | null) => void;
   /** On the Atlas: a light was tapped; its work's id (journeys J5). */
   onPickWork?: (workId: string) => void;
+  /** On the Atlas: a claimed light was tapped; its key (G82). Takes the place of onPickWork for those. */
+  onPickLight?: (key: string) => void;
   /** On the Atlas, zoomed in: the works at the place in the middle of the view, or null (ruling A21). */
   onHere?: (here: AtlasHere | null) => void;
   /** False when the page draws its own zoom words (the Atlas, H14). */
   zoomWords?: boolean;
-}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork, onHere, zoomWords = true }, ref) => {
+  arrangement?: GlobeArrangement | null;
+}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork, onPickLight, onHere, zoomWords = true, arrangement = null }, ref) => {
   const hereCb = useRef(onHere);
   const hereKey = useRef('');
   hereCb.current = onHere;
@@ -78,6 +91,8 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   focusCb.current = onFocusPoint;
   const pickCb = useRef(onPickWork);
   pickCb.current = onPickWork;
+  const pickKeyCb = useRef(onPickLight);
+  pickKeyCb.current = onPickLight;
   const lightsRef = useRef<ReturnType<typeof useGlobeLights>['lights']>([]);
   const reduced = useReducedMotion();
   const data = useGlobeLights(work);
@@ -87,6 +102,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   const handle = useRef<GlobeHandle | null>(null);
   const progress = useRef(0);
   const arrived = useRef(1);
+  const faced = useRef(false);
   const [near, setNear] = useState(false);
   const [live, setLive] = useState(false);
 
@@ -104,6 +120,8 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
     home: () => handle.current?.home(),
     lookAt: (place) => handle.current?.lookAt(place),
+    arrange: (l, m, c) => handle.current?.arrange(l, m, c),
+    send: (from, to, ms) => handle.current?.send(from, to, ms),
     onFocus: (l) => handle.current?.onFocus(l),
     onPick: (l) => handle.current?.onPick(l),
     onHere: (l) => handle.current?.onHere(l),
@@ -136,8 +154,9 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
       made.setProgress(progress.current, arrived.current);
       made.onFocus((p) => focusCb.current?.(p));
       made.onPick((i) => {
-        const id = lightsRef.current[i]?.artworkIds[0];
-        if (id) pickCb.current?.(id);
+        const picked = lightsRef.current[i];
+        if (picked?.key && pickKeyCb.current) pickKeyCb.current(picked.key);
+        else if (picked?.artworkIds[0]) pickCb.current?.(picked.artworkIds[0]);
       });
       made.onHere((members) => {
         if (!hereCb.current) return;
@@ -169,10 +188,22 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     lightsRef.current = lights;
     const centre = lights[focus] ?? lights[0];
     handle.current.setScene({
-      lights: lights.map((l, i) => ({ lat: l.lat, lng: l.lng, size: l.size, glow: l.glow, focus: !!work && i === focus, artworkIds: l.artworkIds })),
+      lights: lights.map((l, i) => ({ lat: l.lat, lng: l.lng, size: l.size, glow: l.glow, focus: !!work && i === focus, artworkIds: l.artworkIds, key: l.key, number: l.number, legacy: l.legacy, rare: l.rare })),
       centre: { lat: centre.lat, lng: centre.lng },
     });
   }, [live, data, work?.id]);
+
+  // After the scene, so a new set of lights is dressed as well.
+  useEffect(() => {
+    if (!live || !handle.current) return;
+    handle.current.arrange(arrangement ? data.lights.map(arrangement.level) : null, arrangement?.ordered ?? false, arrangement?.chosen ?? null);
+    // A page opened at one number begins facing it.
+    if (!faced.current && arrangement) {
+      const at = data.lights.find((l) => l.key && l.key === arrangement.chosen);
+      if (at) handle.current.flyTo(at.lat, at.lng, 1);
+      if (at || !arrangement.chosen) faced.current = true;
+    }
+  }, [live, data, arrangement]);
 
   const atlas = mode === 'atlas';
   const onKeyDown = (e: React.KeyboardEvent) => {

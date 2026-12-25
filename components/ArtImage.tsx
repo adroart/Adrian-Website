@@ -123,6 +123,7 @@ const ArtImage: React.FC<ArtImageProps> = ({
                     className,
                 ].filter(Boolean).join(' ')}
                 aria-label={rest.alt ?? 'Image unavailable'}
+                data-art-missing
             >
                 <span className="font-label text-micro uppercase tracking-[0.15em] text-wood-300 font-semibold">
                     Image unavailable

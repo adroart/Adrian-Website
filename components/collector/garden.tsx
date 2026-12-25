@@ -38,7 +38,7 @@
  */
 
 import React, { useState } from 'react';
-import { C, F } from './tokens';
+import { C, F, small } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
 import { Area, Brass, Eyebrow, Field, Flag, Ground, Note, Plus, RoomBody, RoomHead, TLink } from './ui';
 import { GlowDot } from './glowDot';
@@ -488,7 +488,7 @@ const TierRow: React.FC<{
     <span style={{ fontSize: 13.5, color: on ? C.brass : C.ink }}>
       <Flag text={title} />
     </span>
-    <span style={{ fontSize: 11.5, lineHeight: 1.5, color: C.inkQuiet }}>
+    <span style={{ fontSize: small(11.5), lineHeight: 1.5, color: C.inkQuiet }}>
       <Flag text={body} />
     </span>
   </button>
@@ -517,7 +517,7 @@ const HeirsRow: React.FC<{ on: boolean; onToggle: () => void }> = ({ on, onToggl
     <span style={{ fontSize: 12.5, color: on ? C.brass : C.ink }}>
       <Flag text={on ? COPY.garden.heirsOnTitle : COPY.garden.heirsOffTitle} />
     </span>
-    <span style={{ fontSize: 11.5, lineHeight: 1.5, color: C.inkQuiet }}>
+    <span style={{ fontSize: small(11.5), lineHeight: 1.5, color: C.inkQuiet }}>
       <Flag text={on ? COPY.garden.heirsOnNote : COPY.garden.heirsOffNote} />
     </span>
   </button>

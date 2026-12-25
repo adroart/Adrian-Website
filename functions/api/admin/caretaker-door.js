@@ -12,6 +12,8 @@
  *      for a piece outside it; optional edition, unique by default.
  * POST { action: 'inviteAgain', requestId }     the letter did not go: a new
  *      invitation in place of the old one, and the letter again
+ * POST { action: 'takeDown', requestId, removed } what they chose to show on the
+ *      grid, taken off or put back (canon/rulings.md G83)
  * GET ?suggestId=1          the next free PC-### id for a new piece
  */
 import { jsonResponse, requireDb, requireRegistryUnlock } from '../_lib/admin.js';
@@ -20,7 +22,7 @@ import { registerArtworkWithRecord } from '../_lib/artworkRegistration.js';
 import { createArtworkInvitation, revokeArtworkInvitation } from '../_lib/artworkInvitations.js';
 import { invitationLinkFor, sendInvitationLetter } from '../_lib/invitationLetter.js';
 import {
-  inviteFromDoorAgain, listDoorRequests, openReconnectionFromDoor, readDoorPhoto, setDoorRequestAside,
+  inviteFromDoorAgain, listDoorRequests, openReconnectionFromDoor, readDoorPhoto, readDoorShown, setDoorRequestAside, setDoorShownRemoved,
   suggestDoorArtworkId, welcomeDoorRequest,
 } from '../_lib/caretakerDoor.js';
 
@@ -59,7 +61,8 @@ export async function onRequest({ request, env }) {
       }
       const status = url.searchParams.get('status');
       if (status && !STATUSES.has(status)) return jsonResponse({ ok: false, error: 'invalid_request' }, 400);
-      return jsonResponse({ ok: true, requests: await listDoorRequests(env, { status }) });
+      const [requests, shown] = await Promise.all([listDoorRequests(env, { status }), readDoorShown(env)]);
+      return jsonResponse({ ok: true, requests: requests.map((r) => ({ ...r, shown: shown.get(r.requestId) ?? null })) });
     }
     let body;
     try { body = await request.json(); } catch { return jsonResponse({ ok: false, error: 'invalid_json' }, 400); }
@@ -74,6 +77,10 @@ export async function onRequest({ request, env }) {
     if (body?.action === 'setAside' && exactKeys(body, ['action', 'requestId', 'aside'])
       && ID.test(body.requestId) && typeof body.aside === 'boolean') {
       return jsonResponse({ ok: true, ...await setDoorRequestAside(env, { requestId: body.requestId, aside: body.aside }) });
+    }
+    if (body?.action === 'takeDown' && exactKeys(body, ['action', 'requestId', 'removed'])
+      && ID.test(body.requestId) && typeof body.removed === 'boolean') {
+      return jsonResponse({ ok: true, ...await setDoorShownRemoved(env, { requestId: body.requestId, removed: body.removed, userId: authorization.userId }) });
     }
     if (body?.action === 'welcome' && exactKeys(body, ['action', 'requestId', 'artwork']) && ID.test(body.requestId)) {
       const result = await welcomeDoorRequest(env, {

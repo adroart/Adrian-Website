@@ -17,6 +17,8 @@
  *   - the garden's shining answers ride with the dream (migration 056).
  */
 import type { Artwork } from '../types';
+import { bandOf, legacyPhotoUrl, matchesKind, type Arrival, type PieceKind, type SizeBand, type Sorted } from './arrivals';
+import { GRID_EMBER_GLOW, longestSideCm, pieceSizing } from './resonantGrid';
 import type { CollectorFieldState } from './collectorField';
 import type { WallEntry } from './dreamsWall';
 import type { Signature } from './sharedLinks';
@@ -30,7 +32,7 @@ export type BoardPlace = { city: string; country: string; lat: number; lng: numb
 
 export type BoardAnswer = { id: string; question: string | null; body: string; sharedAt: string; added?: AddedWords[] };
 
-export type BoardCard = {
+export type BoardCard = Sorted & {
   /** `${artworkId}` for a work nobody has registered; `${artworkId}:${publicCode}` for an original */
   key: string;
   artworkId: string;
@@ -49,7 +51,14 @@ export type BoardCard = {
   city: string | null;
   /** where on the planet it is, at city level, only where its caretaker placed it (G41) */
   place: BoardPlace | null;
-  /** its Light number */
+  /** its glow on the globe: what people have put into it (G2, G84, G86) */
+  glow: number;
+  /** when and where it came to its keeper, and their photograph of it, where they chose to show them (G83) */
+  came: { when: string | null; where: string | null } | null;
+  photo: string | null;
+  /** a stand-in arrival on the preview */
+  sampleArrival?: true;
+  /** its number: below zero for a legacy piece (G82) */
   light: number | null;
   dream: string | null;
   /** what its writer added to the dream later (G78) */
@@ -72,10 +81,11 @@ export const STATUS_OPTIONS: ReadonlyArray<{ value: BoardStatus | 'all'; label: 
   { value: 'at-studio', label: 'at the studio in Bali' },
 ];
 
-export type BoardSort = 'dreams' | 'record' | 'recent' | 'title' | 'place';
+export type BoardSort = 'dreams' | 'alive' | 'record' | 'recent' | 'title' | 'place';
 
 export const SORT_OPTIONS: ReadonlyArray<{ value: BoardSort; label: string }> = [
   { value: 'dreams', label: 'dreams first' },
+  { value: 'alive', label: 'brightest first' },
   { value: 'recent', label: 'newest words' },
   { value: 'record', label: 'record order' },
   { value: 'title', label: 'title, a to z' },
@@ -140,6 +150,51 @@ function wordsFor(entries: readonly WallEntry[]): Words {
   return { dream: dream?.body ?? null, ...(dream?.added ? { dreamAdded: dream.added } : {}), signedBy: dream?.signedBy ?? null, answers, shoneAt };
 }
 
+type Identity = CollectorFieldState['lights'][number]['identity'][number];
+
+/** The heading a legacy keeper's story stands under: Adrian's own words, 25 December 2026. */
+export const LEGACY_QUESTION = "What it's been in your life";
+
+/** The story a keeper of an older piece chose to show stands with the dreams, as one more answer (G83). */
+function withStory(words: Words, identity: Identity): Words {
+  const came = identity.came;
+  if (!came?.story) return words;
+  return {
+    ...words,
+    answers: [{ id: `came-${identity.publicCode}`, question: LEGACY_QUESTION, body: came.story, sharedAt: came.at }, ...words.answers],
+    shoneAt: !words.shoneAt || came.at > words.shoneAt ? came.at : words.shoneAt,
+  };
+}
+
+function heldFacts(identity: Identity, art: Artwork | null) {
+  const { came } = identity;
+  const edition = Number(/\d+$/.exec(identity.editionLabel ?? '')?.[0] ?? 0);
+  return {
+    legacy: identity.legacy === true,
+    commission: identity.commission === true,
+    claimed: true,
+    band: bandOf(longestSideCm(came?.size) ?? pieceSizing(art, edition).cm),
+    glow: identity.brightness,
+    came: came && (came.when || came.where) ? { when: came.when, where: came.where } : null,
+    photo: came?.photo && identity.publicCode ? legacyPhotoUrl(identity.publicCode) : null,
+  };
+}
+
+/** The preview's stand-in arrivals, laid over the works they borrow, so the numbers and filters can be judged. */
+export function withSampleArrivals(cards: readonly BoardCard[], arrivals: readonly Arrival[], sampleWords: boolean): BoardCard[] {
+  const byWork = new Map(arrivals.map((a) => [a.artworkId, a]));
+  return cards.map((card) => {
+    const a = card.publicCode ? undefined : byWork.get(card.artworkId);
+    // Nothing invented is ever laid over words someone really wrote.
+    if (!a || (!sampleWords && hasWords(card))) return card;
+    return {
+      ...card, light: a.number, legacy: a.legacy, commission: a.commission, claimed: true, glow: a.glow,
+      came: a.when || a.where ? { when: a.when, where: a.where } : null,
+      place: a.place, city: a.place?.city ?? null, status: card.dream ? 'anchored' : 'waiting-dream', sampleArrival: true,
+    };
+  });
+}
+
 /**
  * Every piece as a card: each registered original of a work is its own card
  * (two people with the same design are two lights); a work with no registered
@@ -159,6 +214,7 @@ export function buildBoard(
     const key = entry.publicCode ?? entry.artworkId;
     map.set(key, [...(map.get(key) ?? []), entry]);
   }
+  const signature = new Set(archive.filter((art) => art.isSignaturePiece).map((art) => art.id));
   const identities = new Map<string, CollectorFieldState['lights'][number]['identity']>();
   for (const light of field?.lights ?? []) identities.set(light.artworkId, light.identity);
 
@@ -173,6 +229,14 @@ export function buildBoard(
     year: art.year || null,
     dimensions: art.dimensions ?? null,
     material: art.material ?? null,
+    signature: art.isSignaturePiece === true,
+    commission: false,
+    legacy: false,
+    claimed: false,
+    band: bandOf(pieceSizing(art).cm),
+    glow: GRID_EMBER_GLOW as number,
+    came: null,
+    photo: null,
   });
 
   for (const art of archive) {
@@ -186,6 +250,7 @@ export function buildBoard(
       const hasWords = Boolean(words.dream || words.answers.length);
       cards.push({
         ...base(art),
+        glow: (identities.get(art.id) ?? []).find((i) => i.warmth)?.warmth ?? GRID_EMBER_GLOW,
         key: art.id,
         publicCode: null,
         // Placeholder words (preview only) stand on a work as if it were held,
@@ -201,7 +266,7 @@ export function buildBoard(
     }
     for (const identity of registered) {
       const code = identity.publicCode as string;
-      const words = wordsFor(byCode.get(code) ?? []);
+      const words = withStory(wordsFor(byCode.get(code) ?? []), identity);
       const city = identity.city ? identity.city.label.split(',')[0].trim() : null;
       cards.push({
         ...base(art),
@@ -210,7 +275,8 @@ export function buildBoard(
         status: statusOf(true, city, words.dream, identity.ordinal),
         city,
         place: identity.city && city ? { city, country: identity.city.country, lat: identity.city.lat, lng: identity.city.lng } : null,
-        light: identity.ordinal,
+        light: identity.number ?? identity.ordinal,
+        ...heldFacts(identity, art),
         ...words,
         order: order++,
       });
@@ -218,6 +284,28 @@ export function buildBoard(
   }
   // Words whose piece the catalogue does not know (a work registered only in
   // the registry) still belong on the board.
+  // A piece from before the grid, never in the catalogue, stands here too (G81), in its keeper's photograph.
+  for (const work of field?.lights ?? []) {
+    if (archive.some((art) => art.id === work.artworkId && art.coverImage)) continue;
+    for (const identity of work.identity) {
+      const code = identity.publicCode;
+      if (!code || identity.ordinal === null) continue;
+      const words = withStory(wordsFor(byCode.get(code) ?? []), identity);
+      const city = identity.city ? identity.city.label.split(',')[0].trim() : null;
+      cards.push({
+        key: `${work.artworkId}:${code}`, artworkId: work.artworkId, publicCode: code, title: work.title,
+        group: work.series ?? 'Other works', code: null, coverImage: null, year: null, dimensions: identity.came?.size ?? null, material: null,
+        status: statusOf(true, city, words.dream, identity.ordinal),
+        city,
+        place: identity.city && city ? { city, country: identity.city.country, lat: identity.city.lat, lng: identity.city.lng } : null,
+        light: identity.number ?? identity.ordinal,
+        signature: signature.has(work.artworkId),
+        ...heldFacts(identity, null),
+        ...words,
+        order: order++,
+      });
+    }
+  }
   for (const [code, list] of byCode) {
     if (cards.some((card) => card.publicCode === code)) continue;
     const first = list[0];
@@ -232,6 +320,7 @@ export function buildBoard(
       year: null,
       dimensions: null,
       material: null,
+      signature: signature.has(first.artworkId), commission: false, legacy: false, claimed: true, band: null, glow: GRID_EMBER_GLOW, came: null, photo: null,
       ...wordsFor(list),
       status: statusOf(true, first.city?.city ?? null, list.find((e) => e.kind === 'dream')?.body ?? null, first.light),
       city: first.city?.city ?? null,
@@ -256,6 +345,10 @@ export type BoardQuery = {
   question?: string;
   /** only pieces in this city */
   place?: string;
+  /** legacy, new, signature or commission (G81, G85) */
+  kind?: PieceKind;
+  /** by the piece's own size */
+  size?: SizeBand;
 };
 
 /** The label a dream stands under, beside the garden's questions (the trial's words). */
@@ -324,10 +417,11 @@ export function sortBoard(cards: readonly BoardCard[], sort: BoardSort): BoardCa
       return byRecord(a, b);
     });
   }
-  // dreams first: pieces holding words, newest first, then lights, then the rest in record order
+  if (sort === 'alive') return out.sort((a, b) => b.glow - a.glow || byRecord(a, b));
+  // dreams first: pieces holding words, the ones most is put into first (G86), then newest, then lights, then the rest in record order
   const rank = (c: BoardCard) => (hasWords(c) ? 0 : c.status === 'at-studio' ? 2 : 1);
   return out.sort((a, b) => rank(a) - rank(b)
-    || (hasWords(a) && hasWords(b) ? (b.shoneAt ?? '').localeCompare(a.shoneAt ?? '') : 0)
+    || (hasWords(a) && hasWords(b) ? b.glow - a.glow || (b.shoneAt ?? '').localeCompare(a.shoneAt ?? '') : 0)
     || byRecord(a, b));
 }
 
@@ -338,6 +432,7 @@ export function narrowBoard(cards: readonly BoardCard[], query: BoardQuery): Boa
     && matchesSearch(card, query.search)
     && (!query.question || wordsWithQuestions(card).some((w) => w.question === query.question))
     && (!query.place || card.city === query.place)
+    && matchesKind(card, query.kind, query.size)
     && (!thread || wordsOf(card).has(thread))), query.sort);
 }
 
