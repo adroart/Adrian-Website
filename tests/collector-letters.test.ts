@@ -266,7 +266,7 @@ describe('collector letters', () => {
       assert.equal(first.length, 1);
       assert.match(first[0].body, /Thunder trigram/);
       assert.match(first[0].body, /Denpasar, Indonesia/);
-      assert.match(first[0].body, /Founding Light 1/);
+      assert.match(first[0].body, /It is Light 1\./);
       assert.doesNotMatch(first[0].body, /auth-|kp-|@|example\.com|Source Keeper|Recipient Keeper/);
       const stored = db.prepare(`
         SELECT keeper_piece_id, kind FROM collector_letters ORDER BY keeper_piece_id

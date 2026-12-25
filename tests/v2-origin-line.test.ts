@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { FULL_ARCHIVE } from '../data/mockData';
-import { originLine, ORIGIN_SENTENCE } from '../data/v2/originLine';
+import { countInWords, originLine, ORIGIN_SENTENCE } from '../data/v2/originLine';
 
 const ul = { series: 'Universal Language' };
 
@@ -18,6 +18,14 @@ describe('v2 origin line (rulings P13 to P15)', () => {
   it('calls a mandala one of a kind, and a custom size simply an original', () => {
     assert.equal(originLine({ series: 'Mandala' }, 'one size'), `${ORIGIN_SENTENCE} One of a kind.`);
     assert.equal(originLine(ul, 'custom'), ORIGIN_SENTENCE);
+  });
+
+  it('counts a registered piece in words, never as an edition', () => {
+    assert.equal(countInWords({ kind: 'unique', size: null, number: null }), 'One of a kind');
+    assert.equal(countInWords({ kind: 'numbered', size: 10, number: 3 }), 'The third of ten');
+    assert.equal(countInWords({ kind: 'numbered', size: null, number: 2 }), 'The second made');
+    assert.equal(countInWords({ size: 50 }), 'One of fifty');
+    assert.equal(countInWords({}), null);
   });
 
   it('never says edition, print or reproduction', () => {

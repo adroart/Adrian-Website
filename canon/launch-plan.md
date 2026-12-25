@@ -35,10 +35,10 @@ In the order they are needed. Only 2 to 4 hold the launch.
 1. **Rendered rooms at launch.** Answered 24 December: they go public, marked "Render" (P2, R14).
 2. **The privacy page and the terms.** What each must cover is listed in [Stage 8](#stage-8--legal-and-privacy). The words are his.
 3. **Yes to the live database.** First to read it, then to back it up and add version 2's tables (Stage 2). Two separate yeses.
-4. **Which mailbox receives requests.** They go to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page says hello@adrianrasmussen.com. He agreed to hello@ on 24 December; move requests there once he confirms mail to it arrives.
+4. **Which mailbox receives requests.** They go to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page says hello@adrianrasmussen.com. He agreed to hello@ on 24 December; move requests there once he confirms mail to it arrives. Checked 25 December: mail from outside senders to hello@ does arrive. The switch waits for his yes.
 5. **Stock.** S2: until he counts a piece it reads "Confirm availability". The site can launch like that.
 6. **Yes to one small fix on the live site.** `www` going to the bare address (Stage 12). The film on the home page was the other: he said yes and it was fixed on 25 December (Stage 9).
-7. **The count wording** on a piece page ("One of five at this size"). Rulings conflict 16.
+7. **The count wording** on a piece page ("One of five at this size"). Rulings conflict 16. The proposed words are in use; he can change them.
 8. **The app icon.** The letter A stands in for a mark.
 
 ## The checklist

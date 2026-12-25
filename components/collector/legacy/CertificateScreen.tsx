@@ -8,6 +8,7 @@ import {
   type PublicArtworkLedgerEntry,
 } from '../../../utils/artworkLedger';
 import CertificateLedger from './CertificateLedger';
+import { countInWords } from '../../../data/v2/originLine';
 
 type CertificateEdition =
   | { kind: 'unique' }
@@ -58,13 +59,6 @@ function projectInstanceCertificate(
     publicCode: expectedPublicCode,
     publicLedger,
   };
-}
-
-function certificateEditionLabel(edition: CertificateEdition) {
-  if (edition.kind === 'unique') return 'Unique work';
-  return edition.size === null
-    ? `Edition ${edition.number}`
-    : `Edition ${edition.number} of ${edition.size}`;
 }
 
 export function useEffectiveCertificate(artworkId: string, publicCode: string) {
@@ -145,7 +139,7 @@ export default function CertificateScreen({
         <>
           <dl className="collector-certificate-facts">
             <Fact label="Identifier">{state.certificate.artworkId}</Fact>
-            <Fact label="Edition">{certificateEditionLabel(state.certificate.edition)}</Fact>
+            <Fact label="Original">{countInWords(state.certificate.edition) ?? ''}</Fact>
             <Fact label="Public code">{state.certificate.publicCode}</Fact>
           </dl>
           {state.certificate.certificateWording && <p className="collector-lede">{state.certificate.certificateWording}</p>}

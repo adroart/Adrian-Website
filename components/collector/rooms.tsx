@@ -29,6 +29,7 @@ import type { FamilyPerson, PieceLive } from './live';
 import type { CurrentKeeperPriceEntry } from './api';
 import PieceLightSwatches, { lightDateLabel } from '../PieceLightSwatches';
 import { formatLineageEventLabel } from '../../utils/publicLineage';
+import { countInWords } from '../../data/v2/originLine';
 
 /**
  * Strings no copy.ts key exists for yet. copy.ts is frozen this pass, so they
@@ -108,6 +109,8 @@ const STORY_COMMISSIONED_SAMPLE = ph(
 
 /* the history room: the two tab words were inline in the old tab strip, and
    the rest are the written items' honest lines */
+const BORN_LABEL = ph('Born');
+const HANDS_LABEL = ph('By the hands of');
 const HISTORY_TAB_MOVED = ph('How it moved');
 const HISTORY_TAB_WRITTEN = ph('What was written');
 /* the one conventional Back a reading hands to the room's own head while
@@ -1402,8 +1405,13 @@ const LiveInformationRoom: React.FC<{ live: PieceLive }> = ({ live }) => {
           <Drawing motif="piece" size={120} />
         </div>
         {identity.series && <Ledger label="Series" value={identity.series} />}
-        <Ledger label="Edition" value={identity.edition.label} />
-        {ready?.yearWording && <Ledger label="Made" value={ready.yearWording} />}
+        <Ledger label="Original" value={countInWords(identity.edition) ?? ''} />
+        {/* Adrian, 25 December 2026: the inscription happens when the piece is
+            born, with whose hands touched it and its date. */}
+        {ready?.yearWording && <Ledger label={BORN_LABEL} value={ready.yearWording} />}
+        {ready?.makers?.map((maker) => (
+          <Ledger key={`${maker.name}:${maker.role}`} label={HANDS_LABEL} value={`${maker.name} · ${maker.role}`} />
+        ))}
         {ready?.materials && ready.materials.length > 0 && (
           <Ledger label="Material" value={ready.materials.join(', ')} />
         )}

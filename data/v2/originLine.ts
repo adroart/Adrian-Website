@@ -39,6 +39,18 @@ export function sizeLimit(art: Pick<Artwork, 'series' | 'editionSize'>, size: st
   return bySeries ?? art.editionSize ?? null;
 }
 
+/**
+ * The same count for a registered piece, beside the word "Original": "The third
+ * of ten". Used where a record or certificate once printed an edition label.
+ */
+export function countInWords(edition: { kind?: string | null; size?: number | null; number?: number | null }): string | null {
+  if (edition.kind === 'unique') return 'One of a kind';
+  const { size, number } = edition;
+  if (size && number && number <= size) return `The ${ordinalWord(number)} of ${numberWord(size)}`;
+  if (size) return `One of ${numberWord(size)}`;
+  return number ? `The ${ordinalWord(number)} made` : null;
+}
+
 /** The full origin line for one size, e.g. "... The third of ten at this size." */
 export function originLine(art: Pick<Artwork, 'series' | 'editionSize' | 'editionNumber'>, size: string): string {
   const limit = sizeLimit(art, size);

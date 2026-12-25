@@ -158,7 +158,7 @@ async function generateKinLetters(db, keeperPieceId, now) {
     const trigram = sharedTrigram(sourceKinship, recipientKinship);
     if (!trigram) continue;
     const body = `Tonight a piece sharing my ${trigram} trigram came to light in ${city}. `
-      + `It is Founding Light ${Number(source.claim_ordinal)}. `
+      + `It is Light ${Number(source.claim_ordinal)}. `
       + 'We are kin across the same turning world.';
     records.push(await letterRecord({
       keeperPieceId: recipient.id,

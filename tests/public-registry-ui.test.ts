@@ -45,7 +45,7 @@ describe('public scanned-identity UI wiring', () => {
     for (const field of [
       'identity.title',
       'identity.artworkId',
-      'identity.edition.label',
+      'identity.edition',
       'identity.publicCode',
       'identity.artistName',
       'identity.plateStatus',
@@ -193,7 +193,7 @@ describe('public scanned-identity UI wiring', () => {
     assert.match(certificate, /state\.status === ['"]error['"][\s\S]*?onComplete[\s\S]*?Complete registration/);
     assert.match(certificate, /projectInstanceCertificate\(body\?\.certificate, artworkId, publicCode\)/);
     assert.match(certificate, /<Fact label="Identifier">\{state\.certificate\.artworkId\}<\/Fact>/);
-    assert.match(certificate, /<Fact label="Edition">\{certificateEditionLabel\(state\.certificate\.edition\)\}<\/Fact>/);
+    assert.match(certificate, /<Fact label="Original">\{countInWords\(state\.certificate\.edition\) \?\? ''\}<\/Fact>/);
     assert.match(certificate, /<Fact label="Public code">\{state\.certificate\.publicCode\}<\/Fact>/);
     assert.doesNotMatch(certificate, /<Fact label="Edition">\{editionLabel\}<\/Fact>/);
     assert.doesNotMatch(certificate, /<Fact label="Public code">\{publicCode\}<\/Fact>/);
