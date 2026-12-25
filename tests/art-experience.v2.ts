@@ -27,7 +27,7 @@ const ROUTES: Array<[string, boolean]> = [
   ['/creations?view=all', true],
   [PIECE, true],
   ['/room/doorways-of-the-unknown-48', false], // one screen with its ordering in the panel (Adrian, 19 December)
-  ['/gallery', true],
+  ['/gallery', false], // Spaces is the same one screen (H14)
   ['/making', false], // ends on the pull back to the globe, like the opening (P48)
   ['/atlas', false], // the Atlas is the globe
   ['/commission', true],
