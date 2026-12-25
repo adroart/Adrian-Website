@@ -475,7 +475,7 @@ const WallPage: React.FC = () => {
             : signIn}
         </div>
         {notice && <p className="v2-glass-words" role="status">{notice}</p>}
-        {load.state === 'ready' && load.sample && <span className="v2-sample-stamp self-start" data-sample-stamp data-honest-label="placeholder">Sample</span>}
+        {load.state === 'ready' && load.sample && <span className="v2-sample-stamp self-start" data-sample-stamp>Sample</span>}
         {load.state === 'closed' && <p className="v2-glass-words" data-wall-closed>{isFire ? FIRE.closed : 'This wall is not open yet.'}</p>}
 
         {load.state === 'ready' && (posts.length ? (

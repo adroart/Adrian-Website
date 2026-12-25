@@ -111,7 +111,7 @@ const SeeAllGrid: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean
 
       {filters.available && loaded && works.length === 0 && (
         <p className="font-body text-base text-v2-ink-muted mt-6 max-w-[62ch]">
-          No counted original matches these filters yet. <Link to="/inquire" className="v2-link">Ask Adrian</Link> what is in the studio,
+          No counted original matches these filters yet. <Link to="/commission/personal" className="v2-link">Ask Adrian</Link> what is in the studio,
           or <button type="button" className="v2-link" onClick={() => setFilter('available', null)}>see every work</button>.
         </p>
       )}

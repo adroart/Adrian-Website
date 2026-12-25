@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 
 import { kindWordsFor, signature, type CommissionDoor, type KindWords as Words, type KindWordsKind } from '../../../data/v2/kindWords';
-import { isPreview } from '../foundation/isPreview';
+import { notesOn } from '../foundation/notes';
 
 /**
  * Kind words, set like a quotation in a book (canon W16): one line of theirs
  * large, their full words in the reading face, a short rule, the signature.
  * No bars, marks, stars, logos or portraits. Where nothing real and approved
- * exists the live site shows nothing; the preview shows samples with the
- * Sample stamp (data/v2/kindWords.ts). Styles: `.v2-kw` in src/master.css.
+ * exists the page shows nothing. Praise nobody gave is never shown to a visitor:
+ * samples, with their Sample stamp, show only with Adrian's notes on (?notes=1) (data/v2/kindWords.ts). Styles: `.v2-kw` in src/master.css.
  */
 export const SignedWords: React.FC<{ w: Words }> = ({ w }) => (
   <figure className="v2-kw" data-kind-words={w.id} data-kind={w.kind}>
@@ -21,14 +21,14 @@ export const SignedWords: React.FC<{ w: Words }> = ({ w }) => (
     <figcaption className="v2-kw-sign">
       <span className="v2-data text-v2-title">{signature(w)}</span>
       {w.about && <span className="v2-kw-about">{w.about}</span>}
-      {w.sample && <span className="v2-sample-stamp mt-2" data-sample-stamp data-honest-label="placeholder">Sample</span>}
+      {w.sample && <span className="v2-sample-stamp mt-2" data-sample-stamp>Sample</span>}
     </figcaption>
   </figure>
 );
 
-/** The words for one place, preview-aware. */
+/** The words for one place. Samples only for Adrian, with his notes on. */
 export function kindWordsHere(where: { kind: KindWordsKind; door?: CommissionDoor; workId?: string }): Words[] {
-  return kindWordsFor(where, isPreview());
+  return kindWordsFor(where, notesOn());
 }
 
 /** One voice at a time; when there are more, their names switch between them. */

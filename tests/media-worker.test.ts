@@ -68,3 +68,39 @@ test('every sized URL names its format so the cache key says what it holds', () 
   );
   assert.equal(img('18_kznsph'), '/media/image/18_kznsph');
 });
+
+const FILE = Uint8Array.from({ length: 1000 }, (_, i) => i % 251);
+const bucket = {
+  head: async (key: string) => (key === 'video/a.mp4' ? { size: 1000 } : null),
+  get: async (key: string, options?: { range?: { offset: number; length: number } }) => {
+    if (key !== 'video/a.mp4') return null;
+    const { offset = 0, length = 1000 } = options?.range ?? {};
+    return {
+      size: 1000, httpEtag: '"film"', body: new Response(FILE.slice(offset, offset + length)).body,
+      writeHttpMetadata: (headers: Headers) => headers.set('Content-Type', 'video/mp4'),
+    };
+  },
+};
+const film = (headers: Record<string, string> = {}, name = 'a.mp4') =>
+  worker.fetch(new Request(`https://adrianrasmussen.com/media/video/${name}`, { headers }), { MEDIA_BUCKET: bucket });
+
+test('a film answers with the part Safari asks for', async () => {
+  const part = await film({ Range: 'bytes=0-1' });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('Content-Range'), 'bytes 0-1/1000');
+  assert.equal(part.headers.get('Content-Length'), '2');
+  assert.equal((await part.arrayBuffer()).byteLength, 2);
+  const past = await film({ Range: 'bytes=2000-' });
+  assert.equal(past.status, 416);
+  assert.equal(past.headers.get('Cache-Control'), 'no-store');
+});
+
+test('the whole film states its length, so the cache in front can cut it', async () => {
+  for (const headers of [{}, { Range: 'bytes=0-1', 'If-Range': '"older"' }] as Record<string, string>[]) {
+    const whole = await film(headers);
+    assert.equal(whole.status, 200);
+    assert.equal(whole.headers.get('Content-Length'), '1000');
+    assert.equal(whole.headers.get('Accept-Ranges'), 'bytes');
+  }
+  assert.equal((await film({ Range: 'bytes=0-1' }, 'gone.mp4')).status, 404);
+});

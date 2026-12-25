@@ -128,7 +128,7 @@ const QRIndex: React.FC = () => {
                         <span className="text-wood-500">Domain</span>
                         <span>{QR_RULES.domain}</span>
                         <span className="text-wood-500">QR URL</span>
-                        <span>{QR_RULES.domain}{QR_RULES.basePath}:code</span>
+                        <span className="min-w-0 break-words">{QR_RULES.domain}{QR_RULES.basePath}:code</span>
                         <span className="text-wood-500">Max code length</span>
                         <span>{QR_RULES.maxCodeLength} characters</span>
                         <span className="text-wood-500">Charset</span>

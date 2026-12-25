@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { LAUNCH_FLAGS } from '../../launchFlags';
 import {
   sendSignInCode,
   verifySignInCode,
@@ -19,16 +20,39 @@ import {
  * reads correctly in dark mode.
  */
 
+const LIGHT = '#f5f4f0'; // paper-50
+const INK = '#262321'; // wood-900
+
 // Pinned light surface so the card never inverts in dark mode.
-const C = {
-  surface: '#f5f4f0',   // paper-50 (light)
+const PAPER = {
+  surface: LIGHT,
+  field: '#fff',
   border: '#e0d8cc',    // wood-200
-  ink: '#262321',       // wood-900
+  ink: INK,
   sub: '#8f7a5b',       // wood-500
   bronze: '#8a744e',    // bronze-600
   bronzeInk: '#6d5a3c', // bronze-700
   fieldBorder: '#c8bda8', // wood-300
+  action: INK,
+  actionInk: LIGHT,
+  alert: { border: '1px solid #d99', background: '#fbeaea', color: '#8a2a2a' },
 };
+/** Version 2 has no bright white panels on its dark ground (canon D12): its own ground, line and ink. */
+const DARK: typeof PAPER = {
+  surface: 'var(--color-v2-raised)',
+  field: 'var(--color-v2-ground)',
+  border: 'var(--color-v2-line-strong)',
+  ink: 'var(--color-v2-ink)',
+  sub: 'var(--color-v2-ink-muted)',
+  bronze: 'var(--color-v2-ink-muted)',
+  bronzeInk: 'var(--color-v2-title)',
+  fieldBorder: 'var(--color-v2-line-strong)',
+  // Pressed buttons are a soft lift of cream on the dark, never a bright fill (canon D15).
+  action: 'color-mix(in srgb, var(--color-v2-title) 16%, var(--color-v2-raised))',
+  actionInk: 'var(--color-v2-title)',
+  alert: { border: '1px solid var(--color-v2-title)', background: 'transparent', color: 'var(--color-v2-title)' },
+};
+const C = LAUNCH_FLAGS.artExperience ? DARK : PAPER;
 
 type Mode = 'login' | 'signup' | 'code-email' | 'code-verify';
 type SignInModalProps = {
@@ -225,11 +249,11 @@ const SignInModal: React.FC<SignInModalProps> = ({
     textTransform: 'uppercase', color: C.sub, fontWeight: 600,
   };
   const inputStyle: React.CSSProperties = {
-    width: '100%', border: `1px solid ${C.fieldBorder}`, background: '#fff',
+    width: '100%', border: `1px solid ${C.fieldBorder}`, background: C.field,
     padding: '12px 16px', fontFamily: 'var(--font-label)', fontSize: 'var(--text-body)', color: C.ink,
   };
   const primaryStyle: React.CSSProperties = {
-    width: '100%', background: C.ink, color: C.surface,
+    width: '100%', background: C.action, color: C.actionInk,
     fontFamily: 'var(--font-label)', fontSize: 'var(--text-label)', letterSpacing: '0.2em',
     textTransform: 'uppercase', fontWeight: 600, padding: '12px', cursor: 'pointer', border: 0,
   };
@@ -293,8 +317,7 @@ const SignInModal: React.FC<SignInModalProps> = ({
 
         {error && (
           <div role="alert" aria-live="polite" style={{
-            marginBottom: 16, padding: '8px 12px', border: '1px solid #d99',
-            background: '#fbeaea', color: '#8a2a2a', fontFamily: 'var(--font-label)', fontSize: 'var(--text-caption)',
+            marginBottom: 16, padding: '8px 12px', ...C.alert, fontFamily: 'var(--font-label)', fontSize: 'var(--text-caption)',
           }}>
             {error}
           </div>

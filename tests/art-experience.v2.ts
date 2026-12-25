@@ -26,7 +26,7 @@ const ROUTES: Array<[string, boolean]> = [
   ['/creations', false], // Wander: the globe foot lives on See all
   ['/creations?view=all', true],
   [PIECE, true],
-  ['/room/doorways-of-the-unknown-48', true],
+  ['/room/doorways-of-the-unknown-48', false], // one screen with its ordering in the panel (Adrian, 19 December)
   ['/gallery', true],
   ['/making', false], // ends on the pull back to the globe, like the opening (P48)
   ['/atlas', false], // the Atlas is the globe
@@ -214,7 +214,7 @@ test('collector isolation: no v2 furniture inside the collector house', async ({
 
 test('one menu everywhere: older public pages wear the v2 bar and end at the globe (journeys J1, J7)', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  for (const path of ['/writings', '/inquire', '/privacy', '/no-such-page']) {
+  for (const path of ['/writings', '/inquire?piece=UL-102&mode=purchase', '/privacy', '/no-such-page']) {
     await page.goto(path);
     const bar = page.locator('[data-v2-furniture="menu"]');
     await expect(bar, path).toHaveCount(1);
@@ -1774,7 +1774,7 @@ test('Adrian page keeps the live About order, words and pictures, with a reading
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Adrian Rasmussen');
   await expect(page.locator('section[id^="about-"] h2')).toHaveText(['The Root', 'The Path', 'Connection', 'The Team', 'Creation as Practice']);
   await expect(page.locator('[data-about-timeline] li')).toHaveCount(4);
-  await expect(page.locator('[data-about-film] source')).toHaveAttribute('src', /1659598159715_vc8cqr-browser\.mp4$/);
+  await expect(page.locator('[data-about-film] source')).toHaveAttribute('src', /\/v2\/film\/about\/star-dance\.mp4$/);
   await expect(page.locator('[data-about-index] a')).toHaveText(['Intro', 'The Root', 'The Path', 'Connection', 'The Team', 'Practice']);
   await page.locator('#about-connection').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-about-index] a[aria-current="true"]')).toHaveText('Connection');
