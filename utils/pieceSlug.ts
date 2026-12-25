@@ -41,6 +41,11 @@ export function pieceUrl(art: Pick<Artwork, 'id' | 'title'>): string {
     return `https://adrianrasmussen.com${piecePath(art)}`;
 }
 
+/** Slugs a piece had before its title was corrected. Links to them must keep working. */
+const FORMER_SLUGS: Readonly<Record<string, string>> = {
+    'peral-of-christos-17': 'UL-132',
+};
+
 /**
  * Resolve a `:id` route param to a piece, accepting either form.
  *
@@ -56,7 +61,8 @@ export function resolvePiece<T extends Pick<Artwork, 'id' | 'title'>>(
     const needle = param.toLowerCase();
     return (
         archive.find(a => a.id.toLowerCase() === needle) ??
-        archive.find(a => pieceSlug(a) === needle)
+        archive.find(a => pieceSlug(a) === needle) ??
+        archive.find(a => a.id === FORMER_SLUGS[needle])
     );
 }
 
