@@ -97,13 +97,13 @@ describe('the door to claiming an artwork', () => {
 
 // The same proof is asked for again where the ownership record is written, so
 // a new way in cannot forget it.
+const REAL = await hashRecoveryCode('the-real-code');
 describe('the proof asked for before an artwork changes hands', () => {
   const free = { id: 'keeper-1', keeper_user_id: null, claimed_at: null, released_at: null };
   async function refusal(over: Record<string, unknown> = {}) {
-    const recovery_code_hash = await hashRecoveryCode('the-real-code');
     try {
       await prepareFirstKeeperBind({ DB: env.DB }, {
-        piece: { ...free, recovery_code_hash },
+        piece: { ...free, recovery_code_hash: REAL },
         claimant: { userId: 'user-a', verifiedEmail: 'a@example.com' },
         proof: { kind: 'ownership_code', reference: 'the-real-code' },
         evidence: null,
@@ -127,6 +127,7 @@ describe('the proof asked for before an artwork changes hands', () => {
     ['an unknown kind of proof', { proof: { kind: 'trust me', reference: 'x' } }, 'unsupported_claim_proof'],
     ['a piece someone already holds', { piece: { ...free, keeper_user_id: 'user-b' } }, 'first_bind_unavailable'],
     ['a piece that was given back', { piece: { ...free, released_at: '2025-01-01' } }, 'first_bind_unavailable'],
+    ['a piece whose label is not finished', { piece: { ...free, public_code: 'X', plate_status: 'draft', recovery_code_hash: REAL } }, 'plate_not_ready'],
     ['a claimant without a confirmed email', { claimant: { userId: 'user-a', verifiedEmail: ' ' } }, 'verified_claimant_required'],
     ['a date that is not a date', { boundAt: 'soon' }, 'invalid_bound_at'],
   ] as const) {
