@@ -115,4 +115,15 @@ describe('connections check', () => {
     assert.match(stdout, /\*\*one:rule:G2\*\* changed: Codes last for a while\. Relied on by one:file:code\/piece\.ts, one:part:code/);
     assert.doesNotMatch(stdout, /one:rule:G1\*\*/);
   });
+
+  it('says when a change touches another project, and leaves that project\'s own pages out', () => {
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: join(root, 'one') });
+    write('two/card.md', page('two:card', '  relations:\n    depends_on: ["one:rule:G2"]\n'));
+    git('init', '-q'); git('add', '.'); git('commit', '-qm', 'before'); git('tag', 'before');
+    write('one/rules.md', rules([['G1', 'Size'], ['G2', 'Codes last for a while']]));
+    git('commit', '-qam', 'after');
+    const { stdout } = run('--since', 'before', '--with', join(root, 'two'));
+    assert.match(stdout, /\*\*one:rule:G2\*\* changed: .*Relied on by one:file:code\/piece\.ts, one:part:code, two:card$/m);
+    assert.doesNotMatch(stdout, /\*\*two:card\*\*/);
+  });
 });

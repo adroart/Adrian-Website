@@ -219,8 +219,10 @@ function main() {
   section('To look at', warnings);
   if (values.since) {
     const before = readRevision(root, values.since);
+    // Changes are this project's own. What relies on them can be in any project read beside it.
+    const after = { things: projects[0].things, reliedOnBy: result.reliedOnBy };
     if (!before) lines.push('', 'The branch this compares with has no connections yet.');
-    else section('What this change touches', compare(before, connect([projects[0]])).map(({ name, title, kind, users }) => `**${name}** ${kind}: ${title}${users.length ? `. Relied on by ${users.join(', ')}` : ''}`));
+    else section('What this change touches', compare(before, after).map(({ name, title, kind, users }) => `**${name}** ${kind}: ${title}${users.length ? `. Relied on by ${users.join(', ')}` : ''}`));
   }
   section('Links into other projects, not checked in this run', [...result.outside].map(([name, users]) => `${name}, from ${users.join(', ')}`));
   console.log(lines.join('\n'));
