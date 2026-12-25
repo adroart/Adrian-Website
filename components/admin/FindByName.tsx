@@ -54,7 +54,7 @@ export const FindByName: React.FC<{
           {found.map((one) => (
             <li key={one.value}>
               <button type="button" onClick={() => choose(one)}
-                className="w-full min-h-11 px-3 py-2 text-left font-body text-sm normal-case tracking-normal text-wood-900 hover:bg-wood-100">
+                style={{ minHeight: 'var(--control-h)' }} className="w-full p-2 text-left font-body text-sm normal-case tracking-normal text-wood-900 hover:bg-wood-100">
                 {one.title} <span className="text-wood-700">· {one.note}</span>
               </button>
             </li>
