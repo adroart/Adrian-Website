@@ -460,9 +460,9 @@ export function createGlobe(
   // Stamps for the many: a light's glow (G37), a crowd's haze, a line's travelling light.
   const lightSprite = glowSprite([[0, light, 1], [0.12, light, 0.85], [0.3, glow, 0.42], [0.6, glow, 0.12], [1, glow, 0]]);
   const hazeSprite = glowSprite([[0, arcColour, 0.16], [1, arcColour, 0]]);
-  const legacyLight = cssColour(host, '--color-v2-globe-legacy', [226, 236, 255]);
-  const legacyNumber = cssColour(host, '--color-v2-globe-legacy-number', [166, 193, 255]);
-  const legacyGlow = cssColour(host, '--color-v2-globe-legacy-glow', [122, 158, 226]);
+  const legacyLight = cssColour(host, '--color-v2-globe-legacy', [255, 211, 107]);
+  const legacyNumber = cssColour(host, '--color-v2-globe-legacy-number', [255, 129, 56]);
+  const legacyGlow = cssColour(host, '--color-v2-globe-legacy-glow', [181, 72, 15]);
   const legacySprite = glowSprite([[0, legacyLight, 1], [0.12, legacyLight, 0.85], [0.3, legacyGlow, 0.5], [0.6, legacyGlow, 0.15], [1, legacyGlow, 0]]);
   const starSprite = raySprite(light, glow);
   const legacyStarSprite = raySprite(legacyLight, legacyGlow);

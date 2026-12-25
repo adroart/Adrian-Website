@@ -1274,9 +1274,9 @@
   --color-v2-globe-glow: #f0a050;
   --color-v2-globe-arc: #e2ac68;
   /* A piece from before the grid (G81): moonlight beside the warm lights. */
-  --color-v2-globe-legacy: #e4edff;
-  --color-v2-globe-legacy-glow: #7f9fe0;
-  --color-v2-globe-legacy-number: #a6c1ff;
+  --color-v2-globe-legacy: #ffd36b;
+  --color-v2-globe-legacy-glow: #b5480f;
+  --color-v2-globe-legacy-number: #ff8138;
   /* The globe's skin. 'metal' (default) follows the ChatGPT renders Adrian
      liked (globe-link G2 horizon, G5): a dark polished sphere, land as
      embossed warm metal catching one key light, a warm rim. 'glass' (fine
