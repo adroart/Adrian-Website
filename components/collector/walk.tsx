@@ -16,7 +16,7 @@
  */
 
 import React, { useState } from 'react';
-import { C, F, VIGNETTE } from './tokens';
+import { C, F, VIGNETTE, small } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
 import { Motif } from './drawings';
 import { Area, Body, Brass, ChoiceRow, Eyebrow, Field, Flag, Ground, Head, Lamp, Note, Plus, TLink } from './ui';
@@ -1482,7 +1482,7 @@ export const WalkScreen: React.FC<Props> = ({
                           padding: 0,
                           cursor: position === 0 ? 'default' : 'pointer',
                           fontFamily: F.label,
-                          fontSize: 10,
+                          fontSize: small(10),
                           letterSpacing: '.12em',
                           textTransform: 'uppercase',
                           color: position === 0 ? 'rgba(161,150,138,.35)' : C.inkQuiet,
@@ -1500,7 +1500,7 @@ export const WalkScreen: React.FC<Props> = ({
                           padding: 0,
                           cursor: position === passOrder.length - 1 ? 'default' : 'pointer',
                           fontFamily: F.label,
-                          fontSize: 10,
+                          fontSize: small(10),
                           letterSpacing: '.12em',
                           textTransform: 'uppercase',
                           color: position === passOrder.length - 1 ? 'rgba(161,150,138,.35)' : C.inkQuiet,

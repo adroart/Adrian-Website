@@ -44,3 +44,7 @@ export const BRASS_GLASS = espresso.brassGlass;
 
 /** the track a two-way choice sits in */
 export const TRACK_GLASS = espresso.trackGlass;
+
+
+/** the 12px floor for small sizes on version 2 (see ceremony/tokens) */
+export { small } from '../ceremony/tokens';

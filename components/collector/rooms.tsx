@@ -15,7 +15,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { C, F } from './tokens';
+import { C, F, small } from './tokens';
 import { KEEP } from './keepIt/copy';
 import { COPY, PIECE, PLACEHOLDERS } from './copy';
 import { Body, Brass, Eyebrow, Field, Flag, Ground, Ledger, Note, Plus, RoomBody, RoomHead, SegmentedTabs, TLink } from './ui';
@@ -425,7 +425,7 @@ const HistoryEntry: React.FC<{
           style={{
             paddingTop: 4,
             fontFamily: F.label,
-            fontSize: 10,
+            fontSize: small(10),
             letterSpacing: '.12em',
             textTransform: 'uppercase',
             color: C.brass,
@@ -655,7 +655,7 @@ const DreamEntryRow: React.FC<{ entry: DreamEntry; lead: boolean; onOpen: () => 
         style={{
           paddingTop: 4,
           fontFamily: F.label,
-          fontSize: 10,
+          fontSize: small(10),
           letterSpacing: '.12em',
           textTransform: 'uppercase',
           color: C.brass,
@@ -1281,7 +1281,7 @@ const OpenEntry: React.FC<{ eyebrow?: string | null; body: string; onOpen: () =>
       >
         {body}
       </p>
-      <div style={{ paddingTop: 4, fontFamily: F.label, fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: C.brass }}>
+      <div style={{ paddingTop: 4, fontFamily: F.label, fontSize: small(10), letterSpacing: '.12em', textTransform: 'uppercase', color: C.brass }}>
         {READ_IT}
       </div>
     </button>

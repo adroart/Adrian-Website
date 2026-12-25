@@ -20,7 +20,7 @@
  */
 
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { C, F } from './tokens';
+import { C, F, small } from './tokens';
 import { MARKS_DEFAULT } from './copy';
 import { CollectorStyles } from './styles';
 import { CollectorDisplay } from './display';
@@ -496,7 +496,7 @@ const CollectorShell = forwardRef<CollectorShellHandle, CollectorShellProps>(fun
           style={{
             margin: '14px 0 0',
             fontFamily: F.label,
-            fontSize: 10,
+            fontSize: small(10),
             letterSpacing: '.18em',
             textTransform: 'uppercase',
             color: C.inkQuiet,
@@ -645,7 +645,7 @@ const Controls: React.FC<{
           return (
             <Btn key={label} onClick={() => onJump(target)} tone={src ? 'drawn' : 'undrawn'}>
               {label}
-              <span className="collector-src-tag" style={{ fontSize: 10, letterSpacing: '.08em', opacity: 0.75, marginLeft: 7 }}>
+              <span className="collector-src-tag" style={{ fontSize: small(10), letterSpacing: '.08em', opacity: 0.75, marginLeft: 7 }}>
                 {src ?? 'new'}
               </span>
             </Btn>
@@ -693,7 +693,7 @@ const ReviewPanel: React.FC<{ notes: Note[]; source: string | null | undefined }
       <span
         style={{
           fontFamily: F.label,
-          fontSize: 9.5,
+          fontSize: small(9.5),
           letterSpacing: '.16em',
           textTransform: 'uppercase',
           color: C.inkQuiet,
@@ -721,7 +721,7 @@ const ReviewPanel: React.FC<{ notes: Note[]; source: string | null | undefined }
               style={{
                 display: 'block',
                 fontFamily: F.label,
-                fontSize: 8.5,
+                fontSize: small(8.5),
                 letterSpacing: '.16em',
                 textTransform: 'uppercase',
                 color: n.kind === 'call' ? C.brass : n.kind === 'gap' ? C.wrong : C.inkQuiet,
@@ -756,7 +756,7 @@ const Flows: React.FC<{ onStart: (v: View) => void }> = ({ onStart }) => (
       style={{
         display: 'block',
         fontFamily: F.label,
-        fontSize: 9.5,
+        fontSize: small(9.5),
         letterSpacing: '.16em',
         textTransform: 'uppercase',
         color: C.brass,
@@ -810,7 +810,7 @@ const Group: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
         flex: 'none',
         width: 190,
         fontFamily: F.label,
-        fontSize: 9.5,
+        fontSize: small(9.5),
         letterSpacing: '.16em',
         textTransform: 'uppercase',
         color: C.inkQuiet,
