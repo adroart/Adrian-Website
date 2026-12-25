@@ -75,3 +75,21 @@ test('commissioning a similar piece keeps its catalog ID and drops a mismatched 
   expect(body).not.toHaveProperty('source');
   expect(body).not.toHaveProperty('cardNumber');
 });
+
+test('says so when the request is saved but the studio email did not go out', async ({ page }, testInfo) => {
+  await page.route('**/api/inquire', route => route.fulfill({ json: { ok: true, emailed: false } }));
+  await page.route('**/api/auth/get-session', route => route.fulfill({ json: null }));
+  await page.goto('/creations/UL-102?from=mandalacodes&card=48');
+  await page.locator('label').filter({ has: page.locator('input[value="90 cm"]') }).click();
+  await page.getByRole('button', { name: /Continue to (options|review)/ }).click();
+  await page.getByRole('link', { name: 'Request to Purchase', exact: true }).first().click();
+  await page.getByLabel('Name', { exact: true }).fill('Synthetic Collector');
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('synthetic@example.test');
+  await page.getByRole('button', { name: 'Send purchase request' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Purchase request received.' })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('the email to the studio did not go through');
+  const link = await page.getByRole('link', { name: 'Please send it by email too' }).getAttribute('href');
+  expect(new URL(link!).searchParams.get('body')).toContain('Doorways Of The Unknown - 48');
+  await expect(page.getByText('is on its way to the studio')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('saved-not-emailed.png') });
+});

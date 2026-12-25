@@ -114,7 +114,7 @@ it('still emails when the inquiries table does not exist yet', async (t) => {
   assert.equal(send.mock.callCount(), 1);
 });
 
-it('answers success when the email fails but the inquiry is stored', async (t) => {
+it('keeps the inquiry and says so when the email fails', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'down' }, { status: 500 }));
   t.mock.method(console, 'error', () => {});
   const DB = fakeDb();
@@ -123,8 +123,21 @@ it('answers success when the email fails but the inquiry is stored', async (t) =
     env: { RESEND_API_KEY: 're_test_fixture', DB },
   });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true });
+  assert.deepEqual(await response.json(), { ok: true, emailed: false });
   assert.equal(DB.statements[1].args[0], 'failed');
+});
+
+it('keeps the inquiry when the mail key is missing, and refuses only when it could not be kept', async (t) => {
+  const send = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  const DB = fakeDb();
+  const kept = await onRequestPost({ request: inquiryRequest('192.0.2.65'), env: { DB } });
+  assert.equal(kept.status, 200);
+  assert.deepEqual(await kept.json(), { ok: true, emailed: false });
+  assert.match(DB.statements[0].sql, /INSERT INTO inquiries/);
+  assert.equal(DB.statements[1].args[0], 'failed');
+  const lost = await onRequestPost({ request: inquiryRequest('192.0.2.66'), env: {} });
+  assert.equal(lost.status, 503);
+  assert.equal(send.mock.callCount(), 0);
 });
 
 it('still reports an error when the email fails and nothing was stored', async (t) => {
