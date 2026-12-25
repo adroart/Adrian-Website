@@ -245,6 +245,8 @@ const GardenPiece: React.FC<{ art: Artwork }> = ({ art }) => {
 
   return (
     <div className="gx" data-v2="garden-piece" data-mode={mode} style={{ ['--warmth' as string]: warmth.toFixed(3) }}>
+      {/* The page's name, for anyone listening to it: the piece is a picture here. */}
+      <h1 className="sr-only">{displayTitle(art)}</h1>
       <Sky ids={sky} />
       <span ref={spark} className="gx-spark" aria-hidden />
 

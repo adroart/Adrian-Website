@@ -88,3 +88,11 @@ test('D12: the sign-in panel is not a white sheet on the dark site', async ({ pa
   });
   expect(light).toBeLessThan(80);
 });
+
+test('J25: a piece’s garden and its fire say which piece they are to a screen reader', async ({ page }) => {
+  await stub(page);
+  for (const path of ['/creations/creation-unfolding/garden', '/creations/creation-unfolding/begin', '/wall/SIG-112']) {
+    await page.goto(path);
+    await expect(page.locator('main').getByRole('heading', { level: 1 }), path).toHaveCount(1);
+  }
+});

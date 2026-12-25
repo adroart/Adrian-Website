@@ -391,6 +391,8 @@ const WallPage: React.FC = () => {
         (Adrian, 01:50 UTC 24 December 2026: "static, not scrolling"). */}
     <div className="v2-fire" data-wall-fire>
     <PieceRoom art={art} />
+    {/* Its holder reads the name below; a guest sees the piece itself, so the name is for anyone listening. */}
+    {!keeper && <h1 className="sr-only">{art.title}</h1>}
     {found && (
       <FireFound
         key={again}
