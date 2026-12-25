@@ -269,7 +269,7 @@ const PullBack: React.FC<{
   const ending = (
     <>
       <p className="v2-data text-v2-ink-muted">{at?.kind === 'studio' ? 'Its light · the studio, Bali' : `Its light · ${at?.label ?? ''}`}</p>
-      <p className="font-body text-base md:text-lg text-v2-ink max-w-[40ch]">Every work is a light on the globe, and the grid lines join them.</p>
+      <p className="font-body text-base md:text-lg text-v2-ink max-w-[40ch]">Every work is a light on the globe, and each one warms the land around it.</p>
       <Link to="/atlas" className="v2-link font-body text-sm">Explore the Atlas</Link>
       {globe.sample && <HonestLabel kind="placeholder">Sample lights on the preview, not real placements</HonestLabel>}
     </>

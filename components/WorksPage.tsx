@@ -10,6 +10,7 @@ import PieceLightSwatches, { lightDateLabel } from './PieceLightSwatches';
 import { lightHelpUrl } from '../utils/lightsDoor';
 import { LAUNCH_FLAGS } from '../launchFlags';
 import { piecePath } from '../utils/pieceSlug';
+import { countInWords } from '../data/v2/originLine';
 import ArrivalGate from './legacy/ArrivalGate';
 import PieceConstellation from './legacy/PieceConstellation';
 import KeeperPanel from './legacy/KeeperPanel';
@@ -293,12 +294,6 @@ function normalizeDraftArtwork(raw: any): DraftArtwork {
     };
 }
 
-function draftEditionLine(edition: DraftArtwork['edition']): string | null {
-    if (edition.size) return `Edition of ${edition.size}`;
-    if (edition.kind === 'unique') return 'Unique';
-    return null;
-}
-
 function DraftArtworkRecord({
     draft,
     identity,
@@ -314,7 +309,7 @@ function DraftArtworkRecord({
     legacyOn: boolean;
     followsIdentity: boolean;
 }) {
-    const editionLine = draftEditionLine(draft.edition);
+    const editionLine = countInWords(draft.edition);
     return (
         <section
             data-testid="draft-artwork-record"
@@ -351,7 +346,7 @@ function DraftArtworkRecord({
                                         <DetailRow label="Materials" value={draft.materials.join(', ')} />
                                     )}
                                     {draft.dimensions && <DetailRow label="Dimensions" value={draft.dimensions} />}
-                                    {editionLine && <DetailRow label="Edition" value={editionLine} />}
+                                    {editionLine && <DetailRow label="Original" value={editionLine} />}
                                     {draft.category && <DetailRow label="Category" value={draft.category} />}
                                     <DetailRow label="Identifier" value={draft.id} />
                                 </div>
@@ -514,7 +509,7 @@ function CatalogArtworkRecord({
                                     <DetailRow label="Year" value={artwork.year} />
                                     {artwork.material && <DetailRow label="Materials" value={artwork.material} />}
                                     {artwork.dimensions && <DetailRow label="Dimensions" value={artwork.dimensions} />}
-                                    {editionDisplay && <DetailRow label="Edition" value={editionDisplay} />}
+                                    {editionDisplay && <DetailRow label="Original" value={editionDisplay} />}
                                     {artwork.finish && <DetailRow label="Finish" value={artwork.finish} />}
                                     {artwork.createdLocation && <DetailRow label="Origin" value={artwork.createdLocation} />}
                                     <DetailRow label="Identifier" value={artwork.id} />
@@ -904,7 +899,7 @@ function PublicIdentityRecord({
                     <div className="max-w-md mx-auto mb-10 space-y-4 min-w-0">
                         <DetailRow label="Artist" value={identity.artistName} />
                         <DetailRow label="Artwork ID" value={identity.artworkId} />
-                        <DetailRow label="Edition" value={identity.edition.label} />
+                        <DetailRow label="Original" value={countInWords(identity.edition)} />
                         <DetailRow label="Public code" value={identity.publicCode} />
                         <DetailRow
                             label={identity.plateStatus === 'generated' ? 'Registration' : 'Plate status'}
@@ -1255,13 +1250,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 function getEditionLine(art: Artwork): string | null {
-    if (art.editionSize) {
-        if (art.editionNumber) {
-            return `${art.editionNumber} of ${art.editionSize}, signed and numbered`;
-        }
-        return `Edition of ${art.editionSize}`;
-    }
-    return art.edition || null;
+    return countInWords({ size: art.editionSize, number: art.editionNumber });
 }
 
 export default WorksPage;

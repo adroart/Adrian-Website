@@ -2,6 +2,7 @@ import type { Artwork } from '../../../types';
 import type { PublicPlateIdentity } from '../../../utils/publicRegistry';
 import { img as cldImg } from '../../../utils/media';
 import { ulAltText, ulCardNumber } from '../../../utils/universalLanguage';
+import { countInWords } from '../../../data/v2/originLine';
 
 export default function ArrivalScreen({
   artwork,
@@ -32,7 +33,7 @@ export default function ArrivalScreen({
         {artwork.description && <p className="collector-arrival-story">{artwork.longDescription || artwork.description}</p>}
         {identity && (
           <p className="collector-arrival-record">
-            Registered artwork record · {identity.edition.label} · {identity.publicCode}
+            Registered artwork record · {countInWords(identity.edition)} · {identity.publicCode}
           </p>
         )}
       </div>
