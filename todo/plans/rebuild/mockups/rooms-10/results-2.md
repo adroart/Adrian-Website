@@ -1,0 +1,41 @@
+# Round 10 · Batch 2
+
+Six pairs kept. I inspected all 16 images, including the four rejects. Each evening is a built-in ImageGen edit of its day view. All six hanging walls are bare. No people, lettering, logos or tropical cues visible. Each pair keeps the same framing and furniture layout. Small changes in contours and texture remain between exposures.
+
+| Take | Day / evening tries | Inspection |
+| --- | --- | --- |
+| cafe-A | 2 / 1 | Rejected the first image for chair feet overlapping the pedestal discs, a metallic globe base and possible figures through the window. The second has four grounded feet per chair and a lit globe on the left sill. Matching cups and tables feel staged. The tile joints wander. The banquette hides the floor junction. I estimated it at y 1258 behind the front kickboard at y 1314. |
+| cafe-B | 2 / 1 | First left chair landed on the disc base. Second has separate footprints, solid bench supports and a visible right floor lamp. The matching settings are close to symmetrical, though the chairs sit at different angles and depths. The chipped paint is busy. Reference line is about 157 cm up to clear the shade. Furniture measures the bench. The cups rise higher. |
+| boutique-A | 1 / 1 | Stone plinth sits on two visible short feet. The left ceramic lamp lights the plaster. The display is weighted left and the bags look deliberately lined up. Plaster loses some texture at dusk. The shaded left reveal is soft and shifts by about 10 px between views. |
+| boutique-B | 1 / 1 | Both slab supports meet the top and floor. The mushroom lamp lights the bowls. The repeated cream pottery looks styled. Side shelves are beyond the left opening. I used the opening edge at x 74, excluding the internal seam as a boundary. The floor rises slightly to the right, so the centre reading is approximate. |
+| companyreception-A | 1 / 1 | Recessed base under the stone desk, solid tub chairs, lit task and floor lamps. The repeated oak panel joints and very clean front make this the most formal view. Slight slope in the ceiling joint. The offset desk may be a little under 110 cm. |
+| companyreception-B | 2 / 2 | Rejected the first pair because the walnut desk looked closer to 88 cm high. The replacement has a taller continuous front and recessed foot, with a floor lamp left and dome lamp right. The near lounge chair is cropped. The two pools of light feel balanced, though the lamps differ. Counter height is still approximate. |
+
+## Scale
+
+I used the brief's nominal wall widths and the wall edges in the 2400 × 1600 JPGs. Wall height comes from the ceiling and rear floor junction at that scale. Furniture centres use the visible fronts. Furniture sizes are estimates allowing for foreground perspective, excluding lamps, stock and monitors. The generated views cannot establish exact physical dimensions or lens settings. Use the day coordinates for both exposures. The evening edits are close visually but do not register pixel for pixel.
+
+## Built-in ImageGen prompts
+
+Shared day prompt followed by the individual room text.
+
+Single 3:2 landscape color architectural photograph, candid magazine location scout, actual lived-in European interior in soft side window daylight. Level tripod 150cm up, rectilinear 35mm f8, dead square front elevation of the back wall, horizontal lines exactly level, verticals plumb. Include BOTH corners, narrow slivers of side spaces and floor line visible at ends, back wall fills 84 percent of width. The main subject is a huge completely EMPTY back wall from corner to corner, generous calm space for future artwork. Absolutely no wall fixtures, decoration, art, pictures, shelving, sconces, switches, signs, logos, lettering or people anywhere. Furniture low and realistically constructed, joints, supports and feet mechanically correct. Include a clearly visible freestanding lamp switched off to one side for later evening. Asymmetric furniture placement. Honest unretouched camera detail, scuffed surfaces, dust and small irregularities, nuanced natural light falloff, slight lens vignette, no perfect CGI staging or glossy render, no bronze, no tropical or Bali details.
+
+- **cafe-A** An old Lyon neighborhood coffee shop. 5m wide chalky buttercream uneven plaster, worn dark red brown hexagon tiles, low long oxblood upholstered bench on a solid oak socle, two round white marble bistro tables on black cast iron single pedestal disc bases, one solid bent plywood cafe chair per table slightly pulled out. Small white cups. Opal globe table lamp on a side ledge at far left beside window.
+- **cafe-B** Converted factory coffee bar in Leeds, 5m expanse of weathered pale painted brickwork, scratched grey concrete floor, simple low thick pine bench on block legs along wall, two small circular oak cafe tables on single black disc pedestals, two muted blue steel cafe chairs with four distinct legs, porcelain cups, tall black reading floor lamp with cream fabric drum shade near right end. Left industrial window.
+- **boutique-A** Small independent fashion boutique in Antwerp, 4.5m softly trowelled off-white plaster wall, worn pale oak parquet, low solid rectangular honed limestone monolithic display plinth with two different leather handbags and folded indigo knitwear. Sliver of garments hanging side-on at far right in adjoining space. Large ceramic lamp with ivory linen shade on left end of plinth.
+- **boutique-B** Quiet Milan artisan ceramics boutique. 4.5m dusty muted pink clay plaster with hand trowel marks, worn flecked terrazzo floor. Low chunky walnut display table with thick slab top and two broad vertical slab end supports, small clusters of handmade white porcelain bowls and jugs for sale, glowing-white glass mushroom table lamp switched OFF on right end. Shelf of pottery visible only in side bay beyond left corner.
+- **companyreception-A** Copenhagen architecture company office reception. 6m wall of warm pale naturally figured oak veneer panels with fine vertical joints, long 3.6m rectangular light grey limestone reception desk 110cm high with recessed black toe kick, back of one slim dark computer monitor and a black angular task lamp on left. Two low charcoal upholstered tub lounge chairs with solid bases grouped in right foreground. Scuffed concrete floor. Glazed office corridor beyond left.
+- **companyreception-B** Headquarters of a Turin engineering company. Six metre warm grey plaster wall, long 390cm wide 110cm high dark walnut slab fronted reception desk with subtle shadow gap at foot. One desktop computer seen from back, large white dome desk lamp toward right. Pair of low olive green upholstered armless lounge chairs on chunky oak plinth bases at left foreground. Honed limestone tile floor. Right side glass partition into workplace.
+
+Both café retries added the following instruction.
+
+CRITICAL: Place both chairs pulled well AWAY from tables, at least 40cm of visible bare floor between each chair and pedestal base. All four feet of each chair touch bare floor. Stagger positions, no mirror symmetry. No gold colored metals. Frosted window, nobody visible outside. Include ceiling line.
+
+The second companyreception-B day added the following instruction.
+
+Important: a tall standing reception counter for greeting visitors, substantial vertical front from plinth to top exactly 1.1 metre tall, width to height ratio 3.3 to 1. Monitor on a lower work surface behind counter, only its top visible. Leave clear wall above. Include ceiling line. Subtle signs of everyday use.
+
+All evening edits used the following instruction.
+
+Edit this exact photograph for time of day ONLY. Same locked tripod, 3:2 landscape, strictly pixel-identical composition, framing, scale, perspective, wall corners, all objects and every furniture detail. Switch ON the visible lamp(s) in the photograph, warm soft luminous shades, realistic localized light spill onto nearby surfaces. Early evening blue hour outside, no direct sunlight, warm interior ambient reflected light. Keep the large empty wall readable in soft warm midtones for displaying future art. Real architectural photography, nuanced exposure, retain fine textures. No new objects, no wall fixtures, no artwork, no people, no text, no CGI, no orange filter.

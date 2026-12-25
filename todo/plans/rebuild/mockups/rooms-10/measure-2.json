@@ -1,0 +1,176 @@
+{
+  "cafe-A": {
+    "day": "R10-cafe-A-day.jpg",
+    "evening": "R10-cafe-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1258,
+    "wallLeftPx": 236,
+    "ref": {
+      "aPx": [
+        236,
+        636
+      ],
+      "bPx": [
+        2311,
+        636
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 289
+    },
+    "furniture": {
+      "centreXPx": 1295,
+      "wCm": 490,
+      "hCm": 80
+    }
+  },
+  "cafe-B": {
+    "day": "R10-cafe-B-day.jpg",
+    "evening": "R10-cafe-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1184,
+    "wallLeftPx": 223,
+    "ref": {
+      "aPx": [
+        223,
+        528
+      ],
+      "bPx": [
+        2315,
+        528
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 260
+    },
+    "furniture": {
+      "centreXPx": 1200,
+      "wCm": 445,
+      "hCm": 40
+    }
+  },
+  "boutique-A": {
+    "day": "R10-boutique-A-day.jpg",
+    "evening": "R10-boutique-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1428,
+    "wallLeftPx": 199,
+    "ref": {
+      "aPx": [
+        199,
+        742
+      ],
+      "bPx": [
+        2256,
+        742
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 309
+    },
+    "furniture": {
+      "centreXPx": 909,
+      "wCm": 258,
+      "hCm": 49
+    }
+  },
+  "boutique-B": {
+    "day": "R10-boutique-B-day.jpg",
+    "evening": "R10-boutique-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1328,
+    "wallLeftPx": 74,
+    "ref": {
+      "aPx": [
+        74,
+        618
+      ],
+      "bPx": [
+        2204,
+        618
+      ],
+      "distanceCm": 450
+    },
+    "wallCm": {
+      "w": 450,
+      "h": 260
+    },
+    "furniture": {
+      "centreXPx": 1523,
+      "wCm": 250,
+      "hCm": 59
+    }
+  },
+  "companyreception-A": {
+    "day": "R10-companyreception-A-day.jpg",
+    "evening": "R10-companyreception-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1154,
+    "wallLeftPx": 132,
+    "ref": {
+      "aPx": [
+        132,
+        616
+      ],
+      "bPx": [
+        2283,
+        616
+      ],
+      "distanceCm": 600
+    },
+    "wallCm": {
+      "w": 600,
+      "h": 284
+    },
+    "furniture": {
+      "centreXPx": 813,
+      "wCm": 310,
+      "hCm": 98
+    }
+  },
+  "companyreception-B": {
+    "day": "R10-companyreception-B-day.jpg",
+    "evening": "R10-companyreception-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1181,
+    "wallLeftPx": 221,
+    "ref": {
+      "aPx": [
+        221,
+        679
+      ],
+      "bPx": [
+        2227,
+        679
+      ],
+      "distanceCm": 600
+    },
+    "wallCm": {
+      "w": 600,
+      "h": 311
+    },
+    "furniture": {
+      "centreXPx": 1280,
+      "wCm": 435,
+      "hCm": 102
+    }
+  }
+}

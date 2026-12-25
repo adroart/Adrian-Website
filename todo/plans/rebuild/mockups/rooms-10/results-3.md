@@ -1,0 +1,35 @@
+# Rooms 10 · Batch 3
+
+Six proposed pairs. I inspected all ten daylight generations and six evening edits. Each evening used the retained day as its source and took one edit. All six show a lit lamp, a clear back wall and a frontal view. No visible text, people or tropical cues. The files are 2400 × 1600 JPEGs, upscaled from 1536 × 1024 with Lanczos at quality 88.
+
+| Take | Day tries | Findings |
+| --- | ---: | --- |
+| soundhealing-A | 1 | The three blue bolsters sit in a very regular row. Creases, uneven plaster and worn boards help. The right paper lamp stands on short feet. Its outline shifts slightly at dusk. The mat ends run out of frame. |
+| soundhealing-B | 3 | First floor seam sloped. Second mats looked short and overlapped. Third has separate long mats and a lit ceramic lamp on the left. The two bolsters are almost mirrored, though the throws differ. Fine cracks cross the plaster. The evening window shows different exterior detail. |
+| bathroom-A | 1 | The centred enamel tub has a continuous foot and a floor filler on the right. The left opal lamp sits on a split log. Some window reflections stay bright at dusk. The wall base is irregular behind the tub. |
+| bathroom-B | 1 | Stone tub, left floor filler and right globe on a solid block. The matching stone and very round lamp look carefully staged. The towel folds and chipped tiles help. The centre floor seam is hidden. |
+| study-A | 3 | First pulls looked bronze. Second chair feet were cropped. Third shows wood pulls, aligned drawers, supported desktop, knee space and four grounded chair legs. The chair is almost dead centre. The green task light is visible on the left. The desk sits left of the wall midpoint. |
+| study-B | 1 | Both end panels support the top. Four steel legs meet the floor under the turned shell chair. The nearest foot just clears the frame. The clean desk edges and smooth light above the right shade look more staged than A. |
+
+## Scale and registration
+
+I located the corners and floor seams by eye and checked local brightness changes on both final JPEGs. The shared coordinates use the day image. At the sampled points the evening floor edge differs by at most 1 px. The largest detected corner difference is 5 px at the right of study-B. Rough plaster and changing shadows affect these readings. The pairs align visually but are not pixel-identical.
+
+The wall widths are the brief's nominal 500 and 350 cm. I used the corner span to calculate the 150 cm reference row and the floor-to-ceiling height. These are inferred dimensions. The bathrooms imply relatively low ceilings around 2.2 m. I sampled exposed floor seams beside the baths and desks. Furniture describes the row of mats at the bolsters, the bath body or the desk, excluding lamps and fillers. Width and height are estimates allowing for foreground perspective. The mat groups are the least certain.
+
+## Built-in image generation prompts
+
+Shared day prompt
+
+Single 3:2 landscape architectural photograph for an interiors journal, daylight, unstaged, shot level at 150cm with 35mm shift lens f/8 squarely perpendicular to the blank back wall, absolutely horizontal floor seam, straight verticals, one point perspective. Show entire back wall including both visible inside corners, narrow side walls, a sliver of ceiling and floor. Back wall fills 80 percent width, uninterrupted EMPTY from corner to corner, large clear centre. Nothing mounted, no switches outlets trim decor art frames mirrors signs or sconces. All objects low in bottom third. Real light falloff, slight vignette, scuffed edges and uneven hand finishing, tactile wear, dust, fine film grain. Avoid CGI polish, showroom symmetry, bronze, tropical motifs, Bali, text, people or logos.
+
+- **soundhealing-A** A former dance studio in Copenhagen used for sound baths, 5m wide warm ivory lime plaster wall, worn honey pine floor, tall side window at far left. Three oat linen floor mats coming toward camera with rumpled cylindrical muted blue grey bolsters, three graduated frosted quartz singing bowls low on right with felt striker. One distinct unlit ribbed white paper globe floor lamp on short black feet at far right.
+- **soundhealing-B** Sound healing studio in a converted English mill. 5m wide dusty clay pink plaster, old dark oak floorboards, steel casement daylight from right side. Two thick charcoal cotton mats with cylindrical flax bolsters and casually folded wool blankets. Small cluster of white crystal singing bowls on floor at left with mallet. One visible squat ceramic floor lamp with linen drum shade at far left, off. Perfectly level floor seam. Long narrow mats running lengthwise toward camera out of frame, space between them, absolutely no overlap. Blankets loosely folded.
+- **bathroom-A** Yorkshire house bathroom, 3.5m wide soft muted sage tadelakt wall, aged limestone flagstones, narrow left side sash window. Centred freestanding white enamel oval bath 170cm long with continuous pedestal base. Simple chrome floor mounted curved tub filler at right end. At left a low solid oak stump with a distinct unlit cordless opal mushroom lamp. Crumpled linen bathmat.
+- **bathroom-B** Lyon apartment bathroom with 3.5m wide pale warm sand plaster wall, weathered terracotta square floor tiles and daylight from right side window. Centred 175cm freestanding oval tub carved of solid pale honed limestone with thick rim, simple brushed nickel floor mounted filler at left end. A low rectangular stone block at right supporting a clearly visible portable unlit white frosted glass globe lamp with black base. Soft towel over right rim.
+- **study-A** A writer’s study in Edinburgh, 3.5m wide chalky cream plaster back wall, dark old oak boards, daylight from left side sash window. Centred vintage walnut 155cm desk with a bank of three drawers on left and solid slab support on right, real joinery, generous knee space. One simple low armless upholstered chair seen from behind pulled up to desk. Clearly visible dark green enamel gooseneck reading lamp off on left of desk. A few closed unmarked notebooks and pencil. Wood pulls only, no metallic hardware. Pull camera back to show all four chair feet with space below. Both corners visible. Black reading lamp.
+- **study-B** Quiet study in Helsinki, 3.5m wide deep smoky blue grey plaster wall, pale birch parquet, daylight through sheer curtain at extreme right side. Simple 165cm long blond ash writing desk centred, thick slab top on two end panels with clear knee space. One low black bent plywood shell chair with four black steel legs seen from rear slightly turned. A visible cream linen shade and ceramic base reading lamp off on right end of desk, a few loose blank pages, ceramic cup.
+
+Shared evening edit
+
+Edit this exact photo, lighting only. Same frame and geometry down to the pixel. Change daylight to blue hour evening, switch ON the visible existing lamp, real soft warm pool of light falling across blank wall with cool dim ambient window light. Keep room legible and photographic, no extra lights, no change to objects, textures, walls or composition.

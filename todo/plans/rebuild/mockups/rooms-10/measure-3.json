@@ -1,0 +1,176 @@
+{
+  "soundhealing-A": {
+    "day": "R10-soundhealing-A-day.jpg",
+    "evening": "R10-soundhealing-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1257,
+    "wallLeftPx": 174,
+    "ref": {
+      "aPx": [
+        174,
+        611
+      ],
+      "bPx": [
+        2327,
+        611
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 286
+    },
+    "furniture": {
+      "centreXPx": 963,
+      "wCm": 330,
+      "hCm": 22
+    }
+  },
+  "soundhealing-B": {
+    "day": "R10-soundhealing-B-day.jpg",
+    "evening": "R10-soundhealing-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1136,
+    "wallLeftPx": 97,
+    "ref": {
+      "aPx": [
+        97,
+        500
+      ],
+      "bPx": [
+        2218,
+        500
+      ],
+      "distanceCm": 500
+    },
+    "wallCm": {
+      "w": 500,
+      "h": 255
+    },
+    "furniture": {
+      "centreXPx": 1220,
+      "wCm": 265,
+      "hCm": 24
+    }
+  },
+  "bathroom-A": {
+    "day": "R10-bathroom-A-day.jpg",
+    "evening": "R10-bathroom-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1322,
+    "wallLeftPx": 210,
+    "ref": {
+      "aPx": [
+        210,
+        448
+      ],
+      "bPx": [
+        2250,
+        448
+      ],
+      "distanceCm": 350
+    },
+    "wallCm": {
+      "w": 350,
+      "h": 222
+    },
+    "furniture": {
+      "centreXPx": 1192,
+      "wCm": 170,
+      "hCm": 62
+    }
+  },
+  "bathroom-B": {
+    "day": "R10-bathroom-B-day.jpg",
+    "evening": "R10-bathroom-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1330,
+    "wallLeftPx": 127,
+    "ref": {
+      "aPx": [
+        127,
+        439
+      ],
+      "bPx": [
+        2207,
+        439
+      ],
+      "distanceCm": 350
+    },
+    "wallCm": {
+      "w": 350,
+      "h": 216
+    },
+    "furniture": {
+      "centreXPx": 1183,
+      "wCm": 175,
+      "hCm": 64
+    }
+  },
+  "study-A": {
+    "day": "R10-study-A-day.jpg",
+    "evening": "R10-study-A-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1361,
+    "wallLeftPx": 261,
+    "ref": {
+      "aPx": [
+        261,
+        487
+      ],
+      "bPx": [
+        2301,
+        487
+      ],
+      "distanceCm": 350
+    },
+    "wallCm": {
+      "w": 350,
+      "h": 229
+    },
+    "furniture": {
+      "centreXPx": 1169,
+      "wCm": 172,
+      "hCm": 74
+    }
+  },
+  "study-B": {
+    "day": "R10-study-B-day.jpg",
+    "evening": "R10-study-B-evening.jpg",
+    "kind": "render",
+    "imageW": 2400,
+    "imageH": 1600,
+    "floorPx": 1398,
+    "wallLeftPx": 100,
+    "ref": {
+      "aPx": [
+        100,
+        483
+      ],
+      "bPx": [
+        2236,
+        483
+      ],
+      "distanceCm": 350
+    },
+    "wallCm": {
+      "w": 350,
+      "h": 224
+    },
+    "furniture": {
+      "centreXPx": 1184,
+      "wCm": 170,
+      "hCm": 74
+    }
+  }
+}
