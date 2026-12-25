@@ -102,7 +102,7 @@ export const PassedRoom: React.FC<{
               }}
             >
               {entry.question && (
-                <span style={{ display: 'block', paddingBottom: 6, fontFamily: F.body, fontSize: 14, lineHeight: 1.4, color: C.inkQuiet }}>
+                <span style={{ display: 'block', paddingBottom: 6, fontFamily: F.body, fontSize: 'var(--text-meta)', lineHeight: 1.4, color: C.inkQuiet }}>
                   {entry.question}
                 </span>
               )}
@@ -110,12 +110,12 @@ export const PassedRoom: React.FC<{
                 className="collector-open-entry-text"
                 style={{
                   display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, overflow: 'hidden', overflowWrap: 'anywhere',
-                  fontFamily: F.display, fontWeight: 300, fontSize: 21, lineHeight: 1.36, color: C.inkWarm,
+                  fontFamily: F.display, fontWeight: 300, fontSize: 'var(--text-title-sm)', lineHeight: 1.36, color: C.inkWarm,
                 }}
               >
                 {entry.body}
               </span>
-              <span style={{ display: 'block', paddingTop: 6, fontFamily: F.body, fontSize: 12.5, color: C.inkQuiet }}>
+              <span style={{ display: 'block', paddingTop: 6, fontFamily: F.body, fontSize: 'var(--text-caption)', color: C.inkQuiet }}>
                 {dateOf(entry.writtenAt)}{shines(entry) ? ` · ${SHINING_STATUS}` : ''}
               </span>
             </button>
