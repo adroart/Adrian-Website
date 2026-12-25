@@ -77,6 +77,7 @@ Redrawn 24 December 2026. The heart of it is one piece with five places, always 
 | The QR on a plaque | `/qr/:n` | 1 to 64 open the card, others open the original's page | Works, permanent, not touched |
 | The oracle hub | `/oracle` | Out to mandalacodes.com | Works, but nothing on version 2 leads to it (gap J3) |
 | One account | Sign in on either site | The same person on both | Works |
+| The order people joined | `/atlas?face=planet` | A number on the line, or a light, turns the planet to its piece and opens its record. The open number at each end leads to `/door` (legacy) and `/creations` (new) (G82) | Works. Real numbers wait for migration 074 |
 | The dream board | `/atlas` | Built after the Mandala Codes wall. Its line to the other Atlas carries the opened piece | Works from here. The line back is Mandala Codes' to write (gap J11) |
 | Words left for a piece on either site | `/wall/:piece` here, the intention wall there | The fire here shows both, each saying where it was left (J16) | Works one way: Mandala Codes does not show the words left here yet |
 

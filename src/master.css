@@ -1273,6 +1273,10 @@
   --color-v2-globe-light: #ffe9c4;
   --color-v2-globe-glow: #f0a050;
   --color-v2-globe-arc: #e2ac68;
+  /* A piece from before the grid (G81): old ember, deeper than the gold of the others. */
+  --color-v2-globe-legacy: #ffd36b;
+  --color-v2-globe-legacy-glow: #b5480f;
+  --color-v2-globe-legacy-number: #ff8138;
   /* The globe's skin. 'metal' (default) follows the ChatGPT renders Adrian
      liked (globe-link G2 horizon, G5): a dark polished sphere, land as
      embossed warm metal catching one key light, a warm rim. 'glass' (fine
@@ -2354,11 +2358,61 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
   .v2-world[data-face='dreams'] .v2-world-ctl [data-ctl='zoom'] { display: none; }
   .v2-world[data-face='planet'] .v2-atlas-stage .v2-atlas-globe { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
   .v2-world-ctl [data-ctl='face'] { display: inline-block; }
-  .v2-world .v2-atlas-here { max-height: calc(100% - 5.5rem); }
+  .v2-world .v2-atlas-here { top: 5rem; max-height: calc(100% - 9rem); }
   .v2-world-wall { position: absolute; inset: 0 0 0 36%; max-width: none; margin: 0; overflow-y: auto; padding: 2rem clamp(1.25rem, 3vw, 3rem) 5rem; transition: transform 0.95s cubic-bezier(.45,.05,.2,1), opacity 0.6s ease 0.2s, visibility 0s; }
   .v2-world[data-face='planet'] .v2-world-wall { transform: translateX(60%); opacity: 0; visibility: hidden; transition: transform 0.95s cubic-bezier(.45,.05,.2,1), opacity 0.4s ease, visibility 0s 0.95s; }
 }
 @media (prefers-reduced-motion: reduce) { .v2-world .v2-atlas-stage, .v2-world-wall { transition: none; } }
+/* Who joined, and when (canon/rulings.md G81 to G86): the numbers either side of
+   zero, beside the planet (components/v2/atlas/Arrivals.tsx). */
+.v2-arrivals { position: relative; display: flex; flex-direction: column; gap: 1rem; padding: 0 1rem; }
+.v2-arrivals-bar { display: flex; flex-direction: column-reverse; min-width: 0; }
+/* One row of words, always. Where it is wider than a phone it slides sideways, as on See all (H25). */
+.v2-arrivals-words { display: flex; flex-wrap: nowrap; align-items: center; gap: 1.25rem; white-space: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1.25rem; -webkit-mask-image: linear-gradient(to right, black 88%, transparent); mask-image: linear-gradient(to right, black 88%, transparent); }
+.v2-arrivals-words::-webkit-scrollbar { display: none; }
+.v2-arrivals-words > *, .v2-arrivals-kinds > * { flex: none; }
+.v2-arrivals-kinds { display: flex; gap: 1.25rem; }
+.v2-arrivals-words .v2-word { min-height: 2.75rem; font-size: 0.8125rem; }
+.v2-claim-card .v2-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.v2-arrivals .v2-board-select { width: auto; min-height: 2.75rem; font-size: 0.9375rem; }
+.v2-claim-line { position: relative; display: flex; align-items: center; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; padding: 6rem 50% 0; pointer-events: none; -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
+.v2-claim-line::-webkit-scrollbar { display: none; }
+.v2-claim-number, .v2-claim-zero { pointer-events: auto; flex: none; min-width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 300; font-size: 1.1875rem; font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); transition: font-size 0.35s ease; }
+.v2-claim-number[data-legacy], .v2-claim-big[data-legacy], .v2-claim[data-legacy] { color: var(--color-v2-globe-legacy-number); }
+.v2-claim-number:hover { font-weight: 400; }
+.v2-claim-number[data-rare] { font-weight: 500; }
+.v2-claim-number[aria-pressed='true'] { font-size: 1.75rem; }
+.v2-claim-zero { color: var(--color-v2-ink-muted); border-inline: 1px solid var(--color-v2-line); }
+.v2-claim-next { opacity: 0.6; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.v2-claim-next:hover, .v2-claim-next:focus-visible { opacity: 1; }
+.v2-claim { position: absolute; left: 1.15rem; bottom: 2.3rem; font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); }
+.v2-glass.v2-claim-card { gap: 0.5rem; padding: 1.1rem 1.25rem; }
+.v2-claim-kind { font-size: 1.25rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.v2-claim-big { font-family: var(--font-display); font-weight: 200; font-size: 3rem; line-height: 1; color: var(--color-v2-globe-light); }
+.v2-claim-art { width: 100%; max-height: 13rem; object-fit: contain; }
+.v2-atlas-tag[data-bare] { background: none; border-color: transparent; padding: 0; }
+.v2-places-summary::after { content: ' +'; }
+details[open] > .v2-places-summary::after { content: ' −'; }
+@media (min-width: 1024px) {
+  .v2-arrivals { position: static; padding: 0; }
+  .v2-world[data-face='dreams'] .v2-arrivals { display: none; }
+  .v2-arrivals-bar { display: contents; }
+  .v2-arrivals-words { position: absolute; z-index: 2; right: clamp(1rem, 4vw, 3rem); top: 1.05rem; margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .v2-claim-line { position: absolute; z-index: 2; left: 50%; bottom: var(--claim-bottom, 4.5rem); width: min(34rem, 56%); padding: 9rem min(17rem, 28%) 0; transform: translateX(-50%); }
+  .v2-glass.v2-claim-card { position: absolute; z-index: 3; right: clamp(1rem, 4vw, 3rem); top: 5rem; width: 19rem; max-height: calc(100% - 9.5rem); overflow-y: auto; }
+}
+/* Between a tablet and a full laptop the row slides, so it never meets the words on its left. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .v2-world-ctl { gap: 0.25rem 0.75rem; }
+  .v2-arrivals-words { max-width: calc(100% - 25rem); padding-right: 2rem; overflow-x: auto; -webkit-mask-image: linear-gradient(to right, black 88%, transparent); mask-image: linear-gradient(to right, black 88%, transparent); }
+}
+/* On a phone the numbers curve under the planet and one row of words follows. The page is already named by
+   "Globe" above, and fingers do the zooming, so the title and the zoom words wait for a screen reader or a key. */
+@media (max-width: 1023px) {
+  .v2-world .v2-atlas-stage { min-height: 0; padding: 4.75rem 0 0; }
+  .v2-atlas-tag[data-bare], .v2-world-ctl:not(:focus-within) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .v2-claim-line { margin-top: -5.25rem; }
+}
 /* A small rubber stamp on sample words (Adrian, 12:48 16 December). */
 .v2-sample-stamp {
   display: inline-block;
@@ -3466,6 +3520,8 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
   .v2-see-row > * { flex: none; }
 }
 
+/* Round 2: the writings page's "Read it" keeps to the 12px floor (the shared .btn sets 11px). */
+.v2-wlead-go { font-size: var(--v2-text-label); }
 /* The small labels on the older pages worn in version 2 (a writing's date and length) read at 12px, never 11 (audit, 25 December). */
 [data-v2-worn] .text-label { font-size: var(--text-xs); }
 /* H26: the collection's label on the opening sits on a soft ground, so the field's last rows fade behind its words instead of running through them. */
@@ -3474,3 +3530,8 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
 /* H27: home writings as open rows, no boxes, a hairline between them. */
 .v2-writings-grid .v2-tag.v2-tag-door { background: none; border: 0; border-top: 1px solid var(--color-v2-line); box-shadow: none; backdrop-filter: none; padding-inline: 0; }
 .v2-writings-more li:last-child .v2-tag.v2-tag-door { border-bottom: 1px solid var(--color-v2-line); }
+
+/* Round 4: on version 2 the old welcome page's small lines read clearly on its dark ground (they measured 2.84:1) and at 12px; the live site is unchanged. */
+[data-v2-welcome] .text-label { font-size: var(--text-xs); }
+[data-v2-welcome] .text-stone-500, [data-v2-welcome] .text-stone-600:not(:hover) { color: var(--color-stone-300); }
+[data-v2-welcome] a.text-label { display: inline-block; padding-block: 0.75rem 0.25rem; }

@@ -775,3 +775,25 @@ export async function readGuestFeeding(env) {
     return new Map();
   }
 }
+
+/**
+ * For the works nobody holds yet (canon/rulings.md G84): how many different
+ * people have words standing with each, by catalogue id, whether they left them
+ * on the work's public wall or by the mark on an original still at the studio.
+ * People, never posts or words, so writing more adds nothing (G5).
+ */
+export async function readUnclaimedWarmth(env) {
+  try {
+    const found = rows(await env.DB.prepare(
+      `SELECT COALESCE(piece.piece_id, post.artwork_id) AS work, COUNT(DISTINCT post.author_user_id) AS n
+         FROM piece_wall_posts post
+         LEFT JOIN keeper_pieces piece ON piece.public_code = post.artwork_id
+        WHERE ${SHOWN}
+          AND NOT EXISTS (SELECT 1 FROM collector_claim_ordinals held WHERE held.keeper_piece_id = piece.id)
+        GROUP BY work ORDER BY work ASC`,
+    ).all());
+    return new Map(found.map((row) => [row.work, Number(row.n) || 0]));
+  } catch {
+    return new Map();
+  }
+}
