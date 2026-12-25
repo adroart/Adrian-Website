@@ -1596,6 +1596,7 @@ export async function redeemFirstBindInvitation(token: string): Promise<ApiOutco
 interface AtlasIdentityRow {
   publicCode: string | null;
   ordinal: number | null;
+  number?: number;
   brightness?: unknown;
 }
 
@@ -1628,8 +1629,9 @@ export async function getAtlasPlacement(publicCode: string): Promise<ApiOutcome<
       if (!isRecord(identity)) continue;
       const row = identity as unknown as AtlasIdentityRow;
       if (row.publicCode === publicCode) {
+        // The number people read: below zero for a piece from before the grid (canon/rulings.md G82).
         const ordinal = typeof row.ordinal === 'number' && Number.isSafeInteger(row.ordinal) && row.ordinal > 0
-          ? row.ordinal
+          ? row.number ?? row.ordinal
           : null;
         const glow = ordinal !== null && isGridGlowStep(row.brightness) ? row.brightness : null;
         return { ok: true, status, data: { ordinal, glow } };

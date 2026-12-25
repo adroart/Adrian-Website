@@ -159,7 +159,7 @@ Words that were tried and retired, so they are not brought back: **steward** (th
 20. **Honest scale.** "Never claim a crowd. Claim the pieces." Being early is the privilege. "Do not build a surface whose magic depends on a crowd that does not exist yet." "A filter must dim, never empty, the map." (WORDING, JOURNEY)
 21. **Honest permanence.** "Forever" is allowed in his voice because the record travels with the piece. It is never promised for hosting of heavy media. The backing is real: a Piece Record file per piece that opens with no website, a chained ledger, an encrypted archive, a successor's handbook. (WORDING, RECORD)
 22. **The registry does not depend on a sale.** A piece can be registered with no payment at all. A sale is one more door, never the door. (JOURNEY, REGISTRY)
-23. **Every work is on the map from the day it is made.** Unregistered works rest dim at the studio in Bali. "never attach a holder, a sale or a dream to an ember." (MC-THINK)
+23. **Every work is on the map from the day it is made.** Unregistered works rest dim at the studio in Bali. "never attach a holder, a sale or a dream to an ember." (MC-THINK) *Superseded in part, 25 December 2026: people's words warm an ember (rulings.md G84).*
 24. **The hexagram ring is not the way in.** Stated twice. "What does not survive the move. The hexagram ring as the way to browse. It is the index of the 64. All other work needs a different way in, by series or year or where it lives." (JOURNEY) And on the Mandala Codes globe itself: "The orbit ring of code glyphs is a mess and leaves the default experience." "Cohesion before interconnection." (MC-ATLAS, Part II.5) The 64 keep "their beloved index" as a list below the globe.
 25. **The dream text lives in the opened piece only.** Rotating dreams on the globe, dream hopping and timed hints were retired on 16 November 2026. The connection lines stayed. (mandalacodes `todo/plans/atlas-simplification-2026-11-16.md`)
 26. **No plate is engraved until one marked test piece proves the whole path.** (JOURNEY, CHARTER)
@@ -190,7 +190,7 @@ Everything below sits behind one switch, `livingLegacy`, which is off. Nothing o
 - Registering an artwork with its permanent public code and encrypted Ownership Code, with or without a plate. The QR resolver. The public record and certificate.
 - First registration by code, wrong code, already held, the second claimant, safe retries.
 - Placement and name choices, and the public feed that honours them.
-- The Light number, permanent, in claim order.
+- The Light number, permanent, in claim order, either side of zero (rulings.md G82).
 - The dream with its four scopes, the yearly ritual, letters for kin, anniversaries and passings.
 - The invitation for a piece with no code: single use, tied to one piece and one verified email, with expiry and revoke. Its letter screen and words.
 - **The reconnection workspace for pieces sold long ago** (Studio, Collector sales). Adrian can start with nothing but an email and a memory, keep a case open for years, add the collector's photograph privately, identify the piece later, register it and send the invitation. A sale records prices and buyer privately. A creator's message and a chosen certificate picture stay sealed until the piece is claimed, then show.

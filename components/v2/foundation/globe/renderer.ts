@@ -15,7 +15,8 @@ import type { IgnitionFrame } from './ignition';
 import { clusterLights, places, swarmOffset, swarmRadius, type Cluster } from './cluster';
 import { buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
 import { kinLines, type KinLine } from './kin';
-import { GRID_LOOK, arcFed, arcLift, arcPath, arcPoint, arcTaper, gridBreath, pulseAt } from './arcs';
+import { atlasShare } from './lights';
+import { GRID_LOOK, ORDER_LINE, arcFed, arcLift, arcPath, arcPoint, arcTaper, gridBreath, pulseAt } from './arcs';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
 export type GlobeMode = 'horizon' | 'behind' | 'piece' | 'pullback' | 'standing' | 'atlas' | 'ignition';
@@ -48,6 +49,12 @@ export interface SceneLight {
   focus?: boolean;
   /** The works this light is, so a touched light can find its kin (G54). */
   artworkIds?: string[];
+  /** The original's own key, and what kind of light it is (G81, G85). */
+  key?: string;
+  /** Its place in the order people joined: 1, 2, 3 for new pieces, -1, -2, -3 for legacy ones (G82). */
+  number?: number;
+  legacy?: boolean;
+  rare?: 'signature' | 'commission';
 }
 
 export interface GlobeScene {
@@ -84,6 +91,13 @@ export interface GlobeHandle {
    * related piece and the planet turns to bring its place forward).
    */
   lookAt(place: { lat: number; lng: number } | null): void;
+  /**
+   * On the Atlas: how present each light is (0 to 1, in scene order; null for
+   * all fully there), whether the line joining them in order may show, and the chosen one.
+   */
+  arrange(levels: readonly number[] | null, ordered: boolean, chosen: string | null): void;
+  /** Draws the line from one light to the next, by their keys, a light at its tip (G82). */
+  send(from: string, to: string, ms: number): void;
   /** Called after every frame with the focus light's place on screen (null without one). */
   onFocus(listener: ((p: FocusPoint | null) => void) | null): void;
   /** On the Atlas: called with the scene index of a light the visitor tapped. */
@@ -343,10 +357,47 @@ function glowSprite(stops: Array<[number, RGB, number]>, px = 128): HTMLCanvasEl
   return c;
 }
 
+/**
+ * A signature piece's light (G85): the same glow with four long soft rays, the
+ * way a bright star reads to the eye. Light only, no outline.
+ */
+function raySprite(core: RGB, halo: RGB, px = 256): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = px;
+  const g2 = c.getContext('2d');
+  if (!g2) return null;
+  const r = px / 2;
+  g2.translate(r, r);
+  g2.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 2; k += 1) {
+    g2.save();
+    g2.rotate((k * Math.PI) / 2);
+    g2.scale(1, 0.05);
+    const g = g2.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, rgba(core, 1));
+    g.addColorStop(0.25, rgba(core, 0.6));
+    g.addColorStop(0.6, rgba(halo, 0.22));
+    g.addColorStop(1, rgba(halo, 0));
+    g2.fillStyle = g;
+    g2.beginPath();
+    g2.arc(0, 0, r, 0, Math.PI * 2);
+    g2.fill();
+    g2.restore();
+  }
+  return c;
+}
+
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
 /** A light's true size, soft limited to the feed's range so a stray value never overdraws. */
 const lightSize = (l: SceneLight | undefined) => Math.max(0.8, Math.min(1.6, Number.isFinite(l?.size) ? (l?.size as number) : 1));
+/**
+ * How far a light stands off the planet, in radii: a piece someone keeps
+ * pouring into rises (Adrian, 25 December 2026: "Someone who puts a lot of
+ * energy into their piece, it should raise."). The base glow stays on the ground.
+ */
+export const lightRise = (warmth: number): number => 0.075 * clamp01((warmth - 0.7) / 0.3);
 /** A light's glow as 0 to 1 warmth; the base glow when the scene gives none. */
 const lightGlow = (l: SceneLight | undefined) => clamp01(Number.isFinite(l?.glow) ? (l?.glow as number) : 0.6);
 
@@ -409,6 +460,12 @@ export function createGlobe(
   // Stamps for the many: a light's glow (G37), a crowd's haze, a line's travelling light.
   const lightSprite = glowSprite([[0, light, 1], [0.12, light, 0.85], [0.3, glow, 0.42], [0.6, glow, 0.12], [1, glow, 0]]);
   const hazeSprite = glowSprite([[0, arcColour, 0.16], [1, arcColour, 0]]);
+  const legacyLight = cssColour(host, '--color-v2-globe-legacy', [255, 211, 107]);
+  const legacyNumber = cssColour(host, '--color-v2-globe-legacy-number', [255, 129, 56]);
+  const legacyGlow = cssColour(host, '--color-v2-globe-legacy-glow', [181, 72, 15]);
+  const legacySprite = glowSprite([[0, legacyLight, 1], [0.12, legacyLight, 0.85], [0.3, legacyGlow, 0.5], [0.6, legacyGlow, 0.15], [1, legacyGlow, 0]]);
+  const starSprite = raySprite(light, glow);
+  const legacyStarSprite = raySprite(legacyLight, legacyGlow);
   const pulseSprite = glowSprite([[0, light, 0.9], [1, light, 0]], 32);
   const ground = cssColour(host, '--color-v2-ground', [20, 16, 11]);
   const raised = cssColour(host, '--color-v2-raised', [34, 26, 19]);
@@ -568,6 +625,19 @@ export function createGlobe(
   /** Where each light is seated on the planet, eased, in world space (so a turn never leaves it behind). */
   let seats: Array<Vec3 | undefined> = [];
   let anyCrowd = false;
+  /** How present each light is (G86), eased toward what the page asked for. */
+  let levels: readonly number[] | null = null;
+  let presence: number[] = [];
+  let settling = false;
+  let orderOn = false;
+  let chosenKey: string | null = null;
+  let courier: { from: number; to: number; ms: number; t0?: number } | null = null;
+  const courierAt = (t: number) => {
+    if (!courier) return 0;
+    courier.t0 ??= t;
+    return still ? 1 : clamp01((t - courier.t0) / courier.ms);
+  };
+  const levelOf = (i: number) => levels?.[i] ?? 1;
   /** True while the grid's lines are on screen and moving (pulses, breath). */
   let webAlive = false;
   /** A26 hover: the place the pointer rests on, its lines awake. */
@@ -661,7 +731,7 @@ export function createGlobe(
       case 'behind':
         return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
       default:
-        return { r: Math.min(w, h) * 0.46 * zoom, cx: w / 2, cy: h / 2, lat: tilt, lng: c.lng - spin, web: 1, others: 1 };
+        return { r: Math.min(w, h) * atlasShare(w, h) * zoom, cx: w / 2, cy: h / 2, lat: tilt, lng: c.lng - spin, web: 1, others: 1 };
     }
   }
 
@@ -721,7 +791,7 @@ export function createGlobe(
       earthAt(EARTH_TEXTURE_FINE);
     }
     draw(t, dt);
-    if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || ((anyCrowd || webAlive) && !still))) kick();
+    if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || settling || courier || ((anyCrowd || webAlive) && !still))) kick();
   }
 
   function kick() {
@@ -736,13 +806,13 @@ export function createGlobe(
    */
   let poolKey = '';
   function landPools(): Float32Array {
-    const key = `${points.length}|${sceneLights.map((l) => lightGlow(l).toFixed(2)).join()}`;
+    const key = `${points.length}|${sceneLights.map((l, i) => `${lightGlow(l).toFixed(2)}:${(presence[i] ?? 1).toFixed(1)}`).join()}`;
     if (key === poolKey) return poolData;
     poolKey = key;
     poolData.fill(0);
     const { clusters: gathered } = clusterLights(sceneLights, 0.05);
     gathered
-      .map((c) => ({ vec: c.vec, w: c.members.reduce((sum, m) => sum + lightSize(sceneLights[m]) * (0.25 + lightGlow(sceneLights[m])), 0) }))
+      .map((c) => ({ vec: c.vec, w: c.members.reduce((sum, m) => sum + (presence[m] ?? 1) * lightSize(sceneLights[m]) * (0.25 + lightGlow(sceneLights[m])), 0) }))
       .sort((a, b) => b.w - a.w)
       .slice(0, 32)
       .forEach((pl, i) => poolData.set([pl.vec[0], pl.vec[1], pl.vec[2], Math.min(2.4, 0.35 * pl.w)], i * 4));
@@ -774,6 +844,15 @@ export function createGlobe(
     const Z: Vec3 = [cb * sa, sb, cb * ca];
     const pr = (p: Vec3): [number, number, number] => [V.cx + dot(p, X) * V.r, V.cy - dot(p, Y) * V.r, dot(p, Z)];
     lastView = { V, X, Y, Z };
+    settling = false;
+    const settle = still ? 1 : 1 - Math.exp(-dt / 260);
+    points.forEach((_, i) => {
+      const goal = levelOf(i);
+      const now = presence[i] ?? goal;
+      const next = Math.abs(goal - now) < 0.01 ? goal : now + (goal - now) * settle;
+      if (next !== goal) settling = true;
+      presence[i] = next;
+    });
 
     const sphere = !!(gl && program && textureReady);
     if (gl && program) {
@@ -867,21 +946,24 @@ export function createGlobe(
       }
       strokes.clear();
     };
-    const pulses: Array<[number, number, number]> = [];
+    const pulses: Array<[number, number, number, HTMLCanvasElement]> = [];
     const flushPulses = () => {
-      if (!pulseSprite) return;
-      for (const [x, y, a] of pulses) {
+      for (const [x, y, a, sprite] of pulses) {
         ctx.globalAlpha = a;
-        ctx.drawImage(pulseSprite, x - 4, y - 4, 8, 8);
+        ctx.drawImage(sprite, x - 4, y - 4, 8, 8);
       }
       ctx.globalAlpha = 1;
       pulses.length = 0;
     };
-    const traceArc = (pa: Vec3, pb: Vec3, drawn: number, width: number, colour: RGB, alpha: number, edge: number, fa: number, fb: number) => {
+    const traceArc = (pa: Vec3, pb: Vec3, drawn: number, width: number, colour: RGB, alpha: number, edge: number, fa: number, fb: number, ha = 0, hb = 0) => {
+      // `ha` and `hb`: how far each end's light stands off the planet, so the line meets it.
+      const off = (p: Vec3, u: number): Vec3 => { const k = 1 + ha * (1 - u) + hb * u; return [p[0] * k, p[1] * k, p[2] * k]; };
       // Both ends well behind the planet: nothing of the low arc can show.
       if (dot(pa, Z) < -0.12 && dot(pb, Z) < -0.12) return false;
-      const lift = arcLift(pa, pb, look);
-      const pts = arcPath(pa, pb, lift, drawn).map(pr);
+      // Kept inside the picture and under the words above it: on a phone the planet almost fills its box, so the arc runs lower.
+      const room = Math.min(0.09, (Math.min(V.cx, V.cy) - 3) / V.r - 1) - Math.max(ha, hb);
+      const lift = Math.min(arcLift(pa, pb, look), mode === 'atlas' && V.r < Math.min(V.cx, V.cy) ? Math.max(0.005, room) : 1);
+      const pts = arcPath(pa, pb, lift, drawn).map((p, k, all) => pr(off(p, (k / (all.length - 1)) * drawn)));
       if (pts.every((q) => shown(q) < 1)) return false;
       const fed = arcFed(fa, fb, look);
       // The faint ground trace under the arc, on the facing side only.
@@ -900,9 +982,11 @@ export function createGlobe(
       }
       // A small light travels the line, slower on the long ones.
       if (look.pulse && !still && drawn >= 1 && edge >= 0) {
-        const q = pr(arcPoint(pa, pb, pulseAt(t, pa, pb, edge), lift));
+        const at = pulseAt(t, pa, pb, edge);
+        const q = pr(off(arcPoint(pa, pb, at, lift), at));
         const vis = shown(q);
-        if (vis >= 1 && pulseSprite) pulses.push([q[0], q[1], Math.min(1, alpha * fed)]);
+        const sprite = colour === legacyNumber ? legacySprite : pulseSprite;
+        if (vis >= 1 && sprite) pulses.push([q[0], q[1], Math.min(1, alpha * fed), sprite]);
       }
       return true;
     };
@@ -940,6 +1024,30 @@ export function createGlobe(
         if (traceArc(clusters[ci].vec, clusters[cj].vec, 1, 0.9, arcColour, Math.min(1, 0.32 * V.web), edge, feedOf[ci], feedOf[cj])) webAlive = true;
       }
     }
+    // G82: one line joins the pieces in the order people joined, 1 to 2 to 3, and legacy pieces have the same in their
+    // own colour. It leaves out whatever a filter leaves out, and grows fainter as it grows longer, so it stays a web.
+    if (orderOn && !ignition) {
+      const awake = sceneLights.findIndex((l) => l.key && l.key === chosenKey);
+      const near = awake >= 0 ? awake : hoverCluster >= 0 ? sceneLights.findIndex((l, i) => l.number && clusterOf[i] === hoverCluster) : -1;
+      const height = (i: number) => Math.min(lightRise(lightGlow(sceneLights[i])), 30 / V.r) * (presence[i] ?? 1);
+      for (const old of [false, true]) {
+        const colour = old ? legacyNumber : arcColour;
+        const chain = sceneLights.map((_, i) => i)
+          .filter((i) => sceneLights[i].number && Boolean(sceneLights[i].legacy) === old && levelOf(i) > 0.5 && points[i])
+          .sort((a, b) => Math.abs(sceneLights[a].number!) - Math.abs(sceneLights[b].number!));
+        const woken = near >= 0 && Boolean(sceneLights[near].legacy) === old;
+        const rest = Math.max(0.2, 0.6 * Math.min(1, Math.sqrt(24 / Math.max(1, chain.length))));
+        for (let k = 0; k < chain.length - 1; k += 1) {
+          const [a, b] = [chain[k], chain[k + 1]];
+          const own = woken && (a === near || b === near);
+          const alpha = own ? 1 : woken ? Math.min(0.8, rest * 1.3) : ORDER_LINE === 'always' || levels?.includes(0) ? rest * (near >= 0 ? 0.6 : 1) : 0;
+          if (alpha && traceArc(seats[a] ?? points[a], seats[b] ?? points[b], 1, own ? 2 : 1.3, colour, alpha, k, 1, 1, height(a), height(b))) webAlive = true;
+        }
+        if (courier && Boolean(sceneLights[courier.to].legacy) === old && points[courier.from] && points[courier.to]) {
+          traceArc(seats[courier.from] ?? points[courier.from], seats[courier.to] ?? points[courier.to], ease(courierAt(t)), 1.6, colour, 0.9, -1, 1, 1, height(courier.from), height(courier.to));
+        }
+      }
+    }
     flushStrokes();
     flushPulses();
 
@@ -965,7 +1073,7 @@ export function createGlobe(
       if (a[2] < 0.02) return;
       const reach = swarmRadius(c.members.length, crowdSpacing(c.members.length, spacing)) * 1.35 + 6;
       if (hazeSprite) {
-        ctx.globalAlpha = V.others;
+        ctx.globalAlpha = V.others * Math.max(...c.members.slice(0, 40).map((m) => presence[m] ?? 1));
         ctx.drawImage(hazeSprite, a[0] - reach, a[1] - reach, reach * 2, reach * 2);
         ctx.globalAlpha = 1;
       }
@@ -981,12 +1089,18 @@ export function createGlobe(
     // Added as light, so a glow still shines on the bright land.
     ctx.globalCompositeOperation = 'lighter';
     points.forEach((p, i) => {
-      const c = pr(seats[i] ?? p);
-      if (c[2] < 0.02) return;
+      const seat = seats[i] ?? p;
+      const here = presence[i] ?? 1;
+      if (here < 0.01) return;
+      // A well fed light stands off the ground, never further than a finger's width on screen.
+      const up = 1 + Math.min(lightRise(lightGlow(sceneLights[i])), 30 / V.r) * here;
+      const c = pr([seat[0] * up, seat[1] * up, seat[2] * up]);
+      // Over the horizon, unless it stands high enough to be seen past the edge.
+      if (dot(seat, Z) < 0.02 && (up < 1.005 || shown(c) < 1)) return;
       lastLightPos[i] = [c[0], c[1]];
       const isFocus = i === focusIndex;
       const igniting = ignition && i === ignition.index ? ignition.frame : null;
-      const alpha = igniting ? igniting.lightPresence : isFocus ? 1 : V.others;
+      const alpha = igniting ? igniting.lightPresence : (isFocus ? 1 : V.others) * here;
       if (alpha < 0.01) return;
       const crowd = clusters[clusterOf[i]]?.members.length ?? 1;
       const crowded = crowd > 1;
@@ -1001,12 +1115,52 @@ export function createGlobe(
       // In a crowd the glows are shorter, so each light stays its own.
       const reach = z * 4 * (crowded ? 0.6 : 1);
       const bright = (0.45 + 0.75 * warmth) * alpha;
-      if (!lightSprite) return;
-      ctx.globalAlpha = Math.min(1, bright);
-      ctx.drawImage(lightSprite, c[0] - reach, c[1] - reach, reach * 2, reach * 2);
+      const old = sceneLights[i].legacy;
+      const sprite = old ? legacySprite : lightSprite;
+      if (!sprite) return;
+      const stamp = (x: number, y: number, r: number, a: number, s2 = sprite) => {
+        ctx.globalAlpha = Math.min(1, a);
+        ctx.drawImage(s2, x - r, y - r, r * 2, r * 2);
+      };
+      const rare = igniting ? undefined : sceneLights[i].rare;
+      if (rare === 'commission') {
+        // Made for one person, with them: two lights holding each other (G85).
+        const turn = clock / 2600 + i;
+        // Never so small that the two read as one: the pair is what makes it rare.
+        const apart = Math.max(5, z * 2.2);
+        const dx = Math.cos(turn) * apart;
+        const dy = Math.sin(turn) * apart * 0.62;
+        stamp(c[0], c[1], reach * 1.9, bright * 0.45);
+        stamp(c[0] + dx, c[1] + dy, reach * 0.85, bright);
+        stamp(c[0] - dx, c[1] - dy, reach * 0.85, bright);
+      } else {
+        stamp(c[0], c[1], reach, bright);
+      }
+      if (rare === 'signature') {
+        const star = old ? legacyStarSprite : starSprite;
+        // At the studio, where many rest at one point, the rays stay short and quiet.
+        if (star) stamp(c[0], c[1], reach * (crowded ? 1.3 : 2.3) * (still ? 1 : 0.94 + 0.06 * Math.sin(t / 1300 + i)), bright * (crowded ? 0.5 : 0.9), star);
+      }
     });
+    // The light at the tip of the line as it runs from one claim to the next (G82), with a short tail.
+    if (courier && points[courier.from] && points[courier.to]) {
+      const u = courierAt(t);
+      const a = seats[courier.from] ?? points[courier.from];
+      const b2 = seats[courier.to] ?? points[courier.to];
+      const rise = arcLift(a, b2, look);
+      const old = sceneLights[courier.to].legacy;
+      for (let k = 9; k >= 0; k -= 1) {
+        const at = pr(arcPoint(a, b2, ease(Math.max(0, u - k * 0.022)), rise));
+        if (shown(at) < 1) continue;
+        const r = (k ? 9 : 15) * (1 - k * 0.07);
+        const s2 = old ? legacySprite : lightSprite;
+        ctx.globalAlpha = k ? 0.5 * (1 - k / 10) : 1;
+        if (s2) ctx.drawImage(s2, at[0] - r, at[1] - r, r * 2, r * 2);
+      }
+    }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+    if (courier && (still || (courier.t0 !== undefined && t - courier.t0 >= courier.ms))) courier = null;
     lastAnchors = anchors;
     if (hereListener && mode === 'atlas') {
       // A21: zoomed in, the place nearest the middle of the screen is "here".
@@ -1196,7 +1350,7 @@ export function createGlobe(
       let hit = -1;
       let hitD = 11;
       lastLightPos.forEach((q, i) => {
-        if (!q) return;
+        if (!q || (presence[i] ?? 1) < 0.4) return;
         const d = Math.hypot(q[0] - x, q[1] - y);
         if (d < hitD) {
           hitD = d;
@@ -1275,6 +1429,22 @@ export function createGlobe(
       edges = placeEdges;
       clusterKey = '';
       seats = [];
+      levels = null;
+      presence = [];
+      courier = null;
+      kick();
+    },
+    arrange(next, ordered, chosen) {
+      levels = next;
+      orderOn = ordered;
+      chosenKey = chosen;
+      kick();
+    },
+    send(from, to, ms) {
+      const at = (key: string) => sceneLights.findIndex((l) => l.key === key);
+      const a = at(from);
+      const b = at(to);
+      courier = a >= 0 && b >= 0 ? { from: a, to: b, ms } : null;
       kick();
     },
     setProgress(p, a = 1) {

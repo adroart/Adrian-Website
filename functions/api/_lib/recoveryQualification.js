@@ -7,10 +7,16 @@ import { IDENTITY_BACKUP_SCHEMA_VERSION } from './identityBackup.js';
 
 export const RECOVERY_VERIFIER_VERSION = 'copied-plate-v1';
 export const IDENTITY_RECOVERY_VERIFIER_VERSION = 'copied-identity-v1';
+/**
+ * Raise this when the code that makes or reads a backup changes, so every proof
+ * is made again. Never tie it to the deployment: each release of the site would
+ * then cancel the proof of every piece, and no keeper could take one until the
+ * studio had checked them all again.
+ */
 export const RECOVERY_BUILD_VERSION = 'registry-recovery-build-v1';
 
 export function recoveryBuildVersion(env) {
-  const configured = env?.REGISTRY_BUILD_VERSION || env?.CF_PAGES_COMMIT_SHA;
+  const configured = env?.REGISTRY_BUILD_VERSION;
   return typeof configured === 'string' && configured.trim()
     ? configured.trim().slice(0, 256)
     : RECOVERY_BUILD_VERSION;

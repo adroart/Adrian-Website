@@ -1,5 +1,6 @@
 /** Small display helpers shared by the version 2 screens. Pure, so they are tested directly. */
 import type { Artwork } from '../../types';
+import { bandOf, type SizeBand } from '../../utils/arrivals';
 import { ulAltText, ulCardNumber } from '../../utils/universalLanguage';
 
 /** "Doorways Of The Unknown - 48" reads as "Doorways Of The Unknown"; the number goes in the meta line. */
@@ -34,14 +35,10 @@ export function largestCm(art: Pick<Artwork, 'sizeVariants' | 'madeToOrderSizes'
   return best;
 }
 
-export type SizeBand = 'small' | 'medium' | 'large';
+export type { SizeBand };
 
 export function sizeBand(art: Pick<Artwork, 'sizeVariants' | 'madeToOrderSizes' | 'dimensions'>): SizeBand | null {
-  const cm = largestCm(art);
-  if (cm === null) return null;
-  if (cm < 40) return 'small';
-  if (cm <= 80) return 'medium';
-  return 'large';
+  return bandOf(largestCm(art));
 }
 
 /** "29 · 58 · 90 cm", or the catalogue dimensions for a work with one size. */

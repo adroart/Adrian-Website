@@ -2,7 +2,8 @@ import { FULL_ARCHIVE } from '../../data/mockData.ts';
 import { buildLineageEvent } from './_lib/lineage.js';
 import { projectCollectorField } from './_lib/collectorField.js';
 import { readPublicPieceLights } from './_lib/pieceLight.js';
-import { readGuestFeeding } from './_lib/pieceWall.js';
+import { readCame, readClaimNumbers, readCommissioned } from './_lib/legacyPieces.js';
+import { readGuestFeeding, readUnclaimedWarmth } from './_lib/pieceWall.js';
 import { writeLedger } from './_lib/plainLedger.js';
 import { warnIfCopiesStopped } from './_lib/safeCopies.js';
 import {
@@ -408,11 +409,23 @@ export async function buildPublicAtlasState(env, generatedAt = new Date().toISOS
   }
   // Optional per-piece light; empty (and invisible) until the table has rows.
   const lightsByCode = await readPublicPieceLights(env);
-  const feedingByIdentity = await readFeedingByIdentity(env);
+  const [feedingByIdentity, numbersByIdentity, commissioned, cameByIdentity, peopleByWork] = await Promise.all([
+    readFeedingByIdentity(env),
+    // Numbers either side of zero, pieces made for one person, what keepers of
+    // older pieces chose to show, and words left with works nobody holds yet (G81 to G85).
+    readClaimNumbers(env),
+    readCommissioned(env),
+    readCame(env),
+    readUnclaimedWarmth(env),
+  ]);
   return projectCollectorField({
     generatedAt,
     lightsByCode,
     feedingByIdentity,
+    numbersByIdentity,
+    commissioned,
+    cameByIdentity,
+    peopleByWork,
     catalogRows,
     identityRows: pieces,
     consentRows,

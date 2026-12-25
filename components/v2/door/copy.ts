@@ -15,7 +15,7 @@ export const DOOR_COPY = {
   eyebrow: 'Bringing your piece home to the grid',
 
   photosHead: 'Show it to Adrian',
-  photosBody: 'A photograph or two of your piece where it lives. Up to four. Only Adrian sees them.',
+  photosBody: 'A photograph or two of your piece where it lives. Up to four.',
   photosAdd: 'Add a photograph',
   photosAddMore: 'Add another',
   photosRemove: 'Remove',
@@ -36,7 +36,8 @@ export const DOOR_COPY = {
   hintWhere: 'a place, or a person',
 
   storyHead: 'Its story with you',
-  storyBody: 'What it has meant, where it has hung, anything you would like Adrian to know. You can leave this for later.',
+  /** Adrian's own words, 25 December 2026 */
+  storyBody: 'The experiences that you’ve had so far, what it’s been in your life, what drew you to it.',
   storyHint: 'Write as much or as little as you like',
 
   youHead: 'Where Adrian can write to you',
@@ -47,6 +48,9 @@ export const DOOR_COPY = {
 
   reviewHead: 'This is what Adrian will receive',
   reviewBody: 'Nothing is shown on the site until he has written to you and you have said yes.',
+  /** Off unless they choose it (canon/rulings.md G83). Under it stands LASTING_LINE. */
+  show: 'Show my photograph, when and where it came to me, and its story with my piece on the globe',
+  showNot: 'Otherwise only Adrian sees them.',
   reviewPhotos: 'Photographs',
   reviewNone: 'Not yet',
   send: 'Send to Adrian',

@@ -1,4 +1,4 @@
-import { GRID_EMBER_GLOW, isGridGlowStep, isGridMarkerSize } from './resonantGrid';
+import { GRID_EMBER_GLOW, UNCLAIMED_WARMTH, isGridGlowStep, isGridMarkerSize } from './resonantGrid';
 
 export const COLLECTOR_FIELD_SCHEMA_VERSION = 3 as const;
 export const COLLECTOR_FIELD_DIM_BRIGHTNESS = GRID_EMBER_GLOW;
@@ -20,6 +20,16 @@ export type CollectorFieldLight = {
   updatedAt: number;
 };
 
+export type CollectorFieldCame = {
+  when: string | null;
+  where: string | null;
+  size: string | null;
+  story: string | null;
+  photo: boolean;
+  /** when it began to show */
+  at: string;
+};
+
 export type CollectorFieldIdentity = {
   publicCode: string | null;
   editionLabel: string | null;
@@ -28,6 +38,16 @@ export type CollectorFieldIdentity = {
   city: CollectorFieldCity | null;
   placedBy?: string;
   light?: CollectorFieldLight;
+  /** From before the grid (canon/rulings.md G81). */
+  legacy?: true;
+  /** The number people read, when it is not the claim order itself: below zero for a legacy piece (G82). */
+  number?: number;
+  /** Made for one person, with them (G85). */
+  commission?: true;
+  /** What its keeper chose to show of how it came to them (G83). */
+  came?: CollectorFieldCame;
+  /** A work nobody holds yet, warmed by the words left with it (G84). */
+  warmth?: number;
   /**
    * The glow: how much the piece has been fed (utils/resonantGrid.ts). One of
    * a few coarse steps from a beautiful base to 1 for a registered light;
@@ -153,12 +173,26 @@ function parseLight(value: unknown): CollectorFieldLight {
   return { name, colors: light.colors as string[], updatedAt: light.updatedAt };
 }
 
+function parseCame(value: unknown): CollectorFieldCame {
+  const came = record(value);
+  exact(came, ['when', 'where', 'size', 'story', 'photo', 'at']);
+  if (typeof came.photo !== 'boolean' || typeof came.at !== 'string' || !Number.isFinite(Date.parse(came.at))) invalid();
+  return {
+    when: nullableText(came.when, 200),
+    where: nullableText(came.where, 200),
+    size: nullableText(came.size, 200),
+    story: nullableText(came.story, 4000),
+    photo: came.photo as boolean,
+    at: came.at as string,
+  };
+}
+
 function parseIdentity(value: unknown): CollectorFieldIdentity {
   const identity = record(value);
   exact(identity, [
     'publicCode', 'editionLabel', 'status', 'ordinal', 'city', 'brightness',
     'markerSize', ...('placedBy' in identity ? ['placedBy'] : []),
-    ...('light' in identity ? ['light'] : []),
+    ...['light', 'legacy', 'number', 'commission', 'came', 'warmth'].filter((key) => key in identity),
   ]);
   const publicCode = nullableText(identity.publicCode, 11);
   if (publicCode !== null && !/^AR-[A-Z0-9]{8}$/.test(publicCode)) invalid();
@@ -176,6 +210,13 @@ function parseIdentity(value: unknown): CollectorFieldIdentity {
   if (placedBy && (status !== 'registered' || !city)) invalid();
   const light = 'light' in identity ? parseLight(identity.light) : undefined;
   if (!isGridMarkerSize(identity.markerSize)) invalid();
+  const held = status !== 'unregistered';
+  if (['legacy', 'commission'].some((key) => key in identity && identity[key] !== true)) invalid();
+  if (!held && ('legacy' in identity || 'number' in identity || 'came' in identity)) invalid();
+  if (held && 'warmth' in identity) invalid();
+  if ('number' in identity && (!Number.isSafeInteger(identity.number) || identity.number === 0
+    || (Number(identity.number) < 0) !== (identity.legacy === true))) invalid();
+  if ('warmth' in identity && !UNCLAIMED_WARMTH.includes(identity.warmth as number)) invalid();
   if (status === 'registered') {
     if (!city || publicCode === null || ordinal === null
       || !isGridGlowStep(identity.brightness)) invalid();
@@ -194,6 +235,11 @@ function parseIdentity(value: unknown): CollectorFieldIdentity {
     city,
     ...(placedBy ? { placedBy } : {}),
     ...(light ? { light } : {}),
+    ...(identity.legacy ? { legacy: true as const } : {}),
+    ...('number' in identity ? { number: identity.number as number } : {}),
+    ...(identity.commission ? { commission: true as const } : {}),
+    ...('came' in identity ? { came: parseCame(identity.came) } : {}),
+    ...('warmth' in identity ? { warmth: identity.warmth as number } : {}),
     brightness: identity.brightness as number,
     markerSize: identity.markerSize as number,
   };
