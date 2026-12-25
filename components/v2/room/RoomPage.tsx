@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { physicalFor } from '../../../data/v2/experience';
@@ -89,8 +89,8 @@ const RoomPage: React.FC = () => {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const wallRef = useRef<HTMLDivElement>(null);
   // The stage's width on screen; the scene inside may be wider on a phone (it fills the height).
-  const [boxW, setBoxW] = useState(360);
-  const [vh, setVh] = useState(800);
+  const [boxW, setBoxW] = useState(() => (typeof window === 'undefined' ? 360 : Math.min(window.innerWidth, 1600)));
+  const [vh, setVh] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
   const shellRef = useRef<HTMLElement>(null);
   const [full, setFull] = useState(false);
   const held = useHeld();
@@ -131,7 +131,8 @@ const RoomPage: React.FC = () => {
   const [note, setNote] = useState<{ text: string; at: number } | null>(null);
   const seen = useRef<{ room: string; art: string; mood: string } | null>(null);
 
-  useEffect(() => {
+  // Measured before the first paint, so the scene and the place bar do not slide into place after the page shows (round 3, layout shift).
+  useLayoutEffect(() => {
     const el = wallRef.current;
     if (!el) return undefined;
     const measure = () => setBoxW(el.clientWidth);
