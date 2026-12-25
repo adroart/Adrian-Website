@@ -68,7 +68,7 @@ const MakingPage: React.FC = () => {
 
         <MakingScroll
           art={work}
-          back={<Link to={piecePath(work)} className="v2-link font-body text-sm" data-making-piece>{displayTitle(work)}</Link>}
+          back={<Link to={piecePath(work)} className="v2-link v2-hit font-body text-sm" data-making-piece>{displayTitle(work)}</Link>}
           steps={steps}
           extra={(step) => (
             <>
@@ -122,7 +122,7 @@ const MakingPage: React.FC = () => {
       <div id="making-works" className="scroll-mt-14">
         <OpeningField work={work} />
       </div>
-      <p className="v2-data text-v2-ink-muted py-6 text-center border-t border-v2-line">
+      <p className="v2-data text-v2-ink-muted py-6 px-5 text-center border-t border-v2-line">
         <FootLine isSignedIn={isSignedIn} />
       </p>
     </div>

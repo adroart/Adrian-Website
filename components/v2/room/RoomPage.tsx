@@ -620,7 +620,7 @@ const RoomPage: React.FC = () => {
           <span className="block w-full aspect-square bg-v2-raised overflow-hidden pointer-events-none">
             <img src={thumb(w)} alt="" loading="lazy" draggable={false} className="block w-full h-full object-contain p-1" />
           </span>
-          <span aria-hidden className="v2-data text-v2-ink truncate">{displayTitle(w)}</span>
+          <span aria-hidden className="v2-data text-v2-ink line-clamp-2">{displayTitle(w)}</span>
         </button>
       </li>
     );
