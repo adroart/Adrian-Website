@@ -3440,3 +3440,6 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
   .v2-see-row::-webkit-scrollbar { display: none; }
   .v2-see-row > * { flex: none; }
 }
+
+/* Round 2: the writings page's "Read it" keeps to the 12px floor (the shared .btn sets 11px). */
+.v2-wlead-go { font-size: var(--v2-text-label); }
