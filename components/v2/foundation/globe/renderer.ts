@@ -16,7 +16,7 @@ import { clusterLights, places, swarmOffset, swarmRadius, type Cluster } from '.
 import { buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
 import { kinLines, type KinLine } from './kin';
 import { atlasShare } from './lights';
-import { GRID_LOOK, arcFed, arcLift, arcPath, arcPoint, arcTaper, gridBreath, pulseAt } from './arcs';
+import { GRID_LOOK, ORDER_LINE, arcFed, arcLift, arcPath, arcPoint, arcTaper, gridBreath, pulseAt } from './arcs';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
 export type GlobeMode = 'horizon' | 'behind' | 'piece' | 'pullback' | 'standing' | 'atlas' | 'ignition';
@@ -49,9 +49,10 @@ export interface SceneLight {
   focus?: boolean;
   /** The works this light is, so a touched light can find its kin (G54). */
   artworkIds?: string[];
-  /** The original's own key, its number as people read it, and what kind of light it is (G81, G82, G85). */
+  /** The original's own key, and what kind of light it is (G81, G85). */
   key?: string;
-  mark?: string;
+  /** Its place in the order people joined: 1, 2, 3 for new pieces, -1, -2, -3 for legacy ones (G82). */
+  number?: number;
   legacy?: boolean;
   rare?: 'signature' | 'commission';
 }
@@ -92,11 +93,11 @@ export interface GlobeHandle {
   lookAt(place: { lat: number; lng: number } | null): void;
   /**
    * On the Atlas: how present each light is (0 to 1, in scene order; null for
-   * all fully there), whether numbers stand beside them, and the chosen one.
+   * all fully there), whether the line joining them in order may show, and the chosen one.
    */
-  arrange(levels: readonly number[] | null, marks: boolean, chosen: string | null): void;
-  /** Carries a number over the planet from one light to another, by their keys (G82). */
-  send(from: string, to: string, label: string, ms: number): void;
+  arrange(levels: readonly number[] | null, ordered: boolean, chosen: string | null): void;
+  /** Draws the line from one light to the next, by their keys, a light at its tip (G82). */
+  send(from: string, to: string, ms: number): void;
   /** Called after every frame with the focus light's place on screen (null without one). */
   onFocus(listener: ((p: FocusPoint | null) => void) | null): void;
   /** On the Atlas: called with the scene index of a light the visitor tapped. */
@@ -466,7 +467,6 @@ export function createGlobe(
   const starSprite = raySprite(light, glow);
   const legacyStarSprite = raySprite(legacyLight, legacyGlow);
   const pulseSprite = glowSprite([[0, light, 0.9], [1, light, 0]], 32);
-  const markFont = getComputedStyle(host).getPropertyValue('--font-display').trim() || 'sans-serif';
   const ground = cssColour(host, '--color-v2-ground', [20, 16, 11]);
   const raised = cssColour(host, '--color-v2-raised', [34, 26, 19]);
   const brassDeep = cssColour(host, '--color-v2-brass-deep', [138, 107, 58]);
@@ -629,9 +629,14 @@ export function createGlobe(
   let levels: readonly number[] | null = null;
   let presence: number[] = [];
   let settling = false;
-  let marksOn = false;
+  let orderOn = false;
   let chosenKey: string | null = null;
-  let courier: { from: number; to: number; label: string; ms: number; t0?: number } | null = null;
+  let courier: { from: number; to: number; ms: number; t0?: number } | null = null;
+  const courierAt = (t: number) => {
+    if (!courier) return 0;
+    courier.t0 ??= t;
+    return still ? 1 : clamp01((t - courier.t0) / courier.ms);
+  };
   const levelOf = (i: number) => levels?.[i] ?? 1;
   /** True while the grid's lines are on screen and moving (pulses, breath). */
   let webAlive = false;
@@ -941,21 +946,24 @@ export function createGlobe(
       }
       strokes.clear();
     };
-    const pulses: Array<[number, number, number]> = [];
+    const pulses: Array<[number, number, number, HTMLCanvasElement]> = [];
     const flushPulses = () => {
-      if (!pulseSprite) return;
-      for (const [x, y, a] of pulses) {
+      for (const [x, y, a, sprite] of pulses) {
         ctx.globalAlpha = a;
-        ctx.drawImage(pulseSprite, x - 4, y - 4, 8, 8);
+        ctx.drawImage(sprite, x - 4, y - 4, 8, 8);
       }
       ctx.globalAlpha = 1;
       pulses.length = 0;
     };
-    const traceArc = (pa: Vec3, pb: Vec3, drawn: number, width: number, colour: RGB, alpha: number, edge: number, fa: number, fb: number) => {
+    const traceArc = (pa: Vec3, pb: Vec3, drawn: number, width: number, colour: RGB, alpha: number, edge: number, fa: number, fb: number, ha = 0, hb = 0) => {
+      // `ha` and `hb`: how far each end's light stands off the planet, so the line meets it.
+      const off = (p: Vec3, u: number): Vec3 => { const k = 1 + ha * (1 - u) + hb * u; return [p[0] * k, p[1] * k, p[2] * k]; };
       // Both ends well behind the planet: nothing of the low arc can show.
       if (dot(pa, Z) < -0.12 && dot(pb, Z) < -0.12) return false;
-      const lift = arcLift(pa, pb, look);
-      const pts = arcPath(pa, pb, lift, drawn).map(pr);
+      // Kept inside the picture and under the words above it: on a phone the planet almost fills its box, so the arc runs lower.
+      const room = Math.min(0.09, (Math.min(V.cx, V.cy) - 3) / V.r - 1) - Math.max(ha, hb);
+      const lift = Math.min(arcLift(pa, pb, look), mode === 'atlas' && V.r < Math.min(V.cx, V.cy) ? Math.max(0.005, room) : 1);
+      const pts = arcPath(pa, pb, lift, drawn).map((p, k, all) => pr(off(p, (k / (all.length - 1)) * drawn)));
       if (pts.every((q) => shown(q) < 1)) return false;
       const fed = arcFed(fa, fb, look);
       // The faint ground trace under the arc, on the facing side only.
@@ -974,9 +982,11 @@ export function createGlobe(
       }
       // A small light travels the line, slower on the long ones.
       if (look.pulse && !still && drawn >= 1 && edge >= 0) {
-        const q = pr(arcPoint(pa, pb, pulseAt(t, pa, pb, edge), lift));
+        const at = pulseAt(t, pa, pb, edge);
+        const q = pr(off(arcPoint(pa, pb, at, lift), at));
         const vis = shown(q);
-        if (vis >= 1 && pulseSprite) pulses.push([q[0], q[1], Math.min(1, alpha * fed)]);
+        const sprite = colour === legacyNumber ? legacySprite : pulseSprite;
+        if (vis >= 1 && sprite) pulses.push([q[0], q[1], Math.min(1, alpha * fed), sprite]);
       }
       return true;
     };
@@ -1012,6 +1022,30 @@ export function createGlobe(
         seen.add(ek);
         edge += 1;
         if (traceArc(clusters[ci].vec, clusters[cj].vec, 1, 0.9, arcColour, Math.min(1, 0.32 * V.web), edge, feedOf[ci], feedOf[cj])) webAlive = true;
+      }
+    }
+    // G82: one line joins the pieces in the order people joined, 1 to 2 to 3, and legacy pieces have the same in their
+    // own colour. It leaves out whatever a filter leaves out, and grows fainter as it grows longer, so it stays a web.
+    if (orderOn && !ignition) {
+      const awake = sceneLights.findIndex((l) => l.key && l.key === chosenKey);
+      const near = awake >= 0 ? awake : hoverCluster >= 0 ? sceneLights.findIndex((l, i) => l.number && clusterOf[i] === hoverCluster) : -1;
+      const height = (i: number) => Math.min(lightRise(lightGlow(sceneLights[i])), 30 / V.r) * (presence[i] ?? 1);
+      for (const old of [false, true]) {
+        const colour = old ? legacyNumber : arcColour;
+        const chain = sceneLights.map((_, i) => i)
+          .filter((i) => sceneLights[i].number && Boolean(sceneLights[i].legacy) === old && levelOf(i) > 0.5 && points[i])
+          .sort((a, b) => Math.abs(sceneLights[a].number!) - Math.abs(sceneLights[b].number!));
+        const woken = near >= 0 && Boolean(sceneLights[near].legacy) === old;
+        const rest = Math.max(0.2, 0.6 * Math.min(1, Math.sqrt(24 / Math.max(1, chain.length))));
+        for (let k = 0; k < chain.length - 1; k += 1) {
+          const [a, b] = [chain[k], chain[k + 1]];
+          const own = woken && (a === near || b === near);
+          const alpha = own ? 1 : woken ? Math.min(0.8, rest * 1.3) : ORDER_LINE === 'always' || levels?.includes(0) ? rest * (near >= 0 ? 0.6 : 1) : 0;
+          if (alpha && traceArc(seats[a] ?? points[a], seats[b] ?? points[b], 1, own ? 2 : 1.3, colour, alpha, k, 1, 1, height(a), height(b))) webAlive = true;
+        }
+        if (courier && Boolean(sceneLights[courier.to].legacy) === old && points[courier.from] && points[courier.to]) {
+          traceArc(seats[courier.from] ?? points[courier.from], seats[courier.to] ?? points[courier.to], ease(courierAt(t)), 1.6, colour, 0.9, -1, 1, 1, height(courier.from), height(courier.to));
+        }
       }
     }
     flushStrokes();
@@ -1056,12 +1090,13 @@ export function createGlobe(
     ctx.globalCompositeOperation = 'lighter';
     points.forEach((p, i) => {
       const seat = seats[i] ?? p;
-      if (dot(seat, Z) < 0.02) return;
       const here = presence[i] ?? 1;
       if (here < 0.01) return;
       // A well fed light stands off the ground, never further than a finger's width on screen.
       const up = 1 + Math.min(lightRise(lightGlow(sceneLights[i])), 30 / V.r) * here;
       const c = pr([seat[0] * up, seat[1] * up, seat[2] * up]);
+      // Over the horizon, unless it stands high enough to be seen past the edge.
+      if (dot(seat, Z) < 0.02 && (up < 1.005 || shown(c) < 1)) return;
       lastLightPos[i] = [c[0], c[1]];
       const isFocus = i === focusIndex;
       const igniting = ignition && i === ignition.index ? ignition.frame : null;
@@ -1107,27 +1142,24 @@ export function createGlobe(
         if (star) stamp(c[0], c[1], reach * (crowded ? 1.3 : 2.3) * (still ? 1 : 0.94 + 0.06 * Math.sin(t / 1300 + i)), bright * (crowded ? 0.5 : 0.9), star);
       }
     });
-    // A number on its way from the last claim to the next (G82), with a short tail of light.
-    let carried: [number, number] | null = null;
+    // The light at the tip of the line as it runs from one claim to the next (G82), with a short tail.
     if (courier && points[courier.from] && points[courier.to]) {
-      courier.t0 ??= t;
-      const u = still ? 1 : clamp01((t - courier.t0) / courier.ms);
-      const a = points[courier.from];
-      const b2 = points[courier.to];
+      const u = courierAt(t);
+      const a = seats[courier.from] ?? points[courier.from];
+      const b2 = seats[courier.to] ?? points[courier.to];
+      const rise = arcLift(a, b2, look);
       const old = sceneLights[courier.to].legacy;
       for (let k = 9; k >= 0; k -= 1) {
-        const at = pr(arcPoint(a, b2, ease(Math.max(0, u - k * 0.022)), 0.06));
+        const at = pr(arcPoint(a, b2, ease(Math.max(0, u - k * 0.022)), rise));
         if (shown(at) < 1) continue;
         const r = (k ? 9 : 15) * (1 - k * 0.07);
         const s2 = old ? legacySprite : lightSprite;
         ctx.globalAlpha = k ? 0.5 * (1 - k / 10) : 1;
         if (s2) ctx.drawImage(s2, at[0] - r, at[1] - r, r * 2, r * 2);
-        if (!k) carried = [at[0], at[1]];
       }
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    if (marksOn) drawMarks(carried);
     if (courier && (still || (courier.t0 !== undefined && t - courier.t0 >= courier.ms))) courier = null;
     lastAnchors = anchors;
     if (hereListener && mode === 'atlas') {
@@ -1164,54 +1196,6 @@ export function createGlobe(
         focusListener({ x: f[0], y: f[1], front: f[2] > 0.15 });
       }
     }
-  }
-
-  /** Each claimed light's number beside it, the chosen one first; one that would sit on another waits until you come closer. */
-  function drawMarks(carried: [number, number] | null) {
-    if (!ctx || !lastView) return;
-    const { V } = lastView;
-    // The count of numbers curves just below the planet; a light's own number keeps out of that band, so the two are never mistaken.
-    const rim = 2 * Math.min(V.cx, V.cy) * atlasShare(V.cx, V.cy);
-    const taken: Array<[number, number, number, number]> = [];
-    const put = (label: string, x: number, y: number, old: boolean | undefined, large: boolean) => {
-      const h = large ? 28 : 18;
-      ctx.font = `400 ${h}px ${markFont}`;
-      const w = ctx.measureText(label).width;
-      const gap = large ? 14 : 9;
-      // Beside its light where there is room, else the nearest free side: a number is never dropped while a side is free.
-      const sides: Array<[number, number]> = [
-        [x + gap, y], [x - gap - w, y], [x - w / 2, y - gap - h / 2], [x - w / 2, y + gap + h / 2],
-        [x + gap, y - h], [x + gap, y + h], [x - gap - w, y - h], [x - gap - w, y + h],
-      ];
-      const clear = ([l, m]: [number, number]) => m < V.cy + rim * 0.4 || [l, l + w].every((e) => {
-        const out = Math.hypot(e - V.cx, m + h / 2 - V.cy);
-        return out < rim - 2 || out > rim + 90;
-      });
-      const free = ([l, m]: [number, number]) => clear([l, m]) && !taken.some(([a, b, c, d]) => l < c + 3 && l + w > a - 3 && m - h / 2 < d && m + h / 2 > b);
-      const spot = sides.find(free) ?? (large ? sides[0] : undefined);
-      if (!spot) return;
-      const [left, mid] = spot;
-      taken.push([left, mid - h / 2, left + w, mid + h / 2]);
-      ctx.lineWidth = 5;
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = rgba(ground, 0.85);
-      ctx.strokeText(label, left, mid);
-      ctx.fillStyle = rgba(old ? legacyNumber : light, 1);
-      ctx.fillText(label, left, mid);
-    };
-    ctx.textBaseline = 'middle';
-    if (courier && carried) put(courier.label, carried[0], carried[1], sceneLights[courier.to].legacy, true);
-    const order = sceneLights.map((_, i) => i).filter((i) => sceneLights[i].mark && lastLightPos[i] && (presence[i] ?? 1) > 0.5);
-    // The lights that carry numbers keep their own place clear.
-    for (const i of order) taken.push([lastLightPos[i]![0] - 5, lastLightPos[i]![1] - 5, lastLightPos[i]![0] + 5, lastLightPos[i]![1] + 5]);
-    order.sort((a, b) => Number(sceneLights[b].key === chosenKey) - Number(sceneLights[a].key === chosenKey));
-    for (const i of order) {
-      const at = lastLightPos[i]!;
-      const chosen = sceneLights[i].key === chosenKey;
-      ctx.globalAlpha = chosen ? 1 : clamp01(((presence[i] ?? 1) - 0.5) * 2);
-      put(sceneLights[i].mark!, at[0], at[1], sceneLights[i].legacy, chosen && !courier);
-    }
-    ctx.globalAlpha = 1;
   }
 
   function drawFallback(V: View, pr: (p: Vec3) => [number, number, number]) {
@@ -1450,17 +1434,17 @@ export function createGlobe(
       courier = null;
       kick();
     },
-    arrange(next, marks, chosen) {
+    arrange(next, ordered, chosen) {
       levels = next;
-      marksOn = marks;
+      orderOn = ordered;
       chosenKey = chosen;
       kick();
     },
-    send(from, to, label, ms) {
+    send(from, to, ms) {
       const at = (key: string) => sceneLights.findIndex((l) => l.key === key);
       const a = at(from);
       const b = at(to);
-      courier = a >= 0 && b >= 0 ? { from: a, to: b, label, ms } : null;
+      courier = a >= 0 && b >= 0 ? { from: a, to: b, ms } : null;
       kick();
     },
     setProgress(p, a = 1) {

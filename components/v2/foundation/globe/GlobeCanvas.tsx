@@ -14,10 +14,10 @@ export type { FocusPoint, GlobeHandle, GlobeMode } from './renderer';
 
 const SIGNATURE = new Set(FULL_ARCHIVE.filter((art) => art.isSignaturePiece).map((art) => art.id));
 
-/** How the Atlas dresses its lights: how present each one is, which numbers stand beside them, and the chosen one (G82, G86). */
+/** How the Atlas dresses its lights: how present each one is, whether the line joining them may show, and the chosen one (G82, G86). */
 export interface GlobeArrangement {
   level: (light: GlobeLightPoint) => number;
-  marks: boolean;
+  ordered: boolean;
   chosen: string | null;
 }
 
@@ -121,7 +121,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     home: () => handle.current?.home(),
     lookAt: (place) => handle.current?.lookAt(place),
     arrange: (l, m, c) => handle.current?.arrange(l, m, c),
-    send: (from, to, label, ms) => handle.current?.send(from, to, label, ms),
+    send: (from, to, ms) => handle.current?.send(from, to, ms),
     onFocus: (l) => handle.current?.onFocus(l),
     onPick: (l) => handle.current?.onPick(l),
     onHere: (l) => handle.current?.onHere(l),
@@ -188,7 +188,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     lightsRef.current = lights;
     const centre = lights[focus] ?? lights[0];
     handle.current.setScene({
-      lights: lights.map((l, i) => ({ lat: l.lat, lng: l.lng, size: l.size, glow: l.glow, focus: !!work && i === focus, artworkIds: l.artworkIds, key: l.key, mark: l.mark, legacy: l.legacy, rare: l.rare })),
+      lights: lights.map((l, i) => ({ lat: l.lat, lng: l.lng, size: l.size, glow: l.glow, focus: !!work && i === focus, artworkIds: l.artworkIds, key: l.key, number: l.number, legacy: l.legacy, rare: l.rare })),
       centre: { lat: centre.lat, lng: centre.lng },
     });
   }, [live, data, work?.id]);
@@ -196,7 +196,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   // After the scene, so a new set of lights is dressed as well.
   useEffect(() => {
     if (!live || !handle.current) return;
-    handle.current.arrange(arrangement ? data.lights.map(arrangement.level) : null, arrangement?.marks ?? false, arrangement?.chosen ?? null);
+    handle.current.arrange(arrangement ? data.lights.map(arrangement.level) : null, arrangement?.ordered ?? false, arrangement?.chosen ?? null);
     // A page opened at one number begins facing it.
     if (!faced.current && arrangement) {
       const at = data.lights.find((l) => l.key && l.key === arrangement.chosen);

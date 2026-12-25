@@ -90,17 +90,20 @@ export function useArrivals(board: DreamBoardState, globe: React.RefObject<Globe
     window.clearTimeout(timer.current);
     mark(null);
     setLanded(0);
-    let last: Arrival | null = null;
+    // Legacy and new pieces each have their own line, so each runs on from the last of its kind.
+    const last: { legacy?: Arrival; fresh?: Arrival } = {};
     const step = (i: number) => {
       if (i >= list.length) {
         timer.current = window.setTimeout(() => setLanded(null), REST_MS);
         return;
       }
       const next = list[i];
-      const travels = Boolean(next.place && last);
+      const own = next.legacy ? 'legacy' : 'fresh';
+      const before = last[own];
+      const travels = Boolean(next.place && before);
       if (next.place) globe.current?.flyTo(next.place.lat, next.place.lng, closeness(1.12));
-      if (travels) globe.current?.send(last!.key, next.key, numberText(next.number), TRAVEL_MS);
-      if (next.place) last = next;
+      if (travels) globe.current?.send(before!.key, next.key, TRAVEL_MS);
+      if (next.place) last[own] = next;
       timer.current = window.setTimeout(() => {
         setLanded(i + 1);
         mark(next.key);
@@ -122,7 +125,7 @@ export function useArrivals(board: DreamBoardState, globe: React.RefObject<Globe
   const arrangement = useMemo<GlobeArrangement>(() => {
     const here = new Set((landed === null ? board.arrivalsShown : board.arrivalsShown.slice(0, landed)).map((a) => a.key));
     return {
-      marks: onPlanet,
+      ordered: onPlanet,
       chosen: chosenKey,
       level: (light) => {
         if (light.key) return here.has(light.key) ? 1 : landed === null ? GONE : 0;

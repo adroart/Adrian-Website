@@ -11,7 +11,7 @@
 import { PUBLIC_VENUES, STUDIO_EMBER, type PublicVenue } from '../../../../data/v2/globe/venues';
 import { GRID_BASE_GLOW, GRID_EMBER_GLOW, GRID_GLOW_STEPS, GRID_NEUTRAL_SIZE } from '../../../../utils/resonantGrid';
 import type { StudioEmber } from '../../../../utils/studioEmbers';
-import { type Arrival, numberText } from '../../../../utils/arrivals';
+import type { Arrival } from '../../../../utils/arrivals';
 import type { Placement } from '../useAtlasField';
 
 /** The planet's radius on the Atlas as a share of its box: a little smaller on a wide one, so the numbers curve in open dark below it. */
@@ -33,8 +33,8 @@ export interface GlobeLightPoint {
   glow: number;
   /** An original's public code (or a stand-in's key), so a number on the line finds its light. */
   key?: string;
-  /** The number it was claimed under, as people read it (G82). */
-  mark?: string;
+  /** The number it was claimed under, below zero for a legacy piece (G82). */
+  number?: number;
   /** From before the grid: a light of another colour (G81). */
   legacy?: boolean;
   /** A signature piece or one made for one person: a rarer light (G85). */
@@ -111,7 +111,7 @@ export function composeLights(
   const rareOf = (artworkId: string, commission = false) => (commission ? { rare: 'commission' as const } : signature.has(artworkId) ? { rare: 'signature' as const } : {});
   const real: GlobeLightPoint[] = [];
   for (const p of placements ?? []) {
-    real.push({ lat: p.lat, lng: p.lng, kind: 'placed', label: `${p.city}, ${p.country}`, artworkIds: [p.artworkId], size: p.markerSize, glow: p.glow, ...(p.key ? { key: p.key } : {}), ...(p.number ? { mark: numberText(p.number) } : {}), ...(p.legacy ? { legacy: true } : {}), ...rareOf(p.artworkId, p.commission) });
+    real.push({ lat: p.lat, lng: p.lng, kind: 'placed', label: `${p.city}, ${p.country}`, artworkIds: [p.artworkId], size: p.markerSize, glow: p.glow, ...(p.key ? { key: p.key } : {}), ...(p.number ? { number: p.number } : {}), ...(p.legacy ? { legacy: true } : {}), ...rareOf(p.artworkId, p.commission) });
   }
   for (const v of venues) {
     // A venue work has no caretaker feeding it: it rests at the base glow and the neutral size.
@@ -130,7 +130,7 @@ export function composeLights(
       if (!a.place) continue;
       lights.push({
         lat: a.place.lat, lng: a.place.lng, kind: 'placeholder', label: `Sample · ${a.place.city}`, artworkIds: [],
-        size: a.size, glow: a.glow, key: a.key, mark: numberText(a.number),
+        size: a.size, glow: a.glow, key: a.key, number: a.number,
         ...(a.legacy ? { legacy: true } : {}), ...rareOf(a.artworkId, a.commission),
       });
     }

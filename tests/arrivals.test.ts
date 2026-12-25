@@ -68,7 +68,7 @@ describe('lights that say what a piece is, and what people put into it (G84 to G
     const placed = { key: 'AR-ONE23456', number: -1, legacy: true, artworkId: 'SIG-101', title: 'x', series: null, city: 'Lisbon', country: 'Portugal', lat: 1, lng: 1, markerSize: 1, glow: 0.6 };
     const signature = new Set(['SIG-101']);
     const [star] = composeLights([placed], false, [], [], signature).lights.filter((l) => l.kind === 'placed');
-    assert.deepEqual([star.mark, star.legacy, star.rare], ['1', true, 'signature']);
+    assert.deepEqual([star.number, star.legacy, star.rare], [-1, true, 'signature']);
     const [two] = composeLights([{ ...placed, commission: true }], false, [], [], signature).lights.filter((l) => l.kind === 'placed');
     assert.equal(two.rare, 'commission');
     assert.ok(!composeLights([], false, [], [], signature, sampleArrivals(FULL_ARCHIVE)).lights.some((l) => l.label.startsWith('Sample')));
