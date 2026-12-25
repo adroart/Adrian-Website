@@ -3553,3 +3553,10 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 
 /* Round 7: a dream card that carries its number (Legacy 2, 14) keeps room for it above the signature, so the number never sits on the last line of the words. */
 .v2-glass.v2-dream-glass:has(> .v2-claim) { padding-bottom: 4.25rem; }
+
+/* The studio's own ticks and dots take the studio bronze, not the browser's
+   blue and grey (chosen 25 December 2026 from the now-beside-new picture). */
+.admin-shell input[type='checkbox'],
+.admin-shell input[type='radio'] {
+  accent-color: #b98a4e;
+}
