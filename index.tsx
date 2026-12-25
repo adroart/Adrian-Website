@@ -30,6 +30,7 @@ import { captureInvitationFragment } from './components/collector/invitationLink
 import { captureKeepArrival } from './components/collector/keepIt/arrival';
 import { captureInvitationFromAddressBar } from './utils/invitationLink';
 import { LAUNCH_FLAGS } from './launchFlags';
+import { isMissingPageFile, recoverFromPublish } from './utils/publishRecovery';
 
 // Version 2 marks the page so the older screens it still shows (not found, sign in, invoice)
 // keep its 12px floor for small words (master.css, html[data-v2]). The live site is unchanged.
@@ -47,36 +48,6 @@ captureKeepArrival(arrivedAt, window.history);
 const statusEl = document.getElementById('loader-status');
 if (statusEl) statusEl.innerText = "Loading Modules...";
 
-
-/**
- * After a release, a tab that was already open still asks for the old build's
- * files. They are gone, and the site answers every missing address with the
- * app shell, so the page's next part fails to load. One reload brings the new
- * build. Once only, so a real fault can never loop.
- */
-const RELOADED_KEY = 'ar-reloaded-for-new-build';
-
-function isStaleBuildError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error ?? '');
-  return /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS|is not a valid JavaScript MIME type/i.test(message);
-}
-
-function reloadOnceForNewBuild(): boolean {
-  try {
-    if (sessionStorage.getItem(RELOADED_KEY)) return false;
-    sessionStorage.setItem(RELOADED_KEY, '1');
-  } catch {
-    return false;
-  }
-  window.location.reload();
-  return true;
-}
-
-// Vite raises this when a part of the page cannot be fetched.
-window.addEventListener('vite:preloadError', (event) => {
-  if (reloadOnceForNewBuild()) event.preventDefault();
-});
-
 interface ErrorBoundaryProps {
   children?: React.ReactNode;
 }
@@ -84,29 +55,37 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
+  recovering: boolean;
 }
 
 class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, recovering: false };
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
-  }
-
-  componentDidMount() {
-    // A page that has stayed up for a while has earned a fresh reload if it breaks later.
-    window.setTimeout(() => { try { sessionStorage.removeItem(RELOADED_KEY); } catch { /* private mode */ } }, 15000);
+    return { hasError: true, error, recovering: isMissingPageFile(error) };
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("React Error Boundary Caught:", error, errorInfo);
-    if (isStaleBuildError(error)) reloadOnceForNewBuild();
+    if (isMissingPageFile(error)) {
+      void recoverFromPublish(error).then(reloading => {
+        if (!reloading) this.setState({ recovering: false });
+      });
+    }
   }
 
   render() {
+    if (this.state.hasError && this.state.recovering) {
+      return (
+        <p role="status" style={{ minHeight: '100vh', margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          One moment…
+        </p>
+      );
+    }
+
     if (this.state.hasError) {
       const inAdmin = routePath(window.location.pathname).startsWith('/admin');
       return (

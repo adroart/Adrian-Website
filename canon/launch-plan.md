@@ -285,6 +285,8 @@ On private copies only. The live site's own code (`main`) filled a database shap
 
 **Not covered:** real mail, his real data, a real iPhone, and the shared allowance itself, which the copy ran without.
 
+**Tried again later on 25 December**, on private copies, with version 2 as it was at 14:14 UTC (8d466489) and `main` (9b9a7254) brought in. Every database file through 074 ran in order over the live-shaped copy in about 21 seconds, 073 and 074 included, and those two can be run twice. The switch, the old addresses, old sign-ins, the keeper's part and the way back behaved as in the table. Two things would have stopped the launch pull request, and are settled in the same change as this note: `main` and `v2` each had their own way to recover from a page file missing during a publish (`main`'s is kept), and one launch check expected the Atlas title to be seen on a phone, where it is now kept for screen readers.
+
 ## The rehearsal of 24 December 2026
 
 In a private copy, built from `v2` with the switch on. No live setting, database or page was touched.
