@@ -206,7 +206,7 @@ const ArrivalCard: React.FC<{ arrival: Arrival; all: Arrival[]; onClose: () => v
       {a.photo
         ? <img src={a.photo} alt={`${a.title}, photographed by its keeper`} className="w-full max-h-64 object-contain" data-keeper-photo />
         : art?.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" className="v2-claim-art" />}
-      <h3 className="v2-heading">{a.title}</h3>
+      <h2 className="v2-heading">{a.title}</h2>
       {a.sample && <span className="v2-sample-stamp" data-sample-stamp>Sample</span>}
       {kind && <p className="v2-data text-v2-ink-muted">{kind}</p>}
       <p className="font-body text-v2-ink">

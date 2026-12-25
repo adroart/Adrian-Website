@@ -146,7 +146,7 @@ const SAMPLE_ROWS: Row[] = [
   [0, 'Kyoto', 'Japan', 35.01, 135.77, 'SIG-107', 'Path of the Ordinary', 'Kenji', null, null],
   [1, 'Sydney', 'Australia', -33.87, 151.21, 'UL-103', 'Sample piece', null, '2019', 'A friend'],
   [0, 'Bergen', 'Norway', 60.39, 5.32, 'LC-100', 'Sample piece', 'Ingrid', null, null],
-  [0, 'Mexico City', 'Mexico', 19.43, -99.13, 'MAN-024', 'Sample piece', null, null, null, 1],
+  [0, 'Reykjavik', 'Iceland', 64.15, -21.94, 'UL-145', 'Sample piece', null, null, null, 1],
   [1, 'Vancouver', 'Canada', 49.28, -123.12, 'LC-101', 'Sample piece', 'June', 'Summer 2016', 'A gallery'],
   [0, 'Cape Town', 'South Africa', -33.92, 18.42, 'UL-110', 'Sample piece', null, null, null],
   [1, 'Berlin', 'Germany', 52.52, 13.4, 'MAN-010', 'Sample piece', 'Anouk', '2020', 'By letter', 1],
@@ -165,7 +165,7 @@ export function sampleArrivals(archive: readonly Artwork[]): Arrival[] {
       key: `sample:${i + 1}`, ordinal: i + 1, number: numbers.get(String(i))!.number, artworkId,
       title: (art?.title ?? title).replace(/\s*-\s*\d+$/, ''),
       who, place: { city, country, lat, lng }, when, where, photo: null,
-      size: markerSizeFor(pieceSizing(art)), glow: GRID_GLOW_STEPS[[3, 1, 2, 0][i % 4]],
+      size: markerSizeFor(pieceSizing(art)), glow: GRID_GLOW_STEPS[commission ? 3 : [3, 1, 2, 0][i % 4]],
       legacy: legacy === 1, claimed: true, signature: art?.isSignaturePiece === true, commission: commission === 1,
       band: bandOf(pieceSizing(art).cm), sample: true as const,
     };

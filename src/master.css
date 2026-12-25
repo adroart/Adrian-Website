@@ -3450,16 +3450,15 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
 .v2-arrivals-bar { min-width: 0; }
 .v2-arrivals-words { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.5rem 1.5rem; }
 .v2-arrivals-words .v2-word { min-height: 2.75rem; }
-.v2-arrivals .v2-board-select { width: auto; font-size: 0.9375rem; }
+.v2-claim-card .v2-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.v2-arrivals .v2-board-select { width: auto; min-height: 2.75rem; font-size: 0.9375rem; }
 .v2-claim-line { position: relative; display: flex; align-items: center; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; margin-top: 0.5rem; padding: 0 50%; -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
 .v2-claim-line::-webkit-scrollbar { display: none; }
-.v2-claim-number, .v2-claim-zero { flex: none; min-width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 300; font-size: 1.0625rem; font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); transition: font-size 0.35s ease, text-shadow 0.35s ease; }
+.v2-claim-number, .v2-claim-zero { flex: none; min-width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 300; font-size: 1.0625rem; font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); transition: font-size 0.35s ease; }
 .v2-claim-number[data-legacy], .v2-claim-big[data-legacy], .v2-claim[data-legacy] { color: var(--color-v2-globe-legacy); }
-.v2-claim-number:hover { text-shadow: 0 0 1rem var(--color-v2-globe-glow); }
-.v2-claim-number[data-legacy]:hover { text-shadow: 0 0 1rem var(--color-v2-globe-legacy-glow); }
+.v2-claim-number:hover { font-weight: 400; }
 .v2-claim-number[data-rare] { font-weight: 500; }
-.v2-claim-number[aria-pressed='true'] { font-size: 1.75rem; text-shadow: 0 0 1.25rem var(--color-v2-globe-glow); }
-.v2-claim-number[data-legacy][aria-pressed='true'] { text-shadow: 0 0 1.25rem var(--color-v2-globe-legacy-glow); }
+.v2-claim-number[aria-pressed='true'] { font-size: 1.75rem; }
 .v2-claim-zero { color: var(--color-v2-ink-muted); border-inline: 1px solid var(--color-v2-line); }
 .v2-claim-next { opacity: 0.6; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .v2-claim-next:hover, .v2-claim-next:focus-visible { opacity: 1; }
@@ -3481,7 +3480,8 @@ details[open] > .v2-places-summary::after { content: ' −'; }
 }
 /* On a phone the numbers stand right under the planet, with the ways to narrow them below. */
 @media (max-width: 1023px) {
-  .v2-world .v2-atlas-stage { min-height: 0; padding: 6.5rem 0 4.5rem; }
+  .v2-world .v2-atlas-stage { min-height: 0; padding: 6.5rem 0 3.5rem; }
+  .v2-arrivals-words { justify-content: flex-start; }
   .v2-arrivals { padding-top: 0; }
   .v2-arrivals-bar { display: flex; flex-direction: column-reverse; }
   .v2-claim-line { margin-top: 0; }

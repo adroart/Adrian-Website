@@ -1089,12 +1089,13 @@ export function createGlobe(
       if (rare === 'commission') {
         // Made for one person, with them: two lights holding each other (G85).
         const turn = clock / 2600 + i;
-        const apart = z * 1.5;
+        // Never so small that the two read as one: the pair is what makes it rare.
+        const apart = Math.max(5, z * 2.2);
         const dx = Math.cos(turn) * apart;
         const dy = Math.sin(turn) * apart * 0.62;
-        stamp(c[0], c[1], reach * 1.25, bright * 0.35);
-        stamp(c[0] + dx, c[1] + dy, reach * 0.62, bright);
-        stamp(c[0] - dx, c[1] - dy, reach * 0.62, bright);
+        stamp(c[0], c[1], reach * 1.9, bright * 0.45);
+        stamp(c[0] + dx, c[1] + dy, reach * 0.85, bright);
+        stamp(c[0] - dx, c[1] - dy, reach * 0.85, bright);
       } else {
         stamp(c[0], c[1], reach, bright);
       }
@@ -1190,7 +1191,7 @@ export function createGlobe(
       const at = lastLightPos[i]!;
       const chosen = sceneLights[i].key === chosenKey;
       ctx.globalAlpha = chosen ? 1 : clamp01(((presence[i] ?? 1) - 0.5) * 2) * 0.9;
-      put(sceneLights[i].mark!, at[0], at[1], sceneLights[i].legacy, chosen);
+      put(sceneLights[i].mark!, at[0], at[1], sceneLights[i].legacy, chosen && !courier);
     }
     ctx.globalAlpha = 1;
   }
