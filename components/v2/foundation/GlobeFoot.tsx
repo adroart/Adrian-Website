@@ -37,7 +37,7 @@ const GlobeFoot: React.FC<{ work?: { id: string; title: string } }> = ({ work })
       {globe.sample && (
         <HonestLabel kind="placeholder" className="px-5 pt-3">Sample lights on the preview, not real placements</HonestLabel>
       )}
-      <p className="v2-data text-v2-ink-muted py-6">
+      <p className="v2-data text-v2-ink-muted py-6 px-5">
         <FootLine isSignedIn={isSignedIn} />
       </p>
     </footer>

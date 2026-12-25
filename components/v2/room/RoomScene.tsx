@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { isOutside, type Furniture, type Room } from '../../../data/v2/rooms';
 import { imageSrc } from '../../../utils/media';
@@ -16,8 +16,21 @@ export interface OwnPhoto {
   place: { widthPct: number; heightPct: number; leftPct: number; topPct: number };
 }
 
+/** The small copy of a room picture made for the room switch (public/v2/renders/rooms/thumbs/). */
+export function roomThumb(day: string): string {
+  return day.startsWith('/v2/renders/rooms/') ? day.replace('/v2/renders/rooms/', '/v2/renders/rooms/thumbs/') : imageSrc(day, { w: 480 });
+}
+
 const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'; children?: React.ReactNode; thumb?: boolean; own?: OwnPhoto }> = ({ room, widthPx, mood, children, thumb, own }) => {
   const h = frameHeightPx(room, widthPx);
+  // The evening picture is fetched once evening is asked for, or once the page is quiet, not with the day one.
+  const [eveningNear, setEveningNear] = useState(mood === 'evening');
+  useEffect(() => {
+    if (mood === 'evening' || eveningNear || thumb) { if (mood === 'evening') setEveningNear(true); return; }
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const t = idle ? idle(() => setEveningNear(true), { timeout: 6000 }) : window.setTimeout(() => setEveningNear(true), 4000);
+    return () => { if (!idle) window.clearTimeout(t); else (window as Window & { cancelIdleCallback?: (n: number) => void }).cancelIdleCallback?.(t); };
+  }, [mood, eveningNear, thumb]);
   const setting = isOutside(room) ? ' v2-room-outside' : '';
   if (own) {
     const { place } = own;
@@ -39,11 +52,21 @@ const RoomScene: React.FC<{ room: Room; widthPx: number; mood: 'day' | 'evening'
   if (room.photo) {
     const w = Math.min(2000, Math.ceil(widthPx * 2));
     const evening = room.photo.evening;
+    // A room's button is a small picture: its 480px copy, fetched when it is near (audit, 25 December: the room
+    // switch fetched every room at full size, about 10 MB, before anyone opened it).
+    if (thumb) {
+      return (
+        <div className={`relative w-full overflow-hidden v2-room-${mood}${setting}`} style={{ height: h }}>
+          <img src={roomThumb(room.photo.day)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+          {children}
+        </div>
+      );
+    }
     // Day and evening are both in the frame and cross fade, so the light changes in place (ruling R16).
     return (
       <div className={`relative w-full overflow-hidden v2-room-${mood}${setting}`} style={{ height: h }} {...(thumb ? {} : { 'data-room-wall': '', 'data-room': room.type, 'data-mood': mood })}>
         <img src={imageSrc(room.photo.day, { w })} alt="" className="absolute inset-0 w-full h-full object-cover" />
-        {evening && (
+        {evening && eveningNear && (
           <img src={imageSrc(evening, { w })} alt="" loading={mood === 'evening' ? 'eager' : 'lazy'} className="v2-mood-layer absolute inset-0 w-full h-full object-cover" style={{ opacity: mood === 'evening' ? 1 : 0 }} />
         )}
         {!evening && <div className="v2-mood-layer absolute inset-0 bg-v2-ground/50 pointer-events-none" style={{ opacity: mood === 'evening' ? 1 : 0 }} aria-hidden="true" />}

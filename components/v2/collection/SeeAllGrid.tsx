@@ -120,7 +120,9 @@ const SeeAllGrid: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean
                 <ArtImage publicId={a.coverImage} alt={altFor(a)} variant="tile" className="object-contain" />
               )}
               <span className="block font-body text-sm text-v2-ink mt-3 leading-snug group-hover:underline underline-offset-4">{displayTitle(a)}</span>
-              <span className="block v2-data text-v2-ink-muted mt-1">{[metaLine(a).split(' · ')[0], sizeSummary(a)].filter(Boolean).join(' · ')}</span>
+              {/* The series and its number on one line, the sizes on the next, so "32" never reads as a size (audit, 25 December). */}
+              <span className="block v2-data text-v2-ink-muted mt-1 whitespace-nowrap overflow-hidden text-ellipsis">{metaLine(a).split(' · ')[0]}</span>
+              {sizeSummary(a) && <span className="block v2-data text-v2-ink-muted">{sizeSummary(a)}</span>}
             </Link>
           </li>
         ))}
