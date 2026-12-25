@@ -33,6 +33,8 @@ const REACH = 60;
 const TRAVEL_MS = 1500;
 const REST_MS = 1300;
 const GONE = 0.05;
+/** On a phone the planet already fills its place, so it only turns. */
+const closeness = (zoom: number) => (window.matchMedia('(min-width: 1024px)').matches ? zoom : 1);
 
 const bandById = new Map(FULL_ARCHIVE.map((art) => [art.id, sizeBand(art)]));
 const signatureIds = new Set(FULL_ARCHIVE.filter((art) => art.isSignaturePiece).map((art) => art.id));
@@ -76,7 +78,7 @@ export function useArrivals(board: DreamBoardState, globe: React.RefObject<Globe
     stop();
     mark(key);
     const at = board.arrivals.find((a) => a.key === key)?.place;
-    if (at) globe.current?.flyTo(at.lat, at.lng, 1.25);
+    if (at) globe.current?.flyTo(at.lat, at.lng, closeness(1.25));
   }, [stop, mark, board.arrivals, globe]);
 
   const play = useCallback(() => {
@@ -93,7 +95,7 @@ export function useArrivals(board: DreamBoardState, globe: React.RefObject<Globe
       }
       const next = list[i];
       const travels = Boolean(next.place && last);
-      if (next.place) globe.current?.flyTo(next.place.lat, next.place.lng, 1.12);
+      if (next.place) globe.current?.flyTo(next.place.lat, next.place.lng, closeness(1.12));
       if (travels) globe.current?.send(last!.key, next.key, numberText(next.number), TRAVEL_MS);
       if (next.place) last = next;
       timer.current = window.setTimeout(() => {

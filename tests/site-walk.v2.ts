@@ -67,6 +67,33 @@ test('J22: before any scroll the way back to all works covers neither the pieceâ
   }
 });
 
+test('H24: on a phone the way back to all works steps aside while reading down and returns on a scroll up', async ({ page }) => {
+  await stub(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/creations/doorways-of-the-unknown-48');
+  const back = page.locator('[data-board-back]');
+  await expect(back).toBeVisible();
+  for (let y = 0; y <= 1600; y += 200) { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(60); }
+  await expect(back).toHaveAttribute('data-folded', '');
+  await expect.poll(() => back.evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await expect(back).not.toHaveAttribute('data-folded', '');
+  await expect.poll(() => back.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+});
+
+test('H25: on a phone See all keeps series and sizes to one line each, and the first works show on the first screen', async ({ page }) => {
+  await stub(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/creations?view=all');
+  await expect(page.locator('[role="group"][aria-label="Size"] > button').first()).toBeVisible();
+  for (const name of ['Series', 'Size']) {
+    const tops = await page.locator(`[role="group"][aria-label="${name}"] > button`).evaluateAll((bs) => new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size);
+    expect(tops, name).toBe(1);
+  }
+  const firstWork = await page.locator('[data-v2="collection"] a[href^="/creations/"] img').first().boundingBox();
+  expect(firstWork!.y).toBeLessThan(844);
+});
+
 test('J23: praise nobody gave shows only with Adrianâ€™s notes on, and carries its stamp', async ({ page }) => {
   await stub(page);
   await page.goto('/commission/spaces');

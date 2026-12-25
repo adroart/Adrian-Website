@@ -99,6 +99,7 @@ const NewsletterForm: React.FC = () => {
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 required
+                aria-label="Email address"
                 className="bg-transparent w-full outline-none text-wood-200 font-sans text-lg"
             />
             <button

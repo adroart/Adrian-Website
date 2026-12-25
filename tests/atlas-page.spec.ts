@@ -94,6 +94,8 @@ function attachErrorListeners(page: Page): string[] {
     if (msg.type() !== 'error') return;
     const text = msg.text();
     if (text.includes('VITE') || text.includes('favicon') || text.includes('chrome-extension')) return;
+    // A font or picture host that is out of reach is the network, not this page.
+    if (text.startsWith('Failed to load resource: net::') && !/^https?:\/\/localhost/.test(msg.location().url)) return;
     errors.push(`[console error] ${text}`);
   });
   page.on('pageerror', (err) => errors.push(`[page error] ${err.message}`));
