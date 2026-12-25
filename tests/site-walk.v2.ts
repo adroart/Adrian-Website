@@ -182,22 +182,3 @@ test('a new page opens at its top at once, never sliding up from where the last 
   await expect(page).toHaveURL(/\/studio/);
   await expect.poll(() => page.evaluate(() => (window as unknown as { calls: unknown[] }).calls)).toContainEqual({ top: 0, left: 0, behavior: 'instant' });
 });
-
-test('a new page opens at its top at once, never sliding up from where the last one was', async ({ page }) => {
-  await stub(page);
-  await page.goto('/creations/doorways-of-the-unknown-48');
-  await expect(page.locator('[data-config-go]')).toBeVisible();
-  await page.waitForTimeout(3000); // the arrival holds the page for a moment (P50)
-  await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
-  await page.locator('[data-config-size]').last().evaluate((el: HTMLElement) => el.click());
-  // Every scroll the next page makes on its own is recorded: only the top is allowed.
-  await page.evaluate(() => {
-    const w = window as unknown as { calls: unknown[] };
-    w.calls = [];
-    const real = window.scrollTo.bind(window);
-    window.scrollTo = ((...a: unknown[]) => { w.calls.push(a[0]); (real as (...x: unknown[]) => void)(...a); }) as typeof window.scrollTo;
-  });
-  await page.locator('a[href="/studio"]:visible').first().click();
-  await expect(page).toHaveURL(/\/studio/);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { calls: unknown[] }).calls)).toContainEqual({ top: 0, left: 0, behavior: 'instant' });
-});
