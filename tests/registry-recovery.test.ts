@@ -13,6 +13,7 @@ import {
   buildPrivateRecoveryExport,
   REGISTRY_RECOVERY_TABLES,
 } from '../functions/api/_lib/registryRecoveryExport.js';
+import { SYSTEM_ACTOR_IDS } from '../functions/api/_lib/systemActors.js';
 import {
   buildRegistryRestoreSql,
   buildVerifiedRegistryRestoreSql,
@@ -1505,6 +1506,25 @@ describe('private registry recovery export', () => {
     } finally {
       database.close();
     }
+  });
+
+  it('is still made after the silence, or Adrian by letter, answered a request without an account', async () => {
+    const source = createSqliteD1();
+    try {
+      source.database.exec(registryMigrations);
+      seedCompleteRegistry(source.database);
+      const answerAs = (id: string) => source.database.prepare(`UPDATE artwork_claim_requests SET status = 'declined',
+        resolved_at = ?1, resolved_by_user_id = ?2 WHERE id = 'claim-request-recovery'`).run(exportedAt, id);
+      const make = () => buildPrivateRecoveryExport({ ...source.env,
+        REGISTRY_RECOVERY_EXPORT_KEY: exportKey, REGISTRY_RECOVERY_EXPORT_KEY_ID: exportKeyId }, { exportedAt });
+      for (const id of SYSTEM_ACTOR_IDS) {
+        answerAs(id);
+        const payload = await decryptPrivateRecoveryExport(await make(), { key: exportKey, keyId: exportKeyId });
+        assert.equal(payload.tables.artwork_claim_requests.find((row: any) => row.id === 'claim-request-recovery')?.resolved_by_user_id, id);
+      }
+      answerAs('nobody-known');
+      await assert.rejects(make(), /registry_recovery_missing_referenced_user/);
+    } finally { source.database.close(); }
   });
 
   it('fails closed when a verified-sale actor is missing from Better Auth', async () => {
