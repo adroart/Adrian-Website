@@ -56,7 +56,7 @@ beforeEach(() => {
 function shop(originals: Array<[id: string, artwork: string, size: string]> = [['po_1', 'ONE', 'one size']]) {
   const db = new DatabaseSync(':memory:');
   for (const name of ['001_init.sql', '003_atlas_legacy.sql', '005_atlas_legacy.sql', '006_better_auth.sql',
-    '053_physical_originals.sql', '074_shop_holds.sql']) {
+    '053_physical_originals.sql', '075_shop_holds.sql']) {
     db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
   }
   db.exec('ALTER TABLE users ADD COLUMN auth_user_id TEXT;');

@@ -41,7 +41,7 @@ Choose 10-20 pieces for the homepage Selected Works grid. Ensure at least one fu
 
 ## Count the pieces that already exist
 
-Apply `migrations/074_shop_holds.sql` to the live database, then count every ready-made piece in the studio at `/admin/originals`. Checkout sells a ready-made piece only from that count and holds it for one buyer at a time, so an uncounted piece cannot be bought. Made-to-order sizes need no count.
+Apply `migrations/075_shop_holds.sql` to the live database, then count every ready-made piece in the studio at `/admin/originals`. Checkout sells a ready-made piece only from that count and holds it for one buyer at a time, so an uncounted piece cannot be bought. Made-to-order sizes need no count.
 
 ## Flip the flag
 

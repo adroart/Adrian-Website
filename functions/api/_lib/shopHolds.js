@@ -1,5 +1,5 @@
 /**
- * Holds a counted original while one buyer pays for it (migration 074), so two
+ * Holds a counted original while one buyer pays for it (migration 075), so two
  * buyers cannot both pay for the same piece.
  * Which prices are for such a piece: shopPieces.js.
  */
