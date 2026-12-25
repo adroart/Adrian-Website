@@ -39,7 +39,7 @@ In the order they are needed. Only 2 to 4 hold the launch.
 5. **Stock.** S2: until he counts a piece it reads "Confirm availability". The site can launch like that.
 6. **Yes to one small fix on the live site.** `www` going to the bare address (Stage 12). The film on the home page was the other: he said yes and it was fixed on 25 December (Stage 9).
 7. **The count wording** on a piece page ("One of five at this size"). Rulings conflict 16. The proposed words are in use; he can change them.
-8. **The app icon.** The letter A stands in for a mark.
+8. **The app icon.** Answered 25 December: the dandelion (rulings D23).
 
 ## The checklist
 
