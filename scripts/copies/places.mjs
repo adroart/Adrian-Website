@@ -24,22 +24,22 @@ export function safePath(path) {
 }
 
 /**
- * The part that may be shared one day: Adrian's own work and the open ledger. A list
- * of what goes in, so anything new stays out until someone adds it here.
+ * The part that may be shared one day: Adrian's own work, the open ledger, and beside
+ * it the words people shared, without names (canon/rulings.md G80). A list of what goes in, so anything new stays out until someone adds it here.
  * A repository made public shows its whole past, so nothing private or locked
  * may ever be put in this one, not even for a day. That rules out the
  * registry's own ledger, whose lines carry each Ownership Code sealed: a sealed
  * thing in public can be tried on forever. ledger.txt is the open one.
  */
 export const SHAREABLE = [
-  'START-HERE.html', 'ledger.txt', 'the-ledger.html', 'successors-handbook.html',
+  'START-HERE.html', 'ledger.txt', 'the-ledger.html', 'the-words.html', 'successors-handbook.html',
   'the-works/', 'the-writings/', 'site/',
 ];
 /**
- * Of the site's own answers, only these. The others show what people left or
- * chose to show (names, words, dreams, towns). On the site they can take that
- * down again; in a copy anyone may keep, they could not, and nobody asked them.
- * The piece records carry the same, so they are not in the list above either.
+ * Of the site's own answers, only these. The others can show names and towns,
+ * which people may take back on the site and could not take back from a copy.
+ * The piece records can show a town too, so they are not in the list above
+ * either: the words in them go in by themselves, as the-words.html.
  */
 const SHAREABLE_ANSWERS = ['site/api/originals/', 'site/api/poems/', 'site/api/book/', 'site/api/lineage/'];
 

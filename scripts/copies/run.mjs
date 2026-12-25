@@ -26,7 +26,8 @@ import { lockedHeader } from '../../utils/wholeCopy.ts';
 import { parseLedgerJsonl, verifyLedgerFile } from '../../utils/registryLedger.ts';
 import { datesToKeep, openPath, settleGone } from './keep.mjs';
 import { drivePlace, folderPlace, safePath, SHAREABLE } from './places.mjs';
-import { plainFolder, readStoredZip, webPicture, webPicturePath, PICTURE_STYLE } from './plain-folder.mjs';
+import { LASTING_LINE } from '../../data/v2/lastingLine.ts';
+import { plainFolder, readStoredZip, webPicture, webPicturePath, wordsPage, PICTURE_STYLE } from './plain-folder.mjs';
 
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const code = (error) => (/^[a-z][a-z0-9_]*$/.test(error?.message || '') ? error.message : 'unexpected');
@@ -74,10 +75,11 @@ export function siteSource({ base, key, fetchImpl = fetch, wait = pause }) {
 
 /**
  * One look. `places` are copied to independently: one that fails does not stop
- * the others, and a part that fails leaves the copy that was there.
+ * the others, and a part that fails leaves the copy that was there. `told` is the
+ * line people read before they share words; while it is empty, no page of words is made.
  */
 export async function safeCopy({
-  source, places, dist = null, now = new Date(), codeFile = null, minutes = 150, workers = 6, log = console.log,
+  source, places, dist = null, now = new Date(), codeFile = null, minutes = 150, workers = 6, log = console.log, told = LASTING_LINE,
 }) {
   const today = now.toISOString().slice(0, 10);
   const stopAt = Date.now() + minutes * 60000;
@@ -146,9 +148,20 @@ export async function safeCopy({
   });
 
   const whole = new Map();
+  const records = [];
   whole.set('records/', await part('the piece records', async () => {
-    for (const { name, bytes } of readStoredZip(await source.records())) await keep(name, sha(bytes), async () => bytes);
+    for (const file of readStoredZip(await source.records())) {
+      await keep(file.name, sha(file.bytes), async () => file.bytes);
+      if (/^records\/AR-[^/]+\.html$/.test(file.name)) records.push(file.bytes.toString('utf8'));
+    }
   }));
+  // Nobody's words go where they can't come back from before people are told so (G80).
+  if (told && whole.get('records/')) {
+    await part('the words people shared', async () => {
+      const words = Buffer.from(wordsPage(records));
+      await keep('the-words.html', sha(words), async () => words);
+    });
+  }
 
   whole.set('private/files/', await part('the private files', async () => {
     await each(await source.files('private'), (f) => keep(
@@ -247,6 +260,7 @@ const WHY = {
   many_files_vanished: 'many files disappeared from the website at once, so nothing was removed from the copy',
   second_place_not_set_up: 'the second place is not set up yet',
   shared_place_not_reached: 'its GitHub repository could not be opened',
+  record_not_readable: 'the words could not be read out of a piece record, so the older page was kept',
   drive_not_set_up: 'Google Drive is not connected yet',
 };
 

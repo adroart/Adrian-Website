@@ -46,6 +46,7 @@ import { dayOf } from '../../utils/yourWords';
 import { GardenReview, answersQuestion, type GardenDraft } from './gardenReview';
 import type { GardenLive } from './live';
 import type { DreamTier } from './api';
+import { LASTING_LINE } from '../../data/v2/lastingLine';
 import { DREAM_PROMPT, GARDEN_TIMES, OWN_QUESTION_MAX, askedGardenQuestions } from '../../utils/gardenQuestions';
 
 /**
@@ -428,6 +429,7 @@ const GardenDeck: React.FC<{
         {historicalSeals.map(dream => (
           <div key={dream.id} style={{ paddingTop: 22 }}>
             <p style={{ fontFamily: F.body, fontSize: 14, lineHeight: 1.6, color: C.inkBody }}>{dream.body}</p>
+            {LASTING_LINE && <Note top={10}>{LASTING_LINE}</Note>}
             <Brass onClick={() => { void publish(dream.id); }}>
               {publishFailed === dream.id ? COPY.states.offlineRetry : COPY.garden.tierShineTitle}
             </Brass>

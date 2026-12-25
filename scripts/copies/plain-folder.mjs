@@ -4,6 +4,7 @@
  *
  *   START-HERE.html                       the one page guide
  *   ledger.txt, the-ledger.html           the open ledger as plain text, and as a page to add a line on
+ *   the-words.html                        what people shared, without names, for good
  *   the-works/, the-writings/, records/   to read, on any computer, offline
  *   open-the-private-records.html         opens the locked files with the six words
  *   site/                                 the website as plain files, for any host
@@ -17,7 +18,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { cleanDestination } from '../../functions/api/_lib/shortLinks.js';
-import { fromLedger, ledgerData, ledgerHtml } from '../../utils/openLedger.ts';
+import { fromLedger, ledgerData, ledgerHtml, PRACTICE } from '../../utils/openLedger.ts';
 import { renderHandbookMarkdown, renderSuccessorHandbookHtml } from '../../functions/api/_lib/successorHandbook.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -170,6 +171,38 @@ ${s.lyrics?.length ? `<p>${s.lyrics.map(esc).join('<br>')}</p>` : ''}</article>`
 <ul>${stories.map((s) => `<li><a href="#${esc(s.slug)}">${esc(s.title)}</a></li>`).join('')}</ul>${stories.map(one).join('\n')}`);
 }
 
+/** What a piece record says, read back out of its page. */
+function recordData(html) {
+  const found = /<script type="application\/json" id="piece-record-canonical">([\s\S]*?)<\/script>/.exec(html);
+  if (!found) throw new Error('record_not_readable');
+  return JSON.parse(found[1]);
+}
+
+/**
+ * The words people let everyone read, piece by piece, for good (canon/rulings.md
+ * G80). They come from the piece records, which never hold a name, a private
+ * word, or anything the moderator took down. Only the words and their days are
+ * taken: the towns in a record stay behind. Practice pieces have no page here.
+ */
+export function wordsPage(records) {
+  const day = (value) => esc(String(value).slice(0, 10));
+  const lines = (words) => esc(words).replace(/\r?\n/g, '<br>');
+  const pieces = records.map(recordData).filter(({ piece }) => !PRACTICE.test(piece.artworkId)).map(({ piece, shines, livingHistory }) => ({
+    piece,
+    words: [
+      ...(shines?.entries ?? []).map((w) => ({ on: w.shoneAt, words: w.words, added: w.added ?? [] })),
+      ...(livingHistory?.reflections ?? []).map((w) => ({ on: w.publishedAt, words: w.words, added: [] })),
+    ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0)),
+  })).filter(({ words }) => words.length)
+    .sort((a, b) => a.piece.title.localeCompare(b.piece.title, 'en') || (a.piece.publicCode < b.piece.publicCode ? -1 : 1));
+  const one = ({ piece, words }) => `<section id="${esc(piece.publicCode)}"><h2>${esc(piece.title)}</h2><p class="quiet">${esc(piece.artworkId)} · ${esc(piece.publicCode)}</p>${
+    words.map((w) => `<blockquote><p>${lines(w.words)}</p><p class="quiet">${day(w.on)}</p>${
+      w.added.map((more) => `<p>${lines(more.words)}</p><p class="quiet">Added ${day(more.addedAt)}</p>`).join('')}</blockquote>`).join('\n')}</section>`;
+  return page('The words people left', `<p class="screen"><a href="START-HERE.html">Back to the start</a></p><h1>The words</h1>
+<p>What people chose to share with a piece, without their names. The code under each title is the same one as in <a href="the-ledger.html">the ledger</a>.</p>
+${pieces.map(one).join('\n') || '<p class="quiet">Nobody has shared any words yet.</p>'}`);
+}
+
 /** One file with its program inside it, so it works from a disk with no internet. */
 async function pageWithProgram(name, title, fill = (html) => html) {
   const { outputFiles } = await build({
@@ -204,7 +237,7 @@ export function startPage(today) {
   const guide = readFileSync(join(REPO, 'docs/if-cloudflare-disappears.md'), 'utf8');
   const html = renderHandbookMarkdown(guide)
     // The guide names these; on the page they open.
-    .replace(/<code>((?:the-works|the-writings|records)\/index\.html|the-ledger\.html|ledger\.txt|open-the-private-records\.html|successors-handbook\.html)<\/code>/g, '<a href="$1">$1</a>');
+    .replace(/<code>((?:the-works|the-writings|records)\/index\.html|the-ledger\.html|the-words\.html|ledger\.txt|open-the-private-records\.html|successors-handbook\.html)<\/code>/g, '<a href="$1">$1</a>');
   return page('Start here · Adrian Rasmussen', `${html}\n<p class="quiet">This copy was made on ${esc(today)}.</p>`);
 }
 

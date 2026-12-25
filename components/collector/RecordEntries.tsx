@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAccount } from '../../lib/account/useAccount';
+import { LASTING_LINE } from '../../data/v2/lastingLine';
 import { C, F } from './tokens';
 
 type Reflection = { id: string; body: string; createdAt: string };
@@ -246,6 +247,7 @@ function Entries({ publicCode, tab, signedIn }: {
         <p>{review.yours
           ? 'The keeper can read your reflection and choose to share the words without your name. Once public, the words stay with the piece.'
           : 'Share these words without the author’s name. Once public, the words stay with the piece.'}</p>
+        {LASTING_LINE && <p>{LASTING_LINE}</p>}
         {message && <p role="alert">{message}</p>}
         <button type="button" style={actionStyle} disabled={busy} onClick={() => void write({
           action: review.yours ? 'offer' : 'publish', id: review.id,
