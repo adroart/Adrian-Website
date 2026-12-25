@@ -174,6 +174,8 @@ export const EARTH_TEXTURE = '/v2/globe/earth.jpg';
  * todo/plans/rebuild/mockups/round-5/page/earth-map.mjs.
  */
 export const EARTH_TEXTURE_FINE = '/v2/globe/earth-8k.jpg';
+/** How far in the Atlas is zoomed before the 8k Earth is fetched. */
+export const FINE_AT = 2;
 /**
  * Where a tended place's light travels across the land: Earth's real rivers
  * (Natural Earth 1:10m, public domain) and the valleys of NASA's Blue Marble
@@ -430,6 +432,11 @@ export function createGlobe(
     RIM: cssColour(host, '--color-v2-globe-rim', [185, 138, 85]),
   };
   let textureReady = false;
+  /** Whether this device can take the 8k Earth, and whether it has been asked for yet. */
+  let canFine = false;
+  let fineAsked = false;
+  let earthTex: WebGLTexture | null = null;
+  let fineShown = false;
   let destroyed = false;
 
   if (gl) {
@@ -484,11 +491,28 @@ export function createGlobe(
           kick();
         }))
         .catch(() => undefined);
-      loadEarth(fine ? EARTH_TEXTURE_FINE : EARTH_TEXTURE)
+      // The 8k Earth waits until someone looks closer (zoom past FINE_AT): uploading it on arrival cost a long
+      // stall and about 100 MB of graphics memory on a phone, for detail nobody sees at the whole-planet view.
+      canFine = fine;
+      earthAt(EARTH_TEXTURE);
+    } catch {
+      program = null;
+    }
+  }
+
+  /** Puts an Earth picture on the planet once it has loaded and the page is calm. */
+  function earthAt(url: string) {
+    if (!gl) return;
+    loadEarth(url)
         .then((im) => whenCalm(() => {
-          if (destroyed) return;
+          // The 4k never replaces the 8k if it is late.
+          if (destroyed || (url !== EARTH_TEXTURE_FINE && fineShown)) return;
+          if (url === EARTH_TEXTURE_FINE) fineShown = true;
           gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          if (earthTex) gl.deleteTexture(earthTex);
+          earthTex = tex;
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -498,9 +522,6 @@ export function createGlobe(
           kick();
         }))
         .catch(() => undefined);
-    } catch {
-      program = null;
-    }
   }
 
   let scene: GlobeScene = { lights: [], centre: { lat: -8.51, lng: 115.26 } };
@@ -694,6 +715,10 @@ export function createGlobe(
         [spin, vs] = smoothToward(spin, spinGoal, vs, ds, 0.2);
         if (Math.abs(spinGoal - spin) < 0.002) spinGoal = null;
       }
+    }
+    if (canFine && !fineAsked && Math.max(zoom, zoomGoal) >= FINE_AT) {
+      fineAsked = true;
+      earthAt(EARTH_TEXTURE_FINE);
     }
     draw(t, dt);
     if (visible && !document.hidden && (turning() || drag || velocity !== 0 || easing() || ((anyCrowd || webAlive) && !still))) kick();
