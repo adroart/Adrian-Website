@@ -306,11 +306,15 @@ export async function buildDreamsWall(env, {
   ]);
   const links = await signerLinks(env.DB, dreams);
   const all = [...dreams, ...answers, ...past].map((row) => entryFromRow(row, titles, links)).sort(byNewest);
-  const added = await readAdded(env.DB, all.slice(0, take).map((entry) => entry.id));
-  const entries = all.slice(0, take).map((entry) => ({ ...entry, ...withAdded(added, entry.id) }));
+  // The next page starts before the last time shown, so words that shone in the
+  // same instant stay on one page, even when that makes it a little longer.
+  let end = Math.min(take, all.length);
+  while (end < all.length && all[end].sharedAt === all[end - 1].sharedAt) end += 1;
+  const added = await readAdded(env.DB, all.slice(0, end).map((entry) => entry.id));
+  const entries = all.slice(0, end).map((entry) => ({ ...entry, ...withAdded(added, entry.id) }));
   return {
     entries,
-    next: all.length > take ? entries[entries.length - 1].sharedAt : null,
+    next: all.length > end ? entries[entries.length - 1].sharedAt : null,
   };
 }
 

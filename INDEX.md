@@ -459,7 +459,6 @@ functions/api/admin/verify.js → onRequestGet
 functions/api/admin/viewings.js → onRequest
 functions/api/artwork-ledger/media/[id].js → onRequest
 functions/api/atlas.js → buildPublicAtlasState, onRequest
-functions/api/atlas/mirror.js → onRequest
 functions/api/auth/[[path]].js → onRequest
 functions/api/auth/config.js → onRequest
 functions/api/auth/handoff.js → onRequest

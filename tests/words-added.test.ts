@@ -8,7 +8,7 @@ import { createCollectorDream, getCollectorDreamState, getPublicCollectorDream }
 import { onRequest as dreamsRoute } from '../functions/api/collector/dreams.js';
 import { buildDreamsWall } from '../functions/api/_lib/dreamsWall.js';
 import { gatherShines } from '../functions/api/_lib/pieceRecord.js';
-import { guestIdFor, keeperRemoveWallPost, postAsGuest, postToWall, readWall, removeWallPost, restoreKeeperRemoval, setPieceFire } from '../functions/api/_lib/pieceWall.js';
+import { guestIdFor, keeperRemoveWallPost, postAsGuest, postToWall, readWall, removeOwnWallPost, removeWallPost, restoreKeeperRemoval, setPieceFire } from '../functions/api/_lib/pieceWall.js';
 import { listAddedForStudio } from '../functions/api/_lib/wordsAdded.js';
 import { addToYourWords, claimGuestWords, readYourWords } from '../functions/api/_lib/yourWords.js';
 import { onRequest as wordsRoute, wordsErrorStatus } from '../functions/api/words.js';
@@ -98,6 +98,25 @@ describe('writing on, under your own words', () => {
     assert.deepEqual(wall.posts[0].added?.map((a) => [a.body, a.createdAt]), [['Second.', T(10)], ['Third.', T(20)]]);
     assert.throws(() => db.exec("UPDATE words_added SET body = 'changed'"), /words_added_fixed/);
     assert.throws(() => db.exec('DELETE FROM words_added'), /words_added_fixed/);
+  });
+
+  it('lands once and answers the same when one press arrives twice at the same moment', async () => {
+    const { db, env } = setup();
+    await openFire(env);
+    const { id } = await postToWall(env, { artworkId: HOME, userId: 'auth-b', emailVerified: true, body: 'First.', now: T(2) });
+    const press = key();
+    const [one, two] = await Promise.all([add(env, ben, id, 'Second.', 3, press), add(env, ben, id, 'Second.', 3, press)]);
+    assert.equal(one.id, two.id);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM words_added').get()!.n, 1);
+  });
+
+  it('leaves words someone took into their account out of the reach of the device they came from', async () => {
+    const { db, env } = setup();
+    await openFire(env);
+    const { guestId, id } = await guestWords(env);
+    await claimGuestWords(env, { userId: 'auth-b', guestId, postId: id, now: T(5) });
+    await assert.rejects(removeOwnWallPost(env, { userId: guestId, postId: id, now: T(6) }), /post_not_found/);
+    assert.equal(db.prepare('SELECT removed_at FROM piece_wall_posts WHERE id = ?').get(id)!.removed_at, null);
   });
 
   it('is only for whoever wrote them, in the code and in the database', async () => {

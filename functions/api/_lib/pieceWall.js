@@ -488,6 +488,9 @@ export async function wordsSince(env, { publicCode, since, until, notBy, limit }
 export async function removeOwnWallPost(env, { userId, postId, now = new Date().toISOString() }) {
   if (!env?.DB) throw coded('db_not_configured');
   try {
+    // Guest words someone took into their account (G78) are theirs, no longer the device's.
+    const takenBy = (await readClaims(env.DB, [postId])).get(postId);
+    if (takenBy && takenBy !== userId) throw coded('post_not_found');
     const result = await env.DB.prepare(
       `UPDATE piece_wall_posts SET removed_at = ?3, removed_by = 'writer'
         WHERE id = ?1 AND author_user_id = ?2 AND removed_at IS NULL`,

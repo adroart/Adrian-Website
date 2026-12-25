@@ -77,7 +77,7 @@ import { PrivateWords } from './PrivateWords';
 import { KEEP } from './keepIt/copy';
 import { KeepIt, newKeepDraft, type KeepDraft } from './keepIt/KeepIt';
 import { PendingBindProvider, usePendingBind, normalizeTypedCode } from './pendingBind';
-import type { FamilyLive, FamilyPerson, GardenLive, PieceLive, Quiet } from './live';
+import type { FamilyLive, FamilyPerson, GardenLive, PassedWords, PieceLive, Quiet } from './live';
 import {
   bindKeeper,
   checkUnderside,
@@ -119,6 +119,7 @@ import {
   revokeKeeperContributor,
   resendCaretakerPassing,
   setCollectorDreamTier,
+  setCollectorGardenAnswerTier,
   publishHistoricalCollectorDream,
   setKeeperDisplayLocation,
   setKeeperLightHidden,
@@ -679,6 +680,39 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     ? (gardenAnswers.data?.answers ?? []).filter(answer => answer.yours)
       .map(answer => ({ id: answer.id, body: answer.body, createdAt: answer.placedAt }))
     : [];
+
+  /* what earlier keepers left with the piece (G76): their journal, only ever
+     answered to its main keeper, and the answers they kept in its garden. A
+     journal that cannot be read leaves the row to the answers alone. */
+  const leftJournal = useQuiet<PassedWords[]>(
+    isMain && Boolean(keeperPieceId),
+    async () => {
+      const outcome = await getKeeperIntentions(identity.artworkId, identity.edition.number ?? 0);
+      return outcome.ok
+        ? (outcome.data.inherited ?? []).map(entry => ({
+          id: entry.id, writtenAt: entry.createdAt, question: null, body: entry.body, added: [], home: 'keep' as const,
+        }))
+        : [];
+    },
+    [identity.artworkId, identity.edition.number, keeperPieceId, isMain, refreshTick],
+  );
+  const passed = useMemo<PassedWords[]>(() => (isYours ? [
+    ...(leftJournal.status === 'ready' ? leftJournal.data : []),
+    ...(gardenAnswers.status === 'ready' ? gardenAnswers.data?.answers ?? [] : [])
+      .filter(answer => answer.earlier && answer.tier !== 'seal')
+      .map(answer => ({
+        id: answer.id, writtenAt: answer.placedAt, question: answer.question, body: answer.body,
+        added: (answer.added ?? []).map(more => more.body), home: answer.tier as 'keep' | 'shine',
+      })),
+  ] : []), [isYours, leftJournal, gardenAnswers]);
+  const letPassedShine = useCallback(async (answerId: string) => {
+    try {
+      const outcome = await setCollectorGardenAnswerTier({ answerId, tier: 'shine' });
+      return outcome.ok === true ? null : outcome.error;
+    } catch {
+      return 'unreachable';
+    }
+  }, []);
 
   /* the household: active contributors and the letters still waiting for an
      answer. Caretaker-only, like the room that reads it. */
@@ -1420,9 +1454,11 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       setLightHidden: isYours ? setLightHidden : null,
       backup: backup.status === 'ready' ? backup.data : undefined,
       second: isSecond,
+      passed,
+      letPassedShine,
       mayWrite: PIECE_IS_KEY() && !isYours && Boolean(keeperStatus?.contributor),
     }),
-    [identity, publicCode, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, isMain, isSecond, letters, priceHistory, setDisplayLocation, setLightHidden, backup],
+    [identity, publicCode, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, isMain, isSecond, letters, priceHistory, setDisplayLocation, setLightHidden, backup, passed, letPassedShine],
   );
 
   /* ---------------- copy, dressed with the real piece ----------------

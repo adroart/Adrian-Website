@@ -186,13 +186,15 @@ export async function addToYourWords(env, { userId = null, emailVerified = false
     if (!row || Number(row.down)) throw coded('words_not_found');
     const words = cleanBody(body, MAX[row.kind]);
     // A press that was sent twice lands once.
-    const before = await db.prepare(
-      'SELECT id, target_id, body, created_at FROM words_added WHERE author_user_id = ?1 AND idempotency_key = ?2',
-    ).bind(writer, idempotencyKey).first();
-    if (before) {
-      if (before.target_id !== to || before.body !== words) throw coded('idempotency_conflict');
-      return { id: before.id, publicCode: null };
-    }
+    const alreadyIn = async () => {
+      const before = await db.prepare(
+        'SELECT id, target_id, body FROM words_added WHERE author_user_id = ?1 AND idempotency_key = ?2',
+      ).bind(writer, idempotencyKey).first();
+      if (before && (before.target_id !== to || before.body !== words)) throw coded('idempotency_conflict');
+      return before ? { id: before.id, publicCode: null } : null;
+    };
+    const before = await alreadyIn();
+    if (before) return before;
     if (row.kind === 'post') {
       if (userId && !emailVerified) throw coded('email_not_verified');
       // A home that closed its fire takes no new words, from anyone but its keeper.
@@ -206,10 +208,17 @@ export async function addToYourWords(env, { userId = null, emailVerified = false
     ).bind(writer, new Date(Date.parse(now) - 60_000).toISOString(), new Date(Date.parse(now) - 86_400_000).toISOString()).first();
     if (Number(recent?.minute ?? 0) >= WALL_PER_MINUTE || Number(recent?.day ?? 0) >= WALL_PER_DAY) throw coded('wall_slow_down');
     const id = `wad-${crypto.randomUUID()}`;
-    await db.prepare(
-      `INSERT INTO words_added (id, target_kind, target_id, author_user_id, body, idempotency_key, created_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-    ).bind(id, row.kind, to, writer, words, idempotencyKey, now).run();
+    try {
+      await db.prepare(
+        `INSERT INTO words_added (id, target_kind, target_id, author_user_id, body, idempotency_key, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+      ).bind(id, row.kind, to, writer, words, idempotencyKey, now).run();
+    } catch (error) {
+      // The same press arrived twice at the same moment, and the other one was first.
+      const first = /UNIQUE constraint/i.test(String(error?.message)) ? await alreadyIn() : null;
+      if (!first) throw error;
+      return first;
+    }
     // A dream's own permanent record keeps what was added to it as well.
     if (row.kind === 'dream' && row.tier === 'shine') {
       await refreshPieceRecord(env, { keeperPieceId: row.keeper_piece_id, trigger: 'contribution', generatedAt: now, includeLegacySections: legacyEnabled() });

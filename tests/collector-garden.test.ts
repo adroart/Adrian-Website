@@ -250,7 +250,7 @@ describe('the garden keeps many answers', () => {
     db.exec("UPDATE keeper_pieces SET keeper_user_id = 'auth-next', claimed_at = '2026-12-01T00:00:00.000Z' WHERE id = 'kp-one'");
     const next = await getGardenState(env, { userId: 'auth-next', keeperPieceId: 'kp-one' });
     assert.deepEqual(next.answers, []);
-    assert.equal(next.questionsAnswered, 1);
+    assert.equal(next.questionsAnswered, 0, 'the number never tells them that something is closed to them');
     await assert.rejects(setGardenAnswerTier(env, { userId: 'auth-next', answerId: id, tier: 'shine', now: NOW }), /garden_answer_missing/);
     const writer = await getGardenState(env, { userId: 'auth-adult', keeperPieceId: 'kp-one' });
     assert.equal(writer.answers[0].body, 'only mine');
@@ -306,6 +306,24 @@ describe('the dreams wall', () => {
     for (const secret of ['Private Name', 'adult@example.com', 'auth-adult', 'family', 'Secret birthplace', 'Kept answer', 'Sealed answer']) {
       assert.ok(!text.includes(secret), `wall leaked ${secret}`);
     }
+  });
+
+  it('keeps words that shone in the same instant together, so no page loses one', async () => {
+    const db = database();
+    const env = { DB: d1(db) };
+    const at = (hour: number) => `2026-12-16T0${hour}:00:00.000Z`;
+    for (const [body, hour] of [['one', 1], ['two', 2], ['also two', 2], ['three', 3]] as const) {
+      await place(env, { tier: 'shine', body, now: at(hour) });
+    }
+    const seen: string[] = [];
+    let before: string | null = null;
+    do {
+      const page: { entries: { body: string }[]; next: string | null } = await buildDreamsWall(env, { now: NOW, limit: 2, before } as never);
+      seen.push(...page.entries.map((e) => e.body));
+      before = page.next;
+    } while (before);
+    assert.equal(seen.length, 4);
+    assert.deepEqual([...seen].sort(), ['also two', 'one', 'three', 'two']);
   });
 
   it('carries a signature only on a dream its writer chose to sign', async () => {

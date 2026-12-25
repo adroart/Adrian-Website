@@ -909,6 +909,8 @@ export async function acceptPieceInvitation(token: string): Promise<ApiOutcome<P
 
 export interface KeeperIntentionsState {
   intentions: IntentionView[];
+  /** what earlier keepers wrote and left with the piece, only for its keeper now (canon/rulings.md G76) */
+  inherited?: { id: string; kind: IntentionKind; body: string; createdAt: string; setsForYear: number | null }[];
   /** null for a past keeper: there is nothing left to write, so no window. */
   birthdayWindow: BirthdayWindowResult | null;
   /** true when the caller no longer keeps the piece and reads only their own entries */
@@ -1715,6 +1717,8 @@ export interface CollectorGardenAnswer {
   shoneAt: string | null;
   /** whether the signed in person wrote it */
   yours: boolean;
+  /** left by someone who looked after the piece before whoever is reading it now (G76) */
+  earlier?: boolean;
   /** what its writer added later, oldest first (canon/rulings.md G78) */
   added?: AddedWords[];
 }

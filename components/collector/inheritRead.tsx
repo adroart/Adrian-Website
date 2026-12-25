@@ -93,7 +93,7 @@ const SHINE_ARM_NOTE = ph('Once it shines, it stays. Press again and it shines.'
    rather than re-registered, so the same words are never carried as both
    locked copy and an unsettled placeholder at once. */
 const SHINE_LABEL = COPY.rooms.familyShine;
-const BACK_TO_LIST = ph('Back to the list');
+export const BACK_TO_LIST = ph('Back to the list');
 
 /**
  * One writing, opened: the full text, the date/status line, a quiet way back
@@ -103,9 +103,13 @@ const BACK_TO_LIST = ph('Back to the list');
 export const InheritReading: React.FC<{
   writing: InheritWriting;
   shining: boolean;
-  onShine: () => void;
-  onBack: () => void;
-}> = ({ writing, shining, onShine, onBack }) => {
+  /** absent where the words can only be read */
+  onShine?: () => void;
+  /** absent where the room's own head carries the way back */
+  onBack?: () => void;
+  /** a quiet line above the control */
+  message?: string | null;
+}> = ({ message, writing, shining, onShine, onBack }) => {
   const [armed, setArmed] = useState(false);
 
   const pressShine = () => {
@@ -114,7 +118,7 @@ export const InheritReading: React.FC<{
       setArmed(true);
       return;
     }
-    onShine();
+    onShine?.();
     setArmed(false);
   };
 
@@ -146,7 +150,7 @@ export const InheritReading: React.FC<{
           {writing.title}
         </h2>
         <div style={{ paddingTop: 6 }}>
-          <Note>{`${writing.year} · ${shining ? SHINING_STATUS : writing.status}`}</Note>
+          <Note>{[writing.year, shining ? SHINING_STATUS : writing.status].filter(Boolean).join(' · ')}</Note>
         </div>
         <div style={{ paddingTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
           {writing.paragraphs.map((paragraph, i) => (
@@ -161,8 +165,9 @@ export const InheritReading: React.FC<{
             <Note>{SHINE_ARM_NOTE}</Note>
           </div>
         )}
+        {message && <div role="alert" style={{ paddingBottom: 10 }}><Note>{message}</Note></div>}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <TLink onClick={onBack}>{BACK_TO_LIST}</TLink>
+          {onBack ? <TLink onClick={onBack}>{BACK_TO_LIST}</TLink> : <span />}
           {shining ? (
             <span
               style={{
@@ -175,7 +180,7 @@ export const InheritReading: React.FC<{
             >
               {SHINING_STATUS}
             </span>
-          ) : (
+          ) : onShine && (
             <Brass onClick={pressShine}>{SHINE_LABEL}</Brass>
           )}
         </div>

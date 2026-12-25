@@ -22,14 +22,14 @@ type DoorRequest = {
   pieceSize: string | null;
   livesCity: string | null;
   photoCount: number;
-  welcomed: { keeperPieceId: string; artworkId: string; invitationId: string | null } | null;
+  welcomed: { keeperPieceId: string; artworkId: string; invitationId: string | null; letter: 'sent' | 'not_sent' } | null;
   name: string;
   email: string;
   cameWhen: string | null;
   cameWhere: string | null;
   story: string | null;
   hasPhoto: boolean;
-  status: 'new' | 'opened' | 'set_aside';
+  status: 'new' | 'opened' | 'set_aside' | 'welcomed';
   reconnectionCaseId: string | null;
   createdAt: string;
 };
@@ -41,6 +41,8 @@ type WelcomeResult = {
   link: string | null;
   letter: { deliveryStatus?: string; held?: boolean } | null;
   replayed: boolean;
+  /** the letter went again for a piece that was already welcomed */
+  again?: boolean;
 };
 
 const LETTER_WORDS: Record<string, string> = {
@@ -53,7 +55,7 @@ const buttonClass = 'btn btn-outline';
 /** What an erased request carries in place of an email (functions/api/_lib/personalDataErasure.js). */
 const ERASED_EMAIL = 'erased@erased.invalid';
 const inputClass = 'border border-wood-300 bg-surface-page px-3 py-2 font-body text-sm text-wood-900';
-const STATUS_WORDS: Record<DoorRequest['status'], string> = { new: 'new', opened: 'reconnection opened', set_aside: 'set aside' };
+const STATUS_WORDS: Record<DoorRequest['status'], string> = { new: 'new', opened: 'reconnection opened', set_aside: 'set aside', welcomed: 'welcomed' };
 
 async function call(url: string, init?: RequestInit) {
   const response = await fetch(url, { credentials: 'include', ...init });
@@ -178,6 +180,27 @@ const CaretakerDoor: React.FC = () => {
     }
   };
 
+  // The letter did not go, and its personal link went with it: a new one, for the same email.
+  const inviteAgain = async (requestId: string) => {
+    setBusy(requestId);
+    setError('');
+    setWelcomed(null);
+    try {
+      const data = await call('/api/admin/caretaker-door', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'inviteAgain', requestId }),
+      });
+      setWelcomed({ requestId, ownershipCode: null, publicCode: null, link: data.link ?? null, letter: data.letter ?? null, replayed: false, again: true });
+    } catch (caught) {
+      const code = caught instanceof Error ? caught.message : '';
+      setError(code === 'registry_locked' ? 'Unlock the registry first.'
+        : code === 'invitation_used' || code === 'piece_already_held' ? 'They have already accepted this piece.'
+          : 'That did not go through. Try again.');
+    } finally {
+      await load();
+      setBusy('');
+    }
+  };
+
   return (
     <AdminPage width="medium">
       <AdminPageHeader
@@ -201,7 +224,7 @@ const CaretakerDoor: React.FC = () => {
                     {row.livesCity ? ` · lives in ${row.livesCity}` : ''}
                   </p>
                   <p className="font-body text-sm text-wood-700 mt-1">
-                    {row.name} · {row.email} · {row.welcomed ? 'welcomed' : STATUS_WORDS[row.status]} · {new Date(row.createdAt).toLocaleDateString()}
+                    {row.name} · {row.email} · {STATUS_WORDS[row.status]} · {new Date(row.createdAt).toLocaleDateString()}
                   </p>
                   {(row.cameWhen || row.cameWhere) && (
                     <p className="font-body text-sm text-wood-700 mt-1">{[row.cameWhen, row.cameWhere].filter(Boolean).join(' · ')}</p>
@@ -215,13 +238,18 @@ const CaretakerDoor: React.FC = () => {
                 )}
                 {welcomed?.requestId === row.requestId && (
                   <AdminAlert tone="success" live>
-                    {welcomed.replayed ? 'Already welcomed.' : 'Welcomed and registered.'}{' '}
+                    {welcomed.again ? 'New invitation made.' : welcomed.replayed ? 'Already welcomed.' : 'Welcomed and registered.'}{' '}
                     {welcomed.letter?.held
                       ? 'This is the preview, so the letter was held: only test addresses get mail here.'
                       : welcomed.letter?.deliveryStatus ? LETTER_WORDS[welcomed.letter.deliveryStatus] ?? '' : ''}
                     {welcomed.ownershipCode && <> Ownership code, shown once: <strong>{welcomed.ownershipCode}</strong>.</>}
                     {welcomed.link && <> Their personal link, shown once: <span className="break-all">{welcomed.link}</span></>}
                   </AdminAlert>
+                )}
+                {row.welcomed?.letter === 'not_sent' && row.email !== ERASED_EMAIL && welcomed?.requestId !== row.requestId && (
+                  <p className="font-body text-sm text-wood-800" data-door-letter="not_sent">
+                    The letter did not go, so they have no link yet.
+                  </p>
                 )}
                 {welcoming?.requestId === row.requestId && (
                   <div className="flex flex-col gap-3 border border-wood-200 p-4" data-door-welcome>
@@ -241,6 +269,7 @@ const CaretakerDoor: React.FC = () => {
                           Title
                           <input className={inputClass} value={welcoming.title}
                             onChange={(e) => setWelcoming({ ...welcoming, title: e.target.value })} />
+                          This title is public, on the globe and the piece's own page.
                         </label>
                       </div>
                     )}
@@ -269,6 +298,10 @@ const CaretakerDoor: React.FC = () => {
                   {!row.welcomed && row.status === 'new' && (
                     <button type="button" className={buttonClass} disabled={busy === row.requestId}
                       onClick={() => void act(row.requestId, { action: 'setAside', aside: true })}>Set aside</button>
+                  )}
+                  {row.welcomed?.letter === 'not_sent' && row.email !== ERASED_EMAIL && (
+                    <button type="button" className={buttonClass} disabled={busy === row.requestId}
+                      onClick={() => void inviteAgain(row.requestId)}>Make a new invitation</button>
                   )}
                   {row.status === 'set_aside' && (
                     <button type="button" className={buttonClass} disabled={busy === row.requestId}

@@ -10,15 +10,17 @@
  *      original, invites their email and sends the letter. `artwork` is
  *      { artworkId } for a catalogue work, or { newArtwork: { id, title, series? } }
  *      for a piece outside it; optional edition, unique by default.
+ * POST { action: 'inviteAgain', requestId }     the letter did not go: a new
+ *      invitation in place of the old one, and the letter again
  * GET ?suggestId=1          the next free PC-### id for a new piece
  */
 import { jsonResponse, requireDb, requireRegistryUnlock } from '../_lib/admin.js';
 import { createReconnectionCase } from '../_lib/artistSales.js';
 import { registerArtworkWithRecord } from '../_lib/artworkRegistration.js';
-import { createArtworkInvitation } from '../_lib/artworkInvitations.js';
+import { createArtworkInvitation, revokeArtworkInvitation } from '../_lib/artworkInvitations.js';
 import { invitationLinkFor, sendInvitationLetter } from '../_lib/invitationLetter.js';
 import {
-  listDoorRequests, openReconnectionFromDoor, readDoorPhoto, setDoorRequestAside,
+  inviteFromDoorAgain, listDoorRequests, openReconnectionFromDoor, readDoorPhoto, setDoorRequestAside,
   suggestDoorArtworkId, welcomeDoorRequest,
 } from '../_lib/caretakerDoor.js';
 
@@ -91,6 +93,17 @@ export async function onRequest({ request, env }) {
         : null;
       const { token: _secret, ...rest } = result;
       return jsonResponse({ ok: true, ...rest, link }, result.replayed ? 200 : 201);
+    }
+    if (body?.action === 'inviteAgain' && exactKeys(body, ['action', 'requestId']) && ID.test(body.requestId)) {
+      const { token, ...rest } = await inviteFromDoorAgain(env, {
+        requestId: body.requestId,
+        authorization: { userId: authorization.userId },
+        invite: createArtworkInvitation,
+        revoke: revokeArtworkInvitation,
+        sendLetter: (letterEnv, args) => sendInvitationLetter(letterEnv, { ...args, requestOrigin: url.origin }),
+      });
+      const link = await invitationLinkFor(env, rest.invitationId, token, url.origin).catch(() => null);
+      return jsonResponse({ ok: true, ...rest, link }, 201);
     }
     return jsonResponse({ ok: false, error: 'invalid_request' }, 400);
   } catch (error) {

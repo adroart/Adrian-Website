@@ -431,7 +431,6 @@ describe('5. what happens to private words when a piece passes (G76)', () => {
     const fx = fixture();
     try {
       await write(fx);
-      const answered = (await getGardenState(fx.env, { userId: 'sender', keeperPieceId: 'keeper-pass' })).questionsAnswered;
       assert.equal((await choose(fx.env, 'destroy')).status, 200);
       assert.equal((await chosen(fx.env)).atPassing, 'destroy');
       const { accept } = await pass(fx);
@@ -442,7 +441,7 @@ describe('5. what happens to private words when a piece passes (G76)', () => {
       for (const userId of ['sender', 'recipient']) {
         const garden = await getGardenState(fx.env, { userId, keeperPieceId: 'keeper-pass' });
         assert.deepEqual(garden.answers.map((a: any) => a.body), ['shining words']);
-        assert.equal(garden.questionsAnswered, answered);
+        assert.equal(garden.questionsAnswered, 1, 'nothing tells them that more was once there');
       }
       const gone = fx.database.prepare("SELECT id FROM collector_garden_answers WHERE destroyed_at IS NOT NULL LIMIT 1").get() as any;
       await assert.rejects(setGardenAnswerTier(fx.env, { userId: 'sender', answerId: gone.id, tier: 'seal', now: new Date().toISOString() }), /garden_answer_missing/);

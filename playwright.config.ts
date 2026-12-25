@@ -11,6 +11,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5555',
     trace: 'on-first-retry',
+    // Optional: a preinstalled Chromium, e.g. PW_CHROMIUM=/opt/pw-browsers/chromium in a container.
+    launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
   },
   projects: [
     {

@@ -211,11 +211,8 @@ export async function onRequestPost(context) {
   // Recheck the studio's own count at the moment of sending: a piece sold
   // since the page loaded is stored and emailed as "Confirm availability".
   const recheck = isPurchase ? await recheckAvailability(env, artwork?.id, body.purchaseSize) : null;
-  if (recheck) {
-    delivery.purchaseAvailability = recheck.availability === CONFIRM
-      ? 'Confirm availability'
-      : (typeof body.purchaseAvailability === 'string' && body.purchaseAvailability) || 'Available';
-  }
+  // The wording is written here, never taken from what the page sent.
+  if (isPurchase) delivery.purchaseAvailability = recheck && recheck.availability !== CONFIRM ? 'Available' : 'Confirm availability';
 
   // Keep the request as a row first (migration 058), so it survives a failed email.
   const row = buildInquiryRow(body, { workId: artwork?.id, availability: recheck?.availability ?? null, originalId: recheck?.originalId ?? null });
