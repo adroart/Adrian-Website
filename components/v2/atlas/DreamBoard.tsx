@@ -16,6 +16,9 @@ import {
   type BoardStatus,
   type Kin,
 } from '../../../utils/dreamBoard';
+import { KIND_OPTIONS, claimName, numberText, type PieceKind, type SizeBand } from '../../../utils/arrivals';
+import { SIZE_LABELS } from '../collection/filters';
+import { GRID_EMBER_GLOW } from '../../../utils/resonantGrid';
 import { piecePath } from '../../../utils/pieceSlug';
 import { whenSaid } from '../../../utils/pieceWall';
 import { PieceRoom } from '../wall/GuestBook';
@@ -119,6 +122,11 @@ function useDroppingList(visible: BoardCard[], reduced: boolean): { shown: Board
   return { shown, leaving };
 }
 
+/** The keeper's own photograph of the piece where it lives (G83), whole, at its own proportions. */
+const KeeperPhoto: React.FC<{ card: BoardCard; className?: string }> = ({ card, className = 'w-full h-full' }) => (
+  <img src={card.photo!} alt={`${card.title}, photographed by its keeper`} loading="lazy" className={`${className} object-contain`} data-keeper-photo />
+);
+
 /* ─── One card ──────────────────────────────────────────────────────────── */
 
 const Card: React.FC<{ card: BoardCard; far: boolean; near: boolean; leaving: boolean; kin: Kin | null; onOpen: () => void }> = ({ card, far, near, leaving, kin, onOpen }) => {
@@ -139,18 +147,20 @@ const Card: React.FC<{ card: BoardCard; far: boolean; near: boolean; leaving: bo
         className="group relative w-full flex flex-col items-center gap-2 text-center outline-none"
       >
         <span className="relative w-full aspect-square">
-          {words && (
+          {(words || card.glow > GRID_EMBER_GLOW) && (
             /* A piece that holds words has a light behind it: a glow,
                brightest at its centre and fading out, never a badge. */
             <span
               aria-hidden
-              className="v2-held-glow pointer-events-none absolute -inset-[14%] rounded-full blur-2xl transition-opacity duration-500 opacity-80 group-hover:opacity-100"
+              className="v2-held-glow pointer-events-none absolute -inset-[14%] rounded-full blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+              style={{ opacity: Math.max(0.35, card.glow) }}
+              data-card-glow={card.glow}
             />
           )}
           <span
             className={`absolute inset-0 overflow-hidden bg-v2-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1 group-focus-visible:-translate-y-1 v2-lift ${kin ? 'ring-1 ring-v2-brass' : ''}`}
           >
-            {art?.coverImage && (
+            {card.photo ? <KeeperPhoto card={card} /> : art?.coverImage && (
               <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" />
             )}
           </span>
@@ -258,7 +268,7 @@ const DreamCard: React.FC<{
         aria-label={`Read the words in ${card.title}`}
         className={`v2-dream-card group ${kin ? 'v2-dream-card-kin' : ''}`}
       >
-        {art && <PieceRoom art={art} width={800} />}
+        {card.photo ? <span className="v2-room" aria-hidden="true" data-piece-room><img src={card.photo} alt="" loading="lazy" /></span> : art && <PieceRoom art={art} width={800} />}
         <span className="v2-glass v2-dream-glass">
         {lead && (
           <>
@@ -271,6 +281,7 @@ const DreamCard: React.FC<{
             (Adrian, 12:34 16 December: "The person is connected to the words...
             The words should touch and move you. So you want to find out more.").
             Who they are, their links and the piece open with the record. */}
+        {card.light ? <span data-card-number data-legacy={card.legacy || undefined} className="v2-claim">{card.legacy ? claimName(card.light) : numberText(card.light)}</span> : null}
         <span className="v2-dream-card-sign" data-dream-sign>
           {who ?? 'Someone'}{where ? `, ${where}` : ''}
         </span>
@@ -462,7 +473,8 @@ const Record: React.FC<{
   const reduced = useReducedMotion();
   const href = sample ? null : pagePath(card);
   // Where it is, in plain words: no coordinates (Adrian, 12:47: "Where it is? That's good.").
-  const facts = [card.light ? `Light ${card.light}` : null, card.place ? `${card.place.city}, ${card.place.country}` : statusLine(card)].filter(Boolean).join(' · ');
+  const facts = [card.light ? claimName(card.light) : null, card.commission ? 'Commission' : null, card.place ? `${card.place.city}, ${card.place.country}` : statusLine(card),
+    card.came ? `came to them ${[card.came.when, card.came.where].filter(Boolean).join(', ')}` : null].filter(Boolean).join(' · ');
   const details = [card.code ? `Universal Language ${card.code}` : card.group, card.year, card.dimensions, card.material].filter(Boolean).join(' · ');
 
   // Words can arrive after the record opens (an opened link loads before the
@@ -505,7 +517,7 @@ const Record: React.FC<{
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 md:px-8 pt-5 pb-3">
           <div className="min-w-0 basis-full sm:basis-0 grow">
             <h3 className="v2-heading truncate">{card.title}</h3>
-            {sample && holdsWords(card) && <SampleStamp className="mt-2" />}
+            {((sample && holdsWords(card)) || card.sampleArrival) && <SampleStamp className="mt-2" />}
             {facts && <p className="v2-data text-v2-ink-muted" data-record-place={card.place ? true : undefined}>{facts}</p>}
           </div>
           <button type="button" className="v2-word shrink-0" onClick={() => setFace(face === 'words' ? 'art' : 'words')}>
@@ -519,7 +531,8 @@ const Record: React.FC<{
               {/* The art leads with its caretaker under it; the wall runs on the right
                   (Adrian, 12:47 and 13:03). On a phone they stack: art, caretaker, wall. */}
               <div className="shrink-0 w-full md:w-2/5 flex flex-col gap-5 md:sticky md:top-24 md:self-start" data-record-side>
-                {art?.coverImage && (
+                {card.photo && <KeeperPhoto card={card} className="w-full max-h-[28rem]" />}
+                {!card.photo && art?.coverImage && (
                   <button
                     type="button"
                     onClick={() => setFace('art')}
@@ -565,6 +578,7 @@ const Record: React.FC<{
             </div>
           ) : (
             <div className="flex flex-col gap-3 h-full" data-record-face="art">
+              {card.photo && <KeeperPhoto card={card} className="w-full max-h-[80svh]" />}
               {art?.coverImage && (
                 <div className="flex-1 min-h-0 bg-v2-raised [&>div]:h-full">
                   <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="product" className="w-full h-full object-contain" />
@@ -684,7 +698,8 @@ const DreamBoard: React.FC<{
   const openIndex = board.openKey ? board.visible.findIndex((c) => c.key === board.openKey) : -1;
   const far = board.density === 'far';
   const narrowed = board.query.group !== 'all' || board.query.status !== 'all' || board.query.search.trim() !== ''
-    || Boolean(board.query.word) || Boolean(board.query.question) || Boolean(board.query.place);
+    || Boolean(board.query.word) || Boolean(board.query.question) || Boolean(board.query.place)
+    || Boolean(board.query.kind) || Boolean(board.query.size);
 
   // People: closest to your piece first, each with why; otherwise the named first.
   const people = (() => {
@@ -709,6 +724,19 @@ const DreamBoard: React.FC<{
       : wordsShown.some((c) => c.key === openCard!.key));
   const filters = (
     <>
+      <label className="flex flex-col gap-1 min-w-0">
+        <span className="sr-only">Legacy, new, signature or commission</span>
+        <select value={board.query.kind ?? 'all'} onChange={(e) => board.setQuery({ kind: e.target.value === 'all' ? undefined : e.target.value as PieceKind })} className="v2-board-select" data-board-kind>
+          {KIND_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 min-w-0">
+        <span className="sr-only">Size of the piece</span>
+        <select value={board.query.size ?? ''} onChange={(e) => board.setQuery({ size: (e.target.value || undefined) as SizeBand | undefined })} className="v2-board-select" data-board-size>
+          <option value="">Every size</option>
+          {(Object.keys(SIZE_LABELS) as SizeBand[]).map((b) => <option key={b} value={b}>{SIZE_LABELS[b]}</option>)}
+        </select>
+      </label>
       <label className="flex flex-col gap-1 min-w-0">
         <span className="sr-only">Question</span>
         <select
@@ -784,7 +812,7 @@ const DreamBoard: React.FC<{
               {narrowed ? 'filter ·' : 'filter'}
             </button>
           </div>
-          <div className={`${refining ? 'grid' : 'hidden'} md:flex grid-cols-1 gap-3 md:gap-5 md:items-end md:flex-1 md:justify-end`} data-board-refine>
+          <div className={`${refining ? 'grid' : 'hidden'} md:flex md:flex-wrap grid-cols-1 gap-3 md:gap-5 md:items-end md:w-full`} data-board-refine>
             {filters}
           </div>
         </div>
