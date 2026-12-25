@@ -66,10 +66,13 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   await expect(status).toHaveText(/29 cm · Made to order/);
   await expect(page).toHaveURL(/size=29\+cm|size=29%20cm/);
   await expect(total).toHaveText('$295');
+  // The site scrolls smoothly, so bring the button into view at once: the click otherwise chases a moving page.
+  await page.getByRole('link', { name: 'Begin yours' }).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.getByRole('link', { name: 'Begin yours' }).click();
   await expect(page).toHaveURL(/\/inquire\?piece=UL-102&size=29\+cm&mode=purchase/);
-  await expect(page.getByText('Doorways Of The Unknown - 48')).toBeVisible();
-  await expect(page.getByText('$295')).toBeVisible();
+  // The asking page opens on the piece itself, with its size and price (J27).
+  await expect(page.getByRole('heading', { level: 1, name: 'Doorways Of The Unknown' })).toBeVisible();
+  await expect(page.locator('[data-ask-facts]')).toHaveText('29 cm · $295');
 });
 
 test('never claims available when the stock record is down', async ({ page }) => {

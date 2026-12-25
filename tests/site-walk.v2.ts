@@ -155,6 +155,7 @@ test('J26, J27: asking for a piece happens in front of the piece, with the size 
   await page.locator('[data-back-to-piece]').click();
   await expect(page.locator('[data-layer="work"]')).toBeVisible();
   await page.locator('[data-config-size]').first().click();
+  await page.locator('[data-config-go]').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.locator('[data-config-go]').click();
   await expect(page.locator('[data-ask-stage="UL-102"]')).toBeVisible();
   // Without a piece the commission page is as it was.
