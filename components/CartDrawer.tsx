@@ -195,6 +195,9 @@ const CartDrawer: React.FC = () => {
 
     return createPortal(
         <div
+            // The drawer stays in the page while closed, so keep it away from the
+            // keyboard and screen readers. React 18 has no `inert` prop.
+            {...(isCartOpen ? {} : { inert: '' })}
             className={`fixed inset-0 z-[3000] flex justify-end transition-all duration-500 ${isCartOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
             // Closed, the drawer sits off screen: keep it out of the tab order and screen readers.
             aria-hidden={isCartOpen ? undefined : true}
@@ -233,6 +236,7 @@ const CartDrawer: React.FC = () => {
                     </div>
                     <button
                         onClick={closeCart}
+                        aria-label="Close cart"
                         className="p-4 -mr-4 hover:bg-wood-100 rounded-full transition-colors group flex items-center gap-2"
                     >
                         <span className="font-label text-label uppercase tracking-[0.2em] text-wood-700 font-semibold hidden sm:inline">Close</span>
