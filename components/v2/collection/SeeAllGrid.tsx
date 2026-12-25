@@ -24,7 +24,7 @@ const SeeAllGrid: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean
   const filters = readFilters(params);
 
   const seriesList = useMemo(() => [...new Set(FULL_ARCHIVE.filter((a) => a.coverImage).map(groupOf))], []);
-  const works = useMemo(() => applyFilters(FULL_ARCHIVE, filters, originals), [filters.available, filters.series, filters.size, filters.light, filters.category, originals]); // eslint-disable-line react-hooks/exhaustive-deps
+  const works = useMemo(() => applyFilters(FULL_ARCHIVE, filters, originals), [filters.available, filters.series, filters.size, filters.light, filters.category, filters.q, originals]); // eslint-disable-line react-hooks/exhaustive-deps
   const anyLight = useMemo(() => FULL_ARCHIVE.some((a) => a.illuminated && a.coverImage), []);
 
   const scrollKey = SCROLL_KEY + location.search;
@@ -56,6 +56,23 @@ const SeeAllGrid: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean
   return (
     <section aria-label="See all" data-v2="collection">
       <div className="flex flex-col gap-3 border-b border-v2-line pb-5">
+        {/* Search, as on the live Creations page and in its words: a name, a number, a series, a wood. In the address, so it can be shared. */}
+        <div role="search" className="flex items-center gap-3">
+          <label htmlFor="v2-piece-search" className="sr-only">Search pieces</label>
+          <input
+            id="v2-piece-search"
+            type="search"
+            value={filters.q}
+            onChange={(e) => setFilter('q', e.target.value ? e.target.value : null)}
+            placeholder="Search"
+            autoComplete="off"
+            className="v2-input w-full max-w-xs text-sm"
+            data-see-all-search
+          />
+          {filters.q && (
+            <button type="button" className="v2-word text-xs" onClick={() => setFilter('q', null)}>Clear search</button>
+          )}
+        </div>
         <div role="group" aria-label="Series" className="flex flex-wrap gap-x-5 gap-y-1">
           <button type="button" className="v2-word text-xs" aria-pressed={!filters.series} onClick={() => setFilter('series', null)}>All series</button>
           {seriesList.map((s) => (

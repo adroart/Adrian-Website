@@ -7,6 +7,7 @@
 import type { Artwork } from '../../../types';
 import { hasAvailableOriginal, type PublicOriginal } from '../../../utils/originals';
 import { sizeBand, type SizeBand } from '../workDisplay';
+import { matchesQuery, pieceHaystack } from '../../../utils/pieceSearch';
 
 export const SIZE_LABELS: Record<SizeBand, string> = { small: 'Under 40 cm', medium: '40 to 80 cm', large: 'Over 80 cm' };
 
@@ -16,11 +17,13 @@ export interface CollectionFilters {
   size: SizeBand | null;
   light: boolean;
   category: string | null;
+  /** Free text, every word must match (utils/pieceSearch.ts). In the address, so a search can be shared. */
+  q: string;
 }
 
 export type CollectionView = 'wander' | 'all';
 
-const FILTER_KEYS = ['available', 'series', 'size', 'light', 'category'];
+const FILTER_KEYS = ['available', 'series', 'size', 'light', 'category', 'q'];
 
 export function readFilters(params: URLSearchParams): CollectionFilters {
   const size = params.get('size');
@@ -30,6 +33,7 @@ export function readFilters(params: URLSearchParams): CollectionFilters {
     size: size === 'small' || size === 'medium' || size === 'large' ? size : null,
     light: params.get('light') === '1',
     category: params.get('category'),
+    q: params.get('q') ?? '',
   };
 }
 
@@ -53,6 +57,7 @@ export function applyFilters(list: Artwork[], f: CollectionFilters, originals: P
   if (f.size) out = out.filter((a) => sizeBand(a) === f.size);
   if (f.light) out = out.filter((a) => a.illuminated);
   if (f.available) out = out.filter((a) => hasAvailableOriginal(a.id, originals));
+  if (f.q.trim()) out = out.filter((a) => matchesQuery(pieceHaystack(a), f.q));
   return out;
 }
 
