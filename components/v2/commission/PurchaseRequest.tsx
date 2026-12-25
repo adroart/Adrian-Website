@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
 import type { InquiryRouterState } from '../../../utils/inquiryLink';
+import { arriveAtSent } from './arriveAtSent';
 import AskStage from './AskStage';
 import { INQUIRE_WORDS, PURCHASE_WORDS, WHATSAPP_NUMBER } from './doors';
 
@@ -84,7 +85,7 @@ const PurchaseRequest: React.FC<{ art: Artwork; ask: InquiryRouterState }> = ({ 
   return (
     <AskStage art={art} size={ask.size} price={ask.price}>
       {state === 'sent' ? (
-        <div className="flex flex-col gap-4" role="status" data-sent>
+        <div ref={arriveAtSent} tabIndex={-1} className="v2c-sent flex flex-col gap-4" role="status" data-sent>
           <h2 id="ask-heading" className="v2c-ask-title">{PURCHASE_WORDS.sentTitle}</h2>
           <p className="v2c-read">{PURCHASE_WORDS.sentLine(title)}</p>
           <p className="v2c-read text-v2-paper-muted" data-sent-next>{PURCHASE_WORDS.sentNext}</p>

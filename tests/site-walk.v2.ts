@@ -164,6 +164,41 @@ test('J26, J27: asking for a piece happens in front of the piece, with the size 
   await expect(page.getByRole('heading', { level: 1, name: 'Artworks' })).toBeVisible();
 });
 
+for (const [what, address, email, send] of [
+  ['a commission for home', '/commission/personal', '#q-email', 'Start the conversation'],
+  ['a request to buy', '/inquire?piece=UL-102&mode=purchase', '#buy-email', 'Send purchase request'],
+]) {
+  test(`${what}: the thank-you comes into view once it is sent, and nothing moves when sending fails`, async ({ page }) => {
+    await stub(page);
+    let works = false;
+    await page.route('**/api/inquire', (r) => (works ? r.fulfill({ json: { ok: true } }) : r.fulfill({ status: 503, json: { error: 'The studio could not be reached.' } })));
+    await page.goto(address);
+    const vision = page.locator('form textarea').first();
+    await vision.fill('A test note.');
+    await page.getByLabel('Name', { exact: true }).fill('Test Visitor');
+    await page.locator(email).fill('visitor@example.com');
+    const button = page.getByRole('button', { name: send });
+    await button.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    const before = await page.evaluate(() => window.scrollY);
+
+    await button.click();
+    await expect(page.getByText('The studio could not be reached.')).toBeVisible();
+    await expect(page.locator('[data-sent]')).toHaveCount(0);
+    await expect(vision).toHaveValue('A test note.');
+    // The line about the failure appears just above the button; the page itself stays where the person was.
+    expect(Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThan(120);
+
+    works = true;
+    await button.click();
+    const sent = page.locator('[data-sent]');
+    await expect(sent).toBeFocused();
+    await expect(sent.locator(':scope > *').first()).toBeInViewport({ ratio: 1 });
+    await expect(sent.locator('[data-sent-next]')).toBeInViewport({ ratio: 1 });
+    const bar = await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(await sent.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(bar);
+  });
+}
+
 test('a new page opens at its top at once, never sliding up from where the last one was', async ({ page }) => {
   await stub(page);
   await page.goto('/creations/doorways-of-the-unknown-48');

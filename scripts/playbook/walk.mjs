@@ -70,7 +70,8 @@ const JOURNEYS = {
     await see('buy-ask', { Who: page.locator('#buy-email'), Where: page.locator('#buy-place'), Send: send }, { show: page.locator('#buy-place') });
     await send.click();
     await words(/on its way to the studio/).waitFor();
-    await see('buy-sent', { Sent: words(/on its way to the studio/), Next: words(/follow up/) }, { settle: 1500, show: words(/on its way to the studio/) });
+    // Not brought into view here: the page has to do that itself.
+    await see('buy-sent', { Sent: words(/on its way to the studio/), Next: words(/follow up/) }, { settle: 1500 });
   },
   commission: async ({ phone: get }) => {
     const { page, go, see, words } = await get();
@@ -88,7 +89,8 @@ const JOURNEYS = {
     await see('ask-you', { You: page.locator('#q-email'), Send: pick(/start the conversation/i) }, { show: page.locator('#q-email') });
     await pick(/start the conversation/i).click();
     await words(/conversation has begun/i).waitFor();
-    await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500, show: words(/conversation has begun/i) });
+    // Not brought into view here: the page has to do that itself.
+    await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
   },
   'claim-piece': async ({ phone: get, register }) => {
     const { go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();

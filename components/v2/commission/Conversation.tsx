@@ -7,6 +7,7 @@ import { heldForInquiry } from '../../../utils/v2/held';
 import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
 import { useHeld } from '../foundation/useHeld';
+import { arriveAtSent } from './arriveAtSent';
 import { EXPECT_STEPS, INQUIRE_WORDS, sentWords, WHATSAPP_NUMBER } from './doors';
 import Estimate, { Boxes, ESTIMATE_WORDS, type EstimateState } from './Estimate';
 
@@ -118,7 +119,7 @@ const Conversation: React.FC<{
   if (state === 'sent') {
     const words = sentWords(door, body.budget);
     return (
-      <div className="flex flex-col gap-4 max-w-2xl" role="status" data-sent>
+      <div ref={arriveAtSent} tabIndex={-1} className="v2c-sent flex flex-col gap-4 max-w-2xl" role="status" data-sent>
         <p className="v2c-voice">{words.title}</p>
         <p className="v2c-read">{words.line}</p>
         <p className="v2c-read text-v2-paper-muted" data-sent-next>{words.next}</p>
