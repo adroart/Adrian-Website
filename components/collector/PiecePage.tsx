@@ -31,6 +31,7 @@ import { Drawing } from './drawings';
 import { Orbit } from './Orbit';
 import { GlowDot } from './glowDot';
 import { feedingActs, feedingGlow } from '../../utils/resonantGrid';
+import { PASSED_ROW } from './PassedRoom';
 import { Room, RoomKey } from './rooms';
 import type { PieceLive } from './live';
 import { composeGround } from '../../utils/collectorGround';
@@ -428,6 +429,7 @@ export const PiecePage: React.FC<Props> = ({
         {isCaretaker && (
           <>
             <Row label={COPY.page.rowGarden} warm onClick={() => setRoom('garden')} />
+            {Boolean(live?.passed?.length) && <Row label={PASSED_ROW} warm onClick={() => setRoom('passed')} />}
             {!live?.second && <>
               <Row label={COPY.page.rowFamily} onClick={() => setRoom('family')} />
               <Row label={COPY.page.rowPassing} onClick={() => onWalk?.('passfork')} />

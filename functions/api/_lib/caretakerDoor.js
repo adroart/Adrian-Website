@@ -19,6 +19,7 @@
  */
 
 import { findStaticArtwork } from './artworkCatalog.js';
+import { ERASED_EMAIL } from './personalDataErasure.js';
 
 /** A piece outside the catalogue: most past caretakers' pieces (Adrian, 16 December). */
 export const UNKNOWN_ARTWORK = 'unknown';
@@ -107,7 +108,9 @@ export function normalizeDoorRequest(input) {
 
 /** A salted hash of the sender's address: enough to slow repeats, never reversible. */
 export async function senderFingerprint(env, address) {
-  const salt = env?.REGISTRY_STEP_UP_SECRET || env?.CARETAKER_DOOR_SALT || 'caretaker-door';
+  const salt = env?.REGISTRY_STEP_UP_SECRET || env?.CARETAKER_DOOR_SALT;
+  // Without a secret the hash could be turned back into an address, so nothing is kept.
+  if (!salt) throw coded('door_not_ready');
   return sha256Hex(new TextEncoder().encode(`caretaker-door:v1:${salt}:${address || 'unknown'}`));
 }
 
@@ -146,12 +149,12 @@ export async function keepDoorRequest(env, request, {
   });
   const kept = [];
   const bucket = env.ARTWORK_REGISTRY_BACKUP;
-  if (bucket) {
-    for (const { bytes, type } of checked) {
-      const reference = `door/${await sha256Hex(bytes)}.${PHOTO_TYPES.get(type)}`;
-      await bucket.put(reference, bytes, { httpMetadata: { contentType: type } });
-      kept.push({ reference, type });
-    }
+  // Never say it was received while losing their photographs.
+  if (checked.length && !bucket) throw coded('door_not_ready');
+  for (const { bytes, type } of checked) {
+    const reference = `door/${await sha256Hex(bytes)}.${PHOTO_TYPES.get(type)}`;
+    await bucket.put(reference, bytes, { httpMetadata: { contentType: type } });
+    kept.push({ reference, type });
   }
   const photoReference = kept[0]?.reference ?? null;
   const photoType = kept[0]?.type ?? null;
@@ -223,7 +226,11 @@ function view(row) {
     livesCity: row.lives_city ?? null,
     photoCount: (row.photo_reference ? 1 : 0) + (Array.isArray(extra) ? extra.length : 0),
     welcomed: row.welcome_keeper_piece_id
-      ? { keeperPieceId: row.welcome_keeper_piece_id, artworkId: row.welcome_artwork_id, invitationId: row.welcome_invitation_id ?? null }
+      ? {
+        keeperPieceId: row.welcome_keeper_piece_id, artworkId: row.welcome_artwork_id, invitationId: row.welcome_invitation_id ?? null,
+        // 'not_sent' also when no letter was ever tried: they cannot have received one.
+        letter: row.welcome_letter === 'sent' ? 'sent' : 'not_sent',
+      }
       : null,
     name: row.requester_name,
     email: row.requester_email,
@@ -231,7 +238,7 @@ function view(row) {
     cameWhere: row.came_where,
     story: row.story,
     hasPhoto: Boolean(row.photo_reference),
-    status: row.status,
+    status: row.welcome_keeper_piece_id ? 'welcomed' : row.status,
     reconnectionCaseId: row.reconnection_case_id,
     createdAt: row.created_at,
   };
@@ -241,10 +248,11 @@ function view(row) {
 const WITH_DETAILS = `
   SELECT request.*, details.piece_title, details.piece_size, details.lives_city, details.extra_photo_refs,
          welcome.keeper_piece_id AS welcome_keeper_piece_id, welcome.artwork_id AS welcome_artwork_id,
-         welcome.invitation_id AS welcome_invitation_id
+         welcome.invitation_id AS welcome_invitation_id, letter.delivery_status AS welcome_letter
     FROM caretaker_door_requests request
     LEFT JOIN caretaker_door_request_details details ON details.request_id = request.id
-    LEFT JOIN caretaker_door_welcomes welcome ON welcome.request_id = request.id`;
+    LEFT JOIN caretaker_door_welcomes welcome ON welcome.request_id = request.id
+    LEFT JOIN artwork_invitation_letters letter ON letter.invitation_id = welcome.invitation_id`;
 
 async function readRows(env, where, binds) {
   try {
@@ -260,7 +268,8 @@ export async function listDoorRequests(env, { status = null } = {}) {
   const rows = status
     ? await readRows(env, 'WHERE request.status = ?1 ORDER BY request.created_at DESC, request.id DESC LIMIT 500', [status])
     : await readRows(env, 'ORDER BY request.created_at DESC, request.id DESC LIMIT 500', []);
-  return rows.map(view);
+  // A welcomed request is no longer waiting, though its own row still says 'new'.
+  return rows.map(view).filter((request) => !status || request.status === status);
 }
 
 export async function readDoorRequest(env, requestId) {
@@ -326,8 +335,9 @@ export async function openReconnectionFromDoor(env, { requestId, administrator, 
 }
 
 export async function setDoorRequestAside(env, { requestId, aside, now = new Date().toISOString() }) {
-  const row = await env.DB.prepare('SELECT status FROM caretaker_door_requests WHERE id = ?1').bind(requestId).first();
+  const row = await readDoorRequest(env, requestId);
   if (!row) throw coded('door_request_not_found');
+  if (row.status === 'welcomed') throw coded('door_request_welcomed');
   if (row.status === 'opened') throw coded('door_request_opened');
   await env.DB.prepare(
     'UPDATE caretaker_door_requests SET status = ?2, updated_at = ?3 WHERE id = ?1',
@@ -441,4 +451,55 @@ export async function welcomeDoorRequest(env, {
     letter,
     token: invitation.token,
   };
+}
+
+/**
+ * When the letter of a welcome did not go, its personal link is gone with it.
+ * This closes that invitation, makes a new one for the same email and sends
+ * the letter again. The piece stays registered as it was; nothing is doubled.
+ * Refused once a letter went out, or once they accepted.
+ */
+export async function inviteFromDoorAgain(env, {
+  requestId, authorization, invite, revoke, sendLetter, now = new Date().toISOString(), invitationDays = 30,
+}) {
+  const request = await readDoorRequest(env, requestId);
+  if (!request) throw coded('door_request_not_found');
+  if (!request.welcomed) throw coded('door_request_not_welcomed');
+  if (request.email === ERASED_EMAIL) throw coded('door_request_erased');
+  if (request.welcomed.letter === 'sent') throw coded('letter_already_sent');
+  const { keeperPieceId, invitationId } = request.welcomed;
+  if (invitationId) {
+    try {
+      await revoke(env, { invitationId, revokedBy: authorization.userId, revokedAt: now });
+    } catch (error) {
+      // Lapsed or closed by hand is what we wanted. Accepted is not ours to undo.
+      if (error?.code !== 'invitation_expired' && error?.code !== 'invitation_revoked') throw error;
+    }
+  }
+  const idempotencyKey = `door-invitation:${requestId}:${invitationId ?? 'none'}`;
+  // An earlier try that made an invitation but stopped before writing it here:
+  // take that one as the one to replace, so a second press always finishes.
+  const lost = await env.DB.prepare('SELECT id FROM artwork_invitations WHERE idempotency_key = ?1').bind(idempotencyKey).first();
+  const put = (id) => env.DB.prepare('UPDATE caretaker_door_welcomes SET invitation_id = ?2 WHERE request_id = ?1').bind(requestId, id).run();
+  if (lost) {
+    await put(lost.id);
+    return inviteFromDoorAgain(env, { requestId, authorization, invite, revoke, sendLetter, now, invitationDays });
+  }
+  const invitation = await invite(env, {
+    keeperPieceId,
+    intendedRecipientEmail: request.email,
+    createdBy: authorization.userId,
+    expiresAt: new Date(Date.parse(now) + invitationDays * 86400000).toISOString(),
+    idempotencyKey,
+    exclusive: true,
+    createdAt: now,
+  });
+  await put(invitation.invitationId);
+  let letter;
+  try {
+    letter = await sendLetter(env, { invitationId: invitation.invitationId, token: invitation.token, createdBy: authorization.userId, now });
+  } catch (error) {
+    letter = { deliveryStatus: 'failed', error: typeof error?.code === 'string' ? error.code : 'letter_failed' };
+  }
+  return { keeperPieceId, invitationId: invitation.invitationId, letter, token: invitation.token };
 }

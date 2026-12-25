@@ -35,7 +35,7 @@ import {
 } from '../../../utils/gardenQuestions.ts';
 import { readAdded, withAdded } from './wordsAdded.js';
 import { requireAdult } from './collectorDreams.js';
-import { isSecondKeeper } from './keepTogether.js';
+import { isSecondKeeper, secondKeeperOf } from './keepTogether.js';
 
 export const GARDEN_TIERS = new Set(['shine', 'keep', 'seal']);
 const MAX_BODY = 4000;
@@ -107,8 +107,7 @@ function answerFromRow(row, viewerId) {
 
 /**
  * What the garden of one piece shows to one signed in person: the answers
- * they may read, oldest first, and the number of distinct questions answered
- * (the feeding the light receives). Throws piece_not_held for a person who
+ * they may read, oldest first, and the number of distinct questions among them. Throws piece_not_held for a person who
  * neither holds the piece nor wrote anything in it.
  */
 export async function getGardenState(env, { userId, keeperPieceId }) {
@@ -133,11 +132,16 @@ export async function getGardenState(env, { userId, keeperPieceId }) {
       || (row.tier === 'keep' && Number(row.heirs_may_share) === 1)))));
   if (!holds && readable.length === 0) throw new Error('piece_not_held');
   const added = await readAdded(db, readable.map((row) => row.id));
+  // Left by someone who looked after the piece before, not by whoever shares it now.
+  const second = holds ? (await secondKeeperOf({ DB: db }, pieceId))?.userId : null;
+  const earlier = (row) => holds && row.author_user_id !== viewer
+    && row.author_user_id !== second && !heldBy(piece, row.author_user_id);
   return {
     keeperPieceId: pieceId,
     holds,
-    answers: readable.map((row) => ({ ...answerFromRow(row, viewer), ...withAdded(added, row.id) })),
-    questionsAnswered: distinctQuestionsAnswered(all.map((row) => row.question_key)),
+    answers: readable.map((row) => ({ ...answerFromRow(row, viewer), earlier: earlier(row), ...withAdded(added, row.id) })),
+    // Only what this person may read: a number must not tell them something is closed to them.
+    questionsAnswered: distinctQuestionsAnswered(readable.map((row) => row.question_key)),
   };
 }
 
