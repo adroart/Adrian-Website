@@ -3440,3 +3440,6 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
   .v2-see-row::-webkit-scrollbar { display: none; }
   .v2-see-row > * { flex: none; }
 }
+
+/* The small labels on the older pages worn in version 2 (a writing's date and length) read at 12px, never 11 (audit, 25 December). */
+[data-v2-worn] .text-label { font-size: var(--text-xs); }
