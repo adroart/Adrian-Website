@@ -3426,3 +3426,9 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
 .v2 img { color: transparent; }
 /* The small x takes a finger: a 40px reach around a 22px mark (audit, 25 December). */
 .v2-take-down::after { content: ''; position: absolute; inset: -0.6rem; }
+
+/* Phones: while the visitor reads down, the All works button steps off the edge so it covers no words; any scroll up, the page head or its end bring it back. */
+@media (max-width: 63.99rem) {
+  .v2-board-back { transition: transform 0.28s ease, opacity 0.28s ease, padding 0.28s ease, gap 0.28s ease, border-color 0.2s, background 0.2s; }
+  .v2-board-back[data-folded] { transform: translateX(calc(-100% - 1.5rem)); opacity: 0; pointer-events: none; }
+}
