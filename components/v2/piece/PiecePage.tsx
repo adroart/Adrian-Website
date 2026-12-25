@@ -71,7 +71,7 @@ const PiecePage: React.FC = () => {
   const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : here.kind === 'venue' ? placeWords(here.kind, here.label) : `In ${here.label}`;
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); // a new page opens at its top; it never slides up from where the last one was
     setFree(false);
     setTurn((t) => ({ n: t.n + 1, index: null }));
   }, [art?.id]);

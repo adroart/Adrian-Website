@@ -3466,3 +3466,5 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
   .v2a-stage .v2c-yours { position: static; }
   .v2a-stage [data-estimate] [role="radiogroup"].sm\:grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* The small labels on the older pages worn in version 2 (a writing's date and length) read at 12px, never 11 (audit, 25 December). */
+[data-v2-worn] .text-label { font-size: var(--text-xs); }

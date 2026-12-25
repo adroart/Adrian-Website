@@ -158,7 +158,7 @@ const SiteShell: React.FC = () => {
 
   // #2 Global scroll-to-top on route change
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); // a new page opens at its top; it never slides up from where the last one was
   }, [location.pathname]);
 
   const isHome = location.pathname === '/';

@@ -33,7 +33,7 @@ const WritingWorks: React.FC<{ story: Story }> = ({ story }) => {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <span className="flex flex-col gap-1.5">
           <span className="v2-data text-v2-ink-muted">From this writing</span>
-          <h3 id="writing-works" className="v2-heading !text-lg md:!text-xl">The works it speaks of</h3>
+          <h2 id="writing-works" className="v2-heading !text-lg md:!text-xl">The works it speaks of</h2>
         </span>
         {seriesPath && (
           <Link to={seriesPath} className="v2-tag-enter v2-tag-go">All of {series} <span aria-hidden="true">→</span></Link>
