@@ -8,14 +8,16 @@ Shows, step by step and on real screens, how someone gets what they came for. It
 ## Walk a journey again
 
 ```
-node scripts/playbook/walk-claim.mjs --out <shots folder>
+node scripts/playbook/walk.mjs --out <shots folder> [--only buy-piece,gift] [--also <file>]
 ```
 
-It builds a throwaway copy of version 2 with keeping turned on there only, an empty database, made-up people and a pretend mail service. It walks from the plate's address to the keeper's page, takes each screen, and reads from the page where every numbered mark sits. It fails when a step no longer leads to the next one. About two minutes; with `PLAYBOOK_REUSE=1` it keeps the last build and takes one. The practice copy sits in `/tmp/playbook-practice` (or `PLAYBOOK_DIR`).
+It builds a throwaway copy of version 2 with keeping turned on there only, an empty database, made-up people and a pretend mail service. It walks each journey on a phone's screen, takes each step, and reads from the page where every numbered mark sits. A journey fails when a step no longer leads to the next one. All of them take about five minutes with `PLAYBOOK_REUSE=1`, which keeps the last build; one takes about one. The practice copy sits in `/tmp/playbook-practice` (or `PLAYBOOK_DIR`).
+
+`walk.mjs` holds the journeys, `kit.mjs` what they share (a phone, signing in, keeping a piece), `practice.mjs` the practice site and `pictures.mjs` the photographs. `--also` adds journeys kept outside this repository, such as the studio's own.
 
 ## Make the pages
 
-Put the piece's photograph beside the screens as `piece.jpg` (square, 360 px), then:
+Put a photograph for each journey that names a `picture` beside the screens (square, 360 px), then:
 
 ```
 node scripts/playbook/build.mjs --shots <shots folder> --out <folder> [--private <file>]
@@ -25,4 +27,4 @@ node scripts/playbook/build.mjs --shots <shots folder> --out <folder> [--private
 
 Walk it again, correct its sentence in `playbook.json` if it no longer fits, and make the pages again. Step ids never change: marks and notes hang on them. In the private data, raise the step's `rev`, so an earlier tick shows as belonging to the older version.
 
-A new journey gets a row under "Walked step by step" in [canon/journeys.md](../../canon/journeys.md), named by its id here. Which spaces join which is on the same page. The words on the screens belong to the site, not here.
+A new journey gets its walk in `walk.mjs`, its words in `playbook.json` and a row under "Walked step by step" in [canon/journeys.md](../../canon/journeys.md), named by its id here. Which spaces join which is on the same page. The words on the screens belong to the site, not here.

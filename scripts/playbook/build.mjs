@@ -22,9 +22,17 @@ const here = (file) => readFileSync(path.join(HERE, file), 'utf8');
 
 const walk = json(path.join(shots, 'steps.json'));
 const book = json(path.join(HERE, 'playbook.json'));
-for (const step of book.journeys[0].steps) {
+const own = privateFile ? json(privateFile) : null;
+const day = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const used = new Set();
+for (const journey of [...book.journeys, ...(own?.journeys ?? [])]) for (const step of journey.steps) {
+  if (used.has(step.id)) throw new Error(`two steps are called ${step.id}`);
+  used.add(step.id);
   if (!step.screen) continue;
-  const seen = walk.steps.find((one) => one.id === step.id);
+  const taken = walk.journeys[journey.id];
+  if (!taken) throw new Error(`nobody walked ${journey.id}`);
+  journey.walked = day(taken.walked);
+  const seen = taken.steps.find((one) => one.id === step.id);
   if (!seen) throw new Error(`the walk took no screen for ${step.id}`);
   const missing = Object.keys(step.marks).filter((name) => !seen.marks.some((mark) => mark.text === name));
   if (missing.length) throw new Error(`${step.id}: the walk never marked ${missing.join(', ')}`);
@@ -36,33 +44,32 @@ const font = (family, weight, file) => `@font-face{font-family:${family};font-we
 const css = [font('Jost', 300, 'jost/files/jost-latin-300-normal.woff2'), font('Jost', 400, 'jost/files/jost-latin-400-normal.woff2'),
   font('Lora', 400, 'lora/files/lora-latin-400-normal.woff2'), here('page.css')].join('\n');
 
-function page(folder, { title, search, bar, data, script }) {
+function page(folder, journeys, { title, search, bar, data, script }) {
   const dir = path.join(out, folder);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  for (const step of book.journeys[0].steps) if (step.screen) copyFileSync(path.join(shots, step.screen), path.join(dir, step.screen));
-  copyFileSync(path.join(shots, 'piece.jpg'), path.join(dir, 'piece.jpg'));
+  const pictures = new Set(journeys.flatMap((one) => [one.picture, ...one.steps.map((step) => step.screen)]).filter(Boolean));
+  for (const file of pictures) copyFileSync(path.join(shots, file), path.join(dir, file));
   writeFileSync(path.join(dir, 'index.html'), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="claude:search" content="${search}">
 <style>${css}</style></head>
 <body><div class="wrap"><header class="bar"><b>${book.name}</b>${bar}</header><main id="main"></main></div>
-<script type="application/json" id="data">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>
+<script type="application/json" id="data">${JSON.stringify({ ...data, journeys }).replaceAll('<', '\\u003c')}</script>
 <script>${here('walk.js')}\n${here(script)}</script></body></html>
 `);
 }
 
 const shown = ({ parts, ...step }) => step; // what a step touches is the private map's business
-page('clean', {
-  title: 'Claim your piece', search: 'Step by step: how to claim a piece by Adrian Rasmussen', bar: '', script: 'clean.js',
-  data: { journeys: book.journeys.map((one) => ({ ...one, steps: one.steps.map(shown) })) },
+page('clean', book.journeys.map(({ walked, ...one }) => ({ ...one, steps: one.steps.map(shown) })), {
+  title: 'Step by step', search: 'Step by step: what you can do on Adrian Rasmussen\'s site, and how', script: 'clean.js',
+  bar: '<nav aria-label="Step by step"><a href="#all">Every path</a></nav>', data: {},
 });
-if (privateFile) {
-  const { steps, ...own } = json(privateFile);
-  const walked = new Date(`${walk.walked}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-  page('private', {
+if (own) {
+  const { steps, journeys, ...rest } = own;
+  page('private', [...book.journeys, ...journeys].map((one) => ({ ...one, steps: one.steps.map((step) => ({ ...step, ...steps[step.id] })) })), {
     title: 'The site playbook', search: 'Private: every path through the art site, step by step, with a map of how it connects', script: 'private.js',
-    bar: '<nav aria-label="Playbook"><a href="#walk">Walk a path</a><a href="#people">People</a><a href="#map">The map</a><a href="#why">What it is for</a></nav>',
-    data: { ...own, walked, journeys: book.journeys.map((one) => ({ ...one, steps: one.steps.map((step) => ({ ...step, ...steps[step.id] })) })) },
+    bar: '<nav aria-label="Playbook"><a href="#people">Every path</a><a href="#map">The map</a><a href="#why">What it is for</a></nav>',
+    data: rest,
   });
 }

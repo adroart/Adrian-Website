@@ -98,7 +98,16 @@ Each of these is walked by a script on a practice copy, with a real screen for e
 
 | Journey | What the person wants | Relies on | Its walk |
 |---|---|---|---|
-| claim-piece | "I want to claim my piece": from scanning the plate to the keeper's own page | `art:part:piece` `art:part:plate` `art:part:account` `art:part:keeper` `art:part:light` `art:part:ledger` | `scripts/playbook/walk-claim.mjs` |
+| see-the-art | "I want to see the art": from the opening to one piece on a wall | `art:part:work` | `scripts/playbook/walk.mjs` |
+| what-is-this | "I want to know what this is about": the studio, About and the globe | `art:part:light` `art:part:atlas` `art:part:dream` | `scripts/playbook/walk.mjs` |
+| buy-piece | "I want to buy this piece": from a size to a request in the studio | `art:part:work` | `scripts/playbook/walk.mjs` |
+| commission | "I want one made for my home": from a sentence to a conversation | `art:part:work` | `scripts/playbook/walk.mjs` |
+| claim-piece | "I want to claim my piece": from scanning the plate to the keeper's own page | `art:part:piece` `art:part:plate` `art:part:account` `art:part:keeper` `art:part:light` `art:part:ledger` | `scripts/playbook/walk.mjs` |
+| pass-on | "I want to pass my piece on": two people together, one half hour | `art:part:piece` `art:part:keeper` `art:part:account` `art:part:light` `art:part:ledger` | `scripts/playbook/walk.mjs` |
+| gift | "I want to give one as a gift": wishes sealed in a piece, read by the one who makes it theirs | `art:part:piece` `art:part:account` `art:part:keeper` | `scripts/playbook/walk.mjs` |
+| join-again | "I want my piece to join": a piece sold long ago, from the door to accepting the letter | `art:part:piece` `art:part:account` `art:part:keeper` `art:part:light` | `scripts/playbook/walk.mjs` |
+| guest-words | "I want to leave words for this piece": from the code beside a piece to words in its fire | `art:part:piece` `art:part:gateway` `art:part:hearth` `art:part:light` | `scripts/playbook/walk.mjs` |
+| behind-my-card | "I want to see the piece behind my card": from a card to its piece and back | `art:part:work` `art:part:card-link` | `scripts/playbook/walk.mjs` |
 
 ## The gaps
 

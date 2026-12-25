@@ -1,4 +1,4 @@
-const J=DATA.journeys[0],P=new Map(DATA.parts.map(p=>[p.id,p]));
+const P=new Map(DATA.parts.map(p=>[p.id,p]));
 let db=null,why='Opening your notes.',marks={},notes={},part=null,find='';
 const drafts={};let said={};
 const MARK={works:'Works',confusing:'Confusing',broken:'Broken'};
@@ -6,7 +6,7 @@ const STATE={new:'Waiting for Claude to read it',understood:'Claude has read it'
 const YES='Yes, change what you noticed here.';
 const near=p=>new Set([...p.touches,...DATA.parts.filter(x=>x.touches.includes(p.id)).map(x=>x.id)]);
 const put=(root,...kids)=>root.replaceChildren(...kids.flat(9));
-const view=()=>(location.hash.slice(1)||'walk').split('-')[0];
+const view=()=>(location.hash.slice(1)||'people').split('-')[0];
 
 async function pickMark(s,m){if(!db)return;const same=marks[s.id]?.mark===m&&marks[s.id]?.rev===s.rev;said[s.id]='Saving';draw();
  try{const d=db.doc('marks/'+s.id);if(same)await d.delete();else await d.set({mark:m,rev:s.rev,at:new Date().toISOString()});said[s.id]=same?'Taken off':'Saved'}catch{said[s.id]='That did not save. Try again.'}draw()}
@@ -25,12 +25,14 @@ function more(s){const m=marks[s.id],old=m&&m.rev!==s.rev;
    noteBox(s.id,'What should it be instead?')),
   s.idea&&h('div',{class:'idea'},h('span',{class:'lab'},'What I noticed'),h('p',{},s.idea),!Object.values(notes).some(n=>n.on===s.id&&n.text===YES)&&h('button',{class:'btn',style:'margin-top:12px',disabled:!db,onclick:()=>addNote(s.id,YES)},'Yes, change that')),
   h('div',{class:'panel'},h('dl',{},h('div',{},h('dt',{},'What happens behind it'),h('dd',{},s.behind)),
-   h('div',{},h('dt',{},s.check==='walked'?`Claude walked it on ${DATA.walked} and it worked`:'Not checked yet'),h('dd',{},[s.how,s.check==='walked'&&DATA.blocked].filter(Boolean).join(' '))),
+   h('div',{},h('dt',{},s.check==='walked'?`Claude walked it on ${journeyOf(s.id).walked} and it worked`:'Not checked yet'),h('dd',{},[s.how,s.check==='walked'&&DATA.blocked].filter(Boolean).join(' '))),
    h('div',{},h('dt',{},'What this step touches'),h('dd',{class:'chips',style:'margin-top:8px'},s.parts.map(id=>h('button',{class:'btn',onclick:()=>{part=id;location.hash='map-'+id}},P.get(id).name))))))]}
 const mark=s=>{const m=marks[s.id];return m&&m.rev===s.rev?{id:m.mark,text:m.mark==='works'?null:MARK[m.mark]}:m?{text:'Changed'}:null};
 
-function people(root){put(root,h('h1',{},'Who comes here, and what they want'),h('p',{class:'soft',style:'margin:8px 0 28px;max-width:62ch'},'Each line is one path to walk. The first is ready. The others come once this one feels right to you.'),
- DATA.people.map(p=>h('section',{class:'who'},h('div',{},h('h3',{},p.name),h('p',{class:'soft small'},p.arrives)),h('ul',{},p.wants.map(w=>h('li',{},w.journey?h('a',{href:'#walk-'+J.steps[0].id},w.want):w.link?link(w.link,w.want):w.want,w.note&&h('p',{class:'small soft'},w.note)))))),
+const path=id=>{const j=DATA.journeys.find(x=>x.id===id),done=j.steps.filter(s=>marks[s.id]?.rev===s.rev).length,ideas=j.steps.filter(s=>s.idea).length;
+ return[h('a',{href:'#walk-'+j.steps[0].id},j.want),h('p',{class:'small'},j.purpose),h('p',{class:'small soft'},[count(j),done&&`${done} marked by you`,ideas&&`${ideas} ${ideas===1?'thing':'things'} I noticed`].filter(Boolean).join(', '))]};
+function people(root){put(root,h('h1',{},'Who comes here, and what they want'),h('p',{class:'soft',style:'margin:8px 0 28px;max-width:62ch'},'Each line is one path. Open it to see what it is for, walk it screen by screen, and say what should be different.'),
+ DATA.people.map(p=>h('section',{class:'who'},h('div',{},h('h3',{},p.name),h('p',{class:'soft small'},p.arrives)),h('ul',{},p.wants.map(w=>h('li',{},w.journey?path(w.journey):w.link?link(w.link,w.want):w.want,w.note&&h('p',{class:'small soft'},w.note)))))),
  h('div',{class:'panel'},noteBox('people','Is someone missing, or something they want?')))}
 function about(root){const F=DATA.foundation,said=(l)=>h('div',{class:'said'},l.map(x=>h('div',{},h('h3',{},x.title),h('blockquote',{},x.words),h('p',{class:'small soft'},x.source))));
  put(root,h('h1',{},'What it is for'),F.purpose.map(x=>[h('p',{class:'big'},x.words),h('p',{class:'small soft'},x.source)]),
@@ -49,10 +51,10 @@ function choose(id,see){part=part===id&&!see?null:id;history.replaceState(null,'
 function map(root){const p=P.get(part);
  const list=h('ul',{class:'list'}),fill=()=>list.replaceChildren(...DATA.parts.filter(x=>(x.name+' '+x.for).toLowerCase().includes(find.toLowerCase())).map(x=>h('li',{},h('button',{onclick:()=>choose(x.id,true)},x.name,h('small',{},x.for)))));fill();
  const search=h('input',{type:'search','aria-label':'Find something','placeholder':'Find a page or a thing',oninput:e=>{find=e.target.value;fill()}});search.value=find;
- const gaps=DATA.parts.filter(x=>x.gap),j=p&&J.steps.filter(s=>s.parts.includes(p.id));
+ const gaps=DATA.parts.filter(x=>x.gap),on=p?DATA.journeys.map(j=>[j,j.steps.filter(s=>s.parts.includes(p.id))]).filter(([,s])=>s.length):[];
  const side=p?h('div',{id:'chosen'},h('p',{class:'lab'},KIND[p.kind]),h('h2',{},p.name),h('p',{style:'margin:8px 0 18px'},p.for),
    h('dl',{},h('div',{},h('dt',{},'Who uses it'),h('dd',{},p.who.join(', '))),h('div',{},h('dt',{},'What it touches'),h('dd',{class:'chips',style:'margin-top:8px'},[...near(p)].map(id=>h('button',{class:'btn',onclick:()=>choose(id,true)},P.get(id).name)))),
-   j.length>0&&h('div',{},h('dt',{},`Steps in "${J.want}"`),h('dd',{class:'chips',style:'margin-top:8px'},j.map(s=>h('button',{class:'btn',onclick:()=>{step=s.id;location.hash='walk-'+s.id}},s.title)))),
+   on.map(([j,steps])=>h('div',{},h('dt',{},`Steps in "${j.want}"`),h('dd',{class:'chips',style:'margin-top:8px'},steps.map(s=>h('button',{class:'btn',onclick:()=>{step=s.id;location.hash='walk-'+s.id}},s.title))))),
    p.link&&h('div',{},h('dd',{},link(p.link,'Open the real page')))),
    p.gap&&h('div',{class:'idea',style:'margin-top:18px'},h('span',{class:'lab'},'What I noticed'),h('p',{},p.gap)),
    h('div',{class:'panel'},noteBox('part-'+p.id,'What should change here?')),h('p',{style:'margin-top:20px'},h('button',{class:'btn',onclick:()=>choose(p.id)},'Show everything')))
@@ -61,10 +63,10 @@ function map(root){const p=P.get(part);
  if(p&&innerWidth<=720)root.querySelector('.map').prepend(side)}
 
 function draw(){const v=view(),root=$('#main'),a=document.activeElement,on=a?.dataset?.on,sel=on&&[a.selectionStart,a.selectionEnd],label=a?.tagName==='BUTTON'&&a.textContent;
- document.querySelectorAll('.bar nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+v));
- v==='people'?people(root):v==='map'?map(root):v==='why'?about(root):renderWalk(root,J,{more,mark});
+ document.querySelectorAll('.bar nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+(v==='walk'?'people':v)));
+ v==='map'?map(root):v==='why'?about(root):v==='walk'&&journeyOf(step)?renderWalk(root,journeyOf(step),{more,mark,every:'#people'}):people(root);
  if(on){const t=root.querySelector(`[data-on="${on}"]`);if(t){t.focus({preventScroll:true});t.setSelectionRange(...sel)}}else if(label&&document.activeElement===document.body)[...root.querySelectorAll('button')].find(b=>b.textContent===label)?.focus({preventScroll:true})}
-function route(){const at=location.hash.slice(1),v=view(),id=at.slice(v.length+1);if(v==='walk')step=J.steps.some(s=>s.id===id)?id:step||J.steps[0].id;if(v==='map')part=P.has(id)?id:null;draw()}
+function route(){const at=location.hash.slice(1),v=view(),id=at.slice(v.length+1);if(v==='walk')step=id;if(v==='map')part=P.has(id)?id:null;draw()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();
 (async()=>{const slow=setTimeout(()=>{if(!db){why='Your notes could not open yet. You can still look around.';draw()}},10000);
  try{const got=await claude.use('db');if(!got)throw 0;
