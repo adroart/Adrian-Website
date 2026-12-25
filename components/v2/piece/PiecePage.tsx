@@ -71,7 +71,7 @@ const PiecePage: React.FC = () => {
   const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : here.kind === 'venue' ? placeWords(here.kind, here.label) : `In ${here.label}`;
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); // a new page opens at its top; it never slides up from where the last one was
     setFree(false);
     setTurn((t) => ({ n: t.n + 1, index: null }));
   }, [art?.id]);
@@ -207,7 +207,7 @@ const PiecePage: React.FC = () => {
       <div data-reveal><ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} /></div>
 
       <div className="max-w-7xl mx-auto px-5 md:px-8 pb-10" data-reveal>
-        <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link font-body">Back to All works</Link>
+        <Link to={(location.state as { from?: string } | null)?.from ?? '/creations?view=all'} className="v2-link v2-hit font-body">Back to All works</Link>
       </div>
       <GlobeFoot work={{ id: art.id, title: displayTitle(art) }} />
     </article>

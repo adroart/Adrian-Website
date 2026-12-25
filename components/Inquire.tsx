@@ -4,6 +4,8 @@ import { CheckCircle, AlertCircle, ArrowRight, Check } from 'lucide-react';
 import { img } from '../utils/media';
 import { FULL_ARCHIVE } from '../data/mockData';
 import { altFor, displayTitle } from './v2/workDisplay';
+import { LAUNCH_FLAGS } from '../launchFlags';
+import { piecePath } from '../utils/pieceSlug';
 import { inquiryStateFromSearch, type InquiryRouterState } from '../utils/inquiryLink';
 
 // Update this with your actual WhatsApp number (international format, no + or spaces, e.g. 6281234567890)
@@ -167,6 +169,8 @@ const Inquire: React.FC = () => {
           visionRef.current.style.height = visionRef.current.scrollHeight + 'px';
         }
         // Delay to let the page finish rendering before scrolling
+        // Version 2 opens a purchase on the piece itself, so it stays in view and is never scrolled past.
+        if (LAUNCH_FLAGS.artExperience && routerState?.mode === 'purchase') return;
         setTimeout(() => {
           formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 400);
@@ -441,6 +445,7 @@ const Inquire: React.FC = () => {
                 <img src={img(art.coverImage, { w: 720 })} alt={altFor(art)} className="w-auto max-w-[min(100%,22rem)] max-h-[42svh] object-contain" />
               )}
               <h1 className="font-serif text-4xl md:text-5xl text-wood-900 font-medium">{art ? displayTitle(art) : pieceTitle.replace(/\s*-\s*\d+$/, '')}</h1>
+              {art && LAUNCH_FLAGS.artExperience && <Link to={piecePath(art)} className="font-sans text-base text-wood-700 underline underline-offset-4" data-back-to-piece>Back to the piece</Link>}
             </div>
           );
         })() : (

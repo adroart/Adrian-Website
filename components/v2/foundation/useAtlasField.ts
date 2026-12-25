@@ -4,6 +4,12 @@ import { fetchCollectorField, type CollectorFieldState } from '../../../utils/co
 
 /** One public placement: a work whose caretaker chose to place it, at city level only. */
 export interface Placement {
+  /** the original's public code */
+  key?: string;
+  /** the number it was claimed under, below zero for a legacy piece (G82) */
+  number?: number | null;
+  legacy?: boolean;
+  commission?: boolean;
   artworkId: string;
   title: string;
   series: string | null;
@@ -36,6 +42,10 @@ function load(): Promise<Placement[] | null> {
           for (const identity of art.identity) {
             if (identity.status !== 'registered' || !identity.city) continue;
             out.push({
+              key: identity.publicCode ?? art.artworkId,
+              number: identity.number ?? identity.ordinal,
+              legacy: identity.legacy === true,
+              commission: identity.commission === true,
               artworkId: art.artworkId,
               title: art.title,
               series: art.series,
@@ -56,18 +66,27 @@ function load(): Promise<Placement[] | null> {
 }
 
 /** The registry's public placements from /api/atlas. null while loading or when it cannot be read. */
-export function useAtlasField(): { placements: Placement[] | null; loaded: boolean } {
-  const [state, setState] = useState<{ placements: Placement[] | null; loaded: boolean }>({ placements: null, loaded: false });
+export function useAtlasField(): { placements: Placement[] | null; loaded: boolean; field: CollectorFieldState | null } {
+  const [state, setState] = useState<{ placements: Placement[] | null; loaded: boolean; field: CollectorFieldState | null }>({ placements: null, loaded: false, field: null });
   useEffect(() => {
     let current = true;
-    load().then((placements) => {
-      if (current) setState({ placements, loaded: true });
+    Promise.all([load(), loadCollectorField()]).then(([placements, field]) => {
+      if (current) setState({ placements, loaded: true, field });
     });
     return () => {
       current = false;
     };
   }, []);
   return state;
+}
+
+/** The works nobody holds yet that people have left words with, by catalogue id (G84). */
+export function warmthOf(state: CollectorFieldState | null): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const art of state?.lights ?? []) {
+    for (const identity of art.identity) if (identity.warmth !== undefined) out.set(art.artworkId, identity.warmth);
+  }
+  return out;
 }
 
 /** "3 works placed in 2 cities." with true numbers, or null when there is nothing to say. */

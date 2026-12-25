@@ -221,7 +221,7 @@ const Conversation: React.FC<{
         {showEstimate && part(
           ESTIMATE_WORDS.title,
           null,
-          <Estimate onChange={setEst} />,
+          <Estimate onChange={setEst} size={initial?.size} />,
           preview && !LAUNCH_FLAGS.pricingExplorer ? <HonestLabel kind="placeholder" className="!text-v2-paper-muted">Shown on the preview only until the ranges are tuned</HonestLabel> : null,
         )}
         {optional.length > 0 && part(INQUIRE_WORDS.optional, INQUIRE_WORDS.optionalHelp, <div className="grid sm:grid-cols-2 gap-x-6 gap-y-6 [&>[data-choices]]:sm:col-span-2">{optional.map(field)}</div>)}
@@ -238,7 +238,7 @@ const Conversation: React.FC<{
           {showEstimate && est?.chosen && est.lines.map((l) => (
             <div key={l.label} className="v2c-said"><dt>{l.label}</dt><dd>{l.value}</dd></div>
           ))}
-          {showEstimate && est && (
+          {showEstimate && est?.chosen && (
             <div className="v2c-said" data-said-range><dt>{ESTIMATE_WORDS.rangeLabel}</dt><dd className="v2c-said-figure">{est.range}</dd></div>
           )}
           {heldTitles.length > 0 && <div className="v2c-said" data-held-sent><dt>Held</dt><dd>{heldTitles.join(' · ')}</dd></div>}

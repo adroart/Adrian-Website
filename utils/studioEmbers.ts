@@ -10,7 +10,9 @@
  * - An ember carries nothing: no caretaker, no sale, no dream, no city but the
  *   studio. Only the public catalogue id and the size the catalogue gives it
  *   (the dot's size is the piece, G1).
- * - Its glow is GRID_EMBER_GLOW, always. Nobody feeds an ember.
+ * - Its glow is GRID_EMBER_GLOW, until people leave words with the work: then it
+ *   warms in a few coarse steps, before anyone holds it (G84, 25 December 2026,
+ *   in place of "nobody feeds an ember").
  * - One ember per work, never merged. Many embers at one place orbit it in the
  *   slow spiral the core mechanics thread draws (G30,
  *   components/v2/foundation/globe/cluster.ts), so the studio reads as many
@@ -52,7 +54,12 @@ export interface StudioEmber {
  * public light. `lit` is the set of artwork ids placed on the globe.
  * Order follows the catalogue, so the spiral is stable between visits.
  */
-export function studioEmbers(catalogue: readonly EmberSource[], lit: ReadonlySet<string> | readonly string[]): StudioEmber[] {
+export function studioEmbers(
+  catalogue: readonly EmberSource[],
+  lit: ReadonlySet<string> | readonly string[],
+  /** works warmed by the words people left with them, by catalogue id (G84) */
+  warmth: ReadonlyMap<string, number> = new Map(),
+): StudioEmber[] {
   const placed = lit instanceof Set ? lit : new Set(lit as readonly string[]);
   const seen = new Set<string>();
   const out: StudioEmber[] = [];
@@ -65,7 +72,7 @@ export function studioEmbers(catalogue: readonly EmberSource[], lit: ReadonlySet
       lat: STUDIO.lat,
       lng: STUDIO.lng,
       size: markerSizeFor(pieceSizing(work)),
-      glow: GRID_EMBER_GLOW,
+      glow: warmth.get(work.id) ?? GRID_EMBER_GLOW,
     });
   }
   return out;

@@ -74,7 +74,7 @@ const AboutPage: React.FC = () => {
           <p className="font-body text-xl text-v2-title leading-relaxed max-w-[34ch] v2-about-in" style={{ '--d': 2 } as React.CSSProperties}>{hero.paragraphs[0]}</p>
           <ol className="v2-about-chapters v2-about-in" style={{ '--d': 3 } as React.CSSProperties} aria-label="Chapters" data-about-chapters>
             {rest.map((s) => (
-              <li key={s.id}><a href={`#about-${s.id}`} className="v2-data">{s.label}</a></li>
+              <li key={s.id}><a href={`#about-${s.id}`} className="v2-data v2-hit">{s.label}</a></li>
             ))}
           </ol>
         </div>

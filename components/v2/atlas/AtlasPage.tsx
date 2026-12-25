@@ -12,6 +12,7 @@ import { placementSentence, useAtlasField, type Placement } from '../foundation/
 import { WORKS_VIEWS } from '../collection/filters';
 import TextSwitch from '../foundation/TextSwitch';
 import AtlasBook, { bookKeyOf, useGuestBooks } from './AtlasBook';
+import Arrivals, { useArrivals } from './Arrivals';
 import DreamBoard from './DreamBoard';
 import FeedYourPiece from './FeedYourPiece';
 import HerePanel from './HerePanel';
@@ -66,6 +67,8 @@ const AtlasPage: React.FC = () => {
   const [here, setHere] = useState<AtlasHere | null>(null);
   const globeRef = useRef<GlobeHandle | null>(null);
   const [params, setParams] = useSearchParams();
+  // Where the planet and the board stack, the numbers stand by the lights as well.
+  const [narrow] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(min-width: 1024px)').matches);
   const face: 'planet' | 'dreams' = params.get('face') === 'planet' ? 'planet' : 'dreams';
   const setFace = (f: 'planet' | 'dreams') =>
     setParams((prev) => {
@@ -74,6 +77,7 @@ const AtlasPage: React.FC = () => {
       else p.delete('face');
       return p;
     }, { replace: true });
+  const arrivals = useArrivals(board, globeRef, face === 'planet' || narrow);
   // Zoomed in on a place, the planet takes the room to say what is here.
   useEffect(() => {
     if (here && face === 'dreams' && window.matchMedia('(min-width: 1024px)').matches) setFace('planet');
@@ -86,8 +90,13 @@ const AtlasPage: React.FC = () => {
     return () => window.clearTimeout(t);
   }, []);
   const openOnBoard = (key: string) => {
-    setFace('dreams');
-    board.open(key);
+    // One change of address: two in a row would each start from the old one, and the first would be lost.
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      p.delete('face');
+      p.set('light', key);
+      return p;
+    }, { preventScrollReset: true });
     document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   // A piece's guest book opens over the globe (Adrian, 14:27 UTC 23 December 2026), and
@@ -163,11 +172,13 @@ const AtlasPage: React.FC = () => {
             if (written) setBook(bookKeyOf(written));
             else if (cards[0]) openOnBoard(cards[0].key);
           }}
+          onPickLight={(key) => { setFace('planet'); arrivals.choose(key); }}
+          arrangement={arrivals.arrangement}
           onHere={setHere}
           zoomWords={false}
         />
         {/* Zoomed in, what is here and how it joins the dreams (ruling A21). */}
-        {here && <HerePanel here={here} cards={board.cards} onOpen={openOnBoard} onWider={() => globeRef.current?.zoomBy(1 / 3)} hasBook={books.has} onBook={setBook} />}
+        {here && !arrivals.chosen && <HerePanel here={here} cards={board.cards} onOpen={openOnBoard} onWider={() => globeRef.current?.zoomBy(1 / 3)} hasBook={books.has} onBook={setBook} />}
         {/* The trial's controls (H14): plain words, each plainly a button. */}
         <div className="v2-world-ctl" role="group" aria-label="The planet">
           <button type="button" className="v2-word text-xs" data-ctl="zoom" onClick={() => globeRef.current?.zoomBy(1.9)} data-globe-closer>Closer</button>
@@ -185,7 +196,7 @@ const AtlasPage: React.FC = () => {
           label="View"
           className="v2-atlas-switch"
         />
-        <div className="v2-atlas-tag">
+        <div className="v2-atlas-tag" data-bare={!sentence && !shown ? '' : undefined}>
           <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
           {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}
           {globe.sample && <span className="v2-sample-stamp mt-2" data-honest-label="placeholder">Sample lights</span>}
@@ -200,6 +211,7 @@ const AtlasPage: React.FC = () => {
           )}
         </div>
       </section>
+      <Arrivals board={board} state={arrivals} onOpen={openOnBoard} />
 
       <div className="v2-world-wall" data-world-wall>
         <div className="flex flex-col gap-24">
@@ -217,7 +229,7 @@ const AtlasPage: React.FC = () => {
 
       <div className="max-w-6xl mx-auto px-5 md:px-8 py-10 flex flex-wrap items-baseline gap-x-8 gap-y-3">
         <details className="v2-atlas-places min-w-[16rem]">
-          <summary className="v2-word text-xs cursor-pointer">Places</summary>
+          <summary className="v2-word text-xs cursor-pointer v2-places-summary">Places</summary>
           {cities.length > 0 ? (
             <ul className="mt-3 divide-y divide-v2-line border-y border-v2-line" data-city-list>
               {cities.map(([city, list]) => (

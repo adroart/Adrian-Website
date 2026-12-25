@@ -7,6 +7,7 @@ import {
   feedingGlow,
   markerSizeFor,
   pieceSizing,
+  unclaimedWarmth,
 } from '../../../utils/resonantGrid.ts';
 
 export const COLLECTOR_FIELD_SCHEMA_VERSION = 3;
@@ -95,7 +96,7 @@ function sourceIdentityIsPublic(events) {
   return visible && !retired;
 }
 
-function identityProjection(row, consent, light, feeding) {
+function identityProjection(row, consent, light, feeding, { claim, commission, came, people }) {
   const ordinal = Number.isSafeInteger(Number(row.claim_ordinal)) && Number(row.claim_ordinal) > 0
     ? Number(row.claim_ordinal)
     : null;
@@ -111,6 +112,11 @@ function identityProjection(row, consent, light, feeding) {
     city,
     ...(city && cleanText(consent?.placed_by) ? { placedBy: cleanText(consent.placed_by).slice(0, 200) } : {}),
     ...(light ? { light } : {}),
+    ...(isRegistered && claim?.legacy ? { legacy: true } : {}),
+    ...(isRegistered && claim && claim.number !== ordinal ? { number: claim.number } : {}),
+    ...(commission ? { commission: true } : {}),
+    ...(isRegistered && came ? { came } : {}),
+    ...(isRegistered ? {} : warmthKey(people)),
     brightness: isRegistered
       ? glowForRow(row, feeding)
       : COLLECTOR_FIELD_DIM_BRIGHTNESS,
@@ -119,13 +125,20 @@ function identityProjection(row, consent, light, feeding) {
   };
 }
 
-function syntheticCatalogIdentity(artworkId) {
+/** A work nobody holds yet, warmed by the people who left words with it (G84). Its brightness stays an ember's. */
+function warmthKey(people) {
+  const warmth = unclaimedWarmth(people);
+  return warmth === null ? {} : { warmth };
+}
+
+function syntheticCatalogIdentity(artworkId, people) {
   return {
     publicCode: null,
     editionLabel: null,
     status: 'unregistered',
     ordinal: null,
     city: null,
+    ...warmthKey(people),
     brightness: COLLECTOR_FIELD_DIM_BRIGHTNESS,
     markerSize: markerSizeForPiece(artworkId, 0),
     _sort: '',
@@ -146,6 +159,10 @@ export function projectCollectorField({
   sourceEventsByPiece,
   lightsByCode = new Map(),
   feedingByIdentity = new Map(),
+  numbersByIdentity = new Map(),
+  commissioned = new Set(),
+  cameByIdentity = new Map(),
+  peopleByWork = new Map(),
 }) {
   const catalogById = new Map(catalogRows.map((row) => [row.artwork_id, row]));
   const consentByIdentity = new Map(consentRows.map((row) => [row.keeper_piece_id, row]));
@@ -166,6 +183,12 @@ export function projectCollectorField({
       consentByIdentity.get(row.id),
       row.public_code ? lightsByCode.get(row.public_code) : undefined,
       feedingByIdentity.get(row.id),
+      {
+        claim: numbersByIdentity.get(row.id),
+        commission: commissioned.has(row.id),
+        came: cameByIdentity.get(row.id),
+        people: peopleByWork.get(row.piece_id),
+      },
     );
     const list = identitiesByArtwork.get(row.piece_id) || [];
     list.push(projected);
@@ -188,7 +211,7 @@ export function projectCollectorField({
     const source = rowsForArtwork
       .map((row) => sourceMeta(sourceEventsByPiece.get(row.id)))
       .find((candidate) => candidate.series);
-    const identities = identitiesByArtwork.get(artworkId) || [syntheticCatalogIdentity(artworkId)];
+    const identities = identitiesByArtwork.get(artworkId) || [syntheticCatalogIdentity(artworkId, peopleByWork.get(artworkId))];
     identities.sort((a, b) => compareText(a._sort, b._sort));
     return {
       artworkId,

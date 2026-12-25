@@ -13,13 +13,14 @@ import {
 } from '../functions/api/_lib/invitationLetter.js';
 import {
   DOOR_LIMITS, keepDoorRequest, listDoorRequests, normalizeDoorRequest, openReconnectionFromDoor,
-  inviteFromDoorAgain, readDoorPhoto, reconnectionContext, setDoorRequestAside, sniffImageType, suggestDoorArtworkId,
+  inviteFromDoorAgain, readDoorPhoto, setDoorShownRemoved, reconnectionContext, setDoorRequestAside, sniffImageType, suggestDoorArtworkId,
   welcomeDoorRequest,
 } from '../functions/api/_lib/caretakerDoor.js';
 import { createArtworkInvitation, revokeArtworkInvitation } from '../functions/api/_lib/artworkInvitations.js';
 import { createReconnectionCase } from '../functions/api/_lib/artistSales.js';
 import { onRequest as doorRequest } from '../functions/api/caretaker-door.js';
 import { captureInvitationFragment, heldInvitation, releaseInvitation } from '../components/collector/invitationLink.ts';
+import { carriesHiddenDetails, markLegacy, readCame, readClaimNumbers, readLegacyPhoto } from '../functions/api/_lib/legacyPieces.js';
 import { DOOR_COPY } from '../components/v2/door/copy.ts';
 import { addPhotos, canSend, doorFormData, doorGap, EMPTY_ANSWERS } from '../components/v2/door/doorFlow.ts';
 
@@ -38,7 +39,7 @@ const MIGRATIONS = [
   '027_certificate_templates.sql', '028_collector_privacy.sql', '029_collector_dreams.sql',
   '030_collector_field.sql', '031_collector_letters.sql', '032_artist_verified_sales.sql',
   '035_city_floor_removal.sql', '057_caretaker_letters_and_door.sql',
-  '059_caretaker_door_onboarding.sql',
+  '059_caretaker_door_onboarding.sql', '074_legacy_pieces.sql',
 ];
 
 const NOW = '2026-12-16T04:00:00.000Z';
@@ -90,9 +91,20 @@ function environment() {
   };
   const bucket = {
     async put(key: string, bytes: Uint8Array) { objects.set(key, bytes); return { key }; },
-    async get(key: string) { const b = objects.get(key); return b ? { body: b } : null; },
+    async get(key: string) { const b = objects.get(key); return b ? { body: b, arrayBuffer: async () => new Uint8Array(b).buffer } : null; },
   };
   return { db, objects, env: { DB, ARTWORK_REGISTRY_BACKUP: bucket, REGISTRY_STEP_UP_SECRET: 's'.repeat(40) } as Record<string, unknown> };
+}
+
+function claim(db: DatabaseSync, id: string, ordinal: number) {
+  // Only the numbers are under test here; the registry's own guards are tested with it.
+  for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'collector_claim_ordinals'").all()) db.exec(`DROP TRIGGER "${name}"`);
+  db.exec('PRAGMA foreign_keys = OFF');
+  const cols = db.prepare('PRAGMA table_info(collector_claim_ordinals)').all() as Array<{ name: string; notnull: number; type: string }>;
+  const row: Record<string, SQLInputValue> = {};
+  for (const c of cols) if (c.notnull) row[c.name] = c.type === 'INTEGER' ? ordinal : /_at$/.test(c.name) ? NOW : 'c'.repeat(64);
+  Object.assign(row, { keeper_piece_id: id, claim_ordinal: ordinal });
+  db.prepare(`INSERT INTO collector_claim_ordinals (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`).run(...Object.values(row));
 }
 
 function dump(db: DatabaseSync): string {
@@ -249,6 +261,12 @@ describe('G3 · the door', () => {
     assert.equal(JSON.stringify(row).includes('203.0.113.9'), false, 'the sender address is never kept');
   });
 
+  it('refuses to show a photograph that still says where it was taken', () => {
+    assert.equal(carriesHiddenDetails(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0, 4, 0, 0, 0xff, 0xda])), true);
+    assert.equal(carriesHiddenDetails(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xda, 0, 2])), false);
+    assert.equal(carriesHiddenDetails(new Uint8Array([1, 2, 3])), true, 'what it cannot read counts as carrying them');
+  });
+
   it('checks a photograph by its bytes, not its name', () => {
     assert.equal(sniffImageType(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0])), 'image/png');
     assert.equal(sniffImageType(new TextEncoder().encode('<svg onload=x>')), null);
@@ -371,6 +389,48 @@ describe('G3 · the door', () => {
     const [after] = await listDoorRequests(env);
     assert.equal(after.welcomed?.artworkId, 'PC-001');
     assert.ok(!dump(db).includes(TOKEN), 'the secret is never stored');
+  });
+
+  it('shows a legacy piece only once its keeper said so and claimed it, and the studio can take it down (G81 to G83)', async () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 1, 2, 3]);
+    for (const show of [false, true]) {
+      const { env, db } = environment();
+      db.exec("UPDATE keeper_pieces SET public_code = 'AR-AAAAAAAA' WHERE id = 'kp-one'");
+      await keepDoorRequest(env, normalizeDoorRequest({ ...valid, story: 'It hung over the crib.', show }), { address: 'y', photo: jpeg, now: NOW });
+      const [row] = await listDoorRequests(env);
+      await welcomeDoorRequest(env, {
+        requestId: row.requestId, artwork: { artworkId: 'UL-100' }, now: NOW,
+        authorization: { userId: 'artist-admin', email: 'artist@example.com', registryUnlockExpiresAt: '2099-01-01T00:00:00.000Z' },
+        register: async () => ({ keeperPieceId: 'kp-one', publicCode: 'AR-AAAAAAAA', ownershipCode: 'OWN', artwork: { id: 'UL-100' } }),
+        invite: async () => ({ invitationId: 'iv-00000000-0000-4000-8000-000000000001', token: TOKEN }),
+        sendLetter: async () => ({ deliveryStatus: 'sent' }),
+      } as never);
+      assert.equal((await readCame(env)).size, 0, 'nothing shows before the claim');
+      claim(db, 'kp-one', 1);
+      assert.deepEqual((await readClaimNumbers(env)).get('kp-one'), { number: -1, legacy: true });
+      const came = (await readCame(env)).get('kp-one');
+      if (!show) {
+        assert.equal(came, undefined);
+        assert.equal(await readLegacyPhoto(env, 'AR-AAAAAAAA'), null);
+        continue;
+      }
+      assert.equal(came?.when, '2019');
+      assert.equal(came?.story, 'It hung over the crib.');
+      assert.ok(!JSON.stringify(came).toLowerCase().includes('example.com'), 'never their email');
+      assert.equal((await readLegacyPhoto(env, 'AR-AAAAAAAA'))?.contentType, 'image/jpeg');
+      await setDoorShownRemoved(env, { requestId: row.requestId, removed: true, userId: 'artist-admin' });
+      assert.equal((await readCame(env)).size, 0);
+      assert.equal(await readLegacyPhoto(env, 'AR-AAAAAAAA'), null);
+      await setDoorShownRemoved(env, { requestId: row.requestId, removed: false, userId: 'artist-admin' });
+      assert.equal((await readCame(env)).size, 1);
+    }
+  });
+
+  it('keeps a legacy mark for good, and never after a claim', async () => {
+    const { env, db } = environment();
+    claim(db, 'kp-one', 1);
+    await markLegacy(env, 'kp-one', 'studio', NOW);
+    assert.deepEqual((await readClaimNumbers(env)).get('kp-one'), { number: 1, legacy: false });
   });
 
   it('is honest when it cannot keep a request: no place for photographs, or no secret for the sender', async () => {

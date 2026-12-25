@@ -9,8 +9,8 @@ import { createPortal } from 'react-dom';
  * included. It zooms out onto this piece on the board, where the visitor left it.
  *
  * On a phone it would sit over the words while reading, so while the visitor scrolls
- * down it folds to its mark alone, and opens again as soon as they scroll up or reach
- * the end (ten-visitor walk, 24 December 2026). Before any scroll it stands at the head of the
+ * down it steps off the left edge, and comes back as soon as they scroll up or reach
+ * the end (ten-visitor walk, 24 December 2026; Adrian's pick H24, 25 December 2026). Before any scroll it stands at the head of the
  * page, so it never covers the piece's name or price. Always there, always the same button.
  */
 // Portalled to the body: the page sits in a moving layer, and a fixed button inside it would scroll away.

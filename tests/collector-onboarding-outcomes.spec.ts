@@ -91,9 +91,16 @@ async function bindAndReachProfile(page: Page, stopAtPrivateRead = false, shareN
   await page.getByLabel('Date').fill('12/06/1990');
   await page.getByLabel('Time').fill('09:30');
   await page.getByLabel('Place of birth').fill('Denpasar');
-  if (shareName) await page.getByText('Your name', { exact: true }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
+  await linksToWhatShows(page);
+  if (shareName) await page.getByText('Your name', { exact: true }).click();
+}
+
+/** After the links comes the last screen before anything is saved: what shows. */
+async function linksToWhatShows(page: Page) {
   await expect(page.getByText('Your links')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'What shows' })).toBeVisible();
 }
 
 test('a private-profile read failure is retryable and never becomes a destructive save', async ({ page }) => {
@@ -168,7 +175,7 @@ test('profile lands before privacy starts, refusal preserves a retryable authore
   await expect(page.getByText('Your privacy choices could not be saved right now. Please try again.')).toBeVisible();
   await expect(page.getByText(/You are Light 47/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('Your links')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What shows' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(/You are Light 47/)).toBeVisible();
   expect(privacyAttempts).toBe(2);
@@ -232,7 +239,7 @@ for (const useSkip of [false, true]) {
     } else {
       await page.getByRole('button', { name: 'Continue' }).click();
     }
-    await expect(page.getByText('Your links', { exact: true })).toBeVisible();
+    await linksToWhatShows(page);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText(/You are Light 47/)).toBeVisible();
     await expect(page.getByText('Birth details remain optional. Public choices stay closed until adulthood is confirmed.', { exact: true })).toBeVisible();

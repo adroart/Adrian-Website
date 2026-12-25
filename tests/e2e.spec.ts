@@ -22,6 +22,8 @@ function attachErrorListeners(page: Page): { errors: string[] } {
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const text = msg.text();
+    // A font or sign-in host this machine cannot reach is not the page's fault.
+    if (text.startsWith('Failed to load resource: net::') && !/^https?:\/\/localhost/.test(msg.location().url)) return;
     // Filter out known-benign noise
     if (
       text.includes('VITE') ||
@@ -318,8 +320,9 @@ test('10. piece detail page renders title and image', async ({ page }) => {
   // At least one image should be present and loaded
   const img = page.locator('img').first();
   await img.waitFor({ state: 'visible', timeout: 8000 });
-  const naturalWidth = await img.evaluate((el: HTMLImageElement) => el.naturalWidth);
-  expect(naturalWidth, 'First image on piece detail page should have loaded (naturalWidth > 0)').toBeGreaterThan(0);
+  // Not naturalWidth: the stub image is one pixel, and a srcset divides that to 0.
+  const decoded = await img.evaluate((el: HTMLImageElement) => el.decode().then(() => true, () => false));
+  expect(decoded, 'First image on piece detail page should have loaded').toBe(true);
 
   await screenshot(page, '10-piece-detail');
 

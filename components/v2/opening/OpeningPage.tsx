@@ -20,6 +20,8 @@ import { passWords, usePassages } from '../foundation/usePassages';
 
 /** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
 const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
+/** The same film at 960px for phones: 0.8 MB instead of 3 MB (audit, 25 December). */
+const HERO_VIDEO_PHONE = '/v2/film/opening/studio-adrian-960.mp4';
 const HERO_POSTER = '/v2/film/opening/studio-adrian.jpg';
 
 /**
@@ -139,6 +141,7 @@ const OpeningPage: React.FC = () => {
             poster={HERO_POSTER}
             aria-hidden="true"
           >
+            <source src={HERO_VIDEO_PHONE} type="video/mp4" media="(max-width: 47.99rem)" />
             <source src={HERO_VIDEO} type="video/mp4" />
           </video>
         </div>
@@ -213,7 +216,7 @@ const OpeningPage: React.FC = () => {
       </section>
 
       {/* The globe was told above, so no second globe here. */}
-      <footer className="border-t border-v2-line py-6 text-center" data-opening-foot>
+      <footer className="border-t border-v2-line py-6 px-5 text-center" data-opening-foot>
         <p className="v2-data text-v2-ink-muted">
           <FootLine isSignedIn={isSignedIn} />
         </p>
