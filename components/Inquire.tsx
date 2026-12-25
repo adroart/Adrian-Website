@@ -344,6 +344,9 @@ const Inquire: React.FC = () => {
         }),
       });
       if (res.ok) {
+        // Kept by the studio, but the email that tells Adrian did not go out.
+        const result = await res.json().catch(() => ({}));
+        if (result?.emailed === false) setMailtoFallback(buildMailtoFallback());
         setSubmitted(true);
         setSendStatus('IDLE');
 
@@ -559,12 +562,25 @@ const Inquire: React.FC = () => {
                   <h4 className="font-serif text-3xl text-wood-900 mb-4 font-medium">
                     {purchaseMode ? 'Purchase request received.' : 'The conversation has begun.'}
                   </h4>
-                  <p className="font-serif text-xl text-wood-700 leading-prose mb-2">
-                    {purchaseMode
-                      ? `Your request for "${pieceTitle}" is on its way to the studio.`
-                      : chosenPath.successMsg
-                    }
-                  </p>
+                  {mailtoFallback ? (
+                    <p className="font-serif text-wood-700 leading-prose mb-6" role="status">
+                      Your request is saved, but the email to the studio did not go through.{' '}
+                      <a
+                        href={mailtoFallback}
+                        className="text-bronze-600 underline underline-offset-4 decoration-1 hover:text-bronze-800 transition-colors"
+                      >
+                        Please send it by email too
+                      </a>
+                      , so it is seen.
+                    </p>
+                  ) : (
+                    <p className="font-serif text-xl text-wood-700 leading-prose mb-2">
+                      {purchaseMode
+                        ? `Your request for "${pieceTitle}" is on its way to the studio.`
+                        : chosenPath.successMsg
+                      }
+                    </p>
+                  )}
                   <p className="font-serif text-wood-600 leading-prose mb-10">
                     {purchaseMode
                       ? 'I will confirm the details and follow up with next steps within a couple of days, including a separate note about shipping for your destination.'

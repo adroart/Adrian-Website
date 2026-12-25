@@ -210,13 +210,6 @@ export async function onRequestPost(context) {
     });
   }
 
-  if (!env.RESEND_API_KEY) {
-    return new Response(
-      JSON.stringify({ error: 'Email service is not configured. Please contact the studio directly.' }),
-      { status: 503, headers: corsHeaders }
-    );
-  }
-
   // Validate required fields
   const { name, email, vision, commissionType, inquiryType } = body;
   const isPurchase = inquiryType === 'purchase';
@@ -249,6 +242,18 @@ export async function onRequestPost(context) {
   const row = buildInquiryRow(body, delivery, isPurchase);
   const stored = await storeInquiry(env, row);
 
+  // Checked only after the request is kept, so a missing mail key loses nothing.
+  if (!env.RESEND_API_KEY) {
+    if (stored) {
+      await markInquiryEmail(env, row.id, 'failed', 'RESEND_API_KEY is not set');
+      return new Response(JSON.stringify({ ok: true, emailed: false }), { status: 200, headers: corsHeaders });
+    }
+    return new Response(
+      JSON.stringify({ error: 'Email service is not configured. Please contact the studio directly.' }),
+      { status: 503, headers: corsHeaders }
+    );
+  }
+
   let resendRes;
   try {
     resendRes = await fetch('https://api.resend.com/emails', {
@@ -276,9 +281,10 @@ export async function onRequestPost(context) {
     const err = resendRes ? await resendRes.json().catch(() => ({})) : {};
     console.error('Resend error:', JSON.stringify(err));
     if (stored) {
-      // The request is safe in the database, so the buyer gets the normal success message.
+      // The request is safe in the database, but nobody was told. `emailed: false`
+      // lets the page ask the sender to write as well.
       await markInquiryEmail(env, row.id, 'failed', JSON.stringify(err) || 'send failed');
-      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsHeaders });
+      return new Response(JSON.stringify({ ok: true, emailed: false }), { status: 200, headers: corsHeaders });
     }
     return new Response(
       JSON.stringify({ error: 'Your message could not be sent. Please try again or contact the studio directly.' }),
