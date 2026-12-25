@@ -7,7 +7,7 @@ import { locked, placeholder } from './copy';
 import { releaseInvitation } from './invitationLink';
 import { LAUNCH_FLAGS } from '../../launchFlags';
 import { clearInvitationToken, readInvitationToken } from '../../utils/invitationLink';
-import { C, F } from './tokens';
+import { C, F, small } from './tokens';
 import { Brass, Eyebrow, Ground, TLink } from './ui';
 
 const LETTER = {
@@ -203,7 +203,7 @@ export const InvitationPage: React.FC<Props> = ({
       ) : (
         <form onSubmit={inspect} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <h1 style={{ fontFamily: F.display, fontWeight: 300, fontSize: 34, color: C.ink, margin: '0 0 25px' }}>Invitation</h1>
-          <label htmlFor="first-bind-invitation" style={{ fontFamily: F.label, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: C.inkBody }}>Invitation</label>
+          <label htmlFor="first-bind-invitation" style={{ fontFamily: F.label, fontSize: small(11), letterSpacing: '.14em', textTransform: 'uppercase', color: C.inkBody }}>Invitation</label>
           <input id="first-bind-invitation" type="password" value={token}
             autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
             data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"

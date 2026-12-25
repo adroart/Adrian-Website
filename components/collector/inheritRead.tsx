@@ -16,7 +16,7 @@
 
 import React, { useState } from 'react';
 import { COPY, PLACEHOLDERS } from './copy';
-import { C, F } from './tokens';
+import { C, F, small } from './tokens';
 import { Body, Brass, Note, TLink } from './ui';
 
 /**
@@ -172,7 +172,7 @@ export const InheritReading: React.FC<{
             <span
               style={{
                 fontFamily: F.label,
-                fontSize: 10.5,
+                fontSize: small(10.5),
                 letterSpacing: '.14em',
                 textTransform: 'uppercase',
                 color: C.brass,

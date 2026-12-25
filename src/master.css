@@ -2775,7 +2775,7 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
     padding: 2.5rem 3.5rem; border-right: 1px solid rgb(237 233 226 / 0.1);
   }
   .v2-caretaker-piece img { max-width: 100%; max-height: calc(100% - 5rem); width: auto; height: auto; object-fit: contain; margin-bottom: 1.25rem; }
-  .v2-caretaker-piece-series { font-family: var(--font-label); font-size: 0.6875rem; letter-spacing: 0.2em; text-transform: uppercase; color: #b9af9f; }
+  .v2-caretaker-piece-series { font-family: var(--font-label); font-size: var(--v2-text-label, 0.75rem); letter-spacing: 0.2em; text-transform: uppercase; color: #b9af9f; }
   .v2-caretaker-piece-title { font-family: var(--font-display); font-size: 1.5rem; color: #f3e7cf; }
 }
 /* 18 December: how it all fits together. The plates' top and foot hairlines run on to the art's
@@ -3014,7 +3014,8 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   .gx-time[data-garden-time="future"] { --a: 156deg !important; }
   .gx-time[data-garden-time="past"] span { translate: -18% 0.5rem; }
   .gx-time[data-garden-time="future"] span { translate: 18% 0.5rem; }
-  .gx-time span { font-size: 0.625rem; letter-spacing: 0.18em; }
+  .gx-time span { font-size: var(--v2-text-label, 0.75rem); letter-spacing: 0.14em; }
+  .gx-time:not([data-garden-time="present"]) span { white-space: normal; width: 9rem; text-align: center; line-height: 1.4; }
 }
 
 .gx-eyebrow { font-family: var(--font-label); font-size: var(--v2-text-label, 0.75rem); letter-spacing: 0.22em; text-transform: uppercase; color: rgb(243 231 207 / 0.6); }
