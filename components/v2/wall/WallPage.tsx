@@ -391,6 +391,8 @@ const WallPage: React.FC = () => {
         (Adrian, 01:50 UTC 24 December 2026: "static, not scrolling"). */}
     <div className="v2-fire" data-wall-fire>
     <PieceRoom art={art} />
+    {/* Its holder reads the name below; a guest sees the piece itself, so the name is for anyone listening. */}
+    {!keeper && <h1 className="sr-only">{art.title}</h1>}
     {found && (
       <FireFound
         key={again}
@@ -475,7 +477,7 @@ const WallPage: React.FC = () => {
             : signIn}
         </div>
         {notice && <p className="v2-glass-words" role="status">{notice}</p>}
-        {load.state === 'ready' && load.sample && <span className="v2-sample-stamp self-start" data-sample-stamp data-honest-label="placeholder">Sample</span>}
+        {load.state === 'ready' && load.sample && <span className="v2-sample-stamp self-start" data-sample-stamp>Sample</span>}
         {load.state === 'closed' && <p className="v2-glass-words" data-wall-closed>{isFire ? FIRE.closed : 'This wall is not open yet.'}</p>}
 
         {load.state === 'ready' && (posts.length ? (

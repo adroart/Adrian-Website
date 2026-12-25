@@ -37,7 +37,7 @@ In the order they are needed. Only 2 to 4 hold the launch.
 3. **Yes to the live database.** First to read it, then to back it up and add version 2's tables (Stage 2). Two separate yeses.
 4. **Which mailbox receives requests.** They go to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page says hello@adrianrasmussen.com. He agreed to hello@ on 24 December; move requests there once he confirms mail to it arrives.
 5. **Stock.** S2: until he counts a piece it reads "Confirm availability". The site can launch like that.
-6. **Yes to two small fixes on the live site.** The film on the current home page, which Safari may refuse (Stage 9), and `www` going to the bare address (Stage 12).
+6. **Yes to one small fix on the live site.** `www` going to the bare address (Stage 12). The film on the home page was the other: he said yes and it was fixed on 25 December (Stage 9).
 7. **The count wording** on a piece page ("One of five at this size"). Rulings conflict 16.
 8. **The app icon.** The letter A stands in for a mark.
 
@@ -203,10 +203,10 @@ Adrian writes both (24 December: no AI writing). This is only the list of what e
 
 Photographs and film live in R2 (`adrian-website-media`) and are served and resized by the media Worker on `adrianrasmussen.com/media/*`, cached for a year. The Worker is deployed by hand, not by merging.
 
-- [ ] Confirm the deployed media Worker is the version in `workers/media.js` on `v2` (deploy with `wrangler deploy -c wrangler.media.toml` if not).
+- [x] Confirm the deployed media Worker is the version in `workers/media.js` on `v2` (deploy with `wrangler deploy -c wrangler.media.toml` if not). It is, since 25 December.
 - [x] Every catalogue picture loads: 183 checked on 24 December.
 - [x] Films in version 2's own folder are sent in pieces when a browser asks. Safari asks for that and may refuse a film without it; Cloudflare Pages does not do it. `functions/v2/film/`, `tests/film-range.test.ts`. Not yet seen playing in a real Safari.
-- [ ] Two films come from the media Worker, which has the same gap: the studio film on `/studio` (also on the current home page) and the Star Dance film on About. The fix belongs in `workers/media.js`. Its cache may drop the request for a piece before the Worker sees it, so it needs a trial deployment first, and deploying changes the live site: his yes (Waiting 6).
+- [x] The three films kept with the pictures (the studio film at the head of the live home page, the Star Dance film on About, the programmed light film) are sent in parts since 25 December: Adrian said yes and `workers/media.js` was deployed (version 60a76243; the one before, to go back to, is 9fc90602). Apple's own player on a Mac refused all three before (-11850) and plays all three now, on the live site and on version 2, and 183 of 183 pictures answer as they did. Not yet seen on an iPhone. **Deploy the media Worker only from `v2`: `main` still has the older file, which breaks the films again.** The trial copy `adrian-website-media-trial` can be deleted in Cloudflare.
 - [ ] Version 2's own files in `public/v2` are 14 MB and ship with every deploy. Fine for Pages. The globe's `earth.jpg` is 834 KB and loads on every page through the globe foot; a WebP at the same size is about a quarter of that.
 - [ ] Renders in `public/v2/renders` ship in the build even when hidden. If the ruling is "no renders at launch", remove them from the public build, not only from the page.
 

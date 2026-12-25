@@ -202,8 +202,21 @@ describe('Collection URL', () => {
     assert.equal(readView(p('view=archive&available=1')), 'all');
     assert.equal(readView(p('category=Jewelry')), 'all');
     assert.equal(readView(p('available=1')), 'all');
-    assert.deepEqual(readFilters(p('view=archive&available=1')), { available: true, series: null, size: null, light: false, category: null });
+    assert.deepEqual(readFilters(p('view=archive&available=1')), { available: true, series: null, size: null, light: false, category: null, q: '' });
     assert.equal(readFilters(p('size=huge')).size, null);
+  });
+
+  it('finds a piece by name, number or wood, every word counting, from a shared address', async () => {
+    const { applyFilters } = await import('../components/v2/collection/filters.ts');
+    const { FULL_ARCHIVE } = await import('../data/mockData.ts');
+    assert.equal(readView(p('q=doorways')), 'all');
+    const doorways = applyFilters(FULL_ARCHIVE, readFilters(p('q=Doorways')), null);
+    assert.ok(doorways.some((a) => a.title.startsWith('Doorways Of The Unknown')));
+    assert.ok(doorways.length < 5);
+    const both = applyFilters(FULL_ARCHIVE, readFilters(p('q=doorways+48')), null);
+    assert.deepEqual(both.map((a) => a.title), doorways.filter((a) => a.title.includes('48')).map((a) => a.title));
+    assert.equal(applyFilters(FULL_ARCHIVE, readFilters(p('q=zzzz-nothing')), null).length, 0);
+    assert.equal(applyFilters(FULL_ARCHIVE, readFilters(p('q=')), null).length, applyFilters(FULL_ARCHIVE, readFilters(p('')), null).length);
   });
 });
 

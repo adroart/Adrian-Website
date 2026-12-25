@@ -1,0 +1,98 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * What the walk of 25 December 2026 found and fixed (canon/journeys.md, J12 and J19 to J23).
+ * Every API is stubbed: nothing here reads or writes a database.
+ */
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89+5dPQAJBgPKZf3H0QAAAABJRU5ErkJggg==', 'base64');
+
+async function stub(page: Page) {
+  await page.route('**/media/**', (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+  await page.route(/adrianrasmussen\.com/, (r) => r.fulfill({ contentType: 'image/png', body: PIXEL }));
+  await page.route('**/api/**', (r) => r.fulfill({ status: 404, json: {} }));
+}
+
+test('J12: one commission conversation; the older form is only for asking about one piece', async ({ page }) => {
+  await stub(page);
+  await page.goto('/inquire');
+  await expect(page).toHaveURL(/\/commission$/);
+  await page.goto('/inquire?piece=SIG-112&mode=purchase');
+  await expect(page.getByRole('heading', { name: 'Metamorphosis' }).first()).toBeVisible();
+});
+
+test('J19: a viewing link that does not exist never shows the sample made for someone else', async ({ page }) => {
+  await stub(page);
+  await page.goto('/viewing/no-such-link');
+  await expect(page.getByRole('heading', { name: 'Viewing not available' })).toBeVisible();
+  await expect(page.getByText('For Daniel')).toHaveCount(0);
+});
+
+test('J20: a piece’s record, the code index and the account have one way back, no old menu, and v2’s faces', async ({ page }) => {
+  await stub(page);
+  for (const path of ['/works/UL-102', '/qr', '/account']) {
+    await page.goto(path);
+    await expect(page.locator('[data-account-way-back] a').first(), path).toHaveAttribute('href', '/');
+    await expect(page.getByRole('contentinfo'), path).toHaveCount(0);
+    const title = page.locator('main h1').first();
+    await expect(title, path).toBeVisible();
+    expect(await title.evaluate((e) => getComputedStyle(e).fontFamily), path).toMatch(/^"?Jost/);
+  }
+});
+
+test('J21: no page can be dragged sideways', async ({ page }) => {
+  await stub(page);
+  for (const path of ['/atlas', '/qr', '/creations/multidimensional-art', '/creations/illuminated-works']) {
+    await page.goto(path);
+    await expect(page.locator('h1').first(), path).toBeVisible();
+    await page.evaluate(() => window.scrollTo(400, document.body.scrollHeight));
+    // clientWidth, not innerWidth: a phone's innerWidth grows with whatever sticks out.
+    expect(await page.evaluate(() => [window.scrollX, document.documentElement.scrollWidth - document.documentElement.clientWidth]), path).toEqual([0, 0]);
+  }
+});
+
+test('J22: before any scroll the way back to all works covers neither the piece’s name nor its price', async ({ page }) => {
+  await stub(page);
+  for (const path of ['/creations/metamorphosis', '/creations/ease-in-this-9']) {
+    await page.goto(path);
+    const back = page.locator('[data-board-back]');
+    await expect(back).toBeVisible();
+    const covered = await page.evaluate(() => {
+      const b = document.querySelector('[data-board-back]')!.getBoundingClientRect();
+      return [...document.querySelectorAll('main h1, main [data-configurator] button, main [data-config-price]')].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+      }).length;
+    });
+    expect(covered, path).toBe(0);
+  }
+});
+
+test('J23: praise nobody gave shows only with Adrian’s notes on, and carries its stamp', async ({ page }) => {
+  await stub(page);
+  await page.goto('/commission/spaces');
+  await expect(page.locator('h1').first()).toBeVisible();
+  await expect(page.locator('[data-kind-words^="sample"]')).toHaveCount(0);
+  await page.goto('/commission/spaces?notes=1');
+  await expect(page.locator('[data-kind-words^="sample"] [data-sample-stamp]').first()).toBeVisible();
+});
+
+test('D12: the sign-in panel is not a white sheet on the dark site', async ({ page }) => {
+  await stub(page);
+  await page.goto('/account');
+  await page.getByRole('button', { name: /sign in/i }).first().click();
+  const light = await page.getByLabel('Email', { exact: true }).evaluate((e) => {
+    const c = document.createElement('canvas').getContext('2d')!;
+    c.fillStyle = getComputedStyle(e).backgroundColor;
+    c.fillRect(0, 0, 1, 1);
+    return Math.max(...c.getImageData(0, 0, 1, 1).data.slice(0, 3));
+  });
+  expect(light).toBeLessThan(80);
+});
+
+test('J25: a piece’s garden and its fire say which piece they are to a screen reader', async ({ page }) => {
+  await stub(page);
+  for (const path of ['/creations/creation-unfolding/garden', '/creations/creation-unfolding/begin', '/wall/SIG-112']) {
+    await page.goto(path);
+    await expect(page.locator('main').getByRole('heading', { level: 1 }), path).toHaveCount(1);
+  }
+});

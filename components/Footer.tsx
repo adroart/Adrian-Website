@@ -82,6 +82,7 @@ const NewsletterForm: React.FC = () => {
         >
             {/* #10 Floating label */}
             <label
+                htmlFor="footer-email"
                 className={`absolute left-0 font-serif transition-all duration-300 pointer-events-none ${
                     isActive
                         ? '-top-5 text-xs text-bronze-400'
@@ -91,6 +92,7 @@ const NewsletterForm: React.FC = () => {
                 Email address
             </label>
             <input
+                id="footer-email"
                 type="email"
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); if (status === 'error') setStatus('idle'); }}
@@ -102,6 +104,7 @@ const NewsletterForm: React.FC = () => {
             />
             <button
                 type="submit"
+                aria-label="Join the Inner Circle"
                 disabled={status === 'loading'}
                 aria-label="Join the Inner Circle"
                 className="text-wood-500 group-hover:text-bronze-400 transition-colors disabled:opacity-40"

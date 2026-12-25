@@ -191,7 +191,7 @@ const RoomPage: React.FC = () => {
   }, [room.type, room.name, art, mood, own?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useMetaTags({
-    title: art ? `${displayTitle(art)} in your room` : undefined,
+    title: art ? `${displayTitle(art)} in your room` : 'Page not found',
     description: art ? `${displayTitle(art)} by Adrian Rasmussen at its true size on a wall, placed to scale.` : undefined,
   });
 

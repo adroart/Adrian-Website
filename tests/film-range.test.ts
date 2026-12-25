@@ -51,6 +51,40 @@ describe('films play in Safari: byte ranges', () => {
     assert.equal((await ask({ Range: 'bytes=0-1' }, 'poster.jpg')).status, 200);
   });
 
+  it('cuts a film kept with the pictures as it streams, whether or not that Worker cuts it', async (t) => {
+    const about = (headers: Record<string, string>, method = 'GET') =>
+      onRequest({ request: new Request('https://adrianrasmussen.com/v2/film/about/star-dance.mp4', { method, headers }), env: { ASSETS } } as any);
+    const stream = () => new ReadableStream({
+      start(c) { for (let i = 0; i < 1000; i += 64) c.enqueue(FILM.slice(i, i + 64)); c.close(); },
+    });
+    const asked: [string, string | null][] = [];
+    let reply = () => new Response(stream(), { headers: { 'Content-Type': 'video/mp4', 'Content-Length': '1000' } });
+    t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+      asked.push([url, new Headers(init.headers).get('Range')]);
+      return reply();
+    });
+    for (const [range, start, end] of [['bytes=0-1', 0, 1], ['bytes=100-299', 100, 299], ['bytes=990-', 990, 999]] as const) {
+      const res = await about({ Range: range });
+      assert.equal(res.status, 206);
+      assert.equal(res.headers.get('Content-Range'), `bytes ${start}-${end}/1000`);
+      assert.deepEqual(new Uint8Array(await res.arrayBuffer()), FILM.slice(start, end + 1));
+    }
+    assert.match(asked[0][0], /\/media\/video\/1659598159715_vc8cqr-browser\.mp4$/);
+    assert.equal(asked[0][1], 'bytes=0-1');
+    assert.equal((await about({ Range: 'bytes=1000-' })).status, 416);
+    assert.equal((await (await about({})).arrayBuffer()).byteLength, 1000);
+
+    // sent without its length
+    reply = () => new Response(stream(), { headers: { 'Content-Type': 'video/mp4' } });
+    assert.equal((await about({ Range: 'bytes=0-1' })).headers.get('Content-Range'), 'bytes 0-1/1000');
+
+    // already a part: passed on as it is
+    reply = () => new Response(FILM.slice(5, 7), { status: 206, headers: { 'Content-Type': 'video/mp4', 'Content-Range': 'bytes 5-6/1000', 'Content-Length': '2' } });
+    const part = await about({ Range: 'bytes=5-6' });
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get('Content-Range'), 'bytes 5-6/1000');
+  });
+
   it('is on the address list Cloudflare sends to the functions', () => {
     assert.ok(JSON.parse(readFileSync('public/_routes.json', 'utf8')).include.includes('/v2/film/*'));
   });

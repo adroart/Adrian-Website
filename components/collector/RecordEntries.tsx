@@ -167,7 +167,7 @@ function ReflectionForm({ write, busy, onClose }: { write: Write; busy: boolean;
   );
 }
 
-const errorCopy: Record<string, string> = {
+export const errorCopy: Record<string, string> = {
   adult_status_required: 'A birth date on your profile is needed for public sharing.',
   minor_publicity_forbidden: 'Public sharing is available when you are an adult.',
   user_not_synced: 'Your profile must be ready before you can share publicly.',

@@ -124,7 +124,23 @@ export type FamilyLive = {
 export type ShiningAnswer = { id: string; question: string | null; body: string; sharedAt: string };
 
 /** Everything the live piece page and its rooms read. */
+/** Words an earlier keeper wrote and left with the piece (canon/rulings.md G76). */
+export type PassedWords = {
+  id: string;
+  writtenAt: string;
+  /** the garden question it answered; null for a page of their journal */
+  question: string | null;
+  body: string;
+  /** what its writer added later, oldest first */
+  added: string[];
+  home: 'keep' | 'shine';
+};
+
 export type PieceLive = {
+  /** what earlier keepers left, only in the hands of whoever looks after the piece now */
+  passed?: PassedWords[];
+  /** let one kept answer shine, for good; resolves to null when it does, or why it does not */
+  letPassedShine?: (answerId: string) => Promise<string | null>;
   /** the person here is the piece's second keeper, so what is the main keeper's alone is left out */
   second?: boolean;
   /** someone who may place words in the piece, through its history */

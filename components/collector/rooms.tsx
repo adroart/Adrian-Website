@@ -22,6 +22,7 @@ import { Body, Brass, Eyebrow, Field, Flag, Ground, Ledger, Note, Plus, RoomBody
 import { Drawing } from './drawings';
 import { ResonantGrid } from './ResonantGrid';
 import { Garden } from './garden';
+import { PASSED_ROW, PassedRoom } from './PassedRoom';
 import { PrivateWords } from './PrivateWords';
 import { RecordEntries } from './RecordEntries';
 import type { FamilyPerson, PieceLive } from './live';
@@ -134,6 +135,7 @@ export type RoomKey =
   | 'family'
   | 'account'
   | 'letters'
+  | 'passed'
   | 'grid';
 
 const TITLES: Record<RoomKey, string> = {
@@ -145,6 +147,7 @@ const TITLES: Record<RoomKey, string> = {
   family: COPY.page.rowFamily,
   account: COPY.page.rowAccount,
   letters: ACCOUNT_LETTERS_ROW,
+  passed: PASSED_ROW,
   grid: 'The Resonant Grid',
 };
 
@@ -157,6 +160,7 @@ const LIGHT: Record<RoomKey, string> = {
   family: 'l',
   account: 'm',
   letters: 'g',
+  passed: 'n',
   grid: 'n',
 };
 
@@ -222,7 +226,7 @@ export const Room: React.FC<Props> = ({ room, onClose, onWalk, onOpenRoom, live 
 
   /* rooms that end in a list, rather than in something to close, carry their
      own way out and take no brass */
-  const listRoom = room === 'family' || room === 'account' || room === 'letters';
+  const listRoom = room === 'family' || room === 'account' || room === 'letters' || room === 'passed';
 
   return (
     <Ground light={LIGHT[room] as never} pad="44px 30px 30px">
@@ -239,6 +243,7 @@ export const Room: React.FC<Props> = ({ room, onClose, onWalk, onOpenRoom, live 
       {room === 'family' && (live ? <LiveFamilyRoom live={live} onWalk={onWalk} /> : <FamilyRoom onWalk={onWalk} />)}
       {room === 'account' && (live ? <LiveAccountRoom live={live} onWalk={onWalk} onOpenRoom={onOpenRoom} /> : <AccountRoom onClose={onClose} onChrome={setChromeOverride} />)}
       {room === 'letters' && <LettersRoom live={live} />}
+      {room === 'passed' && live && <PassedRoom live={live} onChrome={setChromeOverride} />}
       {room === 'grid' && <GridRoom />}
       {!listRoom && !chromeOverride && (
         <div style={{ flex: 'none', marginTop: 'auto', paddingTop: 18, display: 'flex', justifyContent: 'flex-end' }}>

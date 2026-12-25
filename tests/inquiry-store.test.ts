@@ -92,6 +92,19 @@ describe('inquiry storage (backlog BP4)', () => {
     assert.doesNotMatch(email.html, /Availability<\/td><td[^>]*>Available</);
   });
 
+  it('writes the availability itself, whatever the page sent', async (t) => {
+    const send = t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'fixture-email' }));
+    const { db, DB } = d1();
+    db.exec("INSERT INTO physical_originals (id, artwork_id, size, status) VALUES ('po_9', 'UL-102', '90 cm', 'available')");
+    const ask = { inquiryType: 'purchase', name: 'B', email: 'b@example.test', pieceId: 'UL-102', purchaseAvailability: 'Yours for free' };
+    await post({ DB }, { ...ask, purchaseSize: '90 cm' });
+    await post({ DB }, ask);
+    const mail = send.mock.calls.map((call) => JSON.parse(String((call.arguments as any)[1].body)).html);
+    assert.match(mail[0], /Availability<\/td><td[^>]*>Available</);
+    assert.match(mail[1], /Availability<\/td><td[^>]*>Confirm availability</, 'a size nobody counted is never called available');
+    for (const html of mail) assert.doesNotMatch(html, /Yours for free/);
+  });
+
   it('records the available original when one is counted', async (t) => {
     t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'fixture-email' }));
     const { db, DB } = d1();

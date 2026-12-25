@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { LAUNCH_FLAGS } from '../../launchFlags';
 import AccountLayout from './AccountLayout';
 import { useAccount } from '../../lib/account/useAccount';
 
@@ -53,12 +55,12 @@ const OrdersListInner: React.FC = () => {
     return (
       <div>
         <p className="font-serif text-wood-700 mb-4">You haven't placed any orders yet.</p>
-        <a
-          href="/shop"
+        <Link
+          to={LAUNCH_FLAGS.shopEnabled ? '/shop' : '/creations'}
           className="font-label text-label uppercase tracking-[0.22em] text-bronze-600 hover:text-bronze-700"
         >
-          Visit the shop
-        </a>
+          {LAUNCH_FLAGS.shopEnabled ? 'Visit the shop' : 'Browse creations'}
+        </Link>
       </div>
     );
   }

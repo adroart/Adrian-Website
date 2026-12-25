@@ -13,9 +13,10 @@ import {
 } from '../functions/api/_lib/invitationLetter.js';
 import {
   DOOR_LIMITS, keepDoorRequest, listDoorRequests, normalizeDoorRequest, openReconnectionFromDoor,
-  readDoorPhoto, reconnectionContext, setDoorRequestAside, sniffImageType, suggestDoorArtworkId,
+  inviteFromDoorAgain, readDoorPhoto, reconnectionContext, setDoorRequestAside, sniffImageType, suggestDoorArtworkId,
   welcomeDoorRequest,
 } from '../functions/api/_lib/caretakerDoor.js';
+import { createArtworkInvitation, revokeArtworkInvitation } from '../functions/api/_lib/artworkInvitations.js';
 import { createReconnectionCase } from '../functions/api/_lib/artistSales.js';
 import { onRequest as doorRequest } from '../functions/api/caretaker-door.js';
 import { captureInvitationFragment, heldInvitation, releaseInvitation } from '../components/collector/invitationLink.ts';
@@ -370,6 +371,61 @@ describe('G3 · the door', () => {
     const [after] = await listDoorRequests(env);
     assert.equal(after.welcomed?.artworkId, 'PC-001');
     assert.ok(!dump(db).includes(TOKEN), 'the secret is never stored');
+  });
+
+  it('is honest when it cannot keep a request: no place for photographs, or no secret for the sender', async () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    const { env, db } = environment();
+    const noBucket = { ...env, ARTWORK_REGISTRY_BACKUP: undefined };
+    await assert.rejects(keepDoorRequest(noBucket, normalizeDoorRequest(valid), { address: 'a', photo: jpeg, now: NOW }), /door_not_ready/);
+    assert.equal((await keepDoorRequest(noBucket, normalizeDoorRequest(valid), { address: 'a', now: NOW })).kept, true, 'without photographs nothing is lost');
+    const noSecret = { ...env, REGISTRY_STEP_UP_SECRET: undefined };
+    await assert.rejects(keepDoorRequest(noSecret, normalizeDoorRequest(valid), { address: 'a', now: NOW }), /door_not_ready/);
+    const form = new FormData();
+    for (const [k, v] of Object.entries(valid)) form.set(k, v);
+    const answer = await doorRequest({ request: new Request('https://x.test/api/caretaker-door', { method: 'POST', body: form, headers: { 'cf-connecting-ip': '203.0.113.77' } }), env: noSecret } as never);
+    assert.equal(answer.status, 503);
+    assert.equal(Number(db.prepare('SELECT COUNT(*) AS n FROM caretaker_door_requests').get()?.n), 1);
+  });
+
+  it('makes a new invitation when the letter of a welcome did not go, and only then', async () => {
+    const { env, db } = environment();
+    db.exec(`INSERT INTO keeper_pieces (id, piece_id, edition_number, recovery_code_hash, registered_at, public_code, registration_status,
+        issuance_key, ownership_code_ciphertext, ownership_code_nonce, ownership_code_key_version,
+        identity_backup_status, identity_backup_reference, identity_backup_sha256, identity_backup_at)
+      VALUES ('kp-door', 'UL-101', 1, '${'d'.repeat(64)}', '${NOW}', 'AR-DDDDDDDD', 'registered',
+        'door-issue', 'c2VhbGVk', 'bm9uY2U', 1, 'verified', 'identities/AR-DDDDDDDD/${'e'.repeat(64)}.json', '${'e'.repeat(64)}', '${NOW}')`);
+    await keepDoorRequest(env, normalizeDoorRequest({ name: 'A Keeper', email: 'a@b.co', pieceTitle: 'Blue' }), { address: 'y', now: NOW });
+    const [{ requestId }] = await listDoorRequests(env);
+    const authorization = { userId: 'artist-admin', email: 'artist@example.com', registryUnlockExpiresAt: '2099-01-01T00:00:00.000Z' };
+    const provider = (ok: boolean) => (e: unknown, args: Record<string, unknown>) => sendInvitationLetter({ ...env, RESEND_API_KEY: 'k' }, {
+      ...args, fetcher: (async () => new Response('{}', { status: ok ? 200 : 500 })) as typeof fetch,
+    } as never);
+    const again = (ok: boolean, now: string) => inviteFromDoorAgain(env, {
+      requestId, authorization, invite: createArtworkInvitation, revoke: revokeArtworkInvitation, sendLetter: provider(ok), now,
+    } as never);
+    await assert.rejects(again(true, NOW), /door_request_not_welcomed/);
+    const first = await welcomeDoorRequest(env, {
+      requestId, artwork: { artworkId: 'UL-101' }, authorization, invite: createArtworkInvitation, sendLetter: provider(false), now: NOW,
+      register: async () => ({ keeperPieceId: 'kp-door', publicCode: 'AR-DDDDDDDD', ownershipCode: 'ONCE', artwork: { id: 'UL-101' } }),
+    } as never);
+    assert.equal((first as { letter: { deliveryStatus: string } }).letter.deliveryStatus, 'failed');
+    let [row] = await listDoorRequests(env);
+    assert.equal(row.status, 'welcomed');
+    assert.equal(row.welcomed?.letter, 'not_sent');
+    assert.deepEqual(await listDoorRequests(env, { status: 'new' } as never), [], 'a welcomed request is no longer waiting');
+    await assert.rejects(setDoorRequestAside(env, { requestId, aside: true }), /door_request_welcomed/);
+
+    const failed = await again(false, '2026-12-16T05:00:00.000Z');
+    const sent = await again(true, '2026-12-16T06:00:00.000Z');
+    assert.equal(new Set([first.invitationId, failed.invitationId, sent.invitationId]).size, 3);
+    assert.equal(sent.letter.deliveryStatus, 'sent');
+    const open = db.prepare("SELECT id FROM artwork_invitations WHERE keeper_piece_id = 'kp-door' AND revoked_at IS NULL").all();
+    assert.deepEqual(open.map((r) => r.id), [sent.invitationId], 'the earlier links are closed');
+    [row] = await listDoorRequests(env);
+    assert.equal(row.welcomed?.letter, 'sent');
+    await assert.rejects(again(true, '2026-12-16T07:00:00.000Z'), /letter_already_sent/);
+    assert.ok(!dump(db).includes(String(sent.token)));
   });
 
   it('lets the door send once it can see the piece and write back', () => {

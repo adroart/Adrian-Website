@@ -1008,10 +1008,9 @@ const Inquire: React.FC = () => {
                   How long does a commission take?
                 </h4>
                 <p className="font-sans text-base text-wood-600 leading-airy max-w-[68ch]">
-                  Personal pieces typically take 4 to 8 weeks from our first conversation to
-                  completion. Spatial commissions and installations vary widely depending on
-                  scope, anywhere from 2 months to a year. We'll establish a timeline together
-                  once the vision is clear.
+                  All pieces are different. It depends on whether
+                  it's already designed or not, and on the workload. After we
+                  meet, we determine the timeline for it.
                 </p>
               </div>
               <div className="h-px bg-wood-100" />
@@ -1020,8 +1019,8 @@ const Inquire: React.FC = () => {
                   Where do pieces ship from?
                 </h4>
                 <p className="font-sans text-base text-wood-600 leading-airy max-w-[68ch]">
-                  Most pieces are created in my studio and ship internationally. Ready-to-ship
-                  items typically arrive within 2 to 3 weeks. Commissioned work ships upon
+                  Most pieces are created in my studio and ship internationally. Something I already
+                  have on hand, ready to go, is around two weeks. Custom things like frames and lighting take longer. Commissioned work ships upon
                   completion. I handle packaging personally to ensure safe arrival.
                 </p>
               </div>

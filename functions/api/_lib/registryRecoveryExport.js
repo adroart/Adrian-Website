@@ -7,6 +7,7 @@ import {
   REGISTRY_RECOVERY_TABLES,
   REGISTRY_RECOVERY_V11_TABLES,
 } from '../../../utils/registryRecoveryArchive.ts';
+import { SYSTEM_ACTOR_IDS } from './systemActors.js';
 
 export { REGISTRY_RECOVERY_TABLES };
 
@@ -368,7 +369,9 @@ export async function buildPrivateRecoveryExport(env, options = {}) {
   exportTables.forEach((table, index) => {
     orderedTables[table] = plainRows(results[index]);
   });
-  const referencedIds = collectReferencedAuthUserIds(orderedTables);
+  // The silence and Adrian's emailed answer sign their work without an account.
+  const referencedIds = collectReferencedAuthUserIds(orderedTables)
+    .filter((id) => !SYSTEM_ACTOR_IDS.includes(id));
   const exportedUserIds = orderedTables.user.map((row) => row.id).sort();
   if (referencedIds.length !== exportedUserIds.length
     || referencedIds.some((id, index) => id !== exportedUserIds[index])) {
