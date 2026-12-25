@@ -73,7 +73,7 @@ const SeeAllGrid: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean
             <button type="button" className="v2-word text-xs" onClick={() => setFilter('q', null)}>Clear search</button>
           )}
         </div>
-        <div role="group" aria-label="Series" className="flex flex-wrap gap-x-5 gap-y-1">
+        <div role="group" aria-label="Series" className="v2-see-row flex flex-wrap gap-x-5 gap-y-1">
           <button type="button" className="v2-word text-xs" aria-pressed={!filters.series} onClick={() => setFilter('series', null)}>All series</button>
           {seriesList.map((s) => (
             <button key={s} type="button" className="v2-word text-xs" aria-pressed={filters.series === s} onClick={() => setFilter('series', filters.series === s ? null : s)}>
@@ -81,7 +81,7 @@ const SeeAllGrid: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Size" className="flex flex-wrap gap-x-5 gap-y-1">
+        <div role="group" aria-label="Size" className="v2-see-row flex flex-wrap gap-x-5 gap-y-1">
           <button type="button" className="v2-word text-xs" aria-pressed={!filters.size} onClick={() => setFilter('size', null)}>Any size</button>
           {(Object.keys(SIZE_LABELS) as SizeBand[]).map((b) => (
             <button key={b} type="button" className="v2-word text-xs" aria-pressed={filters.size === b} onClick={() => setFilter('size', filters.size === b ? null : b)}>
@@ -121,7 +121,7 @@ const SeeAllGrid: React.FC<{ originals: PublicOriginal[] | null; loaded: boolean
               )}
               <span className="block font-body text-sm text-v2-ink mt-3 leading-snug group-hover:underline underline-offset-4">{displayTitle(a)}</span>
               {/* The series and its number on one line, the sizes on the next, so "32" never reads as a size (audit, 25 December). */}
-              <span className="block v2-data text-v2-ink-muted mt-1 whitespace-nowrap overflow-hidden text-ellipsis">{metaLine(a).split(' · ')[0]}</span>
+              <span className="block v2-data text-v2-ink-muted mt-1">{metaLine(a).split(' · ')[0]}</span>
               {sizeSummary(a) && <span className="block v2-data text-v2-ink-muted">{sizeSummary(a)}</span>}
             </Link>
           </li>
