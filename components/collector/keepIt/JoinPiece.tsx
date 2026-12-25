@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { sendSignInCode, verifySignInCode } from '../../../lib/account/authClient';
+import { verifySignInCode } from '../../../lib/account/authClient';
 import { useAccount } from '../../../lib/account/useAccount';
 import { withMount } from '../../../utils/v2/mount';
 import { acceptPieceInvitation, readPieceInvitation, type PieceInvitationView } from '../api';
@@ -7,6 +7,7 @@ import { COPY } from '../copy';
 import { Note } from '../ui';
 import { KEEP } from './copy';
 import { nameIfMissing } from './KeepIt';
+import { sendSixNumbers } from './sixNumbers';
 import { Box, KeepScreen, Quiet, Tonal } from './ui';
 
 /**
@@ -66,7 +67,8 @@ export const JoinPiece: React.FC<{ token: string }> = ({ token }) => {
   };
 
   const send = async (): Promise<string | null> => {
-    if ((await sendSignInCode(asked.email)).error) return KEEP.unreachable;
+    const problem = await sendSixNumbers(asked.email);
+    if (problem) return problem;
     setNumber('');
     setStage('number');
     return null;

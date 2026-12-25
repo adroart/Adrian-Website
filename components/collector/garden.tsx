@@ -246,6 +246,32 @@ export const Garden: React.FC<{
   );
 };
 
+/**
+ * The first words, straight after the light: the dream's own two pages from the
+ * garden (the dream leads, G55), without the deck around them. What was typed
+ * survives going back to the light and coming in again.
+ */
+export const FirstWords: React.FC<{
+  live: GardenLive;
+  draft: GardenDraft | null;
+  onDraft: (draft: GardenDraft) => void;
+  onLeave: () => void;
+  onPlaced: () => void;
+}> = ({ live, draft, onDraft, onLeave, onPlaced }) => {
+  const leave = (body: string) => {
+    onDraft({ body, tier: 'shine', heirsMayShare: true, heirsShown: false });
+    onLeave();
+  };
+  const [reading, setReading] = useState(false);
+  if (reading && draft) {
+    return <GardenReview question={slotQuestion(0).text} draft={draft} live={live} onBack={() => setReading(false)} onDone={onPlaced} />;
+  }
+  return (
+    <QuestionPage index={0} live={live} draft={draft} onBack={leave}
+      onReview={next => { onDraft(next); setReading(true); }} />
+  );
+};
+
 /* ------------------------------------------------------------------ *
  * The deck. Adrian's Hinge picture (9 August 2026): many questions, you
  * choose the ones you want, tap one and fill it in, with a gate on each
@@ -599,7 +625,8 @@ const TierControl: React.FC<{
 
 export const QuestionPage: React.FC<{
   index: number;
-  onBack: () => void;
+  /** leaving, with whatever was typed so far */
+  onBack: (typed: string) => void;
   /** hand the draft to the review page; the actual placement happens there */
   onReview: (draft: GardenDraft) => void;
   /** wired: the standing dream and the yearly gate; the place call itself
@@ -677,7 +704,7 @@ export const QuestionPage: React.FC<{
 
   return (
     <Ground light="k" pad="44px 30px 30px">
-      <RoomHead title={own ? COPY.garden.askOwn : isDream ? DREAM_LABEL : ph(GARDEN_TIMES.find(t => t.time === askedGardenQuestions()[index - 1]?.time)?.label ?? COPY.garden.title)} onBack={onBack} />
+      <RoomHead title={own ? COPY.garden.askOwn : isDream ? DREAM_LABEL : ph(GARDEN_TIMES.find(t => t.time === askedGardenQuestions()[index - 1]?.time)?.label ?? COPY.garden.title)} onBack={() => onBack(text)} />
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 22 }}>
         <div style={{ flex: 'none' }}>
@@ -759,7 +786,7 @@ export const QuestionPage: React.FC<{
           gap: 16,
         }}
       >
-        <TLink onClick={onBack}>{COPY.garden.finishLater}</TLink>
+        <TLink onClick={() => onBack(text)}>{COPY.garden.finishLater}</TLink>
         <Brass onClick={toReview}>{COPY.garden.place}</Brass>
       </div>
 

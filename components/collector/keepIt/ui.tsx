@@ -44,6 +44,23 @@ export const Tonal: React.FC<{ children: string; onClick?: () => void; busy?: bo
   </button>
 );
 
+/** Another way through, met before the boxes: its name, and what happens there. */
+export const Door: React.FC<{ children: string; note: string; onClick: () => void; busy?: boolean }> = ({ children, note, onClick, busy }) => (
+  <button
+    type="button"
+    aria-label={children}
+    onClick={onClick}
+    disabled={busy}
+    style={{
+      display: 'block', width: '100%', padding: '14px 15px', borderRadius: 10, textAlign: 'left', cursor: 'pointer',
+      background: `color-mix(in srgb, ${C.ink} 5%, transparent)`, border: `1px solid ${C.hairStrong}`,
+    }}
+  >
+    <span style={{ display: 'block', fontFamily: F.body, fontSize: 'var(--text-body)', color: C.ink }}><Flag text={children} /></span>
+    <span style={{ display: 'block', paddingTop: 3, fontFamily: F.body, fontSize: 'var(--text-meta)', color: C.inkBody }}><Flag text={note} /></span>
+  </button>
+);
+
 export const Quiet: React.FC<{ children: string; onClick: () => void; busy?: boolean }> = ({ children, onClick, busy }) => (
   <button
     type="button"

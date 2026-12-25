@@ -93,7 +93,8 @@ const JOURNEYS = {
     await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
   },
   'claim-piece': async ({ phone: get, register }) => {
-    const { go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();
+    const { page, go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();
+    const writing = () => page.locator('textarea:visible').first();
     const keeper = person('Maya', 'Lisbon');
     const piece = await register('UL-102');
     await go(`/qr/${piece.publicCode}`);
@@ -109,16 +110,25 @@ const JOURNEYS = {
     await see('six-numbers', { Numbers: field('The six numbers'), Again: button('Send them again') });
     await field('The six numbers').fill(await sixNumbers(keeper.email));
     for (const [id, head] of [['pull', 'You felt the pull'], ['grid', 'The resonant grid'], ['love', 'When you focus your love, it grows']]) {
-      await see(id, { Words: words(head) }, { settle: 2200 });
+      await see(id, { Words: words(head), 'Go on': words(/^(tap|click) to go on$/i) }, { settle: 5200 });
       await button(/Continue/).click();
     }
     await see('carries', { Words: words('It carries on'), Begin: button('Begin') }, { settle: 2200 });
     await button('Begin').click();
     await see('light', { Number: words(/You are Light/), Later: button('Later'), 'First words': button('Leave the first words') }, { settle: 3500 });
-    await button('Later').click();
+    await button('Leave the first words').click();
+    await writing().fill('That this house stays a place people arrive at unannounced.');
+    await see('first-words', { Words: writing(), 'Place it': button('Place it') });
+    await button('Place it').click();
+    await button('Place it, truly').click();
+    await field(/date/i).fill('14 / 03 / 1984');
+    await see('first-words-birth', { Birth: field(/date/i), 'Place it': button('Place it, truly') });
+    await field(/time/i).fill('06:20');
+    await field(/place/i).fill('Lisbon');
+    await button('Place it, truly').click();
     await see('backup-email', { 'Backup email': field('Backup email'), Protect: button('Protect my piece'), Later: button('Later') });
     await button('Later').click();
-    await see('its-page', { 'The piece': words(/Doorways Of The Unknown/i), 'Its light': button(/Add to your piece/), Add: button(/Add to your piece\s*Open/i), Pass: button(/Passing it on/) }, { settle: 3000 });
+    await see('its-page', { 'The piece': words(/Doorways Of The Unknown/i), 'Its light': button(/Add to your piece/), Add: button(/Add to your piece\s*Open/i), Words: words(/stays a place people arrive at/) }, { settle: 3000 });
     // The shortcut: a square on the underside carries the code, so the code screen is never seen.
     const other = await get();
     await other.underside(await register('UL-103'));

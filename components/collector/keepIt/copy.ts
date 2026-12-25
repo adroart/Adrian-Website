@@ -34,6 +34,7 @@ export const KEEP = {
   lost: ph('I can’t open that email'),
   wrongNumber: ph('Those numbers did not match. Try again, or have them sent again.'),
   unreachable: ph('That did not reach us. Try again in a moment.'),
+  letterNotSent: ph('That letter did not go out. Check the address and try again.'),
   tooMany: ph('That was tried too many times. Wait an hour, then try again.'),
 
   giftHead: ph('Leave your wishes with it'),
@@ -49,7 +50,6 @@ export const KEEP = {
   asking: ph('We are writing to its keeper'),
   wordsHead: ph('Words left for you'),
 
-  lightBody: ph('What you place in it lives with it.'),
   firstWords: ph('Leave the first words'),
   later: ph('Later'),
 
@@ -60,7 +60,6 @@ export const KEEP = {
   backupSame: ph('That is your main email. Use a different one.'),
   backupSentHead: ph('One tap in that inbox'),
   backupSentBody: (email: string) => ph(`We wrote to ${email}. Say yes there, and it protects your piece.`),
-  backupNotSent: ph('That letter did not go out. Check the address and try again.'),
   backupWaiting: ph('Your backup email is waiting for its yes'),
   backupLabel: ph('Backup email'),
   backupChange: ph('Change it'),
@@ -134,7 +133,6 @@ export const KEEP = {
   ownEmail: ph('That is your own email.'),
   alreadyOn: ph('They are already on the piece.'),
   secondExists: ph('The piece already has a second keeper.'),
-  askNotSent: ph('That letter did not go out. Check the address and try again.'),
   askedBody: (email: string) => ph(`The letter is on its way to ${email}. When they say yes, you will see them here.`),
   onItFamily: ph('On the piece'),
   onItSecond: ph('Second keeper'),

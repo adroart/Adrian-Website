@@ -10,7 +10,6 @@
  *   - the chosen tier restated in its own words (the tier titles and bodies
  *     from copy.ts, verbatim),
  *   - the warning that placing locks it into the record,
- *   - the honesty that the editing mechanics are still being decided,
  *
  * and the one press that commits, bottom right. The quiet link on the left
  * returns to the write screen with everything intact (the Garden wrapper
@@ -26,7 +25,7 @@
  */
 
 import { LASTING_LINE } from '../../data/v2/lastingLine';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { C, F } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
 import { WHO_BIRTHDAY_PURPOSE } from './birthdayPurpose';
@@ -48,10 +47,6 @@ PLACEHOLDERS.add(REVIEW_HEAD);
 const REVIEW_WARN = 'Placing it sets these words into the record, and the record keeps them.';
 PLACEHOLDERS.add(REVIEW_WARN);
 
-/** the honesty: the editing mechanics are still being decided */
-const REVIEW_HONESTY = 'The way placed words open again for changing is still being decided.';
-PLACEHOLDERS.add(REVIEW_HONESTY);
-
 /** the one press that commits */
 const REVIEW_COMMIT = 'Place it, truly';
 PLACEHOLDERS.add(REVIEW_COMMIT);
@@ -60,7 +55,7 @@ PLACEHOLDERS.add(REVIEW_COMMIT);
  * The quiet line for words the yearly gate is holding: the locked outcome
  * here, and the settled read-only body on the write screen. Replaces
  * COPY.garden.lock at both, per §7 the old line left the writing screen
- * entirely and its mechanic talk moved into REVIEW_HONESTY above.
+ * entirely.
  */
 export const GARDEN_HELD_LINE = 'It is held until its day. Nothing you wrote is lost.';
 PLACEHOLDERS.add(GARDEN_HELD_LINE);
@@ -125,6 +120,12 @@ export const GardenReview: React.FC<{
   const [birthdayGiven, setBirthdayGiven] = useState(false);
   const [birthdayUnread, setBirthdayUnread] = useState(false);
   const askBirthday = held === 'unready' && !birthdayGiven && Boolean(live?.giveBirthday);
+  /* the answer to the press lands under the words: brought into view, or on a
+     long page it would look as if nothing happened */
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (held) answer.current?.scrollIntoView({ block: askBirthday ? 'start' : 'nearest' });
+  }, [held, askBirthday]);
 
   const sealing = draft.tier === 'seal';
   const tierTitle = sealing ? T.tierSealTitle : draft.tier === 'keep' ? T.tierKeepTitle : T.tierShineTitle;
@@ -215,23 +216,24 @@ export const GardenReview: React.FC<{
           )}
         </div>
 
-        {/* the warning, then the honesty. The seal's vow above already said
-            the graver thing, so the generic lock warning yields to it. */}
+        {/* the warning. The seal's vow above already said the graver thing,
+            so the generic lock warning yields to it. */}
         {!sealing && <Note top={18}>{REVIEW_WARN}</Note>}
-        <Note top={sealing ? 18 : 8}>{REVIEW_HONESTY}</Note>
 
         {/* the quiet outcomes: a receipt, never an error. The words stay on
             this page and the same brass tries again; the yearly gate is a
             state, answered in the held line's own words. */}
-        {held && (
-          <Note top={14}>
-            {held === 'locked'
-              ? GARDEN_HELD_LINE
-              : held === 'unready'
-                ? birthdayGiven ? GARDEN_YOUNG_LINE : GARDEN_UNREADY_LINE
-                : COPY.states.offlineBody}
-          </Note>
-        )}
+        <div ref={answer}>
+          {held && (
+            <Note top={14}>
+              {held === 'locked'
+                ? GARDEN_HELD_LINE
+                : held === 'unready'
+                  ? birthdayGiven ? GARDEN_YOUNG_LINE : GARDEN_UNREADY_LINE
+                  : COPY.states.offlineBody}
+            </Note>
+          )}
+        </div>
         {askBirthday && (
           <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 24 }}>
             <div style={{ display: 'flex', gap: 16 }}>

@@ -15,8 +15,8 @@ const json = (route: any, body: unknown, status = 200) => route.fulfill({
   status, contentType: 'application/json', body: JSON.stringify(body),
 });
 
-async function open(page: Page, path: string, { kept = false, wishes = '', handed = false, mine = false } = {}) {
-  const state = { signedIn: mine, mine, backup: null as any, sent: [] as [string, any][], addresses: [] as string[] };
+async function open(page: Page, path: string, { kept = false, wishes = '', handed = false, mine = false, unsent = false } = {}) {
+  const state = { signedIn: mine, mine, backup: null as any, dream: null as any, sent: [] as [string, any][], addresses: [] as string[] };
   page.on('request', request => state.addresses.push(request.url()));
   const saw = (name: string, route: any) => state.sent.push([name, route.request().postDataJSON()]);
   await page.route('**/api/**', route => json(route, null));
@@ -24,7 +24,10 @@ async function open(page: Page, path: string, { kept = false, wishes = '', hande
   await page.route('**/api/auth/get-session', route => json(route, state.signedIn ? {
     user: { id: 'maya', name: 'Maya', email: 'maya@example.test', emailVerified: true }, session: { id: 's' },
   } : null));
-  await page.route('**/api/auth/email-otp/send-verification-otp', route => { saw('number', route); return json(route, { success: true }); });
+  await page.route('**/api/auth/email-otp/send-verification-otp', route => {
+    saw('number', route);
+    return unsent ? json(route, { code: 'CODE_NOT_SENT', message: 'The code could not be sent.' }, 502) : json(route, { success: true });
+  });
   await page.route('**/api/auth/sign-in/email-otp', route => {
     saw('sign-in', route);
     if (route.request().postDataJSON().otp !== '123456') return json(route, { code: 'INVALID_OTP' }, 400);
@@ -73,6 +76,12 @@ async function open(page: Page, path: string, { kept = false, wishes = '', hande
   await page.route(`**/api/lineage/${CODE}`, route => json(route, {
     ok: true, artwork: { pieceId: 'MD-905', editionNumber: 3, publicCode: CODE }, events: [],
   }));
+  await page.route('**/api/collector/dreams**', route => {
+    if (route.request().method() !== 'POST') return json(route, { ok: true, current: state.dream, history: [] });
+    saw('dream', route);
+    state.dream = { id: 'd-1', body: route.request().postDataJSON().body, tier: 'shine', visibility: 'anonymous', createdAt: '2026-12-25T00:00:00.000Z' };
+    return json(route, { ok: true, dream: state.dream }, 201);
+  });
   await page.route('**/api/collector/dreams/public/**', route => json(route, { dream: null }));
   // The switches are turned on before the app itself starts.
   await page.route('**/launchFlags.ts*', async route => {
@@ -133,6 +142,49 @@ test('scan, three answers, six numbers, his four screens, the light, the backup 
   expect(state.sent.find(([name]) => name === 'city')![1]).toEqual({ publicCode: CODE, currentDisplayLocation: 'Lisbon' });
   expect(state.sent.find(([name]) => name === 'sign-in')![1].name).toBe('Maya');
   expect(state.addresses.filter(address => address.includes(UNDERSIDE))).toEqual([]);
+});
+
+test('the first words open a page to write on, keep what was typed, and then ask for the backup email', async ({ page }) => {
+  const state = await open(page, scan);
+  await page.getByLabel('Your name').fill('Maya', { timeout: 15_000 });
+  await page.getByLabel('Your email').fill('maya@example.test');
+  await page.getByLabel('The city it lives in').fill('Lisbon');
+  await page.getByRole('button', { name: 'Light it' }).click();
+  await page.getByLabel('The six numbers').fill('123456');
+  for (let i = 0; i < 3; i += 1) await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'It carries on' })).toBeVisible();
+  // His line asks for the story where the story is written, not before the light.
+  await expect(page.getByText('take a moment, and write your story')).toHaveCount(0);
+  await page.getByRole('button', { name: /begin/i }).click();
+  await expect(page.getByText('take a moment, and write your story')).toBeVisible({ timeout: 10_000 });
+
+  await page.getByRole('button', { name: 'Leave the first words' }).click();
+  await page.locator('textarea').fill('That this house stays open.');
+  await shot(page, '13-first-words');
+  await page.getByText('Finish later').click();
+  await expect(page.getByRole('heading', { name: 'You are Light 47' })).toBeVisible();
+  await page.getByRole('button', { name: 'Leave the first words' }).click();
+  await expect(page.locator('textarea')).toHaveValue('That this house stays open.');
+  await page.getByRole('button', { name: 'Place it', exact: true }).click();
+  await expect(page.getByText('That this house stays open.')).toBeVisible();
+  await expect(page.getByText(/still being decided/)).toHaveCount(0);
+  await shot(page, '14-read-back');
+  await page.getByRole('button', { name: 'Place it, truly' }).click();
+  await expect(page.getByRole('heading', { name: 'Add a backup email' })).toBeVisible();
+  expect(state.sent.find(([name]) => name === 'dream')![1]).toMatchObject({ keeperPieceId: 'kp-1', body: 'That this house stays open.', tier: 'shine' });
+});
+
+test('when the six numbers did not go out, it says so and stays where the email can be mended', async ({ page }) => {
+  const state = await open(page, scan, { unsent: true });
+  await page.getByLabel('Your name').fill('Maya', { timeout: 15_000 });
+  await page.getByLabel('Your email').fill('maya@example.test');
+  await page.getByLabel('The city it lives in').fill('Lisbon');
+  await page.getByRole('button', { name: 'Light it' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'That letter did not go out.' })).toBeVisible();
+  await expect(page.getByText(/We sent them/)).toHaveCount(0);
+  await expect(page.getByLabel('Your email')).toHaveValue('maya@example.test');
+  await shot(page, '15-not-sent');
+  expect(names(state)).toEqual(['underside', 'number']);
 });
 
 test('a gift: wishes are sealed, nobody signs in, and the first keeper meets them', async ({ page }) => {
