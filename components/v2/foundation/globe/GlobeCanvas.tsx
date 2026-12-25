@@ -102,6 +102,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   const handle = useRef<GlobeHandle | null>(null);
   const progress = useRef(0);
   const arrived = useRef(1);
+  const faced = useRef(false);
   const [near, setNear] = useState(false);
   const [live, setLive] = useState(false);
 
@@ -196,6 +197,12 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   useEffect(() => {
     if (!live || !handle.current) return;
     handle.current.arrange(arrangement ? data.lights.map(arrangement.level) : null, arrangement?.marks ?? false, arrangement?.chosen ?? null);
+    // A page opened at one number begins facing it.
+    if (!faced.current && arrangement) {
+      const at = data.lights.find((l) => l.key && l.key === arrangement.chosen);
+      if (at) handle.current.flyTo(at.lat, at.lng, 1);
+      if (at || !arrangement.chosen) faced.current = true;
+    }
   }, [live, data, arrangement]);
 
   const atlas = mode === 'atlas';

@@ -1,6 +1,6 @@
 import { COLLECTOR_UL_KINSHIP } from '../../../data/collectorKinship.ts';
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
-import { numberText } from '../../../utils/arrivals.ts';
+import { claimName } from '../../../utils/arrivals.ts';
 import { readClaimNumber } from './legacyPieces.js';
 
 const LETTER_KINDS = new Set(['kin-claim', 'anniversary', 'transfer']);
@@ -161,7 +161,7 @@ async function generateKinLetters(db, keeperPieceId, now) {
     const trigram = sharedTrigram(sourceKinship, recipientKinship);
     if (!trigram) continue;
     const body = `Tonight a piece sharing my ${trigram} trigram came to light in ${city}. `
-      + `It is Founding Light ${numberText(number)}. `
+      + `It is ${number < 0 ? claimName(number) : `Founding ${claimName(number)}`}. `
       + 'We are kin across the same turning world.';
     records.push(await letterRecord({
       keeperPieceId: recipient.id,

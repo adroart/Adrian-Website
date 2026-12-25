@@ -60,7 +60,7 @@ import { InvitationPage } from './InvitationPage';
 import { heldInvitation } from './invitationLink';
 import { IgnitionMoment } from './ignitionMoment';
 import type { IgnitionScene } from './ignitionScene';
-import { numberText } from '../../utils/arrivals';
+import { claimName, numberText } from '../../utils/arrivals';
 import { lightsDoorUrl } from '../../utils/lightsDoor';
 import { readInvitationToken } from '../../utils/invitationLink';
 import { PrivacyChoices } from './PrivacyChoices';
@@ -1473,7 +1473,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       let out = text.split(PIECE.name).join(identity.title);
       if (identity.series) out = out.split(PIECE.series).join(identity.series);
       if (ordinalValue !== null) {
-        out = out.split(String(PIECE.ordinal)).join(numberText(ordinalValue));
+        out = out.replace(new RegExp(`(Light )?${PIECE.ordinal}`, 'g'), (_all, light) => (light ? claimName : numberText)(ordinalValue));
       }
       return out;
     },
@@ -2209,7 +2209,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     surface = (
       <IgnitionMoment
         scene={{ ...ignitionScene, light: ignitionScene.light }}
-        label={`${identity.title} becomes Light ${numberText(ordinalValue)} on the Resonant Grid.`}
+        label={`${identity.title} becomes ${claimName(ordinalValue)} on the Resonant Grid.`}
         onDone={() => { ignitionPlayedRef.current = true; }}
       >
         {surface}

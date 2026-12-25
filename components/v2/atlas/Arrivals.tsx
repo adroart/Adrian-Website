@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
+import { atlasShare } from '../foundation/globe/lights';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import {
-  KIND_OPTIONS, firstInCountry, matchesKind, nextNumbers, numberText,
+  KIND_OPTIONS, firstInCountry, matchesKind, nextNumbers, claimName, numberText,
   type Arrival, type PieceKind, type SizeBand,
 } from '../../../utils/arrivals';
 import { longestSideCm } from '../../../utils/resonantGrid';
@@ -33,6 +34,8 @@ const REACH = 60;
 const TRAVEL_MS = 1500;
 const REST_MS = 1300;
 const GONE = 0.05;
+/** How far the numbers stand outside the planet's edge. */
+const OUTSIDE = 30;
 /** On a phone the planet already fills its place, so it only turns. */
 const closeness = (zoom: number) => (window.matchMedia('(min-width: 1024px)').matches ? zoom : 1);
 
@@ -147,6 +150,28 @@ const NumberLine: React.FC<{ all: Arrival[]; shown: Arrival[]; chosen: Arrival |
   const next = nextNumbers(all);
   const whole = shown.length === all.length && near.length === line.length;
 
+  // The numbers follow the planet's own lower edge, just outside it.
+  useEffect(() => {
+    const el = box.current;
+    const planet = el?.closest('.v2-world')?.querySelector<HTMLElement>('.v2-atlas-globe');
+    if (!el || !planet) return undefined;
+    const bend = () => {
+      const rim = Math.min(planet.clientWidth, planet.clientHeight) * atlasShare(planet.clientWidth, planet.clientHeight) + OUTSIDE;
+      if (rim <= 0) return;
+      el.style.setProperty('--claim-bottom', `${planet.clientHeight / 2 - rim - 22}px`);
+      const centre = el.scrollLeft + el.clientWidth / 2;
+      for (const child of Array.from(el.children) as HTMLElement[]) {
+        const x = Math.min(rim * 0.9, Math.abs(child.offsetLeft + child.offsetWidth / 2 - centre));
+        child.style.transform = `translateY(${Math.round(Math.sqrt(rim * rim - x * x) - rim)}px)`;
+      }
+    };
+    bend();
+    const watch = new ResizeObserver(bend);
+    watch.observe(planet);
+    el.addEventListener('scroll', bend, { passive: true });
+    return () => { watch.disconnect(); el.removeEventListener('scroll', bend); };
+  }, [near.length, whole]);
+
   // The chosen number, or zero, stands in the middle.
   useEffect(() => {
     const el = box.current;
@@ -170,7 +195,7 @@ const NumberLine: React.FC<{ all: Arrival[]; shown: Arrival[]; chosen: Arrival |
       type="button"
       className="v2-claim-number"
       aria-pressed={a.key === chosen?.key}
-      aria-label={[numberText(a.number), a.title, a.place?.city].filter(Boolean).join(', ')}
+      aria-label={[claimName(a.number), a.title, a.place?.city].filter(Boolean).join(', ')}
       tabIndex={a.key === stop ? 0 : -1}
       data-legacy={a.legacy || undefined}
       data-rare={a.commission ? 'commission' : a.signature ? 'signature' : undefined}
@@ -181,11 +206,11 @@ const NumberLine: React.FC<{ all: Arrival[]; shown: Arrival[]; chosen: Arrival |
   );
   return (
     <div ref={box} className="v2-claim-line" role="group" aria-label="The order people joined" onKeyDown={onKeyDown} data-claim-line>
-      {whole && <Link to="/door" className="v2-claim-number v2-claim-next" data-legacy aria-label={`${numberText(next.legacy)} is next. Bring your piece.`} data-next="legacy">{numberText(next.legacy)}</Link>}
+      {whole && <Link to="/door" className="v2-claim-number v2-claim-next" data-legacy aria-label={`${claimName(next.legacy)} is next. Bring your piece.`} data-next="legacy">{numberText(next.legacy)}</Link>}
       {near.filter((a) => a.number < 0).map(one)}
       <span className="v2-claim-zero" data-zero>0</span>
       {near.filter((a) => a.number > 0).map(one)}
-      {whole && <Link to="/creations" className="v2-claim-number v2-claim-next" aria-label={`${next.new} is next. See the works.`} data-next="new">{next.new}</Link>}
+      {whole && <Link to="/creations" className="v2-claim-number v2-claim-next" aria-label={`${claimName(next.new)} is next. See the works.`} data-next="new">{next.new}</Link>}
     </div>
   );
 };
@@ -196,11 +221,11 @@ const ArrivalCard: React.FC<{ arrival: Arrival; all: Arrival[]; onClose: () => v
   const art = FULL_ARCHIVE.find((w) => w.id === a.artworkId);
   const first = firstInCountry(a, all);
   const cm = longestSideCm(art?.dimensions);
-  const kind = [a.legacy ? 'Legacy' : null, a.commission ? 'Commission' : a.signature ? 'Signature' : null, cm ? `${Math.round(cm)} cm` : null].filter(Boolean).join(' · ');
+  const kind = [a.commission ? 'Commission' : a.signature ? 'Signature' : null, cm ? `${Math.round(cm)} cm` : null].filter(Boolean).join(' · ');
   return (
     <aside className="v2-glass v2-claim-card" aria-live="polite" data-arrival={a.key}>
       <div className="flex w-full items-start justify-between gap-4">
-        <p className="v2-claim-big" data-legacy={a.legacy || undefined}>{numberText(a.number)}</p>
+        <p className="v2-claim-big" data-legacy={a.legacy || undefined}>{a.legacy && <span className="v2-claim-kind">Legacy </span>}{numberText(a.number)}</p>
         <button type="button" className="v2-word" onClick={onClose}>close</button>
       </div>
       {a.photo
@@ -228,7 +253,7 @@ const Arrivals: React.FC<{ board: DreamBoardState; state: ArrivalsState; onOpen:
     <section className="v2-arrivals" aria-label="Who joined, and when" data-v2="arrivals">
       <div className="v2-arrivals-bar">
         <div className="v2-arrivals-words">
-          <div className="flex flex-wrap gap-x-5 gap-y-1" role="group" aria-label="Which pieces">
+          <div className="v2-arrivals-kinds" role="group" aria-label="Which pieces">
             {KIND_OPTIONS.map((o) => (
               <button key={o.value} type="button" className="v2-word" aria-pressed={(kind ?? 'all') === o.value} data-arrivals-kind={o.value}
                 onClick={() => narrow({ kind: o.value === 'all' ? undefined : o.value as PieceKind })}>{o.label}</button>

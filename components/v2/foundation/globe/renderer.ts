@@ -15,6 +15,7 @@ import type { IgnitionFrame } from './ignition';
 import { clusterLights, places, swarmOffset, swarmRadius, type Cluster } from './cluster';
 import { buildNetwork, dot, toVec, type Edge, type Vec3 } from './network';
 import { kinLines, type KinLine } from './kin';
+import { atlasShare } from './lights';
 import { GRID_LOOK, arcFed, arcLift, arcPath, arcPoint, arcTaper, gridBreath, pulseAt } from './arcs';
 
 /** 'ignition' is the caretaker's moment (ignition.ts): held still on their city, turned only by the timeline. */
@@ -459,6 +460,7 @@ export function createGlobe(
   const lightSprite = glowSprite([[0, light, 1], [0.12, light, 0.85], [0.3, glow, 0.42], [0.6, glow, 0.12], [1, glow, 0]]);
   const hazeSprite = glowSprite([[0, arcColour, 0.16], [1, arcColour, 0]]);
   const legacyLight = cssColour(host, '--color-v2-globe-legacy', [226, 236, 255]);
+  const legacyNumber = cssColour(host, '--color-v2-globe-legacy-number', [166, 193, 255]);
   const legacyGlow = cssColour(host, '--color-v2-globe-legacy-glow', [122, 158, 226]);
   const legacySprite = glowSprite([[0, legacyLight, 1], [0.12, legacyLight, 0.85], [0.3, legacyGlow, 0.5], [0.6, legacyGlow, 0.15], [1, legacyGlow, 0]]);
   const starSprite = raySprite(light, glow);
@@ -724,7 +726,7 @@ export function createGlobe(
       case 'behind':
         return { r: Math.min(w, h) * 0.47, cx: w / 2, cy: h / 2, lat: 10, lng: c.lng - spin, web: 1, others: 1 };
       default:
-        return { r: Math.min(w, h) * 0.46 * zoom, cx: w / 2, cy: h / 2, lat: tilt, lng: c.lng - spin, web: 1, others: 1 };
+        return { r: Math.min(w, h) * atlasShare(w, h) * zoom, cx: w / 2, cy: h / 2, lat: tilt, lng: c.lng - spin, web: 1, others: 1 };
     }
   }
 
@@ -1169,28 +1171,37 @@ export function createGlobe(
     if (!ctx) return;
     const taken: Array<[number, number, number, number]> = [];
     const put = (label: string, x: number, y: number, old: boolean | undefined, large: boolean) => {
-      ctx.font = `${large ? '400 20px' : '400 13px'} ${markFont}`;
+      const h = large ? 28 : 18;
+      ctx.font = `400 ${h}px ${markFont}`;
       const w = ctx.measureText(label).width;
-      const h = large ? 20 : 13;
-      const left = x + (large ? 13 : 9);
-      const top = y - h / 2;
-      if (!large && taken.some(([a, b, c, d]) => left < c + 4 && left + w > a - 4 && top < d + 2 && top + h > b - 2)) return;
-      taken.push([left, top, left + w, top + h]);
-      ctx.lineWidth = 3;
+      const gap = large ? 14 : 9;
+      // Beside its light where there is room, else the nearest free side: a number is never dropped while a side is free.
+      const sides: Array<[number, number]> = [
+        [x + gap, y], [x - gap - w, y], [x - w / 2, y - gap - h / 2], [x - w / 2, y + gap + h / 2],
+        [x + gap, y - h], [x + gap, y + h], [x - gap - w, y - h], [x - gap - w, y + h],
+      ];
+      const free = ([l, m]: [number, number]) => !taken.some(([a, b, c, d]) => l < c + 3 && l + w > a - 3 && m - h / 2 < d && m + h / 2 > b);
+      const spot = sides.find(free) ?? (large ? sides[0] : undefined);
+      if (!spot) return;
+      const [left, mid] = spot;
+      taken.push([left, mid - h / 2, left + w, mid + h / 2]);
+      ctx.lineWidth = 5;
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = rgba(ground, 0.75);
-      ctx.strokeText(label, left, y);
-      ctx.fillStyle = rgba(old ? legacyLight : light, 1);
-      ctx.fillText(label, left, y);
+      ctx.strokeStyle = rgba(ground, 0.85);
+      ctx.strokeText(label, left, mid);
+      ctx.fillStyle = rgba(old ? legacyNumber : light, 1);
+      ctx.fillText(label, left, mid);
     };
     ctx.textBaseline = 'middle';
     if (courier && carried) put(courier.label, carried[0], carried[1], sceneLights[courier.to].legacy, true);
     const order = sceneLights.map((_, i) => i).filter((i) => sceneLights[i].mark && lastLightPos[i] && (presence[i] ?? 1) > 0.5);
+    // The lights that carry numbers keep their own place clear.
+    for (const i of order) taken.push([lastLightPos[i]![0] - 5, lastLightPos[i]![1] - 5, lastLightPos[i]![0] + 5, lastLightPos[i]![1] + 5]);
     order.sort((a, b) => Number(sceneLights[b].key === chosenKey) - Number(sceneLights[a].key === chosenKey));
     for (const i of order) {
       const at = lastLightPos[i]!;
       const chosen = sceneLights[i].key === chosenKey;
-      ctx.globalAlpha = chosen ? 1 : clamp01(((presence[i] ?? 1) - 0.5) * 2) * 0.9;
+      ctx.globalAlpha = chosen ? 1 : clamp01(((presence[i] ?? 1) - 0.5) * 2);
       put(sceneLights[i].mark!, at[0], at[1], sceneLights[i].legacy, chosen && !courier);
     }
     ctx.globalAlpha = 1;

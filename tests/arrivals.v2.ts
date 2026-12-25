@@ -10,14 +10,14 @@ test('a number turns to its piece, says it is a sample, and opens its record', a
   await page.goto('/atlas?face=planet');
   const line = page.locator('[data-claim-line]');
   await expect(line.locator('[data-zero]')).toHaveText('0');
-  await line.getByRole('button', { name: /^−2,/ }).click();
+  await line.getByRole('button', { name: /^Legacy 2,/ }).click();
   await expect(page).toHaveURL(/n=sample/);
   const card = page.locator('[data-arrival]');
-  await expect(card).toContainText('−2');
+  await expect(card).toContainText('Legacy 2');
   await expect(card).toContainText('Lisbon');
   await expect(card.locator('[data-sample-stamp]')).toBeVisible();
-  await line.getByRole('button', { name: /^−2,/ }).press('ArrowRight');
-  await expect(card).toContainText('−1');
+  await line.getByRole('button', { name: /^Legacy 2,/ }).press('ArrowRight');
+  await expect(card).toContainText('Legacy 1');
   await card.getByRole('button', { name: 'Open its record' }).click();
   await expect(page.locator('[data-board-record]')).toBeVisible();
 });
@@ -31,7 +31,7 @@ test('legacy and size narrow the numbers, and the board follows', async ({ page 
   await page.locator('[data-arrivals-kind="legacy"]').click();
   await expect(page).toHaveURL(/lt=legacy/);
   await expect.poll(() => numbers.count()).toBeLessThan(all);
-  expect((await numbers.allTextContents()).every((t) => t.startsWith('−'))).toBe(true);
+  expect(await numbers.evaluateAll((all) => all.every((b) => b.getAttribute('aria-label')?.startsWith('Legacy ')))).toBe(true);
   await page.locator('[data-arrivals-size]').selectOption('large');
   await expect(page).toHaveURL(/lz=large/);
   await expect(page.locator('[data-board-kind]')).toHaveValue('legacy');
@@ -42,4 +42,16 @@ test('the next number at each end is an open door, and nothing runs off the page
   await expect(page.locator('[data-next="legacy"]')).toHaveAttribute('href', /\/door$/);
   await expect(page.locator('[data-next="new"]')).toHaveAttribute('href', /\/creations$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('the words around the globe keep to one row', async ({ page }) => {
+  await page.goto('/atlas?face=planet');
+  const words = page.locator('.v2-arrivals-words');
+  await expect(words).toBeVisible();
+  const tops = await words.locator('button').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  // Never over the words beside it.
+  const row = (await words.boundingBox())!;
+  const face = (await page.locator('.v2-atlas-switch').boundingBox())!;
+  expect(row.x >= face.x + face.width || row.y >= face.y + face.height).toBe(true);
 });

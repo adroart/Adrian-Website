@@ -5,7 +5,7 @@ import { composeLights } from '../components/v2/foundation/globe/lights.ts';
 import { lightRise } from '../components/v2/foundation/globe/renderer.ts';
 import { FULL_ARCHIVE } from '../data/mockData.ts';
 import type { CollectorFieldState } from '../utils/collectorField.ts';
-import { arrivalsOf, bandOf, claimNumbers, firstInCountry, matchesKind, nextNumbers, numberText, sampleArrivals } from '../utils/arrivals.ts';
+import { arrivalsOf, bandOf, claimNumbers, firstInCountry, matchesKind, nextNumbers, claimName, numberText, sampleArrivals } from '../utils/arrivals.ts';
 import { buildBoard, LEGACY_QUESTION, narrowBoard, withSampleArrivals } from '../utils/dreamBoard.ts';
 import { GRID_BASE_GLOW, GRID_EMBER_GLOW, unclaimedWarmth } from '../utils/resonantGrid.ts';
 
@@ -28,7 +28,9 @@ describe('the order people joined (G81, G82)', () => {
     assert.deepEqual([...before.values()].map((n) => n.number), [-1, 1, -2]);
     const after = claimNumbers([...claims, { id: 'd', ordinal: 4, legacy: true }, { id: 'e', ordinal: 5, legacy: false }]);
     for (const [id, n] of before) assert.deepEqual(after.get(id), n);
-    assert.equal(numberText(-3), '−3');
+    assert.equal(numberText(-3), '3');
+    assert.equal(claimName(-3), 'Legacy 3');
+    assert.equal(claimName(47), 'Light 47');
   });
 
   it('reads the arrivals in claim order, says who was first in a country, and leaves the next number open', () => {
@@ -66,7 +68,7 @@ describe('lights that say what a piece is, and what people put into it (G84 to G
     const placed = { key: 'AR-ONE23456', number: -1, legacy: true, artworkId: 'SIG-101', title: 'x', series: null, city: 'Lisbon', country: 'Portugal', lat: 1, lng: 1, markerSize: 1, glow: 0.6 };
     const signature = new Set(['SIG-101']);
     const [star] = composeLights([placed], false, [], [], signature).lights.filter((l) => l.kind === 'placed');
-    assert.deepEqual([star.mark, star.legacy, star.rare], ['−1', true, 'signature']);
+    assert.deepEqual([star.mark, star.legacy, star.rare], ['1', true, 'signature']);
     const [two] = composeLights([{ ...placed, commission: true }], false, [], [], signature).lights.filter((l) => l.kind === 'placed');
     assert.equal(two.rare, 'commission');
     assert.ok(!composeLights([], false, [], [], signature, sampleArrivals(FULL_ARCHIVE)).lights.some((l) => l.label.startsWith('Sample')));

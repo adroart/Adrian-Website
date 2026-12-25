@@ -24,9 +24,14 @@ export function claimNumbers(claims: ReadonlyArray<{ id: string; ordinal: number
   return out;
 }
 
-/** "−3" with a true minus sign, or "12". */
+/** The number alone, with no sign: a legacy piece is told apart by its light, its side of zero and its name (Adrian, 25 December 2026: "minus isn't quite right"). */
 export function numberText(n: number): string {
-  return n < 0 ? `−${-n}` : String(n);
+  return String(Math.abs(n));
+}
+
+/** The number in words, so colour is never the only clue: "Legacy 3", "Light 47". */
+export function claimName(n: number): string {
+  return `${n < 0 ? 'Legacy' : 'Light'} ${numberText(n)}`;
 }
 
 /* ─── What kind of piece it is, and how big ─────────────────────────────── */

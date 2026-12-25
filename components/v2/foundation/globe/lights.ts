@@ -14,6 +14,11 @@ import type { StudioEmber } from '../../../../utils/studioEmbers';
 import { type Arrival, numberText } from '../../../../utils/arrivals';
 import type { Placement } from '../useAtlasField';
 
+/** The planet's radius on the Atlas as a share of its box: a little smaller on a wide one, so the numbers curve in open dark below it. */
+export function atlasShare(w: number, h: number): number {
+  return 0.46 - 0.07 * Math.max(0, Math.min(1, (w / Math.max(1, h) - 1) / 0.25));
+}
+
 export interface GlobeLightPoint {
   lat: number;
   lng: number;

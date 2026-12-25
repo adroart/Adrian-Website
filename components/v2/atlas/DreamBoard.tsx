@@ -16,7 +16,7 @@ import {
   type BoardStatus,
   type Kin,
 } from '../../../utils/dreamBoard';
-import { KIND_OPTIONS, numberText, type PieceKind, type SizeBand } from '../../../utils/arrivals';
+import { KIND_OPTIONS, claimName, numberText, type PieceKind, type SizeBand } from '../../../utils/arrivals';
 import { SIZE_LABELS } from '../collection/filters';
 import { GRID_EMBER_GLOW } from '../../../utils/resonantGrid';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -281,7 +281,7 @@ const DreamCard: React.FC<{
             (Adrian, 12:34 16 December: "The person is connected to the words...
             The words should touch and move you. So you want to find out more.").
             Who they are, their links and the piece open with the record. */}
-        {card.light ? <span data-card-number data-legacy={card.legacy || undefined} className="v2-claim">{numberText(card.light)}</span> : null}
+        {card.light ? <span data-card-number data-legacy={card.legacy || undefined} className="v2-claim">{card.legacy ? claimName(card.light) : numberText(card.light)}</span> : null}
         <span className="v2-dream-card-sign" data-dream-sign>
           {who ?? 'Someone'}{where ? `, ${where}` : ''}
         </span>
@@ -473,7 +473,7 @@ const Record: React.FC<{
   const reduced = useReducedMotion();
   const href = sample ? null : pagePath(card);
   // Where it is, in plain words: no coordinates (Adrian, 12:47: "Where it is? That's good.").
-  const facts = [card.light ? `Light ${numberText(card.light)}` : null, card.legacy ? 'Legacy' : null, card.commission ? 'Commission' : null, card.place ? `${card.place.city}, ${card.place.country}` : statusLine(card),
+  const facts = [card.light ? claimName(card.light) : null, card.commission ? 'Commission' : null, card.place ? `${card.place.city}, ${card.place.country}` : statusLine(card),
     card.came ? `came to them ${[card.came.when, card.came.where].filter(Boolean).join(', ')}` : null].filter(Boolean).join(' · ');
   const details = [card.code ? `Universal Language ${card.code}` : card.group, card.year, card.dimensions, card.material].filter(Boolean).join(' · ');
 
