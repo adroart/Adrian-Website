@@ -2221,6 +2221,9 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 }
 .v2c-ask .v2c-path > li { border-top-color: color-mix(in srgb, var(--color-v2-paper-muted) 45%, transparent); color: var(--color-v2-paper-muted); }
 .v2c-ask .v2c-path > li[data-now] { border-top: 3px solid var(--color-v2-paper-ink); padding-top: calc(0.9rem - 2px); color: var(--color-v2-paper-ink); }
+/* The thank-you lands clear of the bar at the top (arriveAtSent.ts); it takes focus only to be read out. */
+.v2c-sent { scroll-margin-top: 5.5rem; }
+.v2c-sent:focus { outline: none; }
 .v2c-form { display: grid; gap: 2.5rem; }
 @media (min-width: 64rem) {
   .v2c-form { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 4rem; align-items: start; }

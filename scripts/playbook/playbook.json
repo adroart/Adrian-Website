@@ -1,0 +1,120 @@
+{
+  "name": "Adrian Rasmussen",
+  "purpose": "Every piece Adrian has released into the world belongs to one living artwork. Each piece is a light.",
+  "journeys": [
+    {
+      "id": "see-the-art", "want": "I want to see the art", "person": "Someone just looking", "purpose": "Lets someone wander until one piece stops them.", "start": "You have just opened the site.", "done": "By the end you have seen one piece close up, and at its size on a wall.", "link": "https://adrianrasmussen.com/v2/creations", "linkText": "See all works",
+      "steps": [
+        {"id": "art-arrive", "title": "Arrive", "line": "The site opens on the studio at work. Go to the works.", "screen": true, "marks": {"The way in": "Opens every work.", "Commission": "For something made for you."}, "parts": ["home", "works", "commission"]},
+        {"id": "art-all", "title": "Wander", "line": "Drag in any direction. Every work is here, and they never run out.", "screen": true, "marks": {"Filters": "Colour, size and more.", "Families": "Show one family of works, such as the 64 of the Universal Language.", "Made": "Most pieces can be made larger or smaller."}, "parts": ["works"]},
+        {"id": "art-piece", "title": "Open one", "line": "Tap a work and its own page opens.", "screen": true, "marks": {"Evening": "See it in evening light.", "Name": "Its name, and below it what it is made of.", "Back": "Back to all works, where you left."}, "parts": ["piece-page", "works"]},
+        {"id": "art-closer", "title": "Look closer", "line": "Under the piece are details of its photograph. Tap one and it fills the frame.", "screen": true, "marks": {"Closer": "You are looking at a detail of the same photograph."}, "parts": ["piece-page"]},
+        {"id": "art-room", "title": "See it on a wall", "line": "The piece hangs in a room at its real size, beside a sofa.", "screen": true, "marks": {"Light": "Day or evening.", "Size": "The real size it is drawn at."}, "parts": ["room", "piece-page"]}
+      ]
+    },
+    {
+      "id": "what-is-this", "want": "I want to know what this is about", "person": "Someone just looking", "purpose": "Shows why the pieces belong together, in Adrian's own words.", "start": "You like the work and wonder who is behind it.", "done": "By the end you know who makes it, and why there is a globe of lights.", "link": "https://adrianrasmussen.com/v2/atlas", "linkText": "Open the Atlas",
+      "steps": [
+        {"id": "about-studio", "title": "The studio", "line": "Studio holds three doors: how a piece is made, the writings, and Adrian.", "screen": true, "marks": {"Making": "How a piece comes into form."}, "parts": ["about", "making", "writings"]},
+        {"id": "about-why", "title": "Why he makes them", "line": "On his own page Adrian says what the art is for.", "screen": true, "marks": {"In his words": "The heart of it, in his own words."}, "parts": ["about"]},
+        {"id": "about-globe", "title": "The globe", "line": "The Atlas. Each light is a piece that lives somewhere, with the dream it holds.", "screen": true, "marks": {"Groups": "Choose which lights to see.", "Dreams": "What keepers placed in their pieces."}, "parts": ["atlas", "light"]},
+        {"id": "about-dream", "title": "Read one", "line": "Open a card on the dream board to read the words and see the piece they live in. The one shown is a sample.", "screen": true, "marks": {"Words": "The piece, its place, and the words it holds."}, "parts": ["atlas", "dream"]}
+      ]
+    },
+    {
+      "id": "buy-piece", "want": "I want to buy this piece", "person": "Someone who wants a piece", "purpose": "Turns wanting a piece into a real conversation with Adrian. Nothing is paid here.", "start": "You are on the page of a piece you love.", "done": "By the end Adrian has your request and will write back.", "piece": "Doorways Of The Unknown - 48", "picture": "piece.jpg", "link": "https://adrianrasmussen.com/v2/creations/doorways-of-the-unknown-48", "linkText": "See this piece on the site",
+      "steps": [
+        {"id": "buy-size", "title": "Choose a size", "line": "Tap a size to see its price.", "screen": true, "marks": {"Sizes": "Each size with its price.", "Custom": "Ask for a size of your own."}, "parts": ["piece-page"]},
+        {"id": "buy-extras", "title": "Add to it", "line": "Add crystals, a frame or light if you like. The price follows. Then confirm.", "screen": true, "marks": {"Extras": "Each one shows what it adds.", "Ask": "Opens a short form with your choices filled in."}, "parts": ["piece-page", "ask"]},
+        {"id": "buy-ask", "title": "Say who you are", "line": "Give your name, your email and where it should go.", "screen": true, "marks": {"Who": "Where Adrian writes back.", "Where": "So he can work out shipping.", "Send": "Sends the request. You pay nothing yet."}, "parts": ["ask"]},
+        {"id": "buy-sent", "title": "It is on its way", "line": "Your request is with the studio.", "screen": true, "marks": {"Sent": "It arrived.", "Next": "What Adrian does next."}, "parts": ["ask", "requests"]}
+      ]
+    },
+    {
+      "id": "commission", "want": "I want one made for my home", "person": "Someone who wants a piece", "purpose": "Starts a conversation about a piece that does not exist yet.", "start": "You want something of your own, and may not know what.", "done": "By the end the conversation has begun.", "link": "https://adrianrasmussen.com/v2/commission", "linkText": "Open Commission",
+      "steps": [
+        {"id": "ask-two-ways", "title": "Choose artworks", "line": "Commissions has two ways in: installations for a space, and artworks for a home. Choose artworks.", "screen": true, "marks": {"Home": "For your home, your altar, your life.", "Choose": "Opens the questions for an artwork."}, "parts": ["commission"]},
+        {"id": "ask-dream", "title": "Say what you imagine", "line": "Write what you are imagining. A sentence is enough.", "screen": true, "marks": {"Words": "For example: a quiet piece for the room where I sit in the morning."}, "parts": ["commission"]},
+        {"id": "ask-range", "title": "Find your range", "line": "Choose a size, how detailed it is and its finish. A price range appears. It is a starting point, not a final price.", "screen": true, "marks": {"Size": "How big.", "Detail": "How intricate.", "Finish": "Natural, painted, or painted with crystals."}, "parts": ["commission"]},
+        {"id": "ask-you", "title": "Say who you are", "line": "Your name and email, then start the conversation.", "screen": true, "marks": {"You": "Where Adrian writes back.", "Send": "Sends it to the studio."}, "parts": ["commission"]},
+        {"id": "ask-sent", "title": "It has begun", "line": "Adrian has what you wrote and will be in touch.", "screen": true, "marks": {"Begun": "It arrived."}, "parts": ["commission", "requests"]}
+      ]
+    },
+    {
+      "id": "claim-piece", "want": "I want to claim my piece", "person": "Someone who has a piece", "start": "You are standing in front of your piece, phone in hand.", "done": "By the end it is yours on record, and a light on the globe.", "piece": "Doorways Of The Unknown - 48", "link": "https://adrianrasmussen.com/v2/creations/doorways-of-the-unknown-48", "linkText": "See this piece on the site", "purpose": "Makes the person holding a piece its keeper on record, and gives the piece its light.", "picture": "piece.jpg",
+      "steps": [
+        {"id": "scan-plate", "title": "Scan the plate", "line": "Point your phone's camera at the small engraved plate on the piece. Tap the link that appears.", "icon": "scan", "parts": ["plate", "piece"]},
+        {"id": "scan-front", "title": "Meet the piece", "line": "Your piece's own page opens. Tap Begin to make it yours.", "screen": true, "marks": {"The piece": "The name of the piece you are standing in front of.", "Begin": "Starts the claim."}, "parts": ["keeper-page", "piece"]},
+        {"id": "turn-over", "title": "Turn it over", "line": "Take the piece down gently and look at its underside. There is a code of sixteen letters and numbers.", "icon": "turn", "parts": ["plate", "piece"]},
+        {"id": "enter-code", "title": "Type the code", "line": "Type the sixteen letters and numbers, then tap Unlock. Only the person holding the piece can see them.", "screen": true, "marks": {"The code": "The sixteen letters and numbers from the underside.", "Unlock": "Checks that the code belongs to this piece."}, "parts": ["claim", "piece"]},
+        {"id": "who-and-where", "title": "Say who you are", "line": "Give your name, your email and the city the piece lives in. There is no password to remember.", "screen": true, "marks": {"Name": "Your name. It stays hidden unless you choose to show it.", "Email": "Where your six numbers are sent.", "City": "The city only, never an address. It stays hidden unless you choose to show it.", "Light it": "Sends the six numbers to your email.", "Gift": "If you are giving the piece away, go this way instead."}, "parts": ["claim", "account", "letters"]},
+        {"id": "six-numbers", "title": "Type the six numbers", "line": "Open your email, find the six numbers and type them here.", "screen": true, "marks": {"Numbers": "The six numbers from the email. They last ten minutes.", "Again": "Sends new numbers if none arrived."}, "parts": ["letters", "account"]},
+        {"id": "pull", "title": "You felt the pull", "line": "The first of four quiet screens. Read it, then tap anywhere to go on.", "screen": true, "marks": {"Words": "The first of the four."}, "parts": ["four"]},
+        {"id": "grid", "title": "The resonant grid", "line": "The second screen: the other people who hold these pieces.", "screen": true, "marks": {"Words": "The second of the four."}, "parts": ["four", "atlas"]},
+        {"id": "love", "title": "It grows", "line": "The third screen: what happens to a piece's light when you care for it.", "screen": true, "marks": {"Words": "The third of the four."}, "parts": ["four", "light"]},
+        {"id": "carries", "title": "It carries on", "line": "The last of the four: whoever holds the piece one day receives what you place in it. Tap Begin.", "screen": true, "marks": {"Words": "The last of the four.", "Begin": "Lights your piece."}, "parts": ["four"]},
+        {"id": "light", "title": "You are a light", "line": "Your piece has its number: the order in which it joined. You can leave your first words now, or later.", "screen": true, "marks": {"Number": "Your number. It is yours for good.", "Later": "Go on without writing.", "First words": "Opens the page where you write."}, "parts": ["light", "keeper", "ledger", "dream"]},
+        {"id": "backup-email", "title": "Protect it", "line": "Add a second email, so you can always be reached about your piece. You can do this later.", "screen": true, "marks": {"Backup email": "A second address: yours, or someone you trust.", "Protect": "Saves it.", "Later": "Skips this for now."}, "parts": ["backup", "passing"]},
+        {"id": "its-page", "title": "Home", "line": "This is your piece's page from now on. Scan the plate or sign in, and you come back here.", "screen": true, "marks": {"The piece": "Your piece.", "Its light": "Its light. It grows as you add to it.", "Add": "Leave words, or answer a question about it.", "Pass": "For the day you give it to someone else."}, "parts": ["keeper-page", "light", "garden", "passing"]}
+      ]
+    },
+    {
+      "id": "pass-on", "want": "I want to pass my piece on", "person": "Someone who has a piece", "purpose": "Moves a piece to its next keeper with its light, its number and its history intact.", "start": "You are the keeper, and the next one is standing beside you.", "done": "By the end the piece is theirs on record.",
+      "steps": [
+        {"id": "pass-open", "title": "Open your piece", "line": "On your piece's page, choose Passing it on.", "screen": true, "marks": {"Pass": "For the day you give it to someone else."}, "parts": ["keeper-page", "passing"]},
+        {"id": "pass-together", "title": "Say you are together", "line": "Decide about your private words, then tap We are together.", "screen": true, "marks": {"Private": "Tick this only if your private words should be destroyed. Left alone, they go with the piece.", "Together": "Lets the next person take it.", "Later": "Nothing changes."}, "parts": ["passing"]},
+        {"id": "pass-give", "title": "Give them the piece", "line": "For half an hour, whoever scans the underside becomes its keeper.", "screen": true, "marks": {"Half an hour": "Only within this time.", "Stop": "Changes your mind. It stays yours."}, "parts": ["passing", "keeper"]},
+        {"id": "pass-turn", "title": "They scan the underside", "line": "The next keeper turns the piece over and scans or types its code.", "icon": "turn", "parts": ["plate", "piece"]},
+        {"id": "pass-receive", "title": "They say who they are", "line": "On their own phone: their name, email and city.", "screen": true, "marks": {"Given": "It says you are giving it to them.", "Who": "Their name, hidden unless they choose to show it.", "Light it": "Sends six numbers to their email."}, "parts": ["claim", "account", "letters"]},
+        {"id": "pass-theirs", "title": "It is theirs", "line": "After the six numbers and the four quiet screens, the piece shows its light again, now with them.", "screen": true, "marks": {"Number": "The piece keeps the number it has always had."}, "parts": ["light", "keeper", "ledger"]}
+      ]
+    },
+    {
+      "id": "gift", "want": "I want to give one as a gift", "person": "Someone who has a piece", "purpose": "Lets a giver put words inside a piece for the person who receives it.", "start": "You have the piece, and it is for someone else.", "done": "By the end your words are the first thing they meet.",
+      "steps": [
+        {"id": "gift-choose", "title": "Say it is a gift", "line": "Scan the underside. Do not fill in your name. Tap the line at the foot.", "screen": true, "marks": {"Gift": "For a piece you are giving away."}, "parts": ["claim"]},
+        {"id": "gift-wishes", "title": "Leave your wishes", "line": "Write what you want them to read.", "screen": true, "marks": {"Wishes": "Only the person who makes it theirs reads this.", "Seal": "Closes the words inside the piece."}, "parts": ["claim", "piece"]},
+        {"id": "gift-sealed", "title": "Sealed", "line": "Now give the piece as it is.", "screen": true, "marks": {"Sealed": "Your words wait inside."}, "parts": ["piece"]},
+        {"id": "gift-found", "title": "They make it theirs", "line": "They scan the underside, give their name and type their six numbers. Then this appears.", "screen": true, "marks": {"Left": "They learn that something waits for them.", "Open": "Opens your words."}, "parts": ["claim", "letters"]},
+        {"id": "gift-read", "title": "They read your words", "line": "Your words, before anything else.", "screen": true, "marks": {"Words": "Exactly what you wrote."}, "parts": ["piece", "keeper"]}
+      ]
+    },
+    {
+      "id": "join-again", "want": "I want my piece to join", "person": "Someone who bought long ago", "purpose": "Brings home a piece sold before any of this existed, through Adrian himself.", "start": "You bought a piece years ago and it has no code.", "done": "By the end your piece is registered in your name.",
+      "steps": [
+        {"id": "door-start", "title": "Begin", "line": "A few quiet screens say what you are joining. Go through them.", "screen": true, "marks": {"On": "Tap to go on."}, "parts": ["door", "four"]},
+        {"id": "door-photo", "title": "Show it", "line": "Add a photograph or two of the piece where it lives.", "screen": true, "marks": {"On": "Goes on once a photograph is there."}, "parts": ["door", "piece"]},
+        {"id": "door-name", "title": "What you call it", "line": "Its name if it came with one, or yours for it. And roughly how big.", "screen": true, "marks": {"Name": "Any name you use for it.", "Size": "A guess is fine."}, "parts": ["door"]},
+        {"id": "door-when", "title": "How it came to you", "line": "Roughly when, and where.", "screen": true, "marks": {"When": "A year is enough.", "Where": "A city, a market, a friend."}, "parts": ["door"]},
+        {"id": "door-city", "title": "Where it lives", "line": "The city, never an address.", "screen": true, "marks": {"City": "Its light will stand over this city."}, "parts": ["door", "light"]},
+        {"id": "door-story", "title": "Its story with you", "line": "What it has been in your life.", "screen": true, "marks": {"Story": "As much or as little as you like."}, "parts": ["door"]},
+        {"id": "door-you", "title": "Who to write to", "line": "Adrian writes back to you himself.", "screen": true, "marks": {"Name": "Your name.", "Email": "Where his letter goes."}, "parts": ["door", "letters"]},
+        {"id": "door-send", "title": "Read it and send", "line": "This is all Adrian will receive.", "screen": true, "marks": {"Show": "Tick this to let others see your photograph and story. Without it, only Adrian does.", "Send": "Sends it to him."}, "parts": ["door", "door-admin"]},
+        {"id": "door-thanks", "title": "Now you wait for a letter", "line": "Adrian looks at your photograph and answers.", "screen": true, "marks": {"Next": "What the letter will do."}, "parts": ["door-admin", "letters"]},
+        {"id": "join-letter", "title": "Open his letter", "line": "An email arrives from Adrian with a link that is only for you. Open it on your phone.", "icon": "letter", "parts": ["letters", "invite"]},
+        {"id": "join-invited", "title": "Accept", "line": "Your piece is waiting. Accept the invitation.", "screen": true, "marks": {"Accept": "Makes it yours on record.", "Not mine": "If the letter reached the wrong person."}, "parts": ["invite", "claim"]},
+        {"id": "join-sign-in", "title": "Show it is you", "line": "Choose Email me a code at the foot, use the address the letter came to, and type the numbers. Then accept once more.", "screen": true, "marks": {"By code": "No password needed."}, "parts": ["account", "letters"]},
+        {"id": "join-true", "title": "It is in your hands", "line": "Your piece is recognised. The next screens give it its place, one small question at a time.", "screen": true, "marks": {"True": "It is registered as real, and as yours.", "On": "Goes on to its place on the globe."}, "parts": ["keeper", "ledger", "light"]}
+      ]
+    },
+    {
+      "id": "guest-words", "want": "I want to leave words for this piece", "person": "A guest in someone's home", "purpose": "Lets anyone standing in front of a piece add to it, with no account.", "start": "You are a guest, standing in front of a piece.", "done": "By the end your words live with the piece.",
+      "steps": [
+        {"id": "guest-scan", "title": "Scan the code beside it", "line": "Point your phone's camera at the engraved code beside the piece.", "icon": "scan", "parts": ["gateway", "wall"]},
+        {"id": "guest-found", "title": "You found a light", "line": "Tap to go on.", "screen": true, "marks": {"On": "Tap anywhere.", "Skip": "Goes straight to what others left."}, "parts": ["wall", "light"]},
+        {"id": "guest-mark", "title": "Leave your mark", "line": "Choose to leave words, or only look.", "screen": true, "marks": {"Mark": "Opens the page to write on.", "Later": "Just look."}, "parts": ["wall"]},
+        {"id": "guest-write", "title": "Write", "line": "Write to whoever lives with this piece next.", "screen": true, "marks": {"Words": "They stay for good. You can add to them, not take them back.", "On": "Goes on to your name."}, "parts": ["wall", "words"]},
+        {"id": "guest-sign", "title": "Sign, if you like", "line": "Your name and links are your choice.", "screen": true, "marks": {"Name": "A first name, or nothing.", "Shown": "What people will see. Your email is never shown.", "Give": "Gives your words to the piece."}, "parts": ["wall"]},
+        {"id": "guest-hold", "title": "Hold to give your light", "line": "Press and hold the piece on the screen.", "screen": true, "marks": {"Hold": "Hold for about a second."}, "parts": ["wall", "light"]},
+        {"id": "guest-given", "title": "They are in it now", "line": "Your words live with the piece.", "screen": true, "marks": {"Words": "What you wrote."}, "parts": ["wall", "piece"]}
+      ]
+    },
+    {
+      "id": "behind-my-card", "want": "I want to see the piece behind my card", "person": "Someone from a card reading", "purpose": "Joins a card on Mandala Codes to the wooden piece it came from, and back again.", "start": "You drew a card on Mandala Codes and touched its piece.", "done": "By the end you have met the piece, and can go back to your reading.", "piece": "Doorways Of The Unknown - 48", "picture": "piece.jpg", "link": "https://mandalacodes.com", "linkText": "Open Mandala Codes",
+      "steps": [
+        {"id": "card-piece", "title": "Meet the piece", "line": "The piece behind your card opens.", "screen": true, "marks": {"The piece": "The same name and number as your card.", "Back": "Your reading waits here while you look around."}, "parts": ["card", "piece-page"]},
+        {"id": "card-return", "title": "Go back to your reading", "line": "Lower on the page, one line returns you to your card.", "screen": true, "marks": {"Return": "Back to Mandala Codes, where you were."}, "parts": ["card", "piece-page"]}
+      ]
+    }
+  ]
+}

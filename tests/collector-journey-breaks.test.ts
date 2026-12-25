@@ -214,4 +214,22 @@ describe('a refused dream says what is missing', () => {
     assert.match(review, /birth day, time and place/);
     assert.match(review, /COPY\.states\.offlineBody/);
   });
+
+  it('asks for the birthday where the words are refused, since the short claim never does', () => {
+    // walked 2026-12-25: a keeper who came by the underside (G72) was told the
+    // question lived in a walk they are never shown, so nothing could shine
+    const review = readSource('components/collector/gardenReview.tsx');
+    assert.doesNotMatch(review, /walk through your record/);
+    assert.match(review, /live\.giveBirthday\(birthday\.date, birthday\.time, birthday\.place\)/);
+    assert.match(review, /<Field label=\{G\.fieldDate\}/);
+    assert.match(readSource('components/collector/wired.tsx'), /giveBirthday: async/);
+  });
+
+  it('opens the letter before sign in, though its address forwards to the piece page', () => {
+    // walked 2026-12-25: /works/UL-n forwards to /creations/.../begin, and the
+    // secret held for the first address was gone by the second
+    const wired = readSource('components/collector/wired.tsx');
+    assert.match(wired, /heldInvitation\(\) \|\| readInvitationToken\(publicCode\) \? \{ kind: 'invitation' \}/);
+    assert.match(wired, /heldInvitation\(\) \?\? readInvitationToken\(publicCode\)/);
+  });
 });

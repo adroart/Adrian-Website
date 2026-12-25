@@ -115,6 +115,7 @@ import {
   getRegistryIdentity,
   inspectCaretakerPassing,
   getYearlyRitualEligibility,
+  saveCollectorBirthProfile,
   inviteKeeperContributor,
   listKeeperContributors,
   revokeKeeperContributor,
@@ -403,7 +404,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
 
   const [step, setStep] = useState<Step>(
     keepDraft.current ? { kind: 'keep' }
-      : startInvitation || heldInvitation() ? { kind: 'invitation' }
+      : startInvitation || heldInvitation() || readInvitationToken(publicCode) ? { kind: 'invitation' }
       : PIECE_IS_KEY() && scanned ? { kind: 'code', initialCode: scanned, scanned: true } : beginClaim ? { kind: 'code' } : { kind: 'piece', room: startRoom },
   );
   useEffect(() => { onStepChange?.(step.kind); }, [step.kind, onStepChange]);
@@ -1232,6 +1233,19 @@ const AccountJourney: React.FC<WiredJourneyProps & {
           return 'held';
         }
       },
+      giveBirthday: async (rawDate: string, rawTime: string, rawPlace: string) => {
+        const date = parseBirthDate(rawDate);
+        const time = parseBirthTime(rawTime);
+        if (!date || !time || !rawPlace.trim()) return 'unreadable';
+        try {
+          const [place] = await searchPlaces(rawPlace.trim(), 1);
+          if (!place) return 'unreadable';
+          const saved = await saveCollectorBirthProfile({ date, time, place });
+          return saved.ok ? 'saved' : 'held';
+        } catch {
+          return 'held';
+        }
+      },
       publishHistorical: async (dreamId: string) => {
         const outcome = await publishHistoricalCollectorDream({ keeperPieceId, dreamId });
         if (outcome.ok) refresh();
@@ -2017,7 +2031,9 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   } else if (step.kind === 'invitation') {
     /* the studio letter's personal link opens the letter before sign in;
        accepting it asks for the account (the invitation is for one verified email) */
-    const linked = heldInvitation();
+    /* The letter's address can forward to the piece's own page, which leaves the
+       held secret behind; the one kept for this tab still opens the letter. */
+    const linked = heldInvitation() ?? readInvitationToken(publicCode);
     surface = signedIn || linked ? (
       <InvitationPage identity={identity} onBack={() => setStep({ kind: 'piece' })}
         initialToken={linked}

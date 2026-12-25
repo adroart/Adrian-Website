@@ -92,6 +92,23 @@ Redrawn 24 December 2026. The heart of it is one piece with five places, always 
 | The caretaker's house and the door | Drawn for a phone | The same phone column, centred |
 | Old pages (Journal, Inquire, Privacy) | The old site's menu button and footer (gap J1) | The old site's bar and footer (gap J1) |
 
+## Walked step by step
+
+Each of these is walked by a script on a practice copy, with a real screen for every step ([how](../scripts/playbook/README.md)). Before you change a part, `node tools/connections/check.mjs --on art:part:piece` lists the journeys to walk again.
+
+| Journey | What the person wants | Relies on | Its walk |
+|---|---|---|---|
+| see-the-art | "I want to see the art": from the opening to one piece on a wall | `art:part:work` | `scripts/playbook/walk.mjs` |
+| what-is-this | "I want to know what this is about": the studio, About and the globe | `art:part:light` `art:part:atlas` `art:part:dream` | `scripts/playbook/walk.mjs` |
+| buy-piece | "I want to buy this piece": from a size to a request in the studio | `art:part:work` | `scripts/playbook/walk.mjs` |
+| commission | "I want one made for my home": from a sentence to a conversation | `art:part:work` | `scripts/playbook/walk.mjs` |
+| claim-piece | "I want to claim my piece": from scanning the plate to the keeper's own page | `art:part:piece` `art:part:plate` `art:part:account` `art:part:keeper` `art:part:light` `art:part:ledger` | `scripts/playbook/walk.mjs` |
+| pass-on | "I want to pass my piece on": two people together, one half hour | `art:part:piece` `art:part:keeper` `art:part:account` `art:part:light` `art:part:ledger` | `scripts/playbook/walk.mjs` |
+| gift | "I want to give one as a gift": wishes sealed in a piece, read by the one who makes it theirs | `art:part:piece` `art:part:account` `art:part:keeper` | `scripts/playbook/walk.mjs` |
+| join-again | "I want my piece to join": a piece sold long ago, from the door to accepting the letter | `art:part:piece` `art:part:account` `art:part:keeper` `art:part:light` | `scripts/playbook/walk.mjs` |
+| guest-words | "I want to leave words for this piece": from the code beside a piece to words in its fire | `art:part:piece` `art:part:gateway` `art:part:hearth` `art:part:light` | `scripts/playbook/walk.mjs` |
+| behind-my-card | "I want to see the piece behind my card": from a card to its piece and back | `art:part:work` `art:part:card-link` | `scripts/playbook/walk.mjs` |
+
 ## The gaps
 
 Fixed means merged into `v2`. Each open gap names who it belongs to.

@@ -29,7 +29,8 @@ import { LASTING_LINE } from '../../data/v2/lastingLine';
 import React, { useState } from 'react';
 import { C, F } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
-import { Brass, Eyebrow, Flag, Ground, Note, RoomBody, RoomHead, TLink } from './ui';
+import { WHO_BIRTHDAY_PURPOSE } from './birthdayPurpose';
+import { Brass, Eyebrow, Field, Flag, Ground, Note, RoomBody, RoomHead, TLink } from './ui';
 import type { GardenLive } from './live';
 import type { DreamTier } from './api';
 
@@ -67,10 +68,18 @@ PLACEHOLDERS.add(GARDEN_HELD_LINE);
 /* The piece answered, and asked for something first. Saying it plainly is the
  * point: the words are safe, and the caretaker knows what clears it. */
 export const GARDEN_UNREADY_LINE =
-  'Your words are here and nothing is lost. The piece asks for your birth day, time and place before words can be placed in it. That question lives in the walk through your record.';
+  'Your words are here and nothing is lost. The piece asks for your birth day, time and place before words can be placed in it.';
 PLACEHOLDERS.add(GARDEN_UNREADY_LINE);
 
+/* The birthday is on file and the piece still refused: the writer is under eighteen. */
+const GARDEN_YOUNG_LINE = 'Words others can read ask for someone of eighteen or older. You can still keep these with the piece.';
+PLACEHOLDERS.add(GARDEN_YOUNG_LINE);
+
+const BIRTHDAY_UNREADABLE_LINE = 'One of these could not be read. Check the day, the time and the place.';
+PLACEHOLDERS.add(BIRTHDAY_UNREADABLE_LINE);
+
 const T = COPY.garden;
+const G = COPY.gathering;
 
 /**
  * Whether the question at this index places a garden answer rather than
@@ -112,6 +121,11 @@ export const GardenReview: React.FC<{
   const [placing, setPlacing] = useState(false);
   const [held, setHeld] = useState<'held' | 'locked' | 'unready' | null>(null);
 
+  const [birthday, setBirthday] = useState({ date: '', time: '', place: '' });
+  const [birthdayGiven, setBirthdayGiven] = useState(false);
+  const [birthdayUnread, setBirthdayUnread] = useState(false);
+  const askBirthday = held === 'unready' && !birthdayGiven && Boolean(live?.giveBirthday);
+
   const sealing = draft.tier === 'seal';
   const tierTitle = sealing ? T.tierSealTitle : draft.tier === 'keep' ? T.tierKeepTitle : T.tierShineTitle;
 
@@ -123,6 +137,24 @@ export const GardenReview: React.FC<{
     }
     if (placing) return;
     setPlacing(true);
+    if (askBirthday && live.giveBirthday) {
+      setBirthdayUnread(false);
+      void live.giveBirthday(birthday.date, birthday.time, birthday.place).then(saved => {
+        if (saved === 'saved') {
+          setBirthdayGiven(true);
+          place(live);
+          return;
+        }
+        if (saved === 'unreadable') setBirthdayUnread(true);
+        else setHeld('held');
+        setPlacing(false);
+      });
+      return;
+    }
+    place(live);
+  };
+
+  const place = (live: GardenLive) => {
     setHeld(null);
     const placing$ = answersQuestion(live, questionIndex) && live.placeAnswer
       ? live.placeAnswer(questionIndex, draft.body, draft.tier, draft.heirsMayShare, draft.ownQuestion)
@@ -196,9 +228,20 @@ export const GardenReview: React.FC<{
             {held === 'locked'
               ? GARDEN_HELD_LINE
               : held === 'unready'
-                ? GARDEN_UNREADY_LINE
+                ? birthdayGiven ? GARDEN_YOUNG_LINE : GARDEN_UNREADY_LINE
                 : COPY.states.offlineBody}
           </Note>
+        )}
+        {askBirthday && (
+          <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <div style={{ display: 'flex', gap: 16 }}>
+              <Field label={G.fieldDate} hint={G.hintDate} lit value={birthday.date} onChange={date => setBirthday(b => ({ ...b, date }))} />
+              <Field label={G.fieldTime} hint={G.hintTime} value={birthday.time} onChange={time => setBirthday(b => ({ ...b, time }))} />
+            </div>
+            <Field label={G.fieldPlace} hint={G.hintPlace} value={birthday.place} onChange={place => setBirthday(b => ({ ...b, place }))} />
+            {birthdayUnread && <Note>{BIRTHDAY_UNREADABLE_LINE}</Note>}
+            <Note>{WHO_BIRTHDAY_PURPOSE}</Note>
+          </div>
         )}
       </RoomBody>
 

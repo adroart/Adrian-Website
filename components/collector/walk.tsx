@@ -18,6 +18,7 @@
 import React, { useState } from 'react';
 import { C, F, VIGNETTE, small } from './tokens';
 import { COPY, PLACEHOLDERS } from './copy';
+import { WHO_BIRTHDAY_PURPOSE } from './birthdayPurpose';
 import { Motif } from './drawings';
 import { Area, Body, Brass, ChoiceRow, Eyebrow, Field, Flag, Ground, Head, Lamp, Note, Plus, TLink } from './ui';
 import { Drawing } from './drawings';
@@ -240,10 +241,6 @@ const GIFT_FIELD_HINT = ph('Write what you wish for them');
    its body) rather than re-registering the same words as fresh
    placeholders — the same locked strings, now carried by two screens
    instead of one. */
-/* Reuse the approved explanation beside the fields, so the purpose of the
-   ask is visible before anyone enters private details. */
-const WHO_BIRTHDAY_PURPOSE =
-  'Your birthday ties your piece to your astrology, and it lets the piece mark your day: once a year, near your birthday, it asks for a moment with you.';
 const PLACEMENT_LABEL = 'Place this artwork on the grid';
 const PLACEMENT_NOTE = 'Show its city, never an address. Your name stays hidden unless you choose to share it separately.';
 

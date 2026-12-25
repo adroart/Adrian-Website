@@ -1,0 +1,103 @@
+/** What every walk shares: a phone, a camera that numbers what it sees, and the steps people repeat. */
+import path from 'node:path';
+import { BASE, letters } from './practice.mjs';
+import { hang } from './pictures.mjs';
+
+export const SCREEN = { width: 390, height: 844 };
+const bare = (code) => code.replace(/[\s-]/g, '');
+
+/** One person with one phone. `state` opens it already signed in. */
+export async function phone(browser, out, steps, { state } = {}) {
+  const context = await browser.newContext({ viewport: SCREEN, deviceScaleFactor: 2, hasTouch: true, isMobile: true, storageState: state });
+  await hang(context);
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+
+  const button = (name) => page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first();
+  const way = (name) => page.getByRole('link', { name }).filter({ visible: true }).first();
+  const field = (name) => page.getByLabel(name).filter({ visible: true }).first();
+  const words = (text) => page.getByText(text).filter({ visible: true }).first();
+  const go = (address) => page.goto(BASE + address);
+
+  /** Takes the picture of one step. Every mark has to be on the screen, or the walk stops. */
+  const see = async (id, marks, { settle = 900, show } = {}) => {
+    const list = Object.entries(marks);
+    await list[0][1].waitFor();
+    if (show) await show.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(settle);
+    // A photograph the practice copy does not hold leaves its place empty, not a broken mark.
+    await page.evaluate(() => { for (const img of document.images) if (img.complete && !img.naturalWidth) img.style.visibility = 'hidden'; });
+    const placed = [];
+    for (const [text, locator] of list) {
+      const box = await locator.filter({ visible: true }).first().boundingBox({ timeout: 5000 });
+      if (!box) throw new Error(`${id}: nothing on the screen for "${text}"`);
+      const [top, bottom] = [Math.max(0, box.y), Math.min(SCREEN.height, box.y + box.height)];
+      if (bottom - top < 8) throw new Error(`${id}: "${text}" is off the screen at ${Math.round(box.y)}`);
+      const [left, right] = [Math.max(0, box.x), Math.min(SCREEN.width, box.x + box.width)];
+      placed.push({ text, x: left / SCREEN.width, y: top / SCREEN.height, w: (right - left) / SCREEN.width, h: (bottom - top) / SCREEN.height });
+    }
+    await page.screenshot({ path: path.join(out, `${id}.jpg`), type: 'jpeg', quality: 80 });
+    steps.push({ id, address: page.url().replace(BASE, '').replace(/AR-[A-Z0-9]{8}/g, '<piece>').replace(/#.*/, ''), marks: placed });
+    console.log(`walked  ${id}`);
+  };
+
+  const sixNumbers = async (email, before = 0) => {
+    for (let i = 0; i < 40; i += 1) {
+      const letter = letters.filter((one) => one.to === email).slice(before).at(-1);
+      const number = letter && /\b(\d{6})\b/.exec(`${letter.subject} ${letter.text ?? ''}`)?.[1];
+      if (number) return number;
+      await page.waitForTimeout(250);
+    }
+    throw new Error(`no letter with six numbers reached ${email}`);
+  };
+  /** Opens the underside square: the piece's address with its code after the #. */
+  const underside = (piece) => go(`/qr/${piece.publicCode}#${bare(piece.ownershipCode)}`);
+  const whoAndWhere = async ({ name, email, city }) => {
+    await field('Your name').fill(name);
+    await field('Your email').fill(email);
+    await field('The city it lives in').fill(city);
+  };
+  const lightIt = async (person) => {
+    await whoAndWhere(person);
+    await button('Light it').click();
+    await field('The six numbers').waitFor();
+    await field('The six numbers').fill(await sixNumbers(person.email));
+  };
+  const fourScreens = async () => {
+    for (const head of ['You felt the pull', 'The resonant grid', 'When you focus your love, it grows']) {
+      await words(head).waitFor({ timeout: 30000 });
+      await button(/Continue/).click();
+    }
+    await button('Begin').click();
+    await words(/You are Light/).waitFor({ timeout: 40000 });
+  };
+  /** From the underside to the piece's own page, with no pictures taken. */
+  const keep = async (piece, person) => {
+    await underside(piece);
+    await lightIt(person);
+    await fourScreens();
+    await button('Later').click();
+    await field('Backup email').waitFor();
+    await button('Later').click();
+    await button(/Passing it on/).waitFor();
+  };
+  /** The keeper lets guests write; a guest then leaves words and gives them their light. */
+  const openFire = async (piece) => {
+    await go(`/wall/${piece.publicCode}`);
+    await button(/Closed to new words/i).click();
+    await button(/Open to guests/i).waitFor();
+  };
+  const toTheFire = async (piece) => {
+    await go(`/wall/${piece.publicCode}?here`);
+    await words(/^(tap|click) to go on$/i).waitFor();
+    for (let i = 0; i < 2; i += 1) { await page.waitForTimeout(1800); await page.mouse.click(195, 520); }
+    await button(/Leave your mark/i).waitFor();
+  };
+  const holdToGive = async () => {
+    const hold = words(/Hold to give it/i);
+    const box = await hold.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down(); await page.waitForTimeout(1600); await page.mouse.up();
+  };
+  return { openFire, toTheFire, holdToGive, page, context, go, button, way, field, words, see, sixNumbers, underside, whoAndWhere, lightIt, fourScreens, keep, bare };
+}

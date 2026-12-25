@@ -1,0 +1,297 @@
+#!/usr/bin/env node
+/**
+ * Walks the playbook's journeys on a practice copy of version 2 and takes their
+ * pictures: a real screen for each step, and where each numbered mark sits on it
+ * (read from the page, as a share of the screen).
+ *
+ *   node scripts/playbook/walk.mjs --out <folder>
+ *     --only claim-piece,buy-piece   some journeys only; the other pictures stay
+ *     --also <file>                  journeys kept outside this repository
+ *   PLAYBOOK_REUSE=1 ...             walk again without building again
+ *
+ * A journey fails if a step does not lead to the next one, so this is also the check.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+import { REPO, letters, open, openStudio } from './practice.mjs';
+import { SCREEN, phone } from './kit.mjs';
+import { missing } from './pictures.mjs';
+
+const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : null; };
+const OUT = path.resolve(arg('out') || 'playbook-shots');
+const HALLWAY = path.join(REPO, 'todo/plans/rebuild/revamp-art/UL-110.jpg');
+const person = (name, city) => ({ name: `${name} Sample`, email: `${name.toLowerCase()}@practice.invalid`, city });
+
+/** Each journey gets its own phones, the studio's hand, and pieces nobody else uses. */
+const JOURNEYS = {
+  'see-the-art': async ({ phone: get }) => {
+    const { page, go, see, button, way, words } = await get();
+    await go('/');
+    await see('art-arrive', { 'The way in': way(/Explore the works/i), Commission: way(/Commission a piece/i) }, { settle: 3000 });
+    await way(/Explore the works/i).click();
+    await page.waitForURL(/\/creations/);
+    await see('art-all', { Filters: button('Colour: Every colour'), Families: button('Universal Language'), Made: way(/Most pieces can be made/i) }, { settle: 4500 });
+    await go('/creations/doorways-of-the-unknown-48');
+    await see('art-piece', { Evening: button(/^evening$/i), Name: words('Doorways Of The Unknown'), Back: page.getByText(/^all works$/i) }, { settle: 2500 });
+    const detail = page.locator('[aria-label*="detail 1 of 3"]').filter({ visible: true }).first();
+    await detail.click();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await see('art-closer', { Closer: words(/Detail from the photograph/i) }, { settle: 1800 });
+    await go('/room/doorways-of-the-unknown-48');
+    await see('art-room', { Light: button(/^evening$/i), Size: words(/placed to scale/) }, { settle: 3000 });
+  },
+  'what-is-this': async ({ phone: get }) => {
+    const { page, go, see, button, way, words } = await get();
+    await go('/studio');
+    await see('about-studio', { Making: way(/I start with silence/i) }, { settle: 2000 });
+    await go('/about');
+    const point = page.locator('p', { hasText: /The connection between people is the point/ }).filter({ visible: true }).last();
+    await see('about-why', { 'In his words': point }, { settle: 1800, show: point });
+    await go('/atlas');
+    await see('about-globe', { Groups: button(/^legacy$/i), Dreams: words(/The dream board/i) }, { settle: 5000 });
+    await button(/Read the words in/).click();
+    await see('about-dream', { Words: words(/It was the first thing|A slower year|hold/i) }, { settle: 2500 });
+  },
+  'buy-piece': async ({ phone: get }) => {
+    const { page, go, see, button, words } = await get();
+    const buyer = person('Maya', 'Lisbon');
+    await go('/creations/doorways-of-the-unknown-48');
+    await button(/^90 cm/).click();
+    await see('buy-size', { Sizes: button(/^90 cm/), Custom: button(/^Custom/) }, { settle: 1200, show: button(/^90 cm/) });
+    const ask = page.locator('a[href*="/inquire?"]').filter({ visible: true }).first();
+    await see('buy-extras', { Extras: button(/Add wood frame/), Ask: ask }, { show: button(/Illuminate this piece/) });
+    await ask.click();
+    await page.locator('#buy-name').fill(buyer.name);
+    await page.locator('#buy-email').fill(buyer.email);
+    await page.locator('#buy-place').fill('Lisbon, Portugal');
+    const send = button(/Send purchase request/i);
+    await see('buy-ask', { Who: page.locator('#buy-email'), Where: page.locator('#buy-place'), Send: send }, { show: page.locator('#buy-place') });
+    await send.click();
+    await words(/on its way to the studio/).waitFor();
+    // Not brought into view here: the page has to do that itself.
+    await see('buy-sent', { Sent: words(/on its way to the studio/), Next: words(/follow up/) }, { settle: 1500 });
+  },
+  commission: async ({ phone: get }) => {
+    const { page, go, see, words } = await get();
+    const pick = (text) => page.locator('button', { hasText: text }).filter({ visible: true }).first();
+    await go('/commission');
+    const path = page.getByText(/Select this path/i).last();
+    await see('ask-two-ways', { Home: words(/Something for your home/), Choose: path }, { settle: 1500, show: path });
+    await go('/commission/personal');
+    await page.locator('textarea').first().fill('A quiet piece for the room where I sit in the morning.');
+    await see('ask-dream', { Words: page.locator('textarea').first() }, { settle: 1500 });
+    for (const one of ['Medium', 'Layered', 'Natural']) await pick(one).click();
+    await see('ask-range', { Size: pick('Medium'), Detail: pick('Layered'), Finish: pick('Natural') }, { show: pick('Layered') });
+    await page.locator('#q-name').fill('Maya Sample');
+    await page.locator('#q-email').fill('maya@practice.invalid');
+    await see('ask-you', { You: page.locator('#q-email'), Send: pick(/start the conversation/i) }, { show: page.locator('#q-email') });
+    await pick(/start the conversation/i).click();
+    await words(/conversation has begun/i).waitFor();
+    // Not brought into view here: the page has to do that itself.
+    await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
+  },
+  'claim-piece': async ({ phone: get, register }) => {
+    const { go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();
+    const keeper = person('Maya', 'Lisbon');
+    const piece = await register('UL-102');
+    await go(`/qr/${piece.publicCode}`);
+    await see('scan-front', { 'The piece': words(/Doorways Of The Unknown/i), Begin: button('Begin') }, { settle: 2500 });
+    await button('Begin').click();
+    await field('The code').fill(bare(piece.ownershipCode));
+    await see('enter-code', { 'The code': field('The code'), Unlock: button('Unlock') });
+    await button('Unlock').click();
+    await field('Your name').waitFor();
+    await whoAndWhere(keeper);
+    await see('who-and-where', { Name: field('Your name'), Email: field('Your email'), City: field('The city it lives in'), 'Light it': button('Light it'), Gift: button('This is a gift for someone') });
+    await button('Light it').click();
+    await see('six-numbers', { Numbers: field('The six numbers'), Again: button('Send them again') });
+    await field('The six numbers').fill(await sixNumbers(keeper.email));
+    for (const [id, head] of [['pull', 'You felt the pull'], ['grid', 'The resonant grid'], ['love', 'When you focus your love, it grows']]) {
+      await see(id, { Words: words(head) }, { settle: 2200 });
+      await button(/Continue/).click();
+    }
+    await see('carries', { Words: words('It carries on'), Begin: button('Begin') }, { settle: 2200 });
+    await button('Begin').click();
+    await see('light', { Number: words(/You are Light/), Later: button('Later'), 'First words': button('Leave the first words') }, { settle: 3500 });
+    await button('Later').click();
+    await see('backup-email', { 'Backup email': field('Backup email'), Protect: button('Protect my piece'), Later: button('Later') });
+    await button('Later').click();
+    await see('its-page', { 'The piece': words(/Doorways Of The Unknown/i), 'Its light': button(/Add to your piece/), Add: button(/Add to your piece\s*Open/i), Pass: button(/Passing it on/) }, { settle: 3000 });
+    // The shortcut: a square on the underside carries the code, so the code screen is never seen.
+    const other = await get();
+    await other.underside(await register('UL-103'));
+    await other.field('Your name').waitFor();
+    console.log('walked  the underside square opens straight on name, email and city');
+  },
+  'pass-on': async ({ phone: get, register }) => {
+    const piece = await register('UL-104');
+    const giver = await get();
+    await giver.keep(piece, person('Noor', 'Lisbon'));
+    await giver.see('pass-open', { Pass: giver.button(/Passing it on/) }, { settle: 2000 });
+    await giver.button(/Passing it on/).click();
+    await giver.see('pass-together', { Private: giver.words('Destroy my private words'), Together: giver.button('We are together'), Later: giver.button('Not now') }, { settle: 1500 });
+    await giver.button('We are together').click();
+    await giver.see('pass-give', { 'Half an hour': giver.words(/next half hour/), Stop: giver.button('Stop, it is still mine') }, { settle: 1500 });
+    const next = await get();
+    await next.underside(piece);
+    await next.field('Your name').waitFor();
+    await next.whoAndWhere(person('Leo', 'Porto'));
+    await next.see('pass-receive', { Given: next.words(/keeper is giving you/), Who: next.field('Your name'), 'Light it': next.button('Light it') });
+    await next.button('Light it').click();
+    await next.field('The six numbers').fill(await next.sixNumbers('leo@practice.invalid'));
+    await next.fourScreens();
+    await next.see('pass-theirs', { Number: next.words(/You are Light/) }, { settle: 3500 });
+  },
+  gift: async ({ phone: get, register }) => {
+    const piece = await register('UL-105');
+    const giver = await get();
+    await giver.underside(piece);
+    await giver.see('gift-choose', { Gift: giver.button('This is a gift for someone') });
+    await giver.button('This is a gift for someone').click();
+    await giver.page.locator('textarea').fill('I saw this and thought of your kitchen. Love, Ana.');
+    await giver.see('gift-wishes', { Wishes: giver.page.locator('textarea'), Seal: giver.button('Seal your wishes') });
+    await giver.button('Seal your wishes').click();
+    await giver.see('gift-sealed', { Sealed: giver.words('Your wishes are sealed') }, { settle: 1500 });
+    const next = await get();
+    await next.underside(piece);
+    await next.lightIt(person('Tom', 'Porto'));
+    await next.see('gift-found', { Left: next.words(/Something was/), Open: next.button(/open them/i) }, { settle: 2200 });
+    await next.button(/open them/i).click();
+    await next.see('gift-read', { Words: next.words(/thought of your kitchen/) }, { settle: 2200 });
+  },
+  'join-again': async ({ phone: get, register, studio }) => {
+    const { page, go, see, button, field, words, sixNumbers } = await get();
+    const on = () => button(/^Continue$/i).click();
+    await go('/door');
+    await see('door-start', { On: button(/Continue|Begin/i) }, { settle: 1800 });
+    for (let i = 0; i < 4; i += 1) { await button(/Continue|Begin/i).click(); await page.waitForTimeout(700); }
+    await page.locator('input[type=file]').first().setInputFiles(HALLWAY);
+    await see('door-photo', { On: button(/^Continue$/i) }, { settle: 1500 });
+    await on();
+    await field(/Its name/i).fill('The one in the hallway');
+    await field(/Its size/i).fill('About 60 cm');
+    await see('door-name', { Name: field(/Its name/i), Size: field(/Its size/i) });
+    await on();
+    await field(/^When/i).fill('2016');
+    await field(/^Where/i).fill('A market in Ubud');
+    await see('door-when', { When: field(/^When/i), Where: field(/^Where/i) });
+    await on();
+    await field(/City/i).fill('Lisbon');
+    await see('door-city', { City: field(/City/i) });
+    await on();
+    await page.locator('textarea:visible').first().fill('It was the first thing we hung in the house.');
+    await see('door-story', { Story: page.locator('textarea') });
+    await on();
+    await field(/Your name/i).fill('Sam Sample');
+    await field(/Email/i).fill('sam@practice.invalid');
+    await see('door-you', { Name: field(/Your name/i), Email: field(/Email/i) });
+    await on();
+    await see('door-send', { Show: words(/Show my photograph/), Send: button(/Send to Adrian/i) }, { show: button(/Send to Adrian/i) });
+    await button(/Send to Adrian/i).click();
+    await see('door-thanks', { Next: words(/link in his letter/) }, { settle: 2500 });
+    // The studio's half, done here without its screens: a piece, and its letter.
+    const piece = await register('UL-106');
+    await studio.send('/api/admin/invitations', { keeperPieceId: piece.keeperPieceId, intendedRecipientEmail: 'sam@practice.invalid', expiresAt: new Date(Date.now() + 864e6).toISOString(), idempotencyKey: `playbook-${piece.publicCode}`, sendLetter: true, legacy: true });
+    const letter = letters.filter((one) => one.to === 'sam@practice.invalid').at(-1);
+    const link = /http:\/\/localhost[^\s"<]+/.exec(letter?.text ?? '')?.[0];
+    if (!link) throw new Error('no invitation letter arrived');
+    await page.goto(link);
+    const accept = button(/Accept the invitation/i);
+    await see('join-invited', { Accept: accept, 'Not mine': button(/not my piece/i) }, { settle: 2000 });
+    await accept.click();
+    await see('join-sign-in', { 'By code': button(/Email me a code/i) }, { settle: 1200 });
+    await button(/Email me a code/i).click();
+    await page.getByLabel(/^Email/i).filter({ visible: true }).last().fill('sam@practice.invalid');
+    await button(/Send code/i).click();
+    const number = await sixNumbers('sam@practice.invalid');
+    await page.waitForTimeout(800);
+    await page.locator('input:visible').last().fill(number);
+    await page.keyboard.press('Enter');
+    // The account arrives and the letter opens again, now in their name.
+    await page.waitForTimeout(4000);
+    await accept.click();
+    await see('join-true', { True: words(/in your hands/), On: button(/^Continue$/i) }, { settle: 2500 });
+  },
+  'guest-words': async ({ phone: get, register }) => {
+    const piece = await register('UL-107');
+    const keeper = await get();
+    await keeper.keep(piece, person('Ola', 'Lisbon'));
+    await keeper.openFire(piece);
+    const { page, go, see, button, field, words, toTheFire, holdToGive } = await get();
+    await go(`/wall/${piece.publicCode}?here`);
+    await see('guest-found', { On: words(/^(tap|click) to go on$/i), Skip: words(/Skip to its fire/i) }, { settle: 1500 });
+    await toTheFire(piece);
+    await see('guest-mark', { Mark: button(/Leave your mark/i), Later: button('Not now') }, { settle: 1500 });
+    await button(/Leave your mark/i).click();
+    const text = page.locator('textarea:visible').first();
+    await text.fill('It stopped me in the hallway. I stayed a while.');
+    await see('guest-write', { Words: text, On: button(/Sign them/i) }, { settle: 1200 });
+    await button(/Sign them/i).click();
+    await field(/first name/).fill('Ines');
+    await see('guest-sign', { Name: field(/first name/), Shown: words(/shown with this piece/), Give: button(/Give them to the piece/i) });
+    await button(/Give them to the piece/i).click();
+    await see('guest-hold', { Hold: words(/Hold to give it/i) }, { settle: 2500 });
+    await holdToGive();
+    await page.waitForTimeout(6000);
+    await see('guest-given', { Words: words(/It stopped me in the hallway/) });
+  },
+  'behind-my-card': async ({ phone: get }) => {
+    const { go, see, way, words } = await get();
+    await go('/creations/doorways-of-the-unknown-48?from=mandalacodes&card=48');
+    await see('card-piece', { 'The piece': words('Doorways Of The Unknown'), Back: words('Your reading') }, { settle: 2500 });
+    const home = way(/Return to your reading/i);
+    await see('card-return', { Return: home }, { show: home });
+  },
+};
+
+mkdirSync(OUT, { recursive: true });
+const also = arg('also') ? (await import(pathToFileURL(path.resolve(arg('also'))).href)).default : {};
+const all = { ...JOURNEYS, ...also };
+const wanted = arg('only')?.split(',') ?? Object.keys(all);
+const site = await open();
+const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
+const walked = {};
+let failed = 0;
+try {
+  const studio = await openStudio(browser);
+  // One piece at a time: the registry writes a chain.
+  let line = Promise.resolve();
+  const register = (id) => { const next = line.then(() => studio.register(id)); line = next.catch(() => {}); return next; };
+  const walk = async (id) => {
+    const steps = [];
+    const phones = [];
+    const errors = new Set();
+    try {
+      await all[id]({
+        studio, register, letters, person, hallway: HALLWAY,
+        phone: async (options) => {
+          const one = await phone(browser, OUT, steps, options);
+          one.page.on('pageerror', (error) => errors.add(error.message));
+          phones.push(one);
+          return one;
+        },
+      });
+      walked[id] = { walked: new Date().toISOString().slice(0, 10), steps };
+      console.log(`DONE    ${id}${errors.size ? `, page errors: ${[...errors].join(' | ')}` : ''}`);
+    } catch (error) {
+      failed += 1;
+      const at = phones.at(-1)?.page;
+      await at?.screenshot({ path: path.join(OUT, `stopped-${id}.jpg`), type: 'jpeg' }).catch(() => {});
+      console.error(`STOPPED ${id} after ${steps.at(-1)?.id}: ${error.message.split('\n').slice(0, 3).join(' ')}\n        ${(await at?.locator('body').innerText().catch(() => '') ?? '').replace(/\s*\n\s*/g, ' / ').slice(0, 500)}`);
+    } finally {
+      for (const one of phones) await one.context.close();
+    }
+  };
+  const queue = [...wanted];
+  await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) await walk(queue.shift()); }));
+} finally {
+  await browser.close();
+  site.close();
+}
+const file = path.join(OUT, 'steps.json');
+const before = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).journeys ?? {} : {};
+writeFileSync(file, `${JSON.stringify({ screen: SCREEN, journeys: { ...before, ...walked } }, null, 2)}\n`);
+if (missing.size) console.log(`pictures this repository does not hold: ${[...missing].join(', ')}`);
+process.exitCode = failed ? 1 : 0;
