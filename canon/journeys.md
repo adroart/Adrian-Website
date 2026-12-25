@@ -123,6 +123,7 @@ Fixed means merged into `v2`. Each open gap names who it belongs to.
 | J23 | Invented praise, signed as a hotel owner, showed on Installations with its Sample stamp hidden, and so did the stamp on sample dreams | Visitors to /v2 read made-up people as real | Walk, 25 December | Fixed: sample praise shows only with `?notes=1`; the stamp on sample dreams and wall words always shows (G47, W16) |
 | J24 | Once keepers can register (`livingLegacy`), `/atlas` turned back into the older collector field page | The globe and the dream board vanish on launch day | Walk, 25 December | Fixed: version 2 has one Atlas in every state |
 | J25 | A piece's garden and its fire had no heading, so a screen reader was never told which piece it was | A blind visitor stands in front of nothing | Walk, 25 December | Fixed: the piece's own name is the heading, heard and not shown |
+| J26 | Asking for a piece lost the piece: the purchase page slid past its picture, a custom size opened on an unrelated photograph, and the estimate started at medium whatever size was chosen | The moment someone asks, what they fell for is gone and the price contradicts them | Adrian 23 December, "fifty times better"; walked 25 December | Fixed: the picture stays, a chosen size opens at its own conversation, the estimate starts from that size and is sent only once chosen, and both pages lead back to the piece |
 
 ## Where each part lives
 

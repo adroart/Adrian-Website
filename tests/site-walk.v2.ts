@@ -123,3 +123,19 @@ test('J25: a piece’s garden and its fire say which piece they are to a screen 
     await expect(page.locator('main').getByRole('heading', { level: 1 }), path).toHaveCount(1);
   }
 });
+
+test('J26: asking for a piece keeps the piece in view, and a chosen size arrives at its own conversation', async ({ page }) => {
+  await stub(page);
+  await page.goto('/inquire?piece=UL-102&size=58+cm&mode=purchase&availability=Made+to+order');
+  await expect(page.locator('[data-purchase-head] img')).toBeVisible();
+  await page.waitForTimeout(1200); // the old page slid past the picture 400 ms after arriving
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator('[data-back-to-piece]')).toHaveAttribute('href', /\/creations\//);
+
+  await page.goto('/commission/personal?piece=UL-102&size=150+cm#conversation');
+  await expect(page.locator('#conversation')).toBeInViewport();
+  await expect.poll(() => page.locator('#conversation').evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(120);
+  await expect(page.getByRole('radio', { name: /^Statement/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-said-range]')).toHaveCount(0); // nothing is sent as a choice until it is chosen
+  await expect(page.locator('[data-back-to-piece]')).toHaveAttribute('href', /\/creations\//);
+});
