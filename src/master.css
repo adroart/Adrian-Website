@@ -1273,6 +1273,9 @@
   --color-v2-globe-light: #ffe9c4;
   --color-v2-globe-glow: #f0a050;
   --color-v2-globe-arc: #e2ac68;
+  /* A piece from before the grid (G81): moonlight beside the warm lights. */
+  --color-v2-globe-legacy: #e4edff;
+  --color-v2-globe-legacy-glow: #7f9fe0;
   /* The globe's skin. 'metal' (default) follows the ChatGPT renders Adrian
      liked (globe-link G2 horizon, G5): a dark polished sphere, land as
      embossed warm metal catching one key light, a warm rim. 'glass' (fine
@@ -3414,3 +3417,46 @@ html[data-piece-hold='on'] [data-v2='piece'] [data-piece-story], html[data-piece
 /* Old pages worn under the v2 bar (24 Dec walk): the round floating up arrow sat over the reading text on phones and is an
    icon; these pages already end with a Return to top line, so the floating one stays away. */
 body:has([data-v2-worn]) [data-back-to-top] { display: none; }
+
+/* Who joined, and when (canon/rulings.md G81 to G86): the numbers either side of
+   zero, beside the planet (components/v2/atlas/Arrivals.tsx). */
+.v2-arrivals { position: relative; display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem 1rem 0; }
+.v2-arrivals-bar { min-width: 0; }
+.v2-arrivals-words { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.5rem 1.5rem; }
+.v2-arrivals-words .v2-word { min-height: 2.75rem; }
+.v2-arrivals .v2-board-select { width: auto; font-size: 0.9375rem; }
+.v2-claim-line { position: relative; display: flex; align-items: center; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; margin-top: 0.5rem; padding: 0 50%; -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
+.v2-claim-line::-webkit-scrollbar { display: none; }
+.v2-claim-number, .v2-claim-zero { flex: none; min-width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 300; font-size: 1.0625rem; font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); transition: font-size 0.35s ease, text-shadow 0.35s ease; }
+.v2-claim-number[data-legacy], .v2-claim-big[data-legacy], .v2-claim[data-legacy] { color: var(--color-v2-globe-legacy); }
+.v2-claim-number:hover { text-shadow: 0 0 1rem var(--color-v2-globe-glow); }
+.v2-claim-number[data-legacy]:hover { text-shadow: 0 0 1rem var(--color-v2-globe-legacy-glow); }
+.v2-claim-number[data-rare] { font-weight: 500; }
+.v2-claim-number[aria-pressed='true'] { font-size: 1.75rem; text-shadow: 0 0 1.25rem var(--color-v2-globe-glow); }
+.v2-claim-number[data-legacy][aria-pressed='true'] { text-shadow: 0 0 1.25rem var(--color-v2-globe-legacy-glow); }
+.v2-claim-zero { color: var(--color-v2-ink-muted); border-inline: 1px solid var(--color-v2-line); }
+.v2-claim-next { opacity: 0.6; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.v2-claim-next:hover, .v2-claim-next:focus-visible { opacity: 1; }
+.v2-claim { margin-left: 0.6rem; font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); }
+.v2-glass.v2-claim-card { gap: 0.5rem; padding: 1.1rem 1.25rem; }
+.v2-claim-big { font-family: var(--font-display); font-weight: 200; font-size: 3rem; line-height: 1; color: var(--color-v2-globe-light); }
+.v2-claim-art { width: 100%; max-height: 13rem; object-fit: contain; }
+.v2-atlas-tag[data-bare] { background: none; border-color: transparent; padding: 0; }
+.v2-places-summary::after { content: ' +'; }
+details[open] > .v2-places-summary::after { content: ' −'; }
+@media (min-width: 1024px) {
+  .v2-arrivals { position: static; padding: 0; }
+  .v2-world[data-face='dreams'] .v2-arrivals { display: none; }
+  .v2-arrivals-bar { display: contents; }
+  .v2-arrivals-words { position: absolute; z-index: 2; left: clamp(1rem, 4vw, 3rem); top: 8.5rem; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+  .v2-arrivals-words > [role='group'] { flex-direction: column; align-items: flex-start; }
+  .v2-claim-line { position: absolute; z-index: 2; left: 50%; bottom: 4.5rem; width: min(38rem, 60%); margin: 0; padding: 0 min(19rem, 30%); transform: translateX(-50%); }
+  .v2-claim-card { position: absolute; z-index: 3; right: clamp(1rem, 4vw, 3rem); top: 1.5rem; width: 19rem; max-height: calc(100% - 6rem); overflow-y: auto; }
+}
+/* On a phone the numbers stand right under the planet, with the ways to narrow them below. */
+@media (max-width: 1023px) {
+  .v2-world .v2-atlas-stage { min-height: 0; padding: 6.5rem 0 4.5rem; }
+  .v2-arrivals { padding-top: 0; }
+  .v2-arrivals-bar { display: flex; flex-direction: column-reverse; }
+  .v2-claim-line { margin-top: 0; }
+}

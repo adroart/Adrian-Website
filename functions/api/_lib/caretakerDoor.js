@@ -19,6 +19,7 @@
  */
 
 import { findStaticArtwork } from './artworkCatalog.js';
+import { markLegacy } from './legacyPieces.js';
 import { ERASED_EMAIL } from './personalDataErasure.js';
 
 /** A piece outside the catalogue: most past caretakers' pieces (Adrian, 16 December). */
@@ -102,6 +103,8 @@ export function normalizeDoorRequest(input) {
     cameWhen: text(input.cameWhen, DOOR_LIMITS.cameWhen),
     cameWhere: text(input.cameWhere, DOOR_LIMITS.cameWhere),
     story: text(input.story, DOOR_LIMITS.story),
+    // Their choice to show the photograph, when and where, and the story on the grid (G83). Off unless they said yes.
+    show: input.show === true,
     robot: typeof input.honeypot === 'string' && input.honeypot.trim().length > 0,
   };
 }
@@ -177,6 +180,14 @@ export async function keepDoorRequest(env, request, {
         JSON.stringify(kept.slice(1).map((k) => k.reference)), now).run();
     } catch (error) {
       // Before migration 059 the details table is absent: keep the request, fold the details into its story.
+      if (!/no such table/i.test(String(error?.message))) throw error;
+    }
+  }
+  if (request.show) {
+    try {
+      await env.DB.prepare('INSERT OR IGNORE INTO caretaker_door_shown (request_id, shown_at) VALUES (?1, ?2)').bind(id, now).run();
+    } catch (error) {
+      // Before migration 074 it stays with Adrian alone, which is the safe way round.
       if (!/no such table/i.test(String(error?.message))) throw error;
     }
   }
@@ -270,6 +281,32 @@ export async function listDoorRequests(env, { status = null } = {}) {
     : await readRows(env, 'ORDER BY request.created_at DESC, request.id DESC LIMIT 500', []);
   // A welcomed request is no longer waiting, though its own row still says 'new'.
   return rows.map(view).filter((request) => !status || request.status === status);
+}
+
+/** Which requests are shown on the grid, by request id: 'shown', or 'removed' where the studio took it down. */
+export async function readDoorShown(env) {
+  try {
+    const found = (await env.DB.prepare(
+      `SELECT shown.request_id, gone.request_id AS gone FROM caretaker_door_shown shown
+         LEFT JOIN caretaker_door_shown_removals gone ON gone.request_id = shown.request_id`,
+    ).all()).results ?? [];
+    return new Map(found.map((row) => [row.request_id, row.gone ? 'removed' : 'shown']));
+  } catch (error) {
+    if (!/no such table/i.test(String(error?.message))) throw error;
+    return new Map();
+  }
+}
+
+/** The studio takes what someone chose to show off the grid, or puts it back. Nothing is erased. */
+export async function setDoorShownRemoved(env, { requestId, removed, userId, now = new Date().toISOString() }) {
+  if ((await readDoorShown(env)).get(requestId) === undefined) throw coded('door_request_not_shown');
+  if (removed) {
+    await env.DB.prepare('INSERT OR IGNORE INTO caretaker_door_shown_removals (request_id, removed_by_user_id, removed_at) VALUES (?1, ?2, ?3)')
+      .bind(requestId, userId, now).run();
+  } else {
+    await env.DB.prepare('DELETE FROM caretaker_door_shown_removals WHERE request_id = ?1').bind(requestId).run();
+  }
+  return { shown: removed ? 'removed' : 'shown' };
 }
 
 export async function readDoorRequest(env, requestId) {
@@ -407,6 +444,8 @@ export async function welcomeDoorRequest(env, {
     authorization,
     registeredAt: now,
   });
+  // It was theirs before the grid opened, so it counts down from zero (G82). Before they can claim it.
+  await markLegacy(env, registered.keeperPieceId, 'door', now);
   let invitation;
   try {
     invitation = await invite(env, {

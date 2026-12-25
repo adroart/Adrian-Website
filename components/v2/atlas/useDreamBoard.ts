@@ -5,6 +5,7 @@ import { FULL_ARCHIVE } from '../../../data/mockData';
 import type { CollectorFieldState } from '../../../utils/collectorField';
 import {
   buildBoard,
+  withSampleArrivals,
   groupOptions,
   placeOptions,
   questionOptions,
@@ -20,6 +21,7 @@ import {
   type BoardStatus,
   type Kin,
 } from '../../../utils/dreamBoard';
+import { ENOUGH_ARRIVALS, arrivalsOf, isPieceKind, isSizeBand, matchesKind, sampleArrivals, type Arrival } from '../../../utils/arrivals';
 import { SAMPLE_WALL, fetchDreamsWall, type WallEntry } from '../../../utils/dreamsWall';
 import { isPreview } from '../foundation/isPreview';
 import { loadCollectorField } from '../foundation/useAtlasField';
@@ -27,7 +29,7 @@ import { loadCollectorField } from '../foundation/useAtlasField';
 /** The address of the opened piece: `/atlas?light=<card key>`. */
 export const OPEN_PARAM = 'light';
 /** The board's narrowing lives in the address too, as on Adrian's Mandala Codes wall. */
-const PARAM = { group: 'lk', status: 'ls', search: 'lq', sort: 'lo', word: 'lw', question: 'la', place: 'lp' } as const;
+const PARAM = { group: 'lk', status: 'ls', search: 'lq', sort: 'lo', word: 'lw', question: 'la', place: 'lp', kind: 'lt', size: 'lz' } as const;
 /** Which face of the board: the dreams, the art, or the people (the trial's three tabs). */
 export type BoardView = 'dreams' | 'art' | 'people';
 const VIEW_PARAM = 'lv';
@@ -53,6 +55,9 @@ export type DreamBoardState = {
   status: 'loading' | 'ready';
   /** every card, before narrowing */
   cards: BoardCard[];
+  /** everyone who has joined, in the order they came, and the ones the filters leave (G82) */
+  arrivals: Arrival[];
+  arrivalsShown: Arrival[];
   /** the cards the visitor is looking at, narrowed and ordered */
   visible: BoardCard[];
   /** true when the preview shows placeholder words because nothing shines yet */
@@ -118,15 +123,21 @@ export function useDreamBoard(): DreamBoardState {
 
   const status: DreamBoardState['status'] = words !== null && fieldLoaded ? 'ready' : 'loading';
   const sample = preview && words !== null && words.length === 0;
-  const cards = useMemo(
-    () => buildBoard(FULL_ARCHIVE, field, sample ? SAMPLE_WALL : words ?? []),
-    [field, words, sample],
-  );
+  const arrivals = useMemo(() => {
+    const real = arrivalsOf(field, FULL_ARCHIVE);
+    return preview && fieldLoaded && real.length < ENOUGH_ARRIVALS ? sampleArrivals(FULL_ARCHIVE) : real;
+  }, [field, fieldLoaded, preview]);
+  const cards = useMemo(() => {
+    const built = buildBoard(FULL_ARCHIVE, field, sample ? SAMPLE_WALL : words ?? []);
+    return arrivals[0]?.sample ? withSampleArrivals(built, arrivals) : built;
+  }, [field, words, sample, arrivals]);
 
   const groups = useMemo(() => groupOptions(cards), [cards]);
   const rawGroup = params.get(PARAM.group);
   const rawStatus = params.get(PARAM.status);
   const rawSort = params.get(PARAM.sort);
+  const rawKind = params.get(PARAM.kind);
+  const rawSize = params.get(PARAM.size);
   const query: BoardQuery = {
     group: rawGroup && groups.some((g) => g.value === rawGroup) ? rawGroup : 'all',
     status: isBoardStatus(rawStatus) ? (rawStatus as BoardStatus | 'all') : 'all',
@@ -135,7 +146,13 @@ export function useDreamBoard(): DreamBoardState {
     word: threadWord(params.get(PARAM.word) ?? '') ?? undefined,
     question: params.get(PARAM.question) || undefined,
     place: params.get(PARAM.place) || undefined,
+    kind: isPieceKind(rawKind) ? rawKind : undefined,
+    size: isSizeBand(rawSize) ? rawSize : undefined,
   };
+  const arrivalsShown = useMemo(
+    () => arrivals.filter((a) => matchesKind(a, query.kind, query.size)),
+    [arrivals, query.kind, query.size],
+  );
   const rawView = params.get(VIEW_PARAM) as BoardView | null;
   const view: BoardView = rawView && VIEWS.includes(rawView) ? rawView : 'dreams';
   const questions = useMemo(() => questionOptions(cards), [cards]);
@@ -154,7 +171,7 @@ export function useDreamBoard(): DreamBoardState {
   const visible = useMemo(
     () => narrowBoard(cards, query),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cards, query.group, query.status, query.search, query.sort, query.word, query.question, query.place],
+    [cards, query.group, query.status, query.search, query.sort, query.word, query.question, query.place, query.kind, query.size],
   );
 
   const edit = useCallback((change: (p: URLSearchParams) => void, replace = true) => {
@@ -177,6 +194,8 @@ export function useDreamBoard(): DreamBoardState {
     put(PARAM.sort, next.sort, 'dreams');
     if ('question' in next) { if (next.question) p.set(PARAM.question, next.question); else p.delete(PARAM.question); }
     if ('place' in next) { if (next.place) p.set(PARAM.place, next.place); else p.delete(PARAM.place); }
+    if ('kind' in next) { if (next.kind) p.set(PARAM.kind, next.kind); else p.delete(PARAM.kind); }
+    if ('size' in next) { if (next.size) p.set(PARAM.size, next.size); else p.delete(PARAM.size); }
     if ('word' in next) {
       const w = next.word ? threadWord(next.word) : null;
       if (w) p.set(PARAM.word, w);
@@ -227,7 +246,7 @@ export function useDreamBoard(): DreamBoardState {
   }, [visible, openKey, edit]);
 
   return {
-    status, cards, visible, sample, wordsUnavailable, query, view, setView, questions, places, yours, setYours,
+    status, cards, visible, arrivals, arrivalsShown, sample, wordsUnavailable, query, view, setView, questions, places, yours, setYours,
     setQuery, clear, groups,
     density, setDensity, openKey, kin, open, followWord, close, step,
   };

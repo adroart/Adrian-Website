@@ -20,6 +20,8 @@
  * and no randomness anywhere in generation.
  */
 
+import { numberText } from '../../../utils/arrivals.ts';
+import { readClaimNumber } from './legacyPieces.js';
 import { readAdded } from './wordsAdded.js';
 import { buildLineageEvent } from './lineage.js';
 import { resolveArtworkCertificate } from './certificateContent.js';
@@ -192,7 +194,9 @@ async function gatherLight(env, keeperPieceId) {
       keeperPieceId,
     );
     const claimCount = Number(row?.claim_count ?? 0);
-    const claimOrdinal = row?.claim_ordinal == null ? null : Number(row.claim_ordinal);
+    // The number people read, either side of zero (canon/rulings.md G82).
+    const claimOrdinal = row?.claim_ordinal == null ? null
+      : await readClaimNumber(env, keeperPieceId) ?? Number(row.claim_ordinal);
     return { claimCount: Number.isSafeInteger(claimCount) ? claimCount : 0, claimOrdinal };
   } catch (error) {
     if (isMissingTableError(error)) return { claimCount: 0, claimOrdinal: null };
@@ -752,7 +756,7 @@ function certificateSection(certificate) {
 function lightSection(light) {
   const lines = ['<section id="the-light">', '<h2>The light</h2>'];
   if (light.claimCount > 0 && light.claimOrdinal !== null) {
-    lines.push(`<p>This piece has been claimed. It is Light ${escapeHtml(light.claimOrdinal)} of the registry. The count is the whole of what this record holds about who keeps it: no name, no place.</p>`);
+    lines.push(`<p>This piece has been claimed. It is Light ${escapeHtml(numberText(light.claimOrdinal))} of the registry. The count is the whole of what this record holds about who keeps it: no name, no place.</p>`);
   } else if (light.claimCount > 0) {
     lines.push(`<p>Claims recorded: ${escapeHtml(light.claimCount)}. The count is the whole of what this record holds about who keeps it: no name, no place.</p>`);
   } else {

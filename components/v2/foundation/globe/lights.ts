@@ -11,6 +11,7 @@
 import { PUBLIC_VENUES, STUDIO_EMBER, type PublicVenue } from '../../../../data/v2/globe/venues';
 import { GRID_BASE_GLOW, GRID_EMBER_GLOW, GRID_GLOW_STEPS, GRID_NEUTRAL_SIZE } from '../../../../utils/resonantGrid';
 import type { StudioEmber } from '../../../../utils/studioEmbers';
+import { type Arrival, numberText } from '../../../../utils/arrivals';
 import type { Placement } from '../useAtlasField';
 
 export interface GlobeLightPoint {
@@ -25,6 +26,14 @@ export interface GlobeLightPoint {
   size: number;
   /** The dot's glow, 0.24 to 1: how much the piece has been fed. */
   glow: number;
+  /** An original's public code (or a stand-in's key), so a number on the line finds its light. */
+  key?: string;
+  /** The number it was claimed under, as people read it (G82). */
+  mark?: string;
+  /** From before the grid: a light of another colour (G81). */
+  legacy?: boolean;
+  /** A signature piece or one made for one person: a rarer light (G85). */
+  rare?: 'signature' | 'commission';
 }
 
 /** Sample cities for the preview only. Not placements: nothing here says a work is there. */
@@ -86,27 +95,40 @@ export function composeLights(
    * None given, one studio light stands for them all.
    */
   embers: readonly StudioEmber[] = [],
+  /** Which works are signature pieces, by catalogue id. */
+  signature: ReadonlySet<string> = new Set(),
+  /** Stand-in arrivals for the preview, shown only with the rest of the sample. */
+  sampleArrivals: readonly Arrival[] = [],
 ): ComposedLights {
   // One light per work (canon/rulings.md G30): many lights at one city are never
   // merged into one dot; the renderer spirals them around that one place
   // (globe/cluster.ts) and zooming in shows where they sit (G31).
+  const rareOf = (artworkId: string, commission = false) => (commission ? { rare: 'commission' as const } : signature.has(artworkId) ? { rare: 'signature' as const } : {});
   const real: GlobeLightPoint[] = [];
   for (const p of placements ?? []) {
-    real.push({ lat: p.lat, lng: p.lng, kind: 'placed', label: `${p.city}, ${p.country}`, artworkIds: [p.artworkId], size: p.markerSize, glow: p.glow });
+    real.push({ lat: p.lat, lng: p.lng, kind: 'placed', label: `${p.city}, ${p.country}`, artworkIds: [p.artworkId], size: p.markerSize, glow: p.glow, ...(p.key ? { key: p.key } : {}), ...(p.number ? { mark: numberText(p.number) } : {}), ...(p.legacy ? { legacy: true } : {}), ...rareOf(p.artworkId, p.commission) });
   }
   for (const v of venues) {
     // A venue work has no caretaker feeding it: it rests at the base glow and the neutral size.
-    real.push({ lat: v.lat, lng: v.lng, kind: 'venue', label: `${v.venue}, ${v.city}`, artworkIds: [v.workId], size: GRID_NEUTRAL_SIZE, glow: GRID_BASE_GLOW });
+    real.push({ lat: v.lat, lng: v.lng, kind: 'venue', label: `${v.venue}, ${v.city}`, artworkIds: [v.workId], size: GRID_NEUTRAL_SIZE, glow: GRID_BASE_GLOW, ...rareOf(v.workId) });
   }
   const works = real.reduce((n, l) => n + l.artworkIds.length, 0);
   // Unregistered works rest at the studio as a dim ember (canon/rulings.md G6). The
   // renderer still draws it: a 0.24 glow keeps a visible core and a short halo.
   const studio: GlobeLightPoint[] = embers.length
-    ? embers.map((e) => ({ lat: e.lat, lng: e.lng, kind: 'studio' as const, label: 'The studio, Bali', artworkIds: [e.artworkId], size: e.size, glow: e.glow }))
+    ? embers.map((e) => ({ lat: e.lat, lng: e.lng, kind: 'studio' as const, label: 'The studio, Bali', artworkIds: [e.artworkId], size: e.size, glow: e.glow, ...rareOf(e.artworkId) }))
     : [{ lat: STUDIO_EMBER.lat, lng: STUDIO_EMBER.lng, kind: 'studio', label: 'The studio, Bali', artworkIds: [], size: GRID_NEUTRAL_SIZE, glow: GRID_EMBER_GLOW }];
   const lights: GlobeLightPoint[] = [...studio, ...real];
   const sample = preview && real.length < 3;
   if (sample) {
+    for (const a of sampleArrivals) {
+      if (!a.place) continue;
+      lights.push({
+        lat: a.place.lat, lng: a.place.lng, kind: 'placeholder', label: `Sample · ${a.place.city}`, artworkIds: [],
+        size: a.size, glow: a.glow, key: a.key, mark: numberText(a.number),
+        ...(a.legacy ? { legacy: true } : {}), ...rareOf(a.artworkId, a.commission),
+      });
+    }
     // Samples spread across the range of size and glow, so both can be judged on the preview.
     PREVIEW_SAMPLE.forEach(([label, lat, lng], i) => {
       lights.push({

@@ -28,13 +28,15 @@ export interface DoorAnswers {
   name: string;
   email: string;
   photos: File[];
+  /** show the photograph, when and where, and the story on the globe (G83); off unless they say so */
+  show: boolean;
   /** the hidden field a person never fills */
   website: string;
 }
 
 export const EMPTY_ANSWERS: DoorAnswers = {
   artworkId: '', pieceTitle: '', pieceSize: '', cameWhen: '', cameWhere: '', livesCity: '',
-  story: '', name: '', email: '', photos: [], website: '',
+  story: '', name: '', email: '', photos: [], show: false, website: '',
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -69,6 +71,7 @@ export function doorFormData(a: DoorAnswers): FormData {
   form.set('story', a.story.trim());
   form.set('name', a.name.trim());
   form.set('email', a.email.trim());
+  if (a.show) form.set('show', 'yes');
   form.set('website', a.website);
   for (const photo of a.photos.slice(0, DOOR_PHOTO_MAX)) form.append('photo', photo, photo.name || 'photo.jpg');
   return form;
@@ -102,12 +105,13 @@ export function addPhotos(current: readonly File[], incoming: readonly File[]): 
 
 /**
  * Shrink a photograph to DOOR_PHOTO_EDGE on its longest side, as a JPEG.
- * Returns the original file whenever the browser cannot (no canvas, a format
- * it cannot draw) or when the file is already small enough to send as it is.
+ * Every photograph is drawn afresh, small ones too, because a phone writes where
+ * it was taken into the file and drawing leaves that behind. Returns the
+ * original only when the browser cannot draw it; the server never shows a
+ * photograph that still carries such details (legacyPieces.js).
  */
 export async function shrinkPhoto(file: File): Promise<File> {
   if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return file;
-  if (file.size <= 1.5 * 1024 * 1024) return file;
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, DOOR_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -117,7 +121,7 @@ export async function shrinkPhoto(file: File): Promise<File> {
     canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close?.();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob) return file;
     const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
     return new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified });
   } catch {

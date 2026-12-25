@@ -28,6 +28,7 @@ import { RecordEntries } from './RecordEntries';
 import type { FamilyPerson, PieceLive } from './live';
 import type { CurrentKeeperPriceEntry } from './api';
 import PieceLightSwatches, { lightDateLabel } from '../PieceLightSwatches';
+import { numberText } from '../../utils/arrivals';
 import { formatLineageEventLabel } from '../../utils/publicLineage';
 
 /**
@@ -1425,7 +1426,7 @@ const LiveInformationRoom: React.FC<{ live: PieceLive }> = ({ live }) => {
             ))}
           </section>
         )}
-        {ordinal !== null && <Ledger label="Registered" value={`Light ${ordinal}`} />}
+        {ordinal !== null && <Ledger label="Registered" value={`Light ${numberText(ordinal)}`} />}
         {caretaker && displayLocation && <Ledger label="Where it lives" value={displayLocation} />}
         {/* what was paid: caretaker only, latest entry, masked until pressed.
             An empty ledger is an absence, never an empty row. */}
