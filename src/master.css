@@ -3051,6 +3051,13 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 [data-v2-worn] h1 { font-family: "Jost", "Helvetica Neue", Arial, sans-serif; font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; line-height: 1.15; font-size: clamp(1.75rem, 3.2vw, 2.25rem); color: var(--color-v2-title); margin-right: -0.2em; }
 [data-v2-worn] .btn-primary { background: transparent; color: var(--color-v2-title); border: 1px solid color-mix(in srgb, var(--color-v2-title) 55%, transparent); box-shadow: none; }
 [data-v2-worn] .btn-primary:hover, [data-v2-worn] .btn-primary:focus-visible { background: color-mix(in srgb, var(--color-v2-title) 8%, transparent); border-color: var(--color-v2-title); color: var(--color-v2-title); }
+/* The series pages (/creations/multidimensional-art and the rest) set their own poster-sized titles; on version 2
+   they take its title and heading sizes, so no page shouts and no word runs off a phone (D1, D10). */
+[data-v2-worn] .public-gallery .gallery-title { font: 300 clamp(1.75rem, 3.2vw, 2.25rem)/1.15 "Jost", "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.2em; overflow-wrap: anywhere; }
+[data-v2-worn] .public-gallery .gallery-subtitle { font: 300 clamp(1.375rem, 2.4vw, 1.5rem)/1.25 "Jost", "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.02em; }
+[data-v2-worn] .public-gallery h3 { font-size: var(--text-title-sm); }
+[data-v2-worn] .public-gallery { background: var(--color-v2-ground); }
+[data-v2-worn] .public-gallery .gallery-action-primary { background: transparent; color: var(--color-v2-title); border: 1px solid color-mix(in srgb, var(--color-v2-title) 55%, transparent); }
 /* D11 on the worn pages too (the buy and inquiry form): a field is a box, never a line to type on. */
 [data-v2-worn] :is(input:not([type='checkbox']):not([type='radio']):not([type='hidden']), textarea, select) {
   background: var(--color-v2-raised); color: var(--color-v2-ink);
@@ -3094,6 +3101,12 @@ body:has([data-held-tray]) .v2-board-back { bottom: 6rem; }
 .v2-board-back[data-folded] { gap: 0; padding: 0 0.95rem; }
 .v2-board-back[data-folded] .v2-board-word { max-width: 0; opacity: 0; }
 @media (max-width: 63.99rem) { body:has([data-board-back]) { padding-bottom: 5rem; } }
+/* At the head of a piece on a phone it stands beside the line that says where the piece sits. At the foot of the
+   screen it covered the piece's name and price before anyone had scrolled (25 Dec walk). */
+@media (max-width: 47.99rem) {
+  .v2-board-back[data-home], body:has([data-held-tray]) .v2-board-back[data-home] { left: auto; right: 1.25rem; bottom: auto; top: 4.25rem; min-height: 2.75rem; gap: 0.6rem; padding: 0 0.9rem 0 0.8rem; font-size: 0.75rem; }
+  [data-piece-way="phone"] { display: flex; align-items: center; min-height: 2.75rem; padding-right: 10.5rem; margin-top: -0.6rem; text-wrap: balance; }
+}
 @media (prefers-reduced-motion: reduce) { .v2-board-word, .v2-board-back { transition: none; } }
 /* Writings on version 2 (23 Dec 2026, "just look like a block grid of text"): one writing leads with its
    picture and his line, then the four chapters as rows of picture, title and first line. Pictures whole (A43). */
@@ -3125,6 +3138,8 @@ body:has([data-held-tray]) .v2-board-back { bottom: 6rem; }
 /* How a piece is fed (Adrian, 15:37 UTC 23 December 2026, G69): the piece in the middle, its light growing, and four
    small moving drawings around it. Nothing is typed here; feeding happens by scanning. */
 .v2-how { scroll-margin-top: 5rem; container-type: inline-size; display: flex; flex-direction: column; gap: 2.5rem; position: relative; }
+/* The glow is wider than a phone: without this the whole Atlas page could be dragged sideways. */
+main:has(.v2-how) { overflow-x: clip; }
 .v2-how-stage { display: grid; gap: 1.75rem 1.5rem; }
 .v2-how-piece { position: relative; display: grid; place-items: center; aspect-ratio: 1; width: min(100%, 17rem); margin: 0 auto; }
 .v2-how-piece > img { position: relative; width: 74%; height: auto; }
@@ -3286,7 +3301,7 @@ a.v2-places-stop:focus-visible { outline: 1px solid var(--color-v2-title); outli
    Less italics, less font styles"; canon D20). Inside version 2 there are two faces: Jost for titles,
    headings, labels, buttons and figures, Lora upright for everything read. The older names (serif, label,
    mono, tabular) are declared again here because a name set at the root keeps the root's face. */
-.v2, body:has([data-v2-shell], [data-v2-worn]) {
+.v2, body:has([data-v2-shell], [data-v2-worn], [data-v2-house]) {
   --font-display: "Jost", "Helvetica Neue", Arial, sans-serif;
   --font-label: "Jost", "Helvetica Neue", Arial, sans-serif;
   --font-serif: "Jost", "Helvetica Neue", Arial, sans-serif;
@@ -3297,10 +3312,18 @@ a.v2-places-stop:focus-visible { outline: 1px solid var(--color-v2-title); outli
 }
 .v2 :where(*) { font-variant-numeric: tabular-nums; }
 .v2, .v2 *, .v2 *::placeholder { font-style: normal !important; }
+/* The older pages under the version 2 bar and the keeper's house (/works, /account, /qr, /viewing) too. Only a
+   word he stressed inside a writing keeps its italic. */
+[data-v2-worn] :not(.article-prose *), [data-v2-house] * { font-style: normal !important; }
+/* Their running text was set in the older display serif, which is a title face here: what is read is Lora. */
+[data-v2-worn] :is(p, li).font-serif, [data-v2-worn] .prose.font-serif, [data-v2-house] :is(p, li).font-serif { font-family: var(--font-body); font-weight: 400; }
+[data-v2-worn] .prose.font-serif :is(h2, h3) { font-weight: 300; }
+[data-v2-house] :is(h1, h2, h3) { font-weight: 300; }
 /* The keeper screens (components/collector, ceremony theme) set their faces inline; inside version 2 they
    take the same two: Jost where they asked for Cormorant, Karla or a mono, Lora stays. */
-.v2 [style*="Cormorant"], .v2 [style*="Karla"], .v2 [style*="Plex Mono"] { font-family: "Jost", "Helvetica Neue", Arial, sans-serif !important; }
-.v2 [style*="Cormorant"] { font-weight: 300 !important; }
+.v2 [style*="Cormorant"], .v2 [style*="Karla"], .v2 [style*="Plex Mono"],
+[data-v2-house] [style*="Cormorant"], [data-v2-house] [style*="Karla"], [data-v2-house] [style*="Plex Mono"] { font-family: "Jost", "Helvetica Neue", Arial, sans-serif !important; }
+.v2 [style*="Cormorant"], [data-v2-house] [style*="Cormorant"] { font-weight: 300 !important; }
 
 /* Studio (Adrian, 23 December 2026, 15:36): its three parts, each a picture and a door with its own address. */
 .v2-studio-part { padding: 0 1.25rem; }

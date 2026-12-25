@@ -20,8 +20,9 @@
  *
  * Real words are shown only once Adrian has the person's yes (`approved`,
  * the date), signed the way they agreed. Samples are marked `sample`, carry
- * the small Sample stamp, and show on the version 2 preview only, never on
- * the live site (components/v2/words/KindWords.tsx, isPreview).
+ * the small Sample stamp, and show only to Adrian with his notes on
+ * (?notes=1): /v2 is open to everyone, and nobody said them
+ * (components/v2/words/KindWords.tsx, notesOn).
  */
 
 export type KindWordsKind = 'working' | 'living' | 'admiration';

@@ -213,6 +213,7 @@ test('a dream goes to the globe from its record, and the globe leads back to it'
   const entry = page.locator('[data-dream-entry="UL-102:AR-ONE23456"]');
   await entry.getByRole('button', { name: /Read the words/ }).click();
   await page.locator('[data-board-record]').locator('[data-stop="globe"] a').click();
+  await expect(page.locator('[data-atlas-face="planet"]')).toHaveCount(1); // the record is named on the globe before the planet has turned
   const shows = page.locator('[data-globe-shows="UL-102:AR-ONE23456"]');
   await expect(shows).toContainText('Denpasar, Indonesia');
   await page.keyboard.press('Escape');

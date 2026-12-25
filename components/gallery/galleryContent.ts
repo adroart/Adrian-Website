@@ -13,7 +13,7 @@ export function artworkById(id: string) {
 }
 
 export const illuminatedFilm = {
-    src: '/media/video/technicianofthesacred_-_Bc27Krhn7j__kwimjc.mp4',
+    src: '/v2/film/light/programmed-light.mp4',
     poster: '/media/image/video-posters/technicianofthesacred_-_Bc27Krhn7j__kwimjc',
 };
 

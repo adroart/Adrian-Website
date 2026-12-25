@@ -19,7 +19,8 @@ export const ABOUT_TAG = 'Technician of the Sacred';
 /** Full-bleed bands between sections, as on the live page. */
 export const ABOUT_BANDS = {
   /** The Star Dance film, after The Root. */
-  film: '/media/video/1659598159715_vc8cqr-browser.mp4',
+  // Through functions/v2/film, which serves it in the parts an iPhone asks for.
+  film: '/v2/film/about/star-dance.mp4',
   /** After The Team: two spaces built together, his existing photographs (H14). */
   spaces: [
     { image: '72CAF335-30B9-412C-9FB7-6F92BA637FF8_lb9gzp', alt: 'Spatial installation by Adrian Rasmussen' },
