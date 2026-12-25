@@ -175,7 +175,7 @@ describe('one copy', () => {
     const shared = folderPlace({ dir: root, name: 'shared', only: SHAREABLE });
     const report = await safeCopy({ source: fakeSource({ open: async (path: string) => (path.startsWith('/api/records/') ? '<!doctype html>Ana was here' : '{"said":"Ana was here"}') }, files), places: [folderPlace({ dir: join(dir, 'whole') }), shared], dist: fakeDist(dir), log: quiet } as never);
     assert.deepEqual(report.problems, []);
-    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'ledger.txt', 'site', 'state.json', 'successors-handbook.html', 'the-ledger.html', 'the-works', 'the-writings']);
+    assert.deepEqual(readdirSync(root).sort(), ['START-HERE.html', 'ledger.txt', 'site', 'state.json', 'successors-handbook.html', 'the-ledger.html', 'the-words.html', 'the-works', 'the-writings']);
     for (const name of readdirSync(root, { recursive: true }) as string[]) {
       const full = join(root, name);
       if (!statSync(full).isFile()) continue;
