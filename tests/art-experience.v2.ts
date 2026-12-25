@@ -801,7 +801,7 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await expect(cfg).toHaveAttribute('data-config-path', 'custom');
   await cfg.locator('[data-config-custom] input').fill('150');
   await expect(cfg.locator('[data-config-cm]')).toHaveText('150 cm');
-  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm');
+  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm#conversation');
   // One list, one button, one line: no thumbnail or drawing beside the button.
   await expect(cfg.locator('[data-config-thumb], [data-config-room]')).toHaveCount(0);
   for (const words of ['Commission a piece like this', 'See it in a space', 'View in your room']) {
