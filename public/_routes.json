@@ -4,6 +4,7 @@
     "/api/*",
     "/qr/*",
     "/Q/*",
+    "/invoice/*",
     "/media/*",
     "/oracle/universal-language/*",
     "/v2/model/*",

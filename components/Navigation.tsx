@@ -121,7 +121,7 @@ const Navigation: React.FC<NavigationProps> = ({ theme = 'LIGHT' }) => {
 
   return (
     <>
-      <nav ref={navRef} className={navClasses}>
+      <nav ref={navRef} aria-label="Main" className={navClasses}>
         <div className="max-w-[1800px] mx-auto px-6 md:px-12 flex justify-between items-center relative z-[120]">
           <Link to="/" className="group flex flex-col items-start py-3 -my-3">
             <span className={`font-display tracking-normal leading-none transition-all duration-300 font-normal ${textPrimary} hover:${accentColor} ${isScrolled ? 'text-lg' : 'text-xl md:text-2xl'}`}>
