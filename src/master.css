@@ -3456,3 +3456,14 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
 [data-v2-welcome] .text-label { font-size: var(--text-xs); }
 [data-v2-welcome] .text-stone-500, [data-v2-welcome] .text-stone-600:not(:hover) { color: var(--color-stone-300); }
 [data-v2-welcome] a.text-label { display: inline-block; padding-block: 0.75rem 0.25rem; }
+
+/* Round 5: the older screens version 2 still shows (page not found, sign in, an invoice link, the older gallery)
+   keep version 2's 12px floor for small words, and a missing picture's note reads on its dark mat.
+   html[data-v2] is set only when version 2 is on (index.tsx); the live site is unchanged. */
+html[data-v2] { --text-micro: var(--text-label-lg); --text-label: var(--text-label-lg); --text-button: var(--text-label-lg); --btn-size: var(--text-label-lg); }
+html[data-v2] .public-gallery .gallery-tile-label { font-size: var(--text-label-lg); }
+html[data-v2] [data-art-missing] > span { color: var(--color-v2-ink-muted); }
+html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underline-offset: 4px; }
+
+/* H28: an honest label keeps its kind in small capitals (Photograph, Render) and says the rest in plain reading case. */
+.v2-honest-note { font-family: var(--font-body); text-transform: none; letter-spacing: 0.01em; font-size: 0.8125rem; }

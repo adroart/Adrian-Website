@@ -31,6 +31,10 @@ import { captureKeepArrival } from './components/collector/keepIt/arrival';
 import { captureInvitationFromAddressBar } from './utils/invitationLink';
 import { LAUNCH_FLAGS } from './launchFlags';
 
+// Version 2 marks the page so the older screens it still shows (not found, sign in, invoice)
+// keep its 12px floor for small words (master.css, html[data-v2]). The live site is unchanged.
+if (LAUNCH_FLAGS.artExperience) document.documentElement.dataset.v2 = '';
+
 // An invitation link carries its secret after the #. Take it off the address bar
 // before anything else runs. It is held in memory for this page, and kept for
 // this tab (so it survives signing in) only when the journey is on.
