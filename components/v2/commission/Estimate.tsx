@@ -151,7 +151,7 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
       <Boxes label="Illumination" value={inputs.illumination} options={ILLUMINATION} onChange={(v) => set('illumination', v)} columns="grid-cols-1 sm:grid-cols-3" />
       {design === 'custom' && <div className="v2c-range" data-estimate-custom>
         <p className="v2c-label">{ESTIMATE_WORDS.rangeLabel}</p>
-        <p className="font-body text-v2-paper max-w-[62ch]">{ESTIMATE_WORDS.custom}</p>
+        <p className="v2c-read text-v2-paper-muted max-w-[62ch]">{ESTIMATE_WORDS.custom}</p>
       </div>}
       {design === 'existing' && <div className="v2c-range" data-estimate-range>
         <div className="flex items-center justify-between gap-4">
