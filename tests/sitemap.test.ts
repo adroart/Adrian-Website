@@ -34,3 +34,11 @@ test('committed sitemap matches generation without fabricated modification dates
 test('sitemap escapes XML characters in locations', () => {
   assert.ok(buildSitemap([{ loc: `${origin}/sample?a=1&b=2`, priority: '0.7' }]).includes('?a=1&amp;b=2'));
 });
+
+test('version 2 lists /commission and not /inquire, which it sends on there; the live site keeps /inquire', () => {
+  const live = sitemapEntries(false, false).map((e) => e.loc);
+  const v2 = sitemapEntries(false, true).map((e) => e.loc);
+  assert.ok(live.includes('https://adrianrasmussen.com/inquire'));
+  assert.ok(!v2.includes('https://adrianrasmussen.com/inquire'));
+  assert.ok(v2.includes('https://adrianrasmussen.com/commission'));
+});

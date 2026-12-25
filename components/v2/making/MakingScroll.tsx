@@ -174,7 +174,7 @@ const MakingScroll: React.FC<{
                 {(s.key === 'cutting' || s.key === 'painting') && MAKING_LAYERS[art.id] && <HonestLabel kind="render">Beside these words · {s.key === 'cutting' ? 'the top layer of this piece' : 'the layers of this piece, one by one'}, from its own layer files</HonestLabel>}
                 {s.together && takeApartFor(art.id) && <HonestLabel kind="render">Beside these words · the layers of this piece, from its own layer files and its photograph</HonestLabel>}
                 {s.key === 'sketch' && SKETCH_RENDERS[art.id] && <HonestLabel kind="render">Beside these words · a pencil study rendered from the finished piece</HonestLabel>}
-                {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed (C26)</HonestLabel>}
+                {s.key === 'wall' && room && <HonestLabel kind="render">Room study, until a real wall is photographed</HonestLabel>}
                 {s.key === 'crystals' && CRYSTAL_POINTS[art.id] && <HonestLabel kind="render">Beside these words · the gemstones are drawn, not photographed</HonestLabel>}
                 {extra?.(s)}
             </div>
