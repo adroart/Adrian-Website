@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { datesToKeep, openPath, settleGone } from '../scripts/copies/keep.mjs';
 import { drivePlace, folderPlace, safePath, SHAREABLE } from '../scripts/copies/places.mjs';
-import { codePages, openerPage, openLedgerPage, readStoredZip, startPage, wordsPage } from '../scripts/copies/plain-folder.mjs';
+import { codePages, openerPage, openLedgerPage, readStoredZip, startPage, wordsInRecords, wordsPage } from '../scripts/copies/plain-folder.mjs';
 import { safeCopy, siteSource, warningEmail } from '../scripts/copies/run.mjs';
 import { lock } from '../utils/wholeCopy';
 import { computeLedgerLines, serializeLedgerJsonl } from '../utils/registryLedger';
@@ -40,6 +40,8 @@ function fakeSource(over: Record<string, unknown> = {}, files: Record<string, Fi
     files: async (b: string) => Object.entries(files[b] ?? {}).map(([key, f]) => ({ key, etag: f.etag, type: f.type, size: f.body.length })),
     file: async (b: string, key: string) => { asked.push(`${b}/${key}`); return Buffer.from(files[b][key].body); },
     open: async () => null,
+    words: async () => [],
+    mandalaWords: async () => [],
     ...over,
   };
 }
@@ -196,7 +198,7 @@ describe('one copy', () => {
       { name: 'records/AR-ABCDEFGH.html', bytes: Buffer.from(await recordPage(['It kept us company.'])) },
     ]));
     const look = (root: string, over: Record<string, unknown>, told: string) => safeCopy({
-      source: fakeSource({ records, ...over }), places: [folderPlace({ dir: join(dir, root), only: SHAREABLE })], dist, log: quiet, told,
+      source: fakeSource({ records, ...over }), places: [folderPlace({ dir: join(dir, root), only: SHAREABLE })], dist, log: quiet, told, since: '2026-12-01T00:00:00Z',
     } as never);
     // Today the line is empty, and then there is no such page.
     assert.equal((await look('untold', {}, '')).ok, true);
@@ -212,6 +214,11 @@ describe('one copy', () => {
     const broken = async () => Buffer.from(buildStoredZip([{ name: 'records/AR-ABCDEFGH.html', bytes: Buffer.from('<!doctype html>') }]));
     const report = await look('told', { records: broken }, 'This stays for good.');
     assert.deepEqual(report.problems, [{ what: 'the words people shared', why: 'record_not_readable' }]);
+    assert.equal(readFileSync(join(dir, 'told/the-words.html'), 'utf8'), words);
+
+    // The same when Mandala Codes can't be reached: a page without its words would look like they were gone.
+    const away = await look('told', { mandalaWords: async () => { throw new Error('site_not_reached'); } }, 'This stays for good.');
+    assert.deepEqual(away.problems, [{ what: 'the words people shared', why: 'site_not_reached' }]);
     assert.equal(readFileSync(join(dir, 'told/the-words.html'), 'utf8'), words);
   }));
 
@@ -257,16 +264,57 @@ describe('what stays and what goes', () => {
 
 describe('the words people shared', () => {
   it('shows each piece with its words, what was added, and nothing else about anyone', async () => {
-    const page = wordsPage([
+    const page = wordsPage(wordsInRecords([
       await recordPage(['Later, <b>quietly</b>.\nTwo lines.'], { reflections: ['Our first winter.'], place: 'Ubud' }),
       await recordPage(['practice words'], { artworkId: 'ZZ-901', publicCode: 'AR-ZZZZZZZZ' }),
       await recordPage([], { publicCode: 'AR-BBBBBBBB', title: 'Silent' }),
-    ]);
+    ]));
     assert.match(page, /First Light/);
     assert.match(page, /Later, &lt;b&gt;quietly&lt;\/b&gt;\.<br>Two lines\./);
     assert.match(page, /Added 2026-12-20/);
     assert.ok(page.indexOf('Our first winter.') < page.indexOf('Later,'), 'oldest first');
     assert.doesNotMatch(page, /Ubud|practice words|Silent|—/);
+  });
+
+  it('gathers the fire, the walls and the garden under their piece, and only what was shared once people were told', () => {
+    const page = wordsPage([
+      { code: 'AR-ABCDEFGH', work: 'UL-001', title: 'First Light', on: '2027-02-01T00:00:00Z', words: 'A dream.' },
+      { id: 'p1', parent: null, code: 'AR-ABCDEFGH', work: 'UL-001', on: '2027-02-02T00:00:00Z', words: 'By the fire.', added: [] },
+      { id: 'p2', parent: 'p1', code: 'AR-ABCDEFGH', work: 'UL-001', on: '2027-02-03T00:00:00Z', words: 'An answer to it.', added: [] },
+      { id: 'a1', parent: null, code: 'AR-ABCDEFGH', work: 'UL-001', on: '2027-02-04T00:00:00Z', question: 'What did it hear?', words: 'Laughter.', added: [] },
+      { id: 'p0', parent: null, code: null, work: 'UL-002', on: '2026-12-20T00:00:00Z', words: 'Before anyone was told.', added: [{ words: 'told by now', addedAt: '2027-03-01T00:00:00Z' }] },
+      { code: null, work: 'UL-002', on: '2027-02-05T00:00:00Z', words: 'From Mandala Codes.' },
+      { id: 'z', parent: null, code: 'AR-ZZZZZZZZ', work: 'ZZ-901', on: '2027-02-05T00:00:00Z', words: 'practice', added: [] },
+    ], { since: '2027-01-15T00:00:00Z', titleOf: (id: string) => ({ 'UL-002': 'The Receptive' })[id] });
+    assert.equal(page.match(/<section/g)?.length, 2);
+    assert.match(page, /By the fire\.<\/p><p class="quiet">2027-02-02<\/p><blockquote><p>An answer to it\./);
+    assert.match(page, /What did it hear\?<\/p><p>Laughter\./);
+    assert.match(page, /The Receptive[\s\S]*From Mandala Codes\./);
+    assert.doesNotMatch(page, /Before anyone|told by now|practice/);
+  });
+
+  it('reads the Mandala Codes wall to its end, and only from the day its visitors are told', async () => {
+    const word = (id: string, on: string) => ({ id, pieceId: 'UL-1', text: `words ${id}`, createdAt: on, name: 'Ana', instagram: 'ana.draws' });
+    let since: string | null | undefined = '2027-01-15T00:00:00.000Z';
+    const asked: string[] = [];
+    const source = siteSource({
+      base: 'https://x.invalid', key: 'k', wait: async () => {},
+      fetchImpl: (async (url: URL) => {
+        asked.push(String(url));
+        const first = !new URL(url).searchParams.get('after');
+        return Response.json({ ok: true, lastingSince: since, ...(first
+          ? { intentions: [word('3', '2027-02-02T00:00:00Z')], next: 'two' }
+          : { intentions: [word('2', '2027-02-01T00:00:00Z'), word('1', '2026-12-30T00:00:00Z')], next: 'three' }) });
+      }) as never,
+    });
+    const found = await source.mandalaWords();
+    assert.deepEqual(found.map((w: { words: string }) => w.words), ['words 3', 'words 2']);
+    assert.doesNotMatch(JSON.stringify(found), /Ana|ana\.draws/);
+    assert.equal(asked.length, 2);
+    since = null;
+    assert.deepEqual(await source.mandalaWords(), []);
+    since = undefined;
+    await assert.rejects(source.mandalaWords(), { message: 'mandala_wall_not_understood' });
   });
 });
 

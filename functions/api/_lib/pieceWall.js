@@ -159,7 +159,8 @@ function cleanBody(value) {
 
 const STANDING = `post.removed_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM piece_wall_keeper_removals kept WHERE kept.post_id = post.id AND kept.restored_at IS NULL)`;
-const SHOWN = `${STANDING} AND post.approved_at IS NOT NULL`;
+/** What anyone may read on a wall or fire, for a query that calls piece_wall_posts `post`. */
+export const SHOWN = `${STANDING} AND post.approved_at IS NOT NULL`;
 
 async function writers(db, posts) {
   const ids = [...new Set(posts.map((p) => p.author_user_id).filter((id) => !isGuestId(id)))];

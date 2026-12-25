@@ -63,7 +63,7 @@ Tried on 23 December 2026 with practice pieces: a copy was taken, the site throw
 
 Two repositories, never one. The whole copy stays private for good. Adrian may want to share the GitHub copy one day, so his own work, with [the open ledger](#the-open-ledger), can go to a second repository. It never holds anything locked, private words, names or towns.
 
-**Words people share live forever, so they go in it too (G80).** Adrian, 24 December 2026: "If someone posts something that should live forever. End of story." They are in `the-words.html`, beside `ledger.txt` and never inside it, by piece and without names, taken from the piece records ([wordsPage](../../scripts/copies/plain-folder.mjs)). It is made only once people are told, before they share, that it is for good. Built, not switched on. Until this answer this page said the opposite: nothing people chose to show went into a copy that could be shared.
+**Words people share live forever, so they go in it too (G80).** Adrian, 24 December 2026: "If someone posts something that should live forever. End of story." They are in `the-words.html`, beside `ledger.txt` and never inside it, by piece and without names: dreams, shared notes, garden answers that shine, and words left at a fire or a wall, Mandala Codes included ([wordsPage](../../scripts/copies/plain-folder.mjs)). It is made only once people are told, before they share, that it is for good, and holds only what was shared from then on. Built, not switched on. Until this answer this page said the opposite: nothing people chose to show went into a copy that could be shared.
 
 What stays out of any copy's reach: the domain, which must be paid for and in reach of the family, and the six words on paper. A copy nobody can open is no copy.
 
