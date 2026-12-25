@@ -1,4 +1,5 @@
 import { sendBackupMovedNotice } from './backupEmail.js';
+import { closeRequestsStatements, tellClosedRequests } from './closeRequests.js';
 import { commitMaintenanceMutation } from './registryMaintenance.js';
 import { prepareNextLineageEvent } from './lineage.js';
 import { syncTransferCollectorLetters } from './collectorLetters.js';
@@ -486,7 +487,9 @@ export async function acceptCaretakerPassing(env, input) {
       authorization: { userId: targetUserId, email: accountEmail }, reason: 'Recipient accepted caretaker passing.',
       before, after, outcome: 'succeeded', relatedRecordId: piece.id, createdAt: now },
     expectedVersion: piece.steward_version,
-    beforeStatements: [intent, party('from', piece.keeper_user_id, fromRef), party('to', targetUserId, toRef)],
+    beforeStatements: [
+      ...closeRequestsStatements(env.DB, { keeperPieceId: piece.id, toUserId: targetUserId, byUserId: targetUserId, at: now }),
+      intent, party('from', piece.keeper_user_id, fromRef), party('to', targetUserId, toRef)],
     afterStatements: [lineage.statement], gatewayStatement: receipt,
   });
   if (!result.ok) {
@@ -501,6 +504,7 @@ export async function acceptCaretakerPassing(env, input) {
     await sendBackupMovedNotice(env, { userId: piece.keeper_user_id, pieceId: piece.piece_id });
     await sendNewKeeperNotice(env, { to: accountEmail, pieceId: piece.piece_id,
       publicCode: piece.public_code, transferIntentId: intentId }).catch(() => {});
+    await tellClosedRequests(env, { keeperPieceId: piece.id, pieceId: piece.piece_id, byUserId: targetUserId, at: now });
   }
   await refreshPieceRecord(env, { publicCode: piece.public_code, trigger: 'transfer', generatedAt: now,
     includeLegacySections: legacyEnabled() }).catch(() => {});

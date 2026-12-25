@@ -18,6 +18,10 @@ import { syncTransferCollectorLetters } from '../../../_lib/collectorLetters.js'
 import { legacyEnabled } from '../../../_lib/keeper.js';
 import { showLightAfterPassing } from '../../../_lib/pieceLight.js';
 import { refreshPieceRecord } from '../../../_lib/pieceRecordRefresh.js';
+import { sendBackupMovedNotice } from '../../../_lib/backupEmail.js';
+import { closeRequestsStatements, tellClosedRequests } from '../../../_lib/closeRequests.js';
+import { secondKeeperBeforePassing, tellSecondKeeperMoved } from '../../../_lib/keepTogether.js';
+import { sendArtistMovedNotice, sendNewKeeperNotice } from '../../../_lib/registryMail.js';
 
 const REQUEST_FIELDS = new Set([
   'action', 'targetEmail', 'transferKind', 'reason', 'idempotencyKey', 'expectedStewardVersion',
@@ -212,6 +216,21 @@ async function resolveTransferTarget(env, targetEmail) {
   }
 }
 
+/** Adrian moved it: both keepers hear, and whoever was asking. Soft: it has moved. */
+async function tellEveryone(env, move) {
+  try {
+    const previous = await env.DB.prepare('SELECT email FROM user WHERE id = ?1')
+      .bind(move.fromUserId).first();
+    await sendArtistMovedNotice(env, { ...move, to: previous?.email });
+    await sendBackupMovedNotice(env, { userId: move.fromUserId, pieceId: move.pieceId });
+    await tellSecondKeeperMoved(env, { to: move.secondKeeperEmail, pieceId: move.pieceId });
+    await sendNewKeeperNotice(env, { ...move, to: move.toEmail });
+    await tellClosedRequests(env, move);
+  } catch (error) {
+    console.error('[maintenance/actions] notices after transfer failed:', error?.message);
+  }
+}
+
 export async function onRequest({ request, env, params }) {
   const authorization = await requireRegistryUnlock(request, env);
   if (authorization instanceof Response) return authorization;
@@ -387,6 +406,7 @@ export async function onRequest({ request, env, params }) {
     `INSERT INTO artwork_transfer_receipts (id, transfer_intent_id, committed_at)
      VALUES (?1, ?2, ?3)`,
   ).bind(`receipt-${crypto.randomUUID()}`, transferIntentId, transferAt);
+  const secondKeeperEmail = await secondKeeperBeforePassing(env, { keeperPieceId, toUserId: targetUserId });
   const result = await commitMaintenanceMutation(env, {
     target: { type: 'keeper_steward', id: keeperPieceId, artworkId: before.artworkId },
     changes,
@@ -406,6 +426,9 @@ export async function onRequest({ request, env, params }) {
     },
     expectedVersion: body.expectedStewardVersion,
     beforeStatements: [
+      ...(legacyEnabled() ? closeRequestsStatements(env.DB, {
+        keeperPieceId, toUserId: targetUserId, byUserId: authorization.userId, at: transferAt,
+      }) : []),
       intentStatement,
       partyStatement('from', before.keeperUserId, fromRef),
       partyStatement('to', targetUserId, toRef),
@@ -456,6 +479,13 @@ export async function onRequest({ request, env, params }) {
   });
   if (letterSyncError) {
     console.error('[maintenance/actions] collector letters sync failed after transfer:', letterSyncError?.message);
+  }
+  if (legacyEnabled()) {
+    await tellEveryone(env, {
+      fromUserId: before.keeperUserId, toEmail: targetEmail, secondKeeperEmail,
+      keeperPieceId, pieceId: before.artworkId, publicCode: row.public_code,
+      transferIntentId, byUserId: authorization.userId, at: transferAt,
+    });
   }
   return jsonResponse({
     ok: true, replayed: false, eventId: result.eventId, steward: after, record,
