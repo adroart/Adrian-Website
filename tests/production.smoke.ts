@@ -54,7 +54,7 @@ test('permanent QR handler preserves identity and the production record corrects
   await expect(page).toHaveURL(canonicalPath);
   const identity = page.getByTestId('public-registry-identity');
   await expect(identity.getByRole('heading', { level: 1 })).toHaveText('Synthetic Registered Study');
-  await expect(identity).toContainText('Edition 2 of 7');
+  await expect(identity).toContainText('The second of seven');
   await expect(identity).toContainText(PUBLIC_CODE);
 
   await page.goto(`/works/UL-100?instance=${PUBLIC_CODE}&edition=999&title=Tampered`);
