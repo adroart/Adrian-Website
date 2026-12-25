@@ -2101,3 +2101,11 @@ test('the opening passes from the works to the commission, his words and the wri
   expect(dim).toBe(0);
   await expect(page.locator('.v2-pass-thread')).toHaveCount(2);
 });
+
+test('an address that leads nowhere says so in the tab, for a piece, a room and a writing', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  for (const path of ['/creations/nope', '/room/nope', '/writings/nope']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(/^Page not found/);
+  }
+});
