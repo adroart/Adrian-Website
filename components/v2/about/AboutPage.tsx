@@ -176,7 +176,8 @@ const Work: React.FC<{ id: string; px: number; hidden?: boolean }> = ({ id, px, 
   if (!art || !src) return null;
   return (
     <Link to={`/creations/${art.id}`} className="v2-about-work" data-about-work={art.id} tabIndex={hidden ? -1 : undefined}>
-      <img src={src} alt={hidden ? '' : art.title} loading="lazy" decoding="async" />
+      {/* The repeat is hidden from screen readers by its row; its links still carry a name, so no tool finds a nameless link. */}
+      <img src={src} alt={art.title} loading="lazy" decoding="async" />
     </Link>
   );
 };

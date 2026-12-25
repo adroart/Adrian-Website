@@ -78,7 +78,8 @@ const PiecePage: React.FC = () => {
 
   const isUL = art?.series === 'Universal Language';
   useMetaTags({
-    title: art ? (isUL ? ulMetaTitle(art) : displayTitle(art)) : undefined,
+    // No piece: NotFound's title, which this page's own head would otherwise write over (parents run last).
+    title: art ? (isUL ? ulMetaTitle(art) : displayTitle(art)) : 'Page not found',
     description: art
       ? (isUL ? ulMetaDescription(art) : `${displayTitle(art)} by Adrian Rasmussen · ${art.category}${art.dimensions ? ` · ${art.dimensions}` : ''}`)
       : undefined,

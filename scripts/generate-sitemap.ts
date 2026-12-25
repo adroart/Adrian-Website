@@ -32,7 +32,8 @@ export function sitemapEntries(shopEnabled = LAUNCH_FLAGS.shopEnabled, artExperi
     url('/about', '0.9'),
     ...(shopEnabled ? [url('/shop', '0.9')] : []),
     url('/poetry', '0.9'),
-    url('/inquire', '0.9'),
+    // Version 2 sends /inquire with no piece on to /commission, which its own rooms list; the live site still needs it.
+    ...(artExperience ? [] : [url('/inquire', '0.9')]),
     url('/oracle', '0.8'),
     url('/creations/multidimensional-art', '0.9'),
     url('/creations/multidimensional-art/universal-language', '0.9'),
