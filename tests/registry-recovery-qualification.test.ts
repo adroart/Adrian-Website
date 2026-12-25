@@ -359,6 +359,12 @@ describe('registered identity recovery qualification', () => {
     assert.notEqual(identity.verifierVersion, physical.verifierVersion);
   });
 
+  it('keeps a proof through a new release of the site', () => {
+    const version = (env: object) => recoveryQualification.recoveryBuildVersion(env);
+    assert.equal(version({ CF_PAGES_COMMIT_SHA: 'one release' }), version({ CF_PAGES_COMMIT_SHA: 'the next' }));
+    assert.equal(version({ CF_PAGES_COMMIT_SHA: 'one release', REGISTRY_BUILD_VERSION: 'chosen' }), 'chosen');
+  });
+
   it('records identity qualification in its append-only identity table', () => {
     let sql = '';
     let values: unknown[] = [];
