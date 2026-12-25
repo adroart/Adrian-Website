@@ -1,20 +1,31 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Adrian Rasmussen, the art website
 
-# Run and deploy your AI Studio app
+This is the website for Adrian's artwork: [adrianrasmussen.com](https://adrianrasmussen.com). Visitors see the art and ask about it. Adrian runs the practice from a private desk behind it.
 
-This contains everything you need to run your app locally.
+## What a visitor can do
 
-View your app in AI Studio: https://ai.studio/apps/drive/1NNTU5BrFPFU-2yHxZ_2ej4JnY9WkmW4S
+- **Creations:** look through the artworks and open any piece.
+- **Writings:** read stories and essays.
+- **Oracle:** go to the 64 Universal Language cards, which live on Mandala Codes.
+- **Inquire:** ask about a piece or a commission.
+- **About:** learn who made the work.
 
-## Run Locally
+The online shop is built but switched off. Its page sends people to Inquire until Adrian opens it.
 
-**Prerequisites:**  Node.js
+## What Adrian can do
 
+Sign in at [adrianrasmussen.com/admin](https://adrianrasmussen.com/admin) to:
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+- publish stories
+- prepare a private viewing: a hand-picked page of works for one collector
+- make an invoice or quote and send its link
+- give each artwork its permanent record
+
+## How it connects
+
+- **Mandala Codes** explains the cards. This site shows and sells the art.
+- **The code on a printed plaque** opens the matching card. Those plaques are already out in the world, so their addresses must always keep working.
+
+## For whoever works on the code
+
+Read [CLAUDE.md](CLAUDE.md) first. `npm install`, then `npm run dev` opens a working copy at http://localhost:5555. Changes to the `main` branch go to the live site.
