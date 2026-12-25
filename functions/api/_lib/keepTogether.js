@@ -310,7 +310,7 @@ export async function tellSecondKeeperOfClaim(env, { windowId }) {
       html: registryLetter({
         heading: `Someone is asking for ${title}`,
         paragraphs: [
-          `Someone scanned the code on the underside of ${title} and asked to become its keeper. Nothing has moved, and its main keeper has been asked too.`,
+          `Someone used the code on the underside of ${title} and asked to become its keeper. Nothing has moved, and its main keeper has been asked too.`,
           'If it is still with you both, open the piece and say so.',
         ],
         link: pieceLink(env, { pieceId: claim.piece_id, publicCode: claim.public_code, answer: true }),

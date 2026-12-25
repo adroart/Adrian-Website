@@ -156,7 +156,7 @@ function reminderEmail(title, link, passesOn = null) {
       html: registryLetter({
         heading: `Did ${title} change hands?`,
         paragraphs: [
-          `We are writing because you are the keeper of ${title}. Someone scanned the code on its underside and asked to become its keeper. Nothing has moved.`,
+          `We are writing because you are the keeper of ${title}. Someone used the code on its underside and asked to become its keeper. Nothing has moved.`,
           'If you sold it or gave it to them, say yes and it is theirs. If it is still with you, say so and it stays yours.',
           passesOn
             ? `We have not heard from you, so Adrian has been asked too. If neither of you answers by ${longDate(passesOn)}, it passes to them.`
@@ -198,8 +198,9 @@ function passEmail(title, side, link, letGoBy) {
       ? `Its keeper has let ${title} go to you. It is now yours to carry. Its story continues with you.`
       : `The thirty days of silence have completed. ${title} is now yours to carry. Its story continues with you.`,
   };
-  // In an inbox "the passing is complete" can read like a death, so the letter says it plainly.
-  const heading = side === 'claimant' ? `${title} is with you now` : `${title} has a new keeper`;
+  // In an inbox "the passing is complete" can read like a death. Said of the keeper, not of
+  // where the piece is: a yes can come before the piece has travelled.
+  const heading = side === 'claimant' ? `You are the keeper of ${title} now` : `${title} has a new keeper`;
   return {
     subject: heading,
     html: registryLetter({
@@ -214,9 +215,9 @@ function askAdrianEmail(title, link, { keeperEmail, claimantEmail, askedOn, pass
   return {
     subject: `${title} needs your answer`,
     html: registryLetter({
-      heading: `Should ${title} change hands?`,
+      heading: `Should ${title} go to a new keeper?`,
       paragraphs: [
-        `${claimantEmail} scanned the code under ${title} and asked to become its keeper on ${longDate(askedOn)}. We wrote to its keeper, ${keeperEmail}, several times and heard nothing.`,
+        `${claimantEmail} used the code on the underside of ${title} and asked to become its keeper on ${longDate(askedOn)}. We wrote to its keeper, ${keeperEmail}, several times and heard nothing.`,
         `If you do not answer by ${longDate(passesOn)}, it passes to them by itself.`,
       ],
       link,
