@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { physicalFor } from '../../../data/v2/experience';
@@ -21,7 +21,7 @@ import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
 import { usePieceFromParams, useSelectedSize } from '../piece/usePiece';
 import { useHeld } from '../foundation/useHeld';
-import { cutoutFor } from '../../../data/v2/cutouts';
+import { cutoutAt } from '../../../data/v2/cutouts';
 import { img, imageSrc } from '../../../utils/media';
 import { altFor, displayTitle } from '../workDisplay';
 import RoomScene from './RoomScene';
@@ -89,8 +89,8 @@ const RoomPage: React.FC = () => {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const wallRef = useRef<HTMLDivElement>(null);
   // The stage's width on screen; the scene inside may be wider on a phone (it fills the height).
-  const [boxW, setBoxW] = useState(360);
-  const [vh, setVh] = useState(800);
+  const [boxW, setBoxW] = useState(() => (typeof window === 'undefined' ? 360 : Math.min(window.innerWidth, 1600)));
+  const [vh, setVh] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
   const shellRef = useRef<HTMLElement>(null);
   const [full, setFull] = useState(false);
   const held = useHeld();
@@ -131,7 +131,8 @@ const RoomPage: React.FC = () => {
   const [note, setNote] = useState<{ text: string; at: number } | null>(null);
   const seen = useRef<{ room: string; art: string; mood: string } | null>(null);
 
-  useEffect(() => {
+  // Measured before the first paint, so the scene and the place bar do not slide into place after the page shows (round 3, layout shift).
+  useLayoutEffect(() => {
     const el = wallRef.current;
     if (!el) return undefined;
     const measure = () => setBoxW(el.clientWidth);
@@ -591,7 +592,7 @@ const RoomPage: React.FC = () => {
   const shelfOpen = shelf ?? (heldWorks.length ? 'favorites' : seriesOf(art) ?? shelves[0] ?? 'none');
   const onWall = (w: (typeof works)[number]) => (w.id === art.id && !bare) || withIds.includes(w.id);
   const thumb = (w: (typeof works)[number]) => {
-    const cut = cutoutFor(w);
+    const cut = cutoutAt(w, 240);
     return cut ? imageSrc(cut, { w: 240 }) : img(w.coverImage, { w: 200, h: 200, crop: 'fill' });
   };
   const shelfList: Array<{ id: string; name: string; items: Array<(typeof works)[number]> }> = [

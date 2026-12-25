@@ -3441,6 +3441,8 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
   .v2-see-row > * { flex: none; }
 }
 
+/* Round 2: the writings page's "Read it" keeps to the 12px floor (the shared .btn sets 11px). */
+.v2-wlead-go { font-size: var(--v2-text-label); }
 /* The small labels on the older pages worn in version 2 (a writing's date and length) read at 12px, never 11 (audit, 25 December). */
 [data-v2-worn] .text-label { font-size: var(--text-xs); }
 /* H26: the collection's label on the opening sits on a soft ground, so the field's last rows fade behind its words instead of running through them. */
