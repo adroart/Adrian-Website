@@ -880,7 +880,7 @@ export const FULL_ARCHIVE: Artwork[] = [
 
     {
         id: 'UL-132',
-        title: 'Peral of Christos - 17',
+        title: 'Pearl of Christos - 17',
         category: 'Multidimensional Art',
         series: 'Universal Language',
         coverImage: '17_ntlh1k',

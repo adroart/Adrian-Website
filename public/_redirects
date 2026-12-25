@@ -47,6 +47,9 @@
 /thank-you                      /shop                           301
 /product-page                   /shop                           301
 
+# ── Corrected artwork name (Pearl of Christos) ─────────────
+/creations/peral-of-christos-17  /creations/pearl-of-christos-17  301
+
 # ── Shop collection sub-paths ──────────────────────────────
 /shop/mandalas-layered/*        /shop                           301
 
