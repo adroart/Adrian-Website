@@ -320,6 +320,33 @@ test('moving to another piece clears the code typed for the first', async ({ pag
   await expect(page.getByText('0 / 16')).toBeVisible();
 });
 
+test('a code half typed by one account is gone when another account signs in', async ({ page }) => {
+  await mockWork(page);
+  let accountId = 'first-collector';
+  await page.route('**/api/auth/get-session', route => route.fulfill({
+    json: {
+      user: { id: accountId, email: `${accountId}@example.com`, emailVerified: true },
+      session: { id: `session-${accountId}` },
+    },
+  }));
+  await page.route('**/api/auth/sync-user', route => route.fulfill({ json: {} }));
+  await page.route('**/api/keeper/piece?**', route => route.fulfill({ json: { ok: true, kept: true, byYou: false } }));
+
+  await openWithLivingLegacy(page, CLAIM_PATH);
+  const code = page.getByRole('textbox', { name: 'The code' });
+  await code.fill('K7QM-9XTR');
+  await expect(page.getByText('8 / 16')).toBeVisible();
+
+  accountId = 'second-collector';
+  await page.evaluate(async () => {
+    const module = await Function('return import("/lib/account/authClient.ts")')();
+    module.authClient.$store.notify('$sessionSignal');
+  });
+  await expect(page.getByText('8 / 16')).toHaveCount(0);
+  await expect(page.getByText('K7QM')).toHaveCount(0);
+  if (await code.count()) await expect(code).toHaveValue('');
+});
+
 test('a late keeper answer for the first piece cannot open the second as yours', async ({ page }) => {
   await mockWork(page);
   await signedIn(page);

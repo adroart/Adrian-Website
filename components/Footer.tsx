@@ -106,7 +106,6 @@ const NewsletterForm: React.FC = () => {
                 type="submit"
                 aria-label="Join the Inner Circle"
                 disabled={status === 'loading'}
-                aria-label="Join the Inner Circle"
                 className="text-wood-500 group-hover:text-bronze-400 transition-colors disabled:opacity-40"
             >
                 <ArrowRight size={18} />
