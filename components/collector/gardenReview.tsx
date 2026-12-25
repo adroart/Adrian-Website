@@ -28,7 +28,8 @@
 import { LASTING_LINE } from '../../data/v2/lastingLine';
 import React, { useState } from 'react';
 import { C, F } from './tokens';
-import { COPY, PLACEHOLDERS, WHO_BIRTHDAY_PURPOSE } from './copy';
+import { COPY, PLACEHOLDERS } from './copy';
+import { WHO_BIRTHDAY_PURPOSE } from './birthdayPurpose';
 import { Brass, Eyebrow, Field, Flag, Ground, Note, RoomBody, RoomHead, TLink } from './ui';
 import type { GardenLive } from './live';
 import type { DreamTier } from './api';

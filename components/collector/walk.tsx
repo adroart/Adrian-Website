@@ -17,7 +17,8 @@
 
 import React, { useState } from 'react';
 import { C, F, VIGNETTE, small } from './tokens';
-import { COPY, PLACEHOLDERS, WHO_BIRTHDAY_PURPOSE } from './copy';
+import { COPY, PLACEHOLDERS } from './copy';
+import { WHO_BIRTHDAY_PURPOSE } from './birthdayPurpose';
 import { Motif } from './drawings';
 import { Area, Body, Brass, ChoiceRow, Eyebrow, Field, Flag, Ground, Head, Lamp, Note, Plus, TLink } from './ui';
 import { Drawing } from './drawings';
