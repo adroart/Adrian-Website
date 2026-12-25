@@ -33,6 +33,13 @@ const SIZES_METRIC = [
   { value: 'large', label: 'Large · 60 to 90 cm' },
   { value: 'statement', label: 'Statement · 90 cm+' },
 ] as const;
+/** First, which kind of piece: the range follows from it (Adrian, 25 December 15:44, in his words:
+ *  "one-of-a-kind, unique custom design or something that is based off something already have").
+ *  Wording waits for his yes. */
+const DESIGN = [
+  { value: 'custom', label: 'One of a kind, a unique custom design' },
+  { value: 'existing', label: 'Based on a design Adrian already has' },
+] as const;
 const COMPLEXITY = [
   { value: 'simple', label: 'Simple' },
   { value: 'layered', label: 'Layered' },
@@ -101,6 +108,8 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
     finishId: config.finishes[1]?.id ?? config.finishes[0]?.id ?? 'painted',
     illumination: 'none',
   }));
+  // Coming from a piece or a room means one of his designs; otherwise the visitor says first.
+  const [design, setDesign] = useState<'custom' | 'existing' | ''>(size ? 'existing' : '');
   const [chosen, setChosen] = useState(false);
   const [currency, setCurrency] = useState('USD');
   const set = <K extends keyof CustomerInputs>(key: K, v: CustomerInputs[K]) => {
@@ -110,14 +119,16 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
 
   const sizes = config.measurementUnit === 'metric' ? SIZES_METRIC : SIZES_IMPERIAL;
   const finishes = useMemo(() => config.finishes.map((f) => ({ value: f.id, label: f.label })), [config]);
-  const range = useMemo(() => customerRange(inputs, config), [inputs, config]);
+  const range = useMemo(() => customerRange({ ...inputs, design: design || undefined }, config), [inputs, design, config]);
   const rangeText = `${formatInCurrency(range.low, currency)} to ${formatInCurrency(range.high, currency)}`;
 
   useEffect(() => {
     onChange({
-      chosen,
+      // No range is shown, or sent, until the kind of design is known.
+      chosen: chosen && !!design,
       range: rangeText,
       lines: [
+        { label: 'Design', value: DESIGN.find((d) => d.value === design)?.label ?? '' },
         { label: 'Size', value: sizes.find((s) => s.value === inputs.sizeCategory)?.label ?? '' },
         { label: 'Complexity', value: COMPLEXITY.find((s) => s.value === inputs.complexity)?.label ?? '' },
         { label: 'Finish', value: finishes.find((s) => s.value === inputs.finishId)?.label ?? '' },
@@ -125,16 +136,17 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
       ],
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chosen, rangeText, inputs, sizes, finishes]);
+  }, [chosen, rangeText, inputs, design, sizes, finishes]);
 
   return (
     <div className="flex flex-col gap-6" data-estimate>
       <p className="v2c-read text-v2-paper-muted max-w-[62ch]">{ESTIMATE_WORDS.intro}</p>
+      <Boxes label="Design" value={design} options={DESIGN} onChange={(v) => { setChosen(true); setDesign(v); }} columns="grid-cols-1 sm:grid-cols-2" />
       <Boxes label="Size" value={inputs.sizeCategory} options={sizes} onChange={(v) => set('sizeCategory', v)} />
       <Boxes label="Complexity" value={inputs.complexity} options={COMPLEXITY} onChange={(v) => set('complexity', v)} columns="grid-cols-3" />
       <Boxes label="Finish" value={inputs.finishId} options={finishes} onChange={(v) => set('finishId', v)} columns="grid-cols-1 sm:grid-cols-3" />
       <Boxes label="Illumination" value={inputs.illumination} options={ILLUMINATION} onChange={(v) => set('illumination', v)} columns="grid-cols-1 sm:grid-cols-3" />
-      <div className="v2c-range" data-estimate-range>
+      {design && <div className="v2c-range" data-estimate-range>
         <div className="flex items-center justify-between gap-4">
           <p className="v2c-label">{ESTIMATE_WORDS.rangeLabel}</p>
           <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency" className="v2c-currency">
@@ -145,7 +157,7 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
         <p className="font-body text-sm text-v2-paper-muted max-w-[62ch]">
           {ESTIMATE_WORDS.note}{currency !== 'USD' && ` ${ESTIMATE_WORDS.approx}`}
         </p>
-      </div>
+      </div>}
     </div>
   );
 };

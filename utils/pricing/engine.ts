@@ -214,7 +214,9 @@ export function customerRange(inputs: CustomerInputs, config: PricingConfig): Cu
     hasProjectionMapping: false,
     designAdjustment: 0,
   };
-  const baseline = calculatePricing(internal, config).productionBaseline;
+  const production = calculatePricing(internal, config).productionBaseline;
+  // A design of its own is drawn for them first; one based on a design he has is not.
+  const baseline = inputs.design === 'custom' ? production * (1 + Math.max(0, config.customDesignPercent ?? 0)) : production;
   return {
     low: roundToNearest(baseline, config.roundTo),
     high: roundToNearest(baseline * (1 + config.designSpreadPercent), config.roundTo),
