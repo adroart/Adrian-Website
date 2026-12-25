@@ -97,11 +97,13 @@ const NewsletterForm: React.FC = () => {
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 required
+                aria-label="Email address"
                 className="bg-transparent w-full outline-none text-wood-200 font-sans text-lg"
             />
             <button
                 type="submit"
                 disabled={status === 'loading'}
+                aria-label="Join the Inner Circle"
                 className="text-wood-500 group-hover:text-bronze-400 transition-colors disabled:opacity-40"
             >
                 <ArrowRight size={18} />
