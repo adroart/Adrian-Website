@@ -281,8 +281,9 @@ const DreamCard: React.FC<{
             (Adrian, 12:34 16 December: "The person is connected to the words...
             The words should touch and move you. So you want to find out more.").
             Who they are, their links and the piece open with the record. */}
+        {card.light ? <span data-card-number data-legacy={card.legacy || undefined} className="v2-claim">{numberText(card.light)}</span> : null}
         <span className="v2-dream-card-sign" data-dream-sign>
-          {who ?? 'Someone'}{where ? `, ${where}` : ''}{card.light ? <span data-card-number data-legacy={card.legacy || undefined} className="v2-claim">{numberText(card.light)}</span> : null}
+          {who ?? 'Someone'}{where ? `, ${where}` : ''}
         </span>
         <span className="v2-dream-card-more">{count > 1 ? `All ${count} answers` : 'Read on'}</span>
         </span>

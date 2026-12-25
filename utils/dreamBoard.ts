@@ -181,11 +181,12 @@ function heldFacts(identity: Identity, art: Artwork | null) {
 }
 
 /** The preview's stand-in arrivals, laid over the works they borrow, so the numbers and filters can be judged. */
-export function withSampleArrivals(cards: readonly BoardCard[], arrivals: readonly Arrival[]): BoardCard[] {
+export function withSampleArrivals(cards: readonly BoardCard[], arrivals: readonly Arrival[], sampleWords: boolean): BoardCard[] {
   const byWork = new Map(arrivals.map((a) => [a.artworkId, a]));
   return cards.map((card) => {
     const a = card.publicCode ? undefined : byWork.get(card.artworkId);
-    if (!a) return card;
+    // Nothing invented is ever laid over words someone really wrote.
+    if (!a || (!sampleWords && hasWords(card))) return card;
     return {
       ...card, light: a.number, legacy: a.legacy, commission: a.commission, claimed: true, glow: a.glow,
       came: a.when || a.where ? { when: a.when, where: a.where } : null,

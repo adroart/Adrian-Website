@@ -129,7 +129,7 @@ export function useDreamBoard(): DreamBoardState {
   }, [field, fieldLoaded, preview]);
   const cards = useMemo(() => {
     const built = buildBoard(FULL_ARCHIVE, field, sample ? SAMPLE_WALL : words ?? []);
-    return arrivals[0]?.sample ? withSampleArrivals(built, arrivals) : built;
+    return arrivals[0]?.sample ? withSampleArrivals(built, arrivals, sample) : built;
   }, [field, words, sample, arrivals]);
 
   const groups = useMemo(() => groupOptions(cards), [cards]);

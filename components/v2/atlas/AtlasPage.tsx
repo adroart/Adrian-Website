@@ -90,8 +90,13 @@ const AtlasPage: React.FC = () => {
     return () => window.clearTimeout(t);
   }, []);
   const openOnBoard = (key: string) => {
-    setFace('dreams');
-    board.open(key);
+    // One change of address: two in a row would each start from the old one, and the first would be lost.
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      p.delete('face');
+      p.set('light', key);
+      return p;
+    }, { preventScrollReset: true });
     document.querySelector('[data-v2="dream-board"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   // A piece's guest book opens over the globe (Adrian, 14:27 UTC 23 December 2026), and

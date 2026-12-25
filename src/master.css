@@ -3437,7 +3437,7 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
 .v2-claim-zero { color: var(--color-v2-ink-muted); border-inline: 1px solid var(--color-v2-line); }
 .v2-claim-next { opacity: 0.6; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .v2-claim-next:hover, .v2-claim-next:focus-visible { opacity: 1; }
-.v2-claim { margin-left: 0.6rem; font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); }
+.v2-claim { position: absolute; left: 1.15rem; bottom: 2.3rem; font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); }
 .v2-glass.v2-claim-card { gap: 0.5rem; padding: 1.1rem 1.25rem; }
 .v2-claim-big { font-family: var(--font-display); font-weight: 200; font-size: 3rem; line-height: 1; color: var(--color-v2-globe-light); }
 .v2-claim-art { width: 100%; max-height: 13rem; object-fit: contain; }
