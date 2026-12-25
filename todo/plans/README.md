@@ -42,6 +42,7 @@ This is a map, not a list of decisions. **What Adrian has decided is in [canon/r
 | `todo/plans/collector-ownership-foundation-implementation.md` | Ownership records, build steps |
 | `todo/plans/collector-phase-1-implementation.md` | First phase, build steps |
 | `todo/plans/collector-wording-workbook.md` | Lines still being worked on |
+| `todo/plans/first-reply.md` | The accepted words for the first reply to someone who asks about a piece. Not sent yet |
 | `todo/plans/collector-design-handoff.md` | Design notes for the caretaker screens |
 | `todo/plans/collector-build-prompt.md` | The prompt that started the caretaker build |
 | `todo/plans/artwork-registry-finish-and-handover.md` | The registry, what is left |
