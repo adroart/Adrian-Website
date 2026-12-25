@@ -111,8 +111,9 @@ import { V2Bar } from './components/v2/foundation/V2Layout';
 
 /** Version 2 is on for this build or host. Every v2 route and swap reads this one flag. */
 const V2 = LAUNCH_FLAGS.artExperience;
-/** /atlas keeps the collector field page while livingLegacy routes it there (structure.md, Routes). */
-const V2_ATLAS = V2 && !LAUNCH_FLAGS.livingLegacy;
+/** Version 2 has one Atlas (canon R4, H13), also once keepers can register (livingLegacy). The collector field
+ *  page answers /atlas only on the older site. */
+const V2_ATLAS = V2;
 /** The keeper's screens with a pretend piece, for Adrian to walk (R13): on the version 2 preview, never on the public site. */
 const COLLECTOR_WALK = import.meta.env.DEV || isPreview();
 
@@ -174,10 +175,13 @@ const SiteShell: React.FC = () => {
   // Older public pages on a version 2 host wear the version 2 bar and end at
   // the globe, so there is one menu everywhere (canon/journeys.md, gap J1).
   const wearsBar = wearsV2Bar(location.pathname, { enabled: V2, atlas: V2_ATLAS });
-  // The account belongs to the caretaker's house: on version 2 it has no menu,
-  // only one way back (canon/journeys.md, provisional decision 3).
-  const isAccountHouse = V2 && (location.pathname === '/account' || location.pathname.startsWith('/account/'));
-  const isChromeless = isInvoice || isViewing || isCollector || isV2 || wearsBar || isAccountHouse;
+  // The account, a piece's own record and the code index are the keeper's house: on
+  // version 2 they have no menu, only one way back (canon R7, journeys.md decision 3).
+  const isAccount = location.pathname === '/account' || location.pathname.startsWith('/account/');
+  const isHouse = V2 && (isAccount || location.pathname.startsWith('/works/') || location.pathname === '/qr');
+  // These rooms draw their own look and take only version 2's two faces (canon D20).
+  const takesFaces = isHouse || (V2 && (isViewing || isWelcome));
+  const isChromeless = isInvoice || isViewing || isCollector || isV2 || wearsBar || isHouse;
   // Theme follows the user's dark-mode preference so the nav explicitly matches.
   // Home keeps DARK regardless because the hero is always dark (dark-preserve).
   // GenerativeBackground reads isDarkMode separately for canvas colors.
@@ -191,14 +195,15 @@ const SiteShell: React.FC = () => {
 
       {wearsBar && <div className="v2 contents" data-v2-shell="worn"><V2Bar /></div>}
 
-      {isAccountHouse && (
-        <p className="v2 px-5 md:px-8 pt-6 v2-data text-v2-ink-muted" data-account-way-back>
+      {isHouse && (
+        <p className="v2 px-5 md:px-8 pt-6 v2-data text-v2-ink-muted flex justify-between gap-6" data-account-way-back>
           <Link to="/" className="underline underline-offset-4 hover:text-v2-ink">Into the artist’s website</Link>
+          {!isAccount && <Link to="/account" className="underline underline-offset-4 hover:text-v2-ink">Your account</Link>}
         </p>
       )}
 
       {/* Site review 23 Dec: the older pages that wear the version 2 bar take its headings and buttons too (data-v2-worn in master.css). */}
-      <main id="main-content" data-v2-worn={wearsBar || undefined}>
+      <main id="main-content" data-v2-worn={wearsBar || undefined} data-v2-house={takesFaces || undefined}>
         <div key={location.pathname} className="route-fade-in">
           <Routes>
             {V2 ? (
@@ -273,7 +278,7 @@ const SiteShell: React.FC = () => {
             <Route path="/poetry" element={<Poetry />} />
             <Route path="/poetry/:slug" element={<PoetryTrack />} />
             {!V2 && <Route path="/about" element={<About />} />}
-            <Route path="/inquire" element={<Inquire />} />
+            <Route path="/inquire" element={V2 ? <InquireV2 /> : <Inquire />} />
             <Route path="/shop" element={LAUNCH_FLAGS.shopEnabled ? <Store /> : <Navigate to={LAUNCH_FLAGS.artExperience ? '/commission' : '/inquire'} replace />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
@@ -368,6 +373,15 @@ const App: React.FC = () => (
     </DarkModeProvider>
   </AccountProvider>
 );
+
+/** Version 2 has one commission conversation, at /commission (canon R9, R22; journeys.md J12). The older form
+ *  stays for asking about one piece, whose choices travel in the address or in the link itself. */
+const InquireV2: React.FC = () => {
+  const location = useLocation();
+  const state = location.state as { piece?: unknown; mode?: unknown } | null;
+  const aboutAPiece = new URLSearchParams(location.search).has('piece') || !!state?.piece || !!state?.mode;
+  return aboutAPiece ? <Inquire /> : <Navigate to="/commission" replace />;
+};
 
 /** Version 2: the PR 180 /collection page is dropped. Its address keeps its
  *  filters and lands on See all, e.g. /collection?available=1. */

@@ -20,7 +20,7 @@ const ROOMS = [
   '/', '/creations', '/creations?view=all', '/making', '/commission',
   '/commission/spaces', '/commission/personal', '/about', '/atlas',
   '/creations/creation-unfolding', '/creations/doorways-of-the-unknown-48',
-  '/room/doorways-of-the-unknown-48', '/studio', '/writings', '/poetry', '/inquire', '/privacy', '/terms',
+  '/room/doorways-of-the-unknown-48', '/studio', '/writings', '/poetry', '/inquire?piece=UL-102&mode=purchase', '/privacy', '/terms',
 ];
 const HIDDEN = [
   '/door', '/account', '/qr', '/collector', '/no-such-page', '/creations/no-such-piece', '/room/no-such-piece',
@@ -58,6 +58,7 @@ test.describe('launch rehearsal: what the public sees', () => {
       // No stand-in reaches the public.
       await expect(page.locator('[data-honest-label="placeholder"]')).toHaveCount(0);
       await expect(page.locator('[data-placeholder]')).toHaveCount(0);
+      await expect(page.locator('[data-sample-stamp]')).toHaveCount(0);
       const text = await page.locator('body').innerText();
       expect(text).not.toMatch(/\bplaceholder\b|\bstand-in\b|lorem ipsum|\(C\d{1,2}\)|waiting for C\d/i);
       expect(text).not.toMatch(/[–—]/);

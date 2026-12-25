@@ -19,6 +19,11 @@ mock.module('../functions/api/_lib/auth.js', { namedExports: {
   requireAdmin: async () => new Response('{}', { status: 401 }),
   isSameOrigin: (request: Request) => request.headers.get('origin') === new URL(request.url).origin,
 }});
+const admin = await import('../functions/api/_lib/admin.js');
+mock.module('../functions/api/_lib/admin.js', { namedExports: {
+  ...admin, requireRegistryUnlock: async () => ({ userId: 'adrian', email: 'adrian@example.com' }),
+}});
+const { onRequest: maintenance } = await import('../functions/api/admin/maintenance/[id]/actions.js');
 const { onRequest: people } = await import('../functions/api/keeper/people.js');
 const { onRequest: join } = await import('../functions/api/keeper/join.js');
 const { onRequest: bind } = await import('../functions/api/keeper/bind.js');
@@ -80,7 +85,7 @@ async function setUp(migrations = files) {
     VALUES ('lineage-first','kp',1,'first_bound','${at}',NULL,'${'b'.repeat(64)}','{}');
     INSERT INTO artwork_claim_evidence (id,keeper_piece_id,actor_user_id,verified_email,outcome,created_at)
     VALUES ('evidence-first','kp','maya','maya@example.com','first_bound','${at}');`);
-  env = { DB: d1(database), RESEND_API_KEY: 'test' };
+  env = { DB: d1(database), RESEND_API_KEY: 'test', REGISTRY_STEP_UP_SECRET: 's'.repeat(43) };
 }
 beforeEach(async () => {
   LAUNCH_FLAGS.livingLegacy = true;
@@ -114,6 +119,17 @@ const list = async (who = 'maya') => (await send(who, people, undefined, { metho
 const keeper = () => (database.prepare("SELECT keeper_user_id FROM keeper_pieces WHERE id='kp'").get() as any).keeper_user_id;
 const status = async (who: string) => (await send(who, pieceStatus, undefined, { method: 'GET', query })).body;
 const scan = (who: string) => send(who, bind, { publicCode, ownershipCode: code });
+const open = () => ({ ...database.prepare(`SELECT
+  (SELECT COUNT(*) FROM artwork_claim_requests WHERE status = 'pending') AS requests,
+  (SELECT COUNT(*) FROM claim_silence_windows WHERE status IN ('open', 'reminded')) AS windows`).get() });
+const adrianMovesItTo = async (who: string) => {
+  const response: Response = await maintenance({ env, params: { id: 'kp' }, request: new Request('https://example.test/', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      action: 'transfer_steward', targetEmail: `${who}@example.com`, transferKind: 'gift', reason: 'Settled by hand.',
+      idempotencyKey: 'by-hand', expectedStewardVersion: (database.prepare("SELECT steward_version AS v FROM keeper_pieces WHERE id='kp'").get() as any).v,
+    }) }) });
+  return { status: response.status, body: await response.json() as any };
+};
 async function joins(who: string, role = 'family') {
   assert.equal((await ask(who, role)).status, 201);
   assert.equal((await send(who, join, { token: tokenIn(mailTo(who).at(-1)!), answer: true })).status, 200);
@@ -367,6 +383,75 @@ describe('when things change', () => {
     await runClaimSilenceSweep(env, { now: day(62) });
     assert.equal(keeper(), 'sam');
     assert.equal((await status('sam')).byYou, true);
+  });
+
+  it('silence passes it to the first who asked: the other is told, and can ask the new keeper', async () => {
+    await scan('noa');
+    await scan('ira');
+    for (const n of [7.1, 21.1, 28.1, 31, 53]) await runClaimSilenceSweep(env, { now: day(n) });
+    mails = [];
+    await runClaimSilenceSweep(env, { now: day(62) });
+    const [kept, other] = keeper() === 'noa' ? ['noa', 'ira'] : ['ira', 'noa'];
+    assert.equal(keeper(), kept);
+    assert.deepEqual(open(), { requests: 0, windows: 0 });
+    assert.equal(mailTo(other).length, 1);
+    assert.match(mailTo(other)[0].html, /passed to someone else/);
+    assert.doesNotMatch(mailTo(other)[0].html, new RegExp(kept, 'i'));
+    mails = [];
+    await runClaimSilenceSweep(env, { now: day(63) });
+    assert.equal(mails.length, 0, 'told once');
+    assert.equal((await scan(other)).status, 202);
+    assert.equal(mailTo(kept).length, 1);
+  });
+
+  it('handed over in person: whoever else was asking is told', async () => {
+    await scan('stranger');
+    await send('maya', handOver, { publicCode });
+    mails = [];
+    assert.equal((await scan('noa')).status, 200);
+    assert.deepEqual(open(), { requests: 0, windows: 0 });
+    assert.equal(mailTo('stranger').length, 1);
+    assert.equal(mailTo('noa').length, 1);
+  });
+
+  it('the main keeper looking begins the thirty days again for everyone who is asking', async () => {
+    await scan('noa');
+    await scan('ira');
+    assert.ok((await status('maya')).pendingClaim);
+    assert.equal((database.prepare('SELECT COUNT(*) AS n FROM claim_silence_seen').get() as any).n, 2);
+  });
+
+  it('a yes whose letter did not go out is written again by the timed run, and only then', async () => {
+    await scan('noa');
+    await scan('ira');
+    await send('maya', handOver, { publicCode });
+    mailWorks = false;
+    assert.equal((await scan('noa')).status, 200);
+    mailWorks = true;
+    mails = [];
+    await runClaimSilenceSweep(env, { now: day(1) });
+    assert.match(mailTo('noa')[0].html, /has let/);
+    assert.match(mailTo('maya')[0].html, /You let/);
+    assert.equal(mails.length, 2);
+    await runClaimSilenceSweep(env, { now: day(2) });
+    assert.equal(mails.length, 2);
+  });
+
+  it('Adrian moves it: requests end, and everyone it touches hears', async () => {
+    await joins('sam', 'second');
+    await scan('ira');
+    await scan('stranger');
+    mails = [];
+    const moved = await adrianMovesItTo('ira');
+    assert.equal(moved.status, 200, JSON.stringify(moved.body));
+    assert.equal(keeper(), 'ira');
+    assert.deepEqual(open(), { requests: 0, windows: 0 });
+    for (const who of ['maya', 'sam', 'ira', 'stranger']) assert.equal(mailTo(who).length, 1, who);
+    assert.match(mailTo('ira')[0].subject, /is with you now/);
+    assert.equal((database.prepare("SELECT status FROM artwork_claim_requests WHERE requester_user_id='ira'").get() as any).status, 'approved');
+    mails = [];
+    await runClaimSilenceSweep(env, { now: day(40) });
+    assert.equal(mails.length, 0, 'no days are carried over to the new keeper');
   });
 
   it('a letter still waiting ends when the piece passes on', async () => {

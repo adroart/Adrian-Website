@@ -96,15 +96,15 @@ export const INQUIRE_WORDS = {
 /** WhatsApp from the live inquiry page, international format without +. */
 export const WHATSAPP_NUMBER = '18313259164';
 
-/** The live page's common questions, word for word. */
+/** The live page's common questions. How long things take is in Adrian's own words of 24 December 2026 (canon S14). */
 export const COMMON_QUESTIONS = [
   {
     q: 'How long does a commission take?',
-    a: "Personal pieces typically take 4 to 8 weeks from our first conversation to completion. Spatial commissions and installations vary widely depending on scope, anywhere from 2 months to a year. We'll establish a timeline together once the vision is clear.",
+    a: "All pieces are different. It depends on whether it's already designed or not, and on the workload. After we meet, we determine the timeline for it.",
   },
   {
     q: 'Where do pieces ship from?',
-    a: 'Most pieces are created in my studio and ship internationally. Ready-to-ship items typically arrive within 2 to 3 weeks. Commissioned work ships upon completion. I handle packaging personally to ensure safe arrival.',
+    a: 'Most pieces are created in my studio and ship internationally. Something I already have on hand, ready to go, is around two weeks. Custom things like frames and lighting take longer. Commissioned work ships upon completion. I handle packaging personally to ensure safe arrival.',
   },
   {
     q: 'What sizes are available?',
@@ -158,7 +158,7 @@ export const SPACES_FLOW: DoorFlow = {
   forText: 'For an installation',
   lead: 'When you walk into a space, there is something you can feel. I love creating spaces that bring this through. Installations. Tea houses. Stages. The art, the ceremony, the intention. All in service of what happens between people when presence is held.',
   more: [
-    'In Santa Cruz, I co-founded the Hide Gallery, which won Best Art Gallery. I helped launch First Friday, which grew from a handful of galleries into something the whole city came out for. I worked with the city and ArtSpace to bring the Tannery Lofts into being, housing for artists. Ten Burning Man festivals. The 150-foot stage for Arise. Ceremonies, parties, shows.',
+    'In Santa Cruz, I co-founded the Hide Gallery, which won Best Art Gallery. I helped launch First Friday, which grew from a handful of galleries into something the whole city came out for. I worked with the city and ArtSpace to bring the Tannery Lofts into being, housing for artists. Burning Man festivals. The 150-foot stage for Arise. Ceremonies, parties, shows.',
     'Now I design tea houses and spaces where people can gather. The art, the space, the ceremony. All in service of what happens between people when presence is held.',
   ],
   path: ['Conversation', 'Estimate', 'Direction', 'Making', 'Installation'],

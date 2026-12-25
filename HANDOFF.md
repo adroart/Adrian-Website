@@ -18,7 +18,7 @@ Two features merged or pending merge to `main`:
 
 ## Next
 
-- **Owner: rotate `sk_live_`** in Stripe dashboard + Cloudflare Pages env (compromised key flagged in `SECURITY.md`).
+- **Owner: delete the exposed Clerk key** (`sk_live_`, see `SECURITY.md`). It was never a Stripe key, and Clerk is no longer used.
 - **Owner: provision account admin variables** from
   `docs/account-admin-runbook.md`, including `ADMIN_EMAILS` and a separate
   `REGISTRY_STEP_UP_SECRET`.

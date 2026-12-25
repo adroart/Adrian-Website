@@ -52,7 +52,7 @@ test('a piece\'s wall: the piece large, words under each writer\'s name and tag,
 test('before the wall opens, the preview shows labelled sample words', async ({ page }) => {
   await stub(page, 'closed');
   await page.goto('/wall/UL-102?notes=1');
-  await expect(page.locator('[data-honest-label="placeholder"]')).toBeVisible();
+  await expect(page.locator('[data-sample-stamp]')).toBeVisible();
   expect(await page.locator('[data-wall-post]').count()).toBeGreaterThan(1);
 });
 

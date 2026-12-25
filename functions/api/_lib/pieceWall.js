@@ -318,8 +318,13 @@ export async function guestIdFor(token) {
   return `guest-${(await sha256Hex(`piece-wall-guest:${token}`)).slice(0, 40)}`;
 }
 
-export async function ipHashFor(ip) {
-  return sha256Hex(`piece-wall-from:${String(ip || 'unknown')}`);
+/**
+ * A sender's address, scrambled. The secret matters: without it, anyone holding
+ * the hashes could try every address there is until one matched.
+ */
+export async function ipHashFor(ip, env) {
+  const secret = env?.CARETAKER_PASSING_SECRET || env?.REGISTRY_STEP_UP_SECRET || '';
+  return sha256Hex(`piece-wall-from:${secret}:${String(ip || 'unknown')}`);
 }
 
 /**

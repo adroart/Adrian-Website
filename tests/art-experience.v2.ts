@@ -26,8 +26,8 @@ const ROUTES: Array<[string, boolean]> = [
   ['/creations', false], // Wander: the globe foot lives on See all
   ['/creations?view=all', true],
   [PIECE, true],
-  ['/room/doorways-of-the-unknown-48', true],
-  ['/gallery', true],
+  ['/room/doorways-of-the-unknown-48', false], // one screen with its ordering in the panel (Adrian, 19 December)
+  ['/gallery', false], // Spaces is the same one screen (H14)
   ['/making', false], // ends on the pull back to the globe, like the opening (P48)
   ['/atlas', false], // the Atlas is the globe
   ['/commission', true],
@@ -101,6 +101,22 @@ test('See all shows baked cut-outs, so no white stands behind a piece (A33)', as
   await expect(cut).toHaveAttribute('src', /^\/v2\/cutouts\//);
   await expect(cut).toHaveAttribute('srcset', /cutouts-small/);
   expect(await page.locator('img[data-cutout]').count()).toBeGreaterThan(100);
+});
+
+test('See all finds a piece by name, and the search is in the address so it can be shared', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations?view=all');
+  const search = page.getByRole('searchbox', { name: 'Search pieces' });
+  await search.fill('doorways');
+  await expect(page).toHaveURL(/q=doorways/);
+  await expect(page.locator('[data-v2="collection"] ul li')).toHaveCount(1);
+  await expect(page.locator('[data-v2="collection"] ul li')).toContainText('Doorways Of The Unknown');
+  await page.goto('/creations?q=doorways');
+  await expect(page.locator('[data-collection-view="all"]')).toBeVisible();
+  await expect(search).toHaveValue('doorways');
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page).not.toHaveURL(/q=/);
+  await expect.poll(() => page.locator('[data-v2="collection"] ul li').count()).toBeGreaterThan(100);
 });
 
 test('the old /collection address lands on See all with its filters', async ({ page }) => {
@@ -214,7 +230,7 @@ test('collector isolation: no v2 furniture inside the collector house', async ({
 
 test('one menu everywhere: older public pages wear the v2 bar and end at the globe (journeys J1, J7)', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  for (const path of ['/writings', '/inquire', '/privacy', '/no-such-page']) {
+  for (const path of ['/writings', '/inquire?piece=UL-102&mode=purchase', '/privacy', '/no-such-page']) {
     await page.goto(path);
     const bar = page.locator('[data-v2-furniture="menu"]');
     await expect(bar, path).toHaveCount(1);
@@ -1280,7 +1296,7 @@ test('P33: a close-up on the left swaps into the picture, and the whole piece is
   await expect(frame).toHaveAttribute('data-look-now', 'whole');
 });
 
-test('In your room: thirty rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
+test('In your room: thirty-six rooms, the work clears the furniture, and true size remembers the card', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
   await openTab(page, 'room');
@@ -1294,6 +1310,8 @@ test('In your room: thirty rooms, the work clears the furniture, and true size r
     // Round 9 (R46), on the preview only.
     'Hotel reception', 'Retreat reception', 'Hotel suite', 'Yoga studio', 'Villa', 'Private dining', 'Stair landing', 'Waiting room', 'Tasting room',
     'Hallway', 'Office', 'Lobby', 'Terrace', 'Garden wall', 'Tea house',
+    // Round 10 (R46), on the preview only.
+    'Cafe', 'Boutique', 'Company reception', 'Sound healing room', 'Bathroom', 'Study',
   ]);
   expect((await rooms.first().boundingBox())!.height).toBeGreaterThan(60);
   await expect(page.locator('[data-room-hang]')).toHaveCount(0);
@@ -1774,7 +1792,7 @@ test('Adrian page keeps the live About order, words and pictures, with a reading
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Adrian Rasmussen');
   await expect(page.locator('section[id^="about-"] h2')).toHaveText(['The Root', 'The Path', 'Connection', 'The Team', 'Creation as Practice']);
   await expect(page.locator('[data-about-timeline] li')).toHaveCount(4);
-  await expect(page.locator('[data-about-film] source')).toHaveAttribute('src', /1659598159715_vc8cqr-browser\.mp4$/);
+  await expect(page.locator('[data-about-film] source')).toHaveAttribute('src', /\/v2\/film\/about\/star-dance\.mp4$/);
   await expect(page.locator('[data-about-index] a')).toHaveText(['Intro', 'The Root', 'The Path', 'Connection', 'The Team', 'Practice']);
   await page.locator('#about-connection').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-about-index] a[aria-current="true"]')).toHaveText('Connection');
@@ -2082,4 +2100,12 @@ test('the opening passes from the works to the commission, his words and the wri
   const dim = await quote.evaluate((el) => [...el.querySelectorAll('span > span')].filter((s) => Number(getComputedStyle(s).opacity) < 0.99).length);
   expect(dim).toBe(0);
   await expect(page.locator('.v2-pass-thread')).toHaveCount(2);
+});
+
+test('an address that leads nowhere says so in the tab, for a piece, a room and a writing', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  for (const path of ['/creations/nope', '/room/nope', '/writings/nope']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(/^Page not found/);
+  }
 });

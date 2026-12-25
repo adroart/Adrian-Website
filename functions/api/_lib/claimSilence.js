@@ -53,6 +53,8 @@ import {
 import { showLightAfterPassing } from './pieceLight.js';
 import { refreshPieceRecord } from './pieceRecordRefresh.js';
 import { createClaimAnswerLink } from './claimAnswer.js';
+import { closeRequestsStatements, tellClosedRequests } from './closeRequests.js';
+import { ADRIAN_ACTOR, SILENCE_PASS_ACTOR } from './systemActors.js';
 import {
   REGISTRY_CONTACT, pieceLink, pieceTitle, registryLetter, sendRegistryEmail,
 } from './registryMail.js';
@@ -67,14 +69,7 @@ export const SILENCE_REMINDER_SCHEDULE = [
 ];
 /** The last reminder must have soaked this long before a pass may execute. */
 export const SILENCE_PASS_SOAK_DAYS = 2;
-/** System actor recorded on the pass's maintenance event and claim approval. */
-export const SILENCE_PASS_ACTOR = {
-  userId: 'system-silence-pass',
-  email: 'registry-silence@adrianrasmussen.com',
-};
-
-/** Adrian's own answer, from the letter that asks for it. */
-const ADRIAN_ACTOR = { userId: 'system-adrian-answer', email: REGISTRY_CONTACT };
+export { SILENCE_PASS_ACTOR };
 /** Adrian is asked again this many days into the second wait. */
 const SECOND_WAIT_REMINDER_DAYS = 21;
 
@@ -455,8 +450,8 @@ async function sendDueReminders(db, env, { piece, window }, now) {
 
 /**
  * The keeper opened their piece while someone was asking for it. Looking is
- * not an answer, but it is not silence either: the thirty days begin again.
- * Returns the new last day, or null while the switch is off.
+ * not an answer, but it is not silence either: the thirty days begin again,
+ * for this request. Call it for every open one. Returns the new last day, or null while the switch is off.
  */
 export async function noteKeeperSeen(db, windowId, now) {
   if (!pieceIsKeyEnabled()) return null;
@@ -612,8 +607,8 @@ function passEligible(window, reminders, now) {
  *
  * `letGoBy` is the present keeper, or Adrian once asked, saying yes before the wait is over:
  * the same transfer under the same key, committed on their word instead of
- * their silence. Its claim and window are settled inside the same batch, and
- * the window reads 'superseded' because 'passed' means the silence ran out.
+ * their silence. Its window then reads 'superseded', because 'passed' means the
+ * silence ran out. Everyone else's request ends in the same batch either way.
  */
 async function executeSilencePass(db, env, { piece, window, letGoBy = null }, now) {
   const dbEnv = { DB: db };
@@ -624,6 +619,7 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
   // authorizes the pass; it does not backdate ownership.
   const transferAt = now;
   const transferKind = 'inheritance';
+  const actor = letGoBy || SILENCE_PASS_ACTOR;
   const reason = letGoBy
     ? letGoBy === ADRIAN_ACTOR
       ? `adrian_let_go: the keeper stayed silent and Adrian passed the piece to the claimant (claim ${window.claim_id}).`
@@ -650,11 +646,10 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
       `UPDATE claim_silence_windows SET status = 'passed', passed_at = ?2
         WHERE id = ?1 AND status IN ('open', 'reminded')`,
     ).bind(window.window_id, now).run();
-    await db.prepare(
-      `UPDATE claim_silence_windows SET status = 'superseded'
-        WHERE keeper_piece_id = ?1 AND id <> ?2 AND status IN ('open', 'reminded')`,
-    ).bind(keeperPieceId, window.window_id).run();
     if (transferIntentId && fresh) {
+      await tellClosedRequests({ ...env, DB: db }, {
+        keeperPieceId, pieceId: piece.piece_id, byUserId: actor.userId, at: transferAt,
+      });
       await sendBackupMovedNotice({ ...env, DB: db }, { userId: piece.keeper_user_id, pieceId: piece.piece_id });
       await tellSecondKeeperMoved({ ...env, DB: db }, { to: secondKeeperEmail, pieceId: piece.piece_id });
       await showLightAfterPassing({ ...env, DB: db }, { transferIntentId });
@@ -798,7 +793,7 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
       eventType: 'steward_transferred',
       keeperPieceId,
       artworkId: piece.piece_id,
-      authorization: letGoBy || SILENCE_PASS_ACTOR,
+      authorization: actor,
       reason,
       before,
       after,
@@ -808,18 +803,10 @@ async function executeSilencePass(db, env, { piece, window, letGoBy = null }, no
     },
     expectedVersion: piece.steward_version,
     beforeStatements: [
-      ...(letGoBy ? [
-        db.prepare(
-          `UPDATE artwork_claim_requests
-              SET status = CASE WHEN id = ?2 THEN 'approved' ELSE 'declined' END,
-                  resolved_at = ?3, resolved_by_user_id = ?4
-            WHERE keeper_piece_id = ?1 AND status = 'pending'`,
-        ).bind(keeperPieceId, window.claim_id, transferAt, letGoBy.userId),
-        db.prepare(
-          `UPDATE claim_silence_windows SET status = 'superseded'
-            WHERE keeper_piece_id = ?1 AND status IN ('open', 'reminded')`,
-        ).bind(keeperPieceId),
-      ] : []),
+      ...closeRequestsStatements(db, {
+        keeperPieceId, toUserId: targetUserId, byUserId: actor.userId, at: transferAt,
+        exceptWindowId: letGoBy ? null : window.window_id,
+      }),
       intentStatement,
       partyStatement('from', before.keeperUserId, fromRef),
       partyStatement('to', targetUserId, toRef),
@@ -879,7 +866,7 @@ export async function evaluateSilence(db, env, selector, now) {
     remindersSent += await sendDueReminders(db, env, { piece, window }, now);
   }
 
-  // Oldest eligible window wins the pass; the pass itself supersedes the rest.
+  // Oldest eligible window wins the pass; the pass itself closes the rest.
   for (const window of windows) {
     const since = await silentSinceSeen(db, env, { piece, window }, now);
     remindersSent += since.sent;
@@ -900,7 +887,8 @@ async function retryCompletionDeliveries(db, env, windowId, now) {
   const row = await db.prepare(
     `SELECT window.id AS window_id, keeper.piece_id, keeper.public_code,
             claim.requester_email, prior.email AS steward_email,
-            claimant.email AS claimant_email
+            claimant.email AS claimant_email,
+            event.administrator_user_id AS answered_by
        FROM claim_silence_windows window
        JOIN artwork_claim_requests claim ON claim.id = window.claim_request_id
        JOIN keeper_pieces keeper ON keeper.id = window.keeper_piece_id
@@ -909,16 +897,18 @@ async function retryCompletionDeliveries(db, env, windowId, now) {
        LEFT JOIN artwork_transfer_intents intent ON intent.maintenance_event_id = event.id
        LEFT JOIN user prior ON prior.id = intent.expected_from_user_id
        LEFT JOIN user claimant ON claimant.id = intent.target_user_id
-      WHERE window.id = ?1 AND window.status = 'passed'`,
+      WHERE window.id = ?1 AND (window.status = 'passed' OR event.id IS NOT NULL)`,
   ).bind(windowId).first();
   if (!row) return { checked: 0, sent: 0 };
   const title = await pieceTitle(env, row.piece_id);
   const link = pieceLink(env, { pieceId: row.piece_id, publicCode: row.public_code });
+  const letGoBy = row.answered_by === ADRIAN_ACTOR.userId ? ADRIAN_ACTOR
+    : row.answered_by && row.answered_by !== SILENCE_PASS_ACTOR.userId ? { userId: row.answered_by } : null;
   let sent = 0;
   if (row.steward_email) {
     const result = await sendDurableDelivery(db, env, {
       windowId, kind: 'completion_steward', to: row.steward_email,
-      message: passEmail(title, 'steward', link, null), now,
+      message: passEmail(title, 'steward', link, letGoBy), now,
     });
     if (result.sent && !result.replayed) sent += 1;
   }
@@ -926,7 +916,7 @@ async function retryCompletionDeliveries(db, env, windowId, now) {
   if (claimantEmail) {
     const result = await sendDurableDelivery(db, env, {
       windowId, kind: 'completion_claimant', to: claimantEmail,
-      message: passEmail(title, 'claimant', link, null), now,
+      message: passEmail(title, 'claimant', link, letGoBy), now,
     });
     if (result.sent && !result.replayed) sent += 1;
   }
@@ -962,7 +952,12 @@ export async function runClaimSilenceSweep(env, { now, cursor = '', limit = 25 }
        FROM claim_silence_windows window
       WHERE window.id > ?1
         AND (window.status IN ('open', 'reminded') OR (
-          window.status = 'passed' AND (
+          -- moved by silence, or by a yes: that window is 'superseded' and its
+          -- own transfer event tells it from a request that was only closed
+          (window.status = 'passed' OR (window.status = 'superseded' AND EXISTS (
+            SELECT 1 FROM registry_maintenance_events event
+             WHERE event.idempotency_key = 'silence-pass:' || window.id
+          ))) AND (
             NOT EXISTS (SELECT 1 FROM claim_silence_deliveries delivery
               WHERE delivery.window_id = window.id AND delivery.kind = 'completion_steward')
             OR NOT EXISTS (SELECT 1 FROM claim_silence_deliveries delivery
@@ -986,7 +981,7 @@ export async function runClaimSilenceSweep(env, { now, cursor = '', limit = 25 }
   let passed = 0;
   let completionSent = 0;
   for (const row of page) {
-    if (row.status === 'passed') {
+    if (row.status === 'passed' || row.status === 'superseded') {
       completionSent += (await retryCompletionDeliveries(env.DB, env, row.id, now)).sent;
     } else {
       await retryInitialDelivery(env.DB, env, row.id, now);

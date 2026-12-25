@@ -158,20 +158,28 @@ const Viewing: React.FC<{ data?: ViewingData }> = ({ data: dataProp }) => {
   // Three sources, in order: explicit prop (the desk's live preview), a token
   // fetch (a real shared viewing), or the baked-in sample (token === 'sample'
   // or no token, for design/testing).
+  const isShared = !dataProp && !!token && token !== 'sample';
   const [fetched, setFetched] = useState<ViewingData | null>(null);
+  const [missing, setMissing] = useState(false);
   useEffect(() => {
-    if (dataProp || !token || token === 'sample') return;
+    setFetched(null);
+    setMissing(false);
+    if (!isShared) return;
     let live = true;
     fetch(`/api/viewings/${encodeURIComponent(token)}`)
       .then((r) => r.json())
       .then((d) => {
-        if (live && d?.ok) setFetched(d.viewing as ViewingData);
+        if (!live) return;
+        if (d?.ok) setFetched(d.viewing as ViewingData);
+        else setMissing(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) setMissing(true);
+      });
     return () => {
       live = false;
     };
-  }, [dataProp, token]);
+  }, [isShared, token]);
 
   const data: ViewingData = dataProp ?? fetched ?? SAMPLE_VIEWING;
 
@@ -233,6 +241,20 @@ const Viewing: React.FC<{ data?: ViewingData }> = ({ data: dataProp }) => {
       setRequesting(false);
     }
   };
+
+  // A shared link never shows the sample: someone else's name and pieces would be the first thing they read.
+  if (isShared && !fetched) {
+    return (
+      <div className="min-h-screen bg-surface-page text-wood-900 px-6 pt-32" aria-busy={!missing}>
+        {missing && (
+          <div className="max-w-xl mx-auto" role="status">
+            <h1 className="font-display text-4xl">Viewing not available</h1>
+            <p className="font-sans text-wood-800 mt-4">This viewing link could not be found or is no longer active.</p>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-surface-page text-wood-900 pb-28">
@@ -324,7 +346,7 @@ const Viewing: React.FC<{ data?: ViewingData }> = ({ data: dataProp }) => {
               {data.recommendation.closing}
             </p>
           )}
-          <p className="font-display italic text-wood-600 text-xl mt-2">— {data.recommendation.signature || 'Adrian'}</p>
+          <p className="font-display italic text-wood-600 text-xl mt-2">{data.recommendation.signature || 'Adrian'}</p>
         </section>
       )}
 

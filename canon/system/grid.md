@@ -44,7 +44,7 @@ Short names for the sources used below:
 | LEGACY | `todo/plans/archive/living-legacy.md` (superseded in placement, kept for the dream) |
 | REGISTRY | `docs/registry-master-reference.md` and `docs/superpowers/specs/2026-07-13-complete-artwork-registry-design.md` |
 | RECONNECT | `docs/superpowers/specs/2026-08-10-artist-verified-sales-and-reconnection-design.md` |
-| REHEARSAL | `docs/rehearsal-2026-12-15.md` |
+| REHEARSAL | `docs/rehearsal-2026-12-15.md`, and `docs/rehearsal-2026-12-25.md` for keeping and passing on |
 | RECORD | `docs/piece-record-format.md` and `docs/registry-custodian-guide.md` |
 | MC-ATLAS | mandalacodes `todo/plans/atlas-interface-redesign.md` |
 | MC-DIM | mandalacodes `todo/plans/atlas-dim-world.md` |
@@ -183,7 +183,7 @@ Older models, named so nobody rebuilds them: the four rings with everything off 
 
 ## 6 · What is built, and what is not
 
-Everything below sits behind one switch, `livingLegacy`, which is off. Nothing of the collector experience is public yet. The rehearsal of 15 December ran the real functions end to end on a private copy: 166 checks passed, none failed.
+Everything below sits behind one switch, `livingLegacy`, which is off. Nothing of the collector experience is public yet. The rehearsal of 15 December ran the real functions end to end on a private copy: 166 checks passed, none failed. The rehearsal of 25 December ran keeping and passing on the same way, fixed what broke, and brought the site back from its copy.
 
 **Built and rehearsed**
 

@@ -169,6 +169,19 @@ function pieceRoute(art: Artwork, path: string, canonicalPath: string): Route {
             }),
         },
     ];
+    // The way down to the piece, for search results: Works, its series, the piece. Version 2's words for the menu.
+    if (V2) {
+        const crumbs = [
+            { name: 'Works', item: `${SITE}/creations` },
+            ...(art.series ? [{ name: art.series, item: `${SITE}/creations?view=all&series=${encodeURIComponent(art.series)}` }] : []),
+            { name: art.title, item: `${SITE}${canonicalPath}` },
+        ];
+        schema.push({
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, ...c })),
+        });
+    }
 
     return {
         path,
