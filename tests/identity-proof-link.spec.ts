@@ -36,6 +36,7 @@ test('opens exact identity proof without entering the fabrication or activation 
   const download = page.getByRole('button', { name: 'Download the identity copy' });
   await expect(page.getByRole('heading', { name: 'Unlock the private registry' })).toBeVisible();
   await expect(download).toHaveCount(0);
+  await page.getByText('Use the registry secret instead').click();
   await page.getByLabel('Registry unlock secret').fill('fixture-only');
   await page.getByRole('button', { name: 'Unlock registry' }).click();
   await expect(page.getByRole('heading', { name: 'Prove the identity copy' })).toBeVisible();

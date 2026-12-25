@@ -498,7 +498,9 @@ export const CodePage: React.FC<Props> = ({
             onKeyDown={onKeyDown}
             onFocus={() => setInputFocused(true)}
             onBlur={() => setInputFocused(false)}
-            maxLength={16}
+            /* no maxLength: the browser would cut a pasted code at sixteen
+               characters before the hyphens it is printed with are taken out,
+               and lose the end of it. type() keeps the sixteen. */
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="off"
