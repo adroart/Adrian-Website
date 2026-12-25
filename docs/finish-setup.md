@@ -135,8 +135,8 @@ commit). Variable changes only take effect on a fresh deploy.
 
 Stripe → Webhooks → your endpoint → add: `checkout.session.completed`,
 `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
-`charge.refunded`, `charge.dispute.created`, `payment_intent.canceled`,
-`payment_intent.payment_failed`. Confirm `STRIPE_WEBHOOK_SECRET` and
+`charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`,
+`payment_intent.canceled`. Confirm `STRIPE_WEBHOOK_SECRET` and
 `STRIPE_SECRET_KEY` are set.
 
 ---

@@ -10,8 +10,9 @@
  *   - Endpoint: https://<site>/api/stripe/webhook
  *   - Events: checkout.session.completed, checkout.session.async_payment_succeeded,
  *     checkout.session.async_payment_failed, charge.refunded,
- *     payment_intent.canceled, payment_intent.payment_failed,
- *     charge.dispute.created
+ *     payment_intent.canceled, charge.dispute.created, charge.dispute.closed
+ *   - payment_intent.payment_failed is accepted but changes nothing: a declined
+ *     card leaves the checkout open for another try.
  *   - Set STRIPE_WEBHOOK_SECRET (Functions env)
  */
 
@@ -48,7 +49,8 @@ export async function onRequest(context) {
   const sessionId = s.id;
   const piId = s.payment_intent ?? null;
   const email = (s.customer_details?.email || s.customer_email || '').trim().toLowerCase();
-  const status = s.payment_status === 'paid' ? 'paid' : (s.payment_status || 'pending');
+  // A promotion code can bring the total to zero. Nothing is owed, so it is paid.
+  const status = s.payment_status === 'no_payment_required' ? 'paid' : (s.payment_status || 'pending');
   const amountTotal = s.amount_total ?? 0;
   // Store currency uppercase to stay consistent with invoices/atlas tables.
   const currency = (s.currency || 'usd').toUpperCase();
@@ -172,8 +174,9 @@ export async function upsertCheckoutOrder(env, {
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
        ON CONFLICT(stripe_session_id) DO UPDATE SET
          status = CASE
-           WHEN orders.status IN ('refunded', 'disputed', 'canceled', 'failed') THEN orders.status
-           ELSE excluded.status
+           WHEN excluded.status = 'paid'
+             AND orders.status NOT IN ('refunded', 'partially_refunded', 'disputed') THEN 'paid'
+           ELSE orders.status
          END,
          stripe_payment_intent_id = COALESCE(orders.stripe_payment_intent_id, excluded.stripe_payment_intent_id),
          user_id = COALESCE(orders.user_id, excluded.user_id)`,
@@ -182,43 +185,82 @@ export async function upsertCheckoutOrder(env, {
     .run();
 }
 
+const idOf = (value) => (typeof value === 'string' ? value : value?.id) || null;
+
+async function fetchCharge(env, chargeId) {
+  if (!chargeId || !env.STRIPE_SECRET_KEY) return null;
+  const response = await fetch(`https://api.stripe.com/v1/charges/${encodeURIComponent(chargeId)}`, {
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+  });
+  return response.ok ? response.json() : null;
+}
+
+/** The payment a dispute is about: named on the dispute, or on its charge. */
+async function disputedPayment(env, dispute) {
+  return idOf(dispute.payment_intent)
+    || idOf(dispute.charge?.payment_intent)
+    || idOf((await fetchCharge(env, idOf(dispute.charge)))?.payment_intent);
+}
+
+const refundStatus = (charge) => (charge.refunded === true ? 'refunded' : 'partially_refunded');
+
+/**
+ * Stripe resends events and does not keep them in order, so each change names
+ * the states it may not replace (`keep`). An event that finds its order already
+ * in one of those states is finished, not an error.
+ */
 export async function applyOrderStatusEvent(env, event) {
   const object = event?.data?.object || {};
-  let status = null;
-  let column = null;
-  let reference = null;
-  if (event?.type === 'checkout.session.async_payment_failed') {
-    status = 'failed'; column = 'stripe_session_id'; reference = object.id;
-  } else if (event?.type === 'charge.refunded') {
-    status = 'refunded'; column = 'stripe_payment_intent_id';
-    reference = typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id;
-  } else if (event?.type === 'payment_intent.canceled') {
-    status = 'canceled'; column = 'stripe_payment_intent_id'; reference = object.id;
-  } else if (event?.type === 'payment_intent.payment_failed') {
-    status = 'failed'; column = 'stripe_payment_intent_id'; reference = object.id;
-  } else if (event?.type === 'charge.dispute.created') {
-    status = 'disputed'; column = 'stripe_payment_intent_id';
-    reference = typeof object.charge === 'object'
-      ? (typeof object.charge.payment_intent === 'string' ? object.charge.payment_intent : object.charge.payment_intent?.id)
-      : null;
-    if (!reference && typeof object.charge === 'string' && env.STRIPE_SECRET_KEY) {
-      const response = await fetch(`https://api.stripe.com/v1/charges/${encodeURIComponent(object.charge)}`, {
-        headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
-      });
-      if (response.ok) {
-        const charge = await response.json();
-        reference = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
-      }
+  const SETTLED = ['paid', 'partially_refunded', 'refunded', 'disputed'];
+  let status;
+  let column = 'stripe_payment_intent_id';
+  let reference;
+  let keep = [];
+  let orderExpected = true;
+
+  switch (event?.type) {
+    case 'payment_intent.payment_failed':
+      // One declined try. The buyer can use another card in the same checkout,
+      // and a bank payment that is finally refused has its own event below.
+      return true;
+    case 'checkout.session.async_payment_failed':
+      status = 'failed'; column = 'stripe_session_id'; reference = object.id; keep = SETTLED;
+      break;
+    case 'payment_intent.canceled':
+      // An abandoned checkout never became an order, so there may be none.
+      status = 'canceled'; reference = object.id; keep = SETTLED; orderExpected = false;
+      break;
+    case 'charge.refunded':
+      status = refundStatus(object); reference = idOf(object.payment_intent);
+      if (status === 'partially_refunded') keep = ['refunded', 'disputed'];
+      break;
+    case 'charge.dispute.created':
+      status = 'disputed'; reference = await disputedPayment(env, object);
+      break;
+    case 'charge.dispute.closed': {
+      if (object.status !== 'won' && object.status !== 'warning_closed') return true;
+      // The order goes back to what the charge says, earlier part refunds included.
+      const charge = await fetchCharge(env, idOf(object.charge));
+      if (!charge) throw new Error('disputed charge unavailable');
+      status = charge.amount_refunded > 0 ? refundStatus(charge) : 'paid';
+      reference = idOf(object.payment_intent) || idOf(charge.payment_intent);
+      keep = ['paid', 'partially_refunded', 'refunded'];
+      break;
     }
+    default:
+      return false;
   }
-  if (!status) return false;
-  if (!reference || (column !== 'stripe_session_id' && column !== 'stripe_payment_intent_id')) {
-    throw new Error('order status reference unresolved');
-  }
-  const result = await env.DB.prepare(`UPDATE orders SET status = ?1 WHERE ${column} = ?2`)
-      .bind(status, reference).run();
-  if (!result?.success || (result.meta?.changes ?? 0) === 0) {
-    throw new Error('order status target unresolved');
-  }
+
+  if (!reference) throw new Error('order status reference unresolved');
+  const result = await env.DB.prepare(
+    `UPDATE orders SET status = ?1
+      WHERE ${column} = ?2 AND status NOT IN (SELECT value FROM json_each(?3))`,
+  ).bind(status, reference, JSON.stringify(keep)).run();
+  if (!result?.success) throw new Error('order status update failed');
+  if ((result.meta?.changes ?? 0) > 0 || !orderExpected) return true;
+
+  const order = await env.DB.prepare(`SELECT id FROM orders WHERE ${column} = ?1`).bind(reference).first();
+  // The order may simply not have arrived yet; the 503 makes Stripe send this again.
+  if (!order) throw new Error('order status target unresolved');
   return true;
 }

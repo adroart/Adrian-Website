@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { LAUNCH_FLAGS } from '../../launchFlags';
 import AccountLayout from './AccountLayout';
 import { useAccount } from '../../lib/account/useAccount';
+import { hasReceipt, orderStatusLabel } from '../../utils/orderStatus';
 
 interface OrderItem {
   productId: string;
@@ -76,7 +77,7 @@ const OrdersListInner: React.FC = () => {
               })}
             </div>
             <div className="font-label text-micro uppercase tracking-[0.22em] text-bronze-600">
-              {o.status}
+              {orderStatusLabel(o.status)}
             </div>
           </div>
           <ul className="text-sm text-wood-700 font-serif space-y-1">
@@ -96,14 +97,16 @@ const OrdersListInner: React.FC = () => {
                 currency: o.currency.toUpperCase(),
               })}
             </div>
-            <a
-              href={`https://dashboard.stripe.com/payments/${o.stripeSessionId}`}
-              className="font-label text-micro uppercase tracking-[0.22em] text-bronze-600 hover:text-bronze-700"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Receipt
-            </a>
+            {hasReceipt(o) && (
+              <a
+                href={`/api/orders/receipt?session=${encodeURIComponent(o.stripeSessionId)}`}
+                className="font-label text-micro uppercase tracking-[0.22em] text-bronze-600 hover:text-bronze-700"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Receipt
+              </a>
+            )}
           </div>
         </li>
       ))}

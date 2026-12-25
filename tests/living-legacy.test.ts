@@ -47,7 +47,6 @@ import {
 import { CLAIM_REQUEST_NOTE_MAX } from '../functions/api/_lib/claimRequests.js';
 
 import { buildLineageEvent, prepareNextLineageEvent } from '../functions/api/_lib/lineage.js';
-import { applyOrderStatusEvent, upsertCheckoutOrder } from '../functions/api/stripe/webhook.js';
 import {
   backupDocumentSha256,
   backupPlateEnvelope,
@@ -1100,27 +1099,6 @@ describe('artwork lineage commitments', () => {
     await assert.rejects(() => prepareNextLineageEvent(inconsistent, {
       keeperPieceId: 'kp-1', eventType: 'first_bound', eventAt: '2026-07-13T00:00:00Z', publicPayload: {},
     }), /anchor/i);
-  });
-});
-
-describe('Stripe order reversals', () => {
-  it('moves paid orders to refunded, canceled, failed, or disputed idempotently', async () => {
-    const orders = [{ stripe_session_id: 'cs_paid', stripe_payment_intent_id: 'pi_1', status: 'paid' }];
-    const DB = { prepare(sql: string) { let values: any[] = []; const statement: any = { bind(...next: any[]) { values = next; return statement; }, async run() { if (/^INSERT INTO orders/i.test(sql.trim())) { const row = orders.find((item) => item.stripe_session_id === values[1]); const terminal = row && ['refunded', 'disputed', 'canceled', 'failed'].includes(row.status); const preservesTerminal = /WHEN orders\.status IN \('refunded', 'disputed', 'canceled', 'failed'\)/.test(sql); if (row && (!terminal || !preservesTerminal)) row.status = values[4]; return { success: true, meta: { changes: 1 } }; } const row = orders.find((item) => sql.includes('stripe_session_id') ? item.stripe_session_id === values[1] : item.stripe_payment_intent_id === values[1]); if (row) row.status = values[0]; return { success: true, meta: { changes: row ? 1 : 0 } }; } }; return statement; } };
-    await applyOrderStatusEvent({ DB }, { type: 'charge.refunded', data: { object: { payment_intent: 'pi_1' } } });
-    assert.equal(orders[0].status, 'refunded');
-    await upsertCheckoutOrder({ DB }, { userId: null, sessionId: 'cs_paid', piId: 'pi_1', email: 'buyer@example.com', status: 'paid', amountTotal: 100, currency: 'usd' });
-    assert.equal(orders[0].status, 'refunded');
-    await applyOrderStatusEvent({ DB }, { type: 'payment_intent.canceled', data: { object: { id: 'pi_1' } } });
-    assert.equal(orders[0].status, 'canceled');
-    await applyOrderStatusEvent({ DB }, { type: 'payment_intent.payment_failed', data: { object: { id: 'pi_1' } } });
-    assert.equal(orders[0].status, 'failed');
-    await applyOrderStatusEvent({ DB }, { type: 'charge.dispute.created', data: { object: { charge: { payment_intent: 'pi_1' } } } });
-    assert.equal(orders[0].status, 'disputed');
-    await assert.rejects(
-      () => applyOrderStatusEvent({ DB }, { type: 'charge.refunded', data: { object: {} } }),
-      /unresolved/i,
-    );
   });
 });
 

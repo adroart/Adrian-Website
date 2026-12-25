@@ -88,10 +88,11 @@ export async function ensureStripeCustomer(env, { email, authUserId }) {
 export async function verifyStripeWebhook(request, env) {
   const sig = request.headers.get('stripe-signature') || '';
   if (!sig || !env.STRIPE_WEBHOOK_SECRET) return null;
-  const parts = Object.fromEntries(sig.split(',').map((p) => p.split('=')));
-  const ts = parts.t;
-  const v1 = parts.v1;
-  if (!ts || !v1) return null;
+  const parts = sig.split(',').map((p) => p.trim().split('='));
+  const ts = parts.find(([name]) => name === 't')?.[1];
+  // While the signing secret is being changed Stripe sends one v1 per secret.
+  const signatures = parts.filter(([name]) => name === 'v1').map(([, value]) => value);
+  if (!ts || signatures.length === 0) return null;
 
   const body = await request.text();
   const payload = `${ts}.${body}`;
@@ -104,10 +105,9 @@ export async function verifyStripeWebhook(request, env) {
     ['sign'],
   );
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload)));
-  const provided = hexToBytes(v1);
 
   // Constant-time comparison — never use === on a signature.
-  if (!timingSafeEqual(mac, provided)) return null;
+  if (!signatures.some((value) => timingSafeEqual(mac, hexToBytes(value)))) return null;
   // Reject events older than 5 minutes to limit replay window.
   if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return null;
   try {
