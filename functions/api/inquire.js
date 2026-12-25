@@ -14,6 +14,7 @@
  */
 
 import { rateLimit, clientIp } from './_lib/ratelimit.js';
+import { waitForForm } from './_lib/signInLimits.js';
 import { findStaticArtwork } from './_lib/artworkCatalog.js';
 import { buildInquiryRow, CONFIRM, markEmailed, recheckAvailability, storeInquiry } from './_lib/inquiryStore.js';
 import { companionCardUrl, ulCardNumber } from '../../utils/universalLanguage.ts';
@@ -147,10 +148,13 @@ export async function onRequestPost(context) {
 
   // Throttle inbound inquiries per IP — each one sends a paid Resend email.
   const limit = rateLimit(`inquire:${clientIp(request)}`, { max: 5, windowMs: 60_000 });
-  if (!limit.allowed) {
+  const wait = limit.allowed
+    ? await waitForForm(request, env, context.waitUntil?.bind(context), 'inquire', 20)
+    : limit.retryAfter;
+  if (wait) {
     return new Response(JSON.stringify({ error: 'Too many requests. Please wait a moment and try again.' }), {
       status: 429,
-      headers: { ...corsHeaders, 'Retry-After': String(limit.retryAfter) },
+      headers: { ...corsHeaders, 'Retry-After': String(wait) },
     });
   }
 

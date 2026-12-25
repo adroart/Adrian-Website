@@ -12,6 +12,7 @@
  */
 
 import { rateLimit, clientIp } from './_lib/ratelimit.js';
+import { waitForForm } from './_lib/signInLimits.js';
 
 const ALLOWED_ORIGINS = [
   'https://adrianrasmussen.com',
@@ -54,10 +55,13 @@ export async function onRequestPost(context) {
 
   // Throttle per IP to blunt subscribe-bombing of the newsletter provider.
   const limit = rateLimit(`subscribe:${clientIp(request)}`, { max: 5, windowMs: 60_000 });
-  if (!limit.allowed) {
+  const wait = limit.allowed
+    ? await waitForForm(request, env, context.waitUntil?.bind(context), 'subscribe', 20)
+    : limit.retryAfter;
+  if (wait) {
     return new Response(JSON.stringify({ error: 'Too many requests. Please wait a moment and try again.' }), {
       status: 429,
-      headers: { ...corsHeaders, 'Retry-After': String(limit.retryAfter) },
+      headers: { ...corsHeaders, 'Retry-After': String(wait) },
     });
   }
 

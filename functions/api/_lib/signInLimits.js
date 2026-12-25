@@ -82,6 +82,17 @@ async function forgetOldCounts(db, now) {
   }
 }
 
+/**
+ * Seconds to wait when one address has sent this public form too often in an
+ * hour, or 0 to let it through. Counted in the same table as sign-ins.
+ */
+export async function waitForForm(request, env, waitUntil, form, max, now = Date.now()) {
+  const bucket = `site:form:${form}:${await shortHash(addressOf(clientIp(request)))}`;
+  const hit = await countHit(env.DB, bucket, { max, windowMs: HOUR }, now);
+  if (hit.opened) waitUntil?.(forgetOldCounts(env.DB, now));
+  return hit.allowed ? 0 : hit.retryAfter;
+}
+
 /** A 429 answer when this request goes over a limit, or null to let it through. */
 export async function refuseTooManySignIns(request, env, waitUntil, now = Date.now()) {
   if (request.method !== 'POST') return null;
