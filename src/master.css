@@ -2386,7 +2386,7 @@ details[open] > .v2-places-summary::after { content: ' −'; }
 @media (max-width: 1023px) {
   .v2-world .v2-atlas-stage { min-height: 0; padding: 4.75rem 0 0; }
   .v2-atlas-tag[data-bare], .v2-world-ctl:not(:focus-within) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .v2-claim-line { margin-top: -6.25rem; }
+  .v2-claim-line { margin-top: -5.25rem; }
 }
 /* A small rubber stamp on sample words (Adrian, 12:48 16 December). */
 .v2-sample-stamp {

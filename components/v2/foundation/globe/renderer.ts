@@ -1168,7 +1168,10 @@ export function createGlobe(
 
   /** Each claimed light's number beside it, the chosen one first; one that would sit on another waits until you come closer. */
   function drawMarks(carried: [number, number] | null) {
-    if (!ctx) return;
+    if (!ctx || !lastView) return;
+    const { V } = lastView;
+    // The count of numbers curves just below the planet; a light's own number keeps out of that band, so the two are never mistaken.
+    const rim = 2 * Math.min(V.cx, V.cy) * atlasShare(V.cx, V.cy);
     const taken: Array<[number, number, number, number]> = [];
     const put = (label: string, x: number, y: number, old: boolean | undefined, large: boolean) => {
       const h = large ? 28 : 18;
@@ -1180,7 +1183,11 @@ export function createGlobe(
         [x + gap, y], [x - gap - w, y], [x - w / 2, y - gap - h / 2], [x - w / 2, y + gap + h / 2],
         [x + gap, y - h], [x + gap, y + h], [x - gap - w, y - h], [x - gap - w, y + h],
       ];
-      const free = ([l, m]: [number, number]) => !taken.some(([a, b, c, d]) => l < c + 3 && l + w > a - 3 && m - h / 2 < d && m + h / 2 > b);
+      const clear = ([l, m]: [number, number]) => m < V.cy + rim * 0.4 || [l, l + w].every((e) => {
+        const out = Math.hypot(e - V.cx, m + h / 2 - V.cy);
+        return out < rim - 2 || out > rim + 90;
+      });
+      const free = ([l, m]: [number, number]) => clear([l, m]) && !taken.some(([a, b, c, d]) => l < c + 3 && l + w > a - 3 && m - h / 2 < d && m + h / 2 > b);
       const spot = sides.find(free) ?? (large ? sides[0] : undefined);
       if (!spot) return;
       const [left, mid] = spot;

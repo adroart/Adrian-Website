@@ -35,7 +35,7 @@ const TRAVEL_MS = 1500;
 const REST_MS = 1300;
 const GONE = 0.05;
 /** How far the numbers stand outside the planet's edge. */
-const OUTSIDE = 30;
+const OUTSIDE = 46;
 /** On a phone the planet already fills its place, so it only turns. */
 const closeness = (zoom: number) => (window.matchMedia('(min-width: 1024px)').matches ? zoom : 1);
 
