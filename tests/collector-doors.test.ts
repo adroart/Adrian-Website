@@ -122,6 +122,14 @@ describe('saving a guest order to an account', () => {
     assert.equal(owner(), ada.id);
   });
 
+  it('answers only someone signed in, and only a claim that is sent', async () => {
+    const visit = await claimOrder({ request: new Request('https://example.test/api/orders/claim'), env: {} });
+    assert.equal(visit.status, 405);
+    visitor = new Response(null, { status: 401 });
+    assert.equal((await claim()).status, 401);
+    assert.equal(owner(), null);
+  });
+
   it('refuses someone who only knows the order number', async () => {
     visitor = { userId: 'eve', email: 'eve@example.test', user: { emailVerified: true } };
     assert.equal((await claim()).status, 403);
