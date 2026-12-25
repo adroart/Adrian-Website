@@ -44,6 +44,16 @@ const ILLUMINATION = [
   { value: 'custom', label: 'Custom light programming' },
 ] as const;
 
+/** The estimate's size for a size already chosen on the piece or in a room, e.g. "150 cm" or "180 × 120 cm": the longest side decides. */
+export function sizeCategoryFor(size: string | undefined): CustomerInputs['sizeCategory'] | null {
+  const sides = (size ?? '').match(/\d+(?:\.\d+)?/g)?.map(Number);
+  if (!sides?.length) return null;
+  const cm = Math.max(...sides) * (/cm/i.test(size!) ? 1 : 2.54);
+  if (cm <= 30) return 'small';
+  if (cm <= 60) return 'medium';
+  return cm <= 90 ? 'large' : 'statement';
+}
+
 export interface EstimateState {
   /** True once the visitor has chosen something, so untouched defaults are never sent as their choice. */
   chosen: boolean;
@@ -76,7 +86,7 @@ export function Boxes<T extends string>({ label, value, options, onChange, colum
   );
 }
 
-const Estimate: React.FC<{ onChange: (s: EstimateState) => void }> = ({ onChange }) => {
+const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }> = ({ onChange, size }) => {
   // The cached or default model first, then Adrian's tuned model from the server.
   const [config, setConfig] = useState<PricingConfig>(loadConfig);
   useEffect(() => {
@@ -86,7 +96,7 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void }> = ({ onChange
   }, []);
 
   const [inputs, setInputs] = useState<CustomerInputs>(() => ({
-    sizeCategory: 'medium',
+    sizeCategory: sizeCategoryFor(size) ?? 'medium',
     complexity: 'layered',
     finishId: config.finishes[1]?.id ?? config.finishes[0]?.id ?? 'painted',
     illumination: 'none',

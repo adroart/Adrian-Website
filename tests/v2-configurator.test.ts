@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { configFor, customMinCm, READY_IN } from '../components/v2/buy/Configurator';
+import { sizeCategoryFor } from '../components/v2/commission/Estimate';
+import { withCard } from '../utils/inquiryLink';
 import { smoothToward } from '../components/v2/foundation/globe/renderer';
 import { FULL_ARCHIVE } from '../data/mockData';
 import { sizeChoicesFor } from '../data/v2/sizes';
@@ -32,7 +34,7 @@ describe('H14: one configurator, buy this one or begin yours', () => {
     const c = configFor(doorways, 'custom', 150, counted, true);
     assert.equal(c.path, 'custom');
     assert.equal(c.price, null);
-    assert.equal(c.href, '/commission/personal?piece=UL-102&size=150+cm');
+    assert.equal(c.href, '/commission/personal?piece=UL-102&size=150+cm#conversation');
   });
   it('custom starts past the largest real size', () => {
     assert.ok(customMinCm(sizeChoicesFor(doorways)) > 90);
@@ -62,4 +64,19 @@ it('the globe and the buying agree where a built piece is (Doorways at the shop 
   const at = composed.lights[focusIndex(composed.lights, 'UL-102')];
   assert.equal(at.kind, 'venue');
   assert.equal(placeWords(at.kind, at.label), WHERE_BUILT['UL-102|90 cm']);
+});
+
+describe('J26: what was chosen on a piece arrives with the request', () => {
+  it('starts the estimate from the chosen size', () => {
+    assert.equal(sizeCategoryFor('150 cm'), 'statement');
+    assert.equal(sizeCategoryFor('90 cm'), 'large');
+    assert.equal(sizeCategoryFor('58 cm'), 'medium');
+    assert.equal(sizeCategoryFor('29 cm'), 'small');
+    assert.equal(sizeCategoryFor('120 × 80 cm'), 'statement');
+    assert.equal(sizeCategoryFor('24"'), 'large');
+    assert.equal(sizeCategoryFor(undefined), null);
+  });
+  it('keeps the card in the address when the link ends at the conversation', () => {
+    assert.equal(withCard('/commission/personal?piece=UL-102#conversation', 48), '/commission/personal?piece=UL-102&from=mandalacodes&card=48#conversation');
+  });
 });
