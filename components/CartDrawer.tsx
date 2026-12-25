@@ -27,6 +27,18 @@ function isValidStripePaymentLink(url: string): boolean {
     }
 }
 
+// The payment page this browser opened last. Sent back when the buyer starts
+// again, so a piece held for them is not refused to them.
+const EARLIER_SESSION_KEY = 'adrian_checkout_session';
+
+function earlierSession(): string | undefined {
+    try { return sessionStorage.getItem(EARLIER_SESSION_KEY) ?? undefined; } catch { return undefined; }
+}
+
+function rememberSession(id: unknown): void {
+    try { if (typeof id === 'string') sessionStorage.setItem(EARLIER_SESSION_KEY, id); } catch { /* storage is off */ }
+}
+
 async function startCheckout(
     items: Array<{ stripePriceId?: string; stripeUrl?: string; addOnPriceIds?: string[]; quantity: number; title: string }>,
     fetchAuthed: (input: string, init?: RequestInit) => Promise<Response> = fetch
@@ -56,13 +68,14 @@ async function startCheckout(
         const res = await fetchAuthed('/api/checkout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ items: lineItems }),
+            body: JSON.stringify({ items: lineItems, earlierSession: earlierSession() }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Checkout failed');
         if (!data.url || !isValidStripeUrl(data.url)) {
             throw new Error('Received an invalid checkout URL. Please try again or contact the studio.');
         }
+        rememberSession(data.session);
         // Fire conversion event - Cloudflare Analytics compatible
         try {
             if (typeof window !== 'undefined') {

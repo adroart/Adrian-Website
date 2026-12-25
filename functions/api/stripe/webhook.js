@@ -18,6 +18,7 @@
 
 import { verifyStripeWebhook } from '../_lib/stripe.js';
 import { recordPendingAtlasSale } from '../_lib/atlasSale.js';
+import { reserveHeldPieces, returnReservedPieces } from '../_lib/shopHolds.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -31,6 +32,8 @@ export async function onRequest(context) {
   const { event } = verified;
   try {
     if (await applyOrderStatusEvent(env, event)) {
+      const refused = event.type === 'checkout.session.async_payment_failed' && event.data.object.metadata?.hold;
+      if (refused) await returnReservedPieces(env.DB, refused);
       return new Response('ok', { status: 200 });
     }
   } catch {
@@ -86,6 +89,16 @@ export async function onRequest(context) {
   const orderInsert = await upsertCheckoutOrder(env, {
     userId, sessionId, piId, email, status, amountTotal, currency,
   });
+
+  // Before anything that can fail and be retried: the piece must leave the shop
+  // while it is still held. A bank payment on its way counts, too.
+  if (s.metadata?.hold && event.type === 'checkout.session.completed') {
+    try {
+      await reserveHeldPieces(env.DB, s.metadata.hold);
+    } catch {
+      return new Response('piece_reserve_failed', { status: 503 });
+    }
+  }
 
   // Fetch line items separately because the webhook payload doesn't
   // include them.
