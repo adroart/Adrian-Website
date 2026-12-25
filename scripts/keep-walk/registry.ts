@@ -54,10 +54,10 @@ const mailOf = (phone: Phone) => world.signedIn[phone]?.email ?? '';
 
 const HOW_IT_PASSES = 'When you pass it on one day, the next person scans the underside and we write to you. One tap says yes, and it is theirs.';
 
-function moveTo(phone: Phone, told = `You let ${TITLE} go. It now rests with the person holding it, and everything you placed in it stays with it.`) {
+function moveTo(phone: Phone, told = `You let ${TITLE} go. It now rests with the person holding it, and what you shared in it stays with it.`) {
   const before = world.keeper;
   if (before) {
-    write(before, mailOf(before), 'The passing is complete', told);
+    write(before, mailOf(before), `${TITLE} has a new keeper`, told);
     if (world.backup?.confirmed) write(before, world.backup.email, `${TITLE} has a new keeper`, 'If this was not you, write to Adrian and it can be put right.');
   }
   world.keeper = phone;
@@ -72,7 +72,7 @@ const inThirtyDays = () => new Date(Date.now() + 30 * 86_400_000).toLocaleDateSt
 
 function askKeeper(last: string) {
   write(world.keeper!, mailOf(world.keeper!), `Did ${TITLE} change hands?`,
-    `We are writing because you are the keeper of ${TITLE}. Someone scanned the code on its underside and asked to become its keeper. Nothing has moved. If you sold it or gave it to them, say yes and it is theirs. If it is still with you, say so and it stays yours. ${last}`,
+    `We are writing because you are the keeper of ${TITLE}. Someone used the code on its underside and asked to become its keeper. Nothing has moved. If you sold it or gave it to them, say yes and it is theirs. If it is still with you, say so and it stays yours. ${last}`,
     { label: 'Answer with one tap', token: link('claim') });
 }
 
@@ -82,12 +82,12 @@ export function thirtyDaysPass() {
   if (!asking || !world.keeper) return;
   if (asking.adrian) {
     moveTo(asking.phone, `We wrote to you several times and did not hear from you, and Adrian did not answer either. ${TITLE} has passed to the person holding it.`);
-    write(asking.phone, mailOf(asking.phone), 'The passing is complete', `Its keeper did not answer, so ${TITLE} has passed to you. It is now yours to carry. ${HOW_IT_PASSES}`);
+    write(asking.phone, mailOf(asking.phone), `You are the keeper of ${TITLE} now`, `Its keeper did not answer, so ${TITLE} has passed to you. It is now yours to carry. ${HOW_IT_PASSES}`);
   } else {
     asking.adrian = true;
     askKeeper(`We have not heard from you, so Adrian has been asked too. If neither of you answers by ${inThirtyDays()}, it passes to them.`);
     write(asking.phone, mailOf(asking.phone), `We are still asking about ${TITLE}`, `Its keeper has not answered, so Adrian has been asked. If nobody says no by ${inThirtyDays()}, it passes to you.`);
-    write('adrian', 'Adrian', `Should ${TITLE} pass on?`, `${mailOf(asking.phone)} scanned the code under ${TITLE} and asked to become its keeper. We wrote to its keeper, ${mailOf(world.keeper)}, several times and heard nothing. If you do not answer by ${inThirtyDays()}, it passes to them by itself.`, { label: 'Answer with one tap', token: link('settle') });
+    write('adrian', 'Adrian', `Should ${TITLE} go to a new keeper?`, `${mailOf(asking.phone)} used the code on the underside of ${TITLE} and asked to become its keeper. We wrote to its keeper, ${mailOf(world.keeper)}, several times and heard nothing. If you do not answer by ${inThirtyDays()}, it passes to them by itself.`, { label: 'Answer with one tap', token: link('settle') });
   }
   changed();
 }
@@ -96,7 +96,7 @@ function sayYes(told?: string) {
   if (!world.asking) return;
   const { phone } = world.asking;
   moveTo(phone, told);
-  write(phone, mailOf(phone), 'The passing is complete', `${told ? 'Its keeper did not answer, so' : 'Its keeper has let'} ${TITLE} ${told ? 'has passed' : 'go'} to you. It is now yours to carry. ${HOW_IT_PASSES}`, { label: 'Open the piece' });
+  write(phone, mailOf(phone), `You are the keeper of ${TITLE} now`, `${told ? 'Its keeper did not answer, so' : 'Its keeper has let'} ${TITLE} ${told ? 'has passed' : 'go'} to you. It is now yours to carry. ${HOW_IT_PASSES}`, { label: 'Open the piece' });
 }
 
 function sayNo(byAdrian = false) {
@@ -144,7 +144,7 @@ function answer(path: string, method: string, body: any): [number, unknown] {
       if (!world.asking) {
         world.asking = { phone: world.phone, at: new Date().toISOString() };
         askKeeper('If we do not hear from you for thirty days, we ask Adrian. If Adrian does not answer for thirty more, it passes to them.');
-        if (world.backup?.confirmed) write(world.keeper, world.backup.email, `Is ${TITLE} still yours?`, 'Someone entered the code written under it and asked to become its keeper. If it is still yours, one tap says no.', { label: 'It is still mine', token: link('refuse') });
+        if (world.backup?.confirmed) write(world.keeper, world.backup.email, `Is ${TITLE} still yours?`, 'Someone used the code on its underside and asked to become its keeper. If it is still yours, one tap says no.', { label: 'It is still mine', token: link('refuse') });
       }
       return [202, { ok: true, status: 'claim_requested', message: '', claim: { outcome: 'opened' } }];
     case '/api/keeper/piece':

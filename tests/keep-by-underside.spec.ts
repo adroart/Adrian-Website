@@ -157,6 +157,29 @@ test('a piece someone keeps: the same scan asks its keeper', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'We have written to its keeper' })).toBeVisible({ timeout: 10_000 });
 });
 
+test('the letters typed by hand ask its keeper too, with the very same request', async ({ page }) => {
+  const asks: unknown[] = [];
+  for (const typed of [false, true]) {
+    await page.goto('about:blank');
+    await page.unrouteAll();
+    const state = await open(page, typed ? `/works/MD-905?instance=${CODE}&claim=1` : scan, { kept: true });
+    if (typed) {
+      await page.getByLabel('The code', { exact: true }).fill(UNDERSIDE);
+      await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+    }
+    await expect(page.getByRole('heading', { name: 'A passing begins' })).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel('Your name').fill('Sam');
+    await page.getByLabel('Your email').fill('maya@example.test');
+    await page.getByRole('button', { name: 'Ask them' }).click();
+    await page.getByLabel('The six numbers').fill('123456');
+    await expect(page.getByRole('heading', { name: 'We have written to its keeper' })).toBeVisible({ timeout: 10_000 });
+    asks.push(state.sent.find(([name]) => name === 'bind')?.[1]);
+  }
+  // Nothing says how the code was read, so no letter may claim it was scanned.
+  expect(asks[0]).toEqual({ publicCode: CODE, ownershipCode: UNDERSIDE });
+  expect(asks[1]).toEqual(asks[0]);
+});
+
 test('the backup inbox says no in one tap', async ({ page }) => {
   const state = await open(page, `/keep#answer=${'a'.repeat(64)}`);
   await expect(page.getByRole('heading', { name: 'Is Three Rivers still yours?' })).toBeVisible();
@@ -169,7 +192,7 @@ test('the backup inbox says no in one tap', async ({ page }) => {
 
 for (const [purpose, head, yes, no, after] of [
   ['claim', 'Did Three Rivers change hands?', 'Yes, it is theirs now', 'It is still mine', ['It is theirs now', 'It stays with you']],
-  ['settle', 'Should Three Rivers pass on?', 'Let it pass to them', 'It stays with its keeper', ['It has passed on', 'It stays with its keeper']],
+  ['settle', 'Should Three Rivers go to a new keeper?', 'Let it pass to them', 'It stays with its keeper', ['It has a new keeper', 'It stays with its keeper']],
 ] as const) {
   for (const [says, pill, done] of [['yes', yes, after[0]], ['no', no, after[1]]] as const) {
     test(`a letter about a claim (${purpose}): ${says} in one tap, with nobody signed in`, async ({ page }) => {
