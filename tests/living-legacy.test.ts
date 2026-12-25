@@ -3217,14 +3217,14 @@ describe('steward status and display location by public identity', () => {
             if (/FROM collector_dreams/i.test(normalized) && /AS has_history/i.test(normalized)) {
               return { has_history: 0 };
             }
-            if (/FROM claim_silence_windows/i.test(normalized)) {
-              // the additive pendingClaim lookup: no open claim against this
-              // piece, so the field stays absent from the response
-              return null;
-            }
             throw new Error(`unexpected steward-history first: ${normalized}`);
           },
           async all() {
+            if (/FROM claim_silence_windows/i.test(normalized)) {
+              // the additive pendingClaim lookup: no open claim against this
+              // piece, so the field stays absent from the response
+              return { results: [] };
+            }
             historyReads += 1;
             assert.match(normalized, /visibility = 'steward'/);
             assert.match(normalized, /removed_at IS NULL/);

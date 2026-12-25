@@ -28,6 +28,11 @@ removal evidence complete. Schema-10 Piece Record rows retain their six-column
 format and restore `legacy_sections` as migration 043's default, `0`. Native
 schema-11 archives preserve the recorded value, `0` or `1`.
 
+The archive also does not include the tables behind keeping and passing on added
+from migration 069 on: backup emails, invitations to join a piece, sealed wishes, and
+the days counted since a keeper looked or Adrian was asked. The whole copy
+(`utils/wholeCopy.ts`) holds every table and is the one to restore from.
+
 The archive does not include `piece_media`, `artist_messages`, R2 media bytes,
 book/poetry/music indexes, invoices or manual payment events, orders, payment-provider
 records, operational sessions, or a complete application backup. Registry media
