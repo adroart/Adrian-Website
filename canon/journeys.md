@@ -92,6 +92,14 @@ Redrawn 24 December 2026. The heart of it is one piece with five places, always 
 | The caretaker's house and the door | Drawn for a phone | The same phone column, centred |
 | Old pages (Journal, Inquire, Privacy) | The old site's menu button and footer (gap J1) | The old site's bar and footer (gap J1) |
 
+## Walked step by step
+
+Each of these is walked by a script on a practice copy, with a real screen for every step ([how](../scripts/playbook/README.md)). Before you change a part, `node tools/connections/check.mjs --on art:part:piece` lists the journeys to walk again.
+
+| Journey | What the person wants | Relies on | Its walk |
+|---|---|---|---|
+| claim-piece | "I want to claim my piece": from scanning the plate to the keeper's own page | `art:part:piece` `art:part:plate` `art:part:account` `art:part:keeper` `art:part:light` `art:part:ledger` | `scripts/playbook/walk-claim.mjs` |
+
 ## The gaps
 
 Fixed means merged into `v2`. Each open gap names who it belongs to.

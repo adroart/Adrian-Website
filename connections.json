@@ -24,6 +24,13 @@
       "key": "Part",
       "dependsOn": "Relies on",
       "home": "Its home"
+    },
+    {
+      "file": "canon/journeys.md",
+      "kind": "journey",
+      "key": "Journey",
+      "dependsOn": "Relies on",
+      "home": "Its walk"
     }
   ],
   "citations": [
