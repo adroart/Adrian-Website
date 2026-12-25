@@ -6,7 +6,7 @@ import { LAUNCH_FLAGS } from '../launchFlags';
 
 const Welcome: React.FC = () => {
   return (
-    <section className="min-h-screen bg-stone-950 flex flex-col items-center justify-center px-6 py-16 dark-preserve">
+    <section className="min-h-screen bg-stone-950 flex flex-col items-center justify-center px-6 py-16 dark-preserve" data-v2-welcome={LAUNCH_FLAGS.artExperience || undefined}>
       <div className="max-w-sm w-full text-center">
         {/* Name */}
         <h1 className="font-serif text-3xl text-paper-50 mb-2 tracking-tight font-medium">

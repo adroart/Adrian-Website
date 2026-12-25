@@ -3451,3 +3451,8 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
 /* H27: home writings as open rows, no boxes, a hairline between them. */
 .v2-writings-grid .v2-tag.v2-tag-door { background: none; border: 0; border-top: 1px solid var(--color-v2-line); box-shadow: none; backdrop-filter: none; padding-inline: 0; }
 .v2-writings-more li:last-child .v2-tag.v2-tag-door { border-bottom: 1px solid var(--color-v2-line); }
+
+/* Round 4: on version 2 the old welcome page's small lines read clearly on its dark ground (they measured 2.84:1) and at 12px; the live site is unchanged. */
+[data-v2-welcome] .text-label { font-size: var(--text-xs); }
+[data-v2-welcome] .text-stone-500, [data-v2-welcome] .text-stone-600:not(:hover) { color: var(--color-stone-300); }
+[data-v2-welcome] a.text-label { display: inline-block; padding-block: 0.75rem 0.25rem; }
