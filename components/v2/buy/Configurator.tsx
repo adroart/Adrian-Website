@@ -76,7 +76,7 @@ export function configFor(
   if (size === CUSTOM_SIZE) {
     const label = `${customCm} cm`;
     const q = new URLSearchParams({ piece: art.id, size: label });
-    return { path: 'custom', action: 'Begin yours', href: `/commission/personal?${q.toString()}`, price: null, label, note: 'Adrian replies with the price' };
+    return { path: 'custom', action: 'Begin yours', href: `/commission/personal?${q.toString()}#conversation`, price: null, label, note: 'Adrian replies with the price' };
   }
   const built = now.find((c) => c.size === size);
   const facts = pieceFacts(art, size, originals, loaded);

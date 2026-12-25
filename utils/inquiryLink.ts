@@ -45,7 +45,9 @@ export function cardInSearch(art: Pick<Artwork, 'series' | 'coverImage'>, search
 
 /** Keeps that card on the way to the request, so the studio still reads where it began. */
 export function withCard(href: string, card: number | undefined): string {
-  return card === undefined ? href : `${href}${href.includes('?') ? '&' : '?'}from=mandalacodes&card=${card}`;
+  if (card === undefined) return href;
+  const [address, place] = href.split('#');
+  return `${address}${address.includes('?') ? '&' : '?'}from=mandalacodes&card=${card}${place ? `#${place}` : ''}`;
 }
 
 export function inquiryStateFromSearch(search: string): InquiryRouterState | null {
