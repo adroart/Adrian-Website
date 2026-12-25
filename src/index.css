@@ -626,6 +626,13 @@ html, body {
   background: var(--surface-admin);
 }
 
+/* The studio's own ticks and dots take the studio bronze, not the browser's
+   blue and grey (chosen 25 December 2026 from the now-beside-new picture). */
+.admin-shell input[type='checkbox'],
+.admin-shell input[type='radio'] {
+  accent-color: #b98a4e;
+}
+
 /* The sidebar sits one shade deeper than the desk: the ceremony theme's void
    under the theme's ground, seamed by a hairline. Raw espresso hex on purpose,
    because the .dark token remap would hand this always-dark column near-black
