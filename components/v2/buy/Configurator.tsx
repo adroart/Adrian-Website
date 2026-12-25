@@ -14,6 +14,7 @@ import { img } from '../../../utils/media';
 import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { isHeld } from '../../../utils/v2/held';
 import { useHeld } from '../foundation/useHeld';
+import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { pieceFacts } from '../piece/pieceFacts';
 
@@ -160,6 +161,15 @@ const Configurator: React.FC<{
   const shown = useCountTo(state.price, still);
   const held = useHeld();
   const sizeParam = size === ONE_SIZE || size === CUSTOM_SIZE ? undefined : size;
+  // The piece itself travels to the page that asks for it (AskStage.tsx). A new tab, or no transition, is a plain link.
+  const zoom = useZoomNavigate();
+  const ask = (e: React.MouseEvent) => {
+    if (!state.href || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    zoom(withCard(state.href, card), { way: 'step' });
+  };
+  // The page that asks is fetched while the visitor chooses, so the picture never waits for it.
+  useEffect(() => { void import('../commission/PurchaseRequest'); void import('../commission/PersonalDoor'); }, []);
   const holding = isHeld(held.items, art.id, sizeParam);
 
   const thumb = cutoutAt(art, 300) ?? img(art.coverImage, { w: 400 });
@@ -233,7 +243,7 @@ const Configurator: React.FC<{
 
       <div className="v2-cfg-total">
         {state.action && state.href ? (
-          <Link to={withCard(state.href, card)} className="v2-cfg-go" data-config-go>
+          <Link to={withCard(state.href, card)} className="v2-cfg-go" data-config-go onClick={ask}>
             <span>{state.action}</span>
             <span className="tabular-nums" data-config-price>{shown != null ? formatPrice(shown) : ''}</span>
           </Link>

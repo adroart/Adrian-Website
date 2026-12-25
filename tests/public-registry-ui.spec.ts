@@ -82,7 +82,7 @@ test('a mismatched route is replaced with the canonical server identity route', 
   await expect(identity).toBeVisible();
   await expect(identity.getByRole('heading', { level: 1 })).toHaveText('Server Verified Study');
   await expect(identity).toContainText('MD-905');
-  await expect(identity).toContainText('Edition 2 of 7');
+  await expect(identity).toContainText('The second of seven');
   await expect(identity).toContainText(PUBLIC_CODE);
   await expect(identity).toContainText('Adrian Rasmussen');
   await expect(identity).toContainText('Active');
@@ -128,7 +128,7 @@ test('a registry-only draft shows exact identity before its draft record', async
 
   await page.goto(`/works/MD-905?instance=${PUBLIC_CODE}&edition=88`);
   await expect(page.getByTestId('public-registry-identity')).toContainText('Server Verified Study');
-  await expect(page.getByTestId('public-registry-identity')).toContainText('Edition 2 of 7');
+  await expect(page.getByTestId('public-registry-identity')).toContainText('The second of seven');
   await expect(page.getByTestId('draft-artwork-record')).toContainText('Server Verified Study');
   await expect(page.getByTestId('public-registry-identity')).not.toContainText('88');
   await assertNoHorizontalOverflow(page);
@@ -196,7 +196,7 @@ test('temporary registry failure can be retried without query fallback', async (
   await expect(failure).toBeVisible();
   await expect(failure).not.toContainText('999');
   await failure.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByTestId('public-registry-identity')).toContainText('Edition 2 of 7');
+  await expect(page.getByTestId('public-registry-identity')).toContainText('The second of seven');
   expect(attempts).toBe(2);
 });
 
@@ -261,8 +261,8 @@ test('a scanned arrival is immediately complete without sign-in, timers, or priv
   await expect(piece).not.toContainText('Made in 2024');
   await expect(piece.getByRole('button', { name: /Piece information/ })).toBeVisible();
   await piece.getByRole('button', { name: /Piece information/ }).click();
-  await expect(piece).toContainText('Edition 2 of 7');
-  await expect(piece).not.toContainText('Edition 3 of 11');
+  await expect(piece).toContainText('The second of seven');
+  await expect(piece).not.toContainText('The third of eleven');
   await expect(piece).toContainText('Teak');
   await expect(piece).toContainText('Bali, Indonesia');
   await expect(piece).not.toContainText('Makers');
@@ -298,6 +298,8 @@ test('a failed certificate can retry while exact instance facts and the record r
               edition: { kind: 'numbered', number: 4, size: 12 },
               publicCode: PUBLIC_CODE,
               materials: ['Teak'],
+              yearWording: 'March 2024',
+              makers: [{ name: 'Mira Santoso', role: 'Woodworker' }],
               publicLedger: [],
             },
           }),
@@ -308,13 +310,15 @@ test('a failed certificate can retry while exact instance facts and the record r
   await openCurrentCollector(page, `/works/UL-100?instance=${PUBLIC_CODE}&ref=qr`);
   const piece = page.locator('main');
   await piece.getByRole('button', { name: /Piece information/ }).click();
-  await expect(piece).toContainText('Edition 2 of 7');
+  await expect(piece).toContainText('The second of seven');
   await expect(piece).not.toContainText('Teak');
   const attemptsBeforeRetry = certificateAttempts;
   await piece.getByRole('button', { name: 'Try again' }).click();
   await expect(piece).toContainText('Teak');
-  await expect(piece).toContainText('Edition 2 of 7');
-  await expect(piece).not.toContainText('Edition 4 of 12');
+  await expect(piece).toContainText('March 2024');
+  await expect(piece).toContainText('Mira Santoso · Woodworker');
+  await expect(piece).toContainText('The second of seven');
+  await expect(piece).not.toContainText('The fourth of twelve');
   expect(certificateAttempts).toBe(attemptsBeforeRetry + 1);
 });
 
@@ -348,7 +352,7 @@ test('a mismatched certificate response cannot replace exact instance authority'
   const piece = page.locator('main');
   await expect(piece).toContainText('Art of Living - 32');
   await piece.getByRole('button', { name: /Piece information/ }).click();
-  await expect(piece).toContainText('Edition 2 of 7');
+  await expect(piece).toContainText('The second of seven');
   await expect(piece).not.toContainText('AR-WRONG123');
   await expect(piece).not.toContainText('Untrusted title');
   await expect(piece).not.toContainText('Untrusted material');

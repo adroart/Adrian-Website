@@ -35,11 +35,11 @@ In the order they are needed. Only 2 to 4 hold the launch.
 1. **Rendered rooms at launch.** Answered 24 December: they go public, marked "Render" (P2, R14).
 2. **The privacy page and the terms.** What each must cover is listed in [Stage 8](#stage-8--legal-and-privacy). The words are his.
 3. **Yes to the live database.** First to read it, then to back it up and add version 2's tables (Stage 2). Two separate yeses.
-4. **Which mailbox receives requests.** They go to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page says hello@adrianrasmussen.com. He agreed to hello@ on 24 December; move requests there once he confirms mail to it arrives.
+4. **Which mailbox receives requests.** They go to his personal Gmail unless `INQUIRY_TO_EMAIL` is set. Every page says hello@adrianrasmussen.com. He agreed to hello@ on 24 December; move requests there once he confirms mail to it arrives. Checked 25 December: mail from outside senders to hello@ does arrive. He said yes to the switch the same day; the default address in `functions/api/inquire.js` is now hello@.
 5. **Stock.** S2: until he counts a piece it reads "Confirm availability". The site can launch like that.
 6. **Yes to one small fix on the live site.** `www` going to the bare address (Stage 12). The film on the home page was the other: he said yes and it was fixed on 25 December (Stage 9).
-7. **The count wording** on a piece page ("One of five at this size"). Rulings conflict 16.
-8. **The app icon.** The letter A stands in for a mark.
+7. **The count wording** on a piece page ("One of five at this size"). Rulings conflict 16. The proposed words are in use; he can change them.
+8. **The app icon.** Answered 25 December: the dandelion (rulings D23).
 
 ## The checklist
 
@@ -90,7 +90,7 @@ Checkout is off on purpose (Adrian, 2 September: shipping origin and lead time d
 
 - [x] No request is lost when email fails. `/api/inquire` used to refuse before saving when the mail key was missing; it now saves the row first, then tries email, and tells the visitor to write directly if email could not go. Fixed by the system audit ([system-audit.md](system-audit.md), finding 3); `tests/inquiry-store.test.ts` also holds it when the mail service refuses.
 - [x] A studio screen for requests: `/admin/inquiries`.
-- [ ] A copy to the visitor. Today the visitor gets a line on the page and nothing in their inbox. One short confirmation email, in his words, with what they asked about.
+- [ ] A copy to the visitor. Today the visitor gets a line on the page and nothing in their inbox. One short confirmation email, in his words, with what they asked about. The words are accepted (25 December, `todo/plans/first-reply.md`); sending it waits for his yes.
 - [ ] One request form, in the version 2 frame. A purchase opens `/inquire`, which wears the version 2 menu but keeps the older form; a commission opens the version 2 form. Both work and both reach the studio, so this is polish.
 - [x] A request keeps its story. The place a person typed for a commission was kept but missing from the studio email, and version 2 forgot which Mandala Codes card someone came from. Both now arrive. (24 December)
 - [ ] Spam. The only guard is a per-server memory counter (5 a minute per address), which resets whenever the server restarts. Add Cloudflare Turnstile (free, no puzzle for most people) to the request form, the door and the newsletter.

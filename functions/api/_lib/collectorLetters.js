@@ -161,7 +161,7 @@ async function generateKinLetters(db, keeperPieceId, now) {
     const trigram = sharedTrigram(sourceKinship, recipientKinship);
     if (!trigram) continue;
     const body = `Tonight a piece sharing my ${trigram} trigram came to light in ${city}. `
-      + `It is ${number < 0 ? claimName(number) : `Founding ${claimName(number)}`}. `
+      + `It is ${claimName(number)}. `
       + 'We are kin across the same turning world.';
     records.push(await letterRecord({
       keeperPieceId: recipient.id,

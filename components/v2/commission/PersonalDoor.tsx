@@ -28,6 +28,7 @@ const PersonalDoor: React.FC = () => {
     <DoorPage
       flow={PERSONAL_FLOW}
       reference={ref ? { id: ref.id, title: ref.title, path: piecePath(ref), card: cardInSearch(ref, `?${params.toString()}`) } : undefined}
+      art={ref?.coverImage ? ref : undefined}
       initial={initial}
       placeholder={{
         items: ['C20', 'C31'],

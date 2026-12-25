@@ -221,10 +221,12 @@ const CODETRUE_FORK_LINE = ph('Is this piece for someone else? Leave your messag
 
 /* gift, the artist's second walk: the screen said "write what you wish" but
    had no field to write in. workbook: his own phrasing for head/body gets
-   settled there; the hint below is a plain functional placeholder. */
-const GIFT_HEAD = ph('Inscribe your message'); // workbook
+   settled there; the hint below is a plain functional placeholder.
+   25 December 2026: "The inscription happens when the piece is born", so this
+   screen no longer calls a gift message an inscription (canon W20). */
+const GIFT_HEAD = ph('Leave your message with it'); // workbook 1
 const GIFT_BODY = ph(
-  'What you write here is permanently inscribed into the history of the artwork, and greets them the day they make it theirs.',
+  'The piece was inscribed when it was born, with the hands that made it. This is your message to the one who will hold it next. It stays with the piece, and greets them the day they make it theirs.',
 ); // workbook
 const GIFT_FIELD_KEY = 'gift message';
 const GIFT_FIELD_HINT = ph('Write what you wish for them');

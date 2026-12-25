@@ -35,6 +35,7 @@ import { PASSED_ROW } from './PassedRoom';
 import { Room, RoomKey } from './rooms';
 import type { PieceLive } from './live';
 import { composeGround } from '../../utils/collectorGround';
+import { countInWords } from '../../data/v2/originLine';
 
 export type Relationship = 'loading' | 'unclaimed' | 'registered' | 'signedin' | 'yours';
 
@@ -259,7 +260,7 @@ export const PiecePage: React.FC<Props> = ({
         <Drawing motif="piece" size={40} lit draw label={`${live ? live.identity.title : PIECE.name}, line drawing`} />
         <div style={{ minWidth: 0 }}>
           <div>
-            <Eyebrow size={10.5}>{live ? (live.identity.series ?? live.identity.edition.label) : PIECE.series}</Eyebrow>
+            <Eyebrow size={10.5}>{live ? (live.identity.series ?? countInWords(live.identity.edition)) : PIECE.series}</Eyebrow>
           </div>
           <div
             style={{

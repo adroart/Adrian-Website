@@ -56,7 +56,7 @@ export const OPENING_ATLAS = {
   /** His, from the live home page (he pasted it in his 03:07 note to tie into the globe). */
   his: 'My creations bring people together. They have a way of speaking directly through the heart.',
   /** PROPOSED: what the Atlas is, until he writes it. */
-  what: 'Every piece lives somewhere on this globe as a light. The people who keep them leave their dreams beside it, and the lines join them all.',
+  what: 'Every piece lives somewhere on this globe as a light. The people who keep them leave their dreams beside it, and the land around it begins to glow.',
   walk: 'Walk the globe',
   dreams: 'Read the dreams',
 };
