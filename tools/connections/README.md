@@ -8,7 +8,7 @@ It uses [MNSTRY's Atelier](https://github.com/MNSTRY/atelier) to find broken lin
 
 ## The five rules
 
-1. **A name is the project, then the thing.** `art:ruling:D19`, `mandala:card-links`, `teajia:claim:…`, `i64os:production-brain`. Projects: `art`, `mandala`, `teajia`, `i64os`, `ar-create`, `led`, `library`, `portfolio`.
+1. **A name is the project, then the thing.** `art:ruling:D19`, `mandala:card-links`, `teajia:claim:…`, `i64os:production-brain`. Projects: `art`, `mandala`, `teajia`, `i64os`, `ar-create`, `led`, `library`, `portfolio`, `home`, `studio`, `vectorcraft`.
 2. **A name never changes.** Files can move and titles can change. A name in use is never given to something else.
 3. **Every fact has one home.** Other places link to its name and keep no copy.
 4. **Links say one of two things:** `depends_on` (if that changes, look at this) or `supersedes` (this replaces that).
@@ -44,7 +44,7 @@ npm --prefix tools/connections ci --ignore-scripts
 node tools/connections/check.mjs                        # the whole project
 node tools/connections/check.mjs --on art:part:piece    # what relies on one thing
 node tools/connections/check.mjs --since origin/v2      # what a change touches
-node tools/connections/check.mjs --with ../mandalacodes --with ../teajia --with ../ar-create --with ../i64os --with ../led  # every project together
+node tools/connections/check.mjs --with ../mandalacodes --with ../teajia --with ../ar-create --with ../i64os --with ../led --with ../vectorcraft --with ../creative-studio --with ../home-repo  # every project together
 npm --prefix tools/connections test
 ```
 
@@ -57,6 +57,10 @@ On GitHub it runs on each pull request and writes its report on the run's summar
 3. Run the check from here with `--with`.
 
 Lightweaver (`led`) names the page that reads this site's registry: `led:registry-keepers`.
+
+Home Repo (`home`), Creative Studio (`studio`) and VectorCraft (`vectorcraft`) are private, so they are read only from a computer that has them. Home Repo and Creative Studio keep their names in a table, `CONNECTIONS.md`, because their pages are shown on screen as they are. VectorCraft names only the pages Adrian added to it, so updates from the original project still merge cleanly.
+
+A loose folder that belongs to no repository gets one record in the private catalogue, such as `portfolio:folder:teajia-photos`. Its files stay where they are.
 
 Adrian's library (`library`) holds the stories, teachings and meaning behind the works. It is private, so this project's CI never reads it; run the check with `--with` and its folder. Links go one way: the library points to the names here, and nothing in a public project names a library page. Read together, `--on` still shows which stories lead to a thing. The story of a single work is `library:piece:` and its catalogue number (`UL-102`). The number is already the work's lasting name, so works get no second one.
 
