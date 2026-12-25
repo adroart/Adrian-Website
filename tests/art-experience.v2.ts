@@ -103,6 +103,22 @@ test('See all shows baked cut-outs, so no white stands behind a piece (A33)', as
   expect(await page.locator('img[data-cutout]').count()).toBeGreaterThan(100);
 });
 
+test('See all finds a piece by name, and the search is in the address so it can be shared', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations?view=all');
+  const search = page.getByRole('searchbox', { name: 'Search pieces' });
+  await search.fill('doorways');
+  await expect(page).toHaveURL(/q=doorways/);
+  await expect(page.locator('[data-v2="collection"] ul li')).toHaveCount(1);
+  await expect(page.locator('[data-v2="collection"] ul li')).toContainText('Doorways Of The Unknown');
+  await page.goto('/creations?q=doorways');
+  await expect(page.locator('[data-collection-view="all"]')).toBeVisible();
+  await expect(search).toHaveValue('doorways');
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page).not.toHaveURL(/q=/);
+  await expect.poll(() => page.locator('[data-v2="collection"] ul li').count()).toBeGreaterThan(100);
+});
+
 test('the old /collection address lands on See all with its filters', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/collection?available=1');
