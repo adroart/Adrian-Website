@@ -93,7 +93,7 @@ const SHINE_ARM_NOTE = ph('Once it shines, it stays. Press again and it shines.'
    rather than re-registered, so the same words are never carried as both
    locked copy and an unsettled placeholder at once. */
 const SHINE_LABEL = COPY.rooms.familyShine;
-export const BACK_TO_LIST = ph('Back to the list');
+const BACK_TO_LIST = ph('Back to the list');
 
 /**
  * One writing, opened: the full text, the date/status line, a quiet way back
@@ -130,7 +130,7 @@ export const InheritReading: React.FC<{
         minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
-        paddingTop: 8,
+        paddingTop: onBack ? 8 : 22,
       }}
     >
       <div

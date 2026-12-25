@@ -77,7 +77,7 @@ test('a new keeper reads what earlier keepers left, each time apart, and may let
   await expect(page.getByText('I moved it in spring.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Let it shine' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Back( to the list)?$/ })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Back to the list' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
 
   // A kept answer opens with what was added to it, and shines only after a second press.
   await words.filter({ hasText: kept }).click();
@@ -96,7 +96,7 @@ test('a new keeper reads what earlier keepers left, each time apart, and may let
   await shine.click();
   await expect(shine).toHaveCount(0);
   expect(wire.moved).toEqual(Array(2).fill({ action: 'tier', answerId: 'ga-1', tier: 'shine' }));
-  await page.getByRole('button', { name: 'Back to the list' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(words.filter({ hasText: kept })).toContainText('shining');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });

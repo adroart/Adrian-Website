@@ -9,7 +9,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { PassedWords, PieceLive } from './live';
 import { PLACEHOLDERS } from './copy';
-import { BACK_TO_LIST, InheritReading, SHINING_STATUS } from './inheritRead';
+import { InheritReading, SHINING_STATUS } from './inheritRead';
 import { KEEP } from './keepIt/copy';
 import { errorCopy } from './RecordEntries';
 import { C, F } from './tokens';
@@ -50,7 +50,7 @@ export const PassedRoom: React.FC<{
   const [shone, setShone] = useState<string[]>([]);
   const open = words.find((entry) => entry.id === openId) ?? null;
   useEffect(() => {
-    onChrome?.(openId ? { backLabel: BACK_TO_LIST, onBack: () => { setOpenId(null); setMessage(null); } } : null);
+    onChrome?.(openId ? { backLabel: 'Back', onBack: () => { setOpenId(null); setMessage(null); } } : null);
   }, [openId, onChrome]);
 
   const lineage = live.lineage.status === 'ready' && live.lineage.data.kind === 'ok' ? live.lineage.data : null;
