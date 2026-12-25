@@ -303,6 +303,28 @@ export const CLAIM_ANSWERED = {
   claimfailed: [ph('Your answer did not land'), ph('Open the piece and try again.')],
 } as const;
 
+/**
+ * On the four, for someone who has read the words and waits for the screen to
+ * move by itself. It comes after a few seconds, so the words are met first.
+ * The same two cues as a found piece's first screens (v2/wall/FireFound.tsx).
+ */
+const TAP_ON = ph('Tap to go on');
+const CLICK_ON = ph('Click to go on');
+const TapCue: React.FC = () => (
+  <p className="collector-tap-cue" aria-hidden>
+    <span data-cue="tap"><Flag text={TAP_ON} /></span>
+    <span data-cue="click"><Flag text={CLICK_ON} /></span>
+    <style>{`
+      .collector-tap-cue { position: relative; flex: none; margin: 0; text-align: center; font-family: ${F.label}; font-size: ${small(10.5)}; letter-spacing: .2em; text-transform: uppercase; color: ${C.inkBody}; animation: ignite 1.2s ease-out 3.5s both; }
+      .collector-tap-cue [data-cue="click"] { display: none; }
+      @media (hover: hover) and (pointer: fine) {
+        .collector-tap-cue [data-cue="tap"] { display: none; }
+        .collector-tap-cue [data-cue="click"] { display: inline; }
+      }
+    `}</style>
+  </p>
+);
+
 export const WALK = {
   /* ── the threshold ───────────────────────────────────────────── */
 
@@ -1633,6 +1655,7 @@ export const WalkScreen: React.FC<Props> = ({
         </div>
       )}
 
+      {screen.tap && <TapCue key={screen.head} />}
       {!screen.tap && (screen.pill || screen.link) && (
         <div
           style={{

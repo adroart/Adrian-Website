@@ -110,7 +110,7 @@ const JOURNEYS = {
     await see('six-numbers', { Numbers: field('The six numbers'), Again: button('Send them again') });
     await field('The six numbers').fill(await sixNumbers(keeper.email));
     for (const [id, head] of [['pull', 'You felt the pull'], ['grid', 'The resonant grid'], ['love', 'When you focus your love, it grows']]) {
-      await see(id, { Words: words(head) }, { settle: 2200 });
+      await see(id, { Words: words(head), 'Go on': words(/^(tap|click) to go on$/i) }, { settle: 5200 });
       await button(/Continue/).click();
     }
     await see('carries', { Words: words('It carries on'), Begin: button('Begin') }, { settle: 2200 });

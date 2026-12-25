@@ -6,7 +6,7 @@ import { COPY } from '../copy';
 import { Note } from '../ui';
 import { KEEP } from './copy';
 import { sendSixNumbers } from './sixNumbers';
-import { Box, KeepScreen, Quiet, Tonal } from './ui';
+import { Box, Door, KeepScreen, Quiet, Tonal } from './ui';
 
 /**
  * Keep it: three answers and six numbers (canon G72). The code is already
@@ -197,11 +197,11 @@ export const KeepIt: React.FC<{
       onSubmit={() => void submitWho()}
       foot={<>
         <Tonal busy={busy}>{draft.kept ? KEEP.ask : KEEP.light}</Tonal>
-        {draft.kept || draft.handed
-          ? <Quiet busy={busy} onClick={onLeave}>{KEEP.notNow}</Quiet>
-          : <Quiet busy={busy} onClick={() => move('gift')}>{KEEP.gift}</Quiet>}
+        {(draft.kept || draft.handed) && <Quiet busy={busy} onClick={onLeave}>{KEEP.notNow}</Quiet>}
       </>}
     >
+      {/* first, before any box: a giver who fills these in becomes the keeper */}
+      {!draft.kept && !draft.handed && <Door note={KEEP.giftHead} busy={busy} onClick={() => move('gift')}>{KEEP.gift}</Door>}
       {!signedIn && <>
         <Box label={KEEP.name} name="name" autoComplete="name" maxLength={80} value={draft.name} onChange={name => change({ name })} />
         <Box label={KEEP.email} name="email" type="email" inputMode="email" autoComplete="email" maxLength={254} value={draft.email} onChange={email => change({ email })} />
