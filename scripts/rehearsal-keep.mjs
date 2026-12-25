@@ -295,7 +295,7 @@ async function main() {
   await scan(cora, sold);
   const again = await answer(last(basil), 'yes');
   check('asked again, yes: it moves at once', again.json?.done === true && keeperOf(sold) === cora.id, said(again));
-  check('both are told, and the new keeper how it passes on', /passing is complete/i.test(last(basil)?.subject) && /How|When you pass it on/.test(last(cora)?.html));
+  check('both are told, and the new keeper how it passes on', /has a new keeper/.test(last(basil)?.subject) && /You are the keeper of/.test(last(cora)?.subject) && /How|When you pass it on/.test(last(cora)?.html));
   check('the old keeper no longer opens it as theirs', (await look(basil, sold)).byYou === false && (await look(cora, sold)).byYou === true);
 
   part('Handed over in person');
@@ -325,7 +325,7 @@ async function main() {
   check('for thirty more days nothing moves', keeperOf(silent) === alma.id && lettersTo(ADRIAN, start).length === 2);
   await passDays(4);
   check('then it passes by itself', keeperOf(silent) === elin.id, `day ${days - from}`);
-  check('everyone is told once', [alma, home, partner, elin].every((who) => lettersTo(who, start).filter((l) => /passing is complete|has a new keeper/i.test(l.subject)).length === 1));
+  check('everyone is told once', [alma, home, partner, elin].every((who) => lettersTo(who, start).filter((l) => /You are the keeper of|has a new keeper/.test(l.subject)).length === 1));
   const lineage = rows("SELECT COUNT(*) AS n FROM artwork_lineage_events WHERE keeper_piece_id = ? AND event_type = 'transferred'", silent.keeperPieceId)[0].n;
   await passDays(3);
   check('later runs move nothing and write nothing more', keeperOf(silent) === elin.id && lineage === 1 && last(elin).days < days);

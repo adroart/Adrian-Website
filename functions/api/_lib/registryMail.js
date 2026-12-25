@@ -111,7 +111,7 @@ export async function sendArtistMovedNotice(env, { to, pieceId, transferIntentId
     html: registryLetter({
       heading: `${title} has a new keeper`,
       paragraphs: [
-        `Adrian has moved ${title} to its new keeper. Everything you placed in it stays with it.`,
+        `Adrian has moved ${title} to its new keeper. What you shared in it stays with it.`,
         `If this is not right, write to ${REGISTRY_CONTACT} and Adrian will look at it himself.`,
       ],
     }),

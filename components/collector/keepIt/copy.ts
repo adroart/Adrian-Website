@@ -4,6 +4,8 @@ import { PLACEHOLDERS } from '../copy';
  * The words of keeping a piece by its underside. Adrian approved the design
  * they come from on 23 December 2026; the exact wording is still his to change,
  * so every line is marked as unwritten. His locked screens are used as they are.
+ * A request can come from a scan or from the sixteen letters typed by hand, and
+ * nothing records which, so a line about one says the code was "used".
  */
 const ph = (words: string): string => {
   PLACEHOLDERS.add(words);
@@ -87,21 +89,21 @@ export const KEEP = {
   confirmedHead: ph('It is protected'),
   confirmedBody: ph('You can close this page.'),
   refuseHead: (title: string) => ph(`Is ${title} still yours?`),
-  refuseBody: ph('Someone entered the code written under it and asked to become its keeper. Nothing has moved.'),
+  refuseBody: ph('Someone used the code on its underside and asked to become its keeper. Nothing has moved.'),
   refusePill: ph('It is still mine'),
   refuseNote: ph('To let it go to them, sign in and open the piece.'),
   claimHead: (title: string) => ph(`Did ${title} change hands?`),
-  claimBody: ph('Someone scanned the code on its underside and asked to become its keeper. If you sold it or gave it to them, say yes.'),
+  claimBody: ph('Someone used the code on its underside and asked to become its keeper. If you sold it or gave it to them, say yes.'),
   claimYes: ph('Yes, it is theirs now'),
-  claimNote: ph('Yes cannot be undone. What you placed in it stays with the piece.'),
+  claimNote: ph('Yes cannot be undone. What you shared in it stays with the piece.'),
   claimWords: ph('To choose what happens to your private words first, sign in and open the piece.'),
   claimGoneHead: ph('It is theirs now'),
   claimGoneBody: ph('We have written to you both.'),
-  settleHead: (title: string) => ph(`Should ${title} pass on?`),
+  settleHead: (title: string) => ph(`Should ${title} go to a new keeper?`),
   settleBody: ph('Its keeper has not answered for thirty days. The letter says who is asking.'),
   settleYes: ph('Let it pass to them'),
   settleNo: ph('It stays with its keeper'),
-  settledHead: ph('It has passed on'),
+  settledHead: ph('It has a new keeper'),
   settledNoBody: ph('Nothing moved. We have told the person who asked.'),
   claimWhen: (day: string) => ph(`If you do not answer by ${day}, we ask Adrian. Thirty days after that, it passes to them.`),
   claimWhenAsked: (day: string) => ph(`Adrian has been asked too. If nobody answers by ${day}, it passes to them.`),
@@ -113,8 +115,8 @@ export const KEEP = {
   recoveredHead: ph('You can come back in'),
   recoveredBody: ph('Open your piece and sign in with this email.'),
   inUse: ph('This email already has its own account here. Write to hello@adrianrasmussen.com and Adrian will help.'),
-  overHead: ph('This link is over'),
-  overBody: ph('It was already used, or it is too old, or the question was answered.'),
+  overHead: ph('This link no longer works'),
+  overBody: ph('It may have been used already, be too old, or no longer be needed.'),
   lostHead: ph('Come back in'),
   lostBody: ph('If you lost your main email, we can write to your backup email.'),
   lostPill: ph('Write to it'),

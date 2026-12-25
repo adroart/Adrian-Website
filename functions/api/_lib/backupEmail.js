@@ -169,7 +169,7 @@ export async function sendBackupClaimNotice(env, { userId, windowId, pieceId, no
       html: registryLetter({
         heading: `Someone is asking for ${title}`,
         paragraphs: [
-          `Someone entered the code written under ${title} and asked to become its keeper. Nothing has moved.`,
+          `Someone used the code on the underside of ${title} and asked to become its keeper. Nothing has moved.`,
           'If you did not hand it to them, say so here. One tap is enough, and you do not need to sign in.',
         ],
         link: await createLink(env, { userId, email: to, purpose: 'refuse', windowId, now }),
@@ -194,7 +194,7 @@ export async function sendBackupMovedNotice(env, { userId, pieceId }) {
       html: registryLetter({
         heading: `${title} has a new keeper`,
         paragraphs: [
-          `${title} has passed on, and everything you placed in it stays with it.`,
+          `${title} has a new keeper. What was shared in it stays with it.`,
           `If this is not right, write to ${REGISTRY_CONTACT} and Adrian will look at it himself.`,
         ],
       }),

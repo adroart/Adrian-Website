@@ -456,7 +456,9 @@ describe('thirty-day passing via lazy silence windows', () => {
       assert.equal(deliveryRetry.completionSent, 1);
       const recipients = sentEmails.map((mail) => mail.to[0]).sort();
       assert.deepEqual(recipients, ['claimant@example.com', 'steward@example.com']);
-      for (const mail of sentEmails) assert.match(mail.subject, /passing is complete/);
+      const subjectTo = (to: string) => sentEmails.find((mail) => mail.to[0] === to)?.subject;
+      assert.match(String(subjectTo('claimant@example.com')), /^You are the keeper of .+ now$/);
+      assert.match(String(subjectTo('steward@example.com')), /has a new keeper$/);
       assert.equal(fx.database.prepare(
         "SELECT COUNT(*) AS count FROM claim_silence_deliveries WHERE kind LIKE 'completion_%'",
       ).get()?.count, 2);
