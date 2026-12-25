@@ -10,8 +10,9 @@ import type { RoomPhoto, RoomType } from './rooms';
 import { picked, RENDERED_ROOMS } from './roomPicks';
 
 /**
- * Round 7 places (R12, R14): rendered and measured, and offered as rooms in
- * rooms.ts (terrace, garden, teahouse), on the preview only like every render.
+ * Round 7 places (R12, R14), offered as rooms in rooms.ts (terrace, garden,
+ * teahouse). Their round 7 pictures were replaced by round 10 (roomRenders10.ts);
+ * the numbers below are round 7's, kept for the record.
  * Measured sizes: terrace wall
  * 500 by 300 cm, bench 220 wide and 45 high; garden wall 600 by 260 cm,
  * planting 90 wide and up to 120 high at each end; teahouse wall 360 by
@@ -80,36 +81,6 @@ export const ROOM_RENDERS: Partial<Record<RoomType | RenderedPlace, RoomPhoto>> 
     floorPx: 1389,
     wallLeftPx: 114,
   },
-  terrace: {
-    day: '/v2/renders/rooms/R-terrace-day.jpg',
-    evening: '/v2/renders/rooms/R-terrace-evening.jpg',
-    kind: 'render',
-    imageW: 2400,
-    imageH: 1600,
-    ref: { aPx: [112, 739], bPx: [2289, 739], distanceCm: 500 },
-    floorPx: 1392,
-    wallLeftPx: 112,
-  },
-  garden: {
-    day: '/v2/renders/rooms/R-garden-day.jpg',
-    evening: '/v2/renders/rooms/R-garden-evening.jpg',
-    kind: 'render',
-    imageW: 2400,
-    imageH: 1600,
-    ref: { aPx: [105, 843], bPx: [2291, 843], distanceCm: 600 },
-    floorPx: 1389,
-    wallLeftPx: 105,
-  },
-  teahouse: {
-    day: '/v2/renders/rooms/R-teahouse-day.jpg',
-    evening: '/v2/renders/rooms/R-teahouse-evening.jpg',
-    kind: 'render',
-    imageW: 2400,
-    imageH: 1600,
-    ref: { aPx: [114, 485], bPx: [2288, 485], distanceCm: 360 },
-    floorPx: 1391,
-    wallLeftPx: 114,
-  },
-  // Rooms rounds 8 and 9: the picked take of each place (roomPicks.ts).
+  // Rooms rounds 8, 9 and 10 (terrace, garden and tea house remade there): the picked take of each place (roomPicks.ts).
   ...Object.fromEntries(RENDERED_ROOMS.map((p) => [p, picked(p)])),
 };

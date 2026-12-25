@@ -158,20 +158,25 @@ async function handleGet(context, auth) {
     stewardHistory = projectPublicCreatorHistory(historyRows?.results || []);
 
     try {
-      const openWindow = await env.DB.prepare(
+      const openWindows = (await env.DB.prepare(
         `SELECT silence.id, silence.opened_at, silence.deadline_at
            FROM claim_silence_windows AS silence
            JOIN artwork_claim_requests AS claim ON claim.id = silence.claim_request_id
           WHERE silence.keeper_piece_id = ?1 AND silence.status IN ('open', 'reminded')
             AND claim.requester_user_id <> ?2
-          ORDER BY silence.opened_at
-          LIMIT 1`,
-      ).bind(row.id, auth.userId).first();
+          ORDER BY silence.opened_at`,
+      ).bind(row.id, auth.userId).all())?.results ?? [];
+      const [openWindow] = openWindows;
       if (openWindow) {
-        // Only the main keeper looking begins the thirty days again.
-        const laterDeadline = byYou
-          ? await noteKeeperSeen(env.DB, openWindow.id, new Date().toISOString())
-          : await deadlineSinceSeen(env.DB, openWindow.id);
+        // Only the main keeper looking begins the thirty days again, for
+        // everyone who is asking.
+        let laterDeadline = null;
+        if (byYou) {
+          const now = new Date().toISOString();
+          for (const { id } of openWindows) laterDeadline = await noteKeeperSeen(env.DB, id, now);
+        } else {
+          laterDeadline = await deadlineSinceSeen(env.DB, openWindow.id);
+        }
         // Adrian has been asked too: the day it passes by itself.
         const passesOn = await secondWaitEnds(env.DB, openWindow.id);
         const reminderCount = await env.DB.prepare(

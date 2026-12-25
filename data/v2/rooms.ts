@@ -14,7 +14,7 @@
 import { ROOM_RENDERS } from './roomRenders';
 import { picked } from './roomPicks';
 
-export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'kitchen', 'entrance', 'library', 'loft', 'gallery', 'lounge', 'restaurant', 'boardroom', 'spa', 'meditation', 'ceremony', 'veranda', 'hotelreception', 'retreatreception', 'suite', 'yoga', 'villa', 'privatedining', 'landing', 'clinic', 'tasting', 'hallway', 'office', 'lobby', 'terrace', 'garden', 'teahouse'] as const;
+export const ROOM_TYPES = ['living', 'bedroom', 'dining', 'kitchen', 'entrance', 'library', 'loft', 'gallery', 'lounge', 'restaurant', 'boardroom', 'spa', 'meditation', 'ceremony', 'veranda', 'hotelreception', 'retreatreception', 'suite', 'yoga', 'villa', 'privatedining', 'landing', 'clinic', 'tasting', 'hallway', 'office', 'lobby', 'terrace', 'garden', 'teahouse', 'cafe', 'boutique', 'companyreception', 'soundhealing', 'bathroom', 'study'] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 
 export type FurnitureKind = 'sofa' | 'bed' | 'table' | 'console' | 'desk' | 'bench' | 'plant' | 'door' | 'lamp' | 'chair';
@@ -334,40 +334,87 @@ export const ROOMS: Room[] = [
     ],
   },
   // Outside (Adrian, 16 December 2026: pick from many rooms, "including outside").
+  // Rendered and measured in round 10 (R46); drawn from the same numbers off the preview.
   {
     type: 'terrace',
     name: 'Terrace',
     setting: 'outside',
-    wallWidthCm: 500,
-    wallHeightCm: 300,
+    wallWidthCm: picked('terrace').ref.distanceCm,
+    wallHeightCm: picked('terrace').wallHeightCm,
     hangCentreCm: GALLERY_CENTRE_CM,
-    furniture: [
-      // As measured on the round 7 render.
-      { kind: 'bench', xCm: 250, widthCm: 220, heightCm: 45 },
-    ],
+    furniture: picked('terrace').furniture,
   },
   {
     type: 'garden',
     name: 'Garden wall',
     setting: 'outside',
-    wallWidthCm: 600,
-    wallHeightCm: 260,
+    wallWidthCm: picked('garden').ref.distanceCm,
+    wallHeightCm: picked('garden').wallHeightCm,
     hangCentreCm: GALLERY_CENTRE_CM,
-    furniture: [
-      // As measured on the round 7 render: planting 90 wide, up to 120 high, at each end.
-      { kind: 'plant', xCm: 45, widthCm: 90, heightCm: 120 },
-      { kind: 'plant', xCm: 555, widthCm: 90, heightCm: 120 },
-    ],
+    furniture: picked('garden').furniture,
   },
   {
     type: 'teahouse',
     name: 'Tea house',
-    wallWidthCm: 360,
-    wallHeightCm: 250,
-    hangCentreCm: 135,
-    furniture: [
-      { kind: 'table', xCm: 180, widthCm: 140, heightCm: 35 },
-    ],
+    wallWidthCm: picked('teahouse').ref.distanceCm,
+    wallHeightCm: picked('teahouse').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: picked('teahouse').furniture,
+  },
+  // Rooms round 10 (R46), on the preview only.
+  {
+    type: 'cafe',
+    name: 'Cafe',
+    previewOnly: true,
+    wallWidthCm: picked('cafe').ref.distanceCm,
+    wallHeightCm: picked('cafe').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: picked('cafe').furniture,
+  },
+  {
+    type: 'boutique',
+    name: 'Boutique',
+    previewOnly: true,
+    wallWidthCm: picked('boutique').ref.distanceCm,
+    wallHeightCm: picked('boutique').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: picked('boutique').furniture,
+  },
+  {
+    type: 'companyreception',
+    name: 'Company reception',
+    previewOnly: true,
+    wallWidthCm: picked('companyreception').ref.distanceCm,
+    wallHeightCm: picked('companyreception').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: picked('companyreception').furniture,
+  },
+  {
+    type: 'soundhealing',
+    name: 'Sound healing room',
+    previewOnly: true,
+    wallWidthCm: picked('soundhealing').ref.distanceCm,
+    wallHeightCm: picked('soundhealing').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: picked('soundhealing').furniture,
+  },
+  {
+    type: 'bathroom',
+    name: 'Bathroom',
+    previewOnly: true,
+    wallWidthCm: picked('bathroom').ref.distanceCm,
+    wallHeightCm: picked('bathroom').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: picked('bathroom').furniture,
+  },
+  {
+    type: 'study',
+    name: 'Study',
+    previewOnly: true,
+    wallWidthCm: picked('study').ref.distanceCm,
+    wallHeightCm: picked('study').wallHeightCm,
+    hangCentreCm: GALLERY_CENTRE_CM,
+    furniture: picked('study').furniture,
   },
 ];
 

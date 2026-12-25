@@ -7,6 +7,7 @@
  *   npm run build
  *   REHEARSAL_KEEP=1 node scripts/rehearsal-chain.mjs     registers the practice pieces
  *   npx tsx scripts/copies/rehearse.mjs
+ * Or after scripts/rehearsal-keep.mjs, with REHEARSAL_DIR set to its folder.
  *
  * 1. Runs the practice site and takes a copy from it over HTTP.
  * 2. Stops it and deletes its database and files.
@@ -80,7 +81,7 @@ const secrets = Object.fromEntries(readFileSync(join(OLD, 'tree/.dev.vars'), 'ut
   const now = '2026-12-23T00:00:00.000Z';
   // The chain registers practice pieces, which the ledger leaves out. All but one stand in for real ones here.
   db.exec("UPDATE keeper_pieces SET piece_id = replace(piece_id, 'ZZ-', 'UL-') WHERE piece_id LIKE 'ZZ-%' AND piece_id <> 'ZZ-906'");
-  const code = db.prepare('SELECT public_code FROM keeper_pieces WHERE public_code IS NOT NULL LIMIT 1').get().public_code;
+  const code = db.prepare("SELECT public_code FROM keeper_pieces WHERE public_code IS NOT NULL AND piece_id NOT LIKE 'ZZ-%' ORDER BY piece_id LIMIT 1").get().public_code;
   db.prepare('INSERT INTO short_links (code, destination, label, created_at, updated_at) VALUES (?,?,?,?,?)').run('ABCD', '/creations/UL-1', 'practice', now, now);
   db.prepare('INSERT INTO short_links (code, destination, label, created_at, updated_at) VALUES (?,?,?,?,?)').run('WXYZ', `/works/${code}`, 'practice two', now, now);
   db.close();
@@ -130,7 +131,11 @@ for (let i = 0; i < 20 && hub.text === null; i += 1) await new Promise((r) => se
 check('the site wrote the ledger to GitHub by itself', hub.text !== null && await firstChanged(hub.text) === null, `${hub.writes} write`);
 const copyDir = join(ROOT, 'copy');
 const sharedDir = join(ROOT, 'shared');
-const source = siteSource({ base: 'http://localhost:8793', key: SERVICE_KEY });
+// The wall on Mandala Codes, as far as this goes: people are told, and nobody has written yet.
+const fetchImpl = async (url, options) => (new URL(url).hostname === 'mandalacodes.com'
+  ? Response.json({ ok: true, lastingSince: '2026-12-27T00:00:00.000Z', intentions: [], next: null })
+  : fetch(url, options));
+const source = siteSource({ base: 'http://localhost:8793', key: SERVICE_KEY, fetchImpl });
 const report = await safeCopy({ source, places: [folderPlace({ dir: copyDir }), folderPlace({ dir: sharedDir, name: 'the shareable part', only: SHAREABLE })], dist: join(REPO, 'dist') });
 check('the copy finished without a problem', report.ok, JSON.stringify(report.problems));
 check('the site knows when it last happened', (await (await source.receipt(report)).json()).receipt.lastGoodAt !== null);
@@ -211,7 +216,8 @@ check('its picture shows, from the copy', drawn > 0, `${drawn} pictures`);
 await shot('2-a-work');
 await at('/Q/ABCD');
 check('a code engraved in wood opens its page', page.url().endsWith('/creations/UL-1'), page.url());
-const registered = readdirSync(join(siteDir, 'qr')).find((n) => n.startsWith('AR-'));
+const inLedger = fromLedger(readFileSync(join(copyDir, 'ledger.txt'), 'utf8')).pieces;
+const registered = readdirSync(join(siteDir, 'qr')).find((n) => n.startsWith('AR-') && inLedger.has(n));
 await at(`/qr/${registered}`);
 check('a registered piece\'s printed code opens its page', page.url().includes(`instance=${registered}`), page.url());
 await shot('3-a-registered-piece');

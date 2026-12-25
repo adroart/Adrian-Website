@@ -44,10 +44,19 @@ jobs:
         env:
           CLAIM_CURSOR: ${{ inputs.claim_cursor }}
           PASSING_CURSOR: ${{ inputs.passing_cursor }}
+        # One request handles 25 open claims, and says where the next page starts.
+        # Without the loop, the ones after the first 25 would never be reached.
         run: |
-          curl --silent --show-error --fail-with-body --retry 2 \
-            --request POST \
-            --header "X-Collector-Letters-Key: ${{ secrets.COLLECTOR_LETTERS_SERVICE_KEY }}" \
-            --header "Content-Type: application/json" \
-            --data "$(node -e 'process.stdout.write(JSON.stringify({claimCursor: process.env.CLAIM_CURSOR || "", passingCursor: process.env.PASSING_CURSOR || ""}))')" \
-            https://adrianrasmussen.com/api/collector/letters-runner
+          for page in $(seq 1 40); do
+            answer="$(curl --silent --show-error --fail-with-body --retry 2 \
+              --request POST \
+              --header "X-Collector-Letters-Key: ${{ secrets.COLLECTOR_LETTERS_SERVICE_KEY }}" \
+              --header "Content-Type: application/json" \
+              --data "$(jq -cn --arg claim "$CLAIM_CURSOR" --arg passing "$PASSING_CURSOR" '{claimCursor: $claim, passingCursor: $passing}')" \
+              https://adrianrasmussen.com/api/collector/letters-runner)"
+            echo "$answer"
+            CLAIM_CURSOR="$(jq -r '.claimSilence.nextCursor // ""' <<< "$answer")"
+            if [ -z "$CLAIM_CURSOR" ]; then exit 0; fi
+          done
+          echo "More open claims than 40 pages hold; run it again from $CLAIM_CURSOR." >&2
+          exit 1

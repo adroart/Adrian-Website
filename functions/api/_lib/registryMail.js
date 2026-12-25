@@ -101,3 +101,20 @@ export async function sendCodeMovedNotice(env, { to, pieceId, publicCode, transf
     idempotencyKey: `custody-moved:${transferIntentId}:from`,
   });
 }
+
+/** Tells the previous keeper that Adrian moved the piece by hand. */
+export async function sendArtistMovedNotice(env, { to, pieceId, transferIntentId }) {
+  const title = await pieceTitle(env, pieceId);
+  return sendRegistryEmail(env, {
+    to,
+    subject: `${title} has a new keeper`,
+    html: registryLetter({
+      heading: `${title} has a new keeper`,
+      paragraphs: [
+        `Adrian has moved ${title} to its new keeper. Everything you placed in it stays with it.`,
+        `If this is not right, write to ${REGISTRY_CONTACT} and Adrian will look at it himself.`,
+      ],
+    }),
+    idempotencyKey: `custody-moved:${transferIntentId}:from`,
+  });
+}

@@ -169,13 +169,14 @@ describe('several pieces on one wall (R16)', () => {
   });
 });
 
-describe('rooms rounds 8 and 9 (R46)', () => {
+describe('rooms rounds 8, 9 and 10 (R46)', () => {
   it('keeps both takes of every place, with their pictures, and shows the pick on the preview', async () => {
     const { existsSync } = await import('node:fs');
     const { ROUND_8 } = await import('../data/v2/roomRenders8');
     const { ROUND_9 } = await import('../data/v2/roomRenders9');
+    const { ROUND_10 } = await import('../data/v2/roomRenders10');
     const { RENDERED_ROOMS, picked } = await import('../data/v2/roomPicks');
-    for (const round of [ROUND_8, ROUND_9]) {
+    for (const round of [ROUND_8, ROUND_9, ROUND_10]) {
       for (const takes of Object.values(round)) {
         for (const take of Object.values(takes)) {
           assert.ok(existsSync(`public${take.day}`), take.day);
@@ -183,10 +184,19 @@ describe('rooms rounds 8 and 9 (R46)', () => {
         }
       }
     }
-    assert.equal(RENDERED_ROOMS.length, 21);
+    assert.equal(RENDERED_ROOMS.length, 30);
+    // Round 10 remade three rooms that were already offered off the preview as drawn walls.
+    const remade = new Set(['terrace', 'garden', 'teahouse']);
     for (const place of RENDERED_ROOMS) {
       assert.equal(roomByType(place, true).photo?.day, picked(place).day);
-      assert.ok(!roomsFor(false).some((r) => r.type === place), `${place} stays on the preview`);
+      if (!remade.has(place)) assert.ok(!roomsFor(false).some((r) => r.type === place), `${place} stays on the preview`);
+    }
+    for (const place of remade) assert.match(picked(place as 'terrace').day, /R10-/);
+    // A 90 cm piece hangs at true size, clear of the furniture, in every round 10 room.
+    const { hangWork } = await import('../utils/v2/roomScale');
+    for (const place of ['terrace', 'garden', 'teahouse', 'cafe', 'boutique', 'companyreception', 'soundhealing', 'bathroom', 'study']) {
+      const hang = hangWork(roomByType(place, true), { widthCm: 90, heightCm: 90 });
+      assert.ok(hang.fits, `${place}: a 90 cm piece fits`);
     }
     // The remade beds are the ones shown (Adrian, 24 December: "the beds are a little bit off").
     assert.match(picked('veranda').day, /R9-veranda/);
