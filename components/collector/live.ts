@@ -96,6 +96,12 @@ export type GardenLive = {
     /** only for the caretaker's own question (index -1): the question itself */
     ownQuestion?: string,
   ) => Promise<GardenPlaceOutcome>;
+  /**
+   * The birth day, time and place, asked at the moment words need them: the
+   * short claim (canon/rulings.md G72) leaves the birthday for the piece's own
+   * page. 'unreadable' means a field needs correcting; 'held' means try again.
+   */
+  giveBirthday?: (date: string, time: string, place: string) => Promise<'saved' | 'unreadable' | 'held'>;
 };
 
 /**
