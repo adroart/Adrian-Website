@@ -12,7 +12,11 @@ const FLIGHT = 0.22;
 // R26: the words crumble over this stretch of the gathering (slow, left to right).
 const LEAVE_FROM = 0.04;
 const LEAVE_SPAN = 0.26;
+/** Grains with a radius under this many canvas pixels are drawn as squares; ROUND gives the square a circle's area. */
+const FINE = 1.3;
+const ROUND = Math.sqrt(Math.PI);
 const GOLD: [number, number, number] = [236, 196, 120];
+const GOLD_CSS = `rgb(${GOLD.join(',')})`;
 
 interface Grain {
   u: number;
@@ -21,6 +25,8 @@ interface Grain {
   sy: number;
   delay: number;
   rgb: [number, number, number];
+  /** The same colour, ready to paint with. */
+  css: string;
   /** Where in the dissolving words it starts, 0 to 1 of their box; -1 when there are no words. */
   wu: number;
   wv: number;
@@ -101,9 +107,12 @@ const FormingParticles = forwardRef<FormingHandle, {
   const born = useRef(typeof performance === 'undefined' ? 0 : performance.now());
 
   // R24: while the piece is still forming it keeps turning, even when the page is still.
+  const waiting = () => last.current <= 0 && !!document.querySelector('[data-forming-source]');
   const spin = () => {
     loop.current = 0;
     paint(last.current);
+    // Until the page moves the words are whole and no grain is drawn, so there is nothing to turn.
+    if (waiting()) return;
     if (last.current < 1 && !document.hidden) loop.current = requestAnimationFrame(spin);
   };
   const draw = (t: number) => {
@@ -242,7 +251,15 @@ const FormingParticles = forwardRef<FormingHandle, {
         }
         const m = Math.min(1, e * e * 1.2);
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = `rgb(${Math.round(GOLD[0] + (p.rgb[0] - GOLD[0]) * m)},${Math.round(GOLD[1] + (p.rgb[1] - GOLD[1]) * m)},${Math.round(GOLD[2] + (p.rgb[2] - GOLD[2]) * m)})`;
+        // Most grains are plain gold or already home, so their colour is not worked out again every frame.
+        ctx.fillStyle = m <= 0 ? GOLD_CSS : m >= 1 ? p.css : `rgb(${Math.round(GOLD[0] + (p.rgb[0] - GOLD[0]) * m)},${Math.round(GOLD[1] + (p.rgb[1] - GOLD[1]) * m)},${Math.round(GOLD[2] + (p.rgb[2] - GOLD[2]) * m)})`;
+        // A grain smaller than a few pixels looks the same drawn as a square of the same area,
+        // and draws several times faster, which keeps a phone smooth while thousands of them fly.
+        if (radius < FINE) {
+          const side = radius * ROUND;
+          ctx.fillRect(x - side / 2, y - side / 2, side, side);
+          continue;
+        }
         ctx.beginPath();
         ctx.arc(x, y, radius, 0, Math.PI * 2);
         ctx.fill();
@@ -336,6 +353,7 @@ const FormingParticles = forwardRef<FormingHandle, {
             // Islands of the piece gather first and grow outward organically; the border comes last.
             delay: arrivalOf((x + 0.5) / cols, (y + 0.5) / rows, rand()),
             rgb: [data[i], data[i + 1], data[i + 2]],
+            css: `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`,
             ...(() => {
               const at = wordPts.length ? wordPts[Math.floor(rand() * wordPts.length)] : null;
               return { wu: at ? at[0] : -1, wv: at ? at[1] : -1 };
