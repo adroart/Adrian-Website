@@ -67,6 +67,7 @@ function toQueueItem(row) {
     priceCents: row.price_cents,
     currency: row.currency,
     status: row.status,
+    paymentStatus: row.payment_status ?? null,
     receivedAt: row.received_at,
     confirmedAt: row.confirmed_at,
     dismissedReason: row.dismissed_reason,
@@ -79,7 +80,11 @@ export async function listAtlasSales(db, requestUrl) {
   const { limit, cursor } = pagination;
   const pending = await db
     .prepare(
-      `SELECT * FROM atlas_sale_events
+      // A sale can be refunded or disputed while it waits here.
+      `SELECT atlas_sale_events.*,
+              (SELECT orders.status FROM orders
+                WHERE orders.stripe_session_id = atlas_sale_events.sale_id) AS payment_status
+         FROM atlas_sale_events
        WHERE status = 'pending'
        ORDER BY received_at DESC, sale_id ASC`,
     )

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../data/mockData';
+import { orderStatusLabel } from '../../utils/orderStatus';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 
 /**
@@ -25,6 +26,8 @@ interface SaleQueueItem {
   priceCents: number | null;
   currency: string | null;
   status: 'pending' | 'confirmed' | 'dismissed';
+  /** The shop order behind this sale, when there is one. */
+  paymentStatus?: string | null;
   receivedAt: number;
   confirmedAt: number | null;
   dismissedReason: string | null;
@@ -125,6 +128,11 @@ const PendingRow: React.FC<{
           {new Date(sale.saleDate).toLocaleDateString()} &middot; {money(sale.priceCents, sale.currency)}
         </p>
         {sale.sku && <p className="admin-atlas-sale-row-muted">sku: {sale.sku}</p>}
+        {sale.paymentStatus && sale.paymentStatus !== 'paid' && (
+          <p className="admin-atlas-sale-row-error">
+            {orderStatusLabel(sale.paymentStatus)}. Check the payment before confirming this sale.
+          </p>
+        )}
       </div>
       <div className="admin-atlas-sale-row-action">
         <label>
