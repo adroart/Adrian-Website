@@ -118,12 +118,16 @@ export function beginInvitationCreateAttempt(
 
 export async function createInvitation(
   request: InvitationCreateRequest,
-  { sendLetter = false }: { sendLetter?: boolean } = {},
+  { sendLetter = false, legacy }: { sendLetter?: boolean; legacy?: boolean } = {},
 ): Promise<InvitationCreateResult> {
   const data = await requestJson('/api/admin/invitations', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(sendLetter ? { ...request, sendLetter: true } : request),
+    body: JSON.stringify({
+      ...request,
+      ...(sendLetter ? { sendLetter: true } : {}),
+      ...(legacy === undefined ? {} : { legacy }),
+    }),
   });
   return {
     invitationId: data.invitationId,

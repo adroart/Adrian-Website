@@ -430,9 +430,9 @@ test('artwork workspace keeps its header stable and renders exact relationships 
     artworkId: 'UL-100', keeperPieceId: 'keeper-1', artistArtworkRecordId: 'record-1',
   });
   for (const title of [
-    'Identity and recovery', 'Certificate', 'Sale', 'Keeper', 'Recent activity',
+    'Identity and recovery', 'Certificate', 'Sale', 'Keeper', 'On the globe', 'Recent activity',
   ]) await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.locator('.studio-record').getByRole('heading', { level: 2 })).toHaveCount(5);
+  await expect(page.locator('.studio-record').getByRole('heading', { level: 2 })).toHaveCount(6);
   await expect(page.getByText('Unique work · UL-100 · AR-BCDEFGHJ', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Edit certificate' })).toHaveAttribute('href', '/admin/certificates?artworkId=UL-100');
   await expect(page.getByRole('link', { name: 'View invitations' })).toHaveAttribute('href', '/admin/invitations?keeperPieceId=keeper-1');
@@ -1081,6 +1081,47 @@ test('invitation deep link prefills the exact physical identity on a fresh load'
 
   await page.goto('/admin/invitations?keeperPieceId=keeper-target');
   await expect(page.getByLabel('Registered piece ID')).toHaveValue('keeper-target');
+});
+
+test('an invitation asks whether they had the piece before the grid, and waits for its identity check', async ({ page }) => {
+  let checked = false;
+  const sent: Array<Record<string, unknown>> = [];
+  await page.route('/api/admin/verify', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, admin: { id: 'admin-1', email: 'artist@example.com' } }),
+  }));
+  await page.route('**/api/admin/piece-kind**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, legacy: false, commissioned: false, claimed: false, checked }),
+  }));
+  await page.route('/api/admin/invitations', route => {
+    if (route.request().method() === 'POST') sent.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, invitations: [], invitationId: 'iv-1', token: 'private-invitation-token' }),
+    });
+  });
+
+  await page.goto('/admin/invitations?keeperPieceId=keeper-target');
+  await expect(page.getByRole('link', { name: 'Verify identity recovery' }))
+    .toHaveAttribute('href', '/admin/pieces/wizard?keeperPieceId=keeper-target&proof=identity');
+  await expect(page.getByRole('button', { name: 'Create and send the letter' })).toBeDisabled();
+
+  checked = true;
+  await page.reload();
+  const send = page.getByRole('button', { name: 'Create and send the letter' });
+  await expect(send).toBeEnabled();
+  await expect(page.getByRole('link', { name: 'Verify identity recovery' })).toHaveCount(0);
+  await page.getByLabel('Recipient email').fill('keeper@example.com');
+  await page.getByLabel('Expires').fill('2030-01-01T10:00');
+  await send.click();
+  expect(sent).toEqual([]);
+  await page.getByLabel(/Yes, mark it legacy/).check();
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.filter(violation => ['serious', 'critical'].includes(violation.impact || ''))).toEqual([]);
+  await send.click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toMatchObject({ keeperPieceId: 'keeper-target', legacy: true, sendLetter: true });
 });
 
 test('Maintenance deep link opens the exact physical record on a fresh load', async ({ page }) => {
