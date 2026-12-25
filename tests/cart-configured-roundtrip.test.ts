@@ -106,7 +106,10 @@ it('checkout sends canonical Stripe price references, never a browser-supplied a
     const response = await onRequestPost({ request: new Request('https://adrianrasmussen.com/api/checkout', {
       method: 'POST', headers: { Origin: 'https://adrianrasmussen.com' },
       body: JSON.stringify({ items: refs.map(stripePriceId => ({ stripePriceId, quantity: 2, price: 0, amount: 0 })) }),
-    }), env: { STRIPE_SECRET_KEY: 'sk_test_synthetic' } });
+    }), env: { STRIPE_SECRET_KEY: 'sk_test_synthetic', DB: { prepare: () => {
+      const held = { bind: () => held, first: async () => null, run: async () => ({ success: true, meta: { changes: 2 } }) };
+      return held;
+    } } } });
     assert.equal(response.status, 200);
     assert.equal(calls.length, 1);
     refs.forEach((ref, i) => {

@@ -39,6 +39,10 @@ Final pricing for all pieces by size tier. Add-on pricing for crystals, wood fra
 
 Choose 10-20 pieces for the homepage Selected Works grid. Ensure at least one full series is populated end-to-end (images, descriptions, pricing) before shipping.
 
+## Count the pieces that already exist
+
+Apply `migrations/074_shop_holds.sql` to the live database, then count every ready-made piece in the studio at `/admin/originals`. Checkout sells a ready-made piece only from that count and holds it for one buyer at a time, so an uncounted piece cannot be bought. Made-to-order sizes need no count.
+
 ## Flip the flag
 
 When all of the above is true: real Stripe price IDs are in, then set `LAUNCH_FLAGS.shopEnabled` to `true`.

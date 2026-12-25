@@ -1,14 +1,22 @@
 /**
  * POST /api/checkout
  *
- * Body: { items: Array<{ stripePriceId: string; quantity: number }> }
+ * Body: { items: Array<{ stripePriceId: string; quantity: number }>, earlierSession?: string }
  *
- * Returns: { url: string } — Stripe Checkout Session URL to redirect to.
+ * Returns: { url: string, session: string } — the Stripe Checkout Session URL to
+ * redirect to, and its id. The browser sends the id back as earlierSession if the
+ * buyer returns and starts again, so their own hold does not stand in their way.
+ *
+ * A piece that already exists is held for one buyer at a time (_lib/shopHolds.js).
  *
  * Environment variables (set in .dev.vars locally, Cloudflare Pages dashboard in prod):
  *   STRIPE_SECRET_KEY  — sk_live_... or sk_test_...
  */
 import { LAUNCH_FLAGS } from '../../launchFlags.ts';
+import {
+  CHECKOUT_SECONDS, giveUpEarlierCheckout, holdPieces, nameHoldSession, releaseHold,
+} from './_lib/shopHolds.js';
+import { existingPiecesIn } from './_lib/shopPieces.js';
 
 // Countries to which Adrian ships.
 // Add or remove codes as needed before going live.
@@ -202,18 +210,51 @@ export async function onRequestPost(context) {
   };
   if (stripeCustomerId) stripeParams.customer = stripeCustomerId;
 
-  const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams(stripeParams),
-  });
+  const pieces = existingPiecesIn(items);
+  const hold = pieces.length > 0 ? crypto.randomUUID() : null;
+  if (hold) {
+    try {
+      await giveUpEarlierCheckout(env, body.earlierSession);
+      const held = await holdPieces(env.DB, pieces, hold);
+      if (!held.ok) {
+        return new Response(JSON.stringify({
+          error: `${held.title} has just sold, or someone else is paying for it now. Please try again in an hour, or write to the studio.`,
+        }), { status: 409, headers: corsHeaders });
+      }
+    } catch (error) {
+      // Without the stock record there is no telling whether the piece is still here.
+      console.error('Shop hold failed:', error);
+      return new Response(
+        JSON.stringify({ error: 'We could not confirm this piece is still available. Please contact the studio.' }),
+        { status: 503, headers: corsHeaders }
+      );
+    }
+    stripeParams['metadata[hold]'] = hold;
+    stripeParams.expires_at = String(Math.floor(Date.now() / 1000) + CHECKOUT_SECONDS);
+  }
 
-  const session = await stripeRes.json();
+  let stripeRes;
+  let session;
+  try {
+    stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams(stripeParams),
+    });
+    session = await stripeRes.json();
+  } catch {
+    // No answer: Stripe may still have opened a page, so the hold runs its time.
+    return new Response(
+      JSON.stringify({ error: 'Payment session could not be created. Please try again or contact the studio.' }),
+      { status: 502, headers: corsHeaders }
+    );
+  }
 
   if (!stripeRes.ok || !session.url) {
+    if (hold) await releaseHold(env.DB, hold).catch(() => {});
     // Log full error server-side for debugging, but never expose to client
     console.error('Stripe error:', JSON.stringify(session));
     return new Response(
@@ -222,7 +263,10 @@ export async function onRequestPost(context) {
     );
   }
 
-  return new Response(JSON.stringify({ url: session.url }), {
+  // If this write is lost the hold still ends by itself.
+  if (hold) await nameHoldSession(env.DB, hold, session.id).catch(() => {});
+
+  return new Response(JSON.stringify({ url: session.url, session: session.id }), {
     status: 200,
     headers: corsHeaders,
   });
