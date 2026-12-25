@@ -43,7 +43,7 @@ test('J21: no page can be dragged sideways', async ({ page }) => {
   await stub(page);
   for (const path of ['/atlas', '/qr', '/creations/multidimensional-art', '/creations/illuminated-works']) {
     await page.goto(path);
-    await expect(page.locator('h1').first(), path).toBeVisible();
+    await expect(page.locator('h1').first(), path).toBeAttached(); // on a phone the Atlas keeps its name for screen readers only
     await page.evaluate(() => window.scrollTo(400, document.body.scrollHeight));
     // clientWidth, not innerWidth: a phone's innerWidth grows with whatever sticks out.
     expect(await page.evaluate(() => [window.scrollX, document.documentElement.scrollWidth - document.documentElement.clientWidth]), path).toEqual([0, 0]);
