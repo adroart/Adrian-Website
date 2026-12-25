@@ -53,6 +53,7 @@ import {
 import { useRegistryUnlock } from './useRegistryUnlock';
 import { signInAgainToUnlock } from './SignInAgainToUnlock';
 import { titleFor } from '../../utils/adminPieces';
+import { identityCheckPath } from '../admin/IdentityCheckNote';
 import { loadArtworkWorkspace } from '../../utils/artworkWorkspace';
 import {
   beginArtistSaleAttempt,
@@ -135,6 +136,8 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
      carries it to its holder. The physical code may be delivered later or
      never; the invitation is the bind path. */
   const [heldMode, setHeldMode] = useState(false);
+  /* had they it before the grid? Asked, never assumed: once claimed, it can never change */
+  const [heldLegacy, setHeldLegacy] = useState<boolean | null>(null);
   const [holderEmail, setHolderEmail] = useState('');
   const [invitation, setInvitation] = useState<{
     invitationId: string | null;
@@ -431,6 +434,7 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
           intendedRecipientEmail: holderEmail.trim().toLowerCase(),
           expiresAt,
           idempotencyKey: inviteKey.current,
+          legacy: heldLegacy === true,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -461,6 +465,10 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
     if (busy || !selection) return;
     if (heldMode && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(holderEmail.trim())) {
       setError('The holder’s email carries the invitation. Enter it first.');
+      return;
+    }
+    if (heldMode && heldLegacy === null) {
+      setError('Choose whether they had the piece before the grid.');
       return;
     }
     setBusy(true);
@@ -550,6 +558,7 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
     attemptKey.current = null;
     setHeldMode(false);
     setHolderEmail('');
+    setHeldLegacy(null);
     setInvitation(null);
     inviteKey.current = null;
     setStep('threshold');
@@ -856,6 +865,17 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
               lit={holderEmail.length > 0}
               onChange={value => { setHolderEmail(value); inviteKey.current = null; }}
             />
+            <div style={{ paddingTop: 22 }}>
+              <Eyebrow>Did they have this piece before the grid?</Eyebrow>
+              <div style={{ paddingTop: 12 }}>
+                <Capsule
+                  options={['Yes, legacy', 'No, a new piece']}
+                  active={heldLegacy === null ? null : heldLegacy ? 0 : 1}
+                  onPick={index => { setHeldLegacy(index === 0); setError(''); }}
+                />
+              </div>
+              <Note top={10}>Legacy cannot be undone.</Note>
+            </div>
           </div>
         )}
         <Note top={18}>
@@ -976,6 +996,12 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
                       ...(linkedTarget ? { record: linkedTarget.artworkRecordId } : {}),
                     })}`)}
                   />
+                  {heldMode && (
+                    <Row
+                      label="Verify identity recovery, before they open it"
+                      onClick={() => navigate(identityCheckPath(result.keeperPieceId))}
+                    />
+                  )}
                   {heldMode ? (
                     <Row
                       label="Open invitations"

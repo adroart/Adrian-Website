@@ -57,6 +57,16 @@ export async function markLegacy(env, keeperPieceId, source, now = new Date().to
   }
 }
 
+/** Whether the mark is really there. False before 074, and for a mark that came after the claim. */
+export async function isLegacy(env, keeperPieceId) {
+  try {
+    return Boolean(await env.DB.prepare('SELECT 1 AS found FROM legacy_pieces WHERE keeper_piece_id = ?1').bind(keeperPieceId).first());
+  } catch (error) {
+    if (!missingTable(error)) throw error;
+    return false;
+  }
+}
+
 /** The pieces made for one person, by keeper piece id. */
 export async function readCommissioned(env) {
   try {

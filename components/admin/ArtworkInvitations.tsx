@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { InvitationSecret } from './InvitationSecret';
+import { IdentityCheckLine } from './IdentityCheckNote';
+import { askPieceKind, type Kind } from './PieceKind';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 import {
   beginInvitationCreateAttempt,
@@ -18,6 +20,14 @@ const inputClass = 'input placeholder:text-wood-400';
 const labelClass = 'font-label text-label uppercase tracking-[0.12em] text-wood-600 font-semibold block mb-2';
 // Buttons come from src/master.css. Do not rebuild them from utilities.
 const buttonClass = 'btn btn-outline';
+
+const REFUSED: Record<string, string> = {
+  legacy_not_kept: 'The legacy mark could not be kept, so no invitation was made.',
+  open_invitation_exists: 'This piece already has an open invitation. Revoke it below first.',
+  piece_already_held: 'Someone has claimed this piece already.',
+  piece_not_found: 'No registered piece has this ID.',
+  registry_locked: 'Unlock the registry first.',
+};
 
 export function reconcileInvitationAttemptForKeeper(
   current: InvitationCreateAttempt | null,
@@ -45,6 +55,9 @@ export const ArtworkInvitations: React.FC = () => {
   const [expiresAt, setExpiresAt] = useState('');
   /* the studio letter: on by default, since a letter with its link is how a past caretaker arrives */
   const [sendLetter, setSendLetter] = useState(true);
+  /* had they the piece before the grid? No default: once it is claimed, the answer can never change */
+  const [legacy, setLegacy] = useState<boolean | null>(null);
+  const [kind, setKind] = useState<Kind | null>(null);
   const [attempt, setAttempt] = useState<InvitationCreateAttempt | null>(null);
   const [created, setCreated] = useState<InvitationCreateResult | null>(null);
   const [rows, setRows] = useState<AdminInvitation[]>([]);
@@ -57,6 +70,20 @@ export const ArtworkInvitations: React.FC = () => {
     setKeeperPieceId(linkedKeeperPieceId);
     setAttempt((current) => reconcileInvitationAttemptForKeeper(current, linkedKeeperPieceId));
   }, [linkedKeeperPieceId]);
+
+  useEffect(() => {
+    const id = keeperPieceId.trim();
+    let current = true;
+    setKind(null);
+    setLegacy(null);
+    if (!id) return undefined;
+    const wait = window.setTimeout(() => {
+      askPieceKind(`/api/admin/piece-kind?keeperPieceId=${encodeURIComponent(id)}`)
+        .then((found) => { if (current) { setKind(found); if (found.legacy) setLegacy(true); } })
+        .catch(() => { /* half-typed, or not readable here: making the invitation still answers for itself */ });
+    }, 300);
+    return () => { current = false; window.clearTimeout(wait); };
+  }, [keeperPieceId]);
 
   const load = useCallback(async () => {
     try {
@@ -81,6 +108,7 @@ export const ArtworkInvitations: React.FC = () => {
     setBusy(true);
     setError('');
     try {
+      if (legacy === null) throw new Error('Choose whether they had the piece before the grid.');
       const expiry = new Date(expiresAt);
       if (Number.isNaN(expiry.getTime())) throw new Error('Choose a valid expiry time.');
       const frozen = beginInvitationCreateAttempt(attempt, {
@@ -89,14 +117,15 @@ export const ArtworkInvitations: React.FC = () => {
         expiresAt: expiry.toISOString(),
       });
       setAttempt(frozen);
-      setCreated(await createInvitation(frozen.request, { sendLetter }));
+      setCreated(await createInvitation(frozen.request, { sendLetter, legacy }));
       setAttempt(null);
       setKeeperPieceId('');
       setEmail('');
       setExpiresAt('');
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not create the invitation.');
+      const message = caught instanceof Error ? caught.message : '';
+      setError(REFUSED[message] ?? (message || 'Could not create the invitation.'));
     } finally {
       setBusy(false);
     }
@@ -168,8 +197,24 @@ export const ArtworkInvitations: React.FC = () => {
               Send the letter with the personal link to this email
             </label>
           </div>
+          <fieldset className="md:col-span-2" disabled={kind?.legacy}>
+            <legend className={labelClass}>Did they have this piece before the grid?</legend>
+            <div className="flex flex-col gap-3 font-body text-sm text-wood-700">
+              <label className="flex items-center gap-3">
+                <input type="radio" name="invitation-legacy" required checked={legacy === true} onChange={() => setLegacy(true)} />
+                Yes, mark it legacy. Cannot be undone.
+              </label>
+              <label className="flex items-center gap-3">
+                <input type="radio" name="invitation-legacy" required checked={legacy === false} onChange={() => setLegacy(false)} />
+                No, it is a new piece
+              </label>
+            </div>
+          </fieldset>
+          {kind && !kind.checked && (
+            <IdentityCheckLine keeperPieceId={keeperPieceId.trim()} className="md:col-span-2" />
+          )}
           <div className="flex items-end">
-            <button type="submit" disabled={busy} className={buttonClass}>
+            <button type="submit" disabled={busy || Boolean(kind && !kind.checked)} className={buttonClass}>
               {busy ? 'Creating' : sendLetter ? 'Create and send the letter' : 'Create invitation'}
             </button>
           </div>

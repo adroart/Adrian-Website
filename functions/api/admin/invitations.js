@@ -9,6 +9,7 @@ import {
   readInvitationPlateCode,
   revokeArtworkInvitation,
 } from '../_lib/artworkInvitations.js';
+import { isLegacy, markLegacy } from '../_lib/legacyPieces.js';
 import { invitationLinkFor, letterStage, letterStates, sendInvitationLetter } from '../_lib/invitationLetter.js';
 
 /** The letter table arrives with migration 057; before it is applied the list still works. */
@@ -93,15 +94,27 @@ export async function onRequest({ request, env }) {
     // personal link goes out in this same request, the only moment the
     // invitation's secret is known (functions/api/_lib/invitationLetter.js).
     const sendLetter = parsed.value?.sendLetter;
+    // legacy is optional too: true says the recipient had the piece before the
+    // grid. The mark only counts before the claim, so it is made first, and no
+    // invitation goes out without it (canon/rulings.md G81, G82).
+    const legacy = parsed.value?.legacy;
     const body = parsed.value && typeof parsed.value === 'object' && !Array.isArray(parsed.value)
-      ? Object.fromEntries(Object.entries(parsed.value).filter(([key]) => key !== 'sendLetter'))
+      ? Object.fromEntries(Object.entries(parsed.value).filter(([key]) => key !== 'sendLetter' && key !== 'legacy'))
       : parsed.value;
-    if ((sendLetter !== undefined && typeof sendLetter !== 'boolean') || !exactKeys(body, [
+    if ((sendLetter !== undefined && typeof sendLetter !== 'boolean')
+      || (legacy !== undefined && typeof legacy !== 'boolean') || !exactKeys(body, [
       'keeperPieceId', 'intendedRecipientEmail', 'expiresAt', 'idempotencyKey',
     ])) {
       return jsonResponse({ ok: false, error: 'invalid_invitation' }, 400);
     }
     parsed.value = body;
+    if (legacy) {
+      const id = String(body.keeperPieceId).trim();
+      const piece = await env.DB.prepare('SELECT id FROM keeper_pieces WHERE id = ?1').bind(id).first();
+      if (!piece) return jsonResponse({ ok: false, error: 'piece_not_found' }, 404);
+      await markLegacy(env, id, 'studio');
+      if (!await isLegacy(env, id)) return jsonResponse({ ok: false, error: 'legacy_not_kept' }, 409);
+    }
     const result = await createArtworkInvitation(env, {
       keeperPieceId: parsed.value.keeperPieceId,
       intendedRecipientEmail: parsed.value.intendedRecipientEmail,

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 
-type Kind = { legacy: boolean; commissioned: boolean; claimed: boolean };
+export type Kind = { legacy: boolean; commissioned: boolean; claimed: boolean; checked: boolean };
 
-async function ask(url: string, init?: RequestInit): Promise<Kind> {
+export async function askPieceKind(url: string, init?: RequestInit): Promise<Kind> {
   const response = await fetch(url, { credentials: 'include', cache: 'no-store', ...init });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data?.ok !== true) throw new Error(String(data?.error ?? response.status));
@@ -26,7 +26,7 @@ const PieceKind: React.FC<{ keeperPieceId: string }> = ({ keeperPieceId }) => {
     let current = true;
     setKind(null);
     setProblem('');
-    ask(`/api/admin/piece-kind?keeperPieceId=${encodeURIComponent(keeperPieceId)}`)
+    askPieceKind(`/api/admin/piece-kind?keeperPieceId=${encodeURIComponent(keeperPieceId)}`)
       .then((found) => { if (current) setKind(found); })
       .catch((error) => { if (current) say(error); });
     return () => { current = false; };
@@ -36,7 +36,7 @@ const PieceKind: React.FC<{ keeperPieceId: string }> = ({ keeperPieceId }) => {
     setBusy(true);
     setProblem('');
     try {
-      setKind(await ask('/api/admin/piece-kind', {
+      setKind(await askPieceKind('/api/admin/piece-kind', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keeperPieceId, ...change }),
       }));
     } catch (error) {
