@@ -544,7 +544,7 @@ test('records and reconnects through the complete private verified-sale journey'
   expect(registrationRequests).toHaveLength(1);
   expect(invitationRequests).toHaveLength(1);
   expect(registrationRequests[0].body).toEqual({ artworkId: 'UL-102', edition: { kind: 'unique' }, idempotencyKey: expect.any(String) });
-  expect(invitationRequests[0].body).toEqual({ keeperPieceId: 'keeper-one', intendedRecipientEmail: 'collector@example.com', expiresAt: expect.any(String), idempotencyKey: expect.any(String) });
+  expect(invitationRequests[0].body).toEqual({ keeperPieceId: 'keeper-one', intendedRecipientEmail: 'collector@example.com', expiresAt: expect.any(String), idempotencyKey: expect.any(String), sendLetter: true });
   const collectionPosts = captured.requests.filter((item: any) => item.method === 'POST' && /\/collector-sales$/.test(item.url));
   expect(collectionPosts[0].body).toEqual({ action: 'createReconnection', recipientEmail: 'collector@example.com', recipientName: null, privateContext: null, idempotencyKey: expect.any(String) });
   expect(collectionPosts[1].body).toMatchObject({ action: 'createSale', occurrence: { precision: 'year', value: '2018' }, buyerEmail: 'collector@example.com', artworks: [{ artworkId: 'UL-100' }, { artworkId: 'UL-101' }, { artworkId: null, edition: null }] });

@@ -12,7 +12,8 @@ async function signIn(page: Page, signedIn: boolean) {
 test('Art account profile preserves the signed-in handoff destination', async ({ page }) => {
   await signIn(page, true);
   await page.route('**/api/auth/handoff?next=%2Fprofile', route => route.fulfill({
-    status: 302, headers: { location: 'https://mandalacodes.com/profile' },
+    // A redirect answered here would leave the test and reach the real site.
+    contentType: 'text/html', body: "<script>location.replace('https://mandalacodes.com/profile')</script>",
   }));
   await page.route('https://mandalacodes.com/profile', route => route.fulfill({
     contentType: 'text/html', body: '<h1>Your Hologenetic Profile</h1>',
@@ -28,14 +29,14 @@ test('Art account profile preserves the signed-in handoff destination', async ({
   await expect(page).toHaveURL('https://mandalacodes.com/profile');
 });
 
-test('a guest and the legacy profile route reach the Mandala profile directly', async ({ page }) => {
+test('a guest is offered sign-in, and the legacy profile route reaches the Mandala profile', async ({ page }) => {
   await signIn(page, false);
   await page.route('https://mandalacodes.com/profile', route => route.fulfill({
     contentType: 'text/html', body: '<h1>Your Hologenetic Profile</h1>',
   }));
   await page.goto('/account');
-  await page.getByRole('link', { name: 'Open your Mandala profile' }).click();
-  await expect(page).toHaveURL('https://mandalacodes.com/profile');
+  await expect(page.locator('#main-content').getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Mandala profile/ })).toHaveCount(0);
   const legacy = new URL('/oracle/profile', String(test.info().project.use.baseURL));
   await page.goto(legacy.href);
   await expect(page).toHaveURL('https://mandalacodes.com/profile');

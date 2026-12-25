@@ -17,7 +17,7 @@ test('a nonempty live poetry list shows the published poem', async ({ page }, te
 test('an empty poetry list shows a quiet empty state', async ({ page }) => {
     await page.route('/api/poems', route => route.fulfill({ json: { ok: true, poems: [] } }));
     await page.goto('/poetry');
-    await expect(page.getByText('Nothing here yet.')).toBeVisible();
+    await expect(page.locator('#main-content').getByText('Nothing here yet.')).toBeVisible();
 });
 
 for (const target of [
