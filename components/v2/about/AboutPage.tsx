@@ -87,12 +87,13 @@ const AboutPage: React.FC = () => {
       <WorksRow />
 
       <section className="max-w-5xl mx-auto px-5 md:px-8 py-20 md:py-28 flex flex-col gap-16" aria-label="The art and the connection">
+        {/* what the art is for, met first */}
+        <Lit text={statement} className="font-display text-2xl md:text-4xl leading-snug text-center max-w-[30ch] mx-auto" />
         <div className="grid md:grid-cols-2 gap-8 lg:gap-16 v2-pass v2-pass-rise" data-pass>
           {hero.paragraphs.slice(1, -1).map((p, i) => (
             <p key={i} className="font-body text-lg md:text-xl text-v2-ink leading-relaxed md:col-span-2 max-w-2xl mx-auto text-center">{p}</p>
           ))}
         </div>
-        <Lit text={statement} className="font-display text-2xl md:text-4xl leading-snug text-center max-w-[30ch] mx-auto" />
       </section>
       {ABOUT_GLYPHS.intro && <Glyph glyph={ABOUT_GLYPHS.intro} />}
 

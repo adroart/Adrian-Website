@@ -4,7 +4,7 @@ import type { PublicPlateIdentity } from '../../utils/publicRegistry';
 import { inspectFirstBindInvitation, redeemFirstBindInvitation } from './api';
 import type { FirstBindInvitationInspection } from './api';
 import { locked, placeholder } from './copy';
-import { releaseInvitation } from './invitationLink';
+import { releaseInvitation, rememberAccept, takeAccept } from './invitationLink';
 import { LAUNCH_FLAGS } from '../../launchFlags';
 import { clearInvitationToken, readInvitationToken } from '../../utils/invitationLink';
 import { C, F, small } from './tokens';
@@ -143,6 +143,7 @@ export const InvitationPage: React.FC<Props> = ({
 
   const accept = async () => {
     if (!signedIn) {
+      if (proof) rememberAccept(proof.token);
       onNeedSignIn?.();
       return;
     }
@@ -179,6 +180,13 @@ export const InvitationPage: React.FC<Props> = ({
       }
     }
   };
+
+  /* Accepted before signing in: once the letter has been read again in their
+     name, that same yes counts. */
+  useEffect(() => {
+    if (signedIn && proof && !busy && takeAccept(proof.token)) void accept();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, proof, busy]);
 
   return (
     <Ground light="j" pad="44px 30px 30px">

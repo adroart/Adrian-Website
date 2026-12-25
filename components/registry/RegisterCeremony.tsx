@@ -549,6 +549,26 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
     }
   };
 
+  /* The code is shown this once. Closing the page or following a link waits
+     until it is copied or dismissed. */
+  const codeWaiting = Boolean(result?.ownershipCode);
+  useEffect(() => {
+    if (!codeWaiting) return undefined;
+    const closing = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    const following = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('a[href]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setError('Copy the Ownership Code, or dismiss it, before leaving this screen.');
+    };
+    window.addEventListener('beforeunload', closing);
+    document.addEventListener('click', following, true);
+    return () => {
+      window.removeEventListener('beforeunload', closing);
+      document.removeEventListener('click', following, true);
+    };
+  }, [codeWaiting]);
+
   const startOver = () => {
     setSelection(null);
     setEdition(DEFAULT_EDITION);

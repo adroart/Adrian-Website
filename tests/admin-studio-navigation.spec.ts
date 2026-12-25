@@ -1080,7 +1080,7 @@ test('invitation deep link prefills the exact physical identity on a fresh load'
   }));
 
   await page.goto('/admin/invitations?keeperPieceId=keeper-target');
-  await expect(page.getByLabel('Registered piece ID')).toHaveValue('keeper-target');
+  await expect(page.getByLabel('Registered piece')).toHaveValue('keeper-target');
 });
 
 test('an invitation asks whether they had the piece before the grid, and waits for its identity check', async ({ page }) => {

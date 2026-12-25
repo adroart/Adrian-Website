@@ -300,3 +300,45 @@ test('passing it on together: the next keeper lights it like the first', async (
   await expect(page.getByRole('button', { name: 'This is a gift for someone' })).toHaveCount(0);
   await shot(page, '12-receive');
 });
+
+test('his letter: one yes, six numbers and no password, his four screens, the city, the light', async ({ page }) => {
+  const SECRET = 'letter-secret-0123456789';
+  const state = await open(page, `/works/MD-905?instance=${CODE}#invitation=${SECRET}`);
+  const redeemed: unknown[] = [];
+  await page.route('**/api/invitations/inspect', route => json(route, {
+    ok: true, invitationId: 'inv-1', status: 'available',
+    artwork: { artworkId: 'MD-905', publicCode: CODE, title: 'Three Rivers', edition: { kind: 'numbered', number: 3, size: 5 } },
+  }));
+  await page.route('**/api/invitations/redeem', route => {
+    redeemed.push(route.request().postDataJSON());
+    state.mine = true;
+    return json(route, { ok: true, keeper: { pieceId: 'MD-905', editionNumber: 3, claimedAt: '2026-12-25' } });
+  });
+  await page.goto('/');
+  await page.goto(`/works/MD-905?instance=${CODE}#invitation=${SECRET}`);
+  await page.getByRole('button', { name: 'Accept the invitation' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Password')).toHaveCount(0);
+  await dialog.getByLabel('Email').fill('maya@example.test');
+  await dialog.getByRole('button', { name: 'Send code' }).click();
+  await dialog.getByLabel('6-digit code').fill('123456');
+  await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+  // The yes given before signing in is enough.
+  for (const head of ['You felt the pull', 'The resonant grid', 'When you focus your love, it grows']) {
+    await expect(page.getByRole('heading', { name: head })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Continue' }).click();
+  }
+  await page.getByRole('button', { name: /begin/i }).click();
+  await expect(page.getByRole('heading', { name: 'Where it lives' })).toBeVisible();
+  await expect(page.getByText(/region/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Where it lives' })).toBeVisible();
+  await page.getByLabel('City').fill('Lisbon');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'You are Light 47' })).toBeVisible({ timeout: 10_000 });
+
+  expect(redeemed).toEqual([{ token: SECRET }]);
+  expect(state.sent.find(([name]) => name === 'city')![1]).toEqual({ publicCode: CODE, currentDisplayLocation: 'Lisbon' });
+});

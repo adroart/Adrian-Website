@@ -57,7 +57,7 @@ import { deriveAnonymousRelationship } from './anonymousRelationship';
 import type { GroundInputs } from './PiecePage';
 import { CodePage, CodeSubmitOutcome } from './CodePage';
 import { InvitationPage } from './InvitationPage';
-import { heldInvitation } from './invitationLink';
+import { forgetAccept, heldInvitation } from './invitationLink';
 import { IgnitionMoment } from './ignitionMoment';
 import type { IgnitionScene } from './ignitionScene';
 import { claimName, numberText } from '../../utils/arrivals';
@@ -443,6 +443,8 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const [giftWishes, setGiftWishes] = useState<string | null>(null);
   /* true from the scan until the light: the short way through his screens */
   const [keeping, setKeeping] = useState(false);
+  /* a letter carries no city, so the short way asks for it before the light */
+  const [cityOwed, setCityOwed] = useState(false);
   const [firstWords, setFirstWords] = useState<GardenDraft | null>(null);
   const passingToken = useMemo(() => typeof window === 'undefined'
     ? ''
@@ -1593,6 +1595,12 @@ const AccountJourney: React.FC<WiredJourneyProps & {
          required, so the first reachable gathering screen has nothing behind
          it to correct. §7, 2026-08-20: that screen is now lives, not born. */
       if (key === 'lives') screen.back = undefined;
+      /* The short way only keeps the city, as the scan does. Placing the light
+         on the map stays its own choice, on the piece's page (canon A1). */
+      if (key === 'lives' && cityOwed) {
+        screen.placement = false;
+        screen.to = '__cityKept';
+      }
       /* His line asking for the story stands where the story is written: on
          the light, whose button opens the page for it. */
       if (key === 'carries' && keeping) screen.body2 = undefined;
@@ -1708,7 +1716,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       return screen;
     },
-    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim, lightsHref, keeping, isMain, isSecond, publicCode, identity.title],
+    [swap, familyLive, person, removeArmed, resendInviteNote, activePassing, gatheringPrivate, lamps, pendingClaim, lightsHref, keeping, cityOwed, isMain, isSecond, publicCode, identity.title],
   );
 
   /* ---------------- navigation ---------------- */
@@ -1880,7 +1888,23 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       if (key === 'sign' && keeping) {
         /* the three answers are already given: his four screens end in the light */
-        setStep({ kind: 'walk', key: 'light47' });
+        setStep({ kind: 'walk', key: cityOwed ? 'lives' : 'light47' });
+        return;
+      }
+      if (key === '__cityKept') {
+        const city = (typed[G.fieldCity] ?? '').trim();
+        if (!city) return;
+        gatheringInFlight.current = true;
+        setGatheringBusy(true);
+        /* Soft, as in the scan: the piece is theirs either way, and the city
+           can be set from its page. */
+        void setDisplayLocation(city).finally(() => {
+          gatheringInFlight.current = false;
+          if (!mounted.current) return;
+          setGatheringBusy(false);
+          setCityOwed(false);
+          setStep({ kind: 'walk', key: 'light47' });
+        });
         return;
       }
       if (key === 'sign') {
@@ -1925,7 +1949,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       }
       if (key in WALK) setStep({ kind: 'walk', key: key as keyof typeof WALK });
     },
-    [step, submitGathering, submitRitual, submitInvite, submitRemove, submitResendInvite, submitPassing, cancelPassing, acceptPassing, declinePassing, resendPassing, answerClaim, person, removeArmed, lamps, typed, refresh, senderPassing, keeping],
+    [step, submitGathering, submitRitual, submitInvite, submitRemove, submitResendInvite, submitPassing, cancelPassing, acceptPassing, declinePassing, resendPassing, answerClaim, person, removeArmed, lamps, typed, refresh, senderPassing, keeping, cityOwed, setDisplayLocation],
   );
 
   /* ---------------- the account bridge ---------------- */
@@ -2059,19 +2083,31 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         onNeedSignIn={() => {
           invitationSignInCompleted.current = false;
           onInvitationIntent(true);
+          /* they have never made a password here: six numbers to their email first */
+          setAuthMode('code-email');
           setAuthOpen(true);
         }}
         onRedeemed={async () => {
+          /* one short way in, whether by the scan or by the letter (canon G72) */
+          const short = PIECE_IS_KEY();
+          let words = false;
           try {
             const outcome = await getKeeperMessage(publicCode);
             if (!mounted.current) return;
             if (outcome.ok && outcome.data) {
               setGiftMessageBody(outcome.data.body);
-              giftPendingRef.current = true;
+              words = true;
             }
           } catch { /* an absent gift never blocks the walk */ }
           if (!mounted.current) return;
           refresh();
+          if (short) {
+            setKeeping(true);
+            setCityOwed(true);
+            setStep(words ? { kind: 'gift-message', stage: 'sealed' } : { kind: 'walk', key: 'pull' });
+            return;
+          }
+          giftPendingRef.current = words;
           go('codetrue');
         }} />
     ) : <Ground light="j"><div style={{ flex: 1 }} /></Ground>;
@@ -2260,7 +2296,10 @@ const AccountJourney: React.FC<WiredJourneyProps & {
           onClose={() => {
             setAuthOpen(false);
             setAuthMode('login');
-            if (!invitationSignInCompleted.current) onInvitationIntent(false);
+            if (!invitationSignInCompleted.current) {
+              forgetAccept();
+              onInvitationIntent(false);
+            }
           }}
           onSignedIn={() => {
             invitationSignInCompleted.current = true;

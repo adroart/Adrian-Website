@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { FindByName, type FindOption } from './FindByName';
 import { InvitationSecret } from './InvitationSecret';
 import { IdentityCheckLine } from './IdentityCheckNote';
 import { askPieceKind, type Kind } from './PieceKind';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
+import { jsonRequest, titleFor } from '../../utils/adminPieces';
 import {
   beginInvitationCreateAttempt,
   clearInvitationSecret,
@@ -46,6 +48,19 @@ export function findAvailableInvitationForKeeper(
   )) ?? null;
 }
 
+type RegisteredPiece = { id: string; pieceId: string; editionNumber: number; publicCode: string | null; keeperBound: boolean };
+
+export function invitablePieces(rows: RegisteredPiece[]): FindOption[] {
+  return rows
+    .filter((row) => !row.keeperBound)
+    .map((row) => ({
+      value: row.id,
+      title: titleFor(row.pieceId),
+      note: [row.pieceId, row.editionNumber > 0 ? `number ${row.editionNumber}` : '', row.publicCode].filter(Boolean).join(' · '),
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
 export const ArtworkInvitations: React.FC = () => {
   const [searchParams] = useSearchParams();
   const queryKeeperPieceIds = searchParams.getAll('keeperPieceId');
@@ -61,6 +76,7 @@ export const ArtworkInvitations: React.FC = () => {
   const [attempt, setAttempt] = useState<InvitationCreateAttempt | null>(null);
   const [created, setCreated] = useState<InvitationCreateResult | null>(null);
   const [rows, setRows] = useState<AdminInvitation[]>([]);
+  const [pieces, setPieces] = useState<FindOption[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const invitationRows = useRef(new Map<string, HTMLElement>());
@@ -94,6 +110,16 @@ export const ArtworkInvitations: React.FC = () => {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  /* the registered pieces nobody keeps yet, to choose from by name; without the
+     list, the reference can still be typed */
+  useEffect(() => {
+    let current = true;
+    jsonRequest('/api/admin/pieces')
+      .then((data) => { if (current) setPieces(invitablePieces(data.pieces ?? [])); })
+      .catch(() => { /* typing the reference still works */ });
+    return () => { current = false; };
+  }, []);
 
   useEffect(() => {
     if (!linkedInvitation) return;
@@ -177,11 +203,11 @@ export const ArtworkInvitations: React.FC = () => {
         </InvitationSecret>
       )}
 
-      <AdminSection title="Invite a collector" description="Use the exact registered instance and the collector's verified email address.">
+      <AdminSection title="Invite a collector" description="Choose the registered piece and the collector's verified email address.">
         <form onSubmit={submit} className="grid gap-5 md:grid-cols-2">
           <div>
-            <label htmlFor="invitation-piece" className={labelClass}>Registered piece ID</label>
-            <input id="invitation-piece" value={keeperPieceId} onChange={(event) => { setKeeperPieceId(event.target.value); setAttempt(null); }} required className={inputClass} />
+            <label htmlFor="invitation-piece" className={labelClass}>Registered piece</label>
+            <FindByName id="invitation-piece" className={inputClass} options={pieces} value={keeperPieceId} onChange={(id) => { setKeeperPieceId(id); setAttempt(null); }} placeholder="Its name" />
           </div>
           <div>
             <label htmlFor="invitation-email" className={labelClass}>Recipient email</label>

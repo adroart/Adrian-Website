@@ -163,7 +163,9 @@ describe('v2 routes and isolation', () => {
     // 23 December 2026: "caretaker" became "keeper" (rulings G64), nothing else.
     // 23 December 2026, main merged in: the declined passing lines he locked on
     // 16 December ("Yes to all"), and the August "What travels with it" body.
-    assert.equal(hash, '2c7b7b64a8dab0a0a15b11ad59f79a5350780c8e2ea26c26dd82a666d15368bc', 'components/collector/copy.ts changed');
+    // 25 December 2026: three lines no longer offer to widen a city to the
+    // region (ruling A2, city only). His other words in them are unchanged.
+    assert.equal(hash, '5cfc118acfd5dcfb53d16c0e6c5d15d86ca69454db80cc5392a75989381ec05a', 'components/collector/copy.ts changed');
   });
 
   // Adrian, 18 December (G52): v2 borrows his caretaker screens; only three.js stays fenced.

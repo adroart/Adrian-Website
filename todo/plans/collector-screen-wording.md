@@ -469,6 +469,9 @@ block is unchanged, only the screen boundaries moved.**
 > Its light shows at city level at most, never an address. If even the city feels close, you
 > can widen it to the region: the light stays true but cannot be pinpointed.
 >
+> (25 December 2026: the second sentence is off the screens, since ruling A2 is city only.
+> The first stays as he wrote it.)
+>
 > YOUR LINKS — Instagram · X · Facebook · YouTube · Your website, each tappable to add;
 > beneath them a small dotted tile with a plus for anything more. Choose which ones people
 > see (per-link visibility).

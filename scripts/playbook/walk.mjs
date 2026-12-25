@@ -211,18 +211,25 @@ const JOURNEYS = {
     const accept = button(/Accept the invitation/i);
     await see('join-invited', { Accept: accept, 'Not mine': button(/not my piece/i) }, { settle: 2000 });
     await accept.click();
-    await see('join-sign-in', { 'By code': button(/Email me a code/i) }, { settle: 1200 });
-    await button(/Email me a code/i).click();
-    await page.getByLabel(/^Email/i).filter({ visible: true }).last().fill('sam@practice.invalid');
+    const email = page.getByLabel(/^Email/i).filter({ visible: true }).last();
+    await email.fill('sam@practice.invalid');
+    await see('join-sign-in', { Email: email, Send: button(/Send code/i) }, { settle: 1200 });
     await button(/Send code/i).click();
     const number = await sixNumbers('sam@practice.invalid');
     await page.waitForTimeout(800);
     await page.locator('input:visible').last().fill(number);
     await page.keyboard.press('Enter');
-    // The account arrives and the letter opens again, now in their name.
-    await page.waitForTimeout(4000);
-    await accept.click();
-    await see('join-true', { True: words(/in your hands/), On: button(/^Continue$/i) }, { settle: 2500 });
+    // The account arrives and that one yes is enough: the same short way as a scan.
+    await see('join-true', { On: words(/^(tap|click) to go on$/i) }, { settle: 5200 });
+    for (const head of ['You felt the pull', 'The resonant grid', 'When you focus your love, it grows']) {
+      await words(head).waitFor({ timeout: 30000 });
+      await button(/Continue/).click();
+    }
+    await button('Begin').click();
+    await field('City').fill('Lisbon');
+    await see('join-city', { City: field('City'), On: button(/^Continue$/i) });
+    await button(/^Continue$/i).click();
+    await see('join-light', { Light: words(/You are (Light|Legacy)/), Words: button(/Leave the first words/i), Later: button('Later') }, { settle: 3000 });
   },
   'guest-words': async ({ phone: get, register }) => {
     const piece = await register('UL-107');
