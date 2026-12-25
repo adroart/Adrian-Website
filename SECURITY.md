@@ -47,16 +47,19 @@ steps.
 
 ## Rate limiting is best-effort (per-isolate)
 
-`_lib/ratelimit.js` is an in-memory fixed-window limiter. Cloudflare runs many
+The sign-in, inquiry and newsletter counts also live in D1 (`_lib/signInLimits.js`).
+Everything else: `_lib/ratelimit.js` is an in-memory fixed-window limiter. Cloudflare runs many
 isolates, each with its own map, and isolates recycle — so it blunts casual
 abuse but is not a global guarantee. For durable, global limits bind a **KV
 namespace or Durable Object** in `wrangler.toml` and back the limiter with it.
 
 ## Still requires an owner action (NOT done in code)
 
-1. **Rotate the `sk_live_` secret** flagged compromised in
-   `todo/plans/archive/clerk-production-launch.md` (pasted in plaintext 2026-06-09).
-   Confirm it's revoked + replaced in Stripe and in Cloudflare Pages env.
+1. **Delete the exposed Clerk key.** The `sk_live_` key in
+   `todo/plans/archive/clerk-production-launch.md` (pasted in plaintext 2026-06-09)
+   was a Clerk secret key, not a Stripe one as this file used to say. Clerk is no
+   longer used here, so delete the key, or the whole Clerk account. Nothing
+   replaces it.
 2. **Provision the account and admin variables** listed in
    `docs/account-admin-runbook.md`, including a separate high-entropy
    `REGISTRY_STEP_UP_SECRET`.
@@ -74,5 +77,5 @@ namespace or Durable Object** in `wrangler.toml` and back the limiter with it.
 ## Could not verify here
 - `npm audit` / dependency CVEs and a production build — no network/node_modules
   in this environment.
-- Live runtime values (secret strength, whether `sk_live_` was rotated) — only
-  visible in the Cloudflare/Stripe dashboards.
+- Live runtime values (secret strength, whether the old Clerk key was deleted) — only
+  visible in the Cloudflare/Clerk dashboards.

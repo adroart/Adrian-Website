@@ -128,7 +128,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     if (body.action === 'write') {
       const result = await writeToGuest(env, {
         key: artworkId, postId: body.postId, name: body.name ?? null, from: body.from, words: body.words,
-        trap: body.fax ?? '', ipHash: await ipHashFor(clientIp(request)), origin, now,
+        trap: body.fax ?? '', ipHash: await ipHashFor(clientIp(request), env), origin, now,
       });
       return jsonResponse(result, { status: 200 }, request, env);
     }
@@ -151,7 +151,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
           origin,
           artworkId,
           body: body.body,
-          ipHash: await ipHashFor(clientIp(request)),
+          ipHash: await ipHashFor(clientIp(request), env),
           now,
         });
         if (result.id) letterAfter(waitUntil, env, { publicCode: artworkId, now });
