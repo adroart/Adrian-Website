@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { authClient, sendSignInCode, verifySignInCode } from '../../../lib/account/authClient';
+import { authClient, verifySignInCode } from '../../../lib/account/authClient';
 import { withMount } from '../../../utils/v2/mount';
 import { bindKeeper, sealGiftWords, setKeeperDisplayLocation, type StewardBindOutcome } from '../api';
 import { COPY } from '../copy';
 import { Note } from '../ui';
 import { KEEP } from './copy';
+import { sendSixNumbers } from './sixNumbers';
 import { Box, KeepScreen, Quiet, Tonal } from './ui';
 
 /**
@@ -94,13 +95,10 @@ export const KeepIt: React.FC<{
 
   const send = async (): Promise<boolean> => {
     change({ busy: true });
-    let sent = false;
-    try {
-      sent = !(await sendSignInCode(draft.email.trim())).error;
-    } catch { /* the same line either way */ }
+    const problem = await sendSixNumbers(draft.email.trim());
     change({ busy: false });
-    if (!sent) setNotice(KEEP.unreachable);
-    return sent;
+    setNotice(problem);
+    return !problem;
   };
 
   const submitWho = async () => {

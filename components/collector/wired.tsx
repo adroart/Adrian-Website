@@ -69,6 +69,8 @@ import { VaultArrival } from './vaultArrival';
 import { StateScreen } from './states';
 import type { RoomKey } from './rooms';
 import { LIGHT_DOOR } from './rooms';
+import { FirstWords } from './garden';
+import type { GardenDraft } from './gardenReview';
 import { LAUNCH_FLAGS } from '../../launchFlags';
 import { takeUnderside } from './keepIt/arrival';
 import { BackupEmail } from './keepIt/BackupEmail';
@@ -303,8 +305,9 @@ type Step =
   | { kind: 'invitation' }
   /** the underside was scanned, or its letters typed (keepIt/KeepIt.tsx) */
   | { kind: 'keep' }
-  /** the backup email's own screen, and where it leads */
-  | { kind: 'backup'; then: RoomKey | null }
+  /** the first words, written straight after the light */
+  | { kind: 'first-words' }
+  | { kind: 'backup' }
   | { kind: 'handover' }
   /** the people on the piece (keepIt/People.tsx) */
   | { kind: 'people'; open: 'ask' | 'one' | 'step-back' }
@@ -440,6 +443,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const [giftWishes, setGiftWishes] = useState<string | null>(null);
   /* true from the scan until the light: the short way through his screens */
   const [keeping, setKeeping] = useState(false);
+  const [firstWords, setFirstWords] = useState<GardenDraft | null>(null);
   const passingToken = useMemo(() => typeof window === 'undefined'
     ? ''
     : new URLSearchParams(window.location.search).get('passing') || '', []);
@@ -458,6 +462,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
      continuing on). Read once per mount by VaultArrival itself; see its
      header for why that reading is frozen rather than reactive. */
   const arrivalPlayedRef = useRef(false);
+  const firstWordsLive = useRef<GardenLive | null>(null);
 
   /* ---------------- data, all through api.ts ---------------- */
 
@@ -1588,10 +1593,13 @@ const AccountJourney: React.FC<WiredJourneyProps & {
          required, so the first reachable gathering screen has nothing behind
          it to correct. §7, 2026-08-20: that screen is now lives, not born. */
       if (key === 'lives') screen.back = undefined;
+      /* His line asking for the story stands where the story is written: on
+         the light, whose button opens the page for it. */
+      if (key === 'carries' && keeping) screen.body2 = undefined;
       if (key === 'light47' && keeping) {
-        screen.body = KEEP.lightBody;
+        screen.body = COPY.four.carriesBody2;
         screen.pill = KEEP.firstWords;
-        screen.to = '__keptGarden';
+        screen.to = '__firstWords';
         screen.link = KEEP.later;
         screen.linkTo = '__kept';
       } else if (key === 'light47') {
@@ -1861,13 +1869,13 @@ const AccountJourney: React.FC<WiredJourneyProps & {
         setStep({ kind: 'gift-message', stage: 'written' });
         return;
       }
-      if (key === '__kept' || key === '__keptGarden') {
-        setKeeping(false);
-        setStep({ kind: 'backup', then: key === '__keptGarden' ? 'garden' : null });
+      if (key === '__firstWords') {
+        setStep({ kind: 'first-words' });
         return;
       }
-      if (key === '__backup') {
-        setStep({ kind: 'backup', then: null });
+      if (key === '__kept' || key === '__backup') {
+        setKeeping(false);
+        setStep({ kind: 'backup' });
         return;
       }
       if (key === 'sign' && keeping) {
@@ -2020,12 +2028,22 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       : step.open === 'one' && person
         ? <OnePerson publicCode={publicCode} person={person} secondFree={secondFree} onDone={back} />
         : <AskSomeone publicCode={publicCode} secondFree={secondFree} onDone={back} />;
+  } else if (step.kind === 'first-words') {
+    /* What it already holds has to be read before the page opens on it. Once
+       open it stays: placing words reads everything again behind it. */
+    if (gardenLive && gardenLive.dreams.status !== 'loading') firstWordsLive.current = gardenLive;
+    surface = firstWordsLive.current
+      ? <FirstWords live={firstWordsLive.current} draft={firstWords} onDraft={setFirstWords}
+          onLeave={() => setStep({ kind: 'walk', key: 'light47' })} onPlaced={() => go('__kept')} />
+      : keeper.status === 'failed'
+        ? <StateScreen state="offline" receipt={[]} onPrimary={keeper.retry}
+            onSecondary={() => setStep({ kind: 'piece' })} onBack={() => setStep({ kind: 'walk', key: 'light47' })} />
+        : <Ground light="k"><div style={{ flex: 1 }} /></Ground>;
   } else if (step.kind === 'backup') {
-    const { then } = step;
     surface = (
       <BackupEmail title={identity.title} onDone={() => {
         refresh();
-        setStep({ kind: 'piece', room: then });
+        setStep({ kind: 'piece' });
       }} />
     );
   } else if (step.kind === 'invitation') {

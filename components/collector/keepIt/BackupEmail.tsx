@@ -22,7 +22,7 @@ export const BackupEmail: React.FC<{ title: string; onDone: () => void }> = ({ t
           : error === 'invalid_email' ? KEEP.badEmail
             : outcome.status === 429 ? KEEP.tooMany : KEEP.unreachable);
       } else if (outcome.data.confirmed) onDone();
-      else if (outcome.data.sent === false) setNotice(KEEP.backupNotSent);
+      else if (outcome.data.sent === false) setNotice(KEEP.letterNotSent);
       else setSentTo(outcome.data.email);
     } catch {
       setNotice(KEEP.unreachable);

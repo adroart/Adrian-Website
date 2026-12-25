@@ -19,7 +19,7 @@ const REFUSED: Record<string, string> = {
   already_on_it: KEEP.alreadyOn,
   second_exists: KEEP.secondExists,
   too_many: KEEP.tooMany,
-  not_sent: KEEP.askNotSent,
+  not_sent: KEEP.letterNotSent,
 };
 
 /** One press at a time, and the reason in words when it did not land. */
