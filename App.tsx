@@ -86,6 +86,7 @@ const YourWordsV2 = lazy(() => import('./components/v2/words/YourWordsPage'));
 const DoorsV2 = lazy(() => import('./components/v2/commission/DoorsPage'));
 const SpacesDoorV2 = lazy(() => import('./components/v2/commission/SpacesDoor'));
 const PersonalDoorV2 = lazy(() => import('./components/v2/commission/PersonalDoor'));
+const PurchaseRequestV2 = lazy(() => import('./components/v2/commission/PurchaseRequest'));
 const AboutV2 = lazy(() => import('./components/v2/about/AboutPage'));
 const StudioV2 = lazy(() => import('./components/v2/studio/StudioPage'));
 const WritingsV2 = lazy(() => import('./components/v2/writings/WritingsPage'));
@@ -105,6 +106,7 @@ import Navigation from './components/Navigation';
 import CartDrawer from './components/CartDrawer';
 import MiniPlayer from './components/MiniPlayer';
 import { FULL_ARCHIVE } from './data/mockData';
+import { inquiryStateFromSearch, type InquiryRouterState } from './utils/inquiryLink';
 import { isPreview } from './components/v2/foundation/isPreview';
 import { isV2Path, wearsV2Bar } from './components/v2/foundation/v2Paths';
 import { V2Bar } from './components/v2/foundation/V2Layout';
@@ -380,6 +382,10 @@ const InquireV2: React.FC = () => {
   const location = useLocation();
   const state = location.state as { piece?: unknown; mode?: unknown } | null;
   const aboutAPiece = new URLSearchParams(location.search).has('piece') || !!state?.piece || !!state?.mode;
+  // Asking to buy opens on the piece itself, beside the same panel as a commission (J27).
+  const ask = (location.state as InquiryRouterState | null)?.mode ? (location.state as InquiryRouterState) : inquiryStateFromSearch(location.search);
+  const art = ask?.mode === 'purchase' ? FULL_ARCHIVE.find((a) => a.id === ask.pieceId && a.coverImage) : undefined;
+  if (ask && art) return <div className="v2"><PurchaseRequestV2 key={location.search} art={art} ask={ask} /></div>;
   return aboutAPiece ? <Inquire /> : <Navigate to="/commission" replace />;
 };
 

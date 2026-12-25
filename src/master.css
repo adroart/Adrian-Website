@@ -2316,6 +2316,31 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2c-hello { display: inline-flex; align-items: center; gap: 0.9rem; min-height: var(--control-h-touch, 2.75rem); }
 .v2c-hello-line { width: 1.5rem; height: 1px; background: var(--color-v2-line-strong); transition: width 300ms, background 300ms; }
 .v2c-hello:hover .v2c-hello-line { width: 2.25rem; background: var(--color-v2-brass); }
+/* Asking in front of the piece (components/v2/commission/AskStage.tsx, J27). Laptop: the piece holds still on the
+   left while the espresso panel is read on the right. Phone: the piece first, whole, then the panel. */
+.v2a-stage { display: grid; background: var(--color-v2-ground); }
+.v2a-piece { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; padding: 1.5rem 1.25rem 2rem; text-align: center; min-width: 0; }
+.v2a-art { display: block; max-width: 100%; }
+.v2a-img { max-height: 44svh; }
+.v2a-name { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.v2a-facts { font-family: var(--font-display); font-weight: 300; font-size: 1.125rem; letter-spacing: 0.06em; color: var(--color-v2-ink); font-variant-numeric: tabular-nums; }
+.v2a-panel { padding: 2.25rem 1.25rem 3rem; min-width: 0; }
+.v2a-facts-list { display: flex; flex-direction: column; }
+.v2a-fact { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem; padding: 0.7rem 0; border-bottom: 1px solid color-mix(in srgb, var(--color-v2-paper-muted) 35%, transparent); }
+.v2a-fact > dt { flex: none; font-family: var(--font-label); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-xs); color: var(--color-v2-paper-muted); }
+.v2a-fact > dd { font-family: var(--font-body); font-size: var(--text-base); text-align: right; color: var(--color-v2-paper-ink); }
+.v2a-fact-price > dd { font-family: var(--font-display); font-weight: 300; font-size: clamp(1.375rem, 3vw, 1.875rem); letter-spacing: 0.04em; }
+@media (min-width: 64rem) {
+  .v2a-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .v2a-piece { position: sticky; top: 4rem; align-self: start; height: calc(100svh - 4rem); justify-content: center; padding: 2rem 3rem; }
+  .v2a-img { max-height: 60svh; }
+  .v2a-panel { padding: 3.5rem clamp(2.5rem, 5vw, 5rem) 5rem; min-height: calc(100svh - 4rem); border-top: 0; border-left: 1px solid var(--color-v2-line); }
+  /* Beside the piece the conversation is one column: the parts, what will be sent, then who is asking. */
+  .v2a-stage .v2c-form { grid-template-columns: minmax(0, 1fr); }
+  .v2a-stage .v2c-form > * { grid-column: 1; grid-row: auto; }
+  .v2a-stage .v2c-yours { position: static; }
+  .v2a-stage [data-estimate] [role="radiogroup"].sm\:grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* The Atlas as one place (H14, the trial Atlas Adrian picked): the planet and
    the dreams share one globe that never reloads. Wide screens: Dreams holds the
    globe on the left beside the board; Planet lets the globe take the room. */
