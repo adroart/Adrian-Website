@@ -181,6 +181,7 @@ const Inquiries: React.FC = () => {
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2">
+                    {!erased && <a className="btn btn-primary" href={`mailto:${row.email}`}>Write to them</a>}
                     {(['new', 'replied', 'closed'] as const).filter((s) => s !== row.status).map((s) => (
                       <button key={s} type="button" className="btn btn-outline" disabled={busy === row.id} onClick={() => void mark(row.id, s)}>
                         Mark {STATUS_WORDS[s].toLowerCase()}

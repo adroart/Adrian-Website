@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { FULL_ARCHIVE } from '../../data/mockData';
 import { sizesOf } from '../../utils/originals';
+import { FindByName } from './FindByName';
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
 
 /**
@@ -42,6 +43,7 @@ const ERROR_WORDS: Record<string, string> = {
 };
 
 const titles = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
+const works = FULL_ARCHIVE.map((art) => ({ value: art.id, title: art.title, note: art.id }));
 
 async function call(url: string, init?: RequestInit) {
   const response = await fetch(url, { credentials: 'include', ...init });
@@ -164,13 +166,10 @@ const StockCount: React.FC = () => {
 
       <AdminSection title="Add a counted original">
         <form onSubmit={add} className="grid gap-4 sm:grid-cols-2">
-          <label className={label}>
-            Artwork id
-            <input className={field} list="stock-artworks" value={artworkId} onChange={(e) => setArtworkId(e.target.value)} placeholder="UL-102" required />
-            <datalist id="stock-artworks">
-              {FULL_ARCHIVE.map((art) => <option key={art.id} value={art.id}>{art.title}</option>)}
-            </datalist>
-          </label>
+          <div className={label}>
+            <label htmlFor="stock-artwork">Artwork</label>
+            <FindByName id="stock-artwork" className={field} options={works} value={artworkId} onChange={setArtworkId} placeholder="Its name, or UL-102" />
+          </div>
           <label className={label}>
             Size
             <select className={field} value={size} onChange={(e) => setSize(e.target.value)} disabled={!chosen} required>

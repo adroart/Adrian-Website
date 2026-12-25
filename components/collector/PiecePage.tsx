@@ -28,6 +28,10 @@ import { KEEP } from './keepIt/copy';
 import { COPY, PIECE, PLACEHOLDERS } from './copy';
 import { Brass, Eyebrow, Flag, Ground, Note, Row, TLink } from './ui';
 import { Drawing } from './drawings';
+import { FULL_ARCHIVE } from '../../data/mockData';
+import { LAUNCH_FLAGS } from '../../launchFlags';
+import { imageSrc } from '../../utils/media';
+import PieceFireDoor from '../v2/wall/PieceFireDoor';
 import { Orbit } from './Orbit';
 import { GlowDot } from './glowDot';
 import { feedingActs, feedingGlow } from '../../utils/resonantGrid';
@@ -257,7 +261,7 @@ export const PiecePage: React.FC<Props> = ({
           borderBottom: `var(--pp-head-border,1px solid ${C.hairMid})`,
         }}
       >
-        <Drawing motif="piece" size={40} lit draw label={`${live ? live.identity.title : PIECE.name}, line drawing`} />
+        <Portrait artworkId={live?.identity.artworkId} title={live ? live.identity.title : PIECE.name} />
         <div style={{ minWidth: 0 }}>
           <div>
             <Eyebrow size={10.5}>{live ? (live.identity.series ?? countInWords(live.identity.edition)) : PIECE.series}</Eyebrow>
@@ -486,6 +490,11 @@ export const PiecePage: React.FC<Props> = ({
               {COPY.page.recordLink}
             </a>
           )}
+          {isCaretaker && publicCode && LAUNCH_FLAGS.artExperience && (
+            <div style={{ fontFamily: F.body, fontSize: 14, color: C.inkQuiet, marginBottom: 10 }}>
+              <PieceFireDoor code={publicCode} className="block" />
+            </div>
+          )}
           <a
             href={siteHref}
             style={{ fontFamily: F.body, fontSize: 14, color: C.inkQuiet, textDecoration: 'none' }}
@@ -499,6 +508,21 @@ export const PiecePage: React.FC<Props> = ({
       <Foot relationship={relationship} onBegin={onBegin} onSignIn={onSignIn} onOpenRoom={setRoom} />
       </div>
     </Ground>
+  );
+};
+
+/**
+ * The piece itself, small beside its name, so whoever scanned it knows at once
+ * that this is the one on their wall. Always whole, in its true shape. A work
+ * with no photograph keeps the line drawing.
+ */
+const Portrait: React.FC<{ artworkId?: string; title: string }> = ({ artworkId, title }) => {
+  const [missing, setMissing] = useState(false);
+  const image = FULL_ARCHIVE.find(work => work.id === artworkId)?.coverImage;
+  if (!image || missing) return <Drawing motif="piece" size={40} lit draw label={`${title}, line drawing`} />;
+  return (
+    <img src={imageSrc(image, { w: 240 })} alt={title} onError={() => setMissing(true)}
+      style={{ flex: 'none', width: 84, height: 84, objectFit: 'contain' }} />
   );
 };
 

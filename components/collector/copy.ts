@@ -308,7 +308,7 @@ export const COPY = {
     livesHead: locked('Where it lives'),
     livesBody: locked('A light must live somewhere.'),
     livesNote: locked(
-      'Its light shows at city level at most, never an address. If even the city feels close, you can widen it to the region: the light stays true but cannot be pinpointed.',
+      'Its light shows at city level at most, never an address.',
     ),
     fieldCity: locked('City'),
     hintCity: locked('where the art hangs'),
@@ -344,7 +344,7 @@ export const COPY = {
     showPlaced: locked('What you place in it'),
     showPlacedNote: locked('Shines as words with no name, unless you uncheck it.'),
     showLight: locked('The light on the map'),
-    showLightNote: locked('Your city, never an address. Widen it to the region any time.'),
+    showLightNote: locked('Your city, never an address.'),
     showName: locked('Your name and face'),
     showNameNote: locked('Off until you tick it. Your links and your work are separate ticks.'),
     /* birth details are shown to nobody, ever. No switch exists. §6 */
@@ -451,7 +451,7 @@ export const COPY = {
 
     gridNote: locked('Every registered piece, at city level. Never an address.'),
     gridFoot: locked(
-      'Forty seven lights so far. A light shows the city and nothing finer; where a place is too small to be anonymous it shows the region instead.',
+      'Forty seven lights so far. A light shows the city and nothing finer.',
     ),
     gridName: locked('Earth’s Breath · Sonoma County'),
   },

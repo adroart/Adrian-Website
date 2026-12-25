@@ -49,4 +49,25 @@ export function heldInvitation(pathname: string | undefined = typeof window === 
 /** Forget it: after it is answered, declined, or the visitor leaves the letter. */
 export function releaseInvitation(): void {
   held = null;
+  accepted = null;
+}
+
+/* Accept was pressed while signed out. Signing in reopens the letter, which then
+   accepts by itself, so nobody is asked for the same yes twice. Memory only. */
+let accepted: string | null = null;
+
+export function rememberAccept(token: string): void {
+  accepted = token;
+}
+
+/** Signing in was closed without finishing: the letter waits to be accepted again. */
+export function forgetAccept(): void {
+  accepted = null;
+}
+
+/** True once, for the letter that was accepted before signing in. */
+export function takeAccept(token: string): boolean {
+  const same = accepted === token;
+  accepted = null;
+  return same;
 }

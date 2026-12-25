@@ -146,6 +146,7 @@ nothing you have typed is lost."
 **Now** (LOCKED) Head: "Where it lives". Body: "A light must live somewhere." Note: "Its
 light shows at city level at most, never an address. If even the city feels close, you can
 widen it to the region: the light stays true but cannot be pinpointed."
+**25 December 2026** The second sentence is off the screens (ruling A2). A or B below is still his to pick.
 **Adrian's note** "this should be the city, not the area, and we should rewrite the text."
 **Why it needs rewriting** The "widen to the region" escape hatch is being removed by another
 lane per §7 (city only, no area). The note as written spends most of its words explaining a

@@ -107,7 +107,7 @@ export function PrivacyChoices({
               />
               <span style={{ color: C.ink, fontFamily: F.body, fontSize: 'var(--text-body)' }}>{G.showLight}</span>
             </label>
-            <Note>{G.showLightNote.split('. ')[0]}.</Note>
+            <Note>{G.showLightNote}</Note>
             {shareCity && (cityError ? (
               <TLink onClick={() => setCityAttempt(attempt => attempt + 1)}>Retry loading cities</TLink>
             ) : (

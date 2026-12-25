@@ -95,8 +95,10 @@
         {"id": "door-thanks", "title": "Now you wait for a letter", "line": "Adrian looks at your photograph and answers.", "screen": true, "marks": {"Next": "What the letter will do."}, "parts": ["door-admin", "letters"]},
         {"id": "join-letter", "title": "Open his letter", "line": "An email arrives from Adrian with a link that is only for you. Open it on your phone.", "icon": "letter", "parts": ["letters", "invite"]},
         {"id": "join-invited", "title": "Accept", "line": "Your piece is waiting. Accept the invitation.", "screen": true, "marks": {"Accept": "Makes it yours on record.", "Not mine": "If the letter reached the wrong person."}, "parts": ["invite", "claim"]},
-        {"id": "join-sign-in", "title": "Show it is you", "line": "Choose Email me a code at the foot, use the address the letter came to, and type the numbers. Then accept once more.", "screen": true, "marks": {"By code": "No password needed."}, "parts": ["account", "letters"]},
-        {"id": "join-true", "title": "It is in your hands", "line": "Your piece is recognised. The next screens give it its place, one small question at a time.", "screen": true, "marks": {"True": "It is registered as real, and as yours.", "On": "Goes on to its place on the globe."}, "parts": ["keeper", "ledger", "light"]}
+        {"id": "join-sign-in", "title": "Show it is you", "line": "Type the address the letter came to. Six numbers arrive there. Type them in, and you are in, with no password.", "screen": true, "marks": {"Email": "The address the letter came to.", "Send": "Sends the six numbers."}, "parts": ["account", "letters"]},
+        {"id": "join-true", "title": "It is yours", "line": "Your piece is in your name. Four quiet screens follow, the same ones a new piece brings.", "screen": true, "marks": {"On": "Tap anywhere to go on."}, "parts": ["keeper", "ledger", "four"]},
+        {"id": "join-city", "title": "Where it lives", "line": "The city, never an address.", "screen": true, "marks": {"City": "The city it hangs in.", "On": "Goes on to its light."}, "parts": ["keeper", "light"]},
+        {"id": "join-light", "title": "Your light", "line": "Your piece has its number among all the lights.", "screen": true, "marks": {"Light": "Your piece's number.", "Words": "Opens a page to write on.", "Later": "Goes on to your piece."}, "parts": ["light", "ledger"]}
       ]
     },
     {
