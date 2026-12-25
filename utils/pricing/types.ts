@@ -60,9 +60,6 @@ export interface PricingConfig {
   roundTo: number;
   /** Customer-facing high end = baseline + this fraction (0.5 = +50%). */
   designSpreadPercent: number;
-  /** A one-of-a-kind design made for the visitor costs this fraction more than one based on a
-   *  design Adrian already has (0.3 = +30%). Unset until Adrian gives it: both read the same. */
-  customDesignPercent?: number;
   /** Projection mapping is quoted separately. This is the "starting at" figure. */
   projectionStartingPrice: number;
   sizeAnchors: SizeAnchor[];
@@ -125,9 +122,6 @@ export interface CustomerInputs {
   complexity: 'simple' | 'layered' | 'intricate';
   finishId: string;
   illumination: LightingType;
-  /** A one-of-a-kind design made for them, or one based on a design Adrian already has.
-   *  Unset (the older explorer) reads as before. */
-  design?: 'custom' | 'existing';
 }
 
 export interface CustomerRange {

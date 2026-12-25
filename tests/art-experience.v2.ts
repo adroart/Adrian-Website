@@ -1921,6 +1921,11 @@ test('Commission: the doors say Select this path, the conversation is a paper pa
   // His estimate: the range rises with the choices, and what was chosen is sent.
   // The range follows from the kind of design, so it waits for that choice first.
   await expect(page.locator('[data-estimate-range]')).toHaveCount(0);
+  // A one-of-a-kind design is priced in conversation: no figure is shown or sent (H32).
+  await page.getByRole('radio', { name: /^One of a kind/ }).click();
+  await expect(page.locator('[data-estimate-custom]')).toContainText('in conversation');
+  await expect(page.locator('[data-estimate-range]')).toHaveCount(0);
+  await expect(page.locator('[data-said-range]')).toHaveCount(0);
   await page.getByRole('radio', { name: /^Based on a design/ }).click();
   const range = page.locator('[data-estimate-range] [aria-live]');
   const before = await range.textContent();

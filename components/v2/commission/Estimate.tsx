@@ -17,6 +17,8 @@ export const ESTIMATE_WORDS = {
   title: 'Find your range',
   intro: 'Every piece is made to its own dimensions and depth. Choose what calls to you and see the range it tends to fall in. A starting point for a conversation, not a final price.',
   rangeLabel: 'Typical range',
+  // Draft from Adrian's words, 25 December 16:05 ("The cost for custom design makes it variable... It's a contacted thing"); waits for his yes.
+  custom: 'A one-of-a-kind design varies too much to give a range here. Its price is worked out with you in conversation.',
   note: 'An estimate. The final price is confirmed once the specific design, dimensions, and details are settled together.',
   approx: 'Non-USD figures are approximate, converted from USD.',
 } as const;
@@ -119,8 +121,9 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
 
   const sizes = config.measurementUnit === 'metric' ? SIZES_METRIC : SIZES_IMPERIAL;
   const finishes = useMemo(() => config.finishes.map((f) => ({ value: f.id, label: f.label })), [config]);
-  const range = useMemo(() => customerRange({ ...inputs, design: design || undefined }, config), [inputs, design, config]);
-  const rangeText = `${formatInCurrency(range.low, currency)} to ${formatInCurrency(range.high, currency)}`;
+  const range = useMemo(() => customerRange(inputs, config), [inputs, config]);
+  // A one-of-a-kind design varies too much to range (H32): no figure is shown or sent for it.
+  const rangeText = design === 'existing' ? `${formatInCurrency(range.low, currency)} to ${formatInCurrency(range.high, currency)}` : '';
 
   useEffect(() => {
     onChange({
@@ -146,7 +149,11 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
       <Boxes label="Complexity" value={inputs.complexity} options={COMPLEXITY} onChange={(v) => set('complexity', v)} columns="grid-cols-3" />
       <Boxes label="Finish" value={inputs.finishId} options={finishes} onChange={(v) => set('finishId', v)} columns="grid-cols-1 sm:grid-cols-3" />
       <Boxes label="Illumination" value={inputs.illumination} options={ILLUMINATION} onChange={(v) => set('illumination', v)} columns="grid-cols-1 sm:grid-cols-3" />
-      {design && <div className="v2c-range" data-estimate-range>
+      {design === 'custom' && <div className="v2c-range" data-estimate-custom>
+        <p className="v2c-label">{ESTIMATE_WORDS.rangeLabel}</p>
+        <p className="font-body text-v2-paper max-w-[62ch]">{ESTIMATE_WORDS.custom}</p>
+      </div>}
+      {design === 'existing' && <div className="v2c-range" data-estimate-range>
         <div className="flex items-center justify-between gap-4">
           <p className="v2c-label">{ESTIMATE_WORDS.rangeLabel}</p>
           <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency" className="v2c-currency">
