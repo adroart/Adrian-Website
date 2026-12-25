@@ -95,6 +95,8 @@ describe('ways to pay', () => {
     const active = (isActive) => normalizePaymentPresetInput({ isActive }).isActive;
     assert.deepEqual([1, '1', 'true', true, undefined].map(active), [true, true, true, true, true]);
     assert.deepEqual([0, '0', 'false', false].map(active), [false, false, false, false]);
+    const first = (isDefault) => normalizePaymentPresetInput({ isDefault }).isDefault;
+    assert.deepEqual([1, '1', 'true', undefined].map(first), [true, true, true, false]);
   });
 });
 
