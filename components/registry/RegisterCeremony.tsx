@@ -451,7 +451,8 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
       }
       setInvitation({
         invitationId: typeof data.invitationId === 'string' ? data.invitationId : null,
-        token: typeof data.token === 'string' ? data.token : null,
+        // the personal link when there is one: it opens the invitation by itself
+        token: typeof data.link === 'string' ? data.link : typeof data.token === 'string' ? data.token : null,
       });
       setError('');
     } catch {
