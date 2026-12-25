@@ -3441,6 +3441,8 @@ body:has([data-v2-worn]) [data-back-to-top] { display: none; }
   .v2-see-row > * { flex: none; }
 }
 
+/* The small labels on the older pages worn in version 2 (a writing's date and length) read at 12px, never 11 (audit, 25 December). */
+[data-v2-worn] .text-label { font-size: var(--text-xs); }
 /* H26: the collection's label on the opening sits on a soft ground, so the field's last rows fade behind its words instead of running through them. */
 .v2-field-tag.v2-label { background: color-mix(in srgb, var(--color-v2-ground) 90%, transparent); box-shadow: 0 0 2.5rem 1.5rem color-mix(in srgb, var(--color-v2-ground) 90%, transparent); }
 

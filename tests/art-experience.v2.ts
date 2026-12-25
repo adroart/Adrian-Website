@@ -2042,6 +2042,9 @@ test('P49: from anywhere on a piece page, one button in reach leads back to the 
   const back = page.locator('[data-board-back]');
   await expect(back).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+  // On a phone it steps aside while reading down and returns on a small scroll up (H24).
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.scrollBy({ top: -60, behavior: 'instant' }));
   await expect(back).toBeInViewport();
   await back.click();
   await expect(page).toHaveURL(/\/creations\?view=wander/);
