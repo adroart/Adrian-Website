@@ -310,7 +310,7 @@ export async function tellSecondKeeperOfClaim(env, { windowId }) {
       html: registryLetter({
         heading: `Someone is asking for ${title}`,
         paragraphs: [
-          `Someone entered the code written under ${title} and asked to become its keeper. Nothing has moved, and its main keeper has been asked too.`,
+          `Someone scanned the code on the underside of ${title} and asked to become its keeper. Nothing has moved, and its main keeper has been asked too.`,
           'If it is still with you both, open the piece and say so.',
         ],
         link: pieceLink(env, { pieceId: claim.piece_id, publicCode: claim.public_code, answer: true }),
@@ -344,7 +344,7 @@ export async function tellSecondKeeperMoved(env, { to, pieceId }) {
     subject: `${title} has a new keeper`,
     html: registryLetter({
       heading: `${title} has a new keeper`,
-      paragraphs: [`${title} has passed on, so your time as its second keeper has ended. What you placed in it stays with it.`],
+      paragraphs: [`${title} has a new keeper, so your time as its second keeper has ended. What you placed in it stays with it.`],
     }),
   });
 }

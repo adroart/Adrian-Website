@@ -169,7 +169,7 @@ test('the backup inbox says no in one tap', async ({ page }) => {
 
 for (const [purpose, head, yes, no, after] of [
   ['claim', 'Did Three Rivers change hands?', 'Yes, it is theirs now', 'It is still mine', ['It is theirs now', 'It stays with you']],
-  ['settle', 'Should Three Rivers pass on?', 'Let it pass to them', 'It stays with its keeper', ['It has passed on', 'It stays with its keeper']],
+  ['settle', 'Should Three Rivers change hands?', 'Let it pass to them', 'It stays with its keeper', ['It has changed hands', 'It stays with its keeper']],
 ] as const) {
   for (const [says, pill, done] of [['yes', yes, after[0]], ['no', no, after[1]]] as const) {
     test(`a letter about a claim (${purpose}): ${says} in one tap, with nobody signed in`, async ({ page }) => {

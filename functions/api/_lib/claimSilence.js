@@ -198,10 +198,12 @@ function passEmail(title, side, link, letGoBy) {
       ? `Its keeper has let ${title} go to you. It is now yours to carry. Its story continues with you.`
       : `The thirty days of silence have completed. ${title} is now yours to carry. Its story continues with you.`,
   };
+  // In an inbox "the passing is complete" can read like a death, so the letter says it plainly.
+  const heading = side === 'claimant' ? `${title} is with you now` : `${title} has a new keeper`;
   return {
-    subject: `The passing is complete: ${title}`,
+    subject: heading,
     html: registryLetter({
-      heading: 'The passing is complete',
+      heading,
       paragraphs: [lines[side], ...(isKey && side === 'claimant' ? [HOW_IT_PASSES] : [])],
       link, linkLabel: 'Open the piece',
     }),
@@ -212,7 +214,7 @@ function askAdrianEmail(title, link, { keeperEmail, claimantEmail, askedOn, pass
   return {
     subject: `${title} needs your answer`,
     html: registryLetter({
-      heading: `Should ${title} pass on?`,
+      heading: `Should ${title} change hands?`,
       paragraphs: [
         `${claimantEmail} scanned the code under ${title} and asked to become its keeper on ${longDate(askedOn)}. We wrote to its keeper, ${keeperEmail}, several times and heard nothing.`,
         `If you do not answer by ${longDate(passesOn)}, it passes to them by itself.`,
