@@ -1231,6 +1231,8 @@
   padding: var(--space-2) 0;
 }
 .v2-input:focus { outline: none; border-bottom-color: var(--color-v2-brass); }
+/* See all search: one clear, in words, not the browser's white cross. */
+.v2-input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .v2-range { accent-color: var(--color-v2-brass); width: 100%; }
 
 @media (prefers-reduced-motion: no-preference) {
