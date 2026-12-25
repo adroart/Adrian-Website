@@ -715,7 +715,8 @@ export const createCeremonyUI = (theme: CeremonyTheme, opts: CeremonyUIOptions =
 
   const Capsule: React.FC<{
     options: [string, string];
-    active: 0 | 1;
+    /** null while nothing is chosen yet */
+    active: 0 | 1 | null;
     onPick?: (i: 0 | 1) => void;
   }> = ({ options, active, onPick }) => (
     <div style={{ ...theme.trackGlass, display: 'flex', padding: 4, borderRadius: 999 }}>

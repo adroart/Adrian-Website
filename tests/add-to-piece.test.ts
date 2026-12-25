@@ -38,6 +38,7 @@ const { onRequest: storyEndpoint } = await import('../functions/api/admin/artwor
 const { onRequest: messageEndpoint } = await import('../functions/api/admin/artworks/[id]/message.js');
 const { onRequest: registerEndpoint } = await import('../functions/api/admin/register-artwork.js');
 const { onRequest: invitationsEndpoint } = await import('../functions/api/admin/invitations.js');
+const { onRequest: pieceKindEndpoint } = await import('../functions/api/admin/piece-kind.js');
 
 after(() => mock.reset());
 
@@ -604,6 +605,39 @@ describe('the existing-owner path: register, then invite through the existing ma
       assert.equal(listing.invitations.length, 1);
       assert.equal(listing.invitations[0].status, 'available');
       assert.equal(listing.invitations[0].keeperPieceId, identity.keeperPieceId);
+    } finally {
+      fixture.database.close();
+    }
+  });
+
+  it('marks a piece legacy before its invitation is made, and makes none when the mark cannot be kept (G81, G82)', async () => {
+    const fixture = fixtureEnvironment();
+    try {
+      const registered = await invoke(fixture, registerEndpoint, 'POST', '/api/admin/register-artwork', {}, {
+        newArtwork: { id: 'ATP-131', title: 'From Before' }, edition: { kind: 'unique' }, idempotencyKey: 'legacy-register-1',
+      });
+      const { keeperPieceId } = await registered.json() as any;
+      const invite = (key: string, legacy: unknown) => invoke(fixture, invitationsEndpoint, 'POST', '/api/admin/invitations', {}, {
+        keeperPieceId, intendedRecipientEmail: 'holder@example.com',
+        expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(), idempotencyKey: key, legacy,
+      });
+      const count = (table: string) => (fixture.database.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as any).n;
+
+      const early = await invite('legacy-invite-1', true);
+      assert.equal(early.status, 409);
+      assert.equal((await early.json() as any).error, 'legacy_not_kept');
+      assert.equal(count('artwork_invitations'), 0);
+      assert.equal((await invite('legacy-invite-1', 'yes')).status, 400);
+
+      for (const name of ['057_caretaker_letters_and_door.sql', '059_caretaker_door_onboarding.sql', '074_legacy_pieces.sql']) {
+        fixture.database.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
+      }
+      assert.equal((await invite('legacy-invite-1', true)).status, 201);
+      assert.equal(count('artwork_invitations'), 1);
+      assert.equal(count('legacy_pieces'), 1);
+
+      const kind = await invoke(fixture, pieceKindEndpoint, 'GET', `/api/admin/piece-kind?keeperPieceId=${keeperPieceId}`, {});
+      assert.deepEqual(await kind.json(), { ok: true, legacy: true, commissioned: false, claimed: false, checked: false });
     } finally {
       fixture.database.close();
     }

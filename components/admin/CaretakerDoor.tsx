@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { AdminAlert, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection } from './AdminPage';
+import { IdentityCheckNote } from './IdentityCheckNote';
 
 /**
  * The door, studio side (canon/why/totality.md 8.3, ticket G3). People who
@@ -259,6 +260,7 @@ const CaretakerDoor: React.FC = () => {
                     {welcomed.link && <> Their personal link, shown once: <span className="break-all">{welcomed.link}</span></>}
                   </AdminAlert>
                 )}
+                {row.welcomed && <IdentityCheckNote keeperPieceId={row.welcomed.keeperPieceId} />}
                 {row.welcomed?.letter === 'not_sent' && row.email !== ERASED_EMAIL && welcomed?.requestId !== row.requestId && (
                   <p className="font-body text-sm text-wood-800" data-door-letter="not_sent">
                     The letter did not go, so they have no link yet.

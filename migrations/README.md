@@ -212,7 +212,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   `caretaker_door_shown` and its removals hold what a legacy keeper chose to show;
   `commissioned_pieces` holds pieces made for one person. Safe to run twice. Until
   it is applied numbers read as the plain claim order and nothing shows as legacy.
-  Not yet applied anywhere.
+  Applied to adrian-website-preview on 25 December 2026, with Adrian's yes; not yet to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/074_legacy_pieces.sql`
 
