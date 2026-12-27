@@ -22,8 +22,6 @@ describe('v2 piece page: the grid in Adrian\'s own words (P25)', () => {
   });
   it('the four pictures only cut from those words, never reword them', () => {
     const his = `${GRID_WORDS.line} ${GRID_WORDS.pillar}`.toLowerCase();
-    const { title, ...lines } = GRID_MOMENTS;
-    assert.ok(doc.includes(title));
-    for (const line of Object.values(lines)) assert.ok(his.includes(line.toLowerCase()), line);
+    for (const line of Object.values(GRID_MOMENTS)) assert.ok(his.includes(line.toLowerCase()), line);
   });
 });

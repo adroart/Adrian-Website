@@ -5,7 +5,6 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { OPENING_WORK, physicalFor } from '../../../data/v2/experience';
 import { OPENING_ATLAS, OPENING_FIRST, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
-import { GRID_MOMENTS } from '../../../data/v2/gridWords';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -16,7 +15,6 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures, { OPENING_STEPS } from './PieceFeatures';
 import OpeningField from './OpeningField';
-import FourMoments from '../foundation/FourMoments';
 import WholeDoors from '../foundation/WholeDoors';
 import WritingsFeature from '../writings/WritingsFeature';
 import { passWords, usePassages } from '../foundation/usePassages';
@@ -90,7 +88,9 @@ const OpeningPage: React.FC = () => {
       {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
       <div className="v2-invocation" data-invocation>
         {OPENING_INVOCATION.lines.map((line, i) => (
-          <p key={line} className="v2-invocation-line font-body" style={{ '--i': i } as React.CSSProperties}>{line}</p>
+          <p key={line.head} className="v2-invocation-line font-body" style={{ '--i': i } as React.CSSProperties}>
+            <span className="v2-invocation-head">{line.head}</span> {line.body}
+          </p>
         ))}
       </div>
       <Link to={piecePath(work)} className="v2-plate-go v2-invocation-go" style={{ '--i': OPENING_INVOCATION.lines.length } as React.CSSProperties}>
@@ -163,8 +163,8 @@ const OpeningPage: React.FC = () => {
             <Link to={OPENING_FIRST.works.to} className="v2-first-way v2-first-way-main" data-first-way="works">{OPENING_FIRST.works.label} <span aria-hidden="true">→</span></Link>
             <Link to={OPENING_FIRST.artist.to} className="v2-first-way" data-first-way="artist">{OPENING_FIRST.artist.label} <span aria-hidden="true">→</span></Link>
           </div>
-          {/* On a phone the screen has room left under the two ways: what all of it is, and a thread leading down to it. */}
-          <p className="v2-first-whole font-body text-v2-ink" data-first-whole>{GRID_MOMENTS.lead}</p>
+          {/* On a phone the screen has room left under the two ways: one line to the person looking, and a thread leading down to the piece. */}
+          <p className="v2-first-feel font-body text-v2-ink" data-first-feel>{OPENING_FIRST.feel}</p>
         </div>
       </section>
 
@@ -221,15 +221,10 @@ const OpeningPage: React.FC = () => {
       </section>
 
       <span className="v2-pass v2-pass-thread" data-pass aria-hidden="true" />
-      {/* 7 · What it all is, in four pictures, then the three ways in: the art, the cards and the tea. */}
-      <section aria-labelledby="whole-heading" className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-14 pb-20 md:pb-28 flex flex-col items-center gap-12 md:gap-16" data-opening-whole>
-        <div className="flex flex-col items-center gap-5 text-center">
-          <h2 id="whole-heading" className="v2-heading">{GRID_MOMENTS.title}</h2>
-          <p className="font-body text-lg md:text-xl leading-relaxed text-v2-ink max-w-[40ch]">{GRID_MOMENTS.lead}</p>
-        </div>
-        <FourMoments art={work} />
+      {/* 7 · The three ways in: the art, the cards and the tea. */}
+      <nav aria-label="The art, the cards and the tea" className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-14 pb-20 md:pb-28" data-opening-whole>
         <WholeDoors />
-      </section>
+      </nav>
 
       {/* The globe was told above, so no second globe here. */}
       <footer className="border-t border-v2-line py-6 px-5 text-center" data-opening-foot>

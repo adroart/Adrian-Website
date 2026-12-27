@@ -1,18 +1,20 @@
 /**
- * The few lines beside the forming piece on the opening, invoking it and inviting
- * the visitor in (Adrian, 17 December 2026: "How it is made" and "Step into this
- * piece" frame the piece in the centre, like a talk about the artwork and what it
- * means, "a few lines invoking the artwork and inviting someone in").
+ * The words beside the forming piece on the opening. Adrian, 27 December 2026, on
+ * what should bring people in: "inter connection., legacy, putting your intention in
+ * to strengthen the meaning and the value of the art for you, putting your love into
+ * something, passing it on to your family. You have so m much information that I
+ * wrote about it."
  *
- * PROPOSED wording, not yet approved by Adrian: there are no words of his on record
- * for Metamorphosis. Change the lines here only; the page reads them as they are.
+ * So they are his own, word for word, from the four screens he wrote for the person
+ * who receives a piece (todo/plans/collector-screen-wording.md section 4), which until
+ * now only an owner ever saw. The fourth of them, the grid, is said over the globe
+ * (OPENING_ATLAS.what). tests/v2-opening-words.test.ts holds every line to that document.
  */
 export const OPENING_INVOCATION = {
-  status: 'proposed' as 'proposed' | 'approved',
   lines: [
-    'Every becoming begins in the dark.',
-    'Layer by layer the wood is cut, painted and joined, until wings open where there were none.',
-    'Stay with it a while. Let it ask what in you is ready to change.',
+    { head: 'You felt the pull', body: 'Perhaps it was beauty. Or the story. Or just a feeling beyond words.' },
+    { head: 'When you focus your love, it grows', body: 'Infuse your love into this art and its light shines brighter.' },
+    { head: 'It carries on', body: 'Hundreds of years from now, whoever is fortunate enough to caretake this art will feel the love you have infused it with today.' },
   ],
   invite: 'Step into this piece',
   /** The plate's small title, the same place as "How it is made" on the left (18 December: how the sides fit together). */
@@ -55,8 +57,8 @@ export const OPENING_ATLAS = {
   title: 'Every piece, a light',
   /** His, from the live home page (he pasted it in his 03:07 note to tie into the globe). */
   his: 'My creations bring people together. They have a way of speaking directly through the heart.',
-  /** PROPOSED: what the Atlas is, until he writes it. */
-  what: 'Every piece lives somewhere on this globe as a light. The people who keep them leave their dreams beside it, and the land around it begins to glow.',
+  /** His, the grid screen of the four (see OPENING_INVOCATION). */
+  what: 'The ones who hold these creations feel it too. They weave a grid across the planet. And you are a part of that.',
   walk: 'Walk the globe',
   dreams: 'Read the dreams',
 };
@@ -100,6 +102,8 @@ export const OPENING_FIRST = {
   eyebrow: 'Multidimensional art, made by hand',
   name: 'Adrian Rasmussen',
   line: 'From intimate talismans to immersive spaces. Woven from light, geometry, and intention.',
+  /** His, from the settled words on the grid (data/v2/gridWords.ts, pillar). It speaks to the person looking; it explains nothing. */
+  feel: 'Meaning is made by putting love into something.',
   works: { label: 'Explore the works', to: '/creations' },
   artist: { label: 'Commission a piece', to: '/commission' },
 };

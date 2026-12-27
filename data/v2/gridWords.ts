@@ -18,9 +18,6 @@ export const GRID_WORDS = {
  * above, never reworded; the same test holds each one to them.
  */
 export const GRID_MOMENTS = {
-  /** The locked headline of screen two in the same document. */
-  title: 'The resonant grid',
-  lead: 'Every piece Adrian has released into the world belongs to one living artwork.',
   piece: 'We are drawn to these pieces by resonance.',
   /** "And everything placed ..." with its "And" left off. */
   words: 'Everything placed inside a piece lives with it beyond any of our lives.',

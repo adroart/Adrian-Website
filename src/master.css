@@ -3585,10 +3585,22 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 .v2-whole-go { margin-top: auto; padding-top: 0.4rem; color: var(--color-v2-title); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .v2-whole-door:hover .v2-whole-go, .v2-whole-door:focus-visible .v2-whole-go { text-decoration-thickness: 2px; }
 @media (min-width: 48rem) { .v2-whole-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; } }
-/* The first screen on a phone: the room under the two ways says what all of it is, with a thread of light leading down (D21's thread). */
-.v2-first-whole { display: none; }
+/* The first screen on a phone: the room under the two ways holds one line to the person looking, with a thread of light leading down (D21's thread). */
+.v2-first-feel { display: none; }
 @media (max-width: 39.99rem) and (min-height: 40rem) {
-  .v2-first-whole { display: block; order: 2; margin: 0; max-width: 28ch; font-size: var(--text-body); line-height: 1.6; text-wrap: balance; }
-  .v2-first-whole::after { content: ''; display: block; width: 1px; height: 3.25rem; margin: 1rem auto 0; background: linear-gradient(to bottom, transparent, var(--color-v2-title) 40%, transparent); box-shadow: 0 0 8px rgb(255 226 180 / 0.55); }
+  .v2-first-feel { display: block; order: 2; margin: 0; max-width: 28ch; font-size: var(--text-body); line-height: 1.6; text-wrap: balance; }
+  .v2-first-feel::after { content: ''; display: block; width: 1px; height: 3.25rem; margin: 1rem auto 0; background: linear-gradient(to bottom, transparent, var(--color-v2-title) 40%, transparent); box-shadow: 0 0 8px rgb(255 226 180 / 0.55); }
   .v2-first-band::after { order: 1; flex-grow: 1; }
+}
+
+/* The words beside the forming piece: each of his three screens keeps its short heading over its sentence. */
+.v2-pullback[data-reads] { height: 520svh; }
+.v2-invocation-head { display: block; font-size: 1.2em; line-height: 1.35; color: var(--color-v2-title); margin-bottom: 0.2em; }
+[data-frame] .v2-invocation-line:first-child { font-size: var(--text-base); line-height: 1.65; color: var(--color-v2-ink); }
+/* On a phone the sentences need the room, so the plate leaves off its small label and never touches the art. */
+@media (max-width: 63.99rem) {
+  .v2-pullback[data-reads] .v2-pullback-right .v2-plate-head { display: none; }
+}
+@media (max-width: 63.99rem) and (max-height: 47.5rem) {
+  .v2-pullback[data-reads] .v2-pullback-piece { width: min(70vw, 24svh); }
 }

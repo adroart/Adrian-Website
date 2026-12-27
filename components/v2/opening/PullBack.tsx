@@ -16,6 +16,10 @@ import FormingParticles, { type FormingHandle } from './FormingParticles';
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 /** R39: the share of the scroll the movement takes; the rest is the globe held still (see .v2-pullback height). */
 const HOLD = 0.78;
+/** On a phone the words beside the piece take turns until this point of the movement. */
+const TALK_END = 0.13;
+/** Extra scroll on a phone, in screens, given to those words alone so each can be read (.v2-pullback[data-reads] is taller by the same). */
+const READ_ROOM = 1.2;
 /** R41: degrees a second the held globe turns on its own, and degrees for the whole held scroll. */
 const DRIFT = 2.4;
 const HELD_TURN = 18;
@@ -129,6 +133,7 @@ const PullBack: React.FC<{
     return () => cancelAnimationFrame(raf);
   }, [reduced]);
 
+  const reads = Boolean(right) && !wide;
   useEffect(() => {
     if (reduced) return undefined;
     let raf = 0;
@@ -143,7 +148,14 @@ const PullBack: React.FC<{
       // R39 (Adrian 19 Dec): once the globe has risen and its story has arrived, it pauses. The whole
       // movement runs over the first HOLD of the scroll, then the globe holds still for the rest, while
       // the works begin to rise in behind it.
-      const raw = travel > 0 ? clamp01((stickyTop - top) / travel) : 0;
+      // Adrian 27 Dec: these words are what brings people in, so on a phone they get scroll of their own
+      // and everything after them keeps the pace it had.
+      const room = reads ? READ_ROOM * (window.innerHeight || 1) : 0;
+      const moving = travel - room;
+      const read = TALK_END * HOLD * moving;
+      const scrolled = stickyTop - top;
+      const moved = scrolled < read + room ? scrolled * (read / (read + room)) : scrolled - room;
+      const raw = moving > 0 ? clamp01(moved / moving) : 0;
       const progress = clamp01(raw / HOLD);
       // R41 (Adrian 19 Dec 14:22, "it feels like it could be frozen"): the held globe keeps turning.
       held.current = ramp(raw, HOLD, 1);
@@ -222,7 +234,7 @@ const PullBack: React.FC<{
         // columns drift gently as you scroll, and the lines beside the piece arrive one by one as it forms.
         side.style.setProperty('--hold', ramp(progress, 0, 0.36).toFixed(3));
         // On a phone the lines take turns above the way in, one at a time, while the piece is held.
-        side.style.setProperty('--talk', ramp(progress, 0.01, wide ? 0.24 : 0.13).toFixed(3));
+        side.style.setProperty('--talk', ramp(progress, 0.01, wide ? 0.24 : TALK_END).toFixed(3));
         side.style.setProperty('--formed', formed.toFixed(3));
         side.style.pointerEvents = (wide ? progress > 0.26 : turn < 0.5 || keep < 0.5) || formed < 0.9 ? 'none' : '';
       });
@@ -259,7 +271,7 @@ const PullBack: React.FC<{
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [reduced, forming, atlas, wide]);
+  }, [reduced, forming, atlas, wide, reads]);
 
   const caption = (
     <p className="v2-data text-v2-ink-muted text-center">
@@ -309,7 +321,7 @@ const PullBack: React.FC<{
   }
 
   return (
-    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-pullback="scroll" data-frame={hung ? 'tag' : undefined}>
+    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-reads={reads ? '' : undefined} data-pullback="scroll" data-frame={hung ? 'tag' : undefined}>
       <div ref={stage} className="v2-pullback-stage">
         <div ref={globeWrap} className="v2-pullback-globe">
           <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />

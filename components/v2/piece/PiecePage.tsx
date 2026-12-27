@@ -25,7 +25,6 @@ import { LivingWords } from '../words/KindWords';
 import AtlasReveal, { type RelatedPiece } from './AtlasReveal';
 import { relatedFor } from './related';
 import ClaimOrBuy from './ClaimOrBuy';
-import { GRID_WORDS } from '../../../data/v2/gridWords';
 import GridIntro from './GridIntro';
 import PieceFollower from './PieceFollower';
 import { placeWords } from './PieceOnGlobe';
@@ -179,8 +178,6 @@ const PiecePage: React.FC = () => {
               <PieceWayfinder art={art} onOut={zoomOut} className="max-lg:hidden" />
               <h1 className="v2-title v2-piece-title">{displayTitle(art)}</h1>
               <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
-              {/* What this piece belongs to, before any price: his words come first (Adrian, 23:51 16 December 2026). */}
-              <p className="font-body text-base leading-relaxed text-v2-ink mt-5" data-piece-belongs>{GRID_WORDS.line}</p>
             </header>
 
             {/* H14: one configurator: buy this one, or begin yours and watch the price as you choose. */}
