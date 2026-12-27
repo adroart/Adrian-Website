@@ -224,3 +224,12 @@ Some migrations are applied to production by hand, on purpose, after review:
   passes nothing. Not yet applied anywhere.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/073_claim_second_wait.sql`
+
+- `076_invoice_deliveries.sql` (a paid piece on its way to its buyer, 27 December
+  2026). `invoice_deliveries` holds, per invoice, the shipping company, tracking,
+  whether insurance was wanted (canon/rulings.md S15), and the days it left,
+  arrived or arrived damaged. Safe to run twice. Until it is applied invoices read
+  as before and the studio's delivery form says it is not open yet. Not yet
+  applied anywhere.
+
+  `npx wrangler d1 execute adrian-website-preview --remote --file migrations/076_invoice_deliveries.sql`

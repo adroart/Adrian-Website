@@ -99,12 +99,11 @@ const JOURNEYS = {
     const buyer = person('Noa', 'Lisbon');
     const work = await register('UL-114');
     const { preset } = await studio.send('/api/admin/payment-presets', { label: 'Bank transfer', method: 'bank', currency: 'USD', instructions: 'Sample instructions. Use the invoice number as the reference.', details: 'Sample account name\nSample account number', url: '', isDefault: true, isActive: true });
-    const half = (label, dueTiming, description) => ({ label, dueTiming, description, amountCents: 60000 });
     const bill = {
       status: 'draft', clientName: buyer.name, clientEmail: buyer.email, clientLocation: 'Lisbon, Portugal', jobTitle: 'Sol Star', jobDescription: 'Universal Language 11, 58 cm. Sample price.', currency: 'USD',
       lineItems: [{ description: 'Sol Star', terms: '', amountCents: 110000 }, { description: 'Shipping', terms: '', amountCents: 10000 }],
-      paymentSchedule: [half('Deposit', 'Due today', 'Due up front to begin the commission.'), half('Completion payment', 'Before shipping', 'Due when the work is finished, before shipping.')],
-      currentStepIndex: 0, shippingText: 'To Lisbon, Portugal', paymentPresetIds: [preset.id], paymentPresetId: preset.id, totalCents: 120000, dueTodayCents: 60000, notes: '', offerPaymentChoice: false,
+      paymentSchedule: [{ label: 'Full payment', description: 'Due to begin the work.', dueTiming: 'Due today', amountCents: 120000 }],
+      currentStepIndex: 0, shippingText: 'To Lisbon, Portugal', paymentPresetIds: [preset.id], paymentPresetId: preset.id, totalCents: 120000, dueTodayCents: 120000, notes: '', offerPaymentChoice: true,
     };
     const { invoice } = await studio.send('/api/admin/invoices', bill);
     const at = `/api/admin/invoices/${invoice.id}`;
@@ -115,19 +114,37 @@ const JOURNEYS = {
     await go(publicUrlPath);
     await see('pay-open', { Piece: page.getByRole('heading', { name: 'Sol Star' }), Total: words('$1,200') }, { settle: 1500 });
     const due = words(/^Due today$/);
-    await see('pay-half', { Now: words(/Step 1/), Later: words(/Step 2/), Due: due }, { show: words(/Step 2/) });
+    const two = button('2 payments');
+    const kept = page.waitForResponse((answer) => answer.url().endsWith('/plan') && answer.ok());
+    await two.click();
+    await kept;
+    await page.reload(); // the choice has to hold when the link is opened again
+    await see('pay-half', { Choose: page.getByRole('group', { name: 'Payment plan' }), Now: words(/Step 1/), Later: words(/Step 2/), Due: due }, { settle: 1500, show: words(/Step 2/) });
     const way = page.getByRole('heading', { name: 'Bank transfer' });
     await see('pay-how', { Way: way, Details: page.locator('.pay-details') }, { show: way });
     await reached('first-half');
     await page.reload();
     const balance = words('Balance due');
     await see('pay-waiting', { Paid: page.getByText('Paid', { exact: true }), Balance: balance }, { settle: 1500, show: balance });
-    await studio.send(at, { ...bill, status: 'sent', currentStepIndex: 1 }, 'put');
+    const { invoice: agreed } = await studio.read(at);
+    await studio.send(at, { ...agreed, currentStepIndex: 1, dueTodayCents: 60000 }, 'put');
     await page.reload();
     await see('pay-rest', { Now: words(/Step 2/), Due: due, Way: way }, { settle: 1500, show: due });
     await reached('second-half');
     await page.reload();
-    await see('pay-done', { Paid: page.getByText('Paid', { exact: true }) }, { settle: 1500, show: page.getByText('Paid', { exact: true }) });
+    const paidInFull = page.getByRole('heading', { name: 'Paid in full' });
+    await see('pay-done', { Paid: paidInFull, Next: words(/When it is on its way/) }, { settle: 1500, show: paidInFull });
+    await studio.send(`${at}/delivery`, { carrier: 'Sample shipping company', trackingNumber: 'SAMPLE-0001', trackingUrl: 'https://example.com/track', insurance: 'insured', onItsWay: true });
+    await page.reload();
+    const home = button('It arrived');
+    const hurt = button('It arrived damaged');
+    await see('pay-arrives', { Where: words('See where it is'), Arrived: home }, { settle: 1500, show: home });
+    await hurt.click();
+    await page.getByLabel('What happened to it?').fill('Sample: one corner of the frame is cracked.');
+    await see('pay-hurt', { What: page.getByLabel('What happened to it?'), Tell: button('Tell Adrian') }, { show: button('Tell Adrian') });
+    await button('Back').click();
+    await home.click();
+    await page.getByRole('heading', { name: 'Arrived', exact: true }).waitFor();
     // The studio ties the paid invoice to its piece, and that makes the buyer's own link.
     const sale = `/api/admin/collector-sales/invoices/${invoice.id}`;
     const { invoice: paid } = await studio.read(sale);

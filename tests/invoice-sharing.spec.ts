@@ -97,7 +97,9 @@ test('keeps a partial invoice balance fixed and preserves the stored remaining m
   await page.goto('/invoice/fixture-invoice-token');
   await expect(page.getByText('Step 2 · Before shipping', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Print / save PDF' })).toHaveCSS('color', 'rgb(38, 35, 33)');
-  await expect(page.getByText('Due today', { exact: true }).locator('..')).toContainText('$0');
+  // Nothing is owed between payments, so the page names the next one, never "Due today $0".
+  await expect(page.getByText('Due today', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Next, before shipping', { exact: true }).locator('..')).toContainText('$60');
   await expect(page.getByText('Balance due', { exact: true }).locator('..')).toContainText('$60');
   await expect(page.getByRole('radio')).toHaveCount(0);
   await page.screenshot({ path: `/tmp/studio-invoice-balance-${test.info().project.name}.png`, fullPage: true, animations: 'disabled' });

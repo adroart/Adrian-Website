@@ -121,6 +121,7 @@ interface ViewingRow {
   publicUrlPath: string;
   status: string;
   recipientName: string;
+  clientEmail?: string;
   intention: string;
   chart: any;
   data: any;
@@ -154,6 +155,7 @@ const AdminViewings: React.FC = () => {
 
   // Intake
   const [recipientName, setRecipientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
   const [intention, setIntention] = useState('');
   const [mode, setMode] = useState<'chart' | 'birth'>('chart');
   const [utcBirth, setUtcBirth] = useState('');
@@ -232,6 +234,7 @@ const AdminViewings: React.FC = () => {
 
   const resetEditor = () => {
     setRecipientName('');
+    setClientEmail('');
     setIntention('');
     setMode('chart');
     setUtcBirth('');
@@ -260,6 +263,7 @@ const AdminViewings: React.FC = () => {
     resetEditor();
     setSelectionError('');
     setRecipientName(row.recipientName || '');
+    setClientEmail(row.clientEmail || '');
     setIntention(row.intention || '');
     setViewingId(row.id);
     setShareUrl(`${siteOrigin()}${row.publicUrlPath}`);
@@ -375,6 +379,7 @@ const AdminViewings: React.FC = () => {
           id: viewingId ?? undefined,
           status,
           recipientName,
+          clientEmail: clientEmail.trim(),
           intention,
           chart: mode === 'birth' ? { utcBirth } : chart,
           data: viewingData,
@@ -475,6 +480,10 @@ const AdminViewings: React.FC = () => {
               <div>
                 <label className={labelClass}>Recipient name</label>
                 <input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Daniel" className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="viewing-email">Their email (goes on the invoice)</label>
+                <input id="viewing-email" type="email" autoComplete="off" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} placeholder="daniel@example.com" className={inputClass} />
               </div>
               <div>
                 <label className={labelClass}>Intention (frames the recommendation)</label>
