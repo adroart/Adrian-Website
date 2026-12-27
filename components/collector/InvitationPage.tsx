@@ -17,6 +17,9 @@ const LETTER = {
   decline: locked('This is not my piece'),
   answered: locked('This invitation has already been answered. If that was not you, contact Adrian.'),
 };
+/* A piece just bought: the approved line speaks to someone who has long held theirs.
+   Its second sentence is kept; the first waits for Adrian's words. */
+const NEW_BUYER = placeholder('This piece is yours. This invitation brings it onto the registry, with its history yours to complete.');
 const READ = placeholder('Read invitation');
 const UNAVAILABLE = placeholder('The invitation could not be opened right now. Please try again.');
 const DIFFERENT_PIECE = placeholder('This invitation is for another piece.');
@@ -200,7 +203,7 @@ export const InvitationPage: React.FC<Props> = ({
           <h1 style={{ fontFamily: F.display, fontWeight: 300, fontSize: 34, lineHeight: 1.12, color: C.ink, margin: '20px 0 0' }}>
             {identity.title} is waiting
           </h1>
-          <p style={{ fontFamily: F.body, fontSize: 15, lineHeight: 1.7, color: C.inkBody, margin: '22px 0 0' }}>{LETTER.body}</p>
+          <p style={{ fontFamily: F.body, fontSize: 15, lineHeight: 1.7, color: C.inkBody, margin: '22px 0 0' }}>{proof.inspection.newBuyer ? NEW_BUYER : LETTER.body}</p>
           {message && <p role="alert" style={{ fontFamily: F.body, color: C.inkBody }}>{message}</p>}
           <div style={{ marginTop: 30 }}>
             {busy ? <p style={{ fontFamily: F.body, color: C.inkQuiet }}>Opening</p>

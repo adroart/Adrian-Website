@@ -1,4 +1,5 @@
 import { jsonResponse } from '../_lib/admin.js';
+import { readDelivery } from '../_lib/invoiceDelivery.js';
 import { serializeInvoiceRow } from '../_lib/invoices.js';
 
 export async function onRequestGet({ env, params }) {
@@ -17,5 +18,5 @@ export async function onRequestGet({ env, params }) {
 
   if (!row) return jsonResponse({ ok: false, error: 'not_found' }, 404);
 
-  return jsonResponse({ ok: true, invoice: serializeInvoiceRow(row) });
+  return jsonResponse({ ok: true, invoice: { ...serializeInvoiceRow(row), delivery: await readDelivery(env, row.id) } });
 }

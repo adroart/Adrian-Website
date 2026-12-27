@@ -25,6 +25,15 @@ const input = 'mt-1 block min-h-[var(--control-h)] w-full border border-wood-300
 const link = 'font-body font-semibold text-bronze-800 underline underline-offset-4';
 const catalog = [...FULL_ARCHIVE].sort((a, b) => a.title.localeCompare(b.title));
 
+/* Why a confirmed sale made no invitation, and what to do about it. */
+const noInvitation: Record<string, string> = {
+  no_registered_piece: 'This piece is not registered yet, so no invitation was made for the buyer. Register the piece, then make their invitation from its page.',
+  no_buyer_email: 'The invoice has no email, so no invitation was made for the buyer. Ask for their email, then make their invitation from the piece’s page.',
+  piece_already_held: 'This piece already has a keeper, so no invitation was made.',
+  open_invitation_exists: 'An invitation for this piece is already open.',
+  invitation_exists: 'The buyer’s invitation was already made. Its link was shown once, when it was made.',
+};
+
 const messages: Record<string, string> = {
   registry_unlock_not_configured: 'Registry unlock is unavailable. Contact the Studio administrator.',
   invoice_not_found: 'This invoice could not be found.',
@@ -78,6 +87,7 @@ function ReviewForm({ invoiceId }: { invoiceId: string }) {
   const [busy, setBusy] = useState(false);
   /* the buyer's invitation, shown once from the confirming response and never stored */
   const [buyerInvitation, setBuyerInvitation] = useState<{ token: string; publicCode: string | null } | null>(null);
+  const [invitationProblem, setInvitationProblem] = useState('');
   const [locked, setLocked] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState('');
@@ -145,6 +155,9 @@ function ReviewForm({ invoiceId }: { invoiceId: string }) {
       setBuyerInvitation(invitation?.created === true && typeof invitation.token === 'string'
         ? { token: invitation.token, publicCode: invitation.publicCode ?? null }
         : null);
+      setInvitationProblem(invitation && !invitation.created
+        ? noInvitation[invitation.reason ?? ''] ?? 'The sale is saved, but the buyer’s invitation could not be made.'
+        : '');
       setReview({ invoice, linkedSale, invoiceChangedSinceLink: false });
       setAttempt(null);
     } catch (failure) {
@@ -195,6 +208,7 @@ function ReviewForm({ invoiceId }: { invoiceId: string }) {
     {buyerInvitation && <InvitationSecret token={buyerInvitation.token} publicCode={buyerInvitation.publicCode}>
       <button type="button" className="btn btn-outline mt-4" onClick={() => setBuyerInvitation(null)}>Dismiss token</button>
     </InvitationSecret>}
+    {invitationProblem && <AdminAlert tone="warning">{invitationProblem}</AdminAlert>}
     {review?.linkedSale && <AdminSection title="Verified sale linked">
       <p className="mb-3">{review.linkedSale.keeperPieceId ? 'The matching artwork identity is linked.' : 'The artwork and edition are recorded. Register its physical identity from Verified Sales when ready.'}</p>
       <Link className={link} to={`/admin/collector-sales?${new URLSearchParams({ saleId: review.linkedSale.saleId })}`}>Open verified sale</Link>

@@ -1556,6 +1556,8 @@ export interface FirstBindInvitationInspection {
   invitationId: string;
   artwork: FirstBindInvitationArtwork;
   status: FirstBindInvitationStatus;
+  /** Present when the invitation came from a sale just made. */
+  newBuyer?: true;
 }
 
 /**

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import type { Invoice, InvoiceLineItem, InvoicePaymentOption } from './invoices/invoiceTypes';
+import { InvoiceDeliveryStatus } from './invoices/InvoiceDeliveryStatus';
+import type { Invoice, InvoiceDelivery, InvoiceLineItem, InvoicePaymentOption } from './invoices/invoiceTypes';
 import { img } from '../utils/media';
 import { WISE_REFERRAL_URL, amountDueAtMilestone, buildPaymentSchedule, formatMoney, inferPaymentTermMode, isWiseMethod, methodLabel } from './invoices/invoiceUtils';
 
@@ -29,6 +30,8 @@ function comparableText(value: string): string {
   return value.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+type PlanChoice = 'single' | 'two_part';
+
 const PublicInvoice: React.FC = () => {
   const { token } = useParams<{ token: string }>();
   const [searchParams] = useSearchParams();
@@ -42,7 +45,8 @@ const PublicInvoice: React.FC = () => {
     const controller = new AbortController();
     setSelectedPaymentIndex(0);
     setVariantChoice({});
-    setPlanChoice('single');
+    setPlanChoice(null);
+    setPlanError('');
     setChoiceChanges(0);
     if (!token) {
       setResult({ source, invoice: null, error: 'not_found' });
@@ -81,7 +85,39 @@ const PublicInvoice: React.FC = () => {
   // the displayed Total / Due today follow the buyer's size pick. Otherwise use
   // the stored totals unchanged (no behaviour change for normal invoices).
   // Buyer's payment choice (only when the invoice offers it): pay in full or 2.
-  const [planChoice, setPlanChoice] = useState<'single' | 'two_part'>('single');
+  // It is saved on the invoice, so it holds after the first payment is recorded.
+  // Null until they tap: the saved schedule speaks.
+  const [planChoice, setPlanChoice] = useState<PlanChoice | null>(null);
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planError, setPlanError] = useState('');
+  const savedMode = inferPaymentTermMode(invoice?.paymentSchedule ?? []);
+  const activePlan = planChoice ?? savedMode;
+
+  const choosePlan = async (plan: PlanChoice) => {
+    if (planBusy || plan === activePlan) return;
+    setPlanChoice(plan);
+    setChoiceChanges((n) => n + 1);
+    setPlanError('');
+    if (previewId !== null) return;
+    setPlanBusy(true);
+    try {
+      const res = await fetch(`/api/invoices/${encodeURIComponent(token ?? '')}/plan`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) throw new Error('not_saved');
+      setResult(prev => (prev?.source === source && prev.invoice
+        ? { source, invoice: { ...prev.invoice, ...data.invoice } } : prev));
+    } catch {
+      setPlanChoice(null);
+      setPlanError('Your choice could not be saved. Reload the page and try again.');
+    } finally {
+      setPlanBusy(false);
+    }
+  };
+
+  const setDelivery = (delivery: InvoiceDelivery) => setResult(prev => (
+    prev?.source === source && prev.invoice ? { source, invoice: { ...prev.invoice, delivery } } : prev));
 
   // Consecutive line items sharing a section render under one heading with
   // their own subtotal. Invoices without sections form one unlabelled group.
@@ -121,10 +157,10 @@ const PublicInvoice: React.FC = () => {
   const displaySchedule = useMemo(() => {
     if (!invoice) return [];
     if (amountPaid > 0) return invoice.paymentSchedule;
-    if (offerChoice) return buildPaymentSchedule(liveSubtotal, planChoice);
-    if (hasVariants) return buildPaymentSchedule(displayTotal, inferPaymentTermMode(invoice.paymentSchedule));
+    if (offerChoice) return buildPaymentSchedule(hasVariants ? liveSubtotal : displayTotal, activePlan);
+    if (hasVariants) return buildPaymentSchedule(displayTotal, savedMode);
     return invoice.paymentSchedule;
-  }, [invoice, offerChoice, planChoice, liveSubtotal, hasVariants, displayTotal, amountPaid]);
+  }, [invoice, offerChoice, activePlan, savedMode, liveSubtotal, hasVariants, displayTotal, amountPaid]);
   const activeStepIndex = Math.min(invoice?.currentStepIndex ?? 0, Math.max(0, displaySchedule.length - 1));
   const currentStep = displaySchedule[activeStepIndex] ?? null;
   const displayDueToday = amountPaid > 0
@@ -193,6 +229,11 @@ const PublicInvoice: React.FC = () => {
   const singleStepHeading = currentStep && (totalDueToday
     ? (comparableText(currentStep.label) === 'full payment' ? '' : currentStep.label)
     : [currentStep.label, currentStep.dueTiming].filter(Boolean).join(' · '));
+  const paidInFull = invoice.status === 'paid' && amountPaid > 0 && balanceDue === 0;
+  // Between payments nothing is owed today, so the page names the next one instead.
+  const nextStep = amountPaid > 0 && displayDueToday === 0 ? displaySchedule[activeStepIndex + 1] ?? null : null;
+  const paidThrough = (index: number) => amountPaid > 0
+    && displaySchedule.slice(0, index + 1).reduce((sum, step) => sum + step.amountCents, 0) <= amountPaid;
   const showSubtotal = displaySubtotal !== displayTotal && !(amountPaid > 0 && variantsExist);
 
   return (
@@ -271,6 +312,20 @@ const PublicInvoice: React.FC = () => {
             </div>
           </div>
         </header>
+
+        {paidInFull && (
+          <section className="print-tight space-y-2 border-b border-wood-200 py-4" aria-label="Paid">
+            <h2 className="font-serif text-2xl leading-tight text-wood-900">Paid in full</h2>
+            <p className="font-sans text-sm leading-relaxed text-wood-700">
+              {invoice.paidAt && `Received ${formatDate(invoice.paidAt)}. `}Nothing more is owed. This page is your receipt.
+            </p>
+            <InvoiceDeliveryStatus
+              token={previewId === null ? invoice.publicToken : null}
+              delivery={invoice.delivery ?? null}
+              onChange={setDelivery}
+            />
+          </section>
+        )}
 
         <section className="print-tight border-b border-wood-200 py-2">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-wood-200 pb-1 font-label text-xs text-wood-600 font-semibold">
@@ -411,7 +466,7 @@ const PublicInvoice: React.FC = () => {
           </div>
         </section>
 
-        {(!totalDueToday || offerChoice || singleStepHeading || currentStep?.description) && (
+        {!paidInFull && (!totalDueToday || offerChoice || singleStepHeading || currentStep?.description) && (
           <section className="print-tight border-b border-wood-200 py-2.5" aria-label="Payment schedule">
             {offerChoice && (
               <div className="no-print mb-2 flex flex-wrap gap-2" role="group" aria-label="Payment plan">
@@ -419,21 +474,23 @@ const PublicInvoice: React.FC = () => {
                   <button
                     key={mode}
                     type="button"
-                    aria-pressed={planChoice === mode}
-                    onClick={() => setPlanChoice(mode)}
-                    className={planChoice === mode ? 'chip is-active' : 'chip'}
+                    aria-pressed={activePlan === mode}
+                    disabled={planBusy}
+                    onClick={() => choosePlan(mode)}
+                    className={activePlan === mode ? 'chip is-active' : 'chip'}
                   >
                     {label}
                   </button>
                 ))}
               </div>
             )}
+            {planError && <p role="alert" className="no-print mb-2 font-sans text-sm text-danger">{planError}</p>}
             {showInstallments ? (
               <div className="divide-y divide-wood-200">
                 {displaySchedule.map((step, index) => (
                   <div key={`${step.label}-${index}`} aria-current={index === activeStepIndex ? 'step' : undefined} className={`pay-step grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-2 py-1.5 ${index === activeStepIndex ? 'bg-bronze-50' : ''}`}>
                     <div>
-                      <p className="font-label text-xs text-wood-600">Step {index + 1} · {step.dueTiming}</p>
+                      <p className="font-label text-xs text-wood-600">Step {index + 1} · {paidThrough(index) ? 'Received, thank you' : step.dueTiming}</p>
                       <p className="font-sans text-sm text-wood-900">{step.label}</p>
                       {step.description && <p className="font-sans text-xs leading-snug text-wood-600">{step.description}</p>}
                     </div>
@@ -448,10 +505,10 @@ const PublicInvoice: React.FC = () => {
               </p>
             )}
             {!totalDueToday && <div className="ml-auto flex w-full max-w-xs items-baseline justify-between gap-3 pt-1">
-              <p className="font-sans text-sm font-semibold text-wood-900">Due today</p>
+              <p className="font-sans text-sm font-semibold text-wood-900">{nextStep ? `Next, ${nextStep.dueTiming.charAt(0).toLowerCase()}${nextStep.dueTiming.slice(1)}` : 'Due today'}</p>
               <p className="text-right font-serif text-xl leading-tight text-wood-900 tabular-nums">
                 <span key={`due-${choiceChanges}`} className={flashClass}>
-                  {displayDueToday === null ? 'Confirm with the studio' : formatMoney(displayDueToday, invoice.currency)}
+                  {displayDueToday === null ? 'Confirm with the studio' : formatMoney(nextStep ? nextStep.amountCents : displayDueToday, invoice.currency)}
                 </span>
               </p>
             </div>}

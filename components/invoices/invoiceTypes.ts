@@ -75,6 +75,19 @@ export interface StudioInvoiceQuote {
   acceptedAt: string;
 }
 
+/** What happens to a piece after its invoice is paid. */
+export interface InvoiceDelivery {
+  carrier: string;
+  trackingNumber: string;
+  trackingUrl: string;
+  /** Shipping insurance is always offered; empty until the answer is written down. */
+  insurance: '' | 'insured' | 'declined';
+  sentAt: string | null;
+  arrivedAt: string | null;
+  damagedAt: string | null;
+  damageNote: string;
+}
+
 export interface Invoice {
   id: number;
   invoiceNumber: string;
@@ -110,6 +123,8 @@ export interface Invoice {
   updatedAt?: string | null;
   sentAt?: string | null;
   paidAt?: string | null;
+  /** Only on a single invoice's own answer; null until something is written. */
+  delivery?: InvoiceDelivery | null;
   /** Studio APIs only. The buyer invoice never has this field. */
   sourceQuote?: StudioInvoiceQuote;
 }

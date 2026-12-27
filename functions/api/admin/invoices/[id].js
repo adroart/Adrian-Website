@@ -1,4 +1,5 @@
 import { jsonResponse, requireAdmin, requireDb } from '../../_lib/admin.js';
+import { readDelivery } from '../../_lib/invoiceDelivery.js';
 import {
   normalizeInvoiceInput,
   serializeStudioInvoiceRow,
@@ -25,7 +26,7 @@ export async function onRequest(context) {
 async function getInvoice(env, id) {
   const row = await env.DB.prepare('SELECT * FROM invoices WHERE id = ?1').bind(id).first();
   if (!row) return jsonResponse({ ok: false, error: 'not_found' }, 404);
-  return jsonResponse({ ok: true, invoice: serializeStudioInvoiceRow(row) });
+  return jsonResponse({ ok: true, invoice: { ...serializeStudioInvoiceRow(row), delivery: await readDelivery(env, id) } });
 }
 
 async function updateInvoice(request, env, id) {

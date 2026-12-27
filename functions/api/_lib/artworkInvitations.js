@@ -347,6 +347,8 @@ export async function inspectArtworkInvitation(
     invitationId: row.id,
     artwork: publicArtwork(row),
     status: invitationStatus(row, at),
+    // Made by a sale just now, so the letter greets a new buyer, not someone who has long held it.
+    ...(String(row.idempotency_key ?? '').startsWith(SALE_INVITATION_KEY_PREFIX) ? { newBuyer: true } : {}),
   };
 }
 

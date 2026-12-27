@@ -2,6 +2,7 @@ import './admin/StudioSalesControls.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AdminAlert, AdminPage } from './admin/AdminPage';
+import { InvoiceDeliveryForm } from './admin/InvoiceDeliveryForm';
 import { exactAdminPageSelection } from './admin/adminMode';
 import type {
   Invoice,
@@ -1050,6 +1051,10 @@ const AdminInvoices: React.FC = () => {
                   </div>
                 )}
               </section>
+
+              {savedInvoice?.sentAt && savedInvoice.status !== 'void' && (
+                <InvoiceDeliveryForm key={savedInvoice.id} invoice={savedInvoice} />
+              )}
 
               <section className="border border-wood-200 bg-paper-50 p-5">
                 <div className="mb-4 flex items-center justify-between">
