@@ -22,10 +22,13 @@ function noteBox(on,ask){const list=Object.values(notes).filter(n=>n.on===on).so
 /** Where a step or a part leads into another project's playbook, or is reached from one. */
 const LEADS={out:'This path goes on in ',in:'People also arrive here from '};
 const across=list=>(list||[]).map(x=>h('div',{class:'panel'},h('h3',{},LEADS[x.way],x.name),h('p',{},x.say),x.gap&&h('p',{class:'soft'},x.gap),h('p',{},link(x.url,x.words?`Open it there: ${x.words}`:`Open the ${x.name} playbook`))));
+/** The same moment, seen by the other person in it. */
+const beside=s=>(DATA.pairs||[]).filter(p=>p.includes(s.id)).map(p=>{const id=p.find(x=>x!==s.id),j=journeyOf(id),t=j.steps.find(x=>x.id===id),mine=/^You,/.test(j.person);
+ return h('a',{class:'beside',href:'#walk-'+id},t.screen&&h('img',{src:t.screen,alt:'',width:52,height:112,loading:'lazy'}),h('span',{},h('span',{class:'lab'},mine?'On your side':'On their side'),h('span',{},t.title),h('span',{class:'small soft'},t.line)))});
 /** Paths nobody has walked yet, and the step each one follows. */
 const unwalked=()=>DATA.missing?.length>0&&h('section',{class:'who',id:'unwalked'},h('div',{},h('h3',{},'Not walked yet'),h('p',{class:'soft small'},'Paths people will need that this playbook does not show.')),h('ul',{},DATA.missing.map(m=>h('li',{},h('p',{},m.want),h('p',{class:'small'},m.why),h('p',{class:'small soft'},m.now),h('p',{class:'small'},h('a',{href:'#walk-'+m.after},'It follows this step: '+DATA.journeys.flatMap(j=>j.steps).find(s=>s.id===m.after).title))))));
 function more(s){const m=marks[s.id],old=m&&m.rev!==s.rev;
- return[h('div',{class:'panel'},h('h3',{},'How does this step feel?'),old&&h('p',{class:'small soft'},'This step has changed since you marked it.'),
+ return[beside(s),h('div',{class:'panel'},h('h3',{},'How does this step feel?'),old&&h('p',{class:'small soft'},'This step has changed since you marked it.'),
    h('div',{class:'pick'},Object.entries(MARK).map(([k,t])=>h('button',{class:'btn','aria-pressed':String(!old&&m?.mark===k),disabled:!db,onclick:()=>pickMark(s,k)},t))),
    noteBox(s.id,'What should it be instead?')),
   s.idea&&h('div',{class:'idea'},h('span',{class:'lab'},'What I noticed'),h('p',{},s.idea),!Object.values(notes).some(n=>n.on===s.id&&n.text===YES)&&h('button',{class:'btn',style:'margin-top:12px',disabled:!db,onclick:()=>addNote(s.id,YES)},'Yes, change that')),

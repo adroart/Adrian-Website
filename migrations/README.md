@@ -229,7 +229,7 @@ Some migrations are applied to production by hand, on purpose, after review:
   2026). `invoice_deliveries` holds, per invoice, the shipping company, tracking,
   whether insurance was wanted (canon/rulings.md S15), and the days it left,
   arrived or arrived damaged. Safe to run twice. Until it is applied invoices read
-  as before and the studio's delivery form says it is not open yet. Not yet
-  applied anywhere.
+  as before and the studio's delivery form says it is not open yet. Applied to
+  adrian-website-preview on 27 December 2026, with Adrian's yes; not to production.
 
   `npx wrangler d1 execute adrian-website-preview --remote --file migrations/076_invoice_deliveries.sql`

@@ -5,6 +5,8 @@ Shows, step by step and on real screens, how someone gets what they came for. It
 - **clean**: for visitors. Made only from `playbook.json` and the screens.
 - **private**: for Adrian, with a map, what happens behind each step, and a place to mark a step or ask for a change. Its extra data is never kept in this public repository. It can also hold `onward` (where a step or a part goes on in another project's playbook), `missing` (paths nobody has walked yet) and `others` (the address of the map of all the playbooks).
 
+Every step has the same shape, so every path reads alike: what to do (`line`), why it matters (`why`), and, where something can go wrong, what to do then (`stuck`). The last step says what comes next (`next` on the journey: `{ journey, when }`), so no path ends at a wall. In the private data `pairs` joins the two sides of one moment, such as a buyer's request and Adrian's reading of it: `[theirs, his]`.
+
 ## Walk a journey again
 
 ```
@@ -27,4 +29,4 @@ node scripts/playbook/build.mjs --shots <shots folder> --out <folder> [--private
 
 Walk it again, correct its sentence in `playbook.json` if it no longer fits, and make the pages again. Step ids never change: marks and notes hang on them. In the private data, raise the step's `rev`, so an earlier tick shows as belonging to the older version.
 
-A new journey gets its walk in `walk.mjs`, its words in `playbook.json` and a row under "Walked step by step" in [canon/journeys.md](../../canon/journeys.md), named by its id here. Which spaces join which is on the same page, and so is every crossing into another project (Journey 3 there): when a path starts or ends in Mandala Codes or Lightweaver, give it a row. The words on the screens belong to the site, not here.
+A new journey gets its walk in `walk.mjs`, its words in `playbook.json` (a `why` on every step, and `next`) and a row under "Walked step by step" in [canon/journeys.md](../../canon/journeys.md), named by its id here. Which spaces join which is on the same page, and so is every crossing into another project (Journey 3 there): when a path starts or ends in Mandala Codes or Lightweaver, give it a row. The words on the screens belong to the site, not here.
