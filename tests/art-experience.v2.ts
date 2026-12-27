@@ -2114,7 +2114,7 @@ test('the opening passes from the works to the commission, his words and the wri
   // Arrived, every word is lit.
   const dim = await quote.evaluate((el) => [...el.querySelectorAll('span > span')].filter((s) => Number(getComputedStyle(s).opacity) < 0.99).length);
   expect(dim).toBe(0);
-  await expect(page.locator('.v2-pass-thread')).toHaveCount(2);
+  await expect(page.locator('.v2-pass-thread')).toHaveCount(3);
 });
 
 test('an address that leads nowhere says so in the tab, for a piece, a room and a writing', async ({ page }) => {
@@ -2123,4 +2123,22 @@ test('an address that leads nowhere says so in the tab, for a piece, a room and 
     await page.goto(path);
     await expect(page).toHaveTitle(/^Page not found/);
   }
+});
+
+test('the project in four pictures: on a piece in his own words, and closing the opening with the art, the cards and the tea', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  // Said before any price, long before the scroll reaches the globe.
+  await expect(page.locator('[data-piece-belongs]')).toContainText('belongs to one living artwork');
+  await expect(page.locator('[data-grid-intro] [data-moment]')).toHaveCount(4);
+  await page.goto('/');
+  const whole = page.locator('[data-opening-whole]');
+  await expect(whole.locator('[data-moment]')).toHaveCount(4);
+  await expect(whole.locator('[data-whole-door="art"]')).toHaveAttribute('href', '/creations');
+  await expect(whole.locator('[data-whole-door="cards"]')).toHaveAttribute('href', 'https://mandalacodes.com');
+  await expect(whole.locator('[data-whole-door="tea"]')).toHaveAttribute('href', 'https://www.teajia.com');
+  // The art keeps its own shape in every picture.
+  await whole.scrollIntoViewIfNeeded();
+  const skew = await whole.locator('[data-moment] img').evaluateAll(async (all) => Promise.all((all as HTMLImageElement[]).map(async (i) => { i.loading = 'eager'; await i.decode(); return Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight); })));
+  for (const s of skew) expect(s).toBeLessThan(0.03);
 });

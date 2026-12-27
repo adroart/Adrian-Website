@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { OPENING_WORK, physicalFor } from '../../../data/v2/experience';
 import { OPENING_ATLAS, OPENING_FIRST, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
+import { GRID_MOMENTS } from '../../../data/v2/gridWords';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -15,6 +16,8 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures, { OPENING_STEPS } from './PieceFeatures';
 import OpeningField from './OpeningField';
+import FourMoments from '../foundation/FourMoments';
+import WholeDoors from '../foundation/WholeDoors';
 import WritingsFeature from '../writings/WritingsFeature';
 import { passWords, usePassages } from '../foundation/usePassages';
 
@@ -160,6 +163,8 @@ const OpeningPage: React.FC = () => {
             <Link to={OPENING_FIRST.works.to} className="v2-first-way v2-first-way-main" data-first-way="works">{OPENING_FIRST.works.label} <span aria-hidden="true">→</span></Link>
             <Link to={OPENING_FIRST.artist.to} className="v2-first-way" data-first-way="artist">{OPENING_FIRST.artist.label} <span aria-hidden="true">→</span></Link>
           </div>
+          {/* On a phone the screen has room left under the two ways: what all of it is, and a thread leading down to it. */}
+          <p className="v2-first-whole font-body text-v2-ink" data-first-whole>{GRID_MOMENTS.lead}</p>
         </div>
       </section>
 
@@ -213,6 +218,17 @@ const OpeningPage: React.FC = () => {
         <div className="w-full v2-pass v2-pass-rise v2-pass-opens" data-pass>
           <WritingsFeature eyebrow={OPENING_WRITINGS.eyebrow} title="From the writings" line={OPENING_WRITINGS.line} go={OPENING_WRITINGS.go} />
         </div>
+      </section>
+
+      <span className="v2-pass v2-pass-thread" data-pass aria-hidden="true" />
+      {/* 7 · What it all is, in four pictures, then the three ways in: the art, the cards and the tea. */}
+      <section aria-labelledby="whole-heading" className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-14 pb-20 md:pb-28 flex flex-col items-center gap-12 md:gap-16" data-opening-whole>
+        <div className="flex flex-col items-center gap-5 text-center">
+          <h2 id="whole-heading" className="v2-heading">{GRID_MOMENTS.title}</h2>
+          <p className="font-body text-lg md:text-xl leading-relaxed text-v2-ink max-w-[40ch]">{GRID_MOMENTS.lead}</p>
+        </div>
+        <FourMoments art={work} />
+        <WholeDoors />
       </section>
 
       {/* The globe was told above, so no second globe here. */}

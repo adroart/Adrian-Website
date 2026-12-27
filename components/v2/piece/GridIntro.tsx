@@ -2,21 +2,21 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 import { GRID_WORDS } from '../../../data/v2/gridWords';
+import type { Artwork } from '../../../types';
+import FourMoments from '../foundation/FourMoments';
 
 /**
  * The grid, introduced under the Atlas reveal (ruling P25, Adrian, 16
  * December 2026: "this should be introducing the concept of what this grid is
- * and the dreams and bring you into it"). Only his words, from the settled
- * collector wording (data/v2/gridWords.ts).
+ * and the dreams and bring you into it"). Told in four pictures with this very
+ * piece in them, each with one sentence of his from the settled collector
+ * wording (data/v2/gridWords.ts), in place of the long paragraph they come from.
  */
-const GridIntro: React.FC<{ workId: string }> = ({ workId }) => (
-  <section aria-labelledby="grid-intro-heading" className="max-w-3xl mx-auto px-5 md:px-8 py-16 md:py-24 flex flex-col gap-6 text-center items-center" data-grid-intro>
+const GridIntro: React.FC<{ art: Pick<Artwork, 'id' | 'coverImage'> }> = ({ art }) => (
+  <section aria-labelledby="grid-intro-heading" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24 flex flex-col gap-10 md:gap-12 text-center items-center" data-grid-intro>
     <h2 id="grid-intro-heading" className="v2-heading">{GRID_WORDS.heading}</h2>
-    <p className="font-display text-xl leading-snug text-v2-title">{GRID_WORDS.line}</p>
-    <p className="font-body text-base leading-prose text-v2-ink-muted text-left md:text-center">{GRID_WORDS.pillar}</p>
-    <span className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-      <Link to="/atlas#board-heading" className="v2-link font-body text-sm">Read the dreams</Link>
-    </span>
+    <FourMoments art={art} />
+    <Link to="/atlas#board-heading" className="v2-link v2-hit font-body text-sm">Read the dreams</Link>
   </section>
 );
 
