@@ -31,6 +31,30 @@
       ]
     },
     {
+      "id": "choose-for-me", "want": "I want to see what Adrian chose for me", "person": "Someone who wants a piece", "purpose": "Shows one person a few pieces Adrian picked for them, so they can ask for one without searching.", "start": "Adrian sent you a private link.", "done": "By the end he knows which pieces you want.",
+      "steps": [
+        {"id": "view-open", "title": "Open your link", "line": "The page is made for you. Your name is at the top, with the pieces under it.", "screen": true, "marks": {"For you": "Only someone with the link can open it.", "Pieces": "Tap one to go straight to it."}, "parts": ["viewing"]},
+        {"id": "view-pick", "title": "Choose", "line": "Look at each piece. Tap Select on any you want.", "screen": true, "marks": {"Select": "Adds it to your list. Tap it again to take it off."}, "parts": ["viewing", "piece-page"]},
+        {"id": "view-ask", "title": "Ask for them", "line": "Read which one Adrian would choose for you, and why. Then tap Request these pieces.", "screen": true, "marks": {"Why": "His own reasons.", "Chosen": "Tap it to see your list.", "Ask": "Tells Adrian. You pay nothing yet."}, "parts": ["viewing"]},
+        {"id": "view-asked", "title": "He has it", "line": "Adrian knows what you want. Next he sends you an invoice.", "screen": true, "marks": {"Received": "It reached him."}, "parts": ["viewing", "invoice"]}
+      ]
+    },
+    {
+      "id": "pay-for-piece", "want": "I said yes. I want to pay and have it come home", "person": "Someone who wants a piece", "purpose": "Takes someone from yes to a piece on their wall and a light on the globe.", "start": "You and Adrian agreed on a piece and a price.", "done": "By the end it is paid for, with you, and yours on record.",
+      "steps": [
+        {"id": "pay-letter", "title": "Open the link he sends", "line": "Adrian writes to you himself, with a link to your invoice.", "icon": "letter", "parts": ["invoice"]},
+        {"id": "pay-open", "title": "Check it", "line": "Check that the piece, the size and the price are what you agreed.", "screen": true, "marks": {"Piece": "What you are buying.", "Total": "With shipping, if it is already known."}, "parts": ["invoice"]},
+        {"id": "pay-half", "title": "See what is due now", "line": "Here it is half now, and half when the piece is finished, before it ships.", "screen": true, "marks": {"Now": "What starts the work.", "Later": "What is due before it ships.", "Due": "The only amount to pay now."}, "parts": ["invoice"]},
+        {"id": "pay-how", "title": "Pay", "line": "Send the money the way it says here. This page does not take the payment itself.", "screen": true, "marks": {"Way": "How to pay. If there are several, choose one.", "Details": "Where to send it."}, "parts": ["invoice"]},
+        {"id": "pay-waiting", "title": "While it is made", "line": "Open the same link again whenever you like. Once your payment reaches Adrian, it shows here.", "screen": true, "marks": {"Paid": "What has reached him.", "Balance": "What is left for later."}, "parts": ["invoice", "sale"]},
+        {"id": "pay-rest", "title": "The other half", "line": "When your piece is ready, the second half becomes due on the same page.", "screen": true, "marks": {"Now": "The step you are on.", "Due": "What to pay now.", "Way": "The same way as before."}, "parts": ["invoice"]},
+        {"id": "pay-done", "title": "Paid", "line": "Everything is paid. Keep a copy if you need one.", "screen": true, "marks": {"Paid": "The full amount."}, "parts": ["invoice", "sale"]},
+        {"id": "pay-arrives", "title": "It comes home", "line": "Your piece is packed and travels to you.", "icon": "parcel", "parts": ["piece"]},
+        {"id": "pay-invited", "title": "Accept it", "line": "Adrian sends one more link, only for you. Open it and accept, then show it is you with six numbers from your email.", "screen": true, "marks": {"Accept": "Makes it yours on record."}, "parts": ["invite", "claim", "letters", "account"]},
+        {"id": "pay-yours", "title": "Your light", "line": "After four quiet screens and your city, your piece has its number.", "screen": true, "marks": {"Light": "Its place among all the lights.", "Later": "Goes on to your piece."}, "parts": ["light", "ledger", "keeper"]}
+      ]
+    },
+    {
       "id": "commission", "want": "I want one made for my home", "person": "Someone who wants a piece", "purpose": "Starts a conversation about a piece that does not exist yet.", "start": "You want something of your own, and may not know what.", "done": "By the end the conversation has begun.", "link": "https://adrianrasmussen.com/v2/commission", "linkText": "Open Commission",
       "steps": [
         {"id": "ask-two-ways", "title": "Choose artworks", "line": "Commissions has two ways in: installations for a space, and artworks for a home. Choose artworks.", "screen": true, "marks": {"Home": "For your home, your altar, your life.", "Choose": "Opens the questions for an artwork."}, "parts": ["commission"]},

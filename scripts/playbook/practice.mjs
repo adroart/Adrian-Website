@@ -101,10 +101,15 @@ function verified(email) {
 /** The studio, signed in once with its registry open. `state` lets a page be opened as the studio. */
 export async function openStudio(browser) {
   const context = await browser.newContext();
-  const send = async (url, data) => {
-    const answer = await context.request.post(`${BASE}${url}`, { headers: { Origin: BASE }, data });
+  const send = async (url, data, method = 'post') => {
+    const answer = await context.request[method](`${BASE}${url}`, { headers: { Origin: BASE }, data });
     if (!answer.ok()) throw new Error(`${url}: ${answer.status()} ${(await answer.text()).slice(0, 200)}`);
     return answer.json().catch(() => null);
+  };
+  const read = async (url) => {
+    const answer = await context.request.get(`${BASE}${url}`);
+    if (!answer.ok()) throw new Error(`${url}: ${answer.status()}`);
+    return answer.json();
   };
   const who = { email: secrets.ADMIN_EMAILS, password: 'Practice-word-77' };
   await send('/api/auth/sign-up/email', { ...who, name: 'Practice studio' }).catch(() => {});
@@ -119,5 +124,5 @@ export async function openStudio(browser) {
     await send(`/api/admin/pieces/${piece.keeperPieceId}/verify-recovery`, { backupDocument: await copy.text(), qualificationKind: 'identity' });
     return piece;
   };
-  return { send, register, state: () => context.storageState() };
+  return { send, read, register, state: () => context.storageState() };
 }
