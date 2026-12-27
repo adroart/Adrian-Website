@@ -342,6 +342,10 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
 
   const title = titleFor(artworkId);
 
+  // One registered piece of this work: go back to that piece, not to the work with no piece chosen.
+  const backToPiece = `/admin/artworks/${encodeURIComponent(artworkId)}${instances.length === 1
+    ? `?instance=${encodeURIComponent(instances[0].keeperPieceId)}` : ''}`;
+
   const wrongNote = error ? (
     <p
       role="alert"
@@ -368,7 +372,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
       <Ground light="a" wash>
         <RoomHead
           title="Add to this piece."
-          onBack={() => navigate(`/admin/artworks/${encodeURIComponent(artworkId)}`)}
+          onBack={() => navigate(backToPiece)}
         />
         <Body top={18}>
           Nothing here is required, and nothing waits on anything else. Whatever you add
@@ -405,7 +409,7 @@ const AddToPiece: React.FC<{ onStepChange?: (step: Step) => void }> = ({ onStepC
         <Spacer />
         <Foot
           link={(
-            <TLink onClick={() => navigate(`/admin/artworks/${encodeURIComponent(artworkId)}`)}>
+            <TLink onClick={() => navigate(backToPiece)}>
               Done for now
             </TLink>
           )}

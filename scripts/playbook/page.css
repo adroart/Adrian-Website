@@ -38,9 +38,12 @@ button{font-size:15px;color:inherit;background:none;border:0;cursor:pointer;padd
 .marks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
 .marks li{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:start}
 .marks b{width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--on-gold);font:400 14px/26px Jost,sans-serif;text-align:center}
+.say{margin-top:22px;max-width:52ch}.say dd{margin-top:3px}
+.after{border-top:1px solid var(--line);padding-top:16px;margin-top:22px!important}.after>*+*{margin-top:8px}
 .go{display:flex;gap:12px;margin-top:24px!important}
 .btn{min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:22px;color:var(--ink);text-align:center}
 .btn:hover{border-color:var(--gold)}.btn.main{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}.btn:disabled{opacity:.45;cursor:default}
+.beside{display:flex;gap:16px;align-items:center;max-width:560px;padding:12px;border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none}.beside:hover{border-color:var(--gold)}.beside img{border-radius:7px;flex:none;display:block}.beside>span>span{display:block}.beside .lab{color:var(--gold)}
 .panel{border-top:1px solid var(--line);padding-top:18px;margin-top:24px!important;max-width:560px}
 .panel>*+*{margin-top:12px}
 .pick{display:flex;flex-wrap:wrap;gap:8px}.pick .btn[aria-pressed=true]{border-color:var(--gold);color:var(--title);box-shadow:inset 0 0 0 1px var(--gold)}
