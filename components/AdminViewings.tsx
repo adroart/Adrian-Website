@@ -482,7 +482,7 @@ const AdminViewings: React.FC = () => {
                 <input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Daniel" className={inputClass} />
               </div>
               <div>
-                <label className={labelClass} htmlFor="viewing-email">Their email (goes on the invoice, and their invitation is tied to it)</label>
+                <label className={labelClass} htmlFor="viewing-email">Their email (goes on the invoice)</label>
                 <input id="viewing-email" type="email" autoComplete="off" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} placeholder="daniel@example.com" className={inputClass} />
               </div>
               <div>
