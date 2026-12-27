@@ -9,6 +9,7 @@
  *   node tools/connections/check.mjs --on art:ruling:D19  what relies on one thing
  *   node tools/connections/check.mjs --since origin/v2    what a change touches
  *   node tools/connections/check.mjs --with ../other      links into a neighbour too
+ *   node tools/connections/check.mjs --json               the same reading as data, for drawing a map
  *   --advise  never fails, for a check that only warns
  */
 import { execFileSync } from 'node:child_process';
@@ -80,13 +81,13 @@ export function readProject(root) {
       if (!id || /^:?-+:?$/.test(id)) continue;
       const columns = head;
       const cell = (column) => row[columns.indexOf(column.toLowerCase())] ?? '';
-      rows.push({ id, line, cell, title: row.find((value) => value.replaceAll('`', '') !== id) ?? id });
+      rows.push({ id, line, cell, columns, title: row.find((value) => value.replaceAll('`', '') !== id) ?? id });
     }
     if (!rows.length) problems.push(`${file}: no table with a "${key}" column`);
-    for (const { id, line, cell, title } of rows) {
+    for (const { id, line, cell, columns, title } of rows) {
       const by = overruled && new RegExp(overruled).exec(line)?.[1];
-      add({ name: `${project}:${kind}:${id}`, title: title.slice(0, 110), path: file, digest: digest(line), status: by ? 'archived' : 'active', overruledBy: by && `${project}:${kind}:${by}`,
-        dependsOn: dependsOn ? [...cell(dependsOn).matchAll(/`([^`]+)`/g)].map((match) => match[1]) : [] });
+      add({ name: `${project}:${kind}:${id}`, title: title.slice(0, 110), path: file, digest: digest(line), row: Object.fromEntries(columns.map((column) => [column, cell(column)])), status: by ? 'archived' : 'active', overruledBy: by && `${project}:${kind}:${by}`,
+        dependsOn: list(dependsOn).flatMap((column) => [...cell(column).matchAll(/`([^`]+)`/g)].map((match) => match[1])) });
       if (home) for (const [, path] of cell(home).matchAll(/`([^`]+)`/g)) {
         if (!existsSync(join(root, path))) problems.push(`${project}:${kind}:${id}: its home ${path} does not exist`);
       }
@@ -198,7 +199,7 @@ function readRevision(root, revision) {
 }
 
 function main() {
-  const { values } = parseArgs({ options: { root: { type: 'string', default: '.' }, on: { type: 'string' }, since: { type: 'string' }, with: { type: 'string', multiple: true, default: [] }, advise: { type: 'boolean', default: false } } });
+  const { values } = parseArgs({ options: { root: { type: 'string', default: '.' }, on: { type: 'string' }, since: { type: 'string' }, with: { type: 'string', multiple: true, default: [] }, json: { type: 'boolean', default: false }, advise: { type: 'boolean', default: false } } });
   const root = resolve(values.root);
   const beside = values.with.map((path) => resolve(path));
   const joined = beside.filter((path) => existsSync(join(path, 'connections.json')));
@@ -213,6 +214,12 @@ function main() {
   const problems = [...projects.flatMap((project) => project.problems), ...result.problems];
   const warnings = projects.flatMap((project) => project.warnings);
   for (const path of beside) if (!joined.includes(path)) warnings.push(`${basename(path)} has no connections.json here, so links into it were not checked`);
+  if (values.json) {
+    const things = [...result.things.values()].filter(({ citesOnly }) => !citesOnly).map(({ digest: _, ...thing }) => thing);
+    console.log(JSON.stringify({ problems, things }, null, 2));
+    if (problems.length && !values.advise) process.exitCode = 1;
+    return;
+  }
   const lines = ['## Connections', '', `${result.things.size} named things, ${result.links} links, ${problems.length} broken, ${warnings.length} to look at.`];
   const section = (title, items) => { if (items.length) lines.push('', `### ${title}`, '', ...items.map((item) => `- ${item}`)); };
   section('Broken', problems);

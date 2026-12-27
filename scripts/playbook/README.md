@@ -3,7 +3,7 @@
 Shows, step by step and on real screens, how someone gets what they came for. It has two pages, made from separate data so nothing private can slip into the clean one:
 
 - **clean**: for visitors. Made only from `playbook.json` and the screens.
-- **private**: for Adrian, with a map, what happens behind each step, and a place to mark a step or ask for a change. Its extra data is never kept in this public repository.
+- **private**: for Adrian, with a map, what happens behind each step, and a place to mark a step or ask for a change. Its extra data is never kept in this public repository. It can also hold `onward` (where a step or a part goes on in another project's playbook), `missing` (paths nobody has walked yet) and `others` (the address of the map of all the playbooks).
 
 ## Walk a journey again
 
@@ -27,4 +27,4 @@ node scripts/playbook/build.mjs --shots <shots folder> --out <folder> [--private
 
 Walk it again, correct its sentence in `playbook.json` if it no longer fits, and make the pages again. Step ids never change: marks and notes hang on them. In the private data, raise the step's `rev`, so an earlier tick shows as belonging to the older version.
 
-A new journey gets its walk in `walk.mjs`, its words in `playbook.json` and a row under "Walked step by step" in [canon/journeys.md](../../canon/journeys.md), named by its id here. Which spaces join which is on the same page. The words on the screens belong to the site, not here.
+A new journey gets its walk in `walk.mjs`, its words in `playbook.json` and a row under "Walked step by step" in [canon/journeys.md](../../canon/journeys.md), named by its id here. Which spaces join which is on the same page, and so is every crossing into another project (Journey 3 there): when a path starts or ends in Mandala Codes or Lightweaver, give it a row. The words on the screens belong to the site, not here.
