@@ -119,7 +119,7 @@ const JOURNEYS = {
     await two.click();
     await kept;
     await page.reload(); // the choice has to hold when the link is opened again
-    await see('pay-half', { Choose: two, Now: words(/Step 1/), Later: words(/Step 2/), Due: due }, { settle: 1500, show: words(/Step 2/) });
+    await see('pay-half', { Choose: page.getByRole('group', { name: 'Payment plan' }), Now: words(/Step 1/), Later: words(/Step 2/), Due: due }, { settle: 1500, show: words(/Step 2/) });
     const way = page.getByRole('heading', { name: 'Bank transfer' });
     await see('pay-how', { Way: way, Details: page.locator('.pay-details') }, { show: way });
     await reached('first-half');
@@ -138,10 +138,10 @@ const JOURNEYS = {
     await page.reload();
     const home = button('It arrived');
     const hurt = button('It arrived damaged');
-    await see('pay-arrives', { Where: words('See where it is'), Arrived: home, Damaged: hurt }, { settle: 1500, show: home });
+    await see('pay-arrives', { Where: words('See where it is'), Arrived: home }, { settle: 1500, show: home });
     await hurt.click();
     await page.getByLabel('What happened to it?').fill('Sample: one corner of the frame is cracked.');
-    await see('pay-hurt', { What: page.getByLabel('What happened to it?'), Tell: button('Tell Adrian'), Back: button('Back') }, { show: button('Tell Adrian') });
+    await see('pay-hurt', { What: page.getByLabel('What happened to it?'), Tell: button('Tell Adrian') }, { show: button('Tell Adrian') });
     await button('Back').click();
     await home.click();
     await page.getByRole('heading', { name: 'Arrived', exact: true }).waitFor();
