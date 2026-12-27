@@ -3593,10 +3593,8 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
   .v2-first-band::after { order: 1; flex-grow: 1; }
 }
 
-/* The words beside the forming piece: each of his three screens keeps its short heading over its sentence. */
+/* On a phone the words beside the piece get scroll of their own (READ_ROOM in PullBack.tsx). */
 .v2-pullback[data-reads] { height: 520svh; }
-.v2-invocation-head { display: block; font-size: 1.2em; line-height: 1.35; color: var(--color-v2-title); margin-bottom: 0.2em; }
-[data-frame] .v2-invocation-line:first-child { font-size: var(--text-base); line-height: 1.65; color: var(--color-v2-ink); }
 /* On a phone the sentences need the room, so the plate leaves off its small label and never touches the art. */
 @media (max-width: 63.99rem) {
   .v2-pullback[data-reads] .v2-pullback-right .v2-plate-head { display: none; }

@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { OPENING_WORK, physicalFor } from '../../../data/v2/experience';
-import { OPENING_ATLAS, OPENING_FIRST, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
+import { OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -88,9 +88,7 @@ const OpeningPage: React.FC = () => {
       {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
       <div className="v2-invocation" data-invocation>
         {OPENING_INVOCATION.lines.map((line, i) => (
-          <p key={line.head} className="v2-invocation-line font-body" style={{ '--i': i } as React.CSSProperties}>
-            <span className="v2-invocation-head">{line.head}</span> {line.body}
-          </p>
+          <p key={line} className="v2-invocation-line font-body" style={{ '--i': i } as React.CSSProperties}>{line}</p>
         ))}
       </div>
       <Link to={piecePath(work)} className="v2-plate-go v2-invocation-go" style={{ '--i': OPENING_INVOCATION.lines.length } as React.CSSProperties}>
@@ -221,10 +219,16 @@ const OpeningPage: React.FC = () => {
       </section>
 
       <span className="v2-pass v2-pass-thread" data-pass aria-hidden="true" />
-      {/* 7 · The three ways in: the art, the cards and the tea. */}
-      <nav aria-label="The art, the cards and the tea" className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-14 pb-20 md:pb-28" data-opening-whole>
-        <WholeDoors />
-      </nav>
+      {/* 7 · What stays, then the three ways in: the art, the cards and the tea. */}
+      <section aria-labelledby="carries-heading" className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-14 pb-20 md:pb-28 flex flex-col items-center gap-16 md:gap-20" data-opening-whole>
+        <div className="flex flex-col items-center gap-5 text-center">
+          <h2 id="carries-heading" className="v2-heading">{OPENING_CLOSE.head}</h2>
+          <p className="font-body text-lg md:text-xl leading-relaxed text-v2-ink max-w-[40ch]" data-opening-carries>{OPENING_CLOSE.line}</p>
+        </div>
+        <nav aria-label="The art, the cards and the tea" className="w-full">
+          <WholeDoors />
+        </nav>
+      </section>
 
       {/* The globe was told above, so no second globe here. */}
       <footer className="border-t border-v2-line py-6 px-5 text-center" data-opening-foot>

@@ -1,20 +1,19 @@
 /**
- * The words beside the forming piece on the opening. Adrian, 27 December 2026, on
- * what should bring people in: "inter connection., legacy, putting your intention in
- * to strengthen the meaning and the value of the art for you, putting your love into
- * something, passing it on to your family. You have so m much information that I
- * wrote about it."
+ * The words beside the forming piece on the opening. Adrian, 27 December 2026: "If
+ * someone is not interested in this grid, maybe it doesn't speak to them. It's also
+ * about the feeling of the art, the connection of the art, the process." So the piece
+ * speaks first of what it is to stand before it, then of how it comes, then of what he
+ * leaves in it. The grid is a second door, over the globe (OPENING_ATLAS).
  *
- * So they are his own, word for word, from the four screens he wrote for the person
- * who receives a piece (todo/plans/collector-screen-wording.md section 4), which until
- * now only an owner ever saw. The fourth of them, the grid, is said over the globe
- * (OPENING_ATLAS.what). tests/v2-opening-words.test.ts holds every line to that document.
+ * His own published words, never reworded: the first and last from "The Mandala
+ * Series", the second from his About page. tests/v2-opening-words.test.ts holds each
+ * line to its source.
  */
 export const OPENING_INVOCATION = {
   lines: [
-    { head: 'You felt the pull', body: 'Perhaps it was beauty. Or the story. Or just a feeling beyond words.' },
-    { head: 'When you focus your love, it grows', body: 'Infuse your love into this art and its light shines brighter.' },
-    { head: 'It carries on', body: 'Hundreds of years from now, whoever is fortunate enough to caretake this art will feel the love you have infused it with today.' },
+    'People respond to these pieces in ways I do not fully understand. Some sit with them for a long time. Some feel something shift.',
+    'When my mind leaves during creation, something else arrives. A current.',
+    'It is my presence fused into every line and curve.',
   ],
   invite: 'Step into this piece',
   /** The plate's small title, the same place as "How it is made" on the left (18 December: how the sides fit together). */
@@ -55,9 +54,9 @@ export const OPENING_MAKING = {
 export const OPENING_ATLAS = {
   eyebrow: 'The Atlas',
   title: 'Every piece, a light',
-  /** His, from the live home page (he pasted it in his 03:07 note to tie into the globe). */
-  his: 'My creations bring people together. They have a way of speaking directly through the heart.',
-  /** His, the grid screen of the four (see OPENING_INVOCATION). */
+  /** His, from the four screens he wrote for the person who receives a piece (todo/plans/collector-screen-wording.md section 4). */
+  his: 'Infuse your love into this art and its light shines brighter.',
+  /** His, the grid screen of the same four. */
   what: 'The ones who hold these creations feel it too. They weave a grid across the planet. And you are a part of that.',
   walk: 'Walk the globe',
   dreams: 'Read the dreams',
@@ -102,8 +101,17 @@ export const OPENING_FIRST = {
   eyebrow: 'Multidimensional art, made by hand',
   name: 'Adrian Rasmussen',
   line: 'From intimate talismans to immersive spaces. Woven from light, geometry, and intention.',
-  /** His, from the settled words on the grid (data/v2/gridWords.ts, pillar). It speaks to the person looking; it explains nothing. */
-  feel: 'Meaning is made by putting love into something.',
+  /** His, word for word from the live home page (components/Home.tsx). It speaks to the person looking; it explains nothing. */
+  feel: 'Art is the reminder. Something to feel without reading a word.',
   works: { label: 'Explore the works', to: '/creations' },
   artist: { label: 'Commission a piece', to: '/commission' },
+};
+
+/**
+ * What the opening leaves a visitor with, above the three ways in: love placed in
+ * something stays with it. His, from the last of the same four screens.
+ */
+export const OPENING_CLOSE = {
+  head: 'It carries on',
+  line: 'Hundreds of years from now, whoever is fortunate enough to caretake this art will feel the love you have infused it with today.',
 };

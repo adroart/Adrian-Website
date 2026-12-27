@@ -2135,7 +2135,7 @@ test('the grid in four pictures on a piece; the opening speaks to the person fir
   const skew = await intro.locator('[data-moment] img').evaluateAll(async (all) => Promise.all((all as HTMLImageElement[]).map(async (i) => { i.loading = 'eager'; await i.decode(); return Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight); })));
   for (const s of skew) expect(s).toBeLessThan(0.03);
   await page.goto('/');
-  if (isMobile) await expect(page.locator('[data-first-feel]')).toHaveText('Meaning is made by putting love into something.');
+  if (isMobile) await expect(page.locator('[data-first-feel]')).toHaveText('Art is the reminder. Something to feel without reading a word.');
   const whole = page.locator('[data-opening-whole]');
   await expect(whole.locator('[data-whole-door="art"]')).toHaveAttribute('href', '/creations');
   await expect(whole.locator('[data-whole-door="cards"]')).toHaveAttribute('href', 'https://mandalacodes.com');
