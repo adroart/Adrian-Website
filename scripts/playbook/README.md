@@ -3,7 +3,7 @@
 Shows, step by step and on real screens, how someone gets what they came for. It has two pages, made from separate data so nothing private can slip into the clean one:
 
 - **clean**: for visitors. Made only from `playbook.json` and the screens.
-- **private**: for Adrian, with a map, what happens behind each step, and a place to mark a step or ask for a change. Its extra data is never kept in this public repository.
+- **private**: for Adrian, with a map, what happens behind each step, and a place to mark a step or ask for a change. Its extra data is never kept in this public repository. It can also hold `onward` (where a step or a part goes on in another project's playbook), `missing` (paths nobody has walked yet) and `others` (the address of the map of all the playbooks).
 
 ## Walk a journey again
 

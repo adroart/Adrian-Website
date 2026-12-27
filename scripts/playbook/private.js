@@ -19,11 +19,17 @@ function noteBox(on,ask){const list=Object.values(notes).filter(n=>n.on===on).so
  return[h('label',{class:'lab',for:'t-'+on},ask),box,h('div',{class:'go',style:'margin-top:12px!important;align-items:center'},save,h('span',{class:'small soft',role:'status'},said[on]||(db?'':why))),
   list.map(n=>h('div',{class:'note'},h('p',{},n.text),n.reply&&h('p',{class:'soft'},'Claude: ',n.reply),h('p',{class:'small soft'},STATE[n.status]||'',n.status==='new'&&[' · ',h('button',{class:'small',style:'text-decoration:underline',onclick:()=>dropNote(n)},'Take it back')])))]}
 
+/** Where a step or a part leads into another project's playbook, or is reached from one. */
+const LEADS={out:'This path goes on in ',in:'People also arrive here from '};
+const across=list=>(list||[]).map(x=>h('div',{class:'panel'},h('h3',{},LEADS[x.way],x.name),h('p',{},x.say),x.gap&&h('p',{class:'soft'},x.gap),h('p',{},link(x.url,x.words?`Open it there: ${x.words}`:`Open the ${x.name} playbook`))));
+/** Paths nobody has walked yet, and the step each one follows. */
+const unwalked=()=>DATA.missing?.length>0&&h('section',{class:'who',id:'unwalked'},h('div',{},h('h3',{},'Not walked yet'),h('p',{class:'soft small'},'Paths people will need that this playbook does not show.')),h('ul',{},DATA.missing.map(m=>h('li',{},h('p',{},m.want),h('p',{class:'small'},m.why),h('p',{class:'small soft'},m.now),h('p',{class:'small'},h('a',{href:'#walk-'+m.after},'It follows this step: '+DATA.journeys.flatMap(j=>j.steps).find(s=>s.id===m.after).title))))));
 function more(s){const m=marks[s.id],old=m&&m.rev!==s.rev;
  return[h('div',{class:'panel'},h('h3',{},'How does this step feel?'),old&&h('p',{class:'small soft'},'This step has changed since you marked it.'),
    h('div',{class:'pick'},Object.entries(MARK).map(([k,t])=>h('button',{class:'btn','aria-pressed':String(!old&&m?.mark===k),disabled:!db,onclick:()=>pickMark(s,k)},t))),
    noteBox(s.id,'What should it be instead?')),
   s.idea&&h('div',{class:'idea'},h('span',{class:'lab'},'What I noticed'),h('p',{},s.idea),!Object.values(notes).some(n=>n.on===s.id&&n.text===YES)&&h('button',{class:'btn',style:'margin-top:12px',disabled:!db,onclick:()=>addNote(s.id,YES)},'Yes, change that')),
+  across(DATA.onward?.steps[s.id]),
   h('div',{class:'panel'},h('dl',{},h('div',{},h('dt',{},'What happens behind it'),h('dd',{},s.behind)),
    h('div',{},h('dt',{},s.check==='walked'?`Claude walked it on ${journeyOf(s.id).walked} and it worked`:'Not checked yet'),h('dd',{},[s.how,s.check==='walked'&&DATA.blocked].filter(Boolean).join(' '))),
    h('div',{},h('dt',{},'What this step touches'),h('dd',{class:'chips',style:'margin-top:8px'},s.parts.map(id=>h('button',{class:'btn',onclick:()=>{part=id;location.hash='map-'+id}},P.get(id).name))))))]}
@@ -33,6 +39,7 @@ const path=id=>{const j=DATA.journeys.find(x=>x.id===id),done=j.steps.filter(s=>
  return[h('a',{href:'#walk-'+j.steps[0].id},j.want),h('p',{class:'small'},j.purpose),h('p',{class:'small soft'},[count(j),done&&`${done} marked by you`,ideas&&`${ideas} ${ideas===1?'thing':'things'} I noticed`].filter(Boolean).join(', '))]};
 function people(root){put(root,h('h1',{},'Who comes here, and what they want'),h('p',{class:'soft',style:'margin:8px 0 28px;max-width:62ch'},'Each line is one path. Open it to see what it is for, walk it screen by screen, and say what should be different.'),
  DATA.people.map(p=>h('section',{class:'who'},h('div',{},h('h3',{},p.name),h('p',{class:'soft small'},p.arrives)),h('ul',{},p.wants.map(w=>h('li',{},w.journey?path(w.journey):w.link?link(w.link,w.want):w.want,w.note&&h('p',{class:'small soft'},w.note)))))),
+ unwalked(),
  h('div',{class:'panel'},noteBox('people','Is someone missing, or something they want?')))}
 function about(root){const F=DATA.foundation,said=(l)=>h('div',{class:'said'},l.map(x=>h('div',{},h('h3',{},x.title),h('blockquote',{},x.words),h('p',{class:'small soft'},x.source))));
  put(root,h('h1',{},'What it is for'),F.purpose.map(x=>[h('p',{class:'big'},x.words),h('p',{class:'small soft'},x.source)]),
@@ -42,7 +49,7 @@ function about(root){const F=DATA.foundation,said=(l)=>h('div',{class:'said'},l.
 const KIND={page:'Page',item:'Thing',feature:'What it does',studio:'Your side'};
 const X=p=>78+p.at[0]*121+(p.at[1]%2?26:0),Y=p=>44+p.at[1]*112+(p.at[0]%2?26:0);
 function web(){const NS='http://www.w3.org/2000/svg',el=(t,a,...k)=>{const n=document.createElementNS(NS,t);for(const[q,v]of Object.entries(a))n.setAttribute(q,v);n.append(...k);return n};
- const p=P.get(part),n=p?near(p):null,svg=el('svg',{viewBox:'0 0 900 690',class:'web'+(p?' chosen':''),role:'group','aria-label':'The map'}),seen=new Set();
+ const p=P.get(part),n=p?near(p):null,svg=el('svg',{viewBox:`0 0 900 ${130+Math.max(...DATA.parts.map(p=>p.at[1]))*112}`,class:'web'+(p?' chosen':''),role:'group','aria-label':'The map'}),seen=new Set();
  for(const a of DATA.parts)for(const t of a.touches){const b=P.get(t),k=[a.id,t].sort().join();if(seen.has(k))continue;seen.add(k);svg.append(el('line',{x1:X(a),y1:Y(a),x2:X(b),y2:Y(b),class:p&&(a===p||b===p)?'on':''}))}
  for(const a of DATA.parts){const g=el('g',{tabindex:0,role:'button','aria-label':a.name,'data-id':a.id,class:p&&(a===p||n.has(a.id))?'near':''},el('circle',{cx:X(a),cy:Y(a),r:24,fill:'transparent'}),el('circle',{cx:X(a),cy:Y(a),r:a===p?11:7,class:a.kind==='page'?'n':a.kind}),el('text',{x:X(a),y:Y(a)+27},a.name));
   g.addEventListener('click',()=>choose(a.id));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(a.id);document.querySelector(`[data-id="${a.id}"]`)?.focus()}});svg.append(g)}
@@ -57,8 +64,9 @@ function map(root){const p=P.get(part);
    on.map(([j,steps])=>h('div',{},h('dt',{},`Steps in "${j.want}"`),h('dd',{class:'chips',style:'margin-top:8px'},steps.map(s=>h('button',{class:'btn',onclick:()=>{step=s.id;location.hash='walk-'+s.id}},s.title))))),
    p.link&&h('div',{},h('dd',{},link(p.link,'Open the real page')))),
    p.gap&&h('div',{class:'idea',style:'margin-top:18px'},h('span',{class:'lab'},'What I noticed'),h('p',{},p.gap)),
+   across(DATA.onward?.parts[p.id]),
    h('div',{class:'panel'},noteBox('part-'+p.id,'What should change here?')),h('p',{style:'margin-top:20px'},h('button',{class:'btn',onclick:()=>choose(p.id)},'Show everything')))
-  :h('div',{},h('h3',{},'Choose anything'),h('p',{class:'soft',style:'margin:6px 0 20px'},'You see what it is for, who uses it and what it touches.'),gaps.length>0&&h('div',{class:'idea'},h('span',{class:'lab'},'Pages nothing leads to'),h('p',{},'I followed the links on version 2. These two have no way in.'),h('div',{class:'chips',style:'margin-top:12px'},gaps.map(g=>h('button',{class:'btn',onclick:()=>choose(g.id,true)},g.name)))));
+  :h('div',{},h('h3',{},'Choose anything'),h('p',{class:'soft',style:'margin:6px 0 20px'},'You see what it is for, who uses it and what it touches.'),gaps.length>0&&h('div',{class:'idea'},h('span',{class:'lab'},'Pages nothing leads to'),h('p',{},'I followed the links on version 2. Nothing leads to these.'),h('div',{class:'chips',style:'margin-top:12px'},gaps.map(g=>h('button',{class:'btn',onclick:()=>choose(g.id,true)},g.name)))));
  root.replaceChildren(h('h1',{},'How everything connects'),h('p',{class:'soft small',style:'margin:8px 0 18px;max-width:80ch'},DATA.mapNote),h('div',{class:'map'},h('div',{},web(),h('div',{class:'key small soft'},h('span',{class:'page'},'Pages'),h('span',{class:'item'},'Things'),h('span',{class:'feature'},'What it does'),h('span',{},'Your side')),h('div',{class:'find'},p?null:[search,list])),side));
  if(p&&innerWidth<=720)root.querySelector('.map').prepend(side)}
 

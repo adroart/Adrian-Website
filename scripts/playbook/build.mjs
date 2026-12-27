@@ -69,7 +69,7 @@ if (own) {
   const { steps, journeys, ...rest } = own;
   page('private', [...book.journeys, ...journeys].map((one) => ({ ...one, steps: one.steps.map((step) => ({ ...step, ...steps[step.id] })) })), {
     title: 'The site playbook', search: 'Private: every path through the art site, step by step, with a map of how it connects', script: 'private.js',
-    bar: '<nav aria-label="Playbook"><a href="#people">Every path</a><a href="#map">The map</a><a href="#why">What it is for</a></nav>',
+    bar: `<nav aria-label="Playbook"><a href="#people">Every path</a><a href="#map">The map</a><a href="#why">What it is for</a>${own.others ? `<a href="${own.others}" target="_blank" rel="noopener">All your playbooks</a>` : ''}</nav>`,
     data: rest,
   });
 }
