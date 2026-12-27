@@ -218,6 +218,10 @@ function WorkspaceSummaries({ workspace, artworkReturnPath, artworkListReturnPat
       <RecordSection id="artwork-record-certificate" title="Certificate" returnState={returnState}
         status={certificateStatus} note={certificateNote}
         action={action(certificatePath, 'Edit certificate')} />
+      {artworkId && keeperPieceId && <RecordSection id="artwork-with-the-piece" title="With the piece" returnState={returnState}
+        status="Photograph, story, video, message"
+        note="What you add joins its permanent record."
+        action={action(`/admin/artworks/${encodeURIComponent(artworkId)}/add`, 'Add to this piece')} />}
       <RecordSection id="artwork-sale-ledger" title="Sale" returnState={returnState}
         status={saleStatus} action={saleAction} secondary={saleSecondary} />
       <RecordSection id="artwork-invitation-caretaker" title="Keeper" returnState={returnState}
