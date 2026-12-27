@@ -68,18 +68,28 @@ Redrawn 24 December 2026. The heart of it is one piece with five places, always 
 | From their piece to the planet | "See it on the Atlas" on `/works/:id` | Opens their light on this site's Atlas | Works |
 | The garden | `/creations/:piece/garden` | From the piece page, "Sign in to tend it"; from the garden, the five places | Works (gap J10 closed by ruling G57: the page for sale and the garden stay apart) |
 
-## Journey 3 · Mandala Codes and the oracle
+## Journey 3 · Crossing into another project
+
+A path rarely ends where a project does. Each row is one place where a person, a piece or its words goes from one project into another, and it has a lasting name, such as `art:crossing:card-to-piece`. From and To name what stands on each side, so a change on either side shows which crossings to walk again. Both ends of a crossing are walked step by step in that project's own playbook.
+
+| Crossing | What goes across | From | To | Its door here | State |
+|---|---|---|---|---|---|
+| card-to-piece | Someone holding a card opens its sculpture, `/creations/:piece?from=mandalacodes&card=N` | `mandala:playbook` | `art:journey:behind-my-card` | `utils/reading.ts` | Works: the way back stays in every room of the visit (J17) |
+| card-to-asking | Someone holding a card chooses a size and asks for the sculpture | `mandala:playbook` | `art:journey:buy-piece` | `utils/reading.ts` | Works: the piece stays with them, and so does the way back |
+| piece-to-card | Someone looking at one of the 64 opens its card. This is the connector Adrian asked for | `art:journey:see-the-art` `art:part:card-link` | `mandala:playbook` | `components/v2/foundation/PiecePlaces.tsx` | Works |
+| plaque-to-card | The code on a numbered plaque, `/qr/:n`: 1 to 64 open the card, others open the original's page | `art:part:card-link` | `mandala:playbook` | `functions/qr/[number].js` | Works, permanent, not touched. Someone who holds that piece still has no way on from the card to claiming it |
+| two-atlases | Someone on the globe opens the other site's Atlas, with the opened piece | `art:journey:what-is-this` `art:part:atlas` | `mandala:playbook` | `components/v2/atlas/AtlasPage.tsx` | Half: works from here. The line back is Mandala Codes' to write (J11) |
+| one-fire | Words left for a piece on either site | `mandala:playbook` | `art:journey:guest-words` `art:part:hearth` | `functions/api/_lib/mandalaWords.js` | Half: the fire here shows both, each saying where it was left. Mandala Codes does not show the words left here yet (J16) |
+| one-account | Signing in: the same person on both sites | `art:part:account` | `mandala:playbook` | `functions/api/auth/handoff.js` | Works |
+| piece-to-lights | A keeper whose piece has lights goes from its page to the controls, or to help when they stay dark | `art:journey:claim-piece` `art:part:piece` | `led:playbook` | `utils/lightsDoor.ts` | Works |
+| lights-to-piece | Someone at the light controls opens the record of the piece they belong to | `led:playbook` `led:registry-keepers` | `art:part:piece` | `functions/qr/[number].js` | Works |
+
+Two rooms here belong to the same crossings:
 
 | Step | Where | How they get to the next step | State |
 |---|---|---|---|
-| From a card to the sculpture | mandalacodes.com card, "see the piece" | Lands on `/creations/:piece?from=mandalacodes&card=N` | Works: the way back stays in every room of the visit (J17) |
-| From a sculpture to its card | A Universal Language piece page | "Explore this piece's companion card on Mandala Codes" on the live site | Works on version 2 too. This is the connector Adrian asked for |
-| The QR on a plaque | `/qr/:n` | 1 to 64 open the card, others open the original's page | Works, permanent, not touched |
 | The oracle hub | `/oracle` | Out to mandalacodes.com | Works, but nothing on version 2 leads to it (gap J3) |
-| One account | Sign in on either site | The same person on both | Works |
 | The order people joined | `/atlas?face=planet` | A number on the line, or a light, turns the planet to its piece and opens its record. The open number at each end leads to `/door` (legacy) and `/creations` (new) (G82) | Works. Real numbers wait for migration 074 |
-| The dream board | `/atlas` | Built after the Mandala Codes wall. Its line to the other Atlas carries the opened piece | Works from here. The line back is Mandala Codes' to write (gap J11) |
-| Words left for a piece on either site | `/wall/:piece` here, the intention wall there | The fire here shows both, each saying where it was left (J16) | Works one way: Mandala Codes does not show the words left here yet |
 
 ## Journey 4 · Phone and desktop
 

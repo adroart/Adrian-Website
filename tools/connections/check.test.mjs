@@ -41,6 +41,19 @@ describe('connections check', () => {
     assert.match(stdout, /two:card, from one:link/);
   });
 
+  it('reads both sides of a crossing, and hands its row over as data', () => {
+    write('one/connections.json', JSON.stringify({ project: 'one', neighbours: ['two'], registers: [
+      { file: 'parts.md', kind: 'part', key: 'Part' },
+      { file: 'crossings.md', kind: 'crossing', key: 'Crossing', dependsOn: ['From', 'To'] }] }));
+    write('one/crossings.md', '| Crossing | From | To | State |\n|---|---|---|---|\n| over | `one:part:piece` | `two:card` | Half |\n');
+    const { status, stdout } = run('--json', '--with', join(root, 'two'));
+    assert.equal(status, 0, stdout);
+    const over = JSON.parse(stdout).things.find(({ name }) => name === 'one:crossing:over');
+    assert.deepEqual(over.dependsOn, ['one:part:piece', 'two:card']);
+    assert.equal(over.row.state, 'Half');
+    assert.match(run('--on', 'two:card').stdout, /one:crossing:over/);
+  });
+
   it('names what relies on a thing', () => {
     const { stdout } = run('--on', 'one:rule:G2');
     assert.match(stdout, /one:part:code/);

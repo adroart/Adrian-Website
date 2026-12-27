@@ -31,6 +31,13 @@
       "key": "Journey",
       "dependsOn": "Relies on",
       "home": "Its walk"
+    },
+    {
+      "file": "canon/journeys.md",
+      "kind": "crossing",
+      "key": "Crossing",
+      "dependsOn": ["From", "To"],
+      "home": "Its door here"
     }
   ],
   "citations": [

@@ -27,4 +27,4 @@ node scripts/playbook/build.mjs --shots <shots folder> --out <folder> [--private
 
 Walk it again, correct its sentence in `playbook.json` if it no longer fits, and make the pages again. Step ids never change: marks and notes hang on them. In the private data, raise the step's `rev`, so an earlier tick shows as belonging to the older version.
 
-A new journey gets its walk in `walk.mjs`, its words in `playbook.json` and a row under "Walked step by step" in [canon/journeys.md](../../canon/journeys.md), named by its id here. Which spaces join which is on the same page. The words on the screens belong to the site, not here.
+A new journey gets its walk in `walk.mjs`, its words in `playbook.json` and a row under "Walked step by step" in [canon/journeys.md](../../canon/journeys.md), named by its id here. Which spaces join which is on the same page, and so is every crossing into another project (Journey 3 there): when a path starts or ends in Mandala Codes or Lightweaver, give it a row. The words on the screens belong to the site, not here.
