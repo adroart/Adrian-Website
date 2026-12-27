@@ -73,6 +73,86 @@ const JOURNEYS = {
     // Not brought into view here: the page has to do that itself.
     await see('buy-sent', { Sent: words(/on its way to the studio/), Next: words(/follow up/) }, { settle: 1500 });
   },
+  'choose-for-me': async ({ phone: get, studio }) => {
+    const { page, go, see, button, words } = await get();
+    const piece = (code, name, recommended) => ({ id: `code-${code}`, code, name, description: 'Sample words about this piece.', recommended });
+    const intention = 'a calm place to come home to';
+    const { viewing } = await studio.send('/api/admin/viewings', {
+      status: 'sent', recipientName: 'Noa', intention, chart: {},
+      data: {
+        recipientName: 'Noa', subtitle: 'A handful of pieces I chose with you in mind.', pieces: [piece(11, 'Sol Star', true), piece(19, 'Solection'), piece(44, "Sophia's Orchestra")],
+        recommendation: { intention, picks: [{ pieceId: 'code-11', reason: 'A sample reason, written for this person.' }], closing: 'Pick these up together, or one at a time.', signature: 'Adrian' },
+      },
+    });
+    await go(viewing.publicUrlPath);
+    await see('view-open', { 'For you': words('For Noa'), Pieces: page.locator('a[href="#piece-11"]') }, { settle: 2500 });
+    const card = page.locator('#piece-11');
+    const pick = card.getByRole('button', { name: 'Select' });
+    await see('view-pick', { Select: pick }, { settle: 1500, show: pick });
+    await pick.click();
+    const why = words(/What I'd choose for you/);
+    await see('view-ask', { Why: why, Chosen: button(/1 piece selected/), Ask: button(/Request these pieces/) }, { settle: 1500, show: why });
+    await button(/Request these pieces/).click();
+    await see('view-asked', { Received: button(/Request received/) }, { settle: 1200 });
+  },
+  'pay-for-piece': async ({ phone: get, register, studio }) => {
+    const buyer = person('Noa', 'Lisbon');
+    const work = await register('UL-114');
+    const { preset } = await studio.send('/api/admin/payment-presets', { label: 'Bank transfer', method: 'bank', currency: 'USD', instructions: 'Sample instructions. Use the invoice number as the reference.', details: 'Sample account name\nSample account number', url: '', isDefault: true, isActive: true });
+    const half = (label, dueTiming, description) => ({ label, dueTiming, description, amountCents: 60000 });
+    const bill = {
+      status: 'draft', clientName: buyer.name, clientEmail: buyer.email, clientLocation: 'Lisbon, Portugal', jobTitle: 'Sol Star', jobDescription: 'Universal Language 11, 58 cm. Sample price.', currency: 'USD',
+      lineItems: [{ description: 'Sol Star', terms: '', amountCents: 110000 }, { description: 'Shipping', terms: '', amountCents: 10000 }],
+      paymentSchedule: [half('Deposit', 'Due today', 'Due up front to begin the commission.'), half('Completion payment', 'Before shipping', 'Due when the work is finished, before shipping.')],
+      currentStepIndex: 0, shippingText: 'To Lisbon, Portugal', paymentPresetIds: [preset.id], paymentPresetId: preset.id, totalCents: 120000, dueTodayCents: 60000, notes: '', offerPaymentChoice: false,
+    };
+    const { invoice } = await studio.send('/api/admin/invoices', bill);
+    const at = `/api/admin/invoices/${invoice.id}`;
+    const { publicUrlPath } = await studio.send(`${at}/send`, {});
+    // The studio notes each transfer when it reaches the bank. The site moves no money.
+    const reached = (key) => studio.send(`${at}/mark-paid`, { paidCents: 60000, idempotencyKey: `playbook-${key}`, expectedCurrency: 'USD', expectedTotalCents: 120000 });
+    const { page, go, see, button, field, words, sixNumbers } = await get();
+    await go(publicUrlPath);
+    await see('pay-open', { Piece: page.getByRole('heading', { name: 'Sol Star' }), Total: words('$1,200') }, { settle: 1500 });
+    const due = words(/^Due today$/);
+    await see('pay-half', { Now: words(/Step 1/), Later: words(/Step 2/), Due: due }, { show: words(/Step 2/) });
+    const way = page.getByRole('heading', { name: 'Bank transfer' });
+    await see('pay-how', { Way: way, Details: page.locator('.pay-details') }, { show: way });
+    await reached('first-half');
+    await page.reload();
+    const balance = words('Balance due');
+    await see('pay-waiting', { Paid: page.getByText('Paid', { exact: true }), Balance: balance }, { settle: 1500, show: balance });
+    await studio.send(at, { ...bill, status: 'sent', currentStepIndex: 1 }, 'put');
+    await page.reload();
+    await see('pay-rest', { Now: words(/Step 2/), Due: due, Way: way }, { settle: 1500, show: due });
+    await reached('second-half');
+    await page.reload();
+    await see('pay-done', { Paid: page.getByText('Paid', { exact: true }) }, { settle: 1500, show: page.getByText('Paid', { exact: true }) });
+    // The studio ties the paid invoice to its piece, and that makes the buyer's own link.
+    const sale = `/api/admin/collector-sales/invoices/${invoice.id}`;
+    const { invoice: paid } = await studio.read(sale);
+    const { result } = await studio.send(sale, { revision: paid.revision, artworkId: 'UL-114', singleArtwork: true, edition: { kind: 'unique' }, saleDate: paid.paidDate, artworkPriceCents: 110000 });
+    if (!result.invitation?.token) throw new Error(`no invitation for the buyer: ${JSON.stringify(result.invitation)}`);
+    await go(`/qr/${work.publicCode}#invitation=${result.invitation.token}`);
+    const accept = button(/Accept the invitation/i);
+    await see('pay-invited', { Accept: accept }, { settle: 2000 });
+    await accept.click();
+    await page.getByLabel(/^Email/i).filter({ visible: true }).last().fill(buyer.email);
+    await button(/Send code/i).click();
+    const number = await sixNumbers(buyer.email);
+    await page.waitForTimeout(800);
+    await page.locator('input:visible').last().fill(number);
+    await page.keyboard.press('Enter');
+    await words(/^(tap|click) to go on$/i).waitFor();
+    for (const head of ['You felt the pull', 'The resonant grid', 'When you focus your love, it grows']) {
+      await words(head).waitFor({ timeout: 30000 });
+      await button(/Continue/).click();
+    }
+    await button('Begin').click();
+    await field('City').fill(buyer.city);
+    await button(/^Continue$/i).click();
+    await see('pay-yours', { Light: words(/You are Light/), Later: button('Later') }, { settle: 3000 });
+  },
   commission: async ({ phone: get }) => {
     const { page, go, see, words } = await get();
     const pick = (text) => page.locator('button', { hasText: text }).filter({ visible: true }).first();
