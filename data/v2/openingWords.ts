@@ -54,10 +54,12 @@ export const OPENING_MAKING = {
 export const OPENING_ATLAS = {
   eyebrow: 'The Atlas',
   title: 'Every piece, a light',
-  /** His, from the four screens he wrote for the person who receives a piece (todo/plans/collector-screen-wording.md section 4). */
-  his: 'Infuse your love into this art and its light shines brighter.',
-  /** His, the grid screen of the same four. */
-  what: 'The ones who hold these creations feel it too. They weave a grid across the planet. And you are a part of that.',
+  /**
+   * His, written for this place on 28 December 2026, whole and in order. Only slips of
+   * the dictation were mended: "it's light", "peace", "continues news to", "is one of".
+   */
+  his: 'When you infuse your love into this art, its light shines brighter. The layers increase, and its meaning deepens.',
+  what: 'And your piece holds that as you feel it. It continues to remind you of what it contains, and one day when we leave this planet, our love is still found, as one of the many layers of this artwork.',
   walk: 'Walk the globe',
   dreams: 'Read the dreams',
 };
@@ -107,11 +109,5 @@ export const OPENING_FIRST = {
   artist: { label: 'Commission a piece', to: '/commission' },
 };
 
-/**
- * What the opening leaves a visitor with, above the three ways in: love placed in
- * something stays with it. His, from the last of the same four screens.
- */
-export const OPENING_CLOSE = {
-  head: 'It carries on',
-  line: 'Hundreds of years from now, whoever is fortunate enough to caretake this art will feel the love you have infused it with today.',
-};
+/** What the opening leaves a visitor with, above the three ways in. His, the last line of what he wrote on 28 December 2026. */
+export const OPENING_CLOSE = 'Honor the past, live in the present, and create for the future.';

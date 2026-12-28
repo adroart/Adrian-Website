@@ -3610,3 +3610,19 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
   [data-frame] .v2-invocation-line { font-size: 0.875rem; line-height: 1.5; }
   [data-frame] .v2-plate-meta { margin: 0.4rem 0 0.9rem; padding-bottom: 0.8rem; line-height: 1.5; }
 }
+/* His words over the globe (28 December) are longer than the line they replaced, so on a phone the globe draws back
+   and rises a little more as they arrive, and the two ways stand side by side: the words stay below the Earth (R39). */
+@media (max-width: 47.99rem) {
+  .v2-pullback[data-reads] .v2-pullback-globe { --drop: -17svh; --back: 0.12; transform: translateY(calc(var(--settle, 0) * var(--drop))) scale(calc(1 - var(--settle, 0) * var(--back))); }
+  [data-opening-atlas] .v2-atlas-ways-body { flex-direction: row; flex-wrap: nowrap; align-items: center; column-gap: 1rem; }
+  [data-opening-atlas] .v2-atlas-ways-body .v2-tag-enter { white-space: nowrap; letter-spacing: 0.1em; }
+  .v2-tag.v2-label[data-opening-atlas] { padding-inline: 0.5rem; }
+  [data-opening-atlas] .v2-atlas-ways-body .v2-label-main { padding-inline: 0.9rem; align-self: center; }
+}
+@media (max-width: 47.99rem) and (max-height: 47.5rem) {
+  .v2-pullback[data-reads] .v2-pullback-globe { --drop: -23svh; --back: 0.36; }
+  .v2-tag.v2-label[data-opening-atlas] { gap: 0.6rem; padding-block: 1rem; }
+  [data-opening-atlas] .v2-tag-body { gap: 0.6rem; }
+  [data-opening-atlas] .v2-tag-body > .font-body { font-size: 0.9375rem; line-height: 1.5; }
+  [data-opening-atlas] .v2-tag-body > .font-body + .font-body { font-size: 0.8125rem; }
+}

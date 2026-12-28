@@ -220,15 +220,12 @@ const OpeningPage: React.FC = () => {
       </section>
 
       <span className="v2-pass v2-pass-thread" data-pass aria-hidden="true" />
-      {/* 7 · What stays, then the three ways in: the art, the cards and the tea. */}
-      <section aria-labelledby="carries-heading" className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-14 pb-20 md:pb-28 flex flex-col items-center gap-16 md:gap-20" data-opening-whole>
-        <div className="flex flex-col items-center gap-5 text-center">
-          <h2 id="carries-heading" className="v2-heading">{OPENING_CLOSE.head}</h2>
-          <p className="font-body text-lg md:text-xl leading-relaxed text-v2-ink max-w-[40ch]" data-opening-carries>{OPENING_CLOSE.line}</p>
-        </div>
-        <nav aria-label="The art, the cards and the tea" className="w-full">
+      {/* 7 · His last line, then the three ways in: the art, the cards and the tea. */}
+      <section aria-label="The art, the cards and the tea" className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-14 pb-20 md:pb-28 flex flex-col items-center gap-16 md:gap-20" data-opening-whole>
+        <p className="font-body text-xl md:text-2xl leading-relaxed text-v2-title text-center text-balance max-w-[34ch]" data-opening-close>{OPENING_CLOSE}</p>
+        <div className="w-full">
           <WholeDoors />
-        </nav>
+        </div>
       </section>
 
       {/* The globe was told above, so no second globe here. */}

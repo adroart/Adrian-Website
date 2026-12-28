@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_INVOCATION } from '../data/v2/openingWords';
-
-const flat = (path: string) => readFileSync(path, 'utf8').replace(/^\s*>\s?/gm, '').replace(/\*+/g, '').replace(/\s+/g, ' ');
 
 test('the words beside the first piece are the intro Adrian wrote on 28 December 2026, whole and in order', () => {
   assert.equal(
@@ -13,9 +10,11 @@ test('the words beside the first piece are the intro Adrian wrote on 28 December
   );
 });
 
-test('the words on love, the grid and what stays are his, from the four screens he wrote', () => {
-  const doc = flat('todo/plans/collector-screen-wording.md');
-  for (const line of [OPENING_ATLAS.his, OPENING_ATLAS.what, OPENING_CLOSE.head, OPENING_CLOSE.line]) assert.ok(doc.includes(line), line);
+test('the words over the globe and the last line are what Adrian wrote on 28 December 2026', () => {
+  assert.equal(
+    [OPENING_ATLAS.his, OPENING_ATLAS.what, OPENING_CLOSE].join(' '),
+    'When you infuse your love into this art, its light shines brighter. The layers increase, and its meaning deepens. And your piece holds that as you feel it. It continues to remind you of what it contains, and one day when we leave this planet, our love is still found, as one of the many layers of this artwork. Honor the past, live in the present, and create for the future.',
+  );
 });
 
 test('the first screen speaks to the person looking, in the line Adrian wrote on 28 December 2026', () => {
