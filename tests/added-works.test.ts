@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, it, mock } from 'node:test';
 
 import type { Artwork } from '../types';
@@ -114,6 +115,14 @@ describe('a work added in Studio, as the site sees it', () => {
   it('says when the picture and the size have different shapes', () => {
     assert.equal(shapeDiffers({ id: PHOTO, w: 1200, h: 1000 }, { widthCm: 60, heightCm: 50, price: null }), false);
     assert.equal(shapeDiffers({ id: PHOTO, w: 1600, h: 900 }, { widthCm: 50, heightCm: 50, price: null }), true);
+  });
+});
+
+describe('the page', () => {
+  it('reads the added works in the head, before the site’s own script, which the build puts at the end of the head', () => {
+    const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const [head] = page.split('</head>');
+    assert.match(head, /<script defer src="\/api\/added-works"><\/script>/);
   });
 });
 

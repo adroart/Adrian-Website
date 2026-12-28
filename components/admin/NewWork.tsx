@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { FULL_ARCHIVE, setAddedWorks } from '../../data/mockData';
 import { addPhoto } from '../../utils/addedPhotos';
@@ -109,7 +109,14 @@ const field = 'border border-wood-300 bg-transparent px-3 py-2 font-body text-ba
 const tall = { minHeight: 'var(--control-h)' };
 const label = 'flex flex-col gap-1 font-body text-sm text-wood-800';
 
+/** A name above its box. The box is not inside the label: the desk frames a label that holds one. */
+const Field: React.FC<{ name: string; className?: string; children: (id: string) => React.ReactNode }> = ({ name, className = '', children }) => {
+  const id = useId();
+  return <div className={`${label} ${className}`}><label htmlFor={id}>{name}</label>{children(id)}</div>;
+};
+
 const NewWork: React.FC = () => {
+  const picker = useRef<HTMLInputElement>(null);
   const [works, setWorks] = useState<AddedWork[]>([]);
   const [named, setNamed] = useState<Named[]>([]);
   const [ready, setReady] = useState(false);
@@ -307,16 +314,14 @@ const NewWork: React.FC = () => {
 
           <AdminSection title="Its name">
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className={label}>
-                Name
-                <input className={field} value={form.title} maxLength={120} readOnly={form.nameFixed} onChange={(e) => change({ title: e.target.value })} placeholder="Morning River" />
-              </label>
-              <label className={label}>
-                What kind of work it is
-                <select className={field} value={form.family} disabled={!!form.edits} onChange={(e) => change({ family: e.target.value as AddedFamily })}>
+              <Field name="Name">{(id) => (
+                <input id={id} className={field} value={form.title} maxLength={120} readOnly={form.nameFixed} onChange={(e) => change({ title: e.target.value })} placeholder="Morning River" />
+              )}</Field>
+              <Field name="What kind of work it is">{(id) => (
+                <select id={id} className={field} value={form.family} disabled={!!form.edits} onChange={(e) => change({ family: e.target.value as AddedFamily })}>
                   {(Object.keys(ADDED_FAMILIES) as AddedFamily[]).map((key) => <option key={key} value={key}>{ADDED_FAMILIES[key].label}</option>)}
                 </select>
-              </label>
+              )}</Field>
             </div>
             <p className="mt-3 font-body text-sm text-wood-700">
               {form.nameFixed ? 'This is the name in your registry, so it stays as it is. ' : ''}Its number is {number ?? 'not known yet'}. You never need to type it.
@@ -340,10 +345,10 @@ const NewWork: React.FC = () => {
               </ul>
             )}
             {form.photos.length < ADDED_PHOTOS_MAX && (
-              <label className={`btn btn-outline mt-4 inline-flex cursor-pointer focus-within:outline focus-within:outline-2 ${busy ? 'opacity-60' : ''}`}>
-                {form.photos.length ? 'Add another photograph' : 'Choose a photograph'}
-                <input type="file" accept="image/*,.heic,.heif" multiple className="sr-only" disabled={!!busy} data-new-photo onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
-              </label>
+              <>
+                <button type="button" className="btn btn-outline mt-4" disabled={!!busy} onClick={() => picker.current?.click()}>{form.photos.length ? 'Add another photograph' : 'Choose a photograph'}</button>
+                <input ref={picker} type="file" accept="image/*,.heic,.heif" multiple hidden data-new-photo onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
+              </>
             )}
             {shapeDiffers(form.photos[0], largest) && (
               <p className="mt-3 font-body text-sm text-wood-900" data-shape-differs>
@@ -356,9 +361,9 @@ const NewWork: React.FC = () => {
             <div className="flex flex-col gap-4">
               {form.sizes.map((row, i) => (
                 <div key={row.key} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]" role="group" aria-label={`Size ${i + 1}`}>
-                  <label className={label}>Width in cm<input className={field} inputMode="decimal" value={row.width} onChange={(e) => setRow(row.key, { width: e.target.value })} placeholder="58" /></label>
-                  <label className={label}>Height in cm<input className={field} inputMode="decimal" value={row.height} onChange={(e) => setRow(row.key, { height: e.target.value })} placeholder={square ? row.width || '58' : '71'} /></label>
-                  <label className={label}>Price in US dollars<input className={field} inputMode="numeric" value={row.price} onChange={(e) => setRow(row.key, { price: e.target.value })} placeholder="450" /></label>
+                  <Field name="Width in cm">{(id) => <input id={id} className={field} inputMode="decimal" value={row.width} onChange={(e) => setRow(row.key, { width: e.target.value })} placeholder="58" />}</Field>
+                  <Field name="Height in cm">{(id) => <input id={id} className={field} inputMode="decimal" value={row.height} onChange={(e) => setRow(row.key, { height: e.target.value })} placeholder={square ? row.width || '58' : '71'} />}</Field>
+                  <Field name="Price in US dollars">{(id) => <input id={id} className={field} inputMode="numeric" value={row.price} onChange={(e) => setRow(row.key, { price: e.target.value })} placeholder="450" />}</Field>
                   {form.sizes.length > 1 && <button type="button" className="btn btn-ghost" onClick={() => change({ sizes: form.sizes.filter((one) => one !== row) })}>Take off</button>}
                 </div>
               ))}
@@ -373,12 +378,11 @@ const NewWork: React.FC = () => {
 
           <AdminSection title="About it">
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className={label}>What it is made of<input className={field} value={form.material} maxLength={200} onChange={(e) => change({ material: e.target.value })} placeholder="Laser Cut Wood, Acrylic" /></label>
-              <label className={label}>Year<input className={field} inputMode="numeric" value={form.year} maxLength={4} onChange={(e) => change({ year: e.target.value })} /></label>
-              <label className={`${label} sm:col-span-2`}>
-                Your own words about it, if you have them
-                <textarea className={field} rows={5} value={form.words} maxLength={6000} onChange={(e) => change({ words: e.target.value })} />
-              </label>
+              <Field name="What it is made of">{(id) => <input id={id} className={field} value={form.material} maxLength={200} onChange={(e) => change({ material: e.target.value })} placeholder="Laser Cut Wood, Acrylic" />}</Field>
+              <Field name="Year">{(id) => <input id={id} className={field} inputMode="numeric" value={form.year} maxLength={4} onChange={(e) => change({ year: e.target.value })} />}</Field>
+              <Field name="Your own words about it, if you have them" className="sm:col-span-2">{(id) => (
+                <textarea id={id} className={field} rows={5} value={form.words} maxLength={6000} onChange={(e) => change({ words: e.target.value })} />
+              )}</Field>
               <label className="flex items-center gap-3 font-body text-base text-wood-900 sm:col-span-2" style={tall}><input type="checkbox" checked={form.light} onChange={(e) => change({ light: e.target.checked })} />It has lights in it</label>
             </div>
           </AdminSection>

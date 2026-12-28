@@ -3,6 +3,8 @@
   <head>
     <script>/* Any host but the live domain is a preview: never index it. */(function(){var h=location.hostname;if(h!=='adrianrasmussen.com'&&h!=='www.adrianrasmussen.com'&&h!=='localhost'&&h!=='127.0.0.1'){var m=document.createElement('meta');m.name='robots';m.content='noindex, nofollow';document.head.appendChild(m);}})();</script>
     <meta charset="UTF-8" />
+    <!-- The works Adrian added in Studio (utils/addedWorks.ts). Here in the head, because it must run before the site, and the build moves the site's own script up here; without it the site is as built. -->
+    <script defer src="/api/added-works"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Adrian Rasmussen | Bringing the Formless into Form</title>
 
@@ -76,8 +78,6 @@
     </div>
     <div class="noise-overlay"></div>
     <!-- Analytics: Cloudflare Web Analytics enabled via Cloudflare Dashboard (no script tag needed) -->
-    <!-- The works Adrian added in Studio (utils/addedWorks.ts). Runs before the site; without it the site is as built. -->
-    <script defer src="/api/added-works"></script>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>
