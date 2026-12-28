@@ -9,7 +9,7 @@ import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
 import { useAccount } from '../../../lib/account/useAccount';
-import { displayTitle, metaLine, openingWork } from '../workDisplay';
+import { displayTitle, openingWork } from '../workDisplay';
 import PullBack from './PullBack';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
@@ -84,7 +84,7 @@ const OpeningPage: React.FC = () => {
       <p className="v2-plate-head" data-forming-clear>{OPENING_INVOCATION.head}</p>
       {/* Adrian 23 Dec 09:09: the name belongs with its words, as on a gallery label, not floating above the frame. */}
       <p className="v2-plate-title" aria-hidden="true" data-forming-clear>{displayTitle(work)}</p>
-      <p className="v2-plate-meta v2-data" data-forming-clear>{metaLine(work)}</p>
+      <p className="v2-plate-meta v2-data" data-forming-clear>{OPENING_INVOCATION.kind}</p>
       {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
       <div className="v2-invocation" style={{ '--n': OPENING_INVOCATION.lines.length } as React.CSSProperties} data-invocation>
         {OPENING_INVOCATION.lines.map((line, i) => (
@@ -173,6 +173,7 @@ const OpeningPage: React.FC = () => {
         left={features}
         right={enter}
         forming={cutoutAt(work, 780)}
+        kind={OPENING_INVOCATION.kind}
         ending={atlas}
       />
 

@@ -50,11 +50,13 @@ const PullBack: React.FC<{
   hang?: boolean;
   /** Adrian 17 Dec, 03:07: as the piece becomes its light, the Atlas tells its story here, high over the globe. */
   ending?: React.ReactNode;
+  /** What the piece is, in a few words under its name where the name stands alone above it (phones). */
+  kind?: string;
   /** The piece as its own cut-out, with no ground around it, where the scene follows a dark page (the making, P48). */
   picture?: string;
   /** Laid over the picture, in its own box: the crystals the piece carries from the making (24 Dec). */
   over?: React.ReactNode;
-}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas, picture, over }) => {
+}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas, kind, picture, over }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -334,6 +336,7 @@ const PullBack: React.FC<{
         )}
         <div ref={before} className="absolute inset-x-0 top-6 md:top-8 px-5 v2-pullback-name" style={{ opacity: 0 }}>
           <h2 id="featured-heading" className="v2-heading text-center" data-forming-clear>{displayTitle(work)}</h2>
+          {kind && !wide && <p className="v2-data text-v2-ink-muted text-center mt-1">{kind}</p>}
         </div>
         <div ref={piece} className="v2-pullback-piece" data-pullback-piece>
           <div ref={pieceInner} className="relative">

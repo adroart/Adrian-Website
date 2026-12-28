@@ -5,18 +5,22 @@
  * this grid, maybe it doesn't speak to them. It's also about the feeling of the art,
  * the connection of the art, the process" (27 December).
  *
- * His words, made shorter with him line by line the same day. "The Mystery" has a capital
- * because it is a name, not a puzzle about what a piece means. The last line stands alone: "it's invoking people into the
- * present moment here." Change them only for him.
+ * His words, spoken whole by him at 13:07 UTC the same day; only slips of dictation were
+ * mended ("mine leaves"). "The Mystery" has a capital because it is a name, not a puzzle about
+ * what a piece means. "The present is now": "it's invoking people into the present moment
+ * here." Change them only for him. His first version (PR 509) and the one settled line by
+ * line (PR 511) are in this file's history, if he wants to go back.
  */
 export const OPENING_INVOCATION = {
   lines: [
-    "Every creation holds a meaning. It doesn’t need to be explained. It expresses a feeling, emerging from the depth of the Mystery.",
-    'Give it space, and you will feel it. A shift. A curiosity. Wonder.',
-    'Through creation, my mind leaves and I enter a current, beyond thought.',
-    'The thoughts come later.',
-    'But the present is now, found in the contour of every curve.',
+    'Every creation holds a meaning, with no need for an explanation. It expresses something else, which emerges from the depth of the Mystery.',
+    'Give it space and you will feel it. A shift, curiosity, wonder.',
+    'Through creation, my mind leaves and I enter a current found beyond thought.',
+    'The thoughts come later. But the present is now.',
+    'I find it in the contour of every curve.',
   ],
+  /** All the label says under the piece's name (Adrian, 28 December, 13:08 UTC: "say metamorphosis, then multi-dimensional art. Remove everything else"). */
+  kind: 'Multi-dimensional art',
   invite: 'Step into this piece',
   /** The plate's small title, the same place as "How it is made" on the left (18 December: how the sides fit together). */
   head: 'About this piece',
@@ -104,8 +108,8 @@ export const OPENING_FIRST = {
   eyebrow: 'Multidimensional art, made by hand',
   name: 'Adrian Rasmussen',
   line: 'From intimate talismans to immersive spaces. Woven from light, geometry, and intention.',
-  /** His, written for this place on 28 December 2026. It speaks to the person looking. */
-  feel: 'Art is the reminder, and you are the key.',
+  /** His, 28 December 2026, 13:09 UTC, in place of "Art is the reminder, and you are the key." It speaks to the person looking. */
+  feel: 'Art is the door and you are the key.',
   works: { label: 'Explore the works', to: '/creations' },
   artist: { label: 'Commission a piece', to: '/commission' },
 };
