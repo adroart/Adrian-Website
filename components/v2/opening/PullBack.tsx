@@ -20,6 +20,10 @@ const HOLD = 0.78;
 const TALK_END = 0.13;
 /** Extra scroll on a phone, in screens, given to those words alone so each can be read (.v2-pullback[data-reads] is taller by the same). */
 const READ_ROOM = 1.6;
+/** Extra scroll, in screens, for the globe told one line at a time (`telling`); .v2-pullback[data-tells] is taller by the same. */
+const TELL_ROOM = 1.3;
+/** The point of the held movement where that scroll is spent: the globe is whole and its box has arrived. */
+const TELL_AT = 0.955 * HOLD;
 /** R41: degrees a second the held globe turns on its own, and degrees for the whole held scroll. */
 const DRIFT = 2.4;
 const HELD_TURN = 18;
@@ -50,13 +54,15 @@ const PullBack: React.FC<{
   hang?: boolean;
   /** Adrian 17 Dec, 03:07: as the piece becomes its light, the Atlas tells its story here, high over the globe. */
   ending?: React.ReactNode;
+  /** The globe broken down for someone new, one short line after another, before `ending` (Adrian, 28 December). */
+  telling?: string[];
   /** What the piece is, in a few words under its name where the name stands alone above it (phones). */
   kind?: string;
   /** The piece as its own cut-out, with no ground around it, where the scene follows a dark page (the making, P48). */
   picture?: string;
   /** Laid over the picture, in its own box: the crystals the piece carries from the making (24 Dec). */
   over?: React.ReactNode;
-}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas, kind, picture, over }) => {
+}> = ({ work, heightCm, left, right, forming, hang = true, ending: atlas, telling, kind, picture, over }) => {
   const reduced = useReducedMotion();
   const who = { id: work.id, title: displayTitle(work) };
   const globe = useGlobeLights(who);
@@ -67,6 +73,7 @@ const PullBack: React.FC<{
   const globeWrap = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLDivElement>(null);
   const after = useRef<HTMLDivElement>(null);
+  const told = useRef<HTMLOListElement>(null);
   const captionRef = useRef<HTMLDivElement>(null);
   const sides = useRef<HTMLDivElement[]>([]);
   const handle = useRef<GlobeHandle | null>(null);
@@ -136,6 +143,7 @@ const PullBack: React.FC<{
   }, [reduced]);
 
   const reads = Boolean(right) && !wide;
+  const tells = Boolean(telling?.length);
   useEffect(() => {
     if (reduced) return undefined;
     let raf = 0;
@@ -153,14 +161,18 @@ const PullBack: React.FC<{
       // Adrian 27 Dec: these words are what brings people in, so on a phone they get scroll of their own
       // and everything after them keeps the pace it had.
       const room = reads ? READ_ROOM * (window.innerHeight || 1) : 0;
-      const moving = travel - room;
+      const tellRoom = tells ? TELL_ROOM * (window.innerHeight || 1) : 0;
+      const moving = travel - room - tellRoom;
       const read = TALK_END * HOLD * moving;
       const scrolled = stickyTop - top;
-      const moved = scrolled < read + room ? scrolled * (read / (read + room)) : scrolled - room;
+      const toTelling = scrolled - room;
+      const tellFrom = TELL_AT * moving;
+      const tell = tells ? clamp01((toTelling - tellFrom) / tellRoom) : 1;
+      const moved = scrolled < read + room ? scrolled * (read / (read + room)) : toTelling < tellFrom ? toTelling : Math.max(tellFrom, toTelling - tellRoom);
       const raw = moving > 0 ? clamp01(moved / moving) : 0;
       const progress = clamp01(raw / HOLD);
       // R41 (Adrian 19 Dec 14:22, "it feels like it could be frozen"): the held globe keeps turning.
-      held.current = ramp(raw, HOLD, 1);
+      held.current = Math.max(ramp(raw, HOLD, 1), tells ? 0.4 * tell : 0);
       // Adrian, 16 December 2026 (A40): the movement never stops. While the
       // section is still scrolling into view the map is already fading in
       // beneath the piece. Then, in order (his 11:59 note): the map holds, the
@@ -247,6 +259,15 @@ const PullBack: React.FC<{
         // 03:07: as the piece fades into its light, the story of the Atlas arrives. R39: below the globe, not over it.
         // R39: the story goes first as the globe moves out, so its words never ghost over the works.
         after.current.style.opacity = String(Math.min(ramp(progress, 0.8, 0.95), 1 - ramp(leave, 0, 0.3)));
+        // First the globe in a few short lines, one at a time; then they give their place to his words.
+        const turn = ramp(tell, 0.76, 0.86);
+        if (told.current) {
+          told.current.style.setProperty('--tell', tell.toFixed(3));
+          told.current.style.opacity = String(1 - ramp(tell, 0.7, 0.78));
+          told.current.style.visibility = tell < 0.78 ? '' : 'hidden';
+        }
+        after.current.style.setProperty('--turn', turn.toFixed(3));
+        after.current.dataset.turn = turn > 0.5 ? 'words' : 'telling';
         after.current.style.setProperty('--arrive', ramp(progress, 0.8, 0.95).toFixed(3));
         // R39: the globe lifts as its story arrives beneath it, so the box only meets its lower edge.
         globeWrap.current?.style.setProperty('--settle', atlas ? ease(ramp(progress, 0.78, 0.96)).toFixed(3) : '0');
@@ -273,7 +294,7 @@ const PullBack: React.FC<{
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [reduced, forming, atlas, wide, reads]);
+  }, [reduced, forming, atlas, wide, reads, tells]);
 
   const caption = (
     <p className="v2-data text-v2-ink-muted text-center">
@@ -287,6 +308,12 @@ const PullBack: React.FC<{
       <Link to="/atlas" className="v2-link font-body text-sm">Explore the Atlas</Link>
       {globe.sample && <HonestLabel kind="placeholder">Sample lights on the preview, not real placements</HonestLabel>}
     </>
+  );
+
+  const lines = tells && (
+    <ol ref={told} className="v2-telling" data-telling>
+      {telling!.map((line, i) => <li key={line} style={{ '--i': i } as React.CSSProperties}>{line}</li>)}
+    </ol>
   );
 
   const sideColumns = (
@@ -317,13 +344,13 @@ const PullBack: React.FC<{
         <div className="mt-4">{caption}</div>
         {(left || right) && <div className="mt-10 flex flex-col md:flex-row md:justify-between gap-10">{left}{right}</div>}
         <GlobeCanvas mode="pullback" work={who} className="v2-still-globe mt-12" ref={(h) => { if (h) h.setProgress(1); }} />
-        <div className="mt-6 flex flex-col items-center text-center gap-3">{atlas ?? ending}</div>
+        <div className="mt-6 flex flex-col items-center text-center gap-3">{lines}{atlas ?? ending}</div>
       </section>
     );
   }
 
   return (
-    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-reads={reads ? '' : undefined} data-pullback="scroll" data-frame={hung ? 'tag' : undefined}>
+    <section ref={section} aria-labelledby="featured-heading" className="v2-pullback" data-reads={reads ? '' : undefined} data-tells={tells ? '' : undefined} data-pullback="scroll" data-frame={hung ? 'tag' : undefined}>
       <div ref={stage} className="v2-pullback-stage">
         <div ref={globeWrap} className="v2-pullback-globe">
           <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />
@@ -355,6 +382,7 @@ const PullBack: React.FC<{
           {caption}
         </div>
         <div ref={after} className={atlas ? 'v2-pullback-atlas invisible opacity-0' : 'absolute inset-x-0 bottom-6 md:bottom-10 px-5 flex flex-col items-center text-center gap-2 invisible opacity-0'} data-pullback-ending>
+          {lines}
           {atlas ?? ending}
         </div>
       </div>

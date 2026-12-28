@@ -3651,3 +3651,19 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
   .v2-first-feel { margin: 0; }
   .v2-first-line { margin-inline: clamp(1.75rem, 3cqi, 3.5rem) 0; padding-left: clamp(1.75rem, 3cqi, 3.5rem); }
 }
+
+/* The globe told one short line at a time as it is held, each staying as the next arrives, then his words take their
+   place (Adrian, 28 December 2026). Lines and words share one place under the globe, so neither ever sits on it (R39). */
+.v2-pullback[data-tells] { height: 530svh; }
+.v2-pullback[data-reads][data-tells] { height: 690svh; }
+.v2-telling, .v2-atlas-lines { list-style: none; margin: 0; padding: 0; }
+.v2-telling { display: flex; flex-direction: column; gap: 0.6rem; text-align: center; font-family: var(--font-body); font-size: clamp(1.25rem, 1.9vw, 1.75rem); line-height: 1.35; color: var(--color-v2-title); }
+[data-pullback="scroll"] .v2-telling { position: absolute; inset-inline: 1.25rem; top: 50%; transform: translateY(-50%); }
+[data-pullback="scroll"] .v2-telling li { --on: clamp(0, calc((var(--tell, 0) - var(--i) * 0.2 + 0.02) * 12), 1); opacity: var(--on); transform: translateY(calc((1 - var(--on)) * 0.75rem)); }
+[data-tells] .v2-pullback-atlas > .v2-tag { opacity: var(--turn, 1); }
+[data-tells] .v2-pullback-atlas[data-turn="telling"] > .v2-tag { visibility: hidden; }
+.v2-atlas-lines { margin-top: 0.4rem; font-family: var(--font-body); font-size: 1rem; line-height: 1.55; color: var(--color-v2-ink); }
+.v2-atlas-lines-phone { display: none; }
+@media (max-width: 63.99rem) { .v2-atlas-lines-phone { display: block; margin: 0; padding: 1.75rem 1.25rem 0.5rem; text-align: center; font-size: 1.125rem; line-height: 1.7; } }
+/* On a short laptop screen the globe reaches lower, so the lines start further down. */
+@media (min-width: 48rem) and (max-height: 50rem) { [data-pullback="scroll"] .v2-telling { top: 64%; } }

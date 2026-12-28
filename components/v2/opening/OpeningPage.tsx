@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { OPENING_WORK, physicalFor } from '../../../data/v2/experience';
-import { OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
+import { ATLAS_LINES, OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -174,6 +174,7 @@ const OpeningPage: React.FC = () => {
         right={enter}
         forming={cutoutAt(work, 780)}
         kind={OPENING_INVOCATION.kind}
+        telling={ATLAS_LINES}
         ending={atlas}
       />
 

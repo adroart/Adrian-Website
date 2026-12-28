@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_INVOCATION } from '../data/v2/openingWords';
+import { ATLAS_LINES, OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_INVOCATION } from '../data/v2/openingWords';
 
 test('the words beside the first piece are the intro as Adrian spoke it, 13:07 UTC 28 December 2026', () => {
   assert.equal(
@@ -19,4 +19,8 @@ test('the words over the globe and the last line are what Adrian wrote on 28 Dec
 
 test('the first screen speaks to the person looking, in the line Adrian wrote on 28 December 2026', () => {
   assert.equal(OPENING_FIRST.feel, 'Art is the door and you are the key.');
+});
+
+test('the Atlas is broken down in the three lines Adrian gave on 28 December 2026', () => {
+  assert.deepEqual(ATLAS_LINES, ['All creations live here.', 'Each piece is one light of many.', 'Together we light up the planet.']);
 });

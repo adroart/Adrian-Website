@@ -1163,6 +1163,13 @@ test('the opening pulls the piece back until it is one light on the globe', asyn
   const scale = await piece.evaluate((el) => Number(el.style.transform.match(/scale\(([\d.e-]+)\)/)![1]));
   expect(scale).toBeLessThan(0.05);
   await expect(page.locator('[data-pullback-ending]')).toBeVisible();
+  // The three lines have given their place to his words by the end, and come before them on the way.
+  await expect(page.locator('[data-telling]')).toBeHidden();
+  await expect(page.locator('[data-opening-atlas]')).toBeVisible();
+  await page.evaluate((y) => window.scrollTo(0, y), top - 56 + 0.95 * 0.78 * (travel - 1.3 * 900) + 0.6 * 1.3 * 900);
+  await expect(page.locator('[data-telling] li')).toHaveText(['All creations live here.', 'Each piece is one light of many.', 'Together we light up the planet.']);
+  await expect(page.locator('[data-telling]')).toBeVisible();
+  await expect(page.locator('[data-opening-atlas]')).toBeHidden();
 });
 
 test('after the pull back the planet is already rising, and a field of every work opens the endless canvas on this piece (A40, A41)', async ({ page }) => {
