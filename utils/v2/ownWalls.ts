@@ -164,7 +164,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
  * Decode a photo on the device. Safari reads HEIC itself; elsewhere the HEIC
  * is converted to JPEG in the browser (heic2any, loaded only when needed).
  */
-async function decode(file: File): Promise<{ img: HTMLImageElement; url: string }> {
+export async function decodePhoto(file: File): Promise<{ img: HTMLImageElement; url: string }> {
   const url = URL.createObjectURL(file);
   try {
     return { img: await loadImage(url), url };
@@ -184,7 +184,7 @@ export async function wallFromFile(file: File): Promise<OwnWall | null> {
   if (!isWallPhoto(file)) return null;
   let url = '';
   try {
-    const decoded = await decode(file);
+    const decoded = await decodePhoto(file);
     url = decoded.url;
     const img = decoded.img;
     const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));

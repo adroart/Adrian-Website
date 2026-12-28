@@ -397,6 +397,11 @@ function mockApiPlugin(): Plugin {
   return {
     name: 'mock-api',
     configureServer(server) {
+      // Works added in Studio: none here, unless a test answers this address itself.
+      server.middlewares.use('/api/added-works', (_req, res) => {
+        res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+        res.end('window.__ADDED_WORKS__=[];');
+      });
       server.middlewares.use('/api/admin/verify', (req, res, next) => {
         if (req.method !== 'GET') return next();
         const status = devAdminStatus(req);

@@ -22,13 +22,14 @@ let canExpire: boolean;
 let stripeWorks: boolean;
 
 before(async () => {
-  mock.module('../data/mockData.ts', { namedExports: { FULL_ARCHIVE: [
+  const works = [
     { id: 'ONE', title: 'The Only One', availability: 'READY_TO_SHIP', stripePriceId: 'price_one' },
     { id: 'SIZES', title: 'Many Sizes', availability: 'MADE_TO_ORDER', sizeVariants: [
       { size: '29 cm', availability: 'IN_STOCK', stripePriceId: 'price_small' },
       { size: '90 cm', availability: 'MADE_TO_ORDER', stripePriceId: 'price_large' },
     ] },
-  ] } });
+  ];
+  mock.module('../data/mockData.ts', { namedExports: { FULL_ARCHIVE: works, workById: (id: string) => works.find((one) => one.id === id) } });
   mock.module('../functions/api/_lib/auth.js', { namedExports: { verifyRequest: async () => null } });
   mock.module('../functions/api/_lib/db.js', { namedExports: { getUserByAuthId: async () => null } });
   LAUNCH_FLAGS.shopEnabled = true;

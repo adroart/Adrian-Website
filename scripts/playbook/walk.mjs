@@ -27,14 +27,24 @@ const person = (name, city) => ({ name: `${name} Sample`, email: `${name.toLower
 /** Each journey gets its own phones, the studio's hand, and pieces nobody else uses. */
 const JOURNEYS = {
   'see-the-art': async ({ phone: get }) => {
-    const { page, go, see, button, way, words } = await get();
+    let { page, go, see, button, way, words } = await get();
     await go('/');
     await see('art-arrive', { 'The way in': way(/Explore the works/i), Commission: way(/Commission a piece/i) }, { settle: 3000 });
     await way(/Explore the works/i).click();
     await page.waitForURL(/\/creations/);
     await see('art-all', { Filters: button('Colour: Every colour'), Families: button('Universal Language'), Made: way(/Most pieces can be made/i) }, { settle: 4500 });
+    // The moving wall keeps a machine without a graphics card busy, so the piece opens on a fresh phone.
+    await page.context().close();
+    ({ page, go, see, button, way, words } = await get());
     await go('/creations/doorways-of-the-unknown-48');
-    await see('art-piece', { Evening: button(/^evening$/i), Name: words('Doorways Of The Unknown'), Back: page.getByText(/^all works$/i) }, { settle: 2500 });
+    // The page clears slowly without a graphics card, so the picture waits until its name is fully there.
+    await words('Doorways Of The Unknown').waitFor();
+    await page.waitForFunction(() => {
+      let node = [...document.querySelectorAll('h1')].find((one) => /doorways/i.test(one.textContent) && one.offsetParent);
+      for (; node; node = node.parentElement) if (getComputedStyle(node).opacity < 1) return false;
+      return true;
+    }, null, { timeout: 45000, polling: 500 });
+    await see('art-piece', { Evening: button(/^evening$/i), Name: words('Doorways Of The Unknown'), Back: page.getByText(/^all works$/i) }, { settle: 1500 });
     const detail = page.locator('[aria-label*="detail 1 of 3"]').filter({ visible: true }).first();
     await detail.click();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 
 import type { WorkExperience } from '../../../data/v2/experience';
 import type { Artwork } from '../../../types';
+import { isAddedPhotoKey } from '../../../utils/addedWorks';
 import { img } from '../../../utils/media';
 import { cutoutAt } from '../../../data/v2/cutouts';
 
@@ -16,12 +17,14 @@ export type Look =
   | { kind: 'photo'; src: string; label: string };
 
 /** Every way to look at the piece: the whole piece, the three details, then any real extra photographs. */
-export function looksFor(art: Pick<Artwork, 'title'>, exp: WorkExperience | undefined, title: string): Look[] {
+export function looksFor(art: Pick<Artwork, 'title'> & Partial<Pick<Artwork, 'images'>>, exp: WorkExperience | undefined, title: string): Look[] {
   const looks: Look[] = [{ kind: 'whole', label: 'The whole piece' }];
   CROPS.forEach((at, i) => looks.push({ kind: 'crop', at, label: `${title}, detail ${i + 1} of 3 from the photograph` }));
   for (const c of exp?.closeups ?? []) looks.push({ kind: 'photo', src: c.src, label: `${art.title}, ${c.line}` });
   const views = exp?.views ?? {};
   for (const [k, src] of Object.entries(views)) if (src) looks.push({ kind: 'photo', src, label: `${art.title}, ${k === 'inUse' ? 'in use' : k}` });
+  // The further photographs of a work added in Studio: he chose each one for this page.
+  (art.images ?? []).filter(isAddedPhotoKey).forEach((src, i) => looks.push({ kind: 'photo', src, label: `${title}, photograph ${i + 2}` }));
   return looks;
 }
 

@@ -187,6 +187,7 @@ const ArtworkList: React.FC = () => {
           title="Artworks"
           actions={<>
             <Link className="btn btn-primary studio-artworks-button" to="/admin/register">Register artwork</Link>
+            <Link className="btn btn-outline studio-artworks-button" to="/admin/new-work">Add a new work</Link>
             <Link className="btn btn-outline btn btn-ghost studio-artworks-button" to="/admin/tools">Artwork tools</Link>
           </>}
         />

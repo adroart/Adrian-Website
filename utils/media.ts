@@ -1,3 +1,6 @@
+import { addedPhotoPath, isAddedPhotoKey } from './addedWorks.ts';
+import { withMount } from './v2/mount.ts';
+
 const MEDIA_BASE = '/media/image';
 
 export interface ImgOptions {
@@ -11,6 +14,8 @@ export interface ImgOptions {
 }
 
 export function img(publicId: string, opts: ImgOptions = {}): string {
+  // A photograph added in Studio is kept in a few sizes, in its own shape (utils/addedWorks.ts).
+  if (isAddedPhotoKey(publicId)) return withMount(addedPhotoPath(publicId, opts.w));
   const path = publicId.split('/').map(encodeURIComponent).join('/');
   const params = new URLSearchParams();
   if (opts.w) params.set('w', String(opts.w));
@@ -43,5 +48,5 @@ export function mediaUrl(key: string): string {
 
 /** An image by public id through the media Worker, or a site file ("/v2/...") as it is. */
 export function imageSrc(key: string, opts: ImgOptions = {}): string {
-  return key.startsWith('/') ? key : img(key, opts);
+  return key.startsWith('/') && !isAddedPhotoKey(key) ? key : img(key, opts);
 }

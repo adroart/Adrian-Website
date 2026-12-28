@@ -44,6 +44,7 @@ const Succession = lazy(() => import('./components/admin/Succession'));
 const ScreenDevelopment = lazy(() => import('./components/admin/ScreenDevelopment'));
 const ArtworkInvitations = lazy(() => import('./components/admin/ArtworkInvitations'));
 const CaretakerDoorAdmin = lazy(() => import('./components/admin/CaretakerDoor'));
+const NewWorkAdmin = lazy(() => import('./components/admin/NewWork'));
 const StockCountAdmin = lazy(() => import('./components/admin/StockCount'));
 const InquiriesAdmin = lazy(() => import('./components/admin/Inquiries'));
 const WordsPeopleLeft = lazy(() => import('./components/admin/WordsPeopleLeft'));
@@ -313,6 +314,7 @@ const SiteShell: React.FC = () => {
               <Route path="registrations" element={<RegistrationsRedirect />} />
               <Route path="invitations" element={<ArtworkInvitations />} />
               <Route path="door" element={<CaretakerDoorAdmin />} />
+              <Route path="new-work" element={<NewWorkAdmin />} />
               <Route path="stock" element={<StockCountAdmin />} />
               <Route path="inquiries" element={<InquiriesAdmin />} />
               <Route path="words" element={<WordsPeopleLeft />} />
