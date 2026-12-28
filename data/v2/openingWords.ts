@@ -55,6 +55,11 @@ export const OPENING_MAKING = {
  *
  * His own words, word for word from his live home page, unless a line says PROPOSED.
  */
+/**
+ * The Atlas for someone who has never met it, one idea at a time. His, 28 December
+ * 2026, 13:11 UTC: "Understanding the atlas should really break it down."
+ */
+export const ATLAS_LINES = ['All creations live here.', 'Each piece is one light of many.', 'Together we light up the planet.'];
 export const OPENING_ATLAS = {
   eyebrow: 'The Atlas',
   title: 'Every piece, a light',

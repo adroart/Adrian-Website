@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
+import { ATLAS_LINES } from '../../../data/v2/openingWords';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { piecePath } from '../../../utils/pieceSlug';
 import { pieceOfCard, readingIn } from '../../../utils/reading';
@@ -198,6 +199,7 @@ const AtlasPage: React.FC = () => {
         />
         <div className="v2-atlas-tag" data-bare={!sentence && !shown ? '' : undefined}>
           <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
+          <ol className="v2-atlas-lines">{ATLAS_LINES.map((line) => <li key={line}>{line}</li>)}</ol>
           {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}
           {globe.sample && <span className="v2-sample-stamp mt-2" data-honest-label="placeholder">Sample lights</span>}
           {shown && (
@@ -212,6 +214,8 @@ const AtlasPage: React.FC = () => {
         </div>
       </section>
       <Arrivals board={board} state={arrivals} onOpen={openOnBoard} />
+      {/* On a phone the tag gives its room to the globe, so the three lines stand between the globe and the dreams. */}
+      <ol className="v2-atlas-lines v2-atlas-lines-phone" aria-hidden="true">{ATLAS_LINES.map((line) => <li key={line}>{line}</li>)}</ol>
 
       <div className="v2-world-wall" data-world-wall>
         <div className="flex flex-col gap-24">
