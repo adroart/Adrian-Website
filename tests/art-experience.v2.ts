@@ -2125,7 +2125,7 @@ test('an address that leads nowhere says so in the tab, for a piece, a room and 
   }
 });
 
-test('the grid in four pictures on a piece; the opening speaks to the person first and ends with the art, the cards and the tea', async ({ page, isMobile }) => {
+test('the grid in four pictures on a piece; the opening speaks to the person first and ends with the art, the cards and the tea', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
   const intro = page.locator('[data-grid-intro]');
@@ -2135,7 +2135,9 @@ test('the grid in four pictures on a piece; the opening speaks to the person fir
   const skew = await intro.locator('[data-moment] img').evaluateAll(async (all) => Promise.all((all as HTMLImageElement[]).map(async (i) => { i.loading = 'eager'; await i.decode(); return Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight); })));
   for (const s of skew) expect(s).toBeLessThan(0.03);
   await page.goto('/');
-  if (isMobile) await expect(page.locator('[data-first-feel]')).toHaveText('Art is the reminder. Something to feel without reading a word.');
+  const key = page.locator('[data-first-feel]:visible, [data-first-key]:visible');
+  await expect(key).toHaveCount(1);
+  await expect(key).toHaveText('Art is the reminder, and you are the key.');
   const whole = page.locator('[data-opening-whole]');
   await expect(whole.locator('[data-whole-door="art"]')).toHaveAttribute('href', '/creations');
   await expect(whole.locator('[data-whole-door="cards"]')).toHaveAttribute('href', 'https://mandalacodes.com');

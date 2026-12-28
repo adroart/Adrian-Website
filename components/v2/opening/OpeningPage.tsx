@@ -86,7 +86,7 @@ const OpeningPage: React.FC = () => {
       <p className="v2-plate-title" aria-hidden="true" data-forming-clear>{displayTitle(work)}</p>
       <p className="v2-plate-meta v2-data" data-forming-clear>{metaLine(work)}</p>
       {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
-      <div className="v2-invocation" data-invocation>
+      <div className="v2-invocation" style={{ '--n': OPENING_INVOCATION.lines.length } as React.CSSProperties} data-invocation>
         {OPENING_INVOCATION.lines.map((line, i) => (
           <p key={line} className="v2-invocation-line font-body" style={{ '--i': i } as React.CSSProperties}>{line}</p>
         ))}
@@ -156,6 +156,7 @@ const OpeningPage: React.FC = () => {
           {/* His line, word for word; each of its sentences keeps to its own lines. */}
           <p className="v2-first-line font-body text-v2-ink">
             {OPENING_FIRST.line.split(/(?<=\.)\s+/).map((sentence) => <span key={sentence}>{sentence} </span>)}
+            <span className="v2-first-key" data-first-key>{OPENING_FIRST.feel}</span>
           </p>
           <div className="v2-first-ways">
             <Link to={OPENING_FIRST.works.to} className="v2-first-way v2-first-way-main" data-first-way="works">{OPENING_FIRST.works.label} <span aria-hidden="true">→</span></Link>

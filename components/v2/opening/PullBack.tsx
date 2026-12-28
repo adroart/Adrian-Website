@@ -19,7 +19,7 @@ const HOLD = 0.78;
 /** On a phone the words beside the piece take turns until this point of the movement. */
 const TALK_END = 0.13;
 /** Extra scroll on a phone, in screens, given to those words alone so each can be read (.v2-pullback[data-reads] is taller by the same). */
-const READ_ROOM = 1.2;
+const READ_ROOM = 1.6;
 /** R41: degrees a second the held globe turns on its own, and degrees for the whole held scroll. */
 const DRIFT = 2.4;
 const HELD_TURN = 18;

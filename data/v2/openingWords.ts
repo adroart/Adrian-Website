@@ -1,19 +1,19 @@
 /**
- * The words beside the forming piece on the opening. Adrian, 27 December 2026: "If
- * someone is not interested in this grid, maybe it doesn't speak to them. It's also
- * about the feeling of the art, the connection of the art, the process." So the piece
- * speaks first of what it is to stand before it, then of how it comes, then of what he
- * leaves in it. The grid is a second door, over the globe (OPENING_ATLAS).
+ * The words beside the forming piece on the opening, written by Adrian for this place
+ * on 28 December 2026. The piece speaks of being felt, then of how it comes; the grid
+ * is a second door, over the globe (OPENING_ATLAS): "If someone is not interested in
+ * this grid, maybe it doesn't speak to them. It's also about the feeling of the art,
+ * the connection of the art, the process" (27 December).
  *
- * His own published words, never reworded: the first and last from "The Mandala
- * Series", the second from his About page. tests/v2-opening-words.test.ts holds each
- * line to its source.
+ * His words, whole and in his order; only two commas were moved or added ("holds a
+ * meaning however often, they" and "insight a curiosity"). Change them only for him.
  */
 export const OPENING_INVOCATION = {
   lines: [
-    'People respond to these pieces in ways I do not fully understand. Some sit with them for a long time. Some feel something shift.',
-    'When my mind leaves during creation, something else arrives. A current.',
-    'It is my presence fused into every line and curve.',
+    "Every creation holds a meaning, however often they don't need to be explained. They express a feeling emerging from the depth of the mystery.",
+    'If you give it space, you will feel it. Sometimes a shift, alignment, insight, a curiosity or wonder.',
+    'In creation my mind leaves and I enter a current. Moving with a stream of inspiration, beyond thought.',
+    'The thoughts come later, but the present is now, and it is found in every curve.',
   ],
   invite: 'Step into this piece',
   /** The plate's small title, the same place as "How it is made" on the left (18 December: how the sides fit together). */
@@ -101,8 +101,8 @@ export const OPENING_FIRST = {
   eyebrow: 'Multidimensional art, made by hand',
   name: 'Adrian Rasmussen',
   line: 'From intimate talismans to immersive spaces. Woven from light, geometry, and intention.',
-  /** His, word for word from the live home page (components/Home.tsx). It speaks to the person looking; it explains nothing. */
-  feel: 'Art is the reminder. Something to feel without reading a word.',
+  /** His, written for this place on 28 December 2026. It speaks to the person looking. */
+  feel: 'Art is the reminder, and you are the key.',
   works: { label: 'Explore the works', to: '/creations' },
   artist: { label: 'Commission a piece', to: '/commission' },
 };

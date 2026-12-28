@@ -1424,8 +1424,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-invocation { display: flex; flex-direction: column; gap: 0.9rem; margin-bottom: 0.75rem; }
 .v2-invocation-line { line-height: 1.6; color: var(--color-v2-ink); }
 .v2-invocation-line, .v2-invocation-go {
-  opacity: clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.03) * 20), 1);
-  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.03) * 20), 1)) * 0.75rem));
+  opacity: clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.022) * 20), 1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.022) * 20), 1)) * 0.75rem));
 }
 /* While the piece is held, the two columns drift: the left rises, the right settles (not when they hang framed, see the end of the file). */
 @media (min-width: 64rem) {
@@ -1437,7 +1437,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @media (max-width: 63.99rem) {
   .v2-invocation { display: grid; margin-bottom: 0.5rem; min-height: 4.8em; align-items: end; }
   .v2-invocation-line { grid-area: 1 / 1; font-size: inherit; text-shadow: 0 1px 12px #000, 0 0 3px #000;
-    opacity: clamp(0, min(calc((var(--talk, 0) * 3 - var(--i, 0)) * 5), calc((var(--i, 0) + 1 - var(--talk, 0) * 3) * 5 + var(--last, 0) * 9)), 1);
+    opacity: clamp(0, min(calc((var(--talk, 0) * var(--n, 3) - var(--i, 0)) * 5), calc((var(--i, 0) + 1 - var(--talk, 0) * var(--n, 3)) * 5 + var(--last, 0) * 9)), 1);
     transform: none; }
   .v2-invocation-line:last-child { --last: 1; }
 }
@@ -2722,7 +2722,7 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   [data-frame] .v2-hang-body { min-height: var(--art-h, 21.5rem); }
   [data-frame] .v2-invocation { gap: 1rem; }
   [data-frame] .v2-invocation-line { font-size: var(--text-base); line-height: 1.65; text-wrap: pretty; }
-  [data-frame] .v2-invocation-line:first-child { font-size: var(--text-xl); line-height: 1.4; color: var(--color-v2-title); }
+  [data-frame] .v2-invocation-line:first-child { color: var(--color-v2-title); }
 }
 /* Short wide screens: the picture and the rows tighten so the plate stays the height of the art. */
 @media (min-width: 64rem) and (max-height: 50rem) {
@@ -3587,18 +3587,26 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 @media (min-width: 48rem) { .v2-whole-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; } }
 /* The first screen on a phone: the room under the two ways holds one line to the person looking, with a thread of light leading down (D21's thread). */
 .v2-first-feel { display: none; }
+.v2-first-line .v2-first-key { margin-top: 0.5rem; color: var(--color-v2-title); } /* everywhere else it follows his line */
 @media (max-width: 39.99rem) and (min-height: 40rem) {
+  .v2-first-line .v2-first-key { display: none; }
   .v2-first-feel { display: block; order: 2; margin: 0; max-width: 28ch; font-size: var(--text-body); line-height: 1.6; text-wrap: balance; }
   .v2-first-feel::after { content: ''; display: block; width: 1px; height: 3.25rem; margin: 1rem auto 0; background: linear-gradient(to bottom, transparent, var(--color-v2-title) 40%, transparent); box-shadow: 0 0 8px rgb(255 226 180 / 0.55); }
   .v2-first-band::after { order: 1; flex-grow: 1; }
 }
 
 /* On a phone the words beside the piece get scroll of their own (READ_ROOM in PullBack.tsx). */
-.v2-pullback[data-reads] { height: 520svh; }
+.v2-pullback[data-reads] { height: 560svh; }
 /* On a phone the sentences need the room, so the plate leaves off its small label and never touches the art. */
 @media (max-width: 63.99rem) {
   .v2-pullback[data-reads] .v2-pullback-right .v2-plate-head { display: none; }
 }
 @media (max-width: 63.99rem) and (max-height: 47.5rem) {
   .v2-pullback[data-reads] .v2-pullback-piece { width: min(70vw, 24svh); }
+}
+/* On a short laptop screen his words stand closer, so the piece's name above them stays clear of the menu. */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  [data-frame] .v2-invocation { gap: 0.55rem; margin-bottom: 0.5rem; }
+  [data-frame] .v2-invocation-line { font-size: 0.875rem; line-height: 1.5; }
+  [data-frame] .v2-plate-meta { margin: 0.4rem 0 0.9rem; padding-bottom: 0.8rem; line-height: 1.5; }
 }
