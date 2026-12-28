@@ -18,7 +18,7 @@ A name never changes once another row uses it. The files behind it can move: cha
 
 | Part | What it is | Relies on | Its home |
 |---|---|---|---|
-| work | An artwork in the catalogue. One design, however many pieces are made of it. Its pictures, price and story hang here | nothing | `data/mockData.ts` |
+| work | An artwork in the catalogue. One design, however many pieces are made of it. Its pictures, price and story hang here. A work Adrian adds in Studio (`/admin/new-work`) joins the same list | nothing | `data/mockData.ts`, `utils/addedWorks.ts` |
 | piece | One physical object, with its permanent public code. The registry is its record | `art:part:work` `art:ruling:G28` `art:ruling:P10` | `functions/api/_lib/artworkRegistration.js` |
 | ledger | The open record of every piece, as one plain text file: written in, first keeper, passed on. Never a name, a secret code or a price | `art:part:piece` `art:ruling:H30` `art:ruling:H18` | `utils/openLedger.ts` |
 | plate | The engraved plate on a piece. Its `/qr/` address opens the piece's page | `art:part:piece` `art:ruling:P10` | `functions/qr/[number].js` |
