@@ -176,8 +176,8 @@ test('opening: the tag card sits in the centre with no text links under it, and 
   expect(tag!.y + tag!.height).toBeLessThanOrEqual(900);
   await page.locator('[data-pullback="scroll"]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56));
   await expect(page.locator('[data-pullback-side="left"] [data-feature="made"]')).toHaveAttribute('href', '/making');
-  // R24, 17 December 2026: the five steps in his order (designed, drawn, cut, airbrushed, crystal), each a way into the making.
-  expect(await page.locator('[data-pullback-side="left"] ol [data-feature]').evaluateAll((els) => els.map((el) => el.getAttribute('data-feature')))).toEqual(['designed', 'drawn', 'cutting', 'painting', 'crystals']);
+  // R47, 28 December 2026: the five steps in his order (drawn, designed, cut, painted, crystals), each a way into the making.
+  expect(await page.locator('[data-pullback-side="left"] ol [data-feature]').evaluateAll((els) => els.map((el) => el.getAttribute('data-feature')))).toEqual(['drawn', 'designed', 'cutting', 'painting', 'crystals']);
   await expect(page.locator('[data-pullback-side="left"] [data-feature="cutting"]')).toHaveAttribute('href', '/making#cutting');
   await expect(page.locator('[data-pullback-side="right"] [data-opening-enter] a')).toHaveAttribute('href', /metamorphosis/i);
   await expect(page.locator('[data-pullback-sides-narrow]')).toBeHidden();
