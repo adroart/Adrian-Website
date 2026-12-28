@@ -43,15 +43,15 @@ export function featuresOf(work: Artwork): PieceFeature[] {
 }
 
 /**
- * The opening's five steps, fixed, in Adrian's order (17 December 2026): designed on
- * the computer, drawn by hand, cut, airbrushed by hand, crystal. The panel exists
+ * The opening's five steps, fixed, in Adrian's order (28 December 2026): drawn with his
+ * hands, designed on the computer, cut, painted by airbrush, crystals. The panel exists
  * because "a lot of people think what I do could be AI generated, it's not physical,
  * it's not real". There is no footage yet of the designing or the drawing, so those
  * two are rows of words and show no picture: nothing here is invented.
  */
 export const OPENING_STEPS: PieceFeature[] = [
-  { key: 'designed', ...OPENING_MAKING.steps.designed, to: MAKING_DOOR },
   { key: 'drawn', ...OPENING_MAKING.steps.drawn, to: door('sketch') },
+  { key: 'designed', ...OPENING_MAKING.steps.designed, to: MAKING_DOOR },
   { key: 'cutting', ...OPENING_MAKING.steps.cutting, film: CHAPTERS.cutting, to: door('cutting') },
   { key: 'painting', ...OPENING_MAKING.steps.painting, film: CHAPTERS.painting, to: door('painting') },
   { key: 'crystals', ...OPENING_MAKING.steps.crystals, film: CHAPTERS.crystals, to: door('crystals') },

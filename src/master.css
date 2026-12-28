@@ -1424,8 +1424,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-invocation { display: flex; flex-direction: column; gap: 0.9rem; margin-bottom: 0.75rem; }
 .v2-invocation-line { line-height: 1.6; color: var(--color-v2-ink); }
 .v2-invocation-line, .v2-invocation-go {
-  opacity: clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.022) * 20), 1);
-  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.022) * 20), 1)) * 0.75rem));
+  opacity: clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.018) * 20), 1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.018) * 20), 1)) * 0.75rem));
 }
 /* While the piece is held, the two columns drift: the left rises, the right settles (not when they hang framed, see the end of the file). */
 @media (min-width: 64rem) {
