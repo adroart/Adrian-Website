@@ -3631,3 +3631,23 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 @media (min-width: 64rem) {
   [data-frame] .v2-invocation-line, [data-frame] .v2-invocation-line:first-child { color: var(--color-v2-ink); }
 }
+
+/* The label beside the first piece is its name and what it is, close to its line (Adrian, 28 December 2026). */
+@media (min-width: 64rem) {
+  [data-frame] .v2-opening-enter .v2-plate-meta { margin-top: 0.25rem; padding-bottom: 0.45rem; }
+}
+
+/* On a computer his line to the person looking stands large and alone in the centre, under the film, apart from what he
+   does (Adrian, 28 December 2026). The film gives up the height the line needs, at its own shape. */
+@media (min-width: 64rem) {
+  .v2-opening-first { --first-band: 14.5rem; }
+  .v2-first-band { grid-template-areas: 'feel feel' 'who ways' 'line ways'; padding-top: 1.1rem; }
+  .v2-first-feel { display: block; grid-area: feel; margin: 0 0 0.35rem; text-align: center; font-size: clamp(1.5rem, 2.4vw, 2.5rem); line-height: 1.25; color: var(--color-v2-title); }
+  .v2-first-line .v2-first-key { display: none; }
+}
+@media (min-width: 80rem) and (min-height: 55rem) {
+  .v2-opening-first { --first-band: 13.75rem; }
+  .v2-first-band { grid-template-areas: 'feel feel feel' 'who line ways'; row-gap: 1.6rem; padding-top: 1.6rem; }
+  .v2-first-feel { margin: 0; }
+  .v2-first-line { margin-inline: clamp(1.75rem, 3cqi, 3.5rem) 0; padding-left: clamp(1.75rem, 3cqi, 3.5rem); }
+}

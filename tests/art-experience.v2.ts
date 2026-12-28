@@ -2137,7 +2137,7 @@ test('the grid in four pictures on a piece; the opening speaks to the person fir
   await page.goto('/');
   const key = page.locator('[data-first-feel]:visible, [data-first-key]:visible');
   await expect(key).toHaveCount(1);
-  await expect(key).toHaveText('Art is the reminder, and you are the key.');
+  await expect(key).toHaveText('Art is the door and you are the key.');
   const whole = page.locator('[data-opening-whole]');
   await expect(whole.locator('[data-whole-door="art"]')).toHaveAttribute('href', '/creations');
   await expect(whole.locator('[data-whole-door="cards"]')).toHaveAttribute('href', 'https://mandalacodes.com');

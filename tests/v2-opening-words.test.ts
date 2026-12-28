@@ -3,10 +3,10 @@ import { test } from 'node:test';
 
 import { OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_INVOCATION } from '../data/v2/openingWords';
 
-test('the words beside the first piece are the intro as Adrian settled it on 28 December 2026', () => {
+test('the words beside the first piece are the intro as Adrian spoke it, 13:07 UTC 28 December 2026', () => {
   assert.equal(
     OPENING_INVOCATION.lines.join(' '),
-    "Every creation holds a meaning. It doesn’t need to be explained. It expresses a feeling, emerging from the depth of the Mystery. Give it space, and you will feel it. A shift. A curiosity. Wonder. Through creation, my mind leaves and I enter a current, beyond thought. The thoughts come later. But the present is now, found in the contour of every curve.",
+    'Every creation holds a meaning, with no need for an explanation. It expresses something else, which emerges from the depth of the Mystery. Give it space and you will feel it. A shift, curiosity, wonder. Through creation, my mind leaves and I enter a current found beyond thought. The thoughts come later. But the present is now. I find it in the contour of every curve.',
   );
 });
 
@@ -18,5 +18,5 @@ test('the words over the globe and the last line are what Adrian wrote on 28 Dec
 });
 
 test('the first screen speaks to the person looking, in the line Adrian wrote on 28 December 2026', () => {
-  assert.equal(OPENING_FIRST.feel, 'Art is the reminder, and you are the key.');
+  assert.equal(OPENING_FIRST.feel, 'Art is the door and you are the key.');
 });
