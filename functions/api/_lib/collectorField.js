@@ -1,5 +1,5 @@
 import { TRUSTED_ATLAS_PLACES } from '../../../data/atlasPlaces.ts';
-import { FULL_ARCHIVE } from '../../../data/mockData.ts';
+import { workById } from '../../../data/mockData.ts';
 import {
   GRID_EMBER_GLOW,
   GRID_NEUTRAL_SIZE,
@@ -15,7 +15,6 @@ export const COLLECTOR_FIELD_DIM_BRIGHTNESS = GRID_EMBER_GLOW;
 export const COLLECTOR_FIELD_NEUTRAL_MARKER_SIZE = GRID_NEUTRAL_SIZE;
 
 const trustedPlaces = new Map(TRUSTED_ATLAS_PLACES.map((place) => [place.id, place]));
-const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
 
 /*
  * The Resonant Grid, as Adrian ruled it (canon/system/grid.md): the dot's
@@ -26,7 +25,7 @@ const catalogueById = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
  * only price is the catalogue's.
  */
 function markerSizeForPiece(artworkId, editionNumber) {
-  return markerSizeFor(pieceSizing(catalogueById.get(artworkId), editionNumber));
+  return markerSizeFor(pieceSizing(workById(artworkId), editionNumber));
 }
 
 function nonNegativeCount(value) {

@@ -26,6 +26,7 @@ type AdminOverview = {
 };
 
 const START_NEW = [
+  { label: 'Add a new work to the site', href: '/admin/new-work' },
   { label: 'Register an artwork', href: '/admin/register' },
   { label: 'Create invoice', href: '/admin/invoices?mode=create' },
   { label: 'Build a viewing', href: '/admin/viewings?mode=create' },

@@ -44,7 +44,7 @@
  *   - A way to reach someone (Instagram, website, email) can be taken down on
  *     its own, by the same rules, leaving the words (G68, migration 067).
  */
-import { FULL_ARCHIVE } from '../../../data/mockData.ts';
+import { workById } from '../../../data/mockData.ts';
 import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
 import { LINK_KINDS, readSharedPeople, readTags } from './collectorLinks.js';
 import {
@@ -70,8 +70,7 @@ export const WALL_PER_DAY = 30;
 /** The only grounds on which a holder may take words off a piece's fire. */
 export const ABUSE = ['hateful', 'sexual', 'spam', 'private'];
 
-const works = new Map(FULL_ARCHIVE.map((art) => [art.id, art.title]));
-const titleOf = (artworkId) => works.get(artworkId) ?? 'a piece';
+const titleOf = (artworkId) => workById(artworkId)?.title ?? 'a piece';
 
 function coded(code) {
   const error = new Error(code);
@@ -88,7 +87,7 @@ function rows(result) {
 }
 
 export function isWallWork(artworkId) {
-  return typeof artworkId === 'string' && works.has(artworkId);
+  return workById(artworkId) !== undefined;
 }
 
 /** A wall is named by a catalogue work, or by one physical piece's public code. */

@@ -151,6 +151,10 @@ function statedSize(
     return { widthCm: cm, heightCm: cm, measured: false };
   }
 
+  // A size that names both sides, width first ("71 cm x 58 cm", as works added in Studio say it).
+  const both = size.match(/^(\d+(?:\.\d+)?)\s*cm\s*x\s*(\d+(?:\.\d+)?)\s*cm$/i);
+  if (both) return { widthCm: Number(both[1]), heightCm: Number(both[2]), measured: false };
+
   const text = art.dimensions ?? '';
   const cms = [...text.matchAll(/(\d+(?:\.\d+)?)\s*cm/gi)].map((m) => Number(m[1]));
   if (cms.length >= 2) return { widthCm: cms[0], heightCm: cms[1], measured: false };

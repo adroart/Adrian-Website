@@ -20,6 +20,7 @@ const catalog = [{
 const tier = (price: number, name: string) => ({ price, stripePriceId: `price_synthetic_${name}` });
 before(() => mock.module('../data/mockData', { namedExports: {
   FULL_ARCHIVE: catalog,
+  workById: (id: string) => catalog.find((one) => one.id === id),
   MADE_TO_ORDER_ADD_ONS: {
     crystals: { small: tier(10, 'crystals_small'), medium: tier(20, 'crystals_medium'), large: tier(30, 'crystals_large') },
     woodFrame: { small: tier(10, 'frame_small'), medium: tier(20, 'frame_medium'), large: tier(30, 'frame_large') },

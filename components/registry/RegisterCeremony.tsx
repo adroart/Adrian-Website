@@ -759,7 +759,7 @@ const RegisterCeremony: React.FC<{ onStepChange?: (step: Step) => void }> = ({ o
           />
         </div>
         <Note top={18}>
-          A new work lives only in the registry until it joins the public catalog.
+          This names it in your registry. To show it among your works, open Add a new work in Studio afterwards.
         </Note>
         {wrongNote}
         <Spacer />

@@ -1,5 +1,6 @@
 
 import { Artwork, AvailabilityStatus, Collection, Product, Story, Track } from '../types';
+import { joinCatalogue, previewedWork } from '../utils/addedWorks.ts';
 
 // --- MADE-TO-ORDER ADD-ON PRICING ---
 // All prices are [DUMMY] placeholders. Replace before going live.
@@ -3345,6 +3346,26 @@ export const FULL_ARCHIVE: Artwork[] = [
     },
 
 ];
+
+/**
+ * Works Adrian adds in Studio join the catalogue here (utils/addedWorks.ts):
+ * in the browser from the script at /api/added-works, which runs before this,
+ * and on the server from functions/api/_middleware.js.
+ */
+export function setAddedWorks(works: unknown): void {
+    joinCatalogue(FULL_ARCHIVE, works);
+}
+
+/** A work by its id, added works included. Use this on the server, never a map made once. */
+export function workById(id: unknown): Artwork | undefined {
+    return typeof id === 'string' ? FULL_ARCHIVE.find((art) => art.id === id) : undefined;
+}
+
+if (typeof window !== 'undefined') {
+    const shown = (window as { __ADDED_WORKS__?: unknown }).__ADDED_WORKS__;
+    const trying = previewedWork();
+    setAddedWorks([...(trying ? [trying] : []), ...(Array.isArray(shown) ? shown : [])]);
+}
 
 // --- COLLECTIONS ---
 // Used by the Creations landing page to surface sub-groupings within a category.

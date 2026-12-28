@@ -1,14 +1,12 @@
 /** Shared rules for the physical_originals table (migration 053). */
-import { FULL_ARCHIVE } from '../../../data/mockData.ts';
+import { workById } from '../../../data/mockData.ts';
 
 export const ORIGINAL_STATUSES = ['available', 'reserved', 'collected', 'withdrawn'];
 export const PUBLIC_STATUSES = ['available', 'reserved', 'collected'];
 const ONE_SIZE = 'one size';
 
-const catalogue = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
-
 export function catalogueSizes(artworkId) {
-  const art = catalogue.get(artworkId);
+  const art = workById(artworkId);
   if (!art) return null;
   const variants = art.sizeVariants ?? art.madeToOrderSizes;
   return variants?.length ? variants.map((v) => v.size) : [ONE_SIZE];

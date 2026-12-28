@@ -76,6 +76,8 @@
     </div>
     <div class="noise-overlay"></div>
     <!-- Analytics: Cloudflare Web Analytics enabled via Cloudflare Dashboard (no script tag needed) -->
+    <!-- The works Adrian added in Studio (utils/addedWorks.ts). Runs before the site; without it the site is as built. -->
+    <script defer src="/api/added-works"></script>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

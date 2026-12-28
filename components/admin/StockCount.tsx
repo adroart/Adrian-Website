@@ -42,9 +42,6 @@ const ERROR_WORDS: Record<string, string> = {
   invalid_size: 'That size is not one of this artwork’s sizes.',
 };
 
-const titles = new Map(FULL_ARCHIVE.map((art) => [art.id, art]));
-const works = FULL_ARCHIVE.map((art) => ({ value: art.id, title: art.title, note: art.id }));
-
 async function call(url: string, init?: RequestInit) {
   const response = await fetch(url, { credentials: 'include', ...init });
   const data = await response.json().catch(() => ({}));
@@ -56,6 +53,9 @@ const pieceWords = (piece: Registered) =>
   `number ${piece.number}${piece.held ? ', with its keeper' : ', registered'}`;
 
 const StockCount: React.FC = () => {
+  // Made here, not once for the whole visit: a work added in Studio a moment ago can be counted at once.
+  const titles = useMemo(() => new Map(FULL_ARCHIVE.map((art) => [art.id, art])), []);
+  const works = useMemo(() => FULL_ARCHIVE.map((art) => ({ value: art.id, title: art.title, note: art.id })), []);
   const [originals, setOriginals] = useState<Original[]>([]);
   const [registered, setRegistered] = useState<Registered[]>([]);
   const [loaded, setLoaded] = useState(false);
