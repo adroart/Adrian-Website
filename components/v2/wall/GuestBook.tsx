@@ -31,6 +31,7 @@ export const BOOK = {
   send: 'Send it',
   sent: 'It is on its way to them.',
   first: 'The first words it held',
+  afar: 'from afar',
 };
 
 /** Sends a letter to whoever left these words; null when it went, else what to say. */
@@ -55,7 +56,7 @@ export const Signature: React.FC<{ writer: WallWriter; createdAt?: string; first
     {first && <p className="v2-glass-when" data-wall-first>{BOOK.first}</p>}
     <p className="v2-glass-who">
       <span className="v2-glass-name">{writer.name}</span>
-      {createdAt && <span className="v2-glass-when">{whenSaid(createdAt)}{from && ' · mandalacodes.com'}</span>}
+      {createdAt && <span className="v2-glass-when">{whenSaid(createdAt)}{from && ' · mandalacodes.com'}{writer.afar && !from && ` · ${BOOK.afar}`}</span>}
     </p>
     {writer.about && <p className="v2-glass-when">{writer.about}</p>}
     {writer.openTo && <p className="v2-glass-when">{writer.openTo}</p>}

@@ -222,6 +222,17 @@ describe('a guest with no account (Adrian, 23 December 2026, G62)', () => {
     await assert.rejects(postAsGuest(env, { token: TOKEN, artworkId: 'UL-102', body: 'Hi.', ipHash: IP, now: T(1) }), /guests_not_here/);
   });
 
+  it('takes a few words from anywhere for the piece on the opening, with no account, marked as left from afar', async () => {
+    const { env } = setup();
+    await postAsGuest(env, { token: TOKEN, artworkId: 'SIG-112', body: 'My grandmother.', name: 'Noor', ipHash: IP, now: T(1) });
+    const wall = await readWall(env, { artworkId: 'SIG-112', viewer: await guestIdFor(TOKEN) });
+    assert.equal(wall.posts.length, 1);
+    assert.equal(wall.posts[0].mine, true);
+    assert.deepEqual(wall.posts[0].writer, { name: 'Noor', tag: null, links: [], guest: true, afar: true });
+    const elsewhere = await readWall(env, { artworkId: 'UL-102' });
+    assert.equal(elsewhere.posts.length, 0);
+  });
+
   it('drops what a machine fills in the field no person sees, and refuses a handle Instagram would not take', async () => {
     const { db, env } = setup();
     await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
