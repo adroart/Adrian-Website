@@ -2114,7 +2114,7 @@ test('the opening passes from the works to the commission, his words and the wri
   // Arrived, every word is lit.
   const dim = await quote.evaluate((el) => [...el.querySelectorAll('span > span')].filter((s) => Number(getComputedStyle(s).opacity) < 0.99).length);
   expect(dim).toBe(0);
-  await expect(page.locator('.v2-pass-thread')).toHaveCount(2);
+  await expect(page.locator('.v2-pass-thread')).toHaveCount(3);
 });
 
 test('an address that leads nowhere says so in the tab, for a piece, a room and a writing', async ({ page }) => {
@@ -2123,4 +2123,23 @@ test('an address that leads nowhere says so in the tab, for a piece, a room and 
     await page.goto(path);
     await expect(page).toHaveTitle(/^Page not found/);
   }
+});
+
+test('the grid in four pictures on a piece; the opening speaks to the person first and ends with the art, the cards and the tea', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  const intro = page.locator('[data-grid-intro]');
+  await expect(intro.locator('[data-moment]')).toHaveCount(4);
+  // The art keeps its own shape in every picture.
+  await intro.scrollIntoViewIfNeeded();
+  const skew = await intro.locator('[data-moment] img').evaluateAll(async (all) => Promise.all((all as HTMLImageElement[]).map(async (i) => { i.loading = 'eager'; await i.decode(); return Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight); })));
+  for (const s of skew) expect(s).toBeLessThan(0.03);
+  await page.goto('/');
+  const key = page.locator('[data-first-feel]:visible, [data-first-key]:visible');
+  await expect(key).toHaveCount(1);
+  await expect(key).toHaveText('Art is the reminder, and you are the key.');
+  const whole = page.locator('[data-opening-whole]');
+  await expect(whole.locator('[data-whole-door="art"]')).toHaveAttribute('href', '/creations');
+  await expect(whole.locator('[data-whole-door="cards"]')).toHaveAttribute('href', 'https://mandalacodes.com');
+  await expect(whole.locator('[data-whole-door="tea"]')).toHaveAttribute('href', 'https://www.teajia.com');
 });

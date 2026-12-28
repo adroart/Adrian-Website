@@ -1,18 +1,19 @@
 /**
- * The few lines beside the forming piece on the opening, invoking it and inviting
- * the visitor in (Adrian, 17 December 2026: "How it is made" and "Step into this
- * piece" frame the piece in the centre, like a talk about the artwork and what it
- * means, "a few lines invoking the artwork and inviting someone in").
+ * The words beside the forming piece on the opening, written by Adrian for this place
+ * on 28 December 2026. The piece speaks of being felt, then of how it comes; the grid
+ * is a second door, over the globe (OPENING_ATLAS): "If someone is not interested in
+ * this grid, maybe it doesn't speak to them. It's also about the feeling of the art,
+ * the connection of the art, the process" (27 December).
  *
- * PROPOSED wording, not yet approved by Adrian: there are no words of his on record
- * for Metamorphosis. Change the lines here only; the page reads them as they are.
+ * His words, whole and in his order; only two commas were moved or added ("holds a
+ * meaning however often, they" and "insight a curiosity"). Change them only for him.
  */
 export const OPENING_INVOCATION = {
-  status: 'proposed' as 'proposed' | 'approved',
   lines: [
-    'Every becoming begins in the dark.',
-    'Layer by layer the wood is cut, painted and joined, until wings open where there were none.',
-    'Stay with it a while. Let it ask what in you is ready to change.',
+    "Every creation holds a meaning, however often they don't need to be explained. They express a feeling emerging from the depth of the mystery.",
+    'If you give it space, you will feel it. Sometimes a shift, alignment, insight, a curiosity or wonder.',
+    'In creation my mind leaves and I enter a current. Moving with a stream of inspiration, beyond thought.',
+    'The thoughts come later, but the present is now, and it is found in every curve.',
   ],
   invite: 'Step into this piece',
   /** The plate's small title, the same place as "How it is made" on the left (18 December: how the sides fit together). */
@@ -53,10 +54,12 @@ export const OPENING_MAKING = {
 export const OPENING_ATLAS = {
   eyebrow: 'The Atlas',
   title: 'Every piece, a light',
-  /** His, from the live home page (he pasted it in his 03:07 note to tie into the globe). */
-  his: 'My creations bring people together. They have a way of speaking directly through the heart.',
-  /** PROPOSED: what the Atlas is, until he writes it. */
-  what: 'Every piece lives somewhere on this globe as a light. The people who keep them leave their dreams beside it, and the land around it begins to glow.',
+  /**
+   * His, written for this place on 28 December 2026, whole and in order. Only slips of
+   * the dictation were mended: "it's light", "peace", "continues news to remind" (continuously, he confirmed), "is one of".
+   */
+  his: 'When you infuse your love into this art, its light shines brighter. The layers increase, and its meaning deepens.',
+  what: 'And your piece holds that as you feel it. It continuously reminds you of what it contains, and one day when we leave this planet, our love is still found, as one of the many layers of this artwork.',
   walk: 'Walk the globe',
   dreams: 'Read the dreams',
 };
@@ -100,6 +103,11 @@ export const OPENING_FIRST = {
   eyebrow: 'Multidimensional art, made by hand',
   name: 'Adrian Rasmussen',
   line: 'From intimate talismans to immersive spaces. Woven from light, geometry, and intention.',
+  /** His, written for this place on 28 December 2026. It speaks to the person looking. */
+  feel: 'Art is the reminder, and you are the key.',
   works: { label: 'Explore the works', to: '/creations' },
   artist: { label: 'Commission a piece', to: '/commission' },
 };
+
+/** What the opening leaves a visitor with, above the three ways in. His, the last line of what he wrote on 28 December 2026. */
+export const OPENING_CLOSE = 'Honor the past, live in the present, and create for the future.';

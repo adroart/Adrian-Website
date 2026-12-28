@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { OPENING_WORK, physicalFor } from '../../../data/v2/experience';
-import { OPENING_ATLAS, OPENING_FIRST, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
+import { OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_COMMISSION, OPENING_INVOCATION, OPENING_WRITINGS } from '../../../data/v2/openingWords';
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -15,6 +15,7 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures, { OPENING_STEPS } from './PieceFeatures';
 import OpeningField from './OpeningField';
+import WholeDoors from '../foundation/WholeDoors';
 import WritingsFeature from '../writings/WritingsFeature';
 import { passWords, usePassages } from '../foundation/usePassages';
 
@@ -85,7 +86,7 @@ const OpeningPage: React.FC = () => {
       <p className="v2-plate-title" aria-hidden="true" data-forming-clear>{displayTitle(work)}</p>
       <p className="v2-plate-meta v2-data" data-forming-clear>{metaLine(work)}</p>
       {/* The talk about the piece: a few lines that invoke it, each arriving as it forms, then the way in. */}
-      <div className="v2-invocation" data-invocation>
+      <div className="v2-invocation" style={{ '--n': OPENING_INVOCATION.lines.length } as React.CSSProperties} data-invocation>
         {OPENING_INVOCATION.lines.map((line, i) => (
           <p key={line} className="v2-invocation-line font-body" style={{ '--i': i } as React.CSSProperties}>{line}</p>
         ))}
@@ -155,11 +156,14 @@ const OpeningPage: React.FC = () => {
           {/* His line, word for word; each of its sentences keeps to its own lines. */}
           <p className="v2-first-line font-body text-v2-ink">
             {OPENING_FIRST.line.split(/(?<=\.)\s+/).map((sentence) => <span key={sentence}>{sentence} </span>)}
+            <span className="v2-first-key" data-first-key>{OPENING_FIRST.feel}</span>
           </p>
           <div className="v2-first-ways">
             <Link to={OPENING_FIRST.works.to} className="v2-first-way v2-first-way-main" data-first-way="works">{OPENING_FIRST.works.label} <span aria-hidden="true">→</span></Link>
             <Link to={OPENING_FIRST.artist.to} className="v2-first-way" data-first-way="artist">{OPENING_FIRST.artist.label} <span aria-hidden="true">→</span></Link>
           </div>
+          {/* On a phone the screen has room left under the two ways: one line to the person looking, and a thread leading down to the piece. */}
+          <p className="v2-first-feel font-body text-v2-ink" data-first-feel>{OPENING_FIRST.feel}</p>
         </div>
       </section>
 
@@ -212,6 +216,15 @@ const OpeningPage: React.FC = () => {
         {/* Borrowed from the live home page (19 Dec): the featured story large with its picture, three beside it. */}
         <div className="w-full v2-pass v2-pass-rise v2-pass-opens" data-pass>
           <WritingsFeature eyebrow={OPENING_WRITINGS.eyebrow} title="From the writings" line={OPENING_WRITINGS.line} go={OPENING_WRITINGS.go} />
+        </div>
+      </section>
+
+      <span className="v2-pass v2-pass-thread" data-pass aria-hidden="true" />
+      {/* 7 · His last line, then the three ways in: the art, the cards and the tea. */}
+      <section aria-label="The art, the cards and the tea" className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-14 pb-20 md:pb-28 flex flex-col items-center gap-16 md:gap-20" data-opening-whole>
+        <p className="font-body text-xl md:text-2xl leading-relaxed text-v2-title text-center text-balance max-w-[34ch]" data-opening-close>{OPENING_CLOSE}</p>
+        <div className="w-full">
+          <WholeDoors />
         </div>
       </section>
 

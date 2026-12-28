@@ -1424,8 +1424,8 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-invocation { display: flex; flex-direction: column; gap: 0.9rem; margin-bottom: 0.75rem; }
 .v2-invocation-line { line-height: 1.6; color: var(--color-v2-ink); }
 .v2-invocation-line, .v2-invocation-go {
-  opacity: clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.03) * 20), 1);
-  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.03) * 20), 1)) * 0.75rem));
+  opacity: clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.022) * 20), 1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--formed, 1) - 0.86 - var(--i, 0) * 0.022) * 20), 1)) * 0.75rem));
 }
 /* While the piece is held, the two columns drift: the left rises, the right settles (not when they hang framed, see the end of the file). */
 @media (min-width: 64rem) {
@@ -1437,7 +1437,7 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 @media (max-width: 63.99rem) {
   .v2-invocation { display: grid; margin-bottom: 0.5rem; min-height: 4.8em; align-items: end; }
   .v2-invocation-line { grid-area: 1 / 1; font-size: inherit; text-shadow: 0 1px 12px #000, 0 0 3px #000;
-    opacity: clamp(0, min(calc((var(--talk, 0) * 3 - var(--i, 0)) * 5), calc((var(--i, 0) + 1 - var(--talk, 0) * 3) * 5 + var(--last, 0) * 9)), 1);
+    opacity: clamp(0, min(calc((var(--talk, 0) * var(--n, 3) - var(--i, 0)) * 5), calc((var(--i, 0) + 1 - var(--talk, 0) * var(--n, 3)) * 5 + var(--last, 0) * 9)), 1);
     transform: none; }
   .v2-invocation-line:last-child { --last: 1; }
 }
@@ -2722,7 +2722,7 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
   [data-frame] .v2-hang-body { min-height: var(--art-h, 21.5rem); }
   [data-frame] .v2-invocation { gap: 1rem; }
   [data-frame] .v2-invocation-line { font-size: var(--text-base); line-height: 1.65; text-wrap: pretty; }
-  [data-frame] .v2-invocation-line:first-child { font-size: var(--text-xl); line-height: 1.4; color: var(--color-v2-title); }
+  [data-frame] .v2-invocation-line:first-child { color: var(--color-v2-title); }
 }
 /* Short wide screens: the picture and the rows tighten so the plate stays the height of the art. */
 @media (min-width: 64rem) and (max-height: 50rem) {
@@ -3559,4 +3559,70 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 .admin-shell input[type='checkbox'],
 .admin-shell input[type='radio'] {
   accent-color: #b98a4e;
+}
+
+/* The project in four pictures (components/v2/foundation/FourMoments.tsx) and the three ways in (WholeDoors.tsx).
+   On a phone each picture stands beside its line; on a wide screen the four stand in a row. */
+.v2-four { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 1.5rem; text-align: left; }
+.v2-four > li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+.v2-four-picture { position: relative; width: 100%; aspect-ratio: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.v2-four-picture > img { position: relative; max-width: 88%; max-height: 88%; width: auto; height: auto; object-fit: contain; }
+.v2-four [data-moment='words'] .v2-four-picture > img { max-width: 66%; max-height: 66%; align-self: start; }
+.v2-four [data-moment='fire'] .v2-four-picture > img { max-width: 62%; max-height: 62%; }
+.v2-four-writing, .v2-four-earth { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--color-v2-title); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.v2-four-earth { stroke-width: 1.2; }
+.v2-four-faint { opacity: 0.35; }
+.v2-four [data-moment='fire'] .v2-four-picture::before { content: ''; position: absolute; inset: -14%; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-v2-globe-light) 85%, transparent) 0, color-mix(in srgb, var(--color-v2-globe-glow) 72%, transparent) 42%, color-mix(in srgb, var(--color-v2-globe-glow) 34%, transparent) 62%, color-mix(in srgb, var(--color-v2-globe-glow) 11%, transparent) 80%, transparent 100%); }
+.v2-four > li > p { text-wrap: balance; }
+@media (min-width: 48rem) {
+  .v2-four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem; text-align: center; }
+  .v2-four > li { grid-template-columns: 1fr; align-content: start; gap: 1.25rem; }
+  .v2-four-picture { width: min(100%, 14rem); margin-inline: auto; }
+  .v2-four > li > p { max-width: 24ch; margin-inline: auto; }
+}
+.v2-whole-doors { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; text-align: left; }
+.v2-whole-door { display: flex; flex-direction: column; gap: 0.6rem; height: 100%; padding-block: 1.5rem; border-top: 1px solid var(--color-v2-line); color: inherit; text-decoration: none; }
+.v2-whole-go { margin-top: auto; padding-top: 0.4rem; color: var(--color-v2-title); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.v2-whole-door:hover .v2-whole-go, .v2-whole-door:focus-visible .v2-whole-go { text-decoration-thickness: 2px; }
+@media (min-width: 48rem) { .v2-whole-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; } }
+/* The first screen on a phone: the room under the two ways holds one line to the person looking, with a thread of light leading down (D21's thread). */
+.v2-first-feel { display: none; }
+.v2-first-line .v2-first-key { margin-top: 0.5rem; color: var(--color-v2-title); } /* everywhere else it follows his line */
+@media (max-width: 39.99rem) and (min-height: 40rem) {
+  .v2-first-line .v2-first-key { display: none; }
+  .v2-first-feel { display: block; order: 2; margin: 0; max-width: 28ch; font-size: var(--text-body); line-height: 1.6; text-wrap: balance; }
+  .v2-first-feel::after { content: ''; display: block; width: 1px; height: 3.25rem; margin: 1rem auto 0; background: linear-gradient(to bottom, transparent, var(--color-v2-title) 40%, transparent); box-shadow: 0 0 8px rgb(255 226 180 / 0.55); }
+  .v2-first-band::after { order: 1; flex-grow: 1; }
+}
+
+/* On a phone the words beside the piece get scroll of their own (READ_ROOM in PullBack.tsx). */
+.v2-pullback[data-reads] { height: 560svh; }
+/* On a phone the sentences need the room, so the plate leaves off its small label and never touches the art. */
+@media (max-width: 63.99rem) {
+  .v2-pullback[data-reads] .v2-pullback-right .v2-plate-head { display: none; }
+}
+@media (max-width: 63.99rem) and (max-height: 47.5rem) {
+  .v2-pullback[data-reads] .v2-pullback-piece { width: min(70vw, 24svh); }
+}
+/* On a short laptop screen his words stand closer, so the piece's name above them stays clear of the menu. */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  [data-frame] .v2-invocation { gap: 0.55rem; margin-bottom: 0.5rem; }
+  [data-frame] .v2-invocation-line { font-size: 0.875rem; line-height: 1.5; }
+  [data-frame] .v2-plate-meta { margin: 0.4rem 0 0.9rem; padding-bottom: 0.8rem; line-height: 1.5; }
+}
+/* His words over the globe (28 December) are longer than the line they replaced, so on a phone the globe draws back
+   and rises a little more as they arrive, and the two ways stand side by side: the words stay below the Earth (R39). */
+@media (max-width: 47.99rem) {
+  .v2-pullback[data-reads] .v2-pullback-globe { --drop: -17svh; --back: 0.12; transform: translateY(calc(var(--settle, 0) * var(--drop))) scale(calc(1 - var(--settle, 0) * var(--back))); }
+  [data-opening-atlas] .v2-atlas-ways-body { flex-direction: row; flex-wrap: nowrap; align-items: center; column-gap: 1rem; }
+  [data-opening-atlas] .v2-atlas-ways-body .v2-tag-enter { white-space: nowrap; letter-spacing: 0.1em; }
+  .v2-tag.v2-label[data-opening-atlas] { padding-inline: 0.5rem; }
+  [data-opening-atlas] .v2-atlas-ways-body .v2-label-main { padding-inline: 0.9rem; align-self: center; }
+}
+@media (max-width: 47.99rem) and (max-height: 47.5rem) {
+  .v2-pullback[data-reads] .v2-pullback-globe { --drop: -23svh; --back: 0.36; }
+  .v2-tag.v2-label[data-opening-atlas] { gap: 0.6rem; padding-block: 1rem; }
+  [data-opening-atlas] .v2-tag-body { gap: 0.6rem; }
+  [data-opening-atlas] .v2-tag-body > .font-body { font-size: 0.9375rem; line-height: 1.5; }
+  [data-opening-atlas] .v2-tag-body > .font-body + .font-body { font-size: 0.8125rem; }
 }

@@ -202,7 +202,7 @@ const PiecePage: React.FC = () => {
 
       <AtlasReveal work={{ id: art.id, title: displayTitle(art) }} related={related} />
 
-      <div data-reveal><GridIntro workId={art.id} /></div>
+      <div data-reveal><GridIntro art={art} /></div>
 
       <div data-reveal><ClaimOrBuy workId={art.id} title={displayTitle(art)} base={piecePath(art)} /></div>
 
