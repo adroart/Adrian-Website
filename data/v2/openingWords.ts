@@ -56,10 +56,11 @@ export const OPENING_ATLAS = {
   title: 'Every piece, a light',
   /**
    * His, written for this place on 28 December 2026, whole and in order. Only slips of
-   * the dictation were mended: "it's light", "peace", "continues news to remind" (continuously, he confirmed), "is one of".
+   * the dictation were mended (and "holds that" became "connects you to that" on his yes, 28 December:
+   * "love isn't held", the piece is the way back to it, like a photo). Mended: "it's light", "peace", "continues news to remind" (continuously, he confirmed), "is one of".
    */
   his: 'When you infuse your love into this art, its light shines brighter. The layers increase, and its meaning deepens.',
-  what: 'And your piece holds that as you feel it. It continuously reminds you of what it contains, and one day when we leave this planet, our love is still found, as one of the many layers of this artwork.',
+  what: 'And your piece connects you to that as you feel it. It continuously reminds you of what it contains, and one day when we leave this planet, our love is still found, as one of the many layers of this artwork.',
   walk: 'Walk the globe',
   dreams: 'Read the dreams',
 };
