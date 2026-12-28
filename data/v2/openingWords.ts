@@ -5,15 +5,17 @@
  * this grid, maybe it doesn't speak to them. It's also about the feeling of the art,
  * the connection of the art, the process" (27 December).
  *
- * His words, whole and in his order; only two commas were moved or added ("holds a
- * meaning however often, they" and "insight a curiosity"). Change them only for him.
+ * His words, made shorter with him line by line the same day. "The Mystery" has a capital
+ * because it is a name, not a puzzle about what a piece means. The last line stands alone: "it's invoking people into the
+ * present moment here." Change them only for him.
  */
 export const OPENING_INVOCATION = {
   lines: [
-    "Every creation holds a meaning, however often they don't need to be explained. They express a feeling emerging from the depth of the mystery.",
-    'If you give it space, you will feel it. Sometimes a shift, alignment, insight, a curiosity or wonder.',
-    'In creation my mind leaves and I enter a current. Moving with a stream of inspiration, beyond thought.',
-    'The thoughts come later, but the present is now, and it is found in every curve.',
+    "Every creation holds a meaning. It doesn’t need to be explained. It expresses a feeling, emerging from the depth of the Mystery.",
+    'Give it space, and you will feel it. A shift. A curiosity. Wonder.',
+    'Through creation, my mind leaves and I enter a current, beyond thought.',
+    'The thoughts come later.',
+    'But the present is now, found in the contour of every curve.',
   ],
   invite: 'Step into this piece',
   /** The plate's small title, the same place as "How it is made" on the left (18 December: how the sides fit together). */
@@ -23,23 +25,21 @@ export const OPENING_INVOCATION = {
 /**
  * The panel on the other side of the piece: how it is made. Adrian, 17 December 2026:
  * "a lot of people think what I do could be AI generated, it's not physical, it's not
- * real. So this little panel on the side is really breaking it down." The five steps
- * and their order are his: "Design has to do with the computer setup. Drawn is hand.
- * Airbrush is also hand. Crystal would be cutting and shaping crystals." No step for
+ * real. So this little panel on the side is really breaking it down." No step for
  * putting it on the wall.
  *
- * The step names are his. The few words beside each name and the link at the foot are
- * PROPOSED, drawn from his sentences above, not yet approved by him.
+ * The steps, their order and the words beside them are his (28 December 2026: drawing comes
+ * first). The link at the foot is PROPOSED, not yet approved by him.
  */
 export const OPENING_MAKING = {
   status: 'proposed' as 'proposed' | 'approved',
   title: 'How it is made',
   steps: {
+    drawn: { name: 'Drawn', note: 'with my hands' },
     designed: { name: 'Designed', note: 'on the computer' },
-    drawn: { name: 'Drawn', note: 'by hand' },
     cutting: { name: 'Cut', note: 'layer by layer' },
-    painting: { name: 'Airbrushed', note: 'by hand' },
-    crystals: { name: 'Crystal', note: 'cut and shaped' },
+    painting: { name: 'Painted', note: 'by airbrush' },
+    crystals: { name: 'Crystals', note: 'cut and shaped' },
   },
   go: 'See the making',
 };

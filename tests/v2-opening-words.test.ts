@@ -3,10 +3,10 @@ import { test } from 'node:test';
 
 import { OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_INVOCATION } from '../data/v2/openingWords';
 
-test('the words beside the first piece are the intro Adrian wrote on 28 December 2026, whole and in order', () => {
+test('the words beside the first piece are the intro as Adrian settled it on 28 December 2026', () => {
   assert.equal(
     OPENING_INVOCATION.lines.join(' '),
-    "Every creation holds a meaning, however often they don't need to be explained. They express a feeling emerging from the depth of the mystery. If you give it space, you will feel it. Sometimes a shift, alignment, insight, a curiosity or wonder. In creation my mind leaves and I enter a current. Moving with a stream of inspiration, beyond thought. The thoughts come later, but the present is now, and it is found in every curve.",
+    "Every creation holds a meaning. It doesn’t need to be explained. It expresses a feeling, emerging from the depth of the Mystery. Give it space, and you will feel it. A shift. A curiosity. Wonder. Through creation, my mind leaves and I enter a current, beyond thought. The thoughts come later. But the present is now, found in the contour of every curve.",
   );
 });
 
