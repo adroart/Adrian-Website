@@ -3626,3 +3626,14 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
   [data-opening-atlas] .v2-tag-body > .font-body { font-size: 0.9375rem; line-height: 1.5; }
   [data-opening-atlas] .v2-tag-body > .font-body + .font-body { font-size: 0.8125rem; }
 }
+
+/* The words beside the first piece: one size and one colour (D10); the present is set apart by room alone (28 December 2026). */
+@media (min-width: 64rem) {
+  [data-frame] .v2-invocation { gap: 1.4rem; }
+  [data-frame] .v2-invocation-line, [data-frame] .v2-invocation-line:first-child { color: var(--color-v2-ink); text-wrap: balance; }
+  [data-frame] .v2-invocation-line:last-child { margin-top: 1.4rem; }
+}
+@media (min-width: 64rem) and (max-height: 50rem) {
+  [data-frame] .v2-invocation { gap: 1rem; }
+  [data-frame] .v2-invocation-line:last-child { margin-top: 1rem; }
+}

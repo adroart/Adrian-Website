@@ -6,7 +6,7 @@ import { OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_INVOCATION } from 
 test('the words beside the first piece are the intro as Adrian settled it on 28 December 2026', () => {
   assert.equal(
     OPENING_INVOCATION.lines.join(' '),
-    "Every creation holds a meaning. It doesn’t need to be explained. It expresses a feeling, emerging from the depth of the Mystery. Give it space, and you will feel it. A shift. A curiosity. Wonder. Through creation, my mind leaves and I enter a current, beyond thought. The thoughts come later. But the present is now, found in the contour of every curve.",
+    "Every creation holds a meaning. It doesn’t need to be explained. It expresses a feeling, emerging from the depth of the Mystery. Give it space, and you will feel it. The present is now, found in the contour of every curve.",
   );
 });
 

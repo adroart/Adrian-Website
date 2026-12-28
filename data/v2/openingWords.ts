@@ -7,15 +7,16 @@
  *
  * His words, made shorter with him line by line the same day. "The Mystery" has a capital
  * because it is a name, not a puzzle about what a piece means. The last line stands alone: "it's invoking people into the
- * present moment here." Change them only for him.
+ * present moment here." His fuller version adds, after "you will feel it": "A shift. A curiosity. Wonder.
+ * Through creation, my mind leaves and I enter a current, beyond thought. The thoughts
+ * come later. But the present is now". Change them only for him.
  */
 export const OPENING_INVOCATION = {
   lines: [
-    "Every creation holds a meaning. It doesn’t need to be explained. It expresses a feeling, emerging from the depth of the Mystery.",
-    'Give it space, and you will feel it. A shift. A curiosity. Wonder.',
-    'Through creation, my mind leaves and I enter a current, beyond thought.',
-    'The thoughts come later.',
-    'But the present is now, found in the contour of every curve.',
+    'Every creation holds a meaning. It doesn’t need to be explained.',
+    'It expresses a feeling, emerging from the depth of the Mystery.',
+    'Give it space, and you will feel it.',
+    'The present is now, found in the contour of every curve.',
   ],
   invite: 'Step into this piece',
   /** The plate's small title, the same place as "How it is made" on the left (18 December: how the sides fit together). */
