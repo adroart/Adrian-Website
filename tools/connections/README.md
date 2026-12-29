@@ -52,7 +52,7 @@ node tools/connections/check.mjs --on art:part:piece    # what relies on one thi
 node tools/connections/check.mjs --since origin/v2      # what a change touches
 node tools/connections/check.mjs --staged               # what is about to be saved to Git
 node tools/connections/check.mjs --json                 # the same reading as data, to draw a map from
-node tools/connections/check.mjs --with ../mandalacodes --with ../teajia --with ../ar-create --with ../i64os --with ../led --with ../vectorcraft --with ../creative-studio --with ../home-repo  # every project together
+node tools/connections/check.mjs --with ../mandalacodes --with ../teajia --with ../ar-create --with ../i64os --with ../led --with ../vectorcraft --with ../creative-studio --with ../home-repo --with ../balicards  # every project together
 npm --prefix tools/connections test
 ```
 
@@ -70,7 +70,7 @@ Atelier also refuses browser storage and any file with "invoice" in its name. Th
 
 ## Which projects need all of Atelier
 
-Only the private catalogue (`portfolio`), which is a full Atelier workspace. The others keep the small `connections.json` and are read from here. Full Atelier wants a label on every page in its reach and a side file for every web page and PDF, and naming everything is noise.
+Only two: the private catalogue (`portfolio`) and the Jack Kruse atlas (`kruse`), whose records are the thing it publishes. The others keep the small `connections.json` and are read from here. Full Atelier wants a label on every page in its reach and a side file for every web page and PDF, and naming everything is noise.
 
 ## Bringing in a project
 
@@ -81,6 +81,10 @@ Only the private catalogue (`portfolio`), which is a full Atelier workspace. The
 Lightweaver (`led`) names the page that reads this site's registry: `led:registry-keepers`.
 
 Home Repo (`home`), Creative Studio (`studio`) and VectorCraft (`vectorcraft`) are private, so they are read only from a computer that has them. Home Repo and Creative Studio keep their names in a table, `CONNECTIONS.md`, because their pages are shown on screen as they are. VectorCraft names only the pages Adrian added to it, so updates from the original project still merge cleanly.
+
+The Bali oracle cards (`bali`) keep their names in a table too, `CONNECTIONS.md`, so the team's pages and cards stay as they are. A card's own file name is already its lasting name.
+
+The Jack Kruse atlas (`kruse`) is a full Atelier project of its own: its records are the atlas, and it checks itself each time it publishes. It needs no `connections.json`, and nothing here points into it.
 
 A loose folder that belongs to no repository gets one record in the private catalogue, such as `portfolio:folder:teajia-photos`. Its files stay where they are.
 
