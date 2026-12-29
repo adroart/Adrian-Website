@@ -215,7 +215,7 @@ const Configurator: React.FC<{
 
   return (
     <section aria-label="Have this piece" className={`v2-cfg ${className}`} data-configurator data-config-path={state.path}>
-      {wall && <div className="lg:hidden mb-2"><OnYourWall art={art} size={size} customCm={customCm} mood={wall} /></div>}
+      {wall && <div className="lg:hidden mb-2"><OnYourWall size={size} art={art} customCm={customCm} mood={wall} /></div>}
       {now.length > 0 && <p className="v2-cfg-group" data-config-group="now">Here now</p>}
       {now.map((c) => {
         const p = priceOf(c);

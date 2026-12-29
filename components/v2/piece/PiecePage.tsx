@@ -197,7 +197,7 @@ const PiecePage: React.FC = () => {
         <div className="max-lg:order-5 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
           <MakingDoor art={art} />
           {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
-          <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /><OnYourWall art={art} size={size} customCm={customCm} mood={light === 'day' ? 'day' : 'evening'} className="mt-6" /></div>
+          <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /><OnYourWall size={size} art={art} customCm={customCm} mood={light === 'day' ? 'day' : 'evening'} className="mt-6" /></div>
         </div>
       </div>
 
