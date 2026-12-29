@@ -55,7 +55,7 @@ const JOURNEYS = {
     const turn = (side) => page.locator(`[data-side-tab=${side}]`);
     await turn('made').click();
     await page.locator('[data-piece-back=made]').waitFor();
-    await see('art-made', { Turn: turn('made'), Steps: page.locator('[data-piece-back=made] button').filter({ visible: true }).first() }, { settle: 3000 });
+    await see('art-made', { Turn: turn('made'), Steps: words(/^layer by layer$/i) }, { settle: 3000 });
     await turn('card').click();
     await page.locator('[data-card-reading] p').first().waitFor();
     await see('art-card', { Turn: turn('card'), Reading: page.locator('[data-card-reading]') }, { settle: 1800 });
