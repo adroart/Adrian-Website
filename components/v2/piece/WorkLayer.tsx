@@ -11,9 +11,6 @@ import { presetView, WHOLE } from './artZoom';
 import { useArtZoom } from './useArtZoom';
 import DetailSharp from './DetailSharp';
 import HonestLabel from '../foundation/HonestLabel';
-import MeasuredRule from '../foundation/MeasuredRule';
-import LightStudy from './light/LightStudy';
-import type { LightMode } from './light/lightModes';
 import { DETAIL_SCALE, type Look } from './CloseUps';
 
 /**
@@ -34,8 +31,6 @@ import { DETAIL_SCALE, type Look } from './CloseUps';
  */
 const WorkLayer: React.FC<{
   art: Artwork;
-  exp: WorkExperience | undefined;
-  heightCm: number | null;
   look: Look;
   /** The tile last chosen, and a count that changes each time one is chosen, even the same one again. */
   aim: Look;
@@ -45,11 +40,8 @@ const WorkLayer: React.FC<{
   onFree: (closer: boolean) => void;
   /** Pinching out from the whole piece leaves for the canvas. */
   onOut: () => void;
-  light: LightMode;
-  onLight: (mode: LightMode) => void;
-  preview: boolean;
   below?: React.ReactNode;
-}> = ({ art, exp, heightCm, look, aim, lookTurn, onWhole, onFree, onOut, light, onLight, preview, below }) => {
+}> = ({ art, look, aim, lookTurn, onWhole, onFree, onOut, below }) => {
   const photo = aim.kind === 'photo' ? aim : null;
   const frameRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -72,9 +64,7 @@ const WorkLayer: React.FC<{
   };
 
   const frame = (
-    <div className="flex items-stretch gap-3 md:gap-5">
-      <MeasuredRule cm={heightCm} className="py-4" />
-      <div className="flex-1 min-w-0 flex justify-center">
+    <div className="flex justify-center">
         <div
           ref={frameRef}
           className={`v2-piece-art v2-piece-frame${now === 'whole' ? '' : ' v2-piece-frame-detail'}`}
@@ -91,7 +81,7 @@ const WorkLayer: React.FC<{
               px={1600}
               alt={altFor(art)}
               variant="gallery"
-              className="v2-piece-img block max-h-[74svh] max-w-full w-auto h-auto object-contain"
+              className="v2-piece-img block max-h-[74svh] lg:max-h-[82svh] max-w-full w-auto h-auto object-contain"
               width={shape ? Math.round(1000 * shape) : undefined}
               height={shape ? 1000 : undefined}
               draggable={false}
@@ -106,7 +96,6 @@ const WorkLayer: React.FC<{
             className={`v2-piece-photo${photo ? ' is-on' : ''}`}
           />
         </div>
-      </div>
     </div>
   );
 
@@ -119,9 +108,7 @@ const WorkLayer: React.FC<{
 
   return (
     <section aria-label="The work" data-layer="work" className="flex flex-col gap-4">
-      {preview
-        ? <LightStudy value={light} onChange={onLight} hasLit={!!exp?.light?.moods.lit} between={<>{label}{below}</>}>{frame}</LightStudy>
-        : <>{frame}{label}{below}</>}
+      {frame}{label}{below}
     </section>
   );
 };

@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { splitSizes } from '../../../data/v2/builtSizes';
 import { cutoutAt } from '../../../data/v2/cutouts';
+import { customLabel, customQuote, longestSide, rangeWords, TALK_FROM_USD } from '../../../data/v2/customPrice';
 import { CUSTOM_SIZE, sizeChoicesFor, type SizeChoice } from '../../../data/v2/sizes';
 import { useOriginals } from '../../../hooks/useOriginals';
 import type { Artwork } from '../../../types';
@@ -33,8 +34,9 @@ import { pieceFacts } from '../piece/pieceFacts';
  * visitor pays. Choosing a size moves one total: the price counts to the new
  * figure, and the piece still to come fills in from a faint drawing. Custom
  * opens a slider for how big, and its action begins the commission with that
- * size.  * Prices are only ever the published ones (S1); a size without one reads
- * On request, never a guess. Nothing reads available without a counted
+ * size. Prices are the published ones (S1); a size without one reads On request. Custom follows the piece's own
+ * listed prices by area and is always a range, until it no longer fits a sheet of plywood or reaches about $10,000: then the visitor
+ * arranges a call or contacts Adrian (H38, data/v2/customPrice.ts). Nothing reads available without a counted
  * original (S2).
  */
 
@@ -49,7 +51,10 @@ export function customMinCm(choices: SizeChoice[]): number {
   return Math.max(30, Math.ceil((big + 10) / 10) * 10);
 }
 
-export type ConfigPath = 'now' | 'make' | 'custom' | 'none';
+/** Past a sheet of plywood or about $10,000 (H38), in Adrian's words: "arrange a call or contact artist directly". Waits for his yes. */
+export const TALK_WORDS = { action: 'Contact Adrian', note: 'Arrange a call or write directly' } as const;
+
+export type ConfigPath = 'now' | 'make' | 'custom' | 'talk' | 'none';
 
 export interface ConfigState {
   path: ConfigPath;
@@ -57,6 +62,10 @@ export interface ConfigState {
   action: string | null;
   href: string | null;
   price: number | null;
+  /** A size of the visitor's own is always a range (H38): `price` is where it starts and this is where it ends. */
+  priceTo?: number;
+  /** What the extras are priced by, for a size of the visitor's own. */
+  extrasBy?: string;
   /** The size as the visitor reads it. */
   label: string;
   /** Under the action: where the piece is, or how long it takes. */
@@ -75,9 +84,11 @@ export function configFor(
   const { now } = splitSizes(art, choices, loaded ? originals : null);
   const chosen = choices.find((c) => c.size === size);
   if (size === CUSTOM_SIZE) {
-    const label = `${customCm} cm`;
-    const q = new URLSearchParams({ piece: art.id, size: label });
-    return { path: 'custom', action: 'Begin yours', href: `/commission/personal?${q.toString()}#conversation`, price: null, label, note: 'Adrian replies with the price' };
+    const quote = customQuote(art, customCm);
+    const label = quote ? customLabel(quote) : `${customCm} cm`;
+    const href = `/commission/personal?${new URLSearchParams({ piece: art.id, size: label }).toString()}#conversation`;
+    if (quote?.talk) return { path: 'talk', action: TALK_WORDS.action, href, price: null, label, note: TALK_WORDS.note };
+    return { path: 'custom', action: 'Begin yours', href, price: quote?.range?.low ?? null, ...(quote?.range && quote.range.high > quote.range.low ? { priceTo: quote.range.high } : {}), label, ...(quote ? { extrasBy: longestSide(quote) } : {}), note: quote?.range ? 'Made to order' : 'Adrian replies with the price' };
   }
   const built = now.find((c) => c.size === size);
   const facts = pieceFacts(art, size, originals, loaded);
@@ -117,6 +128,18 @@ export function notHere(art: Artwork, onPayment: SizeChoice[], originals: Public
   return { original: onPayment.filter(isOriginal), make: onPayment.filter((c) => !isOriginal(c)) };
 }
 
+/** The chosen extras added to what a size costs. A size of the visitor's own that reaches about $10,000 with them becomes a conversation too (H38). */
+export function withExtras(base: ConfigState, extras: AddOn[]): ConfigState {
+  if (!extras.length || !base.href || base.price == null) return base;
+  const added = extras.reduce((t, a) => t + a.price, 0);
+  const total = base.price + added;
+  const priceTo = base.priceTo ? base.priceTo + added : undefined;
+  const [path, hash] = base.href.split('#');
+  const href = `${path}&addons=${extras.map((a) => a.key).join(',')}${hash ? `#${hash}` : ''}`;
+  if (base.path === 'custom' && (priceTo ?? total) >= TALK_FROM_USD) return { ...base, priceTo: undefined, path: 'talk', action: TALK_WORDS.action, note: TALK_WORDS.note, price: null, href };
+  return { ...base, price: total, priceTo, href };
+}
+
 /** A price that counts to its new figure instead of jumping. */
 function useCountTo(target: number | null, still: boolean): number | null {
   const [shown, setShown] = useState<number | null>(target);
@@ -152,8 +175,8 @@ const Configurator: React.FC<{
   chooseSize?: (size: string) => void;
   originals?: PublicOriginal[] | null;
   loaded?: boolean;
-  /** The light the piece is seen in, when its page wants the picture of it on a wall above the sizes (phone only; a computer shows it in the left column). */
-  wall?: 'day' | 'evening';
+  /** The page wants the picture of the piece on a wall above the sizes (a wide computer window shows it in the left column instead). */
+  wall?: boolean;
   /** Told the custom size as it is chosen, so the picture on the left follows it too. */
   onCustomCm?: (cm: number) => void;
   className?: string;
@@ -173,7 +196,12 @@ const Configurator: React.FC<{
   const [broughtCm] = useState(() => { const v = Number(new URLSearchParams(search).get('cm')); return v > 0 ? Math.round(v) : null; });
   const min = Math.min(customMinCm(choices), broughtCm ?? Infinity);
   const max = Math.max(CUSTOM_MAX_CM, broughtCm ?? 0);
-  const [customCm, setCustomCm] = useState(() => broughtCm ?? Math.min(CUSTOM_MAX_CM, Math.round((min * 1.4) / 10) * 10));
+  const [customCm, setCustomCm] = useState(() => {
+    if (broughtCm) return broughtCm;
+    // It opens on a size that has a price where there is one, never straight on the conversation.
+    const bigger = Math.min(CUSTOM_MAX_CM, Math.round((min * 1.2) / 10) * 10);
+    return customQuote(art, bigger)?.talk ? min : bigger;
+  });
   useEffect(() => setCustomCm((v) => Math.max(min, Math.min(max, v))), [min, max]);
 
   useEffect(() => onCustomCm?.(customCm), [customCm, onCustomCm]);
@@ -181,16 +209,15 @@ const Configurator: React.FC<{
   const still = useReducedMotion();
   const base = configFor(art, size, customCm, originals, loaded);
   // Crystals, a wood frame and light, the live site's own choices, prices and words (utils/addOns.ts). Offered
-  // where the price is known; a custom size is priced by Adrian, so its extras are asked for in the letter.
+  // where the price is known.
   const [picked, setPicked] = useState<AddOnKey[]>([]);
-  const extras = base.price != null && base.href && base.path !== 'custom' ? sizedAddOns(art, size === ONE_SIZE ? art.dimensions ?? '' : size) : [];
+  const extras = base.price != null && base.href ? sizedAddOns(art, size === CUSTOM_SIZE ? base.extrasBy ?? '' : size === ONE_SIZE ? art.dimensions ?? '' : size) : [];
   const chosenExtras = extras.filter((a) => picked.includes(a.key));
-  const state = chosenExtras.length && base.href
-    ? { ...base, price: (base.price ?? 0) + chosenExtras.reduce((t, a) => t + a.price, 0), href: `${base.href}&addons=${chosenExtras.map((a) => a.key).join(',')}` }
-    : base;
+  const state = withExtras(base, chosenExtras);
   const toggle = (k: AddOnKey) => setPicked((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
   const card = cardInSearch(art, search);
   const shown = useCountTo(state.price, still);
+  const shownTo = useCountTo(state.priceTo ?? null, still);
   const held = useHeld();
   const sizeParam = size === ONE_SIZE || size === CUSTOM_SIZE ? undefined : size;
   // The piece itself travels to the page that asks for it (AskStage.tsx). A new tab, or no transition, is a plain link.
@@ -220,7 +247,7 @@ const Configurator: React.FC<{
 
   return (
     <section aria-label="Have this piece" className={`v2-cfg ${className}`} data-configurator data-config-path={state.path}>
-      {wall && <div className="lg:hidden mb-2"><OnYourWall size={size} art={art} customCm={customCm} mood={wall} /></div>}
+      {wall && <div className="xl:hidden mb-2"><OnYourWall size={size} art={art} customCm={customCm} /></div>}
       {now.length > 0 && <p className="v2-cfg-group" data-config-group="now">Here now</p>}
       {now.map((c) => {
         const p = priceOf(c);
@@ -252,7 +279,7 @@ const Configurator: React.FC<{
 
       {size === CUSTOM_SIZE && (
         <label className="v2-cfg-custom" data-config-custom>
-          <span className="flex justify-between"><span>How big?</span><b className="tabular-nums" data-config-cm>{customCm} cm</b></span>
+          <span className="flex justify-between"><span>How big?</span><b className="tabular-nums" data-config-cm>{base.label}</b></span>
           <input
             type="range"
             min={min}
@@ -286,7 +313,7 @@ const Configurator: React.FC<{
         {state.action && state.href ? (
           <Link to={withCard(state.href, card)} className="v2-cfg-go" data-config-go onClick={ask}>
             <span>{state.action}</span>
-            <span className="tabular-nums" data-config-price>{shown != null ? formatPrice(shown) : ''}</span>
+            <span className="v2-price-words tabular-nums" data-config-price>{shown != null ? rangeWords({ low: shown, high: state.priceTo && shownTo ? shownTo : 0 }) : ''}</span>
           </Link>
         ) : (
           <p className="v2-cfg-sub">{state.note}</p>
@@ -295,7 +322,7 @@ const Configurator: React.FC<{
           <div className="flex items-center justify-between gap-4">
             <span className="v2-cfg-sub" data-config-note aria-live="polite">
               {/* Adrian 15:17: the status is said once, here, under the button (it used to repeat in the details). */}
-              {state.path === 'custom' ? `${state.label} · ${state.note}` : <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={`${state.label} · `} />}
+              {size === CUSTOM_SIZE ? `${state.label} · ${state.note}` : <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={`${state.label} · `} />}
             </span>
             <button
               type="button"

@@ -22,7 +22,6 @@ import { isV2Path, wearsV2Bar } from '../components/v2/foundation/v2Paths.ts';
 import { CREATION_ITEMS } from '../components/v2/foundation/creationList.ts';
 import { COMMISSION, NAV, STUDIO } from '../components/v2/foundation/V2Layout.tsx';
 import { HONEST_KINDS } from '../components/v2/foundation/HonestLabel.tsx';
-import { LIGHT_MODES, lightModesFor, parseLight } from '../components/v2/piece/light/lightModes.ts';
 import { parseView, viewWords } from '../components/v2/piece/views.ts';
 import { layerCaption, step, stillFor, stops } from '../components/v2/piece/dissection/moments.ts';
 import { STAGES } from '../data/v2/making.ts';
@@ -262,18 +261,6 @@ describe('Names after the Mac plan (framework/README.md)', () => {
 });
 
 describe('Light and views on the piece page', () => {
-  it('reads Day, Evening and Lit, and the old values as Day', () => {
-    assert.deepEqual(LIGHT_MODES.map((m) => m.value), ['day', 'evening', 'lit']);
-    for (const old of ['morning', 'raking', 'gallery', null, 'nonsense']) assert.equal(parseLight(old), 'day', String(old));
-    assert.equal(parseLight('evening'), 'evening');
-    assert.equal(parseLight('lit'), 'lit');
-  });
-
-  it('shows Lit only for a work with a lit photograph', () => {
-    assert.deepEqual(lightModesFor(false).map((m) => m.value), ['day', 'evening']);
-    assert.deepEqual(lightModesFor(true).map((m) => m.value), ['day', 'evening', 'lit']);
-  });
-
   it('shows a view word only when its photograph exists, and no row for Front alone', () => {
     assert.deepEqual(viewWords(undefined, false), []);
     assert.deepEqual(viewWords({ workId: 'x', views: { side: 's' } }, false).map((v) => v.value), ['front', 'side']);

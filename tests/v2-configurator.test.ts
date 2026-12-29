@@ -1,10 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { configFor, customMinCm, notHere, READY_IN, sizedAddOns } from '../components/v2/buy/Configurator';
+import { configFor, customMinCm, notHere, READY_IN, sizedAddOns, withExtras } from '../components/v2/buy/Configurator';
 import { sizeCategoryFor } from '../components/v2/commission/Estimate';
 import { withCard } from '../utils/inquiryLink';
 import { smoothToward } from '../components/v2/foundation/globe/renderer';
+import { customQuote, fitsSheet, TALK_FROM_USD } from '../data/v2/customPrice';
 import { FULL_ARCHIVE } from '../data/mockData';
 import { sizeChoicesFor } from '../data/v2/sizes';
 
@@ -43,11 +44,46 @@ describe('H14: one configurator, buy this one or begin yours', () => {
     const c = configFor(doorways, '90 cm', 150, [], true);
     assert.notEqual(c.action, 'Buy this one');
   });
-  it('custom begins the commission at the chosen size, with no guessed price', () => {
-    const c = configFor(doorways, 'custom', 150, counted, true);
+  it('a size of your own is a range from the piece\'s own prices, both sides named (H38)', () => {
+    const c = configFor(doorways, 'custom', 120, counted, true);
     assert.equal(c.path, 'custom');
+    assert.equal(c.label, '120 × 120 cm');
+    assert.ok(c.price! > 5000 && c.priceTo! > c.price! * 1.2, `${c.price} to ${c.priceTo}`);
+    const steps = [100, 105, 110, 115, 120].map((cm) => configFor(doorways, 'custom', cm, counted, true).price!);
+    assert.deepEqual([...steps].sort((a, b) => a - b), steps);
+    assert.ok(new Set(steps).size === 5);
+  });
+  it('past a sheet of plywood there is no figure: a call or a message, with the piece and size (H38)', () => {
+    const c = configFor(doorways, 'custom', 150, counted, true);
+    assert.equal(c.path, 'talk');
     assert.equal(c.price, null);
-    assert.equal(c.href, '/commission/personal?piece=UL-102&size=150+cm#conversation');
+    assert.equal(c.priceTo, undefined);
+    assert.equal(new URL(c.href!, 'https://x').searchParams.get('size'), '150 × 150 cm');
+    assert.ok(fitsSheet(122, 244) && fitsSheet(244, 122) && !fitsSheet(123, 123) && !fitsSheet(50, 245));
+  });
+  it('extras count in both ends, and a range that reaches the point becomes a conversation (H38)', () => {
+    const base = configFor(doorways, 'custom', 120, counted, true);
+    const frame = sizedAddOns(doorways, '120 cm').find((a) => a.key === 'woodFrame')!;
+    const w = withExtras(base, [frame]);
+    assert.deepEqual([w.price, w.priceTo], [base.price! + frame.price, base.priceTo! + frame.price]);
+    assert.match(w.href!, /&addons=woodFrame#conversation$/);
+    const dear = withExtras({ ...base, priceTo: TALK_FROM_USD - 50 }, [frame]);
+    assert.deepEqual([dear.path, dear.price, dear.priceTo], ['talk', null, undefined]);
+  });
+  it('a tall piece is priced and measured by both sides (H38)', () => {
+    const tall = FULL_ARCHIVE.find((a) => a.title === 'Path of the Ordinary')!;
+    const q = customQuote(tall, 90)!;
+    assert.equal(q.heightCm, 141);
+    assert.ok(q.range!.low >= (4000 * 90 * 141) / (76 * 119), 'its own rate is the higher one');
+    assert.equal(customQuote(tall, 120)!.talk, true, 'about $10,000 by area, though it fits a sheet');
+  });
+  it('no range starts below the Doorways rate, and Light Codes show none (H38)', () => {
+    const cheaper = FULL_ARCHIVE.find((a) => a.title.startsWith('Ease in This'))!;
+    assert.deepEqual(customQuote(cheaper, 120)!.range, customQuote(doorways, 120)!.range);
+    assert.equal(customQuote(FULL_ARCHIVE.find((a) => a.series === 'Light Codes')!, 90)!.range, null);
+  });
+  it('a listed size keeps its set price', () => {
+    assert.deepEqual(customQuote(doorways, 58)!.range, { low: 1111, high: 1111 });
   });
   it('custom starts past the largest real size', () => {
     assert.ok(customMinCm(sizeChoicesFor(doorways)) > 90);
