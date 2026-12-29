@@ -54,7 +54,11 @@ const JOURNEYS = {
     await see('art-closer', { Closer: words(/Detail from the photograph/i) }, { settle: 1800 });
     await page.locator('[data-on-your-wall]').filter({ visible: true }).first().click();
     await page.waitForURL(/\/room\/doorways-of-the-unknown-48/);
-    await see('art-room', { Light: button(/^evening$/i), Size: words(/placed to scale/) }, { settle: 3000 });
+    await see('art-room', { Light: button(/^evening$/i), Size: words(/placed to scale/), Back: page.locator('.v2-place-back').filter({ visible: true }).first() }, { settle: 3000 });
+    await page.locator('.v2-place-back').filter({ visible: true }).first().click();
+    await page.waitForURL(/\/creations\/doorways/);
+    // Not brought into view here: the page has to land on the sizes by itself.
+    await see('art-sizes', { Sizes: button(/^90 cm/) }, { settle: 3000 });
   },
   'what-is-this': async ({ phone: get }) => {
     const { page, go, see, button, way, words } = await get();
@@ -76,6 +80,8 @@ const JOURNEYS = {
     await see('buy-size', { Sizes: button(/^90 cm/), Custom: button(/^Custom/) }, { settle: 1200, show: button(/^90 cm/) });
     const ask = page.locator('a[href*="/inquire?"]').filter({ visible: true }).first();
     await see('buy-extras', { Extras: button(/Add wood frame/), Ask: ask }, { show: button(/Illuminate this piece/) });
+    const comes = page.locator('[data-comes-with]').filter({ visible: true }).first();
+    await see('buy-comes', { Certificate: comes }, { settle: 1200, show: comes });
     await ask.click();
     await page.locator('#buy-name').fill(buyer.name);
     await page.locator('#buy-email').fill(buyer.email);
