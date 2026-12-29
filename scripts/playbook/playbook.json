@@ -120,6 +120,14 @@
       ]
     },
     {
+      "id": "coming-back", "want": "I have had my piece for a year. I am back", "person": "Someone who has a piece", "purpose": "Brings someone back to their piece, so its light can keep growing.", "start": "You sign in, or scan the plate again.", "done": "By the end you are with your piece, and can add to it.", "link": "https://adrianrasmussen.com/v2/account", "linkText": "Open your account",
+      "next": [{"journey": "pass-on", "when": "It is going to someone else."}],
+      "steps": [
+        {"id": "back-account", "title": "Find it in your account", "line": "Sign in, and your piece is the first thing there.", "why": "You don't need the piece in front of you to be with it.", "stuck": "Don't see it? Sign in with the email you gave when it became yours.", "screen": true, "marks": {"Piece": "Opens your piece."}, "parts": ["account", "piece"]},
+        {"id": "back-piece", "title": "You are with it again", "line": "Everything you left is here, and there is room for more.", "why": "Its light grows when you come back.", "screen": true, "marks": {"Light": "Your piece is part of the grid.", "Add": "Answer a question, or leave a few words."}, "parts": ["keeper-page", "light", "garden"]}
+      ]
+    },
+    {
       "id": "pass-on", "want": "I want to pass my piece on", "person": "Someone who has a piece", "purpose": "Moves a piece to its next keeper with its light, its number and its history intact.", "start": "You are the keeper, and the next one is standing beside you.", "done": "By the end the piece is theirs on record.",
       "next": [{"journey": "claim-piece", "when": "For the new keeper, it begins here."}],
       "steps": [
