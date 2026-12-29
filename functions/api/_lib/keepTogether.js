@@ -46,14 +46,14 @@ export async function isSecondKeeper(env, keeperPieceId, userId) {
   return Boolean(userId) && (await secondKeeperOf(env, keeperPieceId))?.userId === userId;
 }
 
-/** The pieces of one work this person looks after as second keeper. */
-export async function secondKept(env, { artworkId, userId }) {
+/** The pieces this person looks after as second keeper: of one work, or of every work when none is named. */
+export async function secondKept(env, { artworkId = null, userId }) {
   if (!pieceIsKeyEnabled()) return [];
   try {
     return rows(await env.DB.prepare(
-      `SELECT piece.public_code FROM piece_second_keepers AS second
+      `SELECT piece.piece_id, piece.public_code FROM piece_second_keepers AS second
          JOIN keeper_pieces AS piece ON piece.id = second.keeper_piece_id
-        WHERE second.user_id = ?1 AND piece.piece_id = ?2 AND piece.public_code IS NOT NULL
+        WHERE second.user_id = ?1 AND (?2 IS NULL OR piece.piece_id = ?2) AND piece.public_code IS NOT NULL
         ORDER BY second.since, piece.id`,
     ).bind(userId, artworkId).all());
   } catch (error) {
