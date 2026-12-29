@@ -7,7 +7,7 @@
 import { readLine, readSharedLinks, type SharedLink } from './sharedLinks';
 import { addedPart, type AddedWords } from './yourWords';
 
-export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string; /** left with no account (G62) */ guest?: boolean; /** they said yes to being written to; the address never leaves the server (G67) */ letters?: boolean };
+export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string; /** left with no account (G62) */ guest?: boolean; /** they said yes to being written to; the address never leaves the server (G67) */ letters?: boolean; /** left from anywhere, not standing with the piece (utils/afar.ts) */ afar?: boolean };
 export type WallPost = {
   id: string; body: string; createdAt: string; writer: WallWriter; mine?: boolean;
   /** the first words this piece ever held (G62) */
@@ -72,6 +72,7 @@ function writer(v: unknown): WallWriter {
   if (openTo) out.openTo = openTo;
   if (w.guest === true) out.guest = true;
   if (w.letters === true) out.letters = true;
+  if (w.afar === true) out.afar = true;
   return out;
 }
 

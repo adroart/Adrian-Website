@@ -14,14 +14,14 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 
 type RGB = [number, number, number];
 
-function readColour(name: string, fallback: RGB): RGB {
+export function readColour(name: string, fallback: RGB): RGB {
   if (typeof document === 'undefined') return fallback;
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim().replace('#', '');
   if (raw.length !== 6) return fallback;
   return [0, 2, 4].map((i) => parseInt(raw.slice(i, i + 2), 16)) as RGB;
 }
 
-const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, a).toFixed(4)})`;
+export const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, a).toFixed(4)})`;
 
 /** Smooth wandering noise, 0 to 1, from a few slow sines: the flicker. */
 const wander = (t: number, seed: number) =>

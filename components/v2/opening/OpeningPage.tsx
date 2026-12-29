@@ -15,6 +15,7 @@ import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures, { OPENING_STEPS } from './PieceFeatures';
 import OpeningField from './OpeningField';
+import YourLayer from './YourLayer';
 import WholeDoors from '../foundation/WholeDoors';
 import WritingsFeature from '../writings/WritingsFeature';
 import { passWords, usePassages } from '../foundation/usePassages';
@@ -177,6 +178,9 @@ const OpeningPage: React.FC = () => {
         telling={ATLAS_LINES}
         ending={atlas}
       />
+
+      {/* The piece comes back out of its light and asks (28 December): a few words, from anywhere, become one of its layers. */}
+      <YourLayer work={work} />
 
       {/* 4 · The collection: every work opens around the one piece, and its tag rises in as the field settles. */}
       <OpeningField work={work} />

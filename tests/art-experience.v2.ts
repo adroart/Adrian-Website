@@ -1201,6 +1201,34 @@ test('after the pull back the planet is already rising, and a field of every wor
   }
 });
 
+test('after the globe the piece asks one question, and a few words from anywhere join it with no account', async ({ page }) => {
+  const at = new Date().toISOString();
+  const left = (id: string, body: string, name: string, mine = false) => ({ id, body, createdAt: at, answers: [], writer: { name, tag: null, links: [], guest: true, afar: true }, ...(mine ? { mine } : {}) });
+  let posts = [left('one', 'My grandmother.', 'Noor')];
+  let sent: Record<string, unknown> | null = null;
+  await page.route('**/api/wall/SIG-112*', async (route) => {
+    if (route.request().method() === 'POST') {
+      sent = route.request().postDataJSON() as Record<string, unknown>;
+      posts = [left('two', String(sent.body), 'Someone', true), ...posts];
+      return route.fulfill({ json: { id: 'two', waiting: false } });
+    }
+    return route.fulfill({ json: { artworkId: 'SIG-112', posts, next: null } });
+  });
+  await page.goto('/');
+  const layer = page.locator('[data-your-layer]');
+  await layer.scrollIntoViewIfNeeded();
+  // Others' words come after your own turn, never before it (G65).
+  await expect(layer.locator('[data-glass-card]')).toHaveCount(0);
+  await expect(layer.getByRole('button')).toBeDisabled();
+  await layer.locator('textarea').fill('My mother.');
+  await layer.getByRole('button').click();
+  await expect(layer.locator('[data-layer-given]')).toBeVisible({ timeout: 30_000 });
+  expect(sent).toEqual({ action: 'guest-post', body: 'My mother.' });
+  await expect(layer.locator('[data-layer-mine]')).toContainText('My mother.');
+  await expect(layer.locator('[data-glass-card]')).toHaveCount(2);
+  await expect(layer.locator('[data-glass-card]').last()).toContainText('from afar');
+});
+
 test('the opening piece forms out of particles as it scrolls in, then its photograph takes over (R21)', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
