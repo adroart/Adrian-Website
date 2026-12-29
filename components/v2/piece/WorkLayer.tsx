@@ -12,6 +12,7 @@ import { useArtZoom } from './useArtZoom';
 import DetailSharp from './DetailSharp';
 import HonestLabel from '../foundation/HonestLabel';
 import { DETAIL_SCALE, type Look } from './CloseUps';
+import { SIDE_PANEL, type Side } from './PieceSides';
 
 /**
  * Layer one, the work. The existing photograph is the whole stage, the
@@ -40,8 +41,13 @@ const WorkLayer: React.FC<{
   onFree: (closer: boolean) => void;
   /** Pinching out from the whole piece leaves for the canvas. */
   onOut: () => void;
+  /** The side facing the visitor, the element that turns, what is drawn on the back, and what is joined under it (PieceSides.tsx). */
+  face?: Side;
+  turnRef?: React.RefObject<HTMLDivElement | null>;
+  back?: React.ReactNode;
+  tabbed?: boolean;
   below?: React.ReactNode;
-}> = ({ art, look, aim, lookTurn, onWhole, onFree, onOut, below }) => {
+}> = ({ art, look, aim, lookTurn, onWhole, onFree, onOut, face = 'piece', turnRef, back, tabbed, below }) => {
   const photo = aim.kind === 'photo' ? aim : null;
   const frameRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -64,11 +70,13 @@ const WorkLayer: React.FC<{
   };
 
   const frame = (
-    <div className="flex justify-center">
+    <div className="v2-sides">
+      <div ref={turnRef} className="v2-sides-turn" {...(tabbed ? { role: 'tabpanel', id: SIDE_PANEL, 'aria-labelledby': `piece-tab-${face}` } : {})} data-piece-face={face}>
         <div
           ref={frameRef}
           className={`v2-piece-art v2-piece-frame${now === 'whole' ? '' : ' v2-piece-frame-detail'}`}
           data-look-now={now}
+          data-turned={face === 'piece' ? undefined : ''}
           tabIndex={0}
           role="group"
           aria-roledescription="picture"
@@ -81,7 +89,7 @@ const WorkLayer: React.FC<{
               px={1600}
               alt={altFor(art)}
               variant="gallery"
-              className="v2-piece-img block max-h-[74svh] lg:max-h-[82svh] max-w-full w-auto h-auto object-contain"
+              className="v2-piece-img block max-h-[74svh] lg:max-h-[min(82svh,calc(100svh-11.75rem))] max-w-full w-auto h-auto object-contain"
               width={shape ? Math.round(1000 * shape) : undefined}
               height={shape ? 1000 : undefined}
               draggable={false}
@@ -96,19 +104,22 @@ const WorkLayer: React.FC<{
             className={`v2-piece-photo${photo ? ' is-on' : ''}`}
           />
         </div>
+        {back}
+      </div>
+      {below}
     </div>
   );
 
   // The label keeps its place under the picture at all times, so nothing below it moves when it changes.
   const label = (
-    <div className="text-center min-h-[1.25rem]" aria-live="polite" data-look-label={now}>
-      {now !== 'whole' && <HonestLabel kind="photograph">{now === 'crop' ? 'Detail from the photograph' : undefined}</HonestLabel>}
+    <div className="text-center min-h-[1.25rem] mt-2" aria-live="polite" data-look-label={now}>
+      {now !== 'whole' && face === 'piece' && <HonestLabel kind="photograph">{now === 'crop' ? 'Detail from the photograph' : undefined}</HonestLabel>}
     </div>
   );
 
   return (
-    <section aria-label="The work" data-layer="work" className="flex flex-col gap-4">
-      {frame}{label}{below}
+    <section aria-label="The work" data-layer="work" className="flex flex-col">
+      {frame}{label}
     </section>
   );
 };

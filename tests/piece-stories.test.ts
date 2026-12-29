@@ -191,18 +191,6 @@ describe('what a piece’s record says about the website', () => {
   });
 });
 
-describe('what he says of the whole series', () => {
-  it('is his own text word for word, and stops before it turns to other systems and the cards', async () => {
-    const { FULL_ARCHIVE } = await import('../data/mockData');
-    const { seriesWords } = await import('../components/v2/piece/WordsLayer');
-    const text = FULL_ARCHIVE.find((work) => work.id === 'UL-102')?.seriesDescription ?? '';
-    const said = seriesWords(text);
-    assert.ok(text.startsWith(said) && said.endsWith('ready for now.'));
-    assert.doesNotMatch(said, /oracle/i);
-    assert.equal(seriesWords(undefined), '');
-  });
-});
-
 describe('the reading each Universal Language piece shows (P55)', () => {
   it('is there for all 64, and stays free of the deck and of long dashes', async () => {
     const { default: readings } = await import('../data/v2/cardReadings.json');

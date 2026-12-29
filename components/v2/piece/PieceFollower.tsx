@@ -84,9 +84,9 @@ const PieceFollower: React.FC<{
         : 0;
       const phase = followerPhase(from.bottom / h, rt, rp);
       const { bright, sunk } = phase;
-      // While a detail or an extra photograph is open the art stays itself and scrolls away as it is;
+      // While a detail, an extra photograph or another side of the piece is open the art stays itself and scrolls away as it is;
       // the follower (always the whole piece) waits until the map.
-      const closer = art.dataset.lookNow !== undefined && art.dataset.lookNow !== 'whole';
+      const closer = (art.dataset.lookNow !== undefined && art.dataset.lookNow !== 'whole') || art.dataset.turned !== undefined;
       const away = closer ? 0 : phase.away;
       const hidden = away === 0 && bright === 0;
       // H14: on a phone the piece does not drift behind the words (Adrian found
@@ -136,7 +136,7 @@ const PieceFollower: React.FC<{
     window.addEventListener('resize', on);
     // Going into a detail, or back to the whole piece, changes who shows the art without a scroll.
     const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(on);
-    if (stageRef.current) mo?.observe(stageRef.current, { attributes: true, subtree: true, attributeFilter: ['data-look-now'] });
+    if (stageRef.current) mo?.observe(stageRef.current, { attributes: true, subtree: true, attributeFilter: ['data-look-now', 'data-turned'] });
     // The picture landing, or the column changing width, moves the art without a scroll either.
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(on);
     const frame = stageRef.current?.querySelector<HTMLElement>('.v2-piece-art');
