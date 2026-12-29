@@ -19,6 +19,8 @@ import HungImage from './HungImage';
 import NotFound from '../../NotFound';
 import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
+import { configFor } from '../buy/Configurator';
+import { customLabel, rangeWords } from '../../../data/v2/customPrice';
 import { usePieceFromParams, useSelectedSize } from '../piece/usePiece';
 import { useHeld } from '../foundation/useHeld';
 import { cutoutAt } from '../../../data/v2/cutouts';
@@ -49,8 +51,9 @@ const CM_PER_IN = 2.54;
 /** A length in the visitor's unit, whole numbers. */
 const inUnit = (cm: number, unit: Unit) => (unit === 'in' ? Math.round(cm / CM_PER_IN) : Math.round(cm));
 /** A size in the visitor's unit: one number for a square piece, width by height otherwise. */
-const sizeWords = (w: number, h: number, unit: Unit) =>
-  inUnit(w, unit) === inUnit(h, unit) ? `${inUnit(w, unit)} ${unit}` : `${inUnit(w, unit)} by ${inUnit(h, unit)} ${unit}`;
+/** A size of the visitor's own always names both (H38). */
+const sizeWords = (w: number, h: number, unit: Unit, both = false) =>
+  both ? `${inUnit(w, unit)} × ${inUnit(h, unit)} ${unit}` : inUnit(w, unit) === inUnit(h, unit) ? `${inUnit(w, unit)} ${unit}` : `${inUnit(w, unit)} by ${inUnit(h, unit)} ${unit}`;
 
 const RoomPage: React.FC = () => {
   const art = usePieceFromParams('/room');
@@ -239,7 +242,7 @@ const RoomPage: React.FC = () => {
   const custom = readCustom(params.get('cw'));
   const mainCw = physical ? custom.get(art.id) ?? null : null;
   const work = physical ? (mainCw ? scaledTo(physical, mainCw) : { widthCm: physical.widthCm, heightCm: physical.heightCm }) : null;
-  const sizeText = mainCw && work ? (work.widthCm === work.heightCm ? `${work.widthCm} cm` : `${work.widthCm} by ${work.heightCm} cm`) : size === ONE_SIZE ? (physical ? `${physical.widthCm} by ${physical.heightCm} cm` : '') : size;
+  const sizeText = mainCw && work ? customLabel(work) : size === ONE_SIZE ? (physical ? `${physical.widthCm} by ${physical.heightCm} cm` : '') : size;
   const rooms = roomsFor(preview);
   const works = roomWorks(art, FULL_ARCHIVE, 1000);
   // More pieces on the same wall (ruling R16), each at its own true size, kept in the address.
@@ -679,7 +682,7 @@ const RoomPage: React.FC = () => {
   const chosenSize = chosenExtra ? chosenExtra.label : size;
   const chosenCw = chosenExtra ? chosenExtra.customCm : mainCw;
   const chosenNow = chosenExtra ? chosenExtra.size : work;
-  const chosenText = chosenNow ? sizeWords(chosenNow.widthCm, chosenNow.heightCm, unit) : sizeText;
+  const chosenText = chosenNow ? sizeWords(chosenNow.widthCm, chosenNow.heightCm, unit, !!chosenCw) : sizeText;
   // Presets first, Small, Medium and Large from its real sizes; then bigger, made to order, up to what the wall takes.
   const chosenDims = (z: string) => (chosenExtra ? physicalFor(chosenExtra.art, z) ?? physicalFor(chosenExtra.art, ONE_SIZE) : sizeOf(z));
   const presetOptions = chosenFitting.flatMap((z) => {
@@ -728,7 +731,7 @@ const RoomPage: React.FC = () => {
     const h = b.height * k;
     return { left: b.left + (b.width - w) / 2, top: b.top + (b.height - h) / 2, width: w, height: h };
   };
-  const liveText = liveCm !== null && chosenNow ? sizeWords(Math.round(liveCm), Math.round((chosenNow.heightCm * liveCm) / chosenNow.widthCm), unit) : null;
+  const liveText = liveCm !== null && chosenNow ? sizeWords(Math.round(liveCm), Math.round((chosenNow.heightCm * liveCm) / chosenNow.widthCm), unit, true) : null;
   const scaleStops = stops(scale);
   const onScaleKey = (e: React.KeyboardEvent) => {
     const back = e.key === 'ArrowLeft' || e.key === 'ArrowDown';
@@ -767,9 +770,9 @@ const RoomPage: React.FC = () => {
   // The chosen piece (Adrian, 18 December 10:34): its title across the top, the pieces on the wall under it,
   // one larger slider with Small, Medium and Large marked on it, then Custom with the cm and in switch.
   const chosenStatus = availabilityFor(chosenArt, chosenSize, loaded ? originals : null);
-  const orderHref = chosenCw && chosenNow
-    ? `/commission/personal?piece=${encodeURIComponent(chosenArt.id)}&size=${encodeURIComponent(sizeWords(chosenNow.widthCm, chosenNow.heightCm, 'cm'))}#conversation`
-    : inquiryHref({ pieceId: chosenArt.id, size: chosenSize === ONE_SIZE ? undefined : chosenSize, purchase: true, availability: chosenStatus.label });
+  // The same words and price as the piece's own page (H37), a size of the visitor's own included (H38).
+  const buy = configFor(chosenArt, chosenCw ? CUSTOM_SIZE : chosenSize, chosenCw ?? 0, originals, loaded);
+  const orderHref = buy.href ?? inquiryHref({ pieceId: chosenArt.id, size: chosenSize === ONE_SIZE ? undefined : chosenSize, purchase: true, availability: chosenStatus.label });
   // Only a warning stays under the button; the hanging height line is gone (Adrian, 19 December 10:39).
   const fitNote = hang
     ? `${!hang.fits ? 'This size is too large for this wall.' : ''}${extras.length > 0 && !group.every((h) => h.fits) ? ' Not all of these fit this wall together.' : ''}`.trim()
@@ -781,7 +784,6 @@ const RoomPage: React.FC = () => {
       q.set('size', CUSTOM_SIZE);
       q.set('cm', String(mainCw));
     } else if (size !== ONE_SIZE) q.set('size', size);
-    if (mood === 'evening') q.set('light', 'evening');
     const qs = q.toString();
     return `${piecePath(art)}${qs ? `?${qs}` : ''}`;
   })();
@@ -873,19 +875,25 @@ const RoomPage: React.FC = () => {
       )}
       {/* Then into ordering, right here (Adrian, 19 December 10:02): the room needs no scrolling. */}
       <div className="v2-order flex flex-col gap-2" data-order>
-        <Link to={orderHref} className="v2-cta v2-caps text-sm px-5 py-3 text-center" {...(chosenCw ? { 'data-ask-custom': '' } : {})} data-order-link>
-          {chosenCw ? 'Ask about this size' : 'Ask about this piece'}
+        <Link to={orderHref} className="v2-cta v2-order-go v2-caps text-sm px-5 py-3" {...(chosenCw ? { 'data-ask-custom': '' } : {})} data-order-link>
+          <span>{buy.action ?? 'Ask about this piece'}</span>
+          {buy.action && buy.price != null && <span className="v2-price-words tabular-nums" data-order-price>{rangeWords({ low: buy.price, high: buy.priceTo ?? 0 })}</span>}
         </Link>
         {fitNote && <p className="font-body text-xs text-v2-ink-muted" data-fit-note>{fitNote}</p>}
       </div>
     </div>
   ) : null;
+  const here = configFor(art, mainCw ? CUSTOM_SIZE : size, mainCw ?? 0, originals, loaded);
   // Small glass controls on the picture's corners: the piece, the light, full screen.
   const corners = (
     <>
       <Link to={back} state={{ toSizes: true }} className="v2-place-chip v2-place-tl v2-place-back" data-place-piece>
-        <span className="v2-place-back-name">{displayTitle(art)}</span>
-        <span className="v2-place-back-word">Back to the piece</span>
+        <img src={thumb(art as (typeof works)[number])} alt="" draggable={false} />
+        <span className="v2-place-back-text">
+          <span className="v2-place-back-name">{displayTitle(art)}</span>
+          <span className="v2-place-back-price tabular-nums"><span className={here.priceTo ? 'max-md:hidden' : ''}>{sizeText}{here.price != null && here.action ? ' · ' : ''}</span>{here.price != null && here.action ? `${rangeWords({ low: here.price, high: here.priceTo ?? 0 })}` : ''}</span>
+        </span>
+        <span className="v2-place-back-word">{here.action ? <>Back to buy<span className="max-md:sr-only"> this piece</span></> : 'Back to the piece'}</span>
       </Link>
       <div className="v2-place-tr" style={{ right: sideW + 16 }} data-place-bar>
         {!pull && !phone && tabs}

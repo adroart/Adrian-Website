@@ -1243,28 +1243,6 @@
   to   { opacity: 1; filter: none; transform: none; }
 }
 
-/* Light study stand-in (phase 1, preview only): filters and washes over the one
-   photograph until the photographed light set exists (creation list C11). */
-.v2-light { position: relative; isolation: isolate; }
-.v2-light img { transition: filter 500ms var(--ease-standard); }
-.v2-light::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 500ms var(--ease-standard);
-}
-/* Day is the photograph as it is. Evening is one warm lamp, low. Lit needs a real lit photograph, never a filter. */
-.v2-light[data-light='evening'] img { filter: sepia(0.35) brightness(0.62) saturate(1.2); }
-.v2-light[data-light='evening']::after {
-  opacity: 1;
-  background: radial-gradient(circle at 82% 88%, rgb(255 168 80 / 34%), transparent 62%);
-}
-@media (prefers-reduced-motion: reduce) {
-  .v2-light img, .v2-light::after { transition: none; }
-}
-
 /* The globe (components/v2/foundation/globe). Adrian, 16 December 2026: the
    horizon (G2), the globe behind the piece (8) and the pull back (7), with
    brass grid lines joining every work's light. The canvas reads these three
@@ -1710,7 +1688,9 @@ html[data-zoom='out']::view-transition-new(root) { animation: v2-zoom-words 300m
 .v2-cfg-size { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.8rem 0.1rem; border-top: 1px solid var(--color-v2-line); font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink-muted); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease; }
 .v2-cfg-size:last-child { border-bottom: 1px solid var(--color-v2-line); }
 .v2-cfg-size:hover { color: var(--color-v2-ink); }
-.v2-cfg-size[aria-pressed='true'] { color: var(--color-v2-title); border-top-color: var(--color-v2-title); box-shadow: inset 0 -1px 0 var(--color-v2-title); }
+/* What is chosen fills softly from edge to edge (Adrian, 29 December 2026, H37: "an overlay rather than just lines around it"). */
+.v2-cfg-size { margin-inline: -0.75rem; padding-inline: 0.85rem; transition: background-color 0.25s ease, color 0.2s ease; }
+.v2-cfg-size[aria-pressed='true'] { color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-title) 13%, transparent); }
 .v2-cfg-custom { display: flex; flex-direction: column; gap: 0.6rem; font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink); }
 .v2-cfg-custom b { font-weight: 400; }
 .v2-cfg-custom input { accent-color: var(--color-v2-title); width: 100%; }
@@ -3437,22 +3417,21 @@ html[data-piece-hold='on'] .v2-piece-frame::before { animation: v2-arrive-sheen 
 html[data-piece-hold='on'] .v2-piece-frame::after { animation: v2-arrive-line 1300ms 200ms cubic-bezier(.3, .1, .2, 1) both; }
 @keyframes v2-arrive-sheen { 0% { opacity: 0; transform: translateX(-70%); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(70%); } }
 @keyframes v2-arrive-line { 0% { opacity: 0.9; transform: scaleX(0); } 85% { opacity: 0.9; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1); } }
-[data-v2='piece'] [data-piece-side] > *, [data-v2='piece'] [data-piece-story], [data-v2='piece'] [data-piece-centre] > .lg\:hidden {
-  transition: opacity 700ms cubic-bezier(.2, .7, .2, 1), transform 900ms cubic-bezier(.2, .7, .2, 1);
-}
-html[data-piece-hold] [data-v2='piece'] [data-piece-side] > *, html[data-piece-hold] [data-v2='piece'] [data-piece-story], html[data-piece-hold] [data-v2='piece'] [data-piece-centre] > .lg\:hidden { opacity: 0; }
-html[data-piece-hold='on'] [data-v2='piece'] [data-piece-side='talk'] > * { transform: translateX(-28px); }
-html[data-piece-hold='on'] [data-v2='piece'] [data-piece-side='page'] > * { transform: translateX(28px); }
-html[data-piece-hold='on'] [data-v2='piece'] [data-piece-story], html[data-piece-hold='on'] [data-v2='piece'] [data-piece-centre] > .lg\:hidden { transform: translateY(28px); }
-/* One after another as the hold lets go: the page on the right, then how it is made, then his words. */
-[data-v2='piece'] [data-piece-side='talk'] > * { transition-delay: 120ms; }
-[data-v2='piece'] [data-piece-story] { transition-delay: 240ms; }
+/* The sides (sizes, price, buying, close-ups) come in with the picture and never wait for the hold (Adrian,
+   29 December 2026, H37: "the things on the side come in a little bit too slow"). Only his words below wait. */
+[data-v2='piece'] [data-piece-side] > *, [data-v2='piece'] [data-piece-closeups] { animation: v2-side-with 320ms cubic-bezier(.2, .7, .2, 1) backwards; }
+[data-v2='piece'] [data-piece-side='talk'] > * { --from: -12px; }
+@keyframes v2-side-with { from { opacity: 0; transform: translateX(var(--from, 12px)); } }
+[data-v2='piece'] [data-piece-story] { transition: opacity 500ms cubic-bezier(.2, .7, .2, 1), transform 600ms cubic-bezier(.2, .7, .2, 1); }
+html[data-piece-hold] [data-v2='piece'] [data-piece-story] { opacity: 0; }
+html[data-piece-hold='on'] [data-v2='piece'] [data-piece-story] { transform: translateY(28px); }
 /* Below the piece, each block rises and clears as it is reached. */
 [data-v2='piece'] [data-reveal] { transition: opacity 800ms cubic-bezier(.2, .7, .2, 1), transform 1000ms cubic-bezier(.2, .7, .2, 1); }
 [data-v2='piece'] [data-reveal]:not([data-revealed]) { opacity: 0; transform: translateY(40px); }
 @media (prefers-reduced-motion: reduce) {
   html[data-piece-hold] .v2-piece-frame::before, html[data-piece-hold] .v2-piece-frame::after { animation: none; }
-  [data-v2='piece'] [data-piece-side] > *, [data-v2='piece'] [data-piece-story], [data-v2='piece'] [data-reveal] { transition: opacity 300ms linear; transform: none !important; }
+  [data-v2='piece'] [data-piece-side] > *, [data-v2='piece'] [data-piece-closeups] { animation: none; }
+  [data-v2='piece'] [data-piece-story], [data-v2='piece'] [data-reveal] { transition: opacity 300ms linear; transform: none !important; }
 }
 
 /* "All works" lit (Adrian, 15:33: "really light up all works ... maybe it's glowing and shining a bit"):
@@ -3712,8 +3691,26 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 .v2-comes-with-piece::before { content: ''; position: absolute; inset: -1.4rem; background: radial-gradient(closest-side, rgba(255, 196, 110, 0.5), rgba(255, 170, 80, 0.16) 55%, transparent); }
 .v2-comes-with-piece img { position: relative; width: 100%; height: 100%; object-fit: contain; }
 
-/* In the room, the way back to the piece's own page (H36): its name, and where pressing it goes. */
-.v2-place-back { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.2rem; padding-block: 0.55rem; max-width: 18rem; }
-.v2-place-back-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.14em; }
-.v2-place-back-word { color: var(--color-v2-title); letter-spacing: 0.14em; text-decoration: underline; text-decoration-color: var(--v2-on-line); text-underline-offset: 0.3em; white-space: nowrap; }
+/* In the room, the way back to the piece's own page, where it is bought (H36, H37): the piece, its size and price,
+   and a button that says so. */
+.v2-place-back { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); align-items: center; gap: 0.75rem 0.9rem; width: 21.5rem; padding: 0.8rem; background: color-mix(in srgb, var(--color-v2-ground) 90%, transparent); letter-spacing: 0.14em; }
+.v2-place-back img { width: 3.25rem; height: 3.25rem; object-fit: contain; }
+.v2-place-back-text { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.v2-place-back-name { color: var(--color-v2-title); line-height: 1.35; }
+.v2-place-back-price { font-family: var(--font-body); font-size: 0.9375rem; letter-spacing: 0; text-transform: none; color: var(--color-v2-ink); }
+.v2-place-back-word { grid-column: 1 / -1; padding: 0.8rem 0.9rem; text-align: center; color: var(--color-v2-title); border: 1px solid var(--color-v2-title); transition: background-color 0.2s ease; }
+.v2-place-back:hover .v2-place-back-word, .v2-place-back:focus-visible .v2-place-back-word { background: color-mix(in srgb, var(--color-v2-title) 12%, transparent); }
+/* On a phone it is one slim line across the top, so the piece on the wall stays in full view. */
+@media (max-width: 767px) {
+  .v2-place-back { grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; width: calc(100vw - 2rem); padding: 0.45rem 0.45rem 0.45rem 0.8rem; }
+  .v2-place-back img { display: none; }
+  .v2-place-back-text { gap: 0.15rem; }
+  .v2-place-back-name, .v2-place-back-price { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v2-place-back-price { font-size: 0.875rem; }
+  .v2-place-back-word { grid-column: auto; padding: 0.75rem 0.7rem; letter-spacing: 0.08em; white-space: nowrap; }
+}
+.v2-price-words { text-transform: none; letter-spacing: 0.01em; white-space: nowrap; }
+.v2-order-go > span { white-space: nowrap; }
+.v2-order-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.v2-order-go > span:only-child { margin-inline: auto; }
 [data-configurator] { scroll-margin-top: 5rem; }

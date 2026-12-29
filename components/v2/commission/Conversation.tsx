@@ -51,8 +51,12 @@ const Conversation: React.FC<{
   estimate?: boolean;
   /** The piece itself stands beside the form with its name, so the first part asks instead of naming it again. */
   beside?: boolean;
-}> = ({ questions, commissionType, door, forText, reference, compose, location, timeline, initial, estimate, beside }) => {
-  const [answers, setAnswers] = useState<Record<string, string>>(() => ({ ...initial }));
+  /** Too big or too dear for a figure: arranging a call or writing comes first (H38). */
+  talk?: boolean;
+  /** What was chosen on the piece's page and the price shown there, so the visitor sees it is sent. */
+  chose?: string[];
+}> = ({ questions, commissionType, door, forText, reference, compose, location, timeline, initial, estimate, beside, talk, chose = [] }) => {
+  const [answers, setAnswers] = useState<Record<string, string>>(() => ({ ...(talk ? { talk: 'Arrange a call' } : {}), ...initial }));
   const [state, setState] = useState<'asking' | 'sending' | 'sent' | 'error'>('asking');
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false);
@@ -64,7 +68,7 @@ const Conversation: React.FC<{
   const showEstimate = !!estimate && (LAUNCH_FLAGS.pricingExplorer || preview);
 
   const required = questions.filter((x) => !x.optional);
-  const optional = questions.filter((x) => x.optional);
+  const optional = questions.filter((x) => x.optional && x.key !== 'when');
 
   const { items: heldItems } = useHeld();
   const held = heldForInquiry(heldItems);
@@ -117,7 +121,7 @@ const Conversation: React.FC<{
   };
 
   if (state === 'sent') {
-    const words = sentWords(door, body.budget);
+    const words = sentWords(door, body.budget, answers.talk === 'Arrange a call');
     return (
       <div ref={arriveAtSent} tabIndex={-1} className="v2c-sent flex flex-col gap-4 max-w-2xl" role="status" data-sent>
         <p className="v2c-voice">{words.title}</p>
@@ -133,7 +137,7 @@ const Conversation: React.FC<{
         <button
           type="button"
           className="v2-word text-xs self-start mt-2"
-          onClick={() => { setAnswers({ ...initial }); setTried(false); setState('asking'); }}
+          onClick={() => { setAnswers({ ...(talk ? { talk: 'Arrange a call' } : {}), ...initial }); setTried(false); setState('asking'); }}
         >
           {INQUIRE_WORDS.another}
         </button>
@@ -215,12 +219,27 @@ const Conversation: React.FC<{
     );
   };
 
+  // The piece and its size go along in the message the visitor starts themselves.
+  const about = reference ? `${reference.title}${initial?.size ? `, ${initial.size}` : ''}` : '';
+  const direct = (
+    <>
+      <a href={`mailto:${INQUIRE_WORDS.email}${about ? `?subject=${encodeURIComponent(about)}` : ''}`} className="v2-link">{INQUIRE_WORDS.email}</a>
+      {' · '}<a href={`https://wa.me/${WHATSAPP_NUMBER}${about ? `?text=${encodeURIComponent(about)}` : ''}`} target="_blank" rel="noopener noreferrer" className="v2-link">WhatsApp</a>
+    </>
+  );
+
   const said = questions.filter((x) => (answers[x.key] ?? '').trim());
   return (
     <form className="v2c-form" onSubmit={submit} noValidate data-conversation>
       <div className="v2c-form-main flex flex-col gap-10">
         {/* The size chosen in the room travels with the piece's name (Adrian, 23 December 15:31). */}
-        {part(reference && !beside ? (initial?.size ? `${reference.title} · ${initial.size}` : reference.title) : INQUIRE_WORDS.formTitle, null, required.map(field))}
+        {talk && part('Arrange a call or contact Adrian directly', null, (
+          <>
+            {questions.filter((x) => x.key === 'talk' || (x.key === 'when' && answers.talk === 'Arrange a call')).map(field)}
+            <p className="font-body text-sm text-v2-paper-muted" data-talk-direct>{INQUIRE_WORDS.direct} {direct}</p>
+          </>
+        ))}
+        {!talk && part(reference && !beside ? (initial?.size ? `${reference.title} · ${initial.size}` : reference.title) : INQUIRE_WORDS.formTitle, null, required.map(field))}
         {showEstimate && part(
           ESTIMATE_WORDS.title,
           null,
@@ -237,6 +256,9 @@ const Conversation: React.FC<{
           {reference && <div className="v2c-said"><dt>About</dt><dd>{reference.title}{initial?.size ? ` · ${initial.size}` : ''}</dd></div>}
           {said.map((x) => (
             <div key={x.key} className="v2c-said"><dt>{x.prompt}</dt><dd className="whitespace-pre-wrap">{(answers[x.key] ?? '').trim()}</dd></div>
+          ))}
+          {chose.map((l) => (
+            <div key={l} className="v2c-said" data-said-chose><dt>{l.slice(0, l.indexOf(':'))}</dt><dd>{l.slice(l.indexOf(':') + 2)}</dd></div>
           ))}
           {showEstimate && est?.chosen && est.lines.map((l) => (
             <div key={l.label} className="v2c-said"><dt>{l.label}</dt><dd>{l.value}</dd></div>
@@ -286,8 +308,7 @@ const Conversation: React.FC<{
             {sending ? 'Sending...' : INQUIRE_WORDS.start}
           </button>
           <p className="font-body text-sm text-v2-paper-muted">
-            {INQUIRE_WORDS.direct} <a href={`mailto:${INQUIRE_WORDS.email}`} className="v2-link">{INQUIRE_WORDS.email}</a>
-            {' · '}<a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="v2-link">WhatsApp</a>
+            {INQUIRE_WORDS.direct} {direct}
           </p>
         </div>
       </div>
