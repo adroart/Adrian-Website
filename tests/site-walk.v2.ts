@@ -149,7 +149,7 @@ test('J26, J27: asking for a piece happens in front of the piece, with the size 
   await page.goto('/commission/personal?piece=UL-102&size=150+cm#conversation');
   await expect(page.locator('[data-ask-art] img')).toBeInViewport();
   await expect(page.locator('[data-ask-facts]')).toHaveText('150 cm');
-  await expect(page.getByText('How would you like to talk?')).toBeVisible(); // bigger than a sheet: a conversation (H38)
+  await expect(page.getByText('How would you like to talk?').first()).toBeVisible(); // bigger than a sheet: a conversation (H38)
   await expect(page.locator('[data-said-range]')).toHaveCount(0); // nothing is sent as a choice until it is chosen
   // From the piece itself, and back to it.
   await page.locator('[data-back-to-piece]').click();
