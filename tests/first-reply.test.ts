@@ -27,11 +27,11 @@ const ask = (body: object, { origin = 'https://adrianrasmussen.com', env = {} } 
 });
 
 it('uses exactly the words Adrian settled', () => {
-  const settled = readFileSync('todo/plans/first-reply.md', 'utf8').split('\n')
-    .filter((line) => line.startsWith('>')).map((line) => line.slice(1).trim()).join('\n')
-    .split('\n\n').map((part) => part.replaceAll('\n', ' ')).join('\n\n');
-  assert.equal(firstReply({ name: 'Mira', title: 'We Rise' }).text,
-    settled.replace('[name]', 'Mira').replace('[piece]', 'We Rise'));
+  const [piece, commission] = readFileSync('todo/plans/first-reply.md', 'utf8').match(/(^>.*\n)+/gm)!
+    .map((letter) => letter.trim().split('\n').map((line) => line.slice(1).trim()).join('\n')
+      .split('\n\n').map((part) => part.replaceAll('\n', ' ')).join('\n\n').replace('[name]', 'Mira'));
+  assert.equal(firstReply({ name: 'Mira', title: 'We Rise' }).text, piece.replace('[piece]', 'We Rise'));
+  assert.equal(firstReply({ name: 'Mira' }).text, commission);
 });
 
 it('thanks the person after his own copy, with answers going to him', async (t) => {
@@ -42,9 +42,22 @@ it('thanks the person after his own copy, with answers going to him', async (t) 
   assert.match(sent[1].text!, /^Hello Test Collector,\n\nThank you for asking about Doorways Of The Unknown\. /);
 });
 
-it('stays quiet for a commission, an unknown piece, or when his own copy failed', async (t) => {
+it('answers a commission with its own letter, even one that points at a piece', async (t) => {
+  const sent = mailbox(t);
+  const wish = { inquiryType: '', commissionType: 'personal', vision: 'A piece.' };
+  await ask({ ...wish, email: 'six@example.test', pieceId: undefined });
+  await ask({ ...wish, email: 'seven@example.test' });
+  const letters = sent.filter((mail) => mail.to[0] !== 'studio@example.test');
+  assert.deepEqual(letters.map((mail) => mail.to[0]), ['six@example.test', 'seven@example.test']);
+  for (const letter of letters) {
+    assert.equal(letter.subject, 'Your note has reached me');
+    assert.match(letter.text!, /^Hello Test Collector,\n\nYour note has reached me/);
+    assert.equal(letter.reply_to, 'hello@adrianrasmussen.com');
+  }
+});
+
+it('stays quiet for an unknown piece, or when his own copy failed', async (t) => {
   const sent = mailbox(t, (mail) => (mail.reply_to === 'fails@example.test' ? new Response('{}', { status: 500 }) : Response.json({})));
-  await ask({ email: 'two@example.test', inquiryType: '', commissionType: 'personal', vision: 'A piece.' });
   await ask({ email: 'two@example.test', pieceId: 'UL-999' });
   assert.equal((await ask({ email: 'fails@example.test' })).status, 502);
   assert.ok(sent.every((mail) => mail.to[0] === 'studio@example.test'));

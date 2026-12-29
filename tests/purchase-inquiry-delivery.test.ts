@@ -53,7 +53,8 @@ it('keeps a canonical reference on a similar-artwork inquiry and ignores unsuppo
   const html = send.mock.calls.map(call => {
     const delivery = call.arguments as unknown as [string, RequestInit];
     return JSON.parse(String(delivery[1].body)).html as string;
-  });
+  }).filter(message => message.includes('New Commission Inquiry')); // his copies, not the first replies
+  assert.equal(html.length, 5);
   assert.match(html[0], /Reference artwork.*Doorways Of The Unknown - 48.*Reference artwork ID.*UL-102/);
   assert.doesNotMatch(html[0], /Unverified title/);
   assert.match(html[0], /Location.*Lisbon &amp; nearby/);

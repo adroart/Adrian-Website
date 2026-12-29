@@ -31,7 +31,7 @@ const secrets = {
   REGISTRY_STEP_UP_SECRET: randomBytes(32).toString('base64url'),
   REGISTRY_RECOVERY_EXPORT_KEY_ID: 'practice-1', REGISTRY_RECOVERY_EXPORT_KEY: secret(),
   ARTWORK_REGISTRY_ADMIN_ENABLED: 'true', ADMIN_EMAILS: 'studio@practice.invalid',
-  VITE_ART_EXPERIENCE: '1', RESEND_API_KEY: 'practice-only', LETTER_TEST_RECIPIENTS: 'sam@practice.invalid,maya@practice.invalid', COLLECTOR_LETTERS_SERVICE_KEY: randomBytes(32).toString('hex'),
+  VITE_ART_EXPERIENCE: '1', RESEND_API_KEY: 'practice-only', LETTER_TEST_RECIPIENTS: 'sam@practice.invalid,maya@practice.invalid,mara@practice.invalid', COLLECTOR_LETTERS_SERVICE_KEY: randomBytes(32).toString('hex'),
 };
 
 function change(file, from, to) {

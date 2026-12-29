@@ -1,7 +1,11 @@
-# The first reply to someone who asks about a piece
+# The first reply to someone who writes to Adrian
 
-The words Adrian accepted on 25 December 2026 (canon W21). `functions/api/_lib/firstReply.js`
-sends them when someone asks to buy a piece, on his yes of 29 December 2026.
+The words he accepted (canon W21). `functions/api/_lib/firstReply.js` sends them, on his yes
+of 29 December 2026.
+
+## When someone asks to buy a piece
+
+Accepted 25 December 2026.
 
 > Hello [name],
 >
@@ -14,11 +18,24 @@ sends them when someone asks to buy a piece, on his yes of 29 December 2026.
 >
 > Adrian
 
+## When someone asks for a commission or a piece for their place
+
+Accepted 29 December 2026. Every sentence comes from the letter above or from what the
+Commission page already said after sending.
+
+> Hello [name],
+>
+> Your note has reached me, and I read each one myself.
+>
+> I'll be in touch within a few days. If the project feels like a fit, we'll schedule a call
+> to talk it through.
+>
+> Adrian
+
 ## How it is sent
 
 `functions/api/inquire.js` sends it after his own copy has gone out, from the same address,
 with replies going to hello@adrianrasmussen.com. A failed reply never fails the request
 itself. One address gets three a day at most, and a name that is not plainly a name is left
-out, so the form cannot be used to write to strangers. It is written for a piece; a
-commission request needs its own words and gets none. The subject line, "About [piece]", is
-not his: it only names the piece.
+out, so the form cannot be used to write to strangers. The subject line is "About [piece]",
+which only names the piece, or his own "Your note has reached me".
