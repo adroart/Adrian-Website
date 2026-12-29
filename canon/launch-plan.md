@@ -254,7 +254,7 @@ In this order. **Yes** marks a step that needs Adrian's own yes on the day. The 
 | 6 | Settings present (Stage 12). Prove mail with one request and one letter to himself | **Yes**, for changing settings | Yes |
 | 7 | Take down the pass-through at `/v2`: `npx wrangler delete -c wrangler.v2.toml`. Left up, it answers for version 2's own files | **Yes** | Yes, deploy it again |
 | 8 | Merge the pull request `v2` into `main` with `V2_LAUNCHED = true` and the new sitemap (`npm run sitemap`). Cloudflare deploys it. **This is the launch** | **Yes** | Yes, see below |
-| 8b | Works added in Studio before launch (`/admin/new-work`) are in the preview's store, not the live one. Copy `added-works/` from the preview bucket to the live one (binding `ARTWORK_REGISTRY_BACKUP`), or add them again in the live Studio | **Yes** | Yes, take each one off in Studio |
+| 8b | Works added in Studio before launch (`/admin/new-work`) are in the preview's store, not the live one. Copy `added-works/`, and `piece-stories/` (the stories given at `/admin/piece-story`), from the preview bucket to the live one (binding `ARTWORK_REGISTRY_BACKUP`), or add them again in the live Studio | **Yes** | Yes, take each one off in Studio |
 | 9 | Within ten minutes: the twelve rooms on a phone, one real request, sign in, an old shared invoice, one registered piece, `/qr/1` | | |
 | 10 | In the studio, prove recovery once more for every registered piece (`/admin/pieces`). Proofs made before 25 December are tied to an older release and no longer count. Until then nobody can take that piece | | |
 | 11 | Submit the sitemap in Search Console | **Yes** | Yes |

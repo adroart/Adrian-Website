@@ -8,6 +8,7 @@ import {
 import { AdminEmptyState, AdminPage } from './AdminPage';
 import ArtworkWorkspaceHeader from './ArtworkWorkspaceHeader';
 import PieceKind from './PieceKind';
+import { pieceOnSite, type PieceOnSite } from './pieceOnSite';
 
 type WorkspaceStatus = 'loading' | 'ready' | 'missing' | 'invalid' | 'conflict' | 'inconsistent' | 'error';
 
@@ -134,6 +135,23 @@ function RecordSection({ id, title, status, note, action, secondary, returnState
   );
 }
 
+/** On the website: whether visitors find it, whether its page tells its story, and the way to what is still missing. */
+function PieceWaits({ artworkId, returnState }: { artworkId: string; returnState: { artworkReturnPath: string; artworkListReturnPath: string } }) {
+  const [found, setFound] = useState<PieceOnSite | null>(null);
+  useEffect(() => {
+    let current = true;
+    void pieceOnSite(artworkId).then((state) => { if (current) setFound(state); });
+    return () => { current = false; };
+  }, [artworkId]);
+  if (!found) return null;
+  const work = encodeURIComponent(artworkId);
+  const story = { href: `/admin/piece-story?work=${work}`, label: found.story === 'none' ? 'Give it its story' : 'Open its story' };
+  return <RecordSection id="artwork-on-site" title="On your website" returnState={returnState}
+    status={found.status} note={found.note}
+    action={found.shown ? story : { href: `/admin/new-work?work=${work}`, label: 'Show it among your works' }}
+    secondary={found.shown ? null : story} />;
+}
+
 const activityDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const activityTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -222,6 +240,7 @@ function WorkspaceSummaries({ workspace, artworkReturnPath, artworkListReturnPat
         status="Photograph, story, video, message"
         note="What you add joins its permanent record."
         action={action(`/admin/artworks/${encodeURIComponent(artworkId)}/add`, 'Add to this piece')} />}
+      {artworkId && <PieceWaits artworkId={artworkId} returnState={returnState} />}
       <RecordSection id="artwork-sale-ledger" title="Sale" returnState={returnState}
         status={saleStatus} action={saleAction} secondary={saleSecondary} />
       <RecordSection id="artwork-invitation-caretaker" title="Keeper" returnState={returnState}
