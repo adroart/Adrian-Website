@@ -257,8 +257,8 @@ const PullBack: React.FC<{
       gone.current = leave > 0;
       if (after.current) {
         // 03:07: as the piece fades into its light, the story of the Atlas arrives. R39: below the globe, not over it.
-        // R39: the story goes first as the globe moves out, so its words never ghost over the works.
-        after.current.style.opacity = String(Math.min(ramp(progress, 0.8, 0.95), 1 - ramp(leave, 0, 0.3)));
+        // The story scrolls away with the globe: what follows starts below it (29 December), so it stays readable and its links work until it is gone.
+        after.current.style.opacity = String(ramp(progress, 0.8, 0.95));
         // First the globe in a few short lines, one at a time; then they give their place to his words.
         const turn = ramp(tell, 0.76, 0.86);
         if (told.current) {
@@ -276,7 +276,7 @@ const PullBack: React.FC<{
       // 23 Dec (Adrian: choppy going back up): the Earth is never faded. It simply scrolls away. Fading it
       // made the browser drop the globe's drawing surface, and rebuilding it on the way back up stalled the page.
       st.style.opacity = '';
-      st.style.pointerEvents = leave > 0.4 ? 'none' : '';
+      st.style.pointerEvents = leave > 0.4 && !atlas ? 'none' : '';
       s.dataset.progress = progress.toFixed(2);
       // R21: the piece stands above the curve of the planet (his Metamorphosis
       // look A); the planet turns in as the section arrives, then rises and

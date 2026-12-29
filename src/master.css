@@ -3642,11 +3642,12 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 @media (min-width: 48rem) and (max-height: 50rem) { [data-pullback="scroll"] .v2-telling { top: 64%; } }
 
 /* The invitation after the globe (28 December 2026): the piece comes back out of its light and asks one small question.
-   It rises in under the end of the globe the way the works did (R39); the works now follow it. */
+   It follows the end of the globe; the works now follow it. */
 .v2-your-layer { position: relative; display: grid; align-items: center; justify-content: center; gap: clamp(1.75rem, 5vw, 5rem); min-height: 100svh; padding: 4rem 1.25rem; }
-.v2-pullback + .v2-your-layer { z-index: 0; margin-top: -34svh; }
-/* On a phone the words fill the foot of the globe's screen, so the piece waits for them to pass. */
-@media (max-width: 63.99rem) { .v2-pullback + .v2-your-layer { margin-top: 0; } }
+.v2-pullback + .v2-your-layer { z-index: 0; }
+/* The Atlas words stand at the foot of the globe's screen, so the piece starts below them and never rises over them,
+   whatever the height of the window or of the words people left (29 December 2026). */
+@media (min-width: 64rem) { .v2-pullback + .v2-your-layer { min-height: 0; padding-block: clamp(2rem, 6svh, 4rem) 20svh; } }
 .v2-your-layer-piece { position: relative; justify-self: center; scroll-margin-top: 5rem; }
 .v2-your-layer-art { display: block; width: auto; height: auto; max-width: 100%; max-height: 44svh; object-fit: contain; filter: brightness(calc(0.62 + 0.42 * var(--glow, 0.6))); transition: filter 2.4s ease; }
 .v2-your-layer-glow { position: absolute; inset: -45% -80%; pointer-events: none; }
