@@ -176,6 +176,14 @@
       ]
     },
     {
+      "id": "its-lights", "want": "My piece has lights. Turn them on, or tell me why it is dark", "person": "Someone who has a piece", "purpose": "Takes a piece from its page to its lights, and to help when they stay dark.", "start": "Your piece has lights inside it, and it is yours on record.", "done": "By the end your wall is lit, or its maker knows it is dark.",
+      "next": [{"journey": "coming-back", "when": "You want to add something to your piece."}],
+      "steps": [
+        {"id": "glow-open", "title": "Open its lights", "line": "On your piece's page, scroll to the end of the list and tap Open the lights.", "why": "The lights belong to the piece, so they open from its own page.", "stuck": "The line is not there? The lights have not been set up yet. The card that came in the box begins it.", "screen": true, "marks": {"Door": "Opens the light controls. The first time, type your email there and the six numbers that arrive.", "Out": "Three things to try, and then its maker is told."}, "parts": ["keeper-page", "light"]},
+        {"id": "glow-out", "title": "Someone else finds it dark", "line": "Anyone near the piece can scan its plate and tap Is its light out?", "why": "A piece in a house with guests, or in a café, can be cared for by whoever is there.", "stuck": "Hot, or does it smell burnt? Unplug it first.", "screen": true, "marks": {"Out": "Follow the cord, restart it, try another socket. No account needed."}, "parts": ["plate", "light", "piece"]}
+      ]
+    },
+    {
       "id": "join-again", "want": "I want my piece to join", "person": "Someone who bought long ago", "purpose": "Brings home a piece sold before any of this existed, through Adrian himself.", "start": "You bought a piece years ago and it has no code.", "done": "By the end your piece is registered in your name.",
       "next": [{"journey": "pass-on", "when": "One day, someone else will live with it."}],
       "steps": [

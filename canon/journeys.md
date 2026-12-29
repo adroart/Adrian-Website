@@ -120,6 +120,7 @@ Each of these is walked by a script on a practice copy, with a real screen for e
 | gift | "I want to give one as a gift": wishes sealed in a piece, read by the one who makes it theirs | `art:part:piece` `art:part:account` `art:part:keeper` | `scripts/playbook/walk.mjs` |
 | join-again | "I want my piece to join": a piece sold long ago, from the door to accepting the letter | `art:part:piece` `art:part:account` `art:part:keeper` `art:part:light` | `scripts/playbook/walk.mjs` |
 | keeper-gone | "Its keeper is gone, and the piece is with me now": sixty silent days, then theirs, with the words left in it | `art:part:piece` `art:part:plate` `art:part:account` `art:part:keeper` `art:part:ledger` | `scripts/playbook/walk.mjs` |
+| its-lights | "My piece has lights. Turn them on, or tell me why it is dark": from its page to the light controls, and from its plate to help | `art:part:piece` `art:part:keeper` `art:part:plate` | `scripts/playbook/walk.mjs`; Lightweaver walks its own side |
 | guest-words | "I want to leave words for this piece": from the code beside a piece to words in its fire | `art:part:piece` `art:part:gateway` `art:part:hearth` `art:part:light` | `scripts/playbook/walk.mjs` |
 | behind-my-card | "I want to see the piece behind my card": from a card to its piece and back | `art:part:work` `art:part:card-link` | `scripts/playbook/walk.mjs` |
 

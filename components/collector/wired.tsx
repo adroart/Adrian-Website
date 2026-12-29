@@ -61,7 +61,7 @@ import { forgetAccept, heldInvitation } from './invitationLink';
 import { IgnitionMoment } from './ignitionMoment';
 import type { IgnitionScene } from './ignitionScene';
 import { claimName, numberText } from '../../utils/arrivals';
-import { lightsDoorUrl } from '../../utils/lightsDoor';
+import { lightHelpUrl, lightsDoorUrl } from '../../utils/lightsDoor';
 import { readInvitationToken } from '../../utils/invitationLink';
 import { PrivacyChoices } from './PrivacyChoices';
 import { CLAIM_ANSWERED, WALK, WalkScreen, Screen, SHOW_LAMPS_DEFAULT } from './walk';
@@ -115,6 +115,7 @@ import {
   getLineage,
   getPublicDream,
   getRegistryIdentity,
+  hasPublicLight,
   inspectCaretakerPassing,
   getYearlyRitualEligibility,
   saveCollectorBirthProfile,
@@ -484,6 +485,8 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   const isYours = isMain || isSecond;
   const keeperPieceId = keeperStatus?.keeperPieceId ?? null;
   const lightsHref = isYours && keeperStatus?.light && !keeperStatus.light.hidden ? lightsDoorUrl(publicCode) : null;
+  const publicLight = useQuiet<boolean>(true, () => hasPublicLight(publicCode), [publicCode]);
+  const lightOutHref = publicLight.status === 'ready' && publicLight.data ? lightHelpUrl(publicCode, identity.title) : null;
 
   const backup = useQuiet<KeeperBackupEmail | null>(
     signedIn && isMain && PIECE_IS_KEY(),
@@ -1479,6 +1482,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       setDisplayLocation: isYours ? setDisplayLocation : null,
       light: isYours ? keeperStatus?.light ?? null : null,
       lightsHref,
+      lightOutHref,
       setLightHidden: isYours ? setLightHidden : null,
       backup: backup.status === 'ready' ? backup.data : undefined,
       second: isSecond,
@@ -1486,7 +1490,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
       letPassedShine,
       mayWrite: PIECE_IS_KEY() && !isYours && Boolean(keeperStatus?.contributor),
     }),
-    [identity, publicCode, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, isMain, isSecond, letters, priceHistory, setDisplayLocation, setLightHidden, backup, passed, letPassedShine],
+    [identity, publicCode, lightOutHref, dream, shining, certificate, lineage, ordinalValue, glowValue, story, keeperStatus, account.email, ritual, gardenLive, familyLive, isYours, isMain, isSecond, letters, priceHistory, setDisplayLocation, setLightHidden, backup, passed, letPassedShine],
   );
 
   /* ---------------- copy, dressed with the real piece ----------------

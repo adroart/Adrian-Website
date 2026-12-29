@@ -339,6 +339,26 @@ const JOURNEYS = {
     await later.page.locator('[data-passed-words]').first().click();
     await later.see('gone-read', { Words: later.words(/Whoever has it next/) }, { settle: 2500 });
   },
+  // The last step opens Lightweaver, which walks its own side (docs/playbook.md in that repository).
+  'its-lights': async ({ phone: get, register, studio }) => {
+    const piece = await register('UL-112');
+    const keeper = await get();
+    await keeper.keep(piece, person('Ines', 'Porto'));
+    studio.lit(piece, 'Slow Ember', ['#ffb45c', '#c4532d', '#5b2a4e']);
+    await keeper.page.reload();
+    const door = keeper.page.getByTestId('piece-lights');
+    const out = keeper.page.getByTestId('piece-light-out');
+    await keeper.see('glow-open', { Door: door, Out: out }, { settle: 2500, show: door });
+    const guest = await get();
+    await guest.go(`/qr/${piece.publicCode}`);
+    const help = guest.page.getByTestId('piece-light-out');
+    await guest.see('glow-out', { Out: help }, { settle: 2500, show: help });
+    for (const [link, start] of [[door, '#screen=pieces&'], [out, '#screen=help&'], [help, '#screen=help&']]) {
+      const to = new URL(await link.getAttribute('href'));
+      if (to.origin !== 'https://led.mandalacodes.com' || !to.hash.startsWith(start) || !to.hash.includes(piece.publicCode)) throw new Error(`a door to the lights leads to ${to.href}`);
+      console.log(`leads to ${to.href}`);
+    }
+  },
   'claim-piece': async ({ phone: get, register }) => {
     const { page, go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();
     const writing = () => page.locator('textarea:visible').first();
