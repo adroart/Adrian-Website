@@ -23,7 +23,8 @@ const PIECE = '/creations/doorways-of-the-unknown-48';
 /** Every v2 room, and whether it ends at the Globe foot. */
 const ROUTES: Array<[string, boolean]> = [
   ['/', false], // R29: the opening ends on commission; its globe is told in the Atlas box above
-  ['/creations', false], // Wander: the globe foot lives on See all
+  ['/creations', true], // three pieces first (A47)
+  ['/creations?view=wander', false], // Wander: the globe foot lives on See all
   ['/creations?view=all', true],
   [PIECE, true],
   ['/room/doorways-of-the-unknown-48', false], // one screen with its ordering in the panel (Adrian, 19 December)
@@ -575,7 +576,7 @@ test('Wander opens a work on its own page in one touch, and the list is one seed
   await stub(page, FIXTURE_B);
   // Still, so a work can be tapped: no dive, no shown hand, no drift.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   await expect(page.locator('[data-wander-work]').first()).toBeAttached();
   await expect(page.locator('[data-wander-ghost]')).toHaveCount(0);
   // One touch lands on the piece page: no screen in between (Adrian: "flowing and effortless").
@@ -592,7 +593,7 @@ test('Wander opens a work on its own page in one touch, and the list is one seed
 test('Wander is the art and nothing else: no words laid on it, and the dock stays small on a phone', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   const canvas = page.locator('.v2-wander');
   await expect(page.locator('[data-wander-work]').first()).toBeAttached();
   // The canvas runs from the bar to the foot of the screen, edge to edge (A22).
@@ -640,7 +641,7 @@ test('Wander shows how it moves: a shown hand drags and spreads it, then a touch
     };
     requestAnimationFrame(look);
   });
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   await expect(page.locator('[data-wander-scale-now]')).toBeAttached();
   const seen = () => page.evaluate(() => [...(window as unknown as { ghostsSeen: Set<number> }).ghostsSeen]);
   // The shown hand, one point then two.
@@ -654,7 +655,7 @@ test('Wander shows how it moves: a shown hand drags and spreads it, then a touch
 test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and the depth line zoom it, spreading past the closest view walks in', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   const canvas = page.locator('.v2-wander');
   const layer = page.locator('[data-wander-scale-now]');
   const scale = async () => Number(await layer.getAttribute('data-wander-scale-now'));
@@ -719,7 +720,7 @@ test('Wander moves and zooms: scrolling zooms, click and drag moves, a pinch and
 
 test('Wander filters by series from a picture: the others drop away and the matches gather', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   const field = page.locator('[data-v2="wander"]');
   const all = Number(await field.getAttribute('data-wander-count'));
   // The series stand on the canvas as their own works (A23); the other filters are small seeds in the dock (A22).
@@ -755,7 +756,7 @@ test('Wander filters by series from a picture: the others drop away and the matc
 
 test('Wander filters by colour from a swatch, and the count shows every work again', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   const field = page.locator('[data-v2="wander"]');
   const all = Number(await field.getAttribute('data-wander-count'));
   await page.locator('[data-seed="colour"]').click();
@@ -897,7 +898,7 @@ test('Wander opens on the work named in the address, once (wo)', async ({ page }
 test('Wander collects the works you like: Select as in a photo library, one seed for only those, Clear and Escape show every work', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   const field = page.locator('[data-v2="wander"]');
   const canvas = page.locator('.v2-wander');
   const all = Number(await field.getAttribute('data-wander-count'));
@@ -980,7 +981,7 @@ test('Wander shows each work at its real size: a wide signature piece stands far
 test('every zoom in has a zoom out: scrolling up at the head of a piece page pulls back to the canvas (A46)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   await expect(page.locator('[data-wander-work]').first()).toBeAttached();
   await page.locator('[data-wander-lit]').first().click();
   await expect(page.locator('[data-v2="piece"]')).toBeVisible();
@@ -1119,7 +1120,7 @@ test('Wander never skews the art, and a lit note in the wall says pieces can be 
 test('Wander: works grow and shrink in their cells, and a light stands behind the middle work', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/creations');
+  await page.goto('/creations?view=wander');
   const first = page.locator('[data-wander-work]').first();
   await expect(first).toBeAttached();
   const before = (await first.boundingBox())!.width;
@@ -2287,4 +2288,57 @@ test('the grid in four pictures on a piece; the opening speaks to the person fir
   await expect(whole.locator('[data-whole-door="art"]')).toHaveAttribute('href', '/creations');
   await expect(whole.locator('[data-whole-door="cards"]')).toHaveAttribute('href', 'https://mandalacodes.com');
   await expect(whole.locator('[data-whole-door="tea"]')).toHaveAttribute('href', 'https://www.teajia.com');
+});
+
+test('A47: Works opens on three pieces under his three words, and every work is one touch further', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/creations');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Give it space and you will feel it.');
+  await expect(page.locator('.v2-three-word')).toHaveText(['A shift', 'Curiosity', 'Wonder']);
+  // No picture is ever pushed out of its own shape (A43).
+  for (const img of await page.locator('[data-three-way] img').all()) {
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    const off = await img.evaluate((el: HTMLImageElement) => Math.abs(el.clientWidth / el.clientHeight - el.naturalWidth / el.naturalHeight));
+    expect(off).toBeLessThan(0.02);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.locator('[data-three-way]').first().click();
+  await expect(page.locator('[data-v2="piece"]')).toBeVisible();
+  await page.goBack();
+  await page.locator('[data-three-all]').click();
+  await expect(page.locator('[data-collection-view="wander"]')).toBeVisible();
+});
+
+test('P56: light moves over Creation Unfolding, never catches a touch, and rests when asked for less motion', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations/creation-unfolding');
+  const light = page.locator('[data-moving-light]');
+  await expect(light).toHaveAttribute('data-light', 'on', { timeout: 20_000 });
+  const [over, art] = await Promise.all([light, page.locator('.v2-piece-img')].map((l) => l.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.width, r.height]; })));
+  expect(Math.abs(over[0] - art[0]) + Math.abs(over[1] - art[1])).toBeLessThan(2);
+  expect(await light.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+  await expect(page.getByText('The light that follows you is computed')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(light).toHaveCount(0);
+  await page.goto(PIECE);
+  await expect(page.locator('[data-piece-plaque]')).toBeVisible();
+  await expect(light).toHaveCount(0);
+});
+
+test('P57: his voice stands under the plaque once a piece has one, and nothing hints at it before', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto(PIECE);
+  await expect(page.locator('[data-piece-plaque]')).toBeVisible();
+  await expect(page.locator('[data-voice]')).toHaveCount(0);
+  await page.route('**/api/piece-stories?**', (r) => r.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true, story: { id: 'UL-102', words: '', voice: { id: 'a'.repeat(32), seconds: 20, said: 'Made up words.' }, film: null, writing: null } }),
+  }));
+  await page.reload();
+  const voice = page.locator('[data-voice]');
+  await expect(voice).toHaveCount(1);
+  await expect(voice.getByRole('button', { name: /Hear it from Adrian/ })).toContainText('0:20');
+  await voice.getByText('Read what is said').click();
+  await expect(voice.getByText('Made up words.')).toBeVisible();
 });

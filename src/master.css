@@ -3770,3 +3770,39 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
   .v2-turned .v2-made-step { grid-template-columns: 1.6rem 7.5rem minmax(0, 1fr); padding-block: 0.5rem 0.46rem; }
 }
 @media (prefers-reduced-motion: reduce) { .v2-sides-tabs button::after { animation: none; } }
+
+/* Light that moves over the wood (P56, components/v2/piece/MovingLight.tsx): one see-through picture of shadow and shine, exactly over the photograph. */
+.v2-moving-light { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Three pieces before all of them (A47, components/v2/collection/ThreeWays.tsx). */
+.v2-three { display: flex; flex-direction: column; align-items: center; gap: clamp(1.75rem, 5svh, 3rem); min-height: calc(100svh - 3.5rem); justify-content: center; padding: clamp(1.75rem, 5svh, 3.5rem) 1.25rem 3rem; }
+.v2-three-heading { margin: 0; font-family: var(--font-body); font-weight: 400; font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem); line-height: 1.4; letter-spacing: 0; text-transform: none; text-align: center; text-wrap: balance; color: var(--color-v2-title); }
+.v2-three-row { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3.5rem; }
+.v2-three-row > li { width: 100%; max-width: 24rem; display: flex; justify-content: center; animation: v2-three-in 1100ms calc(var(--i) * 260ms + 150ms) cubic-bezier(.2, .6, .2, 1) both; }
+@keyframes v2-three-in { from { opacity: 0; transform: translateY(1.25rem); } }
+.v2-three-way { display: flex; flex-direction: column; align-items: center; width: 100%; color: var(--color-v2-ink); text-decoration: none; }
+.v2-three-art { display: flex; align-items: center; justify-content: center; width: 100%; }
+.v2-three-lit { position: relative; display: block; max-width: 100%; aspect-ratio: var(--shape); width: min(100%, calc(52svh * var(--shape))); transition: transform 500ms cubic-bezier(.2, .6, .2, 1); }
+.v2-three-lit img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.v2-three-word { margin-top: 1.4rem; font-family: var(--font-body); font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.875rem); line-height: 1.3; color: var(--color-v2-title); }
+.v2-three-name { margin-top: 0.35rem; font-family: var(--font-body); font-size: 1rem; line-height: 1.5; color: var(--color-v2-ink-muted); }
+.v2-three-way:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: 0.75rem; }
+.v2-three-all { width: auto; }
+@media (hover: hover) { .v2-three-way:hover .v2-three-lit { transform: translateY(-0.4rem); } }
+@media (min-width: 48rem) {
+  .v2-three-row { flex-direction: row; justify-content: center; align-items: stretch; gap: clamp(1.75rem, 4vw, 4.5rem); max-width: 84rem; }
+  .v2-three-row > li { flex: 1 1 0; min-width: 0; max-width: none; }
+  .v2-three-art { height: min(54svh, calc(100svh - 23.5rem)); min-height: 15rem; max-height: 40rem; container-type: size; }
+  .v2-three-lit { width: min(100cqw, calc(100cqh * var(--shape))); }
+}
+@media (prefers-reduced-motion: reduce) { .v2-three-row > li { animation: none; } .v2-three-lit { transition: none; } }
+
+/* His voice, joined to the plaque (P57, components/v2/piece/VoiceLine.tsx). */
+.v2-voice { contain: inline-size; box-sizing: border-box; background: rgb(8 6 4 / 0.8); border: solid rgb(243 231 207 / 0.13); border-width: 0 1px 1px; }
+.v2-voice-go { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 0.9rem; width: 100%; min-height: 3.5rem; padding: 1rem 1.25rem; font-family: var(--font-display); font-weight: 400; font-size: 1rem; line-height: 1.4; color: var(--color-v2-title); background: transparent; border: 0; cursor: pointer; transition: background-color 0.25s ease; }
+.v2-voice-go:hover { background: rgb(38 29 23); }
+.v2-voice-go:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: -5px; }
+.v2-voice-time { color: var(--color-v2-ink-muted); font-variant-numeric: tabular-nums; }
+.v2-voice-line { position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--color-v2-title); transform-origin: left center; transition: transform 260ms linear; }
+.v2-voice-said { padding: 0 1.5rem 1.25rem; text-align: center; font-family: var(--font-body); font-size: 1rem; line-height: 1.6; color: var(--color-v2-ink); }
+.v2-voice-said > div { margin-top: 0.75rem; text-align: left; }

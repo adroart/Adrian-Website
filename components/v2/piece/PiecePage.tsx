@@ -19,6 +19,8 @@ import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
 import { displayTitle } from '../workDisplay';
 import WordsLayer from './WordsLayer';
+import VoiceLine from './VoiceLine';
+import { usePieceStory } from '../../../hooks/usePieceStory';
 import CloseUps, { looksFor, parseLook } from './CloseUps';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
 import { takeApartFor } from '../../../data/v2/takeApart';
@@ -49,6 +51,7 @@ import { usePieceArrival, useReveal } from './arrival';
  */
 const PiecePage: React.FC = () => {
   const art = usePieceFromParams('/creations');
+  const story = usePieceStory(art?.id ?? '');
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const { originals, loaded } = useOriginals();
@@ -181,6 +184,7 @@ const PiecePage: React.FC = () => {
               <>
                 {sides.length > 1 && <SideTabs art={art} sides={sides} side={side} onSide={(s) => setSome({ side: s === 'piece' ? null : s })} />}
                 <Plaque art={art} title={displayTitle(art)} size={plaqueSize} />
+                <VoiceLine voice={story?.voice} />
               </>
             )}
           />
@@ -189,7 +193,7 @@ const PiecePage: React.FC = () => {
           <div className="xl:hidden max-lg:order-3 lg:mt-6" data-piece-closeups><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
           {/* His words. Its card and how it is made are on the piece's own back (H40). */}
           <div className="max-lg:order-4 lg:mt-14" data-piece-story>
-            <WordsLayer art={art} />
+            <WordsLayer art={art} story={story} />
             <LivingWords workId={art.id} />
           </div>
         </div>

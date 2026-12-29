@@ -22,6 +22,8 @@ export interface CollectionFilters {
 }
 
 export type CollectionView = 'wander' | 'all';
+/** What the page shows: three pieces to begin with (ThreeWays.tsx), the canvas, or the list. */
+export type CollectionScreen = 'three' | CollectionView;
 
 const FILTER_KEYS = ['available', 'series', 'size', 'light', 'category', 'q'];
 
@@ -43,6 +45,14 @@ export function readView(params: URLSearchParams): CollectionView {
   if (view === 'wander') return 'wander';
   if (view === 'all' || view === 'archive') return 'all';
   return FILTER_KEYS.some((k) => params.has(k)) ? 'all' : 'wander';
+}
+
+/** What an advert or a shared link adds to an address says nothing about what to show. */
+const PASSING_KEYS = /^(utm_\w+|fbclid|gclid|igshid|mc_\w+|ref|notes)$/;
+
+/** The plain address opens the three pieces (A47); any address that asks for something opens what it asks for. */
+export function readScreen(params: URLSearchParams): CollectionScreen {
+  return [...params.keys()].every((k) => PASSING_KEYS.test(k)) ? 'three' : readView(params);
 }
 
 /** The series a work belongs to on this page: its series, Signature Pieces, or its category. */

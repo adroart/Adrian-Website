@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { piecePath } from '../../../utils/pieceSlug';
-import { readView } from '../collection/filters';
+import { readScreen } from '../collection/filters';
 import { displayTitle } from '../workDisplay';
 import { useHeld } from './useHeld';
 
@@ -18,7 +18,7 @@ const HeldTray: React.FC = () => {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   // On the Wander canvas the dock carries the held works (A32); a bar across the foot would cover it.
-  const onWander = pathname === '/creations' && readView(params) === 'wander';
+  const onWander = pathname === '/creations' && readScreen(params) === 'wander';
   // Spaces and the room show the held works in their Art panel, so the tray never covers the picture there (R19, H14).
   if (items.length === 0 || pathname.startsWith('/commission') || pathname.startsWith('/gallery') || pathname.startsWith('/room/') || onWander) return null;
 

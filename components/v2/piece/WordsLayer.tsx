@@ -5,9 +5,8 @@ import { STORIES } from '../../../data/generatedStories';
 import { PIECE_LINES } from '../../../data/v2/pieceLines';
 import { formatDuration, resolveStory, type StoryMedia } from '../../../data/v2/stories';
 import type { Artwork } from '../../../types';
-import { usePieceStory } from '../../../hooks/usePieceStory';
 import { img, mediaUrl } from '../../../utils/media';
-import { recordingPath, type Recording, type RecordingKind } from '../../../utils/pieceStories';
+import { recordingPath, type PublicPieceStory, type Recording, type RecordingKind } from '../../../utils/pieceStories';
 import { withMount } from '../../../utils/v2/mount';
 import HonestLabel from '../foundation/HonestLabel';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -31,15 +30,16 @@ export function largeLines(artId: string, own: { reason: string; line: string } 
  * Under the art, his words first (Adrian, 23:51 16 December 2026: "anytime
  * it's my words and my story that's first and foremost"). In order: his
  * lines in large type (or silence), the story he gave this piece in Studio
- * (utils/pieceStories.ts: words, film, voice), the piece's own description, the
+ * (utils/pieceStories.ts: words, film), the piece's own description, the
  * way into the whole story. The card of a Universal Language piece is on the
  * piece's own back (PieceSides.tsx, H40), and so is how it is made. Each part rises in once as it
  * comes into view, upward only (R25), never replayed.
  */
 const WordsLayer: React.FC<{
   art: Pick<Artwork, 'id' | 'series' | 'relatedStorySlug' | 'coverImage' | 'longDescription' | 'description'>;
-}> = ({ art }) => {
-  const story = usePieceStory(art.id);
+  /** What he gave this piece in Studio. His voice is not here but under the art (VoiceLine.tsx). */
+  story: PublicPieceStory | null;
+}> = ({ art, story }) => {
   // A writing he chose for this piece in Studio comes before any the catalogue links.
   const chosen = story?.writing ? STORIES.find((s) => s.slug === story.writing) : undefined;
   const resolved = chosen ? resolveStory({ ...art, relatedStorySlug: chosen.slug }, [chosen]) : resolveStory(art, STORIES);
@@ -47,7 +47,7 @@ const WordsLayer: React.FC<{
   // "Number 48 in the Universal Language series." is a catalogue line, not his words, and the page already says it.
   const about = (art.longDescription || art.description || '').split(/\n{2,}/).filter((one) => one && !/^Number \d+ in the Universal Language series\.$/.test(one.trim()));
   const film = story?.film ? asMedia('film', story.film) : resolved?.media.find((m) => m.kind === 'film');
-  const voice = story?.voice ? asMedia('voice', story.voice) : resolved?.media.find((m) => m.kind === 'voice');
+  const voice = story?.voice ? undefined : resolved?.media.find((m) => m.kind === 'voice');
 
   const root = useRef<HTMLElement>(null);
   const still = useReducedMotion();
@@ -94,7 +94,6 @@ const WordsLayer: React.FC<{
       {voice && (
         <div data-rise>
           <StoryVoice media={voice} />
-          <WhatIsSaid said={story?.voice?.said} />
         </div>
       )}
 

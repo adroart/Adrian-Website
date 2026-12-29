@@ -5,20 +5,22 @@ import { useMetaTags } from '../../../hooks/useMetaTags';
 import { useOriginals } from '../../../hooks/useOriginals';
 import GlobeFoot from '../foundation/GlobeFoot';
 import TextSwitch from '../foundation/TextSwitch';
-import { readFilters, readView, WORKS_VIEWS, type CollectionView } from './filters';
+import { readFilters, readScreen, readView, WORKS_VIEWS, type CollectionView } from './filters';
 import SeeAllGrid from './SeeAllGrid';
+import ThreeWays from './ThreeWays';
 import WanderCanvas from './WanderCanvas';
 
 
 /**
  * All works (spaces.md section 2): one page, one switch. Wander is for
  * wonder, See all is for finding and buying. Arriving from the menu opens
- * Wander; arriving with any filter, or from "Available originals", opens See all.
+ * three pieces first (A47), and Wander is one touch further; arriving with any filter, or from "Available originals", opens See all.
  */
 const CollectionPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const { originals, loaded } = useOriginals();
   const view = readView(params);
+  const three = readScreen(params) === 'three';
   const filters = readFilters(params);
 
   useMetaTags({
@@ -50,6 +52,15 @@ const CollectionPage: React.FC = () => {
 
   const seeAllParams = new URLSearchParams(params);
   seeAllParams.set('view', 'all');
+
+  if (three) {
+    return (
+      <div data-collection-view="three">
+        <ThreeWays />
+        <GlobeFoot />
+      </div>
+    );
+  }
 
   return (
     <div className={view === 'wander' ? 'flex flex-col h-[calc(100svh-3.5rem)]' : ''} data-collection-view={view}>

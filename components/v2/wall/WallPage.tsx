@@ -263,7 +263,7 @@ const WallPage: React.FC = () => {
     return (
       <div className="max-w-3xl mx-auto px-5 md:px-8 py-24 flex flex-col gap-4" data-v2="wall">
         <h1 className="v2-heading">No wall here</h1>
-        <p className="font-body text-v2-ink-muted">This address does not name a piece. <Link className="v2-link" to="/creations">See every work</Link>.</p>
+        <p className="font-body text-v2-ink-muted">This address does not name a piece. <Link className="v2-link" to="/creations?view=wander">See every work</Link>.</p>
       </div>
     );
   }
