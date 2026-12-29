@@ -24,6 +24,23 @@
       ]
     },
     {
+      "id": "leave-a-feeling", "want": "I want to leave something of mine here", "person": "Someone just looking", "purpose": "Lets anyone take part in the artwork, with no piece and no account.", "start": "You have scrolled the home page, past the globe.", "done": "By the end your words are part of the light in one real piece.", "piece": "Metamorphosis", "link": "https://adrianrasmussen.com/v2/", "linkText": "Open the home page",
+      "next": [{"journey": "see-the-art", "when": "You want to see more of the art."}, {"journey": "what-is-this", "when": "You wonder where your words went."}],
+      "steps": [
+        {"id": "feel-ask", "title": "Say what you feel", "line": "One piece asks you one question. A few words are enough, and your name is up to you.", "why": "It is the first moment you are part of this, and not only looking at it.", "stuck": "Nothing comes? Leave it and go on. The question will still be here.", "screen": true, "marks": {"Words": "Whatever comes. There is no right answer.", "Place": "Gives your words to the piece."}, "parts": ["home", "words", "wall"]},
+        {"id": "feel-given", "title": "They become its light", "line": "Your words go into the piece, and it glows a little more.", "why": "Whoever finds this piece later can read them.", "stuck": "Want to say more? Choose Leave it a few words.", "screen": true, "marks": {"Yours": "Your words, kept with the piece."}, "parts": ["home", "words", "light"]}
+      ]
+    },
+    {
+      "id": "writing-to-piece", "want": "I read something Adrian wrote. Show me the piece it is about", "person": "Someone just looking", "purpose": "Leads a reader from a writing to the art it speaks of.", "start": "You are reading one of the Writings.", "done": "By the end you are looking at a piece the writing is about.", "link": "https://adrianrasmussen.com/v2/writings", "linkText": "Open the Writings",
+      "next": [{"journey": "buy-piece", "when": "You found the one."}, {"journey": "see-the-art", "when": "You want to keep looking."}],
+      "steps": [
+        {"id": "story-read", "title": "Read it", "line": "Open any writing and read as far as you like.", "why": "Some people come to the art through words first.", "screen": true, "marks": {"Title": "Each writing says how long it takes to read."}, "parts": ["writings"]},
+        {"id": "story-works", "title": "See the works it speaks of", "line": "At the end are the pieces this writing belongs to.", "why": "You don't have to go and search for them.", "stuck": "In a hurry? Scroll straight to the end. The pieces are there.", "screen": true, "marks": {"Work": "Opens that piece."}, "parts": ["writings", "works"]},
+        {"id": "story-piece", "title": "Meet the piece", "line": "The piece opens on its own page.", "why": "The words now have something to stand beside.", "screen": true, "marks": {"Name": "Lower on this page, a line leads back to the writing."}, "parts": ["piece-page", "writings"]}
+      ]
+    },
+    {
       "id": "buy-piece", "want": "I want to buy this piece", "person": "Someone who wants a piece", "purpose": "Turns wanting a piece into a real conversation with Adrian. Nothing is paid here.", "start": "You are on the page of a piece you love.", "done": "By the end Adrian has your request and will write back.", "piece": "Doorways Of The Unknown - 48", "picture": "piece.jpg", "link": "https://adrianrasmussen.com/v2/creations/doorways-of-the-unknown-48", "linkText": "See this piece on the site",
       "next": [{"journey": "pay-for-piece", "when": "Adrian wrote back, and you said yes."}],
       "steps": [
@@ -72,6 +89,16 @@
       ]
     },
     {
+      "id": "for-my-place", "want": "I want something made for my place", "person": "Someone who wants a piece", "purpose": "Begins a large work for a hotel, a stage, a tea house or another place people enter.", "start": "You have a place in mind.", "done": "By the end Adrian knows about your place and will write back.", "link": "https://adrianrasmussen.com/v2/commission/spaces", "linkText": "See the page for places",
+      "next": [{"journey": "see-the-art", "when": "You want to look at the art while you wait."}],
+      "steps": [
+        {"id": "place-choose", "title": "Choose Installations", "line": "Commission has two ways in. This one is for places people walk into.", "why": "A place needs different questions than a home does.", "stuck": "If it is for your own home, choose Artworks.", "screen": true, "marks": {"Place": "Opens the page for places."}, "parts": ["commission", "installations"]},
+        {"id": "place-space", "title": "Say what you imagine", "line": "Write what the place is and what you want there. A rough size helps.", "why": "It lets Adrian picture it before you speak.", "stuck": "Don't know the size yet? Leave it empty.", "screen": true, "marks": {"Space": "A sentence is enough.", "Wall": "A guess is fine."}, "parts": ["installations", "ask"]},
+        {"id": "place-you", "title": "Say who you are", "line": "Your name and your email, then begin.", "why": "Adrian answers you himself.", "stuck": "You can also write to him directly, just below.", "screen": true, "marks": {"You": "Where he writes back.", "Send": "Starts the conversation. You pay nothing."}, "parts": ["installations", "ask"]},
+        {"id": "place-sent", "title": "It has begun", "line": "Your words are with the studio.", "why": "This only starts the conversation. Nothing is promised yet.", "stuck": "No answer after a week? Look in your spam folder, then write to the studio.", "screen": true, "marks": {"Begun": "It arrived."}, "parts": ["installations", "requests"]}
+      ]
+    },
+    {
       "id": "claim-piece", "want": "I want to claim my piece", "person": "Someone who has a piece", "start": "You are standing in front of your piece, phone in hand.", "done": "By the end it is yours on record, and a light on the globe.", "piece": "Doorways Of The Unknown - 48", "link": "https://adrianrasmussen.com/v2/creations/doorways-of-the-unknown-48", "linkText": "See this piece on the site", "purpose": "Makes the person holding a piece its keeper on record, and gives the piece its light.", "picture": "piece.jpg",
       "next": [{"journey": "pass-on", "when": "One day, someone else will live with it."}],
       "steps": [
@@ -113,6 +140,14 @@
         {"id": "gift-sealed", "title": "Sealed", "line": "Now give the piece as it is.", "why": "There is nothing more to do on a screen. Give it as you would any gift.", "stuck": "Tell them to turn the piece over one day and scan the code. That is how they find your words.", "screen": true, "marks": {"Sealed": "Your words wait inside."}, "parts": ["piece"]},
         {"id": "gift-found", "title": "They make it theirs", "line": "They scan the underside, give their name and type their six numbers. Then this appears.", "why": "It is theirs from the first moment. It was never on record as yours.", "screen": true, "marks": {"Left": "They learn that something waits for them.", "Open": "Opens your words."}, "parts": ["claim", "letters"]},
         {"id": "gift-read", "title": "They read your words", "line": "Your words, before anything else.", "why": "The gift begins with you, not with a form.", "screen": true, "marks": {"Words": "Exactly what you wrote."}, "parts": ["piece", "keeper"]}
+      ]
+    },
+    {
+      "id": "nobody-handed-it", "want": "I have this piece, but nobody handed it to me", "person": "Someone who has a piece", "purpose": "Finds a fair way when a piece has a new home and its last keeper has not passed it on.", "start": "You scanned the square underneath, and someone else is its keeper.", "done": "By the end its keeper has been asked, and you know what happens next.", "link": "https://adrianrasmussen.com/v2/atlas", "linkText": "See where the pieces live",
+      "next": [{"journey": "claim-piece", "when": "The answer was yes."}],
+      "steps": [
+        {"id": "alone-ask", "title": "Ask its keeper", "line": "The piece already has a keeper. Leave your name and email, and they are asked for you.", "why": "Nobody can take a piece quietly, and nobody is shut out either.", "stuck": "If its keeper is beside you, ask them to pass it on from their own phone. It takes a minute.", "screen": true, "marks": {"You": "Where the answer comes.", "Ask": "Writes to its keeper. Six numbers in your email show that it is you."}, "parts": ["claim", "keeper", "letters"]},
+        {"id": "alone-wait", "title": "Now it waits", "line": "If they say yes, it is yours. If nobody answers for thirty days, Adrian is asked.", "why": "It leaves time for someone who is travelling, ill or grieving.", "stuck": "You don't have to do anything more. If nobody has said no thirty days after that, it passes to you.", "screen": true, "marks": {"Asked": "Your question is on its way.", "Days": "What happens if nobody answers."}, "parts": ["claim", "letters", "passing"]}
       ]
     },
     {
