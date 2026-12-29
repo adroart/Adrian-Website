@@ -99,7 +99,8 @@ describe('inquiry storage (backlog BP4)', () => {
     const ask = { inquiryType: 'purchase', name: 'B', email: 'b@example.test', pieceId: 'UL-102', purchaseAvailability: 'Yours for free' };
     await post({ DB }, { ...ask, purchaseSize: '90 cm' });
     await post({ DB }, ask);
-    const mail = send.mock.calls.map((call) => JSON.parse(String((call.arguments as any)[1].body)).html);
+    const mail = send.mock.calls.map((call) => JSON.parse(String((call.arguments as any)[1].body)).html)
+      .filter((html) => html.includes('New Purchase Request')); // his copies, not the first reply
     assert.match(mail[0], /Availability<\/td><td[^>]*>Available</);
     assert.match(mail[1], /Availability<\/td><td[^>]*>Confirm availability</, 'a size nobody counted is never called available');
     for (const html of mail) assert.doesNotMatch(html, /Yours for free/);

@@ -93,6 +93,12 @@ export async function waitForForm(request, env, waitUntil, form, max, now = Date
   return hit.allowed ? 0 : hit.retryAfter;
 }
 
+/** Whether one inbox may be sent another letter of this kind today, whoever asked for it. */
+export async function mayWriteTo(env, kind, email, max, now = Date.now()) {
+  const bucket = `site:to:${kind}:${await shortHash(email.trim().toLowerCase())}`;
+  return (await countHit(env.DB, bucket, { max, windowMs: DAY }, now)).allowed;
+}
+
 /** A 429 answer when this request goes over a limit, or null to let it through. */
 export async function refuseTooManySignIns(request, env, waitUntil, now = Date.now()) {
   if (request.method !== 'POST') return null;
