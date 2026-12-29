@@ -39,6 +39,9 @@ const JOURNEYS = {
     await see('art-arrive', { 'The way in': way(/Explore the works/i), Commission: way(/Commission a piece/i) }, { settle: 3000 });
     await way(/Explore the works/i).click();
     await page.waitForURL(/\/creations/);
+    await see('art-three', { Piece: page.locator('[data-three-way]').first(), Every: way(/Or see every work/i) }, { settle: 3500 });
+    await way(/Or see every work/i).click();
+    await page.waitForURL(/view=wander/);
     await see('art-all', { Filters: button('Colour: Every colour'), Families: button('Universal Language'), Made: way(/Most pieces can be made/i) }, { settle: 4500 });
     // The moving wall keeps a machine without a graphics card busy, so the piece opens on a fresh phone.
     await page.context().close();

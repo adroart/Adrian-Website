@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import type { WorkExperience } from '../../../data/v2/experience';
 import type { Artwork } from '../../../types';
@@ -10,7 +10,10 @@ import { CUTOUTS, cutoutFor } from '../../../data/v2/cutouts';
 import { presetView, WHOLE } from './artZoom';
 import { useArtZoom } from './useArtZoom';
 import DetailSharp from './DetailSharp';
+import MovingLight from './MovingLight';
+import { askTilt, hasMovingLight, tiltNeedsAsking } from './movingLights';
 import HonestLabel from '../foundation/HonestLabel';
+import { useReducedMotion } from '../foundation/useReducedMotion';
 import { DETAIL_SCALE, type Look } from './CloseUps';
 import { SIDE_PANEL, type Side } from './PieceSides';
 
@@ -69,6 +72,11 @@ const WorkLayer: React.FC<{
     if (photo) onWhole();
   };
 
+  // Light moves over the pieces whose layers are known (P56). An iPhone only says how it is held once it has been asked.
+  const lit = hasMovingLight(art.id);
+  const still = useReducedMotion();
+  const [tilt, setTilt] = useState(false);
+
   const frame = (
     <div className="v2-sides">
       <div ref={turnRef} className="v2-sides-turn" {...(tabbed ? { role: 'tabpanel', id: SIDE_PANEL, 'aria-labelledby': `piece-tab-${face}` } : {})} data-piece-face={face}>
@@ -96,6 +104,8 @@ const WorkLayer: React.FC<{
               loading="eager"
             />
             <DetailSharp art={art} on={zoomed} />
+            {/* After the page's arrival (usePieceArrival), so its sheen and this light are never on the art together. */}
+            {lit && <MovingLight workId={art.id} after={2400} />}
           </div>
           <img
             src={photo ? img(photo.src, { w: 1600 }) : undefined}
@@ -114,6 +124,12 @@ const WorkLayer: React.FC<{
   const label = (
     <div className="text-center min-h-[1.25rem] mt-2" aria-live="polite" data-look-label={now}>
       {now !== 'whole' && face === 'piece' && <HonestLabel kind="photograph">{now === 'crop' ? 'Detail from the photograph' : undefined}</HonestLabel>}
+      {now === 'whole' && face === 'piece' && lit && !still && (
+        <>
+          <HonestLabel kind="photograph">The light that follows you is computed</HonestLabel>
+          {!tilt && tiltNeedsAsking() && <button type="button" className="v2-link v2-hit font-body text-sm" onClick={() => { void askTilt().then(setTilt); }} data-tilt-ask>Tilt your phone to move it</button>}
+        </>
+      )}
     </div>
   );
 

@@ -20,11 +20,14 @@ import WholeDoors from '../foundation/WholeDoors';
 import WritingsFeature from '../writings/WritingsFeature';
 import { passWords, usePassages } from '../foundation/usePassages';
 
-/** The studio film with Adrian in it (H14), cut from his own clips: laser, airbrushing in the respirator, setting stones, painting, candlelight. */
-const HERO_VIDEO = '/v2/film/opening/studio-adrian.mp4';
+/**
+ * The studio film with Adrian in it (H14), cut from his own clips. It begins where his fingers set a stone into the
+ * wood (R48), then painting, candlelight, the laser and airbrushing in the respirator, and round again.
+ */
+const HERO_VIDEO = '/v2/film/opening/studio-crystal.mp4';
 /** The same film at 960px for phones: 0.8 MB instead of 3 MB (audit, 25 December). */
-const HERO_VIDEO_PHONE = '/v2/film/opening/studio-adrian-960.mp4';
-const HERO_POSTER = '/v2/film/opening/studio-adrian.jpg';
+const HERO_VIDEO_PHONE = '/v2/film/opening/studio-crystal-960.mp4';
+const HERO_POSTER = '/v2/film/opening/studio-crystal.jpg';
 
 /**
  * Coming back (R21: in and out of pieces "flowing and effortless"): pressing

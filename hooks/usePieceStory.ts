@@ -10,6 +10,7 @@ export function usePieceStory(workId: string): PublicPieceStory | null {
   const [story, setStory] = useState<PublicPieceStory | null>(null);
   useEffect(() => {
     let current = true;
+    if (!workId) { setStory(null); return undefined; }
     const tried = previewedStory(workId);
     setStory(tried);
     if (!tried) {
