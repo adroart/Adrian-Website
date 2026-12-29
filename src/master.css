@@ -2066,7 +2066,8 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
   .v2-side-body { padding: 1rem 1rem 0.5rem; animation-name: v2-side-up; }
   .v2-side-grid-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v2-side-grid-art { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .v2-place-tl { display: none; }
+  /* The way back stands under the light and full screen, never hidden (H36). */
+  .v2-place-tl { top: 4.4rem; }
   .v2-place-bl { bottom: 4.75rem; left: 0.75rem; }
   .v2-place-tr { left: 1rem; right: 1rem !important; justify-content: space-between; }
 }
@@ -3695,11 +3696,24 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 }
 
 /* The door from a piece to a wall (29 December 2026, components/v2/buy/OnYourWall.tsx): a picture that follows the size. */
-.v2-on-wall { position: relative; display: block; width: 100%; overflow: hidden; border: 1px solid var(--color-v2-line); transition: border-color 0.3s ease; }
-.v2-on-wall:hover, .v2-on-wall:focus-visible { border-color: var(--color-v2-title); }
+.v2-on-wall { display: block; width: 100%; }
+.v2-on-wall-picture { position: relative; display: block; width: 100%; overflow: hidden; border: 1px solid var(--color-v2-line); transition: border-color 0.3s ease; }
+.v2-on-wall:hover .v2-on-wall-picture, .v2-on-wall:focus-visible .v2-on-wall-picture { border-color: var(--color-v2-title); }
 .v2-on-wall-scene { position: absolute; display: block; }
 .v2-on-wall-piece { position: absolute; display: block; transition: left 0.6s ease, top 0.6s ease, width 0.6s ease, height 0.6s ease; }
-.v2-on-wall .v2-on-wall-words { position: absolute; left: 0.75rem; bottom: 0.75rem; font-family: var(--font-display); font-weight: 300; font-size: var(--v2-text-label); letter-spacing: 0.16em; }
-/* On a phone the All works button rests at the bottom left, so the words sit on the right, clear of it. */
-@media (max-width: 1023px) { .v2-on-wall .v2-on-wall-words { left: auto; right: 0.75rem; } }
+/* The button stands under the picture, never on it (H36). */
+.v2-on-wall-words { display: block; margin-top: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid var(--color-v2-line); text-align: center; text-transform: uppercase; color: var(--color-v2-ink); font-family: var(--font-display); font-weight: 300; font-size: var(--v2-text-label); letter-spacing: 0.16em; transition: border-color 0.3s ease, color 0.3s ease; }
+.v2-on-wall:hover .v2-on-wall-words, .v2-on-wall:focus-visible .v2-on-wall-words { border-color: var(--color-v2-title); color: var(--color-v2-title); }
 @media (prefers-reduced-motion: reduce) { .v2-on-wall-piece { transition: none; } }
+
+/* The certificate, under the buying button (H35): the piece lit, and two lines beside it. */
+.v2-comes-with { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1.1rem; align-items: center; padding: 1.25rem 0; margin-top: 1.25rem; border-block: 1px solid var(--color-v2-line); text-align: left; }
+.v2-comes-with-piece { position: relative; display: block; width: 5.5rem; height: 5.5rem; }
+.v2-comes-with-piece::before { content: ''; position: absolute; inset: -1.4rem; background: radial-gradient(closest-side, rgba(255, 196, 110, 0.5), rgba(255, 170, 80, 0.16) 55%, transparent); }
+.v2-comes-with-piece img { position: relative; width: 100%; height: 100%; object-fit: contain; }
+
+/* In the room, the way back to the piece's own page (H36): its name, and where pressing it goes. */
+.v2-place-back { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.2rem; padding-block: 0.55rem; max-width: 18rem; }
+.v2-place-back-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.14em; }
+.v2-place-back-word { color: var(--color-v2-title); letter-spacing: 0.14em; text-decoration: underline; text-decoration-color: var(--v2-on-line); text-underline-offset: 0.3em; white-space: nowrap; }
+[data-configurator] { scroll-margin-top: 5rem; }

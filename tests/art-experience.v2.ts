@@ -441,6 +441,26 @@ test('H33: a piece shows itself on a wall at the chosen size, and opens the room
   expect((await piece.boundingBox())!.width / small).toBeCloseTo(2, 1);
   await door.click();
   await expect(page).toHaveURL(/\/room\/doorways-of-the-unknown-48\?size=58/);
+  // H36: the way back is in sight on every screen, and the size comes back with it, a custom one too.
+  const back = page.locator('[data-place-piece]');
+  await expect(back).toBeVisible();
+  await expect(back).toContainText('Back to the piece');
+  await back.click();
+  await expect(page).toHaveURL(/\/creations\/doorways-of-the-unknown-48\?size=58/);
+  await expect(page.locator('[data-config-size="58 cm"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/room/doorways-of-the-unknown-48?cw=UL-102:135');
+  await back.click();
+  await expect(page.locator('[data-config-cm]')).toHaveText('135 cm');
+});
+
+test('H35: the certificate is said under the buying button, before anyone pays, and is not a link', async ({ page }) => {
+  await page.goto('/creations/doorways-of-the-unknown-48');
+  const row = page.locator('[data-comes-with]');
+  await expect(row).toContainText('Certificate of authenticity');
+  await expect(row).toContainText('Everything placed inside a piece lives with it beyond any of our lives.');
+  await expect(row.locator('a')).toHaveCount(0);
+  const go = (await page.locator('[data-config-go]').boundingBox())!;
+  expect((await row.boundingBox())!.y).toBeGreaterThan(go.y + go.height);
 });
 
 test('honest labels: every label starts with Photograph, Render, Modelled room or Placeholder', async ({ page }) => {

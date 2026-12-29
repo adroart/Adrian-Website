@@ -16,6 +16,7 @@ import { isHeld } from '../../../utils/v2/held';
 import { useHeld } from '../foundation/useHeld';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { useReducedMotion } from '../foundation/useReducedMotion';
+import ComesWith from './ComesWith';
 import OnYourWall from './OnYourWall';
 import { pieceFacts } from '../piece/pieceFacts';
 
@@ -167,9 +168,13 @@ const Configurator: React.FC<{
   const size = sizeIn ?? ownSize ?? now[0]?.size ?? onPayment[0]?.size ?? CUSTOM_SIZE;
   const choose = (s: string) => (chooseIn ? chooseIn(s) : setOwnSize(s));
 
-  const min = customMinCm(choices);
-  const [customCm, setCustomCm] = useState(() => Math.min(CUSTOM_MAX_CM, Math.round((min * 1.4) / 10) * 10));
-  useEffect(() => setCustomCm((v) => Math.max(min, Math.min(CUSTOM_MAX_CM, v))), [min]);
+  // A visitor coming back from the wall brings the custom width they chose there (cm=, H36).
+  const search = useLocation().search;
+  const [broughtCm] = useState(() => { const v = Number(new URLSearchParams(search).get('cm')); return v > 0 ? Math.round(v) : null; });
+  const min = Math.min(customMinCm(choices), broughtCm ?? Infinity);
+  const max = Math.max(CUSTOM_MAX_CM, broughtCm ?? 0);
+  const [customCm, setCustomCm] = useState(() => broughtCm ?? Math.min(CUSTOM_MAX_CM, Math.round((min * 1.4) / 10) * 10));
+  useEffect(() => setCustomCm((v) => Math.max(min, Math.min(max, v))), [min, max]);
 
   useEffect(() => onCustomCm?.(customCm), [customCm, onCustomCm]);
 
@@ -184,7 +189,7 @@ const Configurator: React.FC<{
     ? { ...base, price: (base.price ?? 0) + chosenExtras.reduce((t, a) => t + a.price, 0), href: `${base.href}&addons=${chosenExtras.map((a) => a.key).join(',')}` }
     : base;
   const toggle = (k: AddOnKey) => setPicked((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
-  const card = cardInSearch(art, useLocation().search);
+  const card = cardInSearch(art, search);
   const shown = useCountTo(state.price, still);
   const held = useHeld();
   const sizeParam = size === ONE_SIZE || size === CUSTOM_SIZE ? undefined : size;
@@ -251,8 +256,8 @@ const Configurator: React.FC<{
           <input
             type="range"
             min={min}
-            max={CUSTOM_MAX_CM}
-            step={5}
+            max={max}
+            step={broughtCm ? 1 : 5}
             value={customCm}
             onChange={(e) => setCustomCm(Number(e.target.value))}
             aria-label="Custom size in centimetres"
@@ -304,6 +309,7 @@ const Configurator: React.FC<{
           </div>
         )}
       </div>
+      {state.action && <ComesWith image={thumb} />}
     </section>
   );
 };

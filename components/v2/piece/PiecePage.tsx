@@ -76,9 +76,14 @@ const PiecePage: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); // a new page opens at its top; it never slides up from where the last one was
+    // Back from the wall (H36): a phone lands on the sizes and the price, where the visitor left, not at the head of the page.
+    // A frame later, because the app sends every new page to its top after this runs.
+    const toSizes = (location.state as { toSizes?: boolean } | null)?.toSizes && window.innerWidth < 1024;
+    const raf = toSizes ? requestAnimationFrame(() => document.querySelector('[data-configurator]')?.scrollIntoView({ block: 'start', behavior: 'instant' })) : 0;
     setFree(false);
     setTurn((t) => ({ n: t.n + 1, index: null }));
-  }, [art?.id]);
+    return () => cancelAnimationFrame(raf);
+  }, [art?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isUL = art?.series === 'Universal Language';
   useMetaTags({
