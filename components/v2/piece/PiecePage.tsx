@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
+import { customLabel, customQuote } from '../../../data/v2/customPrice';
+import { originLine } from '../../../data/v2/originLine';
+import { CUSTOM_SIZE } from '../../../data/v2/sizes';
 import { experienceFor, physicalFor } from '../../../data/v2/experience';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
@@ -12,11 +15,9 @@ import { ONE_SIZE } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
 import { ulMetaDescription, ulMetaTitle } from '../../../utils/universalLanguage';
 import NotFound from '../../NotFound';
-import PiecePlaces from '../foundation/PiecePlaces';
 import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
-import { displayTitle, metaLine } from '../workDisplay';
-import DetailsLayer from './DetailsLayer';
+import { displayTitle } from '../workDisplay';
 import WordsLayer from './WordsLayer';
 import CloseUps, { looksFor, parseLook } from './CloseUps';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
@@ -30,7 +31,7 @@ import GridIntro from './GridIntro';
 import PieceFollower from './PieceFollower';
 import { placeWords } from './PieceOnGlobe';
 import { useGlobeLights } from '../foundation/globe/GlobeCanvas';
-import MakingDoor from './MakingDoor';
+import { BackSide, Plaque, SideTabs, sideIn, sidesFor, useTurn, type Side } from './PieceSides';
 import PieceWayfinder from './PieceWayfinder';
 import BackToBoard from './BackToBoard';
 import Configurator from '../buy/Configurator';
@@ -39,11 +40,11 @@ import { usePullBackOut, useZoomOut } from './ZoomOut';
 import { usePieceArrival, useReveal } from './arrival';
 
 /**
- * The piece page, version 2 (spaces.md section 4). Three layers: the work, the
- * story slot, the details. The URL carries ?size, ?view and ?light so a
+ * The piece page, version 2 (spaces.md section 4). The work with its
+ * sides and its plaque, the buying, the story. The URL carries ?size, ?look and ?side so a
  * view can be shared exactly. Old ?light values (morning, raking, gallery)
- * read as day. On a wide screen the work stands in the middle with the talk
- * on its left and the page on its right (P23); below them the planet pulls
+ * read as day. On a wide screen the work stands in the middle with the close-ups
+ * on its left and the buying on its right (P23, H40); below them the planet pulls
  * back into the Atlas. On a phone it is one column.
  */
 const PiecePage: React.FC = () => {
@@ -69,6 +70,11 @@ const PiecePage: React.FC = () => {
   // The visitor moved the picture themselves (wheel, pinch, drag, double tap): no tile names the view.
   const [free, setFree] = useState(false);
   const [customCm, setCustomCm] = useState<number | undefined>(undefined);
+  // The piece turns over to how it is made and its card, from the tabs joined to its foot (H40).
+  const turnRef = useRef<HTMLDivElement>(null);
+  const sides: Side[] = art ? sidesFor(art) : ['piece'];
+  const side = sideIn(params.get('side'), sides);
+  const face = useTurn(turnRef, side, sides, art?.id ?? '');
   const globe = useGlobeLights(art ? { id: art.id, title: displayTitle(art) } : undefined);
   const here = globe.lights[globe.focus];
   const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : here.kind === 'venue' ? placeWords(here.kind, here.label) : `In ${here.label}`;
@@ -96,18 +102,23 @@ const PiecePage: React.FC = () => {
 
   if (!art) return <NotFound />;
 
-  const setParam = (key: string, value: string | null) =>
+  const setSome = (values: Record<string, string | null>) =>
     setParams(
       (prev) => {
         const p = new URLSearchParams(prev);
-        if (value === null) p.delete(key);
-        else p.set(key, value);
+        for (const [key, value] of Object.entries(values)) {
+          if (value === null) p.delete(key);
+          else p.set(key, value);
+        }
         return p;
       },
       { replace: true, state: location.state },
     );
 
-  const physical = physicalFor(art, size === ONE_SIZE ? ONE_SIZE : size) ?? physicalFor(art, ONE_SIZE);
+  // The plaque's size follows the size chosen, both sides of it, wherever they are known.
+  const custom = size === CUSTOM_SIZE && customCm ? customQuote(art, customCm) : null;
+  const physical = physicalFor(art, size);
+  const plaqueSize = custom ? customLabel(custom) : physical ? customLabel(physical) : size === ONE_SIZE || size === CUSTOM_SIZE ? art.dimensions ?? null : size;
   const exp = experienceFor(art.id);
   const looks = looksFor(art, exp, displayTitle(art));
   const lookIndex = parseLook(params.get('look'), looks.length);
@@ -115,11 +126,12 @@ const PiecePage: React.FC = () => {
   const chooseLook = (n: number) => {
     setFree(false);
     setTurn((t) => ({ n: t.n + 1, index: n }));
-    setParam('look', n === 0 ? null : String(n));
+    // A close-up is on the piece itself, so choosing one turns it back.
+    setSome({ look: n === 0 ? null : String(n), side: null });
   };
   const goFree = (closer: boolean) => {
     setFree(closer);
-    if (params.get('look')) setParam('look', null);
+    if (params.get('look')) setSome({ look: null });
   };
   const shownLook = free ? -1 : lookIndex;
   const takenApart = !!takeApartFor(art.id);
@@ -139,15 +151,16 @@ const PiecePage: React.FC = () => {
     <article ref={pageRef} data-v2="piece" data-experience={exp ? 'hero' : 'photo'} className="v2-clip-x v2-follows">
       {/*
         Adrian, 23:51 16 December 2026 (P-row in canon/rulings.md): the art in
-        the middle with his words under it; how it is made on the left with the
-        close-ups under it, which swap the picture; on the right the buying,
-        custom and everything else. The side columns are fixed rails so the art
+        the middle with its tabs and its plaque joined under it (H40) and his
+        words below; on the left the close-ups, which swap the picture, and the
+        wall; on the right every size and the buying. The side columns are fixed rails so the art
         has the room (H37: on a small computer window the left rail folds under the art, so the piece still
         starts large). On a phone it is one column (order below).
       */}
       {(previewedWork()?.id === art.id || previewedStory(art.id)) && <p role="status" className="px-5 pt-4 text-center font-body text-sm text-v2-ink" data-studio-preview>Only you can see this page like this. Close this window and say yes in Studio when it is right.</p>}
       <BackToBoard onOut={zoomOut} />
-      <div ref={stageRef} className="max-w-[120rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,20rem)] 2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,22rem)] lg:gap-8 2xl:gap-10" data-piece-stage>
+      {/* The room under the plaque is where the art lets go and follows down (P25). It also keeps the planet from being drawn while the art is still being looked at. */}
+      <div ref={stageRef} className="max-w-[120rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 lg:pb-[45svh] flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,20rem)] 2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,22rem)] lg:gap-8 2xl:gap-10" data-piece-stage>
         <div ref={workCol} className="max-lg:contents lg:col-start-1 xl:col-start-2 lg:row-start-1" data-piece-centre>
           <div className="max-lg:order-1">
           {/* R21 (Adrian 12:26): the way back out is in sight on a phone too, as the line just above the art, never over it. */}
@@ -160,42 +173,38 @@ const PiecePage: React.FC = () => {
             onWhole={() => chooseLook(0)}
             onFree={goFree}
             onOut={zoomOut}
+            face={face}
+            turnRef={turnRef}
+            tabbed={sides.length > 1}
+            back={<BackSide art={art} face={face} sides={sides} />}
+            below={(
+              <>
+                {sides.length > 1 && <SideTabs art={art} sides={sides} side={side} onSide={(s) => setSome({ side: s === 'piece' ? null : s })} />}
+                <Plaque art={art} title={displayTitle(art)} size={plaqueSize} />
+              </>
+            )}
           />
           </div>
           {/* Site review, 23 Dec: on a phone the name, price and way to buy come straight after the picture; the close-ups follow them. */}
           <div className="xl:hidden max-lg:order-3 lg:mt-6" data-piece-closeups><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
-          {/* His words first, then the card and Mandala Codes, then the globe. */}
+          {/* His words. Its card and how it is made are on the piece's own back (H40). */}
           <div className="max-lg:order-4 lg:mt-14" data-piece-story>
             <WordsLayer art={art} />
             <LivingWords workId={art.id} />
-          </div>
-          {/* Where its light is, and every place this piece lives: its card, its dream, its fire, the globe. */}
-          <div className="max-lg:order-4 lg:mt-12 flex flex-col items-center gap-4" data-piece-globe-line>
-            <p className="font-body text-sm text-v2-ink-muted">{place}</p>
-            <PiecePlaces art={art} at="piece" className="w-full" />
           </div>
         </div>
 
         <div id="piece-page" className="max-lg:contents lg:col-start-2 xl:col-start-3 lg:row-start-1 lg:row-span-2 xl:row-span-1 lg:sticky lg:top-20 lg:self-start lg:flex lg:flex-col lg:gap-8 scroll-mt-24" data-piece-side="page">
           <div className="max-lg:order-2 flex flex-col gap-8">
-            <header className="v2-piece-head">
-              <PieceWayfinder art={art} onOut={zoomOut} className="max-lg:hidden" />
-              <h1 className="v2-title v2-piece-title">{displayTitle(art)}</h1>
-              <p className="v2-data text-v2-ink-muted mt-3">{metaLine(art)}</p>
-            </header>
-
             {/* H14: one configurator: buy this one, or begin yours and watch the price as you choose. */}
             <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} wall onCustomCm={setCustomCm} />
-          </div>
-
-          <div className="max-lg:order-6">
-            <DetailsLayer art={art} size={size} />
+            <p className="font-body text-sm text-v2-ink-muted" data-origin-line>{originLine(art, size)}</p>
+            <PieceWayfinder art={art} onOut={zoomOut} className="max-lg:hidden" />
           </div>
         </div>
 
-        {/* On the left: how it is made, and the close-ups under it. */}
+        {/* On the left: the close-ups, and the piece on a wall. */}
         <div className="max-lg:order-5 lg:col-start-1 lg:row-start-2 xl:row-start-1 xl:sticky xl:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
-          <MakingDoor art={art} />
           {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
           <div className="max-xl:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /><OnYourWall size={size} art={art} customCm={customCm} className="mt-6" /></div>
         </div>

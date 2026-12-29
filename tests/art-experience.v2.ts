@@ -58,7 +58,8 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
   const status = page.locator('[data-configurator] [data-status]');
-  await expect(status).toHaveText(/90 cm · Original available now · ships from Bali/);
+  await expect(status).toHaveText('At a shop in Canggu, Bali · About two weeks');
+  await expect(page.locator('[data-config-size="90 cm"]')).toContainText('The original, here now');
   const total = page.locator('[data-configurator] [data-config-price]');
   await expect(total).toHaveText('$3,000');
 
@@ -256,33 +257,32 @@ test('one menu everywhere: older public pages wear the v2 bar and end at the glo
 
 test('crossings carry the piece: its card on Mandala Codes, its light on the Atlas, and the globe in the works switch (journeys J2, J4, J6)', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  await page.goto('/creations/UL-102');
+  await page.goto('/creations/UL-102?side=card');
   const card = page.locator('[data-card-link]');
   await expect(card).toHaveAttribute('data-card-link', 'card');
   await expect(card).toHaveAttribute('href', 'https://mandalacodes.com/universal-language/48');
   await expect(page.locator('[data-globe-foot-link]')).toHaveAttribute('href', '/atlas?light=UL-102');
 
   // Someone who came from a reading gets the way back to it, and only for this piece's own card.
-  await page.goto('/creations/UL-102?from=mandalacodes&card=48');
+  await page.goto('/creations/UL-102?side=card&from=mandalacodes&card=48');
   await expect(page.locator('[data-card-link]')).toHaveAttribute('data-card-link', 'return');
-  await page.goto('/creations/UL-102?from=mandalacodes&card=7');
+  await page.goto('/creations/UL-102?side=card&from=mandalacodes&card=7');
   await expect(page.locator('[data-card-link]')).toHaveAttribute('data-card-link', 'card');
 
   // The way back is kept for the whole visit, in every room, and back on the piece itself.
-  await page.goto('/creations/UL-102?from=mandalacodes&card=48');
+  await page.goto('/creations/UL-102?side=card&from=mandalacodes&card=48');
   await expect(page.locator('[data-reading-return="48"]')).toHaveCount(1);
   for (const path of ['/atlas', '/creations', '/writings', '/wall/UL-102']) {
     await page.goto(path);
     await expect(page.locator('[data-reading-return]'), path).toHaveAttribute('href', 'https://mandalacodes.com/universal-language/48');
   }
-  await page.goto('/creations/UL-102');
+  await page.goto('/creations/UL-102?side=card');
   await expect(page.locator('[data-card-link]')).toHaveAttribute('data-card-link', 'return');
 
-  // A work outside the 64 has no card, and its thread leaves that stop out.
+  // A work outside the 64 has no card, so it has no side for one.
   await page.goto('/creations/SIG-105');
-  await expect(page.locator('[data-piece-places="SIG-105"] [data-stop]')).toHaveCount(4);
   await expect(page.locator('h1')).toBeVisible();
-  await expect(page.locator('[data-card-door]')).toHaveCount(0);
+  await expect(page.locator('[data-side-tab]')).toHaveText(['The piece', 'How it’s made']);
 
   // A card alone opens the Atlas on the piece it is, and the way out to Mandala Codes carries that piece.
   await page.goto('/atlas?from=mandalacodes&card=1');
@@ -452,14 +452,40 @@ test('H33: a piece shows itself on a wall at the chosen size, and opens the room
   await expect(page.locator('[data-config-cm]')).toHaveText('135 × 135 cm');
 });
 
-test('H35: the certificate is said under the buying button, before anyone pays, and is not a link', async ({ page }) => {
-  await page.goto('/creations/doorways-of-the-unknown-48');
-  const row = page.locator('[data-comes-with]');
-  await expect(row).toContainText('Certificate of authenticity');
-  await expect(row).toContainText('Everything placed inside a piece lives with it beyond any of our lives.');
-  await expect(row.locator('a')).toHaveCount(0);
-  const go = (await page.locator('[data-config-go]').boundingBox())!;
-  expect((await row.boundingBox())!.y).toBeGreaterThan(go.y + go.height);
+test('H40: tabs joined to the foot of the art turn it over to how it is made and its card, with the plaque under them', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/creations/doorways-of-the-unknown-48?size=90+cm');
+  const tabs = page.locator('[data-side-tab]');
+  const art = page.locator('.v2-piece-art');
+  await expect(tabs).toHaveText(['The piece', 'How it’s made', 'Its card']);
+  await expect(art).toBeVisible();
+  // One object: the art, its tabs and its plaque share one width and touch.
+  const [a, t, p] = await Promise.all([art, page.locator('[data-piece-tabs]'), page.locator('[data-piece-plaque]')].map(async (l) => (await l.boundingBox())!));
+  for (const box of [t, p]) {
+    expect(Math.abs(box.x - a.x)).toBeLessThan(2);
+    expect(Math.abs(box.width - a.width)).toBeLessThan(2);
+  }
+  expect(Math.abs(t.y - (a.y + a.height))).toBeLessThan(2);
+  expect(Math.abs(p.y - (t.y + t.height))).toBeLessThan(2);
+  await expect(page.locator('[data-plaque-facts]')).toHaveText('2024 · Laser cut wood, acrylic · 90 × 90 cm');
+
+  await page.locator('[data-side-tab="made"]').click();
+  await expect(page.locator('[data-piece-back="made"] [data-feature]:not([data-feature="made"])')).toHaveCount(5, { timeout: 15_000 });
+  await expect(art).toBeHidden();
+  await expect(page).toHaveURL(/side=made/);
+
+  await page.locator('[data-side-tab="card"]').click();
+  const card = page.locator('[data-piece-back="card"]');
+  await expect(card).toContainText('Every creation holds a meaning, with no need for an explanation.', { timeout: 15_000 });
+  await expect(card).toContainText('Universal Language 48');
+  await expect(card.locator('[data-card-reading] p').first()).toBeVisible();
+  await expect(card).not.toContainText(/oracle/i);
+
+  // The keys turn it too, and the art comes back exactly where it was.
+  await page.locator('[data-side-tab="card"]').press('Home');
+  await expect(art).toBeVisible({ timeout: 15_000 });
+  await expect(page).not.toHaveURL(/side=/);
+  await expect(page.locator('[data-piece-back]')).toHaveCount(0);
 });
 
 test('honest labels: every label starts with Photograph, Render, Modelled room or Placeholder', async ({ page }) => {
@@ -800,7 +826,7 @@ test('Add to your piece (Adrian, 24 December): crystals, a wood frame and light,
   const cfg = page.locator('[data-configurator]');
   await cfg.locator('[data-config-size="58 cm"]').click();
   await expect(cfg.locator('[data-config-price]')).toHaveText('$1,111');
-  await expect(cfg.locator('[data-config-group="add"]')).toHaveText('Add to your piece');
+  await cfg.locator('[data-config-add]').click();
   await expect(cfg.locator('[data-config-addon] > span:first-child > span:first-child')).toHaveText(['Add crystals', 'Add wood frame', 'Illuminate this piece']);
   await cfg.locator('[data-config-addon="crystals"]').click();
   await cfg.locator('[data-config-addon="illumination"]').click();
@@ -821,7 +847,8 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await expect(cfg).toHaveAttribute('data-config-path', 'now');
   // S10, S11: buy this one is the piece in the photograph, with its size and where it is.
   await expect(cfg.locator('[data-config-now="90 cm"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(cfg.locator('[data-config-now="90 cm"] [data-config-where]')).toHaveText(/^90 cm, /);
+  await expect(cfg.locator('[data-config-now="90 cm"] [data-config-said]')).toHaveText('The original, here now');
+  await expect(cfg.locator('[data-config-note]')).toHaveText('At a shop in Canggu, Bali · About two weeks');
   await expect(cfg.locator('[data-config-go]')).toContainText('Buy this one');
   await expect(cfg.locator('[data-config-price]')).toHaveText('$3,000');
   // Begin yours: each size moves the total; the piece to come fills in.
@@ -831,8 +858,8 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await expect(cfg.locator('[data-config-price]')).toHaveText('$295');
   // Adrian 15:17: the line under the button says what the choice means, never the button again.
   await expect(cfg.locator('[data-config-note]')).toHaveText(/^29 cm · Made to order/);
-  await expect(cfg.locator('[data-config-group="now"]')).toHaveText('Here now');
-  await expect(cfg.locator('[data-config-group="make"]')).toHaveText('Or made for you');
+  // H40: every size in one list, the visitor's own last.
+  await expect(cfg.locator('[data-config-size]')).toHaveText([/^90 cm/, /^29 cm/, /^58 cm/, /^Custom/]);
   await cfg.locator('[data-config-size="58 cm"]').click();
   await expect(cfg.locator('[data-config-price]')).toHaveText('$1,111');
   // Custom: how big, and the action begins the commission with that size.
@@ -1160,7 +1187,7 @@ test('every piece offers its real sizes first, then one Custom for a much bigger
   await page.goto('/creations/MAN-004');
   const cfg = page.locator('[data-configurator]');
   const sizes = cfg.locator('[data-config-size]');
-  await expect(sizes.locator('span:first-child')).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
+  await expect(sizes.locator('> span:first-child > span:first-child')).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
   await sizes.nth(4).click();
   await expect(page.locator('[data-configurator] [data-status]')).toContainText('58 cm · Made to order');
   await expect(sizes.nth(4)).toContainText('On request');
@@ -1325,12 +1352,13 @@ test('with reduced motion the globe is a still and there is no pull back', async
 
 test('one piece, five places in one row: piece, card, dream, fire and globe, each leading to the next (journeys J16)', async ({ page }) => {
   await stub(page, FIXTURE_B);
+  // H40: the row is not on the piece's own page, where the piece is chosen and bought; it is in the Atlas.
   await page.goto('/creations/UL-102');
-  const thread = page.locator('[data-piece-places="UL-102"]');
-  await expect(thread.locator('[data-stop]')).toHaveText([/Piece/, /Card/, /Dream/, /Fire/, /Globe/]);
-  await expect(thread.locator('[data-stop="piece"] [aria-current]')).toHaveCount(1);
-  await thread.locator('[data-stop="dream"] a').click();
+  await expect(page.locator('[data-piece-plaque]')).toBeVisible();
+  await expect(page.locator('[data-piece-places]')).toHaveCount(0);
+  await page.goto('/atlas?light=UL-102');
   const record = page.locator('[data-board-record]');
+  await expect(record.locator('[data-stop]')).toHaveText([/Piece/, /Card/, /Dream/, /Fire/, /Globe/]);
   await expect(record.locator('[data-stop="dream"] [aria-current]')).toHaveCount(1);
   await record.locator('[data-stop="fire"] a').click();
   const book = page.locator('[data-atlas-book="UL-102"]');
@@ -1354,9 +1382,7 @@ test('every piece page carries a story from his writings; his own words come fir
   await expect(slot.locator('[data-story-line]')).toHaveCount(0);
   await expect(slot.getByRole('link', { name: /Read the story · \d+ minutes/ })).toHaveAttribute('href', '/writings/the-universal-language');
   // Then the card on Mandala Codes, then the globe.
-  await expect(slot.locator('[data-card-door]')).toContainText('Universal Language');
-  await expect(page.locator('[data-piece-places] [data-stop="globe"] a')).toHaveAttribute('href', '/atlas?face=planet&light=UL-102');
-  await expect(slot.locator('[data-card-door]')).not.toContainText(/oracle/i);
+  await expect(slot).not.toContainText(/oracle|Number \d+ in the/i);
 });
 
 test('his writings are a feature on the opening, and a writing leads back to its works and their lights (19 Dec, J14)', async ({ page }) => {
@@ -1963,12 +1989,12 @@ test('P35: the making is one process, not a page for every piece', async ({ page
   // It is shown on one piece, whichever piece the visitor came from.
   await expect(page.locator('[data-making-stage] [data-making-piece]')).toHaveText(/Creation Unfolding/i);
   await expect(page.locator('[data-element="wall"] [data-to-room]')).toHaveAttribute('href', /^\/room\//);
-  // A piece's page carries no door to it, except the piece the process is shown on.
-  await page.goto(PIECE);
-  await expect(page.locator('[data-piece-side="page"] [data-configurator]')).toBeVisible();
-  await expect(page.locator('[data-open-making]')).toHaveCount(0);
-  await page.goto('/creations/creation-unfolding');
-  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveAttribute('href', '/making');
+  // H40: a piece his process makes turns over to its steps, and each opens the one making. Another kind of piece has no such side.
+  await page.goto(`${PIECE}?side=made`);
+  await expect(page.locator('[data-piece-back="made"] [data-feature="made"]')).toHaveAttribute('href', '/making');
+  await page.goto('/creations/LC-100');
+  await expect(page.locator('[data-piece-plaque]')).toBeVisible();
+  await expect(page.locator('[data-side-tab]')).toHaveCount(0);
 });
 
 test('the commission doors stand on existing photographs, say what to expect, and send the door', async ({ page }) => {
@@ -2075,11 +2101,9 @@ test('P23, H14: the piece in the middle, how it is made on one side and the page
   const side = await page.locator('[data-piece-side="page"]').boundingBox();
   expect(talk!.x + talk!.width).toBeLessThanOrEqual(centre!.x + 1);
   expect(side!.x).toBeGreaterThanOrEqual(centre!.x + centre!.width - 1);
-  // P35: how it is made is his process, not a door on every piece.
-  await expect(page.locator('[data-piece-side="talk"] [data-open-making]')).toHaveCount(0);
-  // The page side carries the working page: the configurator and the plate.
+  // The page side carries the sizes, the price and the buying; the plaque is under the art (H40).
   await expect(page.locator('[data-piece-side="page"] [data-configurator]')).toBeVisible();
-  await expect(page.locator('[data-piece-side="page"] [data-layer="details"]')).toBeVisible();
+  await expect(page.locator('[data-piece-centre] [data-piece-plaque] h1')).toBeVisible();
   // Further down the same world pulls back into the Atlas, on this piece.
   await expect(page.locator('[data-atlas-reveal] [data-globe-canvas="pullback"]')).toHaveCount(1);
   await expect(page.locator('[data-reveal-link]')).toHaveAttribute('href', /\/atlas\?light=/);

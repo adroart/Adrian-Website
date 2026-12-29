@@ -1485,6 +1485,8 @@ a.v2-opening-field-cell[data-centre]:hover img, a.v2-opening-field-cell[data-cen
 .v2-piece-frame { position: relative; overflow: hidden; display: inline-block; max-width: 100%; cursor: zoom-in; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; outline-offset: 4px; }
 /* Closer in (useArtZoom.ts): one view moves the layer, the frame never changes size; the hand moves the picture. */
 .v2-piece-layer { position: relative; transform-origin: 0 0; will-change: transform; }
+/* Turned over (PieceSides.tsx): the art keeps its place and its size, and is not drawn. */
+.v2-piece-frame[data-turned] { visibility: hidden; }
 .v2-piece-frame[data-zoomed] { cursor: grab; touch-action: none; }
 .v2-piece-frame[data-zoomed]:active { cursor: grabbing; }
 .v2-piece-frame[data-look-now='photo'] { cursor: zoom-out; }
@@ -1677,13 +1679,7 @@ html[data-zoom='out']::view-transition-new(root) { animation: v2-zoom-words 300m
 .v2-cfg { display: flex; flex-direction: column; gap: 0.75rem; }
 .v2-cfg-group { font-family: var(--font-display); font-weight: 300; text-transform: uppercase; letter-spacing: 0.2em; font-size: var(--v2-text-label); color: var(--color-v2-ink-muted); margin-top: 0.5rem; }
 .v2-cfg-group:first-child { margin-top: 0; }
-.v2-cfg-name { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.2; color: var(--color-v2-ink); }
 .v2-cfg-sub { font-family: var(--font-body); font-size: 0.875rem; line-height: 1.4; color: var(--color-v2-ink-muted); }
-.v2-cfg-price { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; color: var(--color-v2-ink); }
-.v2-cfg-now { display: grid; grid-template-columns: 4rem 1fr auto; align-items: center; gap: 0.9rem; padding: 0.75rem 1rem 0.75rem 0.75rem; text-align: left; border: 1px solid var(--color-v2-line-strong); transition: background-color 0.3s ease, border-color 0.3s ease; cursor: pointer; }
-.v2-cfg-now img { width: 4rem; height: 4rem; object-fit: contain; }
-.v2-cfg-now:hover { border-color: var(--color-v2-ink-muted); }
-.v2-cfg-now[aria-pressed='true'] { background: var(--color-v2-raised); border-color: var(--color-v2-title); }
 .v2-cfg-sizes { display: flex; flex-direction: column; }
 .v2-cfg-size { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.8rem 0.1rem; border-top: 1px solid var(--color-v2-line); font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink-muted); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease; }
 .v2-cfg-size:last-child { border-bottom: 1px solid var(--color-v2-line); }
@@ -2073,9 +2069,6 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 @media (hover: none) { .v2-resize { opacity: 0.9; } }
 .v2-let-go { font-size: var(--v2-text-label); }
 /* How it is made, as a door beside the piece (components/v2/piece/MakingDoor.tsx, H14). */
-.v2-making-door { display: flex; flex-direction: column; gap: 0.75rem; }
-.v2-making-door img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; opacity: 0.85; transition: opacity 0.3s ease; }
-.v2-making-door:hover img, .v2-making-door:focus-visible img { opacity: 1; }
 
 /* ─── Version 2 Commission ───────────────────────────────────────────────── */
 /* Five sizes of type and no others on these pages (Adrian, 16 December 2026:
@@ -3686,10 +3679,6 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 @media (prefers-reduced-motion: reduce) { .v2-on-wall-piece { transition: none; } }
 
 /* The certificate, under the buying button (H35): the piece lit, and two lines beside it. */
-.v2-comes-with { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1.1rem; align-items: center; padding: 1.25rem 0; margin-top: 1.25rem; border-block: 1px solid var(--color-v2-line); text-align: left; }
-.v2-comes-with-piece { position: relative; display: block; width: 5.5rem; height: 5.5rem; }
-.v2-comes-with-piece::before { content: ''; position: absolute; inset: -1.4rem; background: radial-gradient(closest-side, rgba(255, 196, 110, 0.5), rgba(255, 170, 80, 0.16) 55%, transparent); }
-.v2-comes-with-piece img { position: relative; width: 100%; height: 100%; object-fit: contain; }
 
 /* In the room, the way back to the piece's own page, where it is bought (H36, H37): the piece, its size and price,
    and a button that says so. */
@@ -3714,3 +3703,69 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 .v2-order-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .v2-order-go > span:only-child { margin-inline: auto; }
 [data-configurator] { scroll-margin-top: 5rem; }
+
+/* The piece, its tabs and its plaque are one object (H40, components/v2/piece/PieceSides.tsx): everything under the
+   art is exactly as wide as the art, and joined to it. A very tall, thin piece keeps room for the words. */
+.v2-sides { width: fit-content; max-width: 100%; min-width: min(20rem, 100%); margin-inline: auto; perspective: 2400px; }
+.v2-sides-turn { display: grid; }
+.v2-sides-turn > * { grid-area: 1 / 1; }
+.v2-sides-turn > .v2-piece-frame { justify-self: center; align-self: start; }
+.v2-turned, .v2-sides-tabs, .v2-plaque { contain: inline-size; box-sizing: border-box; }
+.v2-turned { display: flex; background: #0b0806; border: 1px solid rgb(243 231 207 / 0.13); border-bottom: 0; }
+.v2-sides-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.v2-sides-tabs button { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.65rem; min-height: 3.875rem; padding: 0.5rem 0.25rem; font-family: var(--font-display); font-weight: 400; font-size: 0.9375rem; line-height: 1.2; letter-spacing: 0.02em; color: #d9ccb8; background: rgb(24 15 11 / 0.94); border: solid rgb(243 231 207 / 0.16); border-width: 0 0 1px 1px; cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease; }
+.v2-sides-tabs button:last-child { border-right-width: 1px; }
+.v2-sides-tabs button:hover { color: var(--color-v2-title); background: rgb(38 29 23); }
+.v2-sides-tabs button[aria-selected='true'] { color: var(--color-v2-title); background: rgb(66 60 52); box-shadow: inset 0 3px 0 var(--color-v2-title); }
+.v2-sides-tabs button:focus-visible { outline: 2px solid var(--color-v2-title); outline-offset: -5px; }
+.v2-sides-tabs svg { flex: none; width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.2; }
+.v2-sides-tabs svg[data-hexagram], .v2-side-sign { stroke-width: 1.5; }
+/* Once, as the page opens, light passes from tab to tab, so nobody misses that there is more to turn to. */
+.v2-sides-tabs button::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, rgb(255 238 210 / 0.28), transparent); animation: v2-tab-light 900ms ease-in-out 1 both; }
+.v2-sides-tabs button:nth-child(1)::after { animation-delay: 1500ms; }
+.v2-sides-tabs button:nth-child(2)::after { animation-delay: 1850ms; }
+.v2-sides-tabs button:nth-child(3)::after { animation-delay: 2200ms; }
+@keyframes v2-tab-light { 50% { opacity: 1; } }
+.v2-plaque { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; padding: 1.5rem 1.5rem 1.6rem; text-align: center; background: rgb(8 6 4 / 0.8); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border: 1px solid rgb(243 231 207 / 0.13); }
+.v2-sides-tabs + .v2-plaque { border-top: 0; }
+.v2-plaque .v2-title.v2-piece-title { font-size: min(1.45rem, 7.2cqi); line-height: 1.3; text-wrap: balance; }
+.v2-plaque-maker { font-family: var(--font-body); font-size: 1rem; color: var(--color-v2-ink); }
+.v2-plaque-facts { font-family: var(--font-body); font-size: 0.9375rem; line-height: 1.5; color: var(--color-v2-ink-muted); text-wrap: balance; }
+
+/* How it is made, on the back: the moving picture across the top, his steps under it. */
+.v2-turned .v2-made > .v2-plate-head { display: none; }
+.v2-turned .v2-made-film { flex: 1 1 0; aspect-ratio: auto; min-height: 15rem; }
+.v2-turned .v2-made-caption, .v2-turned .v2-made-steps { margin-inline: 1.75rem; }
+.v2-turned .v2-made-step { grid-template-columns: 1.9rem 9rem minmax(0, 1fr); font-size: 1rem; }
+.v2-turned .v2-made-note { text-align: left; font-size: 0.9375rem; }
+.v2-turned .v2-plate-go { margin-inline: 1.75rem; }
+/* Its card, on the back: his line, its sign, its reading. */
+.v2-side-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem; padding: 2rem clamp(1.4rem, 9%, 4.75rem); text-align: center; }
+.v2-side-line { font-family: var(--font-body); font-size: 1.125rem; line-height: 1.5; color: var(--color-v2-title); max-width: 34ch; text-wrap: balance; }
+.v2-side-sign { width: 3.75rem; height: 3.75rem; fill: none; stroke: var(--color-v2-title); }
+.v2-side-reading { display: flex; flex-direction: column; gap: 0.9rem; font-family: var(--font-body); font-size: 1rem; line-height: 1.6; color: var(--color-v2-ink); text-wrap: pretty; max-width: 56ch; }
+.v2-cfg-add { color: var(--color-v2-ink-muted); }
+.v2-cfg-sizes + .v2-cfg-sizes { margin-top: -0.75rem; }
+.v2-cfg-sizes + .v2-cfg-sizes > .v2-cfg-size:first-child { border-top: 0; }
+@media (min-width: 64rem) { .v2-turned [data-read-rest] { display: none; } }
+/* A small computer window has no column to the left of the art, so the button back to every work is its mark alone, beside the art and never over it. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .v2-board-back { left: 0.75rem; padding: 0; width: 2.75rem; height: 2.75rem; justify-content: center; }
+  .v2-board-back .v2-board-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-piece-stage] { padding-left: 4.5rem; }
+}
+@media (max-width: 63.99rem) {
+  .v2-sides-tabs button { flex-direction: column; gap: 0.3rem; min-height: 4.25rem; font-size: 0.8125rem; }
+  .v2-plaque { padding: 1.25rem 0.6rem 1.35rem; }
+  .v2-plaque-facts { font-size: 0.875rem; }
+  .v2-side-card { gap: 0.8rem; padding-block: 1.4rem; }
+  .v2-side-line { font-size: 1rem; }
+  .v2-side-sign { width: 2.75rem; height: 2.75rem; }
+  .v2-side-reading { font-size: 0.9375rem; }
+  .v2-side-reading:not([data-whole]) > p + p { display: none; }
+  .v2-turned .v2-made-film { min-height: 10.5rem; }
+  .v2-turned .v2-made-caption { display: none; }
+  .v2-turned .v2-made-caption, .v2-turned .v2-made-steps, .v2-turned .v2-plate-go { margin-inline: 1.1rem; }
+  .v2-turned .v2-made-step { grid-template-columns: 1.6rem 7.5rem minmax(0, 1fr); padding-block: 0.5rem 0.46rem; }
+}
+@media (prefers-reduced-motion: reduce) { .v2-sides-tabs button::after { animation: none; } }
