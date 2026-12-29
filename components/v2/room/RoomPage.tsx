@@ -325,7 +325,7 @@ const RoomPage: React.FC = () => {
   const sceneLeft = phone && groupBox ? Math.min(0, Math.max(boxW - wallPx, boxW / 2 - groupBox.cx)) : Math.min(0, Math.round((viewW - wallPx) / 2));
   const shownH = phone && pull ? stageH * 0.38 : stageH;
   const sceneTop = phone
-    ? (pull && groupBox ? Math.round(Math.min(0, 52 + (shownH - 52) / 2 - groupBox.cy)) : 0)
+    ? (pull && groupBox ? Math.round(Math.min(0, 124 + (shownH - 124) / 2 - groupBox.cy)) : 0)
     : Math.min(0, Math.round((stageH - wallPx * aspect) / 2));
   const s = pxPerCm(room, wallPx);
   // Move one piece by its id, along and up, from where the wall first hung it.
@@ -774,11 +774,22 @@ const RoomPage: React.FC = () => {
   const fitNote = hang
     ? `${!hang.fits ? 'This size is too large for this wall.' : ''}${extras.length > 0 && !group.every((h) => h.fits) ? ' Not all of these fit this wall together.' : ''}`.trim()
     : '';
+  // The way back to the piece's own page, where it can be bought, at the size hanging here (Adrian, 29 December 2026, H36).
+  const back = (() => {
+    const q = new URLSearchParams();
+    if (mainCw && physical && mainCw !== Math.round(physical.widthCm)) {
+      q.set('size', CUSTOM_SIZE);
+      q.set('cm', String(mainCw));
+    } else if (size !== ONE_SIZE) q.set('size', size);
+    if (mood === 'evening') q.set('light', 'evening');
+    const qs = q.toString();
+    return `${piecePath(art)}${qs ? `?${qs}` : ''}`;
+  })();
   const sizeSlider = bare ? (
     <p className="font-body text-sm text-v2-ink-muted" data-wall-empty>The wall is empty. Choose a piece below to hang it.</p>
   ) : work ? (
     <div className="v2-chosen flex flex-col gap-4" data-chosen={chosen}>
-      <Link to={piecePath(chosenArt)} className="v2-chosen-name">{displayTitle(chosenArt)}</Link>
+      <Link to={chosenArt.id === art.id ? back : piecePath(chosenArt)} state={{ toSizes: true }} className="v2-chosen-name">{displayTitle(chosenArt)}</Link>
       <div className="flex items-center gap-2">
         <div role="group" aria-label="On the wall" className="flex gap-3" data-on-wall>
           {[art, ...extras.map((e) => e.art)].map((w) => (
@@ -872,9 +883,10 @@ const RoomPage: React.FC = () => {
   // Small glass controls on the picture's corners: the piece, the light, full screen.
   const corners = (
     <>
-      {bare
-        ? <span className="v2-place-chip v2-place-tl" data-place-piece>An empty wall</span>
-        : <Link to={piecePath(art)} className="v2-place-chip v2-place-tl truncate max-w-[18rem]" data-place-piece>{displayTitle(art)}</Link>}
+      <Link to={back} state={{ toSizes: true }} className="v2-place-chip v2-place-tl v2-place-back" data-place-piece>
+        <span className="v2-place-back-name">{displayTitle(art)}</span>
+        <span className="v2-place-back-word">Back to the piece</span>
+      </Link>
       <div className="v2-place-tr" style={{ right: sideW + 16 }} data-place-bar>
         {!pull && !phone && tabs}
         <div role="group" aria-label="Light in the room" className="v2-place-chip flex items-center gap-3">
