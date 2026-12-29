@@ -1,8 +1,7 @@
 # The first reply to someone who asks about a piece
 
 The words Adrian accepted on 25 December 2026 (canon W21). `functions/api/_lib/firstReply.js`
-sends them when someone asks to buy a piece; the pull request that carries it waited for his
-own separate yes to sending.
+sends them when someone asks to buy a piece, on his yes of 29 December 2026.
 
 > Hello [name],
 >

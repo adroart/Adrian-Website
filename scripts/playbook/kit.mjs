@@ -41,6 +41,15 @@ export async function phone(browser, out, steps, { state } = {}) {
     console.log(`walked  ${id}`);
   };
 
+  /** The letter this person received that says these words, or a failed walk. */
+  const letterSaying = async (email, words) => {
+    for (let i = 0; i < 40; i += 1) {
+      const letter = letters.find((one) => one.to === email && words.test(one.text ?? ''));
+      if (letter) return letter;
+      await page.waitForTimeout(250);
+    }
+    throw new Error(`no letter saying ${words} reached ${email}`);
+  };
   const sixNumbers = async (email, before = 0) => {
     for (let i = 0; i < 40; i += 1) {
       const letter = letters.filter((one) => one.to === email).slice(before).at(-1);
@@ -99,5 +108,5 @@ export async function phone(browser, out, steps, { state } = {}) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down(); await page.waitForTimeout(1600); await page.mouse.up();
   };
-  return { openFire, toTheFire, holdToGive, page, context, go, button, way, field, words, see, sixNumbers, underside, whoAndWhere, lightIt, fourScreens, keep, bare };
+  return { openFire, toTheFire, holdToGive, page, context, go, button, way, field, words, see, sixNumbers, letterSaying, underside, whoAndWhere, lightIt, fourScreens, keep, bare };
 }

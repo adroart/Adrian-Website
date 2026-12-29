@@ -81,7 +81,7 @@ const JOURNEYS = {
     await see('about-dream', { Words: words(/It was the first thing|A slower year|hold/i) }, { settle: 2500 });
   },
   'buy-piece': async ({ phone: get }) => {
-    const { page, go, see, button, words } = await get();
+    const { page, go, see, button, words, letterSaying } = await get();
     const buyer = person('Maya', 'Lisbon');
     await go('/creations/doorways-of-the-unknown-48');
     await button(/^90 cm/).click();
@@ -99,6 +99,7 @@ const JOURNEYS = {
     await words(/on its way to the studio/).waitFor();
     // Not brought into view here: the page has to do that itself.
     await see('buy-sent', { Sent: words(/on its way to the studio/), Next: words(/follow up/) }, { settle: 1500 });
+    await letterSaying(buyer.email, /^Hello Maya Sample,\s+Thank you for asking about Doorways Of The Unknown\./);
   },
   'choose-for-me': async ({ phone: get, studio }) => {
     const { page, go, see, button, words } = await get();
