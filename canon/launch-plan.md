@@ -255,11 +255,24 @@ In this order. **Yes** marks a step that needs Adrian's own yes on the day. The 
 | 7 | Take down the pass-through at `/v2`: `npx wrangler delete -c wrangler.v2.toml`. Left up, it answers for version 2's own files | **Yes** | Yes, deploy it again |
 | 8 | Merge the pull request `v2` into `main` with `V2_LAUNCHED = true` and the new sitemap (`npm run sitemap`). Cloudflare deploys it. **This is the launch** | **Yes** | Yes, see below |
 | 8b | Works added in Studio before launch (`/admin/new-work`) are in the preview's store, not the live one. Copy `added-works/`, and `piece-stories/` (the stories given at `/admin/piece-story`), from the preview bucket to the live one (binding `ARTWORK_REGISTRY_BACKUP`), or add them again in the live Studio | **Yes** | Yes, take each one off in Studio |
+| 8c | Words people left at `/v2` before launch are in the preview's database, not the live one. Carry the real ones over, as written under [Words left before launch](#words-left-before-launch). Step 7 has already stopped new ones, so none is missed | **Yes**, after he has seen the list | Yes: they are new rows, and the studio can take any down |
 | 9 | Within ten minutes: the twelve rooms on a phone, one real request, sign in, an old shared invoice, one registered piece, `/qr/1` | | |
 | 10 | In the studio, prove recovery once more for every registered piece (`/admin/pieces`). Proofs made before 25 December are tied to an older release and no longer count. Until then nobody can take that piece | | |
 | 11 | Submit the sitemap in Search Console | **Yes** | Yes |
 
 **The keeper's part is a second switch.** Launching does not open it. `livingLegacy` and `pieceIsKey` in `launchFlags.ts` are off, so keeping a piece, the garden and passing on stay closed on the launched site. Open both together, on another day, with his yes. Until then press no "Welcome this piece" on the studio's door screen: the person would get a link to screens that are still closed. Their letter is kept and can wait.
+
+<a id="words-left-before-launch"></a>
+**Words left before launch.** People can already leave words at `adrianrasmussen.com/v2`: a feeling on the opening's Metamorphosis, and lines in the guest books. They were told the words live with the piece, so they must not stay behind. The preview's database also holds samples and test words, so this is never a blind copy.
+
+1. Back up the preview's database, then read `piece_wall_posts` with `piece_wall_guests` beside it. This changes nothing.
+2. Leave out samples, test words, anything taken down, and any line written on a piece known only to the preview (`artwork_id` starting `AR-`, unless that same code is registered live). Show Adrian the rest, word for word. He says which are real.
+3. Copy the chosen rows into `adrian-website`, ids and dates unchanged, first words before answers, in this order: `piece_wall_posts`, then `piece_wall_guests`, then `piece_wall_guest_ways`. An answer goes only if the words it answers go. A guest can still take their words down from the same phone, because their mark is made from their phone and not from the site's settings.
+4. Words written while signed in, words a guest later took into an account (`guest_words_claims`) and lines added to them (`words_added`) belong to an account in the preview's database. Move them only for a writer who has an account on the live site with the same email, under that account's id. Otherwise keep them in the backup and list them for Adrian.
+5. Leave behind `piece_wall_letters` (it only slows floods), `piece_wall_flags` (settle these before step 2), `piece_wall_keeper_removals`, `piece_wall_link_removals`, `piece_fires` and `fire_letters` (all tied to pieces kept on the preview).
+6. Count both sides, then read the words on the launched opening on a phone.
+
+Requests and door letters sent at `/v2` are in the preview's database too (`inquiries`, `caretaker_door_requests` and `caretaker_door_request_details`). Read them in the preview's studio before step 7 and answer what is open, so nobody's note is lost. Practise 1 to 6 on a private copy before launch day; no script for it exists yet.
 
 **The way back.** Two ways, both fine for the database, which stays as it is.
 
