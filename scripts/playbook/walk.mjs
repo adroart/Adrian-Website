@@ -25,6 +25,13 @@ const HALLWAY = path.join(REPO, 'todo/plans/rebuild/revamp-art/UL-110.jpg');
 const person = (name, city) => ({ name: `${name} Sample`, email: `${name.toLowerCase()}@practice.invalid`, city });
 
 /** Each journey gets its own phones, the studio's hand, and pieces nobody else uses. */
+/** A piece's page clears from dark: wait until its name is fully there. */
+const clear = (page) => page.waitForFunction(() => {
+  let node = [...document.querySelectorAll('h1')].find((one) => /doorways/i.test(one.textContent) && one.offsetParent);
+  for (; node; node = node.parentElement) if (getComputedStyle(node).opacity < 1) return false;
+  return true;
+}, null, { timeout: 45000, polling: 500 });
+
 const JOURNEYS = {
   'see-the-art': async ({ phone: get }) => {
     let { page, go, see, button, way, words } = await get();
@@ -39,11 +46,7 @@ const JOURNEYS = {
     await go('/creations/doorways-of-the-unknown-48');
     // The page clears slowly without a graphics card, so the picture waits until its name is fully there.
     await words('Doorways Of The Unknown').waitFor();
-    await page.waitForFunction(() => {
-      let node = [...document.querySelectorAll('h1')].find((one) => /doorways/i.test(one.textContent) && one.offsetParent);
-      for (; node; node = node.parentElement) if (getComputedStyle(node).opacity < 1) return false;
-      return true;
-    }, null, { timeout: 45000, polling: 500 });
+    await clear(page);
     await see('art-piece', { Evening: button(/^evening$/i), Name: words('Doorways Of The Unknown'), Back: page.getByText(/^all works$/i) }, { settle: 1500 });
     const detail = page.locator('[aria-label*="detail 1 of 3"]').filter({ visible: true }).first();
     await detail.click();
@@ -200,6 +203,21 @@ const JOURNEYS = {
     // Not brought into view here: the page has to do that itself.
     await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
   },
+  'leave-a-feeling': async ({ phone: get, register }) => {
+    await register('SIG-112');
+    const { page, go, see } = await get();
+    await go('/');
+    const layer = page.locator('[data-your-layer]');
+    await layer.scrollIntoViewIfNeeded();
+    const say = layer.locator('textarea');
+    await say.fill('It is quiet, and I want to stay.');
+    const place = layer.locator('button[type=submit]');
+    await see('feel-ask', { Words: say, Place: place }, { settle: 3000, show: say });
+    await place.click();
+    const given = layer.locator('[data-layer-given]');
+    await given.waitFor({ timeout: 60000 });
+    await see('feel-given', { Yours: layer.locator('[data-layer-mine]') }, { settle: 3000, show: layer.locator('[data-layer-mine]') });
+  },
   'writing-to-piece': async ({ phone: get }) => {
     const { page, go, see, words } = await get();
     await go('/writings/the-universal-language');
@@ -208,8 +226,9 @@ const JOURNEYS = {
     await see('story-works', { Work: work }, { settle: 2000, show: work });
     await work.click();
     await page.waitForURL(/\/creations\/doorways/);
-    const back = page.locator('[data-story-read]');
-    await see('story-piece', { Story: back }, { settle: 3000, show: back });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await clear(page);
+    await see('story-piece', { Name: words('Doorways Of The Unknown') }, { settle: 1500 });
   },
   'for-my-place': async ({ phone: get }) => {
     const { page, go, see, button, way, words } = await get();
@@ -242,9 +261,8 @@ const JOURNEYS = {
     await ask.click();
     await next.field('The six numbers').waitFor();
     await next.field('The six numbers').fill(await next.sixNumbers('bo@practice.invalid'));
-    await next.page.waitForTimeout(4000);
-    console.log('ALONE', (await next.page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 900));
-    await next.see('alone-wait', { Asked: next.page.locator('h1:visible, h2:visible').first() }, { settle: 500 });
+    await next.words(/We have written/).waitFor();
+    await next.see('alone-wait', { Asked: next.words(/We have written/), Days: next.words(/thirty days/) }, { settle: 1500 });
   },
   'claim-piece': async ({ phone: get, register }) => {
     const { page, go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();
@@ -409,10 +427,10 @@ const JOURNEYS = {
     await see('guest-given', { Words: words(/It stopped me in the hallway/) });
   },
   'behind-my-card': async ({ phone: get }) => {
-    const { go, see, way, words } = await get();
+    const { page, go, see, words } = await get();
     await go('/creations/doorways-of-the-unknown-48?from=mandalacodes&card=48');
     await see('card-piece', { 'The piece': words('Doorways Of The Unknown'), Back: words('Your reading') }, { settle: 2500 });
-    const home = way(/Return to your reading/i);
+    const home = page.locator('[data-card-link=return]');
     await see('card-return', { Return: home }, { show: home });
   },
 };
