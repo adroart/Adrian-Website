@@ -92,6 +92,9 @@ describe('configured cart sync', () => {
 it('checkout sends canonical Stripe price references, never a browser-supplied amount', async () => {
   const { hydrateCart } = await import('../lib/cart/sync');
   const [item] = hydrateCart([{ productId: configuredId, quantity: 2 }]);
+  // Nobody is signed in. The stand-in database below is not one the sign-in library accepts, and on a slow
+  // machine its refusal surfaced as an unhandled rejection and failed this test now and then.
+  const authMock = mock.module('../functions/api/_lib/auth.js', { namedExports: { verifyRequest: async () => null } });
   const { onRequestPost } = await import('../functions/api/checkout.js');
   const prior = LAUNCH_FLAGS.shopEnabled;
   const originalFetch = globalThis.fetch;
@@ -118,7 +121,7 @@ it('checkout sends canonical Stripe price references, never a browser-supplied a
       assert.equal(calls[0].get(`line_items[${i}][quantity]`), '2');
     });
     assert.equal([...calls[0].keys()].some(key => /unit_amount|price_data|amount/.test(key)), false);
-  } finally { LAUNCH_FLAGS.shopEnabled = prior; globalThis.fetch = originalFetch; }
+  } finally { LAUNCH_FLAGS.shopEnabled = prior; globalThis.fetch = originalFetch; authMock.restore(); }
 });
 
 
