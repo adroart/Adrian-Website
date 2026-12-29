@@ -174,11 +174,14 @@ const mediaLine = (what: string, media: Playable) => [what, media.label, formatD
 /** Film: nothing plays without a tap; captions on by default; the duration is printed first. */
 const StoryFilm: React.FC<{ media: Playable }> = ({ media }) => (
   <figure className="flex flex-col gap-2" data-story-media="film">
-    <video controls preload="none" playsInline poster={media.poster ? img(media.poster, { w: 1200 }) : undefined} className="w-full bg-v2-raised">
-      <source src={mediaUrl(media.src)} type="video/mp4" />
+    <video controls preload={media.poster ? 'none' : 'metadata'} playsInline poster={media.poster ? img(media.poster, { w: 1200 }) : undefined} className="w-full max-h-[80vh] bg-v2-raised">
+      {/* With no still of its own, the film shows its first moment (#t is what makes an iPhone draw it). */}
+      <source src={media.poster ? mediaUrl(media.src) : `${mediaUrl(media.src)}#t=0.1`} type="video/mp4" />
       {media.captions && <track kind="captions" src={mediaUrl(media.captions)} srcLang="en" label="English" default />}
     </video>
-    <figcaption><HonestLabel kind="photograph">{mediaLine('Film', media)}</HonestLabel></figcaption>
+    <figcaption>{media.poster
+      ? <HonestLabel kind="photograph">{mediaLine('Film', media)}</HonestLabel>
+      : <p className="v2-data text-v2-ink-muted">{mediaLine('Film', media)}</p>}</figcaption>
   </figure>
 );
 
