@@ -12,11 +12,11 @@ It uses [MNSTRY's Atelier](https://github.com/MNSTRY/atelier) to find broken lin
 2. **A name never changes.** Files can move and titles can change. A name in use is never given to something else.
 3. **Every fact has one home.** Other places link to its name and keep no copy.
 4. **Links say one of two things:** `depends_on` (if that changes, look at this) or `supersedes` (this replaces that).
-5. **One version of Atelier everywhere:** `0.4.0`, pinned exactly. Raise it here first, run the tests, then in the other projects.
+5. **One version of Atelier everywhere:** `0.5.2`, pinned exactly. Raise it here first, run the tests, then in the other projects.
 
 ## Giving something a name
 
-A page gets this at the top. `audience` is always `private`, so nothing is ever exported by accident.
+A page gets this at the top. `audience` says who may read it, and it has to be true: `public` in a project anyone can read on GitHub, `private` in a private one. The label hides nothing by itself. Only the repository's own setting does that, so a page that really is private belongs in a private project.
 
 ```yaml
 ---
@@ -25,11 +25,15 @@ kg:
   id: mandala:card-links
   type: document
   status: active
-  audience: private
+  audience: public
   relations:
     depends_on: ["art:part:work"]
 ---
 ```
+
+A public project says so once, in `connections.json`: `"readBoundary": "public"`. The check then refuses a page there marked anything else. A project that says nothing is read as private.
+
+When one page replaces another, the new one says `supersedes: ["mandala:old-guide"]` and the old one's `status` becomes `archived`. The old page stays where it is. The check points at a replaced page that still says `active`.
 
 A table can name one thing per row. List it under `registers` in `connections.json`. This project names its decisions that way (`canon/rulings.md`) and its parts (`canon/system/parts.md`).
 
@@ -46,6 +50,7 @@ npm --prefix tools/connections ci --ignore-scripts
 node tools/connections/check.mjs                        # the whole project
 node tools/connections/check.mjs --on art:part:piece    # what relies on one thing
 node tools/connections/check.mjs --since origin/v2      # what a change touches
+node tools/connections/check.mjs --staged               # what is about to be saved to Git
 node tools/connections/check.mjs --json                 # the same reading as data, to draw a map from
 node tools/connections/check.mjs --with ../mandalacodes --with ../teajia --with ../ar-create --with ../i64os --with ../led --with ../vectorcraft --with ../creative-studio --with ../home-repo  # every project together
 npm --prefix tools/connections test
@@ -53,9 +58,23 @@ npm --prefix tools/connections test
 
 On GitHub it runs on each pull request and writes its report on the run's summary page. It warns and never blocks (`--advise`). It reads the public neighbours too. i64OS is private, so links into it are checked only from a computer that has it.
 
+## Before something is saved
+
+`--staged` reads only what is about to be saved to Git and stops at three things: a key or password, a file that holds private records (`.env`, a bank statement, a passport), and a page marked private in a public project. It uses Atelier's own guard and never repeats a key it finds. Nothing runs it by itself yet. Each project can add to it in `connections.json`:
+
+```json
+"guard": { "neverSave": ["talks/**"] }
+```
+
+Atelier also refuses browser storage and any file with "invoice" in its name. These are web apps that need both, so those two rules are left out. It asks for a review note each time a page is opened to more readers; a public project's pages are open already, so there it doesn't.
+
+## Which projects need all of Atelier
+
+Only the private catalogue (`portfolio`), which is a full Atelier workspace. The others keep the small `connections.json` and are read from here. Full Atelier wants a label on every page in its reach and a side file for every web page and PDF, and naming everything is noise.
+
 ## Bringing in a project
 
-1. Write a `connections.json` with the project's name, its neighbours and where its pages are.
+1. Write a `connections.json` with the project's name, its neighbours, where its pages are and, if anyone can read it, `"readBoundary": "public"`.
 2. Give a name to each page another project relies on. Naming everything is noise.
 3. Run the check from here with `--with`.
 

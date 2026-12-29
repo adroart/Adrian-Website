@@ -1,5 +1,6 @@
 {
   "project": "art",
+  "readBoundary": "public",
   "neighbours": [
     "mandala",
     "teajia",

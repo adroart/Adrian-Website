@@ -10,6 +10,7 @@
  *   node tools/connections/check.mjs --since origin/v2    what a change touches
  *   node tools/connections/check.mjs --with ../other      links into a neighbour too
  *   node tools/connections/check.mjs --json               the same reading as data, for drawing a map
+ *   node tools/connections/check.mjs --staged             what is about to be saved to Git, before it is
  *   --advise  never fails, for a check that only warns
  */
 import { execFileSync } from 'node:child_process';
@@ -19,22 +20,36 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildGraph, resolveProjectConfig } from '@mnstry/atelier';
+import { buildGraph, checkBoundaryPolicy, resolveProjectConfig } from '@mnstry/atelier';
 import { parseFrontmatterYaml } from '@mnstry/atelier/graph';
+import { inspectGraphStructure } from '@mnstry/atelier/graph/structure';
 
 const NAME = /^[a-z0-9][a-z0-9-]*(:[A-Za-z0-9][A-Za-z0-9._/[\]-]*)+$/;
 const projectOf = (name) => name.split(':')[0];
 const digest = (text) => createHash('sha256').update(text).digest('hex');
 const list = (value) => (value == null || value === '' ? [] : [].concat(value));
+const AUDIENCES = ['public', 'team', 'operator', 'staff', 'private', 'sensitive'];
+// Who may read a page has to fit who can read its repository. An unnamed reader counts as private.
+const fits = (readBoundary, audience) => readBoundary === 'private' ? AUDIENCES.includes(audience) : audience === 'public';
 const cells = (line) => line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim());
+
+// Atelier's default rules also refuse browser storage and any file with "invoice" in its name.
+// These are web apps that use both, so only the rules that catch a real leak are kept.
+const GUARD_RULES = [
+  { id: 'secret-material', kind: 'content', severity: 'error', description: 'a key or password is about to be saved',
+    pattern: '(-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{40}|xox[baprs]-[0-9A-Za-z-]{10,}|[sr]k_live_[0-9A-Za-z]{16}|sk-ant-api[0-9A-Za-z_-]{40}|AIza[0-9A-Za-z_-]{35})' },
+  { id: 'private-record-file', kind: 'path', severity: 'error', description: 'this file name is one that holds keys or money records',
+    pattern: '((^|/)[.]env([.](local|production|development|staging))?$|(^|/)id_(rsa|ed25519)$|[.](pem|p12|pfx)$|payroll|bank[-_]?statement|tax[-_]?return|(^|/)passport)' },
+];
 
 /** Everything one project names, and every link it states. */
 export function readProject(root) {
   const config = JSON.parse(readFileSync(join(root, 'connections.json'), 'utf8'));
-  const { project, neighbours = [], pages = [], series = [], registers = [], citations = [] } = config;
+  const { project, readBoundary = 'private', neighbours = [], pages = [], series = [], registers = [], citations = [] } = config;
   const things = new Map();
   const problems = [];
   const warnings = [];
+  if (!['public', 'private'].includes(readBoundary)) throw new Error('connections.json: readBoundary is "public" or "private"');
   const add = (thing) => {
     if (!NAME.test(thing.name) || projectOf(thing.name) !== project) problems.push(`${thing.path}: "${thing.name}" is not a ${project}: name`);
     else if (things.has(thing.name)) problems.push(`${thing.name} is named twice: ${things.get(thing.name).path} and ${thing.path}`);
@@ -51,6 +66,9 @@ export function readProject(root) {
     const header = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(body)?.[1];
     if (!header || !/^kg:/m.test(header)) continue;
     const { title, kg } = parseFrontmatterYaml(header);
+    if (!fits(readBoundary, kg.audience)) problems.push(readBoundary === 'public' && AUDIENCES.includes(kg.audience)
+      ? `${path} is marked "${kg.audience}", but anyone can read this project. If it really is, it belongs in a private one; if not, mark it public`
+      : `${path}: audience "${kg.audience ?? ''}" is not one Atelier knows`);
     add({ name: String(kg.id), title: title ?? path, path, status: kg.status, digest: digest(body),
       dependsOn: list(kg.relations?.depends_on), supersedes: list(kg.relations?.supersedes) });
   }
@@ -161,7 +179,10 @@ export function connect(projects) {
     for (const { source, target, type } of graph.edges) {
       if (type === 'depends_on') reliedOnBy.set(target, [...(reliedOnBy.get(target) ?? []), source]);
     }
-    return { things, outside, problems, reliedOnBy, links: graph.edges.length };
+    // Replaced, but its own page still says it is current.
+    const stale = inspectGraphStructure(graph).filter(({ code }) => code === 'superseded-active')
+      .map(({ nodes: [old, next] }) => `${things.get(old)?.path ?? old} still says active, though ${next} replaced it. Its status should be archived`);
+    return { things, outside, problems, stale, reliedOnBy, links: graph.edges.length };
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
@@ -178,6 +199,42 @@ export function compare(before, after) {
     changes.push({ name, title: (now ?? was).title, kind: !was ? 'new' : now ? 'changed' : 'removed', users });
   }
   return changes;
+}
+
+/**
+ * What is about to be saved to Git, read with Atelier's own guard: keys, files that hold
+ * private records, and a page marked private in a project anyone can read.
+ * It reads what is staged, never the rest of the folder, and changes nothing.
+ */
+export function checkStaged(root) {
+  const { project, readBoundary = 'private', pages = [], guard = {} } = JSON.parse(readFileSync(join(root, 'connections.json'), 'utf8'));
+  const workspace = mkdtempSync(join(tmpdir(), 'connections-staged-'));
+  try {
+    const config = join(workspace, 'atelier.project.json');
+    writeFileSync(config, JSON.stringify({ schema: 'mnstry.atelier-project-config@v1', name: project, roots: { workspace: '.', repoOps: '.' }, repos: [{ name: project, path: root, readBoundary }] }));
+    const allowed = AUDIENCES.filter((audience) => fits(readBoundary, audience));
+    const policy = {
+      schema: 'mnstry.atelier-boundary-policy@v1', mode: 'strict', actors: {},
+      repos: { [project]: { kind: 'shared', readBoundary, allowedAudiences: allowed, forbiddenAudiences: AUDIENCES.filter((audience) => !allowed.includes(audience)), autoCommit: 'guarded' } },
+      forbiddenPaths: ['.atelier-local/**', 'atelier.local.json', 'transcripts/**', ...(guard.neverSave ?? [])],
+      contentRules: GUARD_RULES,
+      ...(guard.exceptions ? { contentRuleExceptions: guard.exceptions } : {}),
+    };
+    const report = checkBoundaryPolicy({ project: resolveProjectConfig({ cwd: workspace, argv: [`--project=${config}`] }), policy, staged: true, stagedOnly: true, allowNetworkActorResolution: false });
+    // Atelier asks for a review note whenever a page is opened to more readers. In a public
+    // project every page is open already, so the label reveals nothing new.
+    const problems = report.findings.filter(({ code }) => !(readBoundary === 'public' && code === 'semantic-field-change-needs-review')).map(({ message }) => message);
+    const staged = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', '--', ...pages.map((page) => `:(glob)${page}`)], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+    for (const path of pages.length ? staged : []) {
+      const header = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(execFileSync('git', ['show', `:${path}`], { cwd: root, encoding: 'utf8' }))?.[1];
+      if (!header || !/^kg:/m.test(header)) continue;
+      const { kg } = parseFrontmatterYaml(header);
+      if (!fits(readBoundary, kg.audience)) problems.push(`${path} is marked "${kg.audience ?? ''}", which does not fit a ${readBoundary} project`);
+    }
+    return problems;
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
 }
 
 function readRevision(root, revision) {
@@ -199,8 +256,14 @@ function readRevision(root, revision) {
 }
 
 function main() {
-  const { values } = parseArgs({ options: { root: { type: 'string', default: '.' }, on: { type: 'string' }, since: { type: 'string' }, with: { type: 'string', multiple: true, default: [] }, json: { type: 'boolean', default: false }, advise: { type: 'boolean', default: false } } });
+  const { values } = parseArgs({ options: { root: { type: 'string', default: '.' }, on: { type: 'string' }, since: { type: 'string' }, with: { type: 'string', multiple: true, default: [] }, json: { type: 'boolean', default: false }, staged: { type: 'boolean', default: false }, advise: { type: 'boolean', default: false } } });
   const root = resolve(values.root);
+  if (values.staged) {
+    const found = checkStaged(root);
+    console.log(found.length ? `Not ready to save:\n${found.map((item) => `- ${item}`).join('\n')}` : 'Nothing private in what is about to be saved.');
+    if (found.length && !values.advise) process.exitCode = 1;
+    return;
+  }
   const beside = values.with.map((path) => resolve(path));
   const joined = beside.filter((path) => existsSync(join(path, 'connections.json')));
   const projects = [root, ...joined].map(readProject);
@@ -212,7 +275,7 @@ function main() {
     return;
   }
   const problems = [...projects.flatMap((project) => project.problems), ...result.problems];
-  const warnings = projects.flatMap((project) => project.warnings);
+  const warnings = [...projects.flatMap((project) => project.warnings), ...result.stale];
   for (const path of beside) if (!joined.includes(path)) warnings.push(`${basename(path)} has no connections.json here, so links into it were not checked`);
   if (values.json) {
     const things = [...result.things.values()].filter(({ citesOnly }) => !citesOnly).map(({ digest: _, ...thing }) => thing);
