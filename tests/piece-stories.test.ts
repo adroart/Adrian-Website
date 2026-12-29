@@ -190,3 +190,15 @@ describe('what a piece’s record says about the website', () => {
     assert.equal(describeOnSite(true, { ...kept, shown: false }).story, 'saved');
   });
 });
+
+describe('what he says of the whole series', () => {
+  it('is his own text word for word, and stops before it turns to other systems and the cards', async () => {
+    const { FULL_ARCHIVE } = await import('../data/mockData');
+    const { seriesWords } = await import('../components/v2/piece/WordsLayer');
+    const text = FULL_ARCHIVE.find((work) => work.id === 'UL-102')?.seriesDescription ?? '';
+    const said = seriesWords(text);
+    assert.ok(text.startsWith(said) && said.endsWith('ready for now.'));
+    assert.doesNotMatch(said, /oracle/i);
+    assert.equal(seriesWords(undefined), '');
+  });
+});
