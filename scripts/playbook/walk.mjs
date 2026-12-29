@@ -247,6 +247,18 @@ const JOURNEYS = {
     await words(/conversation has begun/i).waitFor();
     await see('place-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
   },
+  'coming-back': async ({ phone: get, register }) => {
+    const piece = await register('UL-109');
+    const { page, go, see, keep, words } = await get();
+    await keep(piece, person('Ivo', 'Lisbon'));
+    await go('/account');
+    const mine = page.locator('[data-your-piece]').filter({ visible: true }).first();
+    await see('back-account', { Piece: mine }, { settle: 2500, show: mine });
+    await mine.click();
+    const lit = words(/a light in the Resonant Grid/);
+    await lit.waitFor();
+    await see('back-piece', { Light: lit, Add: words('Add to your piece') }, { settle: 3000 });
+  },
   'nobody-handed-it': async ({ phone: get, register }) => {
     const piece = await register('UL-108');
     const first = await get();
