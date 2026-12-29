@@ -1,8 +1,54 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AccountLayout, { MANDALA_PROFILE_HANDOFF } from './account/AccountLayout';
 import { useAccount } from '../lib/account/useAccount';
 import { LAUNCH_FLAGS } from '../launchFlags';
+import { FULL_ARCHIVE } from '../data/mockData';
+import { displayTitle } from './v2/workDisplay';
+import ArtImage from './ArtImage';
+
+type KeptPiece = { artworkId: string; publicCode: string };
+
+/**
+ * The pieces this person looks after, first on their account, so someone who comes back a year later finds
+ * their piece without having it in front of them (walk of 29 December 2026: the account said nothing of it).
+ */
+const YourPieces: React.FC = () => {
+  const { isSignedIn, fetchAuthed } = useAccount();
+  const [pieces, setPieces] = useState<KeptPiece[]>([]);
+  const ask = useRef(fetchAuthed);
+  ask.current = fetchAuthed;
+  useEffect(() => {
+    if (!isSignedIn) { setPieces([]); return undefined; }
+    let live = true;
+    ask.current('/api/keeper/piece?mine=1')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { pieces?: KeptPiece[] } | null) => { if (live && Array.isArray(body?.pieces)) setPieces(body.pieces); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [isSignedIn]);
+  return (
+    <>
+      {pieces.map(({ artworkId, publicCode }) => {
+        const art = FULL_ARCHIVE.find((a) => a.id === artworkId);
+        return (
+          <Link
+            key={publicCode}
+            to={`/works/${encodeURIComponent(artworkId)}?instance=${encodeURIComponent(publicCode)}`}
+            className="flex items-center gap-5 p-6 border border-wood-200 rounded hover:border-bronze-500/60 transition-colors sm:col-span-2"
+            data-your-piece={artworkId}
+          >
+            {art?.coverImage && <span className="block w-20 shrink-0" aria-hidden="true"><ArtImage publicId={art.coverImage} alt="" variant="tile" className="w-full h-auto" /></span>}
+            <span>
+              <span className="block font-display text-xl text-wood-900 mb-1">{art ? displayTitle(art) : artworkId}</span>
+              <span className="block font-serif text-sm text-wood-700">Registered · a light in the Resonant Grid</span>
+            </span>
+          </Link>
+        );
+      })}
+    </>
+  );
+};
 
 const AccountDashboard: React.FC = () => {
   const { email } = useAccount();
@@ -16,6 +62,7 @@ const AccountDashboard: React.FC = () => {
       )}
 
       <div className="grid sm:grid-cols-2 gap-6">
+        {LAUNCH_FLAGS.livingLegacy && <YourPieces />}
         <a
           href={MANDALA_PROFILE_HANDOFF}
           className="block p-6 border border-wood-200 rounded hover:border-bronze-500/60 transition-colors"
