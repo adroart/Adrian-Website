@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { configFor, customMinCm, notHere, READY_IN, sizedAddOns, withExtras } from '../components/v2/buy/Configurator';
 import { sizeCategoryFor } from '../components/v2/commission/Estimate';
-import { withCard } from '../utils/inquiryLink';
+import { inquiryStateFromSearch, withCard } from '../utils/inquiryLink';
 import { smoothToward } from '../components/v2/foundation/globe/renderer';
 import { customQuote, fitsSheet, TALK_FROM_USD } from '../data/v2/customPrice';
 import { FULL_ARCHIVE } from '../data/mockData';
@@ -87,6 +87,27 @@ describe('H14: one configurator, buy this one or begin yours', () => {
   });
   it('custom starts past the largest real size', () => {
     assert.ok(customMinCm(sizeChoicesFor(doorways)) > 90);
+  });
+});
+
+describe('H39: stained is a second finish, about a quarter less', () => {
+  const ease = FULL_ARCHIVE.find((a) => a.title.startsWith('Ease in This'))!;
+  it('shows the prices he picked, for made sizes and a custom range', () => {
+    assert.deepEqual(['29 cm', '58 cm', '90 cm'].map((s) => configFor(ease, s, 0, [], true, 'stained').price), [225, 825, 1875]);
+    const c = configFor(doorways, 'custom', 100, [], true, 'stained');
+    assert.deepEqual([c.price, c.priceTo], [2800, 3500]);
+    assert.match(c.href!, /&finish=stained#conversation$/);
+  });
+  it('leaves an original as it is, and is not offered outside the Universal Language', () => {
+    const o = configFor(doorways, '90 cm', 0, counted, true, 'stained');
+    assert.deepEqual([o.price, o.finishes], [3000, undefined]);
+    assert.ok(!configFor(FULL_ARCHIVE.find((a) => a.series === 'Mandala')!, 'custom', 90, [], true, 'stained').finishes);
+  });
+  it('arrives in the request with its price', () => {
+    const href = configFor(ease, '58 cm', 0, [], true, 'stained').href!;
+    const s = inquiryStateFromSearch(href.split('?')[1])!;
+    assert.equal(s.price, '$825');
+    assert.deepEqual(s.addOns, ['Finish: Stained, not painted']);
   });
 });
 

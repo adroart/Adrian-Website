@@ -807,11 +807,11 @@ test('Add to your piece (Adrian, 24 December): crystals, a wood frame and light,
   await expect(cfg.locator('[data-config-addon="crystals"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(cfg.locator('[data-config-price]')).toHaveText('$1,491');
   await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', /addons=crystals%2Cillumination|addons=crystals,illumination/);
-  // Under 30 cm a piece takes no light; a custom size is priced by Adrian, so nothing is added here.
+  // Under 30 cm a piece takes no light; a custom size keeps its extras and they move its range (H38).
   await cfg.locator('[data-config-size="29 cm"]').click();
   await expect(cfg.locator('[data-config-addon="illumination"]')).toHaveCount(0);
   await cfg.locator('[data-config-size="custom"]').click();
-  await expect(cfg.locator('[data-config-addons]')).toHaveCount(0);
+  await expect(cfg.locator('[data-config-addons]')).toHaveCount(1);
 });
 
 test('H14: one configurator: buy this very one, or begin yours and watch the price, with no text links under it', async ({ page }) => {

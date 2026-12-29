@@ -11,6 +11,7 @@ import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
 import { cardInSearch, inquiryHref, withCard } from '../../../utils/inquiryLink';
 import { addOnsFor, type AddOn, type AddOnKey } from '../../../utils/addOns';
+import { FINISHES, offersFinish, stainedPrice, type Finish } from '../../../utils/finish';
 import { img } from '../../../utils/media';
 import { availabilityFor, ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { isHeld } from '../../../utils/v2/held';
@@ -66,6 +67,8 @@ export interface ConfigState {
   priceTo?: number;
   /** What the extras are priced by, for a size of the visitor's own. */
   extrasBy?: string;
+  /** Made for the visitor, so painted or stained is theirs to choose (H39). */
+  finishes?: boolean;
   /** The size as the visitor reads it. */
   label: string;
   /** Under the action: where the piece is, or how long it takes. */
@@ -79,16 +82,20 @@ export function configFor(
   customCm: number,
   originals: PublicOriginal[] | null,
   loaded: boolean,
+  finish: Finish = 'painted',
 ): ConfigState {
+  const finishes = offersFinish(art);
+  const stained = finishes && finish === 'stained';
+  const withFinish = (href: string) => (stained ? href.replace(/(#|$)/, '&finish=stained$1') : href);
   const choices = sizeChoicesFor(art);
   const { now } = splitSizes(art, choices, loaded ? originals : null);
   const chosen = choices.find((c) => c.size === size);
   if (size === CUSTOM_SIZE) {
-    const quote = customQuote(art, customCm);
+    const quote = customQuote(art, customCm, finish);
     const label = quote ? customLabel(quote) : `${customCm} cm`;
-    const href = `/commission/personal?${new URLSearchParams({ piece: art.id, size: label }).toString()}#conversation`;
+    const href = withFinish(`/commission/personal?${new URLSearchParams({ piece: art.id, size: label }).toString()}#conversation`);
     if (quote?.talk) return { path: 'talk', action: TALK_WORDS.action, href, price: null, label, note: TALK_WORDS.note };
-    return { path: 'custom', action: 'Begin yours', href, price: quote?.range?.low ?? null, ...(quote?.range && quote.range.high > quote.range.low ? { priceTo: quote.range.high } : {}), label, ...(quote ? { extrasBy: longestSide(quote) } : {}), note: quote?.range ? 'Made to order' : 'Adrian replies with the price' };
+    return { path: 'custom', action: 'Begin yours', href, finishes: finishes && !!quote?.range, price: quote?.range?.low ?? null, ...(quote?.range && quote.range.high > quote.range.low ? { priceTo: quote.range.high } : {}), label, ...(quote ? { extrasBy: longestSide(quote) } : {}), note: quote?.range ? 'Made to order' : 'Adrian replies with the price' };
   }
   const built = now.find((c) => c.size === size);
   const facts = pieceFacts(art, size, originals, loaded);
@@ -101,7 +108,10 @@ export function configFor(
     return { path: 'none', action: null, href: null, price: null, label, note: 'With its keeper' };
   }
   if (facts.status.kind === 'made_to_order' || chosen?.origin === 'series') {
-    return { path: 'make', action: 'Begin yours', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: 'Made to order' }), price: facts.price ?? null, label, note: facts.status.label };
+    const price = facts.price ?? null;
+    const offered = finishes && price != null && !!sizeParam;
+    const href = inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: 'Made to order' });
+    return { path: 'make', action: 'Begin yours', href: offered ? withFinish(href) : href, price: offered && stained ? stainedPrice(price) : price, finishes: offered, label, note: facts.status.label };
   }
   // An original that has not been counted (S2): the visitor asks first.
   return { path: 'make', action: 'Confirm availability', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: facts.status.label }), price: facts.price ?? null, label, note: facts.status.label };
@@ -207,7 +217,8 @@ const Configurator: React.FC<{
   useEffect(() => onCustomCm?.(customCm), [customCm, onCustomCm]);
 
   const still = useReducedMotion();
-  const base = configFor(art, size, customCm, originals, loaded);
+  const [finish, setFinish] = useState<Finish>('painted');
+  const base = configFor(art, size, customCm, originals, loaded, finish);
   // Crystals, a wood frame and light, the live site's own choices, prices and words (utils/addOns.ts). Offered
   // where the price is known.
   const [picked, setPicked] = useState<AddOnKey[]>([]);
@@ -235,7 +246,8 @@ const Configurator: React.FC<{
   const priceOf = (c: SizeChoice) => pieceFacts(art, c.size, originals, loaded).price;
 
   const row = (c: SizeChoice) => {
-    const p = c.origin === 'custom' ? null : priceOf(c);
+    // The sizes made for the visitor read at the finish chosen; an original keeps its own price.
+    const p = c.origin === 'custom' ? null : finish === 'stained' && make.includes(c) ? configFor(art, c.size, 0, originals, loaded, finish).price : priceOf(c);
     const kept = c.origin !== 'custom' && availabilityFor(art, c.size, loaded ? originals : []).kind === 'collected';
     return (
       <button key={c.size} type="button" className="v2-cfg-size" aria-pressed={c.size === size} onClick={() => choose(c.size)} data-config-size={c.size}>
@@ -290,6 +302,23 @@ const Configurator: React.FC<{
             aria-label="Custom size in centimetres"
           />
         </label>
+      )}
+
+      {base.finishes && (
+        <>
+          <p className="v2-cfg-group" data-config-group="finish">Finish</p>
+          <div role="group" aria-label="Finish" className="v2-cfg-sizes">
+            {FINISHES.map((f) => {
+              const c = configFor(art, size, customCm, originals, loaded, f.value);
+              return (
+                <button key={f.value} type="button" className="v2-cfg-size" aria-pressed={finish === f.value} onClick={() => setFinish(f.value)} data-config-finish={f.value}>
+                  <span>{f.label}</span>
+                  <span className="tabular-nums">{c.price != null ? rangeWords({ low: c.price, high: c.priceTo ?? 0 }) : ''}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {extras.length > 0 && (

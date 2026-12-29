@@ -9,6 +9,7 @@ import DoorPage from './DoorPage';
 import { PERSONAL_FLOW } from './doors';
 import { customQuote, longestSide, quoteLine, rangeWords, TALK_FROM_USD, widthIn } from '../../../data/v2/customPrice';
 import { CUSTOM_SIZE } from '../../../data/v2/sizes';
+import { offersFinish, readFinish, STAINED_ASKED } from '../../../utils/finish';
 import { addOnsFor, readAddOns } from '../../../utils/addOns';
 
 /**
@@ -24,13 +25,14 @@ const PersonalDoor: React.FC = () => {
   const initial = size && size !== CUSTOM_SIZE && size.length <= 32 ? { size } : undefined;
   // The price is worked out here again from the piece and the size, never read from the address (H38).
   const width = initial ? widthIn(size) : null;
-  const quote = ref && width ? customQuote(ref, width) : null;
+  const finish = ref && offersFinish(ref) ? readFinish(params.get('finish')) : 'painted';
+  const quote = ref && width ? customQuote(ref, width, finish) : null;
   const asked = quote?.range ? addOnsFor(ref!, longestSide(quote)).filter((a) => readAddOns(params.get('addons')).includes(a.key)) : [];
   const added = asked.reduce((t, a) => t + a.price, 0);
   const total = quote?.range ? { low: quote.range.low + added, high: quote.range.high + added } : null;
   const talk = !!quote && (quote.talk || (!!total && total.high > total.low && total.high >= TALK_FROM_USD));
   const price = !talk && total ? rangeWords(total) : undefined;
-  const chose = [asked.length ? `With: ${asked.map((a) => a.asked).join(', ')}` : '', price ? quoteLine(size!, total!) : ''].filter(Boolean);
+  const chose = [finish === 'stained' ? STAINED_ASKED : '', asked.length ? `With: ${asked.map((a) => a.asked).join(', ')}` : '', price ? quoteLine(size!, total!) : ''].filter(Boolean);
   useMetaTags({
     title: 'Artworks',
     description: 'Commission a visionary piece from Adrian Rasmussen in the size you choose, made and painted by hand from a conversation about what it should hold.',
