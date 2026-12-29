@@ -72,6 +72,25 @@ Atelier also refuses browser storage and any file with "invoice" in its name. Th
 
 Only two: the private catalogue (`portfolio`) and the Jack Kruse atlas (`kruse`), whose records are the thing it publishes. The others keep the small `connections.json` and are read from here. Full Atelier wants a label on every page in its reach and a side file for every web page and PDF, and naming everything is noise.
 
+## The same few pages in every project
+
+Every project keeps the same few pages in the same places, so nobody has to hunt. A project leaves out what it doesn't need.
+
+| Page | What it answers | Where |
+|---|---|---|
+| README | What is this? | `README.md` |
+| Product | What is it for, and what outcome is being worked on now? | `PRODUCT.md`, under "Product direction" and "Current outcome", named `<project>:product` |
+| Instructions | How should a helper work here? | `AGENTS.md` and `CLAUDE.md`. One holds the words and the other points to it |
+| Look | How should it look? | `DESIGN.md` |
+| Work list | What is left, and what is finished? | `TODO.md` and `todo/archive.md` |
+| Names | What can others point at? | `connections.json` |
+
+Three projects answer the Product question somewhere else, and stay as they are: this one in `canon/README.md`, Teajia in `docs/PILLAR.md` and `docs/CONSOLIDATED_DIRECTION.md`, and the Bali cards in `PLAN.md`.
+
+Decisions stay where each project already keeps them: `canon/rulings.md` here, `docs/product/PRODUCT.md` in AR Create, `plan/04-decisions-locked.md` in i64OS, `company/decisions.md` in the Bali cards.
+
+An old page is marked, not deleted: its status becomes `archived`, and the page that replaced it names it under `supersedes`.
+
 ## Bringing in a project
 
 1. Write a `connections.json` with the project's name, its neighbours, where its pages are and, if anyone can read it, `"readBoundary": "public"`.
