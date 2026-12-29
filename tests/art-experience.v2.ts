@@ -1324,8 +1324,10 @@ test('every piece page carries a story from his writings; his own words come fir
   // A series story never shows as large type on every piece; his own lines would (data/v2/pieceLines.ts).
   await expect(slot.locator('[data-story-line]')).toHaveCount(0);
   await expect(slot.getByRole('link', { name: /Read the story · \d+ minutes/ })).toHaveAttribute('href', '/writings/the-universal-language');
-  // Then the card on Mandala Codes, then the globe.
-  await expect(slot.locator('[data-card-door]')).toContainText('Universal Language');
+  // Its own reading, then what the 64 are, then the card on Mandala Codes, then the globe (P55).
+  await expect(slot.locator('[data-piece-reading]')).toContainText('Universal Language');
+  await expect(slot.locator('[data-piece-series]')).toContainText('64 creations');
+  await expect(slot.locator('[data-card-door]')).toContainText('Mandala Codes');
   await expect(page.locator('[data-piece-places] [data-stop="globe"] a')).toHaveAttribute('href', '/atlas?face=planet&light=UL-102');
   await expect(slot.locator('[data-card-door]')).not.toContainText(/oracle/i);
 });

@@ -202,3 +202,15 @@ describe('what he says of the whole series', () => {
     assert.equal(seriesWords(undefined), '');
   });
 });
+
+describe('the reading each Universal Language piece shows (P55)', () => {
+  it('is there for all 64, and stays free of the deck and of long dashes', async () => {
+    const { default: readings } = await import('../data/v2/cardReadings.json');
+    const all = readings as Record<string, string[]>;
+    for (let card = 1; card <= 64; card += 1) {
+      const text = (all[card] ?? []).join(' ');
+      assert.ok(text.length > 200, `card ${card} has no reading`);
+      assert.doesNotMatch(text, /oracle|wall art|[\u2013\u2014]/i);
+    }
+  });
+});
