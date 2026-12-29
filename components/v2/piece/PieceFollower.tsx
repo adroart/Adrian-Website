@@ -67,6 +67,14 @@ const PieceFollower: React.FC<{
       if (!art) return;
       // The art itself, wherever it is now (visibility keeps its place in the layout).
       const from = art.getBoundingClientRect();
+      // Still arriving: the picture has no size yet, so there is nothing to follow. Measured now it would read as
+      // already scrolled away, and the art would come in small and dark until the first scroll.
+      if (from.height < 1) {
+        art.style.visibility = '';
+        el.style.opacity = '0';
+        el.dataset.phase = 'with-art';
+        return;
+      }
       const rt = reveal ? reveal.getBoundingClientRect().top / h : 2;
       // The reveal's own progress, read here so the two never disagree after a jump.
       const rs = reveal?.querySelector<HTMLElement>('.v2-pullback-stage');
@@ -129,8 +137,13 @@ const PieceFollower: React.FC<{
     // Going into a detail, or back to the whole piece, changes who shows the art without a scroll.
     const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(on);
     if (stageRef.current) mo?.observe(stageRef.current, { attributes: true, subtree: true, attributeFilter: ['data-look-now'] });
+    // The picture landing, or the column changing width, moves the art without a scroll either.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(on);
+    const frame = stageRef.current?.querySelector<HTMLElement>('.v2-piece-art');
+    if (frame) ro?.observe(frame);
     return () => {
       mo?.disconnect();
+      ro?.disconnect();
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('scroll', on);
       window.removeEventListener('resize', on);
