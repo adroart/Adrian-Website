@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const script = fileURLToPath(new URL('./check.mjs', import.meta.url));
 let root;
 const write = (path, text) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
-const page = (id, relations = '') => `---\ntitle: "${id}"\nkg:\n  id: ${id}\n  type: document\n  status: active\n  audience: private\n${relations}---\n\nText.\n`;
+const page = (id, relations = '', { status = 'active', audience = 'private' } = {}) => `---\ntitle: "${id}"\nkg:\n  id: ${id}\n  type: document\n  status: ${status}\n  audience: ${audience}\n${relations}---\n\nText.\n`;
 const run = (...args) => spawnSync(process.execPath, [script, '--root', join(root, 'one'), ...args], { encoding: 'utf8' });
 const rules = (rows) => `| # | Rule |\n|---|---|\n${rows.map(([id, text]) => `| ${id} | ${text} |`).join('\n')}\n`;
 
@@ -138,5 +138,73 @@ describe('connections check', () => {
     const { stdout } = run('--since', 'before', '--with', join(root, 'two'));
     assert.match(stdout, /\*\*one:rule:G2\*\* changed: .*Relied on by one:file:code\/piece\.ts, one:part:code, two:card$/m);
     assert.doesNotMatch(stdout, /\*\*two:card\*\*/);
+  });
+
+  const open = (more = {}) => write('one/connections.json', JSON.stringify({ project: 'one', readBoundary: 'public', neighbours: ['two'], pages: ['docs/*.md'], ...more }));
+
+  it('refuses a private page in a project anyone can read', () => {
+    open();
+    const { status, stdout } = run();
+    assert.equal(status, 1);
+    assert.match(stdout, /docs\/link\.md is marked "private", but anyone can read this project/);
+    write('one/docs/link.md', page('one:link', '', { audience: 'public' }));
+    assert.equal(run().status, 0);
+  });
+
+  it('refuses a word for readers that Atelier does not know', () => {
+    write('one/docs/link.md', page('one:link', '', { audience: 'everyone' }));
+    assert.match(run().stdout, /audience "everyone" is not one Atelier knows/);
+  });
+
+  it('points at a replaced page that still says it is current', () => {
+    write('one/docs/old.md', page('one:old'));
+    write('one/docs/new.md', page('one:new', '  relations:\n    supersedes: ["one:old"]\n'));
+    assert.match(run().stdout, /docs\/old\.md still says active, though one:new replaced it/);
+    write('one/docs/old.md', page('one:old', '', { status: 'archived' }));
+    assert.match(run().stdout, /0 broken, 0 to look at/);
+  });
+
+  describe('before saving to Git', () => {
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: join(root, 'one') });
+    const staged = () => { git('add', '.'); return run('--staged'); };
+    beforeEach(() => {
+      open();
+      write('one/docs/link.md', page('one:link', '', { audience: 'public' }));
+      git('init', '-q'); git('add', '.'); git('commit', '-qm', 'before');
+    });
+
+    it('lets ordinary work through, browser storage and invoice pages included', () => {
+      write('one/code/invoice.ts', "localStorage.setItem('size', '1');\n");
+      write('one/docs/more.md', page('one:more', '', { audience: 'public' }));
+      const { status, stdout } = staged();
+      assert.equal(status, 0, stdout);
+      assert.match(stdout, /Nothing private/);
+    });
+
+    it('stops a key, and never repeats it', () => {
+      const fake = ['ghp', 'A'.repeat(36)].join('_');
+      write('one/code/send.ts', `const key = '${fake}';\n`);
+      const { status, stdout, stderr } = staged();
+      assert.equal(status, 1);
+      assert.match(stdout, /send\.ts.*a key or password/);
+      assert.ok(!(stdout + stderr).includes(fake));
+    });
+
+    it('stops a private page, a settings file with keys in it, and a folder the project names', () => {
+      open({ guard: { neverSave: ['talks/**'] } });
+      write('one/docs/mine.md', page('one:mine'));
+      write('one/.env.local', 'A=1\n');
+      write('one/talks/a.txt', 'Words.\n');
+      const { status, stdout } = staged();
+      assert.equal(status, 1);
+      assert.match(stdout, /docs\/mine\.md is marked "private"/);
+      assert.match(stdout, /\.env\.local/);
+      assert.match(stdout, /talks\/a\.txt/);
+    });
+
+    it('reads what is staged, not what is still being written', () => {
+      write('one/docs/mine.md', page('one:mine'));
+      assert.equal(run('--staged').status, 0);
+    });
   });
 });

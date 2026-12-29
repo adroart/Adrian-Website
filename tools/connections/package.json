@@ -4,5 +4,5 @@
   "type": "module",
   "engines": { "node": ">=22.18.0 <23 || >=24.13.1 <25" },
   "scripts": { "test": "node --test check.test.mjs" },
-  "dependencies": { "@mnstry/atelier": "0.4.0" }
+  "dependencies": { "@mnstry/atelier": "0.5.2" }
 }
