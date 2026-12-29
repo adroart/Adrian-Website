@@ -124,14 +124,14 @@ export const OPENING_CLOSE = 'Honor the past, live in the present, and create fo
 
 /**
  * The invitation after the globe (Adrian, 28 December 2026: "have it be an
- * invitation for participation"). The question is his, word for word (29
- * December 2026, 05:37 UTC), and so is the start of an answer in the empty box, from
+ * invitation for participation"). The question is his (29 December 2026,
+ * 05:37 UTC), without "standing": "The person might be sitting also." So is the start of an answer in the empty box, from
  * his words beside Metamorphosis. `kept` is his, from the locked collector wording
  * (todo/plans/collector-screen-wording.md, "It carries on"). The rest are the
  * small working words of a form, reused from the fire a piece opens to guests.
  */
 export const OPENING_LAYER = {
-  question: 'In this moment, what do you feel standing in front of this?',
+  question: 'In this moment, what do you feel in front of this?',
   words: 'A few words',
   start: 'A shift, curiosity, wonder',
   name: 'Your first name, if you like',
