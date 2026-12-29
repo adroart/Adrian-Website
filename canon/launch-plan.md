@@ -90,7 +90,7 @@ Checkout is off on purpose (Adrian, 2 September: shipping origin and lead time d
 
 - [x] No request is lost when email fails. `/api/inquire` used to refuse before saving when the mail key was missing; it now saves the row first, then tries email, and tells the visitor to write directly if email could not go. Fixed by the system audit ([system-audit.md](system-audit.md), finding 3); `tests/inquiry-store.test.ts` also holds it when the mail service refuses.
 - [x] A studio screen for requests: `/admin/inquiries`.
-- [ ] A copy to the visitor. Someone who asks to buy a piece gets Adrian's own first reply at once (W21, `todo/plans/first-reply.md`). A commission request still gets nothing in the inbox: it needs words of its own.
+- [x] A copy to the visitor. Someone who asks to buy a piece, or for a commission, gets Adrian's own first reply at once (W21, `todo/plans/first-reply.md`).
 - [ ] One request form, in the version 2 frame. A purchase opens `/inquire`, which wears the version 2 menu but keeps the older form; a commission opens the version 2 form. Both work and both reach the studio, so this is polish.
 - [x] A request keeps its story. The place a person typed for a commission was kept but missing from the studio email, and version 2 forgot which Mandala Codes card someone came from. Both now arrive. (24 December)
 - [ ] Spam. The only guard is a per-server memory counter (5 a minute per address), which resets whenever the server restarts. Add Cloudflare Turnstile (free, no puzzle for most people) to the request form, the door and the newsletter.

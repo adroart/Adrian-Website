@@ -199,7 +199,7 @@ const JOURNEYS = {
     await see('pay-yours', { Light: words(/You are Light/), Later: button('Later') }, { settle: 3000 });
   },
   commission: async ({ phone: get }) => {
-    const { page, go, see, words } = await get();
+    const { page, go, see, words, letterSaying } = await get();
     const pick = (text) => page.locator('button', { hasText: text }).filter({ visible: true }).first();
     await go('/commission');
     const path = page.getByText(/Select this path/i).last();
@@ -216,6 +216,7 @@ const JOURNEYS = {
     await words(/conversation has begun/i).waitFor();
     // Not brought into view here: the page has to do that itself.
     await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
+    await letterSaying('maya@practice.invalid', /^Hello Maya Sample,\s+Your note has reached me/);
   },
   'leave-a-feeling': async ({ phone: get, register }) => {
     await register('SIG-112');
@@ -245,7 +246,7 @@ const JOURNEYS = {
     await see('story-piece', { Name: words('Doorways Of The Unknown') }, { settle: 1500 });
   },
   'for-my-place': async ({ phone: get }) => {
-    const { page, go, see, button, way, words } = await get();
+    const { page, go, see, button, way, words, letterSaying } = await get();
     await go('/commission');
     const path = page.locator('a[href$="/commission/spaces"]').filter({ visible: true }).first();
     await see('place-choose', { Place: path }, { settle: 1500, show: path });
@@ -260,6 +261,7 @@ const JOURNEYS = {
     await send.click();
     await words(/conversation has begun/i).waitFor();
     await see('place-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
+    await letterSaying('mara@practice.invalid', /^Hello Mara Sample,\s+Your note has reached me/);
   },
   'coming-back': async ({ phone: get, register }) => {
     const piece = await register('UL-109');

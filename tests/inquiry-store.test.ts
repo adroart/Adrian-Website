@@ -74,7 +74,7 @@ describe('inquiry storage (backlog BP4)', () => {
     }
     const rows = db.prepare('SELECT door, emailed, name FROM inquiries ORDER BY door').all();
     assert.deepEqual(rows.map((r: any) => [r.door, r.emailed]), [['personal', 1], ['spaces', 1]]);
-    assert.equal(send.mock.callCount(), 2);
+    assert.equal(send.mock.callCount(), 4, 'his copy and the first reply, for each');
   });
 
   it('stores and emails a piece sold since the page loaded as confirm availability', async (t) => {
@@ -130,7 +130,7 @@ describe('inquiry storage (backlog BP4)', () => {
     const broken = { prepare: (sql: string) => ({ bind: () => ({ first: () => bare.prepare(sql).get(), run: () => bare.prepare(sql).run() }) }) };
     const ok = await post({ DB: broken }, { name: 'D', email: 'd@example.test', vision: 'x', commissionType: 'personal' });
     assert.equal(ok.status, 200);
-    assert.equal(send.mock.callCount(), 1);
+    assert.equal(send.mock.callCount(), 2, 'his copy, then the first reply');
   });
 
   it('keeps the request and says so plainly when the email service cannot be reached', async (t) => {
