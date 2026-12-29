@@ -58,7 +58,8 @@ test('T01: each size of UL-102 says something true, and the inquiry carries the 
   await stub(page, FIXTURE_B);
   await page.goto(PIECE);
   const status = page.locator('[data-configurator] [data-status]');
-  await expect(status).toHaveText(/90 cm · Original available now · ships from Bali/);
+  await expect(status).toHaveText('At a shop in Canggu, Bali · About two weeks');
+  await expect(page.locator('[data-config-size="90 cm"]')).toContainText('The original, here now');
   const total = page.locator('[data-configurator] [data-config-price]');
   await expect(total).toHaveText('$3,000');
 
@@ -1186,7 +1187,7 @@ test('every piece offers its real sizes first, then one Custom for a much bigger
   await page.goto('/creations/MAN-004');
   const cfg = page.locator('[data-configurator]');
   const sizes = cfg.locator('[data-config-size]');
-  await expect(sizes.locator('span:first-child')).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
+  await expect(sizes.locator('> span:first-child > span:first-child')).toHaveText(['22 cm', '25 cm', '29 cm', '44 cm', '58 cm', 'Custom']);
   await sizes.nth(4).click();
   await expect(page.locator('[data-configurator] [data-status]')).toContainText('58 cm · Made to order');
   await expect(sizes.nth(4)).toContainText('On request');

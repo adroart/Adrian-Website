@@ -89,7 +89,7 @@ const WorkLayer: React.FC<{
               px={1600}
               alt={altFor(art)}
               variant="gallery"
-              className="v2-piece-img block max-h-[74svh] lg:max-h-[min(82svh,calc(100svh-12.5rem))] max-w-full w-auto h-auto object-contain"
+              className="v2-piece-img block max-h-[74svh] lg:max-h-[min(82svh,calc(100svh-11.75rem))] max-w-full w-auto h-auto object-contain"
               width={shape ? Math.round(1000 * shape) : undefined}
               height={shape ? 1000 : undefined}
               draggable={false}

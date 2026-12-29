@@ -340,7 +340,7 @@ const Configurator: React.FC<{
           <div className="flex items-center justify-between gap-4">
             <span className="v2-cfg-sub" data-config-note aria-live="polite">
               {/* Adrian 15:17: the status is said once, here, under the button (it used to repeat in the details). */}
-              {state.path === 'now' ? `${state.note} · ${READY_IN}` : size === CUSTOM_SIZE ? `${state.label} · ${state.note}` : <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={`${state.label} · `} />}
+              {state.path === 'now' ? <span data-status="available">{`${state.note} · ${READY_IN}`}</span> : size === CUSTOM_SIZE ? `${state.label} · ${state.note}` : <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={`${state.label} · `} />}
             </span>
             <button
               type="button"

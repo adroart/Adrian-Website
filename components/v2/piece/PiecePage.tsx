@@ -159,7 +159,8 @@ const PiecePage: React.FC = () => {
       */}
       {(previewedWork()?.id === art.id || previewedStory(art.id)) && <p role="status" className="px-5 pt-4 text-center font-body text-sm text-v2-ink" data-studio-preview>Only you can see this page like this. Close this window and say yes in Studio when it is right.</p>}
       <BackToBoard onOut={zoomOut} />
-      <div ref={stageRef} className="max-w-[120rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,20rem)] 2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,22rem)] lg:gap-8 2xl:gap-10" data-piece-stage>
+      {/* The room under the plaque is where the art lets go and follows down (P25). It also keeps the planet from being drawn while the art is still being looked at. */}
+      <div ref={stageRef} className="max-w-[120rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 lg:pb-[45svh] flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,20rem)] 2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,22rem)] lg:gap-8 2xl:gap-10" data-piece-stage>
         <div ref={workCol} className="max-lg:contents lg:col-start-1 xl:col-start-2 lg:row-start-1" data-piece-centre>
           <div className="max-lg:order-1">
           {/* R21 (Adrian 12:26): the way back out is in sight on a phone too, as the line just above the art, never over it. */}
