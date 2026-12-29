@@ -1,13 +1,16 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { STORIES } from '../../../data/generatedStories';
 import { PIECE_LINES } from '../../../data/v2/pieceLines';
 import { formatDuration, resolveStory, type StoryMedia } from '../../../data/v2/stories';
 import type { Artwork } from '../../../types';
+import { usePieceStory } from '../../../hooks/usePieceStory';
 import { img, mediaUrl } from '../../../utils/media';
+import { recordingPath, type Recording, type RecordingKind } from '../../../utils/pieceStories';
 import { companionCardUrl, contextualCardReturn, ulCardNumber } from '../../../utils/universalLanguage';
 import { cardUrl as urlOfCard, currentReading } from '../../../utils/reading';
+import { withMount } from '../../../utils/v2/mount';
 import HonestLabel from '../foundation/HonestLabel';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 
@@ -29,8 +32,9 @@ export function largeLines(artId: string, own: { reason: string; line: string } 
 /**
  * Under the art, his words first (Adrian, 23:51 16 December 2026: "anytime
  * it's my words and my story that's first and foremost"). In order: his
- * lines in large type (or silence), the piece's own description, the way into
- * the whole story, then for a Universal Language piece its card on Mandala
+ * lines in large type (or silence), the story he gave this piece in Studio
+ * (utils/pieceStories.ts: words, film, voice), the piece's own description, the
+ * way into the whole story, then for a Universal Language piece its card on Mandala
  * Codes. Then the page itself says where its light is, with every place the
  * piece lives (PiecePlaces). Each part rises in once as it
  * comes into view, upward only (R25), never replayed.
@@ -39,11 +43,14 @@ const WordsLayer: React.FC<{
   art: Pick<Artwork, 'id' | 'series' | 'relatedStorySlug' | 'coverImage' | 'longDescription' | 'description'>;
 }> = ({ art }) => {
   const location = useLocation();
-  const resolved = resolveStory(art, STORIES);
+  const story = usePieceStory(art.id);
+  // A writing he chose for this piece in Studio comes before any the catalogue links.
+  const chosen = story?.writing ? STORIES.find((s) => s.slug === story.writing) : undefined;
+  const resolved = chosen ? resolveStory({ ...art, relatedStorySlug: chosen.slug }, [chosen]) : resolveStory(art, STORIES);
   const lines = largeLines(art.id, resolved);
   const about = (art.longDescription || art.description || '').split(/\n{2,}/).filter(Boolean);
-  const film = resolved?.media.find((m) => m.kind === 'film');
-  const voice = resolved?.media.find((m) => m.kind === 'voice');
+  const film = story?.film ? asMedia('film', story.film) : resolved?.media.find((m) => m.kind === 'film');
+  const voice = story?.voice ? asMedia('voice', story.voice) : resolved?.media.find((m) => m.kind === 'voice');
   const cardUrl = companionCardUrl(art);
   const cardNo = cardUrl ? ulCardNumber(art.coverImage) : null;
   // Their reading is kept for the whole visit, so the way back stays after they have walked on and returned.
@@ -73,7 +80,7 @@ const WordsLayer: React.FC<{
     }, { threshold: 0.15 });
     parts.forEach((p) => io.observe(p));
     return () => io.disconnect();
-  }, [still, art.id]);
+  }, [still, art.id, story]);
 
   return (
     <section ref={root} aria-labelledby="words-heading" className="v2-piece-words-layer flex flex-col gap-8 max-w-[40rem] mx-auto w-full" data-layer="story" data-story={resolved?.story.slug} data-story-reason={resolved?.reason}>
@@ -85,8 +92,19 @@ const WordsLayer: React.FC<{
         </blockquote>
       )}
 
-      {film && <div data-rise><StoryFilm media={film} /></div>}
-      {voice && <div data-rise><StoryVoice media={voice} /></div>}
+      {story?.words && <StoryWords key={art.id} words={story.words} />}
+      {film && (
+        <div data-rise>
+          <StoryFilm media={film} />
+          <WhatIsSaid said={story?.film?.said} />
+        </div>
+      )}
+      {voice && (
+        <div data-rise>
+          <StoryVoice media={voice} />
+          <WhatIsSaid said={story?.voice?.said} />
+        </div>
+      )}
 
       {about.length > 0 && (
         <div className="space-y-4 font-body text-base leading-prose text-v2-ink-muted max-w-[62ch]" data-rise data-piece-description>
@@ -117,24 +135,63 @@ const WordsLayer: React.FC<{
   );
 };
 
+const paragraphs = (text: string) => text.split(/\n{2,}/).filter((one) => one.trim());
+
+/** A recording he gave this piece, in the shape the players below know. */
+const asMedia = (kind: RecordingKind, one: Recording): Pick<StoryMedia, 'src' | 'durationSec' | 'poster' | 'captions' | 'label'> => ({
+  src: withMount(recordingPath(kind, one.id)), durationSec: one.seconds, label: '',
+});
+
+/** Beyond this many letters a story begins, and the rest waits for a tap. */
+const BEGINNING = 900;
+
+/** The story he wrote for this piece, as he wrote it. A long one shows whole paragraphs first. */
+const StoryWords: React.FC<{ words: string }> = ({ words }) => {
+  const [whole, setWhole] = useState(false);
+  const all = paragraphs(words);
+  let letters = 0;
+  const beginning = all.filter((one, i) => { const fits = i === 0 || letters < BEGINNING; letters += one.length; return fits; });
+  const shown = whole ? all : beginning;
+  return (
+    <div className="space-y-4 font-body text-base leading-prose text-v2-ink max-w-[62ch] whitespace-pre-line" data-rise data-piece-own-story>
+      {shown.map((one, i) => <p key={i}>{one}</p>)}
+      {shown.length < all.length && <button type="button" className="v2-link v2-hit text-sm" onClick={() => setWhole(true)}>Read the whole story</button>}
+    </div>
+  );
+};
+
+/** For people who read instead of listen. */
+const WhatIsSaid: React.FC<{ said?: string }> = ({ said }) => (said ? (
+  <details className="mt-3 font-body text-base text-v2-ink-muted" data-said>
+    <summary className="v2-link v2-hit cursor-pointer text-sm">Read what is said</summary>
+    <div className="mt-3 space-y-4 leading-prose max-w-[62ch] whitespace-pre-line">{paragraphs(said).map((one, i) => <p key={i}>{one}</p>)}</div>
+  </details>
+) : null);
+
+type Playable = ReturnType<typeof asMedia>;
+const mediaLine = (what: string, media: Playable) => [what, media.label, formatDuration(media.durationSec)].filter(Boolean).join(' · ');
+
 /** Film: nothing plays without a tap; captions on by default; the duration is printed first. */
-const StoryFilm: React.FC<{ media: StoryMedia }> = ({ media }) => (
+const StoryFilm: React.FC<{ media: Playable }> = ({ media }) => (
   <figure className="flex flex-col gap-2" data-story-media="film">
-    <video controls preload="none" playsInline poster={media.poster ? img(media.poster, { w: 1200 }) : undefined} className="w-full bg-v2-raised">
-      <source src={mediaUrl(media.src)} type="video/mp4" />
+    <video controls preload={media.poster ? 'none' : 'metadata'} playsInline poster={media.poster ? img(media.poster, { w: 1200 }) : undefined} className="w-full max-h-[80vh] bg-v2-raised">
+      {/* With no still of its own, the film shows its first moment (#t is what makes an iPhone draw it). */}
+      <source src={media.poster ? mediaUrl(media.src) : `${mediaUrl(media.src)}#t=0.1`} type="video/mp4" />
       {media.captions && <track kind="captions" src={mediaUrl(media.captions)} srcLang="en" label="English" default />}
     </video>
-    <figcaption><HonestLabel kind="photograph">Film · {media.label} · {formatDuration(media.durationSec)}</HonestLabel></figcaption>
+    <figcaption>{media.poster
+      ? <HonestLabel kind="photograph">{mediaLine('Film', media)}</HonestLabel>
+      : <p className="v2-data text-v2-ink-muted">{mediaLine('Film', media)}</p>}</figcaption>
   </figure>
 );
 
-const StoryVoice: React.FC<{ media: StoryMedia }> = ({ media }) => (
+const StoryVoice: React.FC<{ media: Playable }> = ({ media }) => (
   <figure className="flex flex-col gap-2" data-story-media="voice">
     <audio controls preload="none" className="w-full">
       <source src={mediaUrl(media.src)} type="audio/mp4" />
       {media.captions && <track kind="captions" src={mediaUrl(media.captions)} srcLang="en" label="English" default />}
     </audio>
-    <figcaption className="v2-data text-v2-ink-muted">Voice · {media.label} · {formatDuration(media.durationSec)}</figcaption>
+    <figcaption className="v2-data text-v2-ink-muted">{mediaLine('Voice', media)}</figcaption>
   </figure>
 );
 

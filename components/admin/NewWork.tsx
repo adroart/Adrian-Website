@@ -411,7 +411,7 @@ const NewWork: React.FC = () => {
             {done && (
               <AdminAlert tone="success" live>
                 {done}
-                {form.shown && art && <> <a className="underline underline-offset-4" href={withMount(piecePath(art))}>Open its page</a> or <a className="underline underline-offset-4" href={withMount(`/creations?view=all&q=${encodeURIComponent(art.title)}`)}>see it among your works</a>.</>}
+                {form.shown && art && <> <a className="underline underline-offset-4" href={withMount(piecePath(art))}>Open its page</a> or <a className="underline underline-offset-4" href={withMount(`/creations?view=all&q=${encodeURIComponent(art.title)}`)}>see it among your works</a>. Next, you can <a className="underline underline-offset-4" href={withMount(`/admin/piece-story?work=${art.id}`)}>give it its story</a>.</>}
               </AdminAlert>
             )}
             <div className="mt-4 flex flex-wrap gap-3">
