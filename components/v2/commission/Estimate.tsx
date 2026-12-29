@@ -4,6 +4,7 @@ import { fetchConfig } from '../../../utils/pricing/api';
 import { loadConfig } from '../../../utils/pricing/config';
 import { CURRENCIES, formatInCurrency } from '../../../utils/pricing/currency';
 import { customerRange } from '../../../utils/pricing/engine';
+import { TALK_FROM_USD } from '../../../data/v2/customPrice';
 import type { CustomerInputs, PricingConfig } from '../../../utils/pricing/types';
 
 /**
@@ -19,6 +20,8 @@ export const ESTIMATE_WORDS = {
   rangeLabel: 'Typical range',
   // Draft from Adrian's words, 25 December 16:05 ("The cost for custom design makes it variable... It's a contacted thing"); waits for his yes.
   custom: 'A one-of-a-kind design varies too much to give a range here. Its price is worked out with you in conversation.',
+  // Past a sheet of plywood, or about $10,000 (H38). Waits for his yes.
+  talk: 'A piece this size is priced in conversation. Arrange a call or write to Adrian directly.',
   note: 'An estimate. The final price is confirmed once the specific design, dimensions, and details are settled together.',
   approx: 'Non-USD figures are approximate, converted from USD.',
 } as const;
@@ -27,13 +30,15 @@ const SIZES_IMPERIAL = [
   { value: 'small', label: 'Small · 6 to 12"' },
   { value: 'medium', label: 'Medium · 12 to 24"' },
   { value: 'large', label: 'Large · 24 to 36"' },
-  { value: 'statement', label: 'Statement · 36"+' },
+  { value: 'statement', label: 'Statement · 36 to 48"' },
+  { value: 'over', label: 'Larger · over 48"' },
 ] as const;
 const SIZES_METRIC = [
   { value: 'small', label: 'Small · 15 to 30 cm' },
   { value: 'medium', label: 'Medium · 30 to 60 cm' },
   { value: 'large', label: 'Large · 60 to 90 cm' },
-  { value: 'statement', label: 'Statement · 90 cm+' },
+  { value: 'statement', label: 'Statement · 90 to 122 cm' },
+  { value: 'over', label: 'Larger · over 122 cm' },
 ] as const;
 /** First, which kind of piece: the range follows from it (Adrian, 25 December 15:44, in his words:
  *  "one-of-a-kind, unique custom design or something that is based off something already have").
@@ -113,6 +118,8 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
   // Coming from a piece or a room means one of his designs; otherwise the visitor says first.
   const [design, setDesign] = useState<'custom' | 'existing' | ''>(size ? 'existing' : '');
   const [chosen, setChosen] = useState(false);
+  // The last size band is bigger than a sheet of plywood, so it is a conversation and never the band below's range (H38).
+  const [over, setOver] = useState(false);
   const [currency, setCurrency] = useState('USD');
   const set = <K extends keyof CustomerInputs>(key: K, v: CustomerInputs[K]) => {
     setChosen(true);
@@ -123,7 +130,8 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
   const finishes = useMemo(() => config.finishes.map((f) => ({ value: f.id, label: f.label })), [config]);
   const range = useMemo(() => customerRange(inputs, config), [inputs, config]);
   // A one-of-a-kind design varies too much to range (H32): no figure is shown or sent for it.
-  const rangeText = design === 'existing' ? `${formatInCurrency(range.low, currency)} to ${formatInCurrency(range.high, currency)}` : '';
+  const talk = design === 'existing' && (over || range.high >= TALK_FROM_USD);
+  const rangeText = design === 'existing' && !talk ? `${formatInCurrency(range.low, currency)} to ${formatInCurrency(range.high, currency)}` : '';
 
   useEffect(() => {
     onChange({
@@ -132,20 +140,20 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
       range: rangeText,
       lines: [
         { label: 'Design', value: DESIGN.find((d) => d.value === design)?.label ?? '' },
-        { label: 'Size', value: sizes.find((s) => s.value === inputs.sizeCategory)?.label ?? '' },
+        { label: 'Size', value: sizes.find((s) => s.value === (over ? 'over' : inputs.sizeCategory))?.label ?? '' },
         { label: 'Complexity', value: COMPLEXITY.find((s) => s.value === inputs.complexity)?.label ?? '' },
         { label: 'Finish', value: finishes.find((s) => s.value === inputs.finishId)?.label ?? '' },
         { label: 'Illumination', value: ILLUMINATION.find((s) => s.value === inputs.illumination)?.label ?? '' },
       ],
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chosen, rangeText, inputs, design, sizes, finishes]);
+  }, [chosen, rangeText, inputs, over, design, sizes, finishes]);
 
   return (
     <div className="flex flex-col gap-6" data-estimate>
       <p className="v2c-read text-v2-paper-muted max-w-[62ch]">{ESTIMATE_WORDS.intro}</p>
       <Boxes label="Design" value={design} options={DESIGN} onChange={(v) => { setChosen(true); setDesign(v); }} columns="grid-cols-1 sm:grid-cols-2" />
-      <Boxes label="Size" value={inputs.sizeCategory} options={sizes} onChange={(v) => set('sizeCategory', v)} />
+      <Boxes label="Size, by its longest side" value={over ? 'over' : inputs.sizeCategory} options={sizes} onChange={(v) => { setOver(v === 'over'); set('sizeCategory', v === 'over' ? 'statement' : v); }} columns="grid-cols-2 sm:grid-cols-3" />
       <Boxes label="Complexity" value={inputs.complexity} options={COMPLEXITY} onChange={(v) => set('complexity', v)} columns="grid-cols-3" />
       <Boxes label="Finish" value={inputs.finishId} options={finishes} onChange={(v) => set('finishId', v)} columns="grid-cols-1 sm:grid-cols-3" />
       <Boxes label="Illumination" value={inputs.illumination} options={ILLUMINATION} onChange={(v) => set('illumination', v)} columns="grid-cols-1 sm:grid-cols-3" />
@@ -153,7 +161,11 @@ const Estimate: React.FC<{ onChange: (s: EstimateState) => void; size?: string }
         <p className="v2c-label">{ESTIMATE_WORDS.rangeLabel}</p>
         <p className="v2c-read text-v2-paper-muted max-w-[62ch]">{ESTIMATE_WORDS.custom}</p>
       </div>}
-      {design === 'existing' && <div className="v2c-range" data-estimate-range>
+      {talk && <div className="v2c-range" data-estimate-talk>
+        <p className="v2c-label">{ESTIMATE_WORDS.rangeLabel}</p>
+        <p className="v2c-read text-v2-paper-muted max-w-[62ch]">{ESTIMATE_WORDS.talk}</p>
+      </div>}
+      {design === 'existing' && !talk && <div className="v2c-range" data-estimate-range>
         <div className="flex items-center justify-between gap-4">
           <p className="v2c-label">{ESTIMATE_WORDS.rangeLabel}</p>
           <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency" className="v2c-currency">

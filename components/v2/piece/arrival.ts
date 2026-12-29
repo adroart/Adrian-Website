@@ -9,8 +9,8 @@ import { useEffect, useLayoutEffect, type RefObject } from 'react';
  * light passes once over the work and a fine line fills under it, and the
  * page does not scroll. The hold ends when its time is up AND the wheel or
  * finger that carried the visitor in has come to rest, so leftover momentum
- * can never carry the page on down. Then the words and the two side columns
- * come in around the art. Less motion: a short still hold, no movement.
+ * can never carry the page on down. The two side columns come in with the
+ * picture and never wait (H37); his words below come in as the hold lets go. Less motion: a short still hold, no movement.
  */
 export const HOLD_MS = 1100;
 /** The scroll that carried the visitor in must be quiet this long before the page lets go. */

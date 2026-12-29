@@ -24,7 +24,7 @@ const NEAR = 1.45;
  * picture stands alone and its button sits under it, off the art (Adrian, 29 December 2026, H36).
  * A piece whose size is not known has no picture here: its scale is never guessed.
  */
-const OnYourWall: React.FC<{ art: Artwork; size: string; customCm?: number; mood?: 'day' | 'evening'; className?: string }> = ({ art, size, customCm, mood = 'day', className = '' }) => {
+const OnYourWall: React.FC<{ art: Artwork; size: string; customCm?: number; className?: string }> = ({ art, size, customCm, className = '' }) => {
   const box = useRef<HTMLSpanElement>(null);
   const [w, setW] = useState(0);
   useLayoutEffect(() => {
@@ -52,7 +52,6 @@ const OnYourWall: React.FC<{ art: Artwork; size: string; customCm?: number; mood
   // The tall wall opens a piece larger than life size unless a width is given, so the width chosen here goes with it.
   if (isCustom || grand) q.set('cw', writeCustom(new Map([[art.id, Math.round(work.widthCm)]]), [art.id]));
   if (!isCustom && size !== ONE_SIZE) q.set('size', size);
-  if (mood === 'evening') q.set('light', 'evening');
   const qs = q.toString();
 
   // 1.13 is the least that still fills the frame: the room pictures are wider than this one.
@@ -68,7 +67,7 @@ const OnYourWall: React.FC<{ art: Artwork; size: string; customCm?: number; mood
     <Link to={`/room/${pieceSlug(art)}${qs ? `?${qs}` : ''}`} className={`v2-on-wall ${className}`} data-on-your-wall={isCustom ? `${customCm} cm` : size}>
       <span ref={box} className="v2-on-wall-picture" style={w ? { height: h } : { aspectRatio: '4 / 3' }}>{w > 0 && (
         <span className="v2-on-wall-scene" style={{ width: scene, left: (w - scene) / 2, top }} aria-hidden="true">
-          <RoomScene room={room} widthPx={scene} mood={mood}>
+          <RoomScene room={room} widthPx={scene} mood="day">
             <span className="v2-on-wall-piece" style={{ left: at.left, top: at.top, width: at.width, height: at.height }}><HungImage art={art} alt="" /></span>
           </RoomScene>
         </span>

@@ -8,7 +8,7 @@ import { isPreview } from '../foundation/isPreview';
 import Placeholder from '../foundation/Placeholder';
 import CommissionFoot from './CommissionFoot';
 import Conversation from './Conversation';
-import { composeVision, INQUIRE_WORDS, type DoorFlow } from './doors';
+import { composeVision, INQUIRE_WORDS, TALK_QUESTIONS, type DoorFlow } from './doors';
 import Path from './Path';
 import AskStage from './AskStage';
 import type { Artwork } from '../../../types';
@@ -28,8 +28,13 @@ const DoorPage: React.FC<{
   /** The piece this conversation is about: the page then opens on it instead of the door's own picture. */
   art?: Artwork;
   initial?: Record<string, string>;
+  /** What the chosen size costs, shown beside the piece; and what was chosen and shown, for the studio (H38). */
+  price?: string;
+  chose?: string[];
+  /** Too big or too dear for a figure: the visitor arranges a call or writes (H38). */
+  talk?: boolean;
   placeholder: { items: Parameters<typeof Placeholder>[0]['items']; what: string };
-}> = ({ flow, reference, art, initial, placeholder }) => {
+}> = ({ flow, reference, art, initial, price, chose, talk, placeholder }) => {
   // Renders are for the preview only (canon P2); the live site keeps the photograph.
   const idea = isPreview() ? flow.idea : undefined;
   const [hero, ...restPictures] = flow.pictures;
@@ -58,12 +63,14 @@ const DoorPage: React.FC<{
         door={flow.door}
         forText={flow.forText}
         reference={reference}
-        questions={flow.questions}
-        compose={(a) => composeVision(flow, a, reference)}
+        questions={talk ? [...TALK_QUESTIONS, ...flow.questions.filter((x) => x.key !== 'budget').map((x) => ({ ...x, optional: true }))] : flow.questions}
+        talk={talk}
+        chose={chose}
+        compose={(a) => [composeVision(flow, a, reference), ...(chose ?? [])].join('\n\n')}
         initial={initial}
         location={(a) => a.place?.trim() ?? ''}
         timeline={flow.door === 'spaces' ? (a) => a.timing?.trim() ?? '' : undefined}
-        estimate={flow.door === 'personal'}
+        estimate={flow.door === 'personal' && !(art && initial?.size)}
         beside={!!art}
       />
     </>
@@ -71,7 +78,7 @@ const DoorPage: React.FC<{
   return (
     <div data-v2={`commission-${flow.door}`}>
       {art ? (
-        <AskStage art={art} size={initial?.size}>
+        <AskStage art={art} size={initial?.size} price={price}>
           <div className="flex flex-col gap-10">{asking}</div>
         </AskStage>
       ) : (

@@ -123,6 +123,15 @@ export const BUDGET_QUESTION: Question = {
   optional: true,
 };
 
+/**
+ * Past a sheet of plywood, or about $10,000, a piece is priced in conversation (H38). There is no calendar to pick a
+ * time from yet, so the visitor asks for the call here. Wording waits for Adrian's yes.
+ */
+export const TALK_QUESTIONS: Question[] = [
+  { key: 'talk', prompt: 'How would you like to talk?', choices: ['Arrange a call', 'Write by email'] },
+  { key: 'when', prompt: 'When suits you, and a number to reach you', hint: 'With your time zone.', optional: true },
+];
+
 /** Where the piece will live, asked in the live page's words. */
 export const LOCATION_QUESTION: Question = {
   key: 'place',
@@ -132,11 +141,11 @@ export const LOCATION_QUESTION: Question = {
 };
 
 /** What the visitor reads once it is sent, from the live page. */
-export function sentWords(door: 'spaces' | 'personal', budget: string): { title: string; line: string; next: string; suggest: { to: string; label: string } } {
+export function sentWords(door: 'spaces' | 'personal', budget: string, call = false): { title: string; line: string; next: string; suggest: { to: string; label: string } } {
   return {
     title: 'The conversation has begun.',
     line: door === 'spaces' ? 'Your spatial vision is on its way to the studio.' : 'Your vision for a personal piece is on its way to the studio.',
-    next: CALL_BUDGETS.has(budget)
+    next: call || CALL_BUDGETS.has(budget)
       ? "I'll be in touch within a few days. If the project feels like a fit, we'll schedule a call to talk it through."
       : "I'll be in touch within a few days by email.",
     suggest: door === 'spaces'
@@ -225,5 +234,6 @@ export function composeVision(flow: DoorFlow, answers: Record<string, string>, r
   return [
     (reference ? `A piece like "${reference.title}". ` : '') + (answers.hold?.trim() ?? ''),
     answers.size?.trim() ? `Size: ${answers.size.trim()}` : '',
+    answers.talk ? `How to talk: ${answers.talk}${answers.when?.trim() ? `. ${answers.when.trim()}` : ''}` : '',
   ].filter(Boolean).join('\n\n');
 }

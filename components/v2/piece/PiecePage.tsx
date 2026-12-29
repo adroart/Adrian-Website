@@ -17,7 +17,6 @@ import GlobeFoot from '../foundation/GlobeFoot';
 import { isPreview } from '../foundation/isPreview';
 import { displayTitle, metaLine } from '../workDisplay';
 import DetailsLayer from './DetailsLayer';
-import { DEFAULT_LIGHT, parseLight, type LightMode } from './light/lightModes';
 import WordsLayer from './WordsLayer';
 import CloseUps, { looksFor, parseLook } from './CloseUps';
 import { usePieceFromParams, useSelectedSize } from './usePiece';
@@ -108,7 +107,6 @@ const PiecePage: React.FC = () => {
       { replace: true, state: location.state },
     );
 
-  const light: LightMode = parseLight(params.get('light'));
   const physical = physicalFor(art, size === ONE_SIZE ? ONE_SIZE : size) ?? physicalFor(art, ONE_SIZE);
   const exp = experienceFor(art.id);
   const looks = looksFor(art, exp, displayTitle(art));
@@ -144,32 +142,28 @@ const PiecePage: React.FC = () => {
         the middle with his words under it; how it is made on the left with the
         close-ups under it, which swap the picture; on the right the buying,
         custom and everything else. The side columns are fixed rails so the art
-        has the room. On a phone it is one column (order below).
+        has the room (H37: on a small computer window the left rail folds under the art, so the piece still
+        starts large). On a phone it is one column (order below).
       */}
       {(previewedWork()?.id === art.id || previewedStory(art.id)) && <p role="status" className="px-5 pt-4 text-center font-body text-sm text-v2-ink" data-studio-preview>Only you can see this page like this. Close this window and say yes in Studio when it is right.</p>}
       <BackToBoard onOut={zoomOut} />
-      <div ref={stageRef} className="max-w-[100rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,22rem)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,24rem)] lg:gap-7 xl:gap-10 2xl:gap-14" data-piece-stage>
-        <div ref={workCol} className="max-lg:contents lg:col-start-2 lg:row-start-1" data-piece-centre>
+      <div ref={stageRef} className="max-w-[120rem] mx-auto px-5 md:px-8 pt-8 md:pt-12 pb-16 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,20rem)] 2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,22rem)] lg:gap-8 2xl:gap-10" data-piece-stage>
+        <div ref={workCol} className="max-lg:contents lg:col-start-1 xl:col-start-2 lg:row-start-1" data-piece-centre>
           <div className="max-lg:order-1">
           {/* R21 (Adrian 12:26): the way back out is in sight on a phone too, as the line just above the art, never over it. */}
           <PieceWayfinder art={art} onOut={zoomOut} keys={false} className="lg:hidden mb-3" where="phone" />
           <WorkLayer
             art={art}
-            heightCm={physical?.heightCm ?? null}
-            exp={exp}
             look={look}
             aim={looks[turn.index ?? lookIndex] ?? look}
             lookTurn={turn.n}
             onWhole={() => chooseLook(0)}
             onFree={goFree}
             onOut={zoomOut}
-            light={light}
-            onLight={(m) => setParam('light', m === DEFAULT_LIGHT ? null : m)}
-            preview={preview}
           />
           </div>
           {/* Site review, 23 Dec: on a phone the name, price and way to buy come straight after the picture; the close-ups follow them. */}
-          <div className="lg:hidden max-lg:order-3"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
+          <div className="xl:hidden max-lg:order-3 lg:mt-6" data-piece-closeups><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="row" /></div>
           {/* His words first, then the card and Mandala Codes, then the globe. */}
           <div className="max-lg:order-4 lg:mt-14" data-piece-story>
             <WordsLayer art={art} />
@@ -182,7 +176,7 @@ const PiecePage: React.FC = () => {
           </div>
         </div>
 
-        <div id="piece-page" className="max-lg:contents lg:col-start-3 lg:row-start-1 lg:sticky lg:top-20 lg:self-start lg:flex lg:flex-col lg:gap-8 scroll-mt-24" data-piece-side="page">
+        <div id="piece-page" className="max-lg:contents lg:col-start-2 xl:col-start-3 lg:row-start-1 lg:row-span-2 xl:row-span-1 lg:sticky lg:top-20 lg:self-start lg:flex lg:flex-col lg:gap-8 scroll-mt-24" data-piece-side="page">
           <div className="max-lg:order-2 flex flex-col gap-8">
             <header className="v2-piece-head">
               <PieceWayfinder art={art} onOut={zoomOut} className="max-lg:hidden" />
@@ -191,7 +185,7 @@ const PiecePage: React.FC = () => {
             </header>
 
             {/* H14: one configurator: buy this one, or begin yours and watch the price as you choose. */}
-            <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} wall={light === 'day' ? 'day' : 'evening'} onCustomCm={setCustomCm} />
+            <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} wall onCustomCm={setCustomCm} />
           </div>
 
           <div className="max-lg:order-6">
@@ -200,10 +194,10 @@ const PiecePage: React.FC = () => {
         </div>
 
         {/* On the left: how it is made, and the close-ups under it. */}
-        <div className="max-lg:order-5 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
+        <div className="max-lg:order-5 lg:col-start-1 lg:row-start-2 xl:row-start-1 xl:sticky xl:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
           <MakingDoor art={art} />
           {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
-          <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /><OnYourWall size={size} art={art} customCm={customCm} mood={light === 'day' ? 'day' : 'evening'} className="mt-6" /></div>
+          <div className="max-xl:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /><OnYourWall size={size} art={art} customCm={customCm} className="mt-6" /></div>
         </div>
       </div>
 

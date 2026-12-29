@@ -393,25 +393,24 @@ test('Creation Unfolding leads to its layers coming together in the making', asy
   await expect(page).toHaveURL(/\/making#assembling/);
 });
 
-test('the light row says Day and Evening, keeps its light in the URL, and reads old values as Day', async ({ page }) => {
+test('H37: a piece starts large with its sides beside it, with no light row or size line, and a choice fills softly', async ({ page }) => {
   await stub(page, FIXTURE_B);
-  await page.goto(PIECE);
-  // Notes meant for Adrian are in the page and hidden until ?notes=1 (site review, 23 Dec).
-  await expect(page.getByText(/^Placeholder · Preview of the light/)).toBeHidden();
-  await page.goto(`${PIECE}?notes=1`);
-  await expect(page.getByText(/^Placeholder · Preview of the light/)).toBeVisible();
-  await page.goto(`${PIECE}?notes=0`);
-  const row = page.getByRole('group', { name: 'Light' }).getByRole('button');
-  // Lit shows only for a work with a lit photograph, and no work has one yet.
-  await expect(row).toHaveText(['Day', 'Evening']);
-  await row.nth(1).click();
-  await expect(page).toHaveURL(/light=evening/);
-  await expect(page.locator('[data-light="evening"]')).toBeVisible();
-  for (const old of ['morning', 'raking', 'gallery', 'lit']) {
-    await page.goto(`${PIECE}?light=${old}`);
-    await expect(page.locator('[data-light="day"]'), old).toBeVisible();
-    await expect(row.first(), old).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto('/creations/doorways-of-the-unknown-48?light=evening');
+  // Sizes and buying never wait for the page to stop holding still.
+  await expect(page.locator('[data-config-go]')).toHaveCSS('opacity', '1');
+  await expect(page.locator('[data-layer="work"]').getByRole('button', { name: /^(Day|Evening)$/ })).toHaveCount(0);
+  await expect(page.locator('[data-layer="work"] [aria-label$="centimetres"]')).toHaveCount(0);
+  for (const width of [1100, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const art = (await page.locator('.v2-piece-img').boundingBox())!;
+    expect(art.width, String(width)).toBeGreaterThan(600);
+    expect(art.width / art.height).toBeCloseTo(1, 1);
   }
+  const row = page.locator('[data-config-size="58 cm"]');
+  const before = await row.evaluate((e) => getComputedStyle(e).backgroundColor);
+  await row.click();
+  await expect.poll(() => row.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(before);
 });
 
 test('a piece page stands on its one photograph: no photo-set row, no Drawing words, three details to look closer', async ({ page }) => {
@@ -444,13 +443,13 @@ test('H33: a piece shows itself on a wall at the chosen size, and opens the room
   // H36: the way back is in sight on every screen, and the size comes back with it, a custom one too.
   const back = page.locator('[data-place-piece]');
   await expect(back).toBeVisible();
-  await expect(back).toContainText('Back to the piece');
+  await expect(back).toContainText('Back to buy');
   await back.click();
   await expect(page).toHaveURL(/\/creations\/doorways-of-the-unknown-48\?size=58/);
   await expect(page.locator('[data-config-size="58 cm"]')).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/room/doorways-of-the-unknown-48?cw=UL-102:135');
   await back.click();
-  await expect(page.locator('[data-config-cm]')).toHaveText('135 cm');
+  await expect(page.locator('[data-config-cm]')).toHaveText('135 × 135 cm');
 });
 
 test('H35: the certificate is said under the buying button, before anyone pays, and is not a link', async ({ page }) => {
@@ -840,8 +839,8 @@ test('H14: one configurator: buy this very one, or begin yours and watch the pri
   await cfg.locator('[data-config-size="custom"]').click();
   await expect(cfg).toHaveAttribute('data-config-path', 'custom');
   await cfg.locator('[data-config-custom] input').fill('150');
-  await expect(cfg.locator('[data-config-cm]')).toHaveText('150 cm');
-  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+cm#conversation');
+  await expect(cfg.locator('[data-config-cm]')).toHaveText('150 × 150 cm');
+  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', '/commission/personal?piece=UL-102&size=150+%C3%97+150+cm#conversation');
   // One list, one button, one line: no thumbnail or drawing beside the button.
   await expect(cfg.locator('[data-config-thumb], [data-config-room]')).toHaveCount(0);
   for (const words of ['Commission a piece like this', 'See it in a space', 'View in your room']) {
@@ -1126,7 +1125,37 @@ test('a personal commission is one boxed form with his estimate and sends throug
   expect((sent[0] as { vision: string }).vision).toContain('Size: 90 cm');
 });
 
-test('every piece offers its real sizes first, then one Custom for a much bigger piece (S8), with no guessed price', async ({ page }) => {
+test('H38: a size of your own is a range by both sides, and past a sheet of plywood it is a call, sent with the piece and size', async ({ page }) => {
+  const sent: unknown[] = [];
+  await stub(page, FIXTURE_B, sent);
+  await page.goto(`${PIECE}?size=custom&cm=120`);
+  await expect(page.locator('[data-config-price]')).toHaveText(/^\$[\d,]+ to \$[\d,]+$/);
+  await expect(page.locator('[data-config-cm]')).toHaveText('120 × 120 cm');
+  const range = await page.locator('[data-config-price]').textContent();
+  await page.goto(`/commission/personal?piece=UL-102&size=${encodeURIComponent('120 × 120 cm')}#conversation`);
+  await expect(page.locator('[data-ask-facts]')).toHaveText(`120 × 120 cm · ${range}`);
+  await expect(page.locator('[data-said-chose]')).toContainText(range!);
+  await expect(page.locator('[data-estimate]')).toHaveCount(0);
+
+  await page.goto(`${PIECE}?size=custom&cm=260`);
+  const go = page.locator('[data-config-go]');
+  await expect(go).toHaveText('Contact Adrian');
+  await expect(page.locator('[data-config-note]')).toContainText('Arrange a call');
+  await go.click();
+  await expect(page.locator('[data-ask-facts]')).toHaveText('260 × 260 cm');
+  await expect(page.getByRole('radio', { name: 'Arrange a call' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-talk-direct] a').last()).toHaveAttribute('href', /wa\.me\/\d+\?text=Doorways.*260/);
+  await page.getByLabel('When suits you, and a number to reach you').fill('Mornings');
+  await page.getByLabel('Name', { exact: true }).fill('Test Visitor');
+  await page.getByLabel('Email', { exact: true }).fill('visitor@example.com');
+  await page.getByRole('button', { name: 'Start the conversation' }).click();
+  await expect(page.locator('[data-sent-next]')).toContainText('schedule a call');
+  const { vision } = sent[0] as { vision: string };
+  expect(vision).toMatch(/Doorways[\s\S]*Size: 260 × 260 cm[\s\S]*Arrange a call\. Mornings/);
+  expect(vision).not.toContain('$');
+});
+
+test('every piece offers its real sizes first, then one Custom for a much bigger piece (S8), its price a range (H38)', async ({ page }) => {
   await stub(page, NOTHING_COUNTED);
   await page.goto('/creations/MAN-004');
   const cfg = page.locator('[data-configurator]');
@@ -1140,7 +1169,7 @@ test('every piece offers its real sizes first, then one Custom for a much bigger
   await expect(page).toHaveURL(/size=custom/);
   // H14: Custom asks how big, and its action begins the commission with that size.
   await expect(cfg.locator('[data-config-custom]')).toBeVisible();
-  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', /\/commission\/personal\?piece=MAN-004&size=\d+\+cm/);
+  await expect(cfg.locator('[data-config-go]')).toHaveAttribute('href', /\/commission\/personal\?piece=MAN-004&size=\d+\+%C3%97\+\d+\+cm/);
 });
 
 test('version 2 rooms have no serious accessibility issues', async ({ page }) => {
@@ -1556,12 +1585,13 @@ test('In your room (S10, S11, 19 December 10:02): ordering sits in the panel wit
   await page.goto('/room/doorways-of-the-unknown-48?room=lobby');
   await page.waitForTimeout(700);
   if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
-  await expect(page.locator('[data-order-link]')).toHaveText('Ask about this piece');
+  // The same words and price as the piece's own page (H37).
+  await expect(page.locator('[data-order-link]')).toHaveText(/^(Buy this one|Begin yours|Confirm availability)\$[\d,]+$/);
   await expect(page.locator('[data-order] p')).toHaveCount(0);
   await page.locator('[data-preset="Small"]').click({ force: true });
   await page.locator('[data-custom-width] input').fill('120');
   await page.keyboard.press('Enter');
-  await expect(page.locator('[data-order-link]')).toHaveText('Ask about this size');
+  await expect(page.locator('[data-order-link]')).toHaveText(/^Begin yours\$[\d,]+ to \$[\d,]+$/);
   // The page itself does not scroll.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThan(4);
 });
@@ -1759,12 +1789,12 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   // Typed numbers hang it at that width.
   await page.locator('[data-custom-width] input').fill('140');
   await page.keyboard.press('Enter');
-  await expect(page.locator('[data-size-now-label]')).toHaveText('140 cm');
+  await expect(page.locator('[data-size-now-label]')).toHaveText('140 × 140 cm');
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '140');
   const b = (await page.locator('[data-room-work]').boundingBox())!;
   if (!isMobile) expect(b.width).toBeGreaterThan(w0 * 1.4);
   expect(Math.abs(b.width - b.height)).toBeLessThan(3);
-  await expect(page.locator('[data-ask-custom]')).toHaveAttribute('href', /commission\/personal\?piece=UL-102&size=140%20cm/);
+  await expect(page.locator('[data-ask-custom]')).toHaveAttribute('href', /commission\/personal\?piece=UL-102&size=140\+%C3%97\+140\+cm/);
   // A preset brings it back and clears the custom width.
   await page.locator('[data-preset="Small"]').click({ force: true });
   await expect(page).not.toHaveURL(/cw=/);
