@@ -154,7 +154,7 @@ export function sentWords(door: 'spaces' | 'personal', budget: string, call = fa
   };
 }
 
-/** The live purchase request's own words (components/Inquire.tsx), unchanged. */
+/** The live purchase request's own words (components/Inquire.tsx), with one plain line added: nothing is paid here. */
 export const PURCHASE_WORDS = {
   title: 'Purchase request',
   shipping: 'Shipping destination (optional)',
@@ -162,6 +162,7 @@ export const PURCHASE_WORDS = {
   notes: 'Notes or questions',
   notesPlaceholder: 'Questions or any special requests...',
   send: 'Send purchase request',
+  nothingYet: 'You pay nothing now.',
   sentTitle: 'Purchase request received.',
   sentLine: (title: string) => `Your request for "${title}" is on its way to the studio.`,
   sentNext: 'I will confirm the details and follow up with next steps within a couple of days, including a separate note about shipping for your destination.',

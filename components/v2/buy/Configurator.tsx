@@ -110,8 +110,8 @@ export function configFor(
     const href = inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: 'Made to order' });
     return { path: 'make', action: 'Begin yours', href: offered ? withFinish(href) : href, price: offered && stained ? stainedPrice(price) : price, finishes: offered, label, note: facts.status.label };
   }
-  // An original that has not been counted (S2): the visitor asks first.
-  return { path: 'make', action: 'Confirm availability', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: facts.status.label }), price: facts.price ?? null, label, note: facts.status.label };
+  // An original that has not been counted (S2): the visitor asks first. The line under the button says why.
+  return { path: 'make', action: 'Ask for this one', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: facts.status.label }), price: facts.price ?? null, label, note: facts.status.label };
 }
 
 /**
@@ -272,7 +272,7 @@ const Configurator: React.FC<{
   const added = chosenExtras.reduce((t, a) => t + a.price, 0);
 
   return (
-    <section aria-label="Have this piece" className={`v2-cfg ${className}`} data-configurator data-config-path={state.path}>
+    <section id="make-it-yours" aria-label="Have this piece" className={`v2-cfg scroll-mt-24 ${className}`} data-configurator data-config-path={state.path}>
       <p className="v2-cfg-group" data-config-group="size">{rows.length > 1 ? 'Choose your size' : 'Size'}</p>
       {!loaded && now.length === 0 && <p className="v2-cfg-sub" data-config-checking>Checking the studio…</p>}
       <div role="group" aria-label="Choose your size" className="v2-cfg-sizes">{rows.map(row)}</div>
@@ -349,7 +349,8 @@ const Configurator: React.FC<{
               onClick={() => (holding ? held.release(art.id, sizeParam) : held.hold(art.id, sizeParam))}
               data-hold
             >
-              {holding ? 'Held' : 'Hold'}
+              {/* In a gallery "hold" means reserved, and this only keeps it on the visitor's own list. */}
+              {holding ? 'Saved' : 'Save'}
             </button>
           </div>
         )}

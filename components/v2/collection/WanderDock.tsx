@@ -12,7 +12,7 @@ import CutImage from './CutImage';
 import { ON_GLOBE } from './wanderFacets';
 
 export type Show = 'all' | 'available' | 'priced' | 'lit' | 'held';
-export const SHOW_LABELS: Record<Show, string> = { all: 'Every work', available: 'In stock, ready to ship', priced: 'With a price', lit: 'Lit from within', held: 'Held' };
+export const SHOW_LABELS: Record<Show, string> = { all: 'Every work', available: 'In stock, ready to ship', priced: 'With a price', lit: 'Lit from within', held: 'Saved' };
 const BANDS: SizeBand[] = ['small', 'medium', 'large'];
 const SORT_NAMES: Record<GridSort, string> = { series: 'By series', size: 'By size', title: 'By title', price: 'By price, lowest first' };
 
@@ -291,8 +291,8 @@ const WanderDock: React.FC<DockProps> = (p) => {
           <button
             type="button"
             className="v2-seed v2-seed-kept"
-            aria-label={`Held: ${p.kept} ${p.kept === 1 ? 'work' : 'works'}. ${p.show === 'held' ? 'Show every work' : 'Show only these'}`}
-            title={p.show === 'held' ? 'Show every work' : 'Show only the works you hold'}
+            aria-label={`Saved: ${p.kept} ${p.kept === 1 ? 'work' : 'works'}. ${p.show === 'held' ? 'Show every work' : 'Show only these'}`}
+            title={p.show === 'held' ? 'Show every work' : 'Show only the works you saved'}
             aria-pressed={p.show === 'held'}
             data-wander-kept-seed
             onClick={() => {
@@ -306,7 +306,7 @@ const WanderDock: React.FC<DockProps> = (p) => {
         )}
         {p.kept > 0 && (
           // The held works, side by side in a room (H14: "to compare them and to see them in your house").
-          <Link to={p.roomHref} className="v2-seed" aria-label="Compare the works you hold and see them in a room" title="See them in a room" data-wander-room>
+          <Link to={p.roomHref} className="v2-seed" aria-label="Compare the works you saved and see them in a room" title="See them in a room" data-wander-room>
             <Mark kind="room" />
           </Link>
         )}

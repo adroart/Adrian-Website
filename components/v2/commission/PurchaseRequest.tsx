@@ -28,7 +28,8 @@ const PurchaseRequest: React.FC<{ art: Artwork; ask: InquiryRouterState }> = ({ 
   const facts = [
     { label: 'Size', value: ask.size },
     { label: 'Add-ons', value: addOns.join(', ') },
-    { label: 'Availability', value: ask.availability },
+    // "Confirm availability" is an instruction on a button, not an answer beside a label.
+    { label: 'Availability', value: ask.availability === 'Confirm availability' ? 'To be confirmed' : ask.availability },
   ].filter((f) => f.value);
 
   const mailto = `mailto:${INQUIRE_WORDS.email}?subject=${encodeURIComponent(`Purchase Request: ${title}`)}&body=${encodeURIComponent([
@@ -92,7 +93,7 @@ const PurchaseRequest: React.FC<{ art: Artwork; ask: InquiryRouterState }> = ({ 
           <div className="border-t border-v2-paper-muted/30 mt-4 pt-6 flex flex-col gap-3">
             <p className="v2c-label">{INQUIRE_WORDS.whileYouWait}</p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 v2c-read">
-              <Link to="/creations" className="v2-link">Explore the Creations</Link>
+              <Link to="/creations" className="v2-link">Explore the works</Link>
               <Link to="/writings" className="v2-link">Read the Writings</Link>
             </div>
           </div>
@@ -136,6 +137,7 @@ const PurchaseRequest: React.FC<{ art: Artwork; ask: InquiryRouterState }> = ({ 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <button type="submit" className="v2c-send" disabled={sending}>{sending ? 'Sending...' : PURCHASE_WORDS.send}</button>
             <p className="font-body text-sm text-v2-paper-muted">
+              {PURCHASE_WORDS.nothingYet}{' '}
               {INQUIRE_WORDS.direct} <a href={`mailto:${INQUIRE_WORDS.email}`} className="v2-link">{INQUIRE_WORDS.email}</a>
               {' · '}<a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="v2-link">WhatsApp</a>
             </p>

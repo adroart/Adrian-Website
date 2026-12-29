@@ -6,9 +6,19 @@ import { hang } from './pictures.mjs';
 export const SCREEN = { width: 390, height: 844 };
 const bare = (code) => code.replace(/[\s-]/g, '');
 
-/** One person with one phone. `state` opens it already signed in. */
-export async function phone(browser, out, steps, { state } = {}) {
+/** One person with one phone. `state` opens it already signed in, `days` picks it up that many days from now. */
+export async function phone(browser, out, steps, { state, days = 0 } = {}) {
   const context = await browser.newContext({ viewport: SCREEN, deviceScaleFactor: 2, hasTouch: true, isMobile: true, storageState: state });
+  if (days) {
+    await context.setExtraHTTPHeaders({ 'x-practice-days': String(days) });
+    await context.addInitScript((ms) => {
+      const Today = Date;
+      window.Date = class extends Today {
+        constructor(...given) { if (given.length) super(...given); else super(Today.now() + ms); }
+        static now() { return Today.now() + ms; }
+      };
+    }, days * 86400000);
+  }
   await hang(context);
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
@@ -44,11 +54,16 @@ export async function phone(browser, out, steps, { state } = {}) {
   /** The letter this person received that says these words, or a failed walk. */
   const letterSaying = async (email, words) => {
     for (let i = 0; i < 40; i += 1) {
-      const letter = letters.find((one) => one.to === email && words.test(one.text ?? ''));
+      const letter = letters.find((one) => (email instanceof RegExp ? email.test(one.to) : one.to === email) && [one.subject, one.text, one.html].some((part) => words.test(part ?? '')));
       if (letter) return letter;
       await page.waitForTimeout(250);
     }
     throw new Error(`no letter saying ${words} reached ${email}`);
+  };
+  /** Opens a letter as it looks in a phone's inbox. Its links work. */
+  const read = async (letter) => {
+    await page.goto('about:blank');
+    await page.setContent(`<meta name="viewport" content="width=device-width,initial-scale=1">${letter.html}`);
   };
   const sixNumbers = async (email, before = 0) => {
     for (let i = 0; i < 40; i += 1) {
@@ -90,6 +105,19 @@ export async function phone(browser, out, steps, { state } = {}) {
     await button('Later').click();
     await button(/Passing it on/).waitFor();
   };
+  /** The keeper answers one of the piece's questions, with their birthday the first time. */
+  const keepWords = async (text) => {
+    await button(/Add to your piece/).click();
+    await button(/What do you feel when you look at it/).click();
+    await page.locator('textarea:visible').first().fill(text);
+    await button(/^Place it$/i).click();
+    await button(/truly/i).click();
+    await page.getByLabel('Date').filter({ visible: true }).first().fill('14 / 03 / 1951');
+    await page.getByLabel('Time').filter({ visible: true }).first().fill('07 : 30');
+    await page.getByLabel('Place of birth').filter({ visible: true }).first().fill('Lisbon, Portugal');
+    await button(/truly/i).click();
+    await words(/Placed\. It lives with the piece/).waitFor();
+  };
   /** The keeper lets guests write; a guest then leaves words and gives them their light. */
   const openFire = async (piece) => {
     await go(`/wall/${piece.publicCode}`);
@@ -108,5 +136,5 @@ export async function phone(browser, out, steps, { state } = {}) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down(); await page.waitForTimeout(1600); await page.mouse.up();
   };
-  return { openFire, toTheFire, holdToGive, page, context, go, button, way, field, words, see, sixNumbers, letterSaying, underside, whoAndWhere, lightIt, fourScreens, keep, bare };
+  return { keepWords, openFire, toTheFire, holdToGive, page, context, go, button, way, field, words, see, sixNumbers, letterSaying, read, underside, whoAndWhere, lightIt, fourScreens, keep, bare };
 }

@@ -7,6 +7,8 @@ Shows, step by step and on real screens, how someone gets what they came for. It
 
 Every step has the same shape, so every path reads alike: what to do (`line`), why it matters (`why`), and, where something can go wrong, what to do then (`stuck`). The last step says what comes next (`next` on the journey: `{ journey, when }`), so no path ends at a wall. In the private data `pairs` joins the two sides of one moment, such as a buyer's request and Adrian's reading of it: `[theirs, his]`.
 
+Every step is also read twice, once as someone who has never been here and once as an expert marketer: does it serve what the site is for, would a stranger understand it, and does it make them want the next step? The private data keeps this in `eyes` on the step (`{ first, market, changed }`). It is Claude's reading and says so; no real visitor was asked.
+
 ## Walk a journey again
 
 ```
@@ -15,7 +17,7 @@ node scripts/playbook/walk.mjs --out <shots folder> [--only buy-piece,gift] [--a
 
 It builds a throwaway copy of version 2 with keeping turned on there only, an empty database, made-up people and a pretend mail service. It walks each journey on a phone's screen, takes each step, and reads from the page where every numbered mark sits. A journey fails when a step no longer leads to the next one. All of them take about five minutes with `PLAYBOOK_REUSE=1`, which keeps the last build; one takes about one. The practice copy sits in `/tmp/playbook-practice` (or `PLAYBOOK_DIR`).
 
-`walk.mjs` holds the journeys, `kit.mjs` what they share (a phone, signing in, keeping a piece), `practice.mjs` the practice site and `pictures.mjs` the photographs. `--also` adds journeys kept outside this repository, such as the studio's own.
+`walk.mjs` holds the journeys, `kit.mjs` what they share (a phone, signing in, keeping a piece), `practice.mjs` the practice site and `pictures.mjs` the photographs. `--also` adds journeys kept outside this repository, such as the studio's own. A walk can let days go by on the practice copy only, for a path that waits, such as a keeper who does not answer for thirty days.
 
 ## Make the pages
 

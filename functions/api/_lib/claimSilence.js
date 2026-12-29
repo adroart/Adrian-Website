@@ -206,7 +206,8 @@ function passEmail(title, side, link, letGoBy) {
     html: registryLetter({
       heading,
       paragraphs: [lines[side], ...(isKey && side === 'claimant' ? [HOW_IT_PASSES] : [])],
-      link, linkLabel: 'Open the piece',
+      // For its new keeper the page asks for the sign in first: signed out, it reads as someone else's.
+      link: isKey && side === 'claimant' ? `${link}&answer=1` : link, linkLabel: 'Open the piece',
     }),
   };
 }
