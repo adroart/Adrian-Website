@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { configFor, customMinCm, READY_IN } from '../components/v2/buy/Configurator';
+import { configFor, customMinCm, notHere, READY_IN, sizedAddOns } from '../components/v2/buy/Configurator';
 import { sizeCategoryFor } from '../components/v2/commission/Estimate';
 import { withCard } from '../utils/inquiryLink';
 import { smoothToward } from '../components/v2/foundation/globe/renderer';
@@ -10,6 +10,19 @@ import { sizeChoicesFor } from '../data/v2/sizes';
 
 const doorways = FULL_ARCHIVE.find((a) => a.id === 'UL-102')!;
 const counted = [{ id: 'o1', artworkId: 'UL-102', size: '90 cm', status: 'available', dispatchRegion: 'Bali' }] as never;
+
+describe('what the buying list may say (walk of 29 December 2026)', () => {
+  const metamorphosis = FULL_ARCHIVE.find((a) => a.id === 'SIG-112')!;
+  it('offers no priced frame, crystals or light when the size is not written down (S1)', () => {
+    assert.deepEqual(sizedAddOns(metamorphosis, metamorphosis.dimensions ?? ''), []);
+    assert.ok(sizedAddOns(doorways, '90 cm').length > 0);
+  });
+  it('never lists an original as made for you', () => {
+    const { original, make } = notHere(doorways, sizeChoicesFor(doorways), []);
+    assert.deepEqual(original.map((c) => c.size), ['90 cm']);
+    assert.deepEqual(make.map((c) => c.size), ['29 cm', '58 cm', 'custom']);
+  });
+});
 
 describe('H14: one configurator, buy this one or begin yours', () => {
   it('buys the actual counted piece, saying where it is', () => {

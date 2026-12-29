@@ -35,6 +35,7 @@ import MakingDoor from './MakingDoor';
 import PieceWayfinder from './PieceWayfinder';
 import BackToBoard from './BackToBoard';
 import Configurator from '../buy/Configurator';
+import OnYourWall from '../buy/OnYourWall';
 import { usePullBackOut, useZoomOut } from './ZoomOut';
 import { usePieceArrival, useReveal } from './arrival';
 
@@ -68,6 +69,7 @@ const PiecePage: React.FC = () => {
   const [turn, setTurn] = useState<{ n: number; index: number | null }>({ n: 0, index: null });
   // The visitor moved the picture themselves (wheel, pinch, drag, double tap): no tile names the view.
   const [free, setFree] = useState(false);
+  const [customCm, setCustomCm] = useState<number | undefined>(undefined);
   const globe = useGlobeLights(art ? { id: art.id, title: displayTitle(art) } : undefined);
   const here = globe.lights[globe.focus];
   const place = !here || here.kind === 'studio' ? 'At the studio in Bali' : here.kind === 'venue' ? placeWords(here.kind, here.label) : `In ${here.label}`;
@@ -184,7 +186,7 @@ const PiecePage: React.FC = () => {
             </header>
 
             {/* H14: one configurator: buy this one, or begin yours and watch the price as you choose. */}
-            <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} />
+            <Configurator art={art} size={size} chooseSize={chooseSize} originals={originals} loaded={loaded} wall={light === 'day' ? 'day' : 'evening'} onCustomCm={setCustomCm} />
           </div>
 
           <div className="max-lg:order-6">
@@ -196,7 +198,7 @@ const PiecePage: React.FC = () => {
         <div className="max-lg:order-5 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6" data-piece-side="talk">
           <MakingDoor art={art} />
           {takenApart && <Link to="/making#assembling" className="v2-link font-body text-sm">See its layers come together</Link>}
-          <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /></div>
+          <div className="max-lg:hidden"><CloseUps art={art} looks={looks} value={shownLook} onChange={chooseLook} where="rail" /><OnYourWall size={size} art={art} customCm={customCm} mood={light === 'day' ? 'day' : 'evening'} className="mt-6" /></div>
         </div>
       </div>
 
