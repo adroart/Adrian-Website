@@ -49,7 +49,8 @@ const JOURNEYS = {
     await detail.click();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await see('art-closer', { Closer: words(/Detail from the photograph/i) }, { settle: 1800 });
-    await go('/room/doorways-of-the-unknown-48');
+    await page.locator('[data-on-your-wall]').filter({ visible: true }).first().click();
+    await page.waitForURL(/\/room\/doorways-of-the-unknown-48/);
     await see('art-room', { Light: button(/^evening$/i), Size: words(/placed to scale/) }, { settle: 3000 });
   },
   'what-is-this': async ({ phone: get }) => {

@@ -50,7 +50,7 @@ Redrawn 24 December 2026. The heart of it is one piece with five places, always 
 |---|---|---|---|
 | Arrive | `/` the studio film, the tag card | Scroll: Doorways, the take-apart, the pull back to the globe. Three words: Available originals, Commission a piece, Explore the Atlas | Works |
 | See everything | `/creations` Wander, See all | Touch a work | Works. The switch reads Wander · See all · Globe |
-| One piece | `/creations/:piece` | View in your room, Ask about this original, Commission a piece like this, More from this family, the globe at the foot | Works. Zoom out returns to the canvas around the piece. Each of the 64 carries its card. The globe opens this piece's light |
+| One piece | `/creations/:piece` | See it on your wall (the small picture by the sizes, which follows the size chosen), Ask about this original, Commission a piece like this, More from this family, the globe at the foot | Works. Zoom out returns to the canvas around the piece. Each of the 64 carries its card. The globe opens this piece's light |
 | At true size | `/room/:piece` | Back to the piece, Ask, Commission | Works |
 | On the planet | `/atlas` | Places list, dream board cards | Touch a light to open its piece on the dream board |
 | Ask or commission | `/inquire?piece=`, `/commission/*` | Sends a note to Adrian | Works. Asking about an original used to drop into the old site's look (gap J1) |

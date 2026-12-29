@@ -427,6 +427,22 @@ test('a piece page stands on its one photograph: no photo-set row, no Drawing wo
   await expect(page.getByRole('link', { name: /layers come together/ })).toHaveCount(0);
 });
 
+test('H33: a piece shows itself on a wall at the chosen size, and opens the room at that size', async ({ page }) => {
+  await page.goto('/creations/doorways-of-the-unknown-48');
+  const door = page.locator('[data-on-your-wall]').filter({ visible: true });
+  await expect(door).toHaveCount(1);
+  const piece = door.locator('.v2-on-wall-piece');
+  await page.locator('[data-config-size="29 cm"]').click();
+  await expect(door).toHaveAttribute('href', /\/room\/doorways-of-the-unknown-48\?size=29/);
+  await page.waitForTimeout(900);
+  const small = (await piece.boundingBox())!.width;
+  await page.locator('[data-config-size="58 cm"]').click();
+  await page.waitForTimeout(900);
+  expect((await piece.boundingBox())!.width / small).toBeCloseTo(2, 1);
+  await door.click();
+  await expect(page).toHaveURL(/\/room\/doorways-of-the-unknown-48\?size=58/);
+});
+
 test('honest labels: every label starts with Photograph, Render, Modelled room or Placeholder', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');

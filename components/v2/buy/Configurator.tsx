@@ -9,13 +9,14 @@ import { useOriginals } from '../../../hooks/useOriginals';
 import type { Artwork } from '../../../types';
 import { formatPrice } from '../../../utils/formatPrice';
 import { cardInSearch, inquiryHref, withCard } from '../../../utils/inquiryLink';
-import { addOnsFor, type AddOnKey } from '../../../utils/addOns';
+import { addOnsFor, type AddOn, type AddOnKey } from '../../../utils/addOns';
 import { img } from '../../../utils/media';
-import { ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
+import { availabilityFor, ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { isHeld } from '../../../utils/v2/held';
 import { useHeld } from '../foundation/useHeld';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { useReducedMotion } from '../foundation/useReducedMotion';
+import OnYourWall from './OnYourWall';
 import { pieceFacts } from '../piece/pieceFacts';
 
 /**
@@ -31,9 +32,7 @@ import { pieceFacts } from '../piece/pieceFacts';
  * visitor pays. Choosing a size moves one total: the price counts to the new
  * figure, and the piece still to come fills in from a faint drawing. Custom
  * opens a slider for how big, and its action begins the commission with that
- * size. The room is reached through the size itself: the drawing of the
- * piece beside a person opens the visitor's own wall at that size.
- * Prices are only ever the published ones (S1); a size without one reads
+ * size.  * Prices are only ever the published ones (S1); a size without one reads
  * On request, never a guess. Nothing reads available without a counted
  * original (S2).
  */
@@ -96,6 +95,27 @@ export function configFor(
   return { path: 'make', action: 'Confirm availability', href: inquiryHref({ pieceId: art.id, size: sizeParam, purchase: true, availability: facts.status.label }), price: facts.price ?? null, label, note: facts.status.label };
 }
 
+/**
+ * Crystals, a frame and light are priced by size, so a piece whose size is not written down offers none: the
+ * smallest size's price would be a guess (S1), and a $9,000 framed piece was offering a $40 frame (walk of 29 December 2026).
+ */
+export function sizedAddOns(art: Artwork, sizeStr: string): AddOn[] {
+  return /\d/.test(sizeStr) ? addOnsFor(art, sizeStr) : [];
+}
+
+/**
+ * The sizes that are not here now, in two groups: the original itself, when it has not been counted or is with
+ * its keeper, and the sizes made for the visitor. One heading over both told people an original was made for them.
+ */
+export function notHere(art: Artwork, onPayment: SizeChoice[], originals: PublicOriginal[] | null): { original: SizeChoice[]; make: SizeChoice[] } {
+  const isOriginal = (c: SizeChoice) => {
+    if (c.origin !== 'own') return false;
+    const { kind } = availabilityFor(art, c.size, originals);
+    return kind !== 'made_to_order';
+  };
+  return { original: onPayment.filter(isOriginal), make: onPayment.filter((c) => !isOriginal(c)) };
+}
+
 /** A price that counts to its new figure instead of jumping. */
 function useCountTo(target: number | null, still: boolean): number | null {
   const [shown, setShown] = useState<number | null>(target);
@@ -131,13 +151,18 @@ const Configurator: React.FC<{
   chooseSize?: (size: string) => void;
   originals?: PublicOriginal[] | null;
   loaded?: boolean;
+  /** The light the piece is seen in, when its page wants the picture of it on a wall above the sizes (phone only; a computer shows it in the left column). */
+  wall?: 'day' | 'evening';
+  /** Told the custom size as it is chosen, so the picture on the left follows it too. */
+  onCustomCm?: (cm: number) => void;
   className?: string;
-}> = ({ art, size: sizeIn, chooseSize: chooseIn, originals: origIn, loaded: loadedIn, className = '' }) => {
+}> = ({ art, size: sizeIn, chooseSize: chooseIn, originals: origIn, loaded: loadedIn, wall, onCustomCm, className = '' }) => {
   const fetched = useOriginals();
   const originals = origIn !== undefined ? origIn : fetched.originals;
   const loaded = loadedIn ?? fetched.loaded;
   const choices = useMemo(() => sizeChoicesFor(art), [art]);
   const { now, onPayment } = useMemo(() => splitSizes(art, choices, loaded ? originals : null), [art, choices, originals, loaded]);
+  const { original, make } = useMemo(() => notHere(art, onPayment, loaded ? originals : []), [art, onPayment, originals, loaded]);
   const [ownSize, setOwnSize] = useState<string | null>(null);
   const size = sizeIn ?? ownSize ?? now[0]?.size ?? onPayment[0]?.size ?? CUSTOM_SIZE;
   const choose = (s: string) => (chooseIn ? chooseIn(s) : setOwnSize(s));
@@ -146,12 +171,14 @@ const Configurator: React.FC<{
   const [customCm, setCustomCm] = useState(() => Math.min(CUSTOM_MAX_CM, Math.round((min * 1.4) / 10) * 10));
   useEffect(() => setCustomCm((v) => Math.max(min, Math.min(CUSTOM_MAX_CM, v))), [min]);
 
+  useEffect(() => onCustomCm?.(customCm), [customCm, onCustomCm]);
+
   const still = useReducedMotion();
   const base = configFor(art, size, customCm, originals, loaded);
   // Crystals, a wood frame and light, the live site's own choices, prices and words (utils/addOns.ts). Offered
   // where the price is known; a custom size is priced by Adrian, so its extras are asked for in the letter.
   const [picked, setPicked] = useState<AddOnKey[]>([]);
-  const extras = base.price != null && base.href && base.path !== 'custom' ? addOnsFor(art, size === ONE_SIZE ? art.dimensions ?? '' : size) : [];
+  const extras = base.price != null && base.href && base.path !== 'custom' ? sizedAddOns(art, size === ONE_SIZE ? art.dimensions ?? '' : size) : [];
   const chosenExtras = extras.filter((a) => picked.includes(a.key));
   const state = chosenExtras.length && base.href
     ? { ...base, price: (base.price ?? 0) + chosenExtras.reduce((t, a) => t + a.price, 0), href: `${base.href}&addons=${chosenExtras.map((a) => a.key).join(',')}` }
@@ -177,16 +204,18 @@ const Configurator: React.FC<{
 
   const row = (c: SizeChoice) => {
     const p = c.origin === 'custom' ? null : priceOf(c);
+    const kept = c.origin !== 'custom' && availabilityFor(art, c.size, loaded ? originals : []).kind === 'collected';
     return (
       <button key={c.size} type="button" className="v2-cfg-size" aria-pressed={c.size === size} onClick={() => choose(c.size)} data-config-size={c.size}>
         <span>{c.label}</span>
-        <span className="tabular-nums">{c.origin === 'custom' ? '' : p != null ? formatPrice(p) : 'On request'}</span>
+        <span className="tabular-nums">{c.origin === 'custom' ? '' : kept ? 'With its keeper' : p != null ? formatPrice(p) : 'On request'}</span>
       </button>
     );
   };
 
   return (
     <section aria-label="Have this piece" className={`v2-cfg ${className}`} data-configurator data-config-path={state.path}>
+      {wall && <div className="lg:hidden mb-2"><OnYourWall art={art} size={size} customCm={customCm} mood={wall} /></div>}
       {now.length > 0 && <p className="v2-cfg-group" data-config-group="now">Here now</p>}
       {now.map((c) => {
         const p = priceOf(c);
@@ -204,9 +233,16 @@ const Configurator: React.FC<{
 
       {!loaded && now.length === 0 && <p className="v2-cfg-sub" data-config-checking>Checking the studio…</p>}
 
-      {onPayment.length > 0 && <p className="v2-cfg-group" data-config-group="make">{now.length > 0 ? 'Or made for you' : 'Made for you'}</p>}
+      {original.length > 0 && (
+        <>
+          <p className="v2-cfg-group" data-config-group="original">The original</p>
+          <div role="group" aria-label="The original" className="v2-cfg-sizes">{original.map(row)}</div>
+        </>
+      )}
+
+      {make.length > 0 && <p className="v2-cfg-group" data-config-group="make">{now.length + original.length > 0 ? 'Or made for you' : 'Made for you'}</p>}
       <div role="group" aria-label="Begin yours, in the size you choose" className="v2-cfg-sizes">
-        {onPayment.map(row)}
+        {make.map(row)}
       </div>
 
       {size === CUSTOM_SIZE && (
