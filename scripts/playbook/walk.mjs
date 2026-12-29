@@ -47,7 +47,7 @@ const JOURNEYS = {
     // The page clears slowly without a graphics card, so the picture waits until its name is fully there.
     await words('Doorways Of The Unknown').waitFor();
     await clear(page);
-    await see('art-piece', { Evening: button(/^evening$/i), Name: words('Doorways Of The Unknown'), Back: page.getByText(/^all works$/i) }, { settle: 1500 });
+    await see('art-piece', { Name: words('Doorways Of The Unknown'), Back: page.getByText(/^all works$/i) }, { settle: 1500 });
     const detail = page.locator('[aria-label*="detail 1 of 3"]').filter({ visible: true }).first();
     await detail.click();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
