@@ -15,7 +15,7 @@ const INDEX = 'added-works/index.json';
 /** How long a running function trusts the list it read. */
 const FRESH_MS = 60_000;
 /** A slow store must not hold up a visitor: the catalogue as built is a complete site. */
-const PATIENCE_MS = 1500;
+export const PATIENCE_MS = 1500;
 
 export const photoKey = (id, name) => `added-works/photo/${id}/${name}`;
 

@@ -25,6 +25,13 @@ const HALLWAY = path.join(REPO, 'todo/plans/rebuild/revamp-art/UL-110.jpg');
 const person = (name, city) => ({ name: `${name} Sample`, email: `${name.toLowerCase()}@practice.invalid`, city });
 
 /** Each journey gets its own phones, the studio's hand, and pieces nobody else uses. */
+/** A piece's page clears from dark: wait until its name is fully there. */
+const clear = (page) => page.waitForFunction(() => {
+  let node = [...document.querySelectorAll('h1')].find((one) => /doorways/i.test(one.textContent) && one.offsetParent);
+  for (; node; node = node.parentElement) if (getComputedStyle(node).opacity < 1) return false;
+  return true;
+}, null, { timeout: 45000, polling: 500 });
+
 const JOURNEYS = {
   'see-the-art': async ({ phone: get }) => {
     let { page, go, see, button, way, words } = await get();
@@ -39,19 +46,27 @@ const JOURNEYS = {
     await go('/creations/doorways-of-the-unknown-48');
     // The page clears slowly without a graphics card, so the picture waits until its name is fully there.
     await words('Doorways Of The Unknown').waitFor();
-    await page.waitForFunction(() => {
-      let node = [...document.querySelectorAll('h1')].find((one) => /doorways/i.test(one.textContent) && one.offsetParent);
-      for (; node; node = node.parentElement) if (getComputedStyle(node).opacity < 1) return false;
-      return true;
-    }, null, { timeout: 45000, polling: 500 });
-    await see('art-piece', { Evening: button(/^evening$/i), Name: words('Doorways Of The Unknown'), Back: page.getByText(/^all works$/i) }, { settle: 1500 });
+    await clear(page);
+    await see('art-piece', { Name: words('Doorways Of The Unknown'), Back: page.getByText(/^all works$/i) }, { settle: 1500 });
     const detail = page.locator('[aria-label*="detail 1 of 3"]').filter({ visible: true }).first();
     await detail.click();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await see('art-closer', { Closer: words(/Detail from the photograph/i) }, { settle: 1800 });
+    const turn = (side) => page.locator(`[data-side-tab=${side}]`);
+    await turn('made').click();
+    await page.locator('[data-piece-back=made]').waitFor();
+    await see('art-made', { Turn: turn('made'), Steps: words(/^layer by layer$/i) }, { settle: 3000 });
+    await turn('card').click();
+    await page.locator('[data-card-reading] p').first().waitFor();
+    await see('art-card', { Turn: turn('card'), Reading: page.locator('[data-card-reading]') }, { settle: 1800 });
+    await turn('piece').click();
     await page.locator('[data-on-your-wall]').filter({ visible: true }).first().click();
     await page.waitForURL(/\/room\/doorways-of-the-unknown-48/);
-    await see('art-room', { Light: button(/^evening$/i), Size: words(/placed to scale/) }, { settle: 3000 });
+    await see('art-room', { Light: button(/^evening$/i), Size: words(/placed to scale/), Back: page.locator('.v2-place-back').filter({ visible: true }).first() }, { settle: 3000 });
+    await page.locator('.v2-place-back').filter({ visible: true }).first().click();
+    await page.waitForURL(/\/creations\/doorways/);
+    // Not brought into view here: the page has to land on the sizes by itself.
+    await see('art-sizes', { Sizes: button(/^90 cm/) }, { settle: 3000 });
   },
   'what-is-this': async ({ phone: get }) => {
     const { page, go, see, button, way, words } = await get();
@@ -72,6 +87,7 @@ const JOURNEYS = {
     await button(/^90 cm/).click();
     await see('buy-size', { Sizes: button(/^90 cm/), Custom: button(/^Custom/) }, { settle: 1200, show: button(/^90 cm/) });
     const ask = page.locator('a[href*="/inquire?"]').filter({ visible: true }).first();
+    await page.locator('[data-config-add]').filter({ visible: true }).first().click();
     await see('buy-extras', { Extras: button(/Add wood frame/), Ask: ask }, { show: button(/Illuminate this piece/) });
     await ask.click();
     await page.locator('#buy-name').fill(buyer.name);
@@ -199,6 +215,79 @@ const JOURNEYS = {
     await words(/conversation has begun/i).waitFor();
     // Not brought into view here: the page has to do that itself.
     await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
+  },
+  'leave-a-feeling': async ({ phone: get, register }) => {
+    await register('SIG-112');
+    const { page, go, see } = await get();
+    await go('/');
+    const layer = page.locator('[data-your-layer]');
+    await layer.scrollIntoViewIfNeeded();
+    const say = layer.locator('textarea');
+    await say.fill('It is quiet, and I want to stay.');
+    const place = layer.locator('button[type=submit]');
+    await see('feel-ask', { Words: say, Place: place }, { settle: 3000, show: say });
+    await place.click();
+    const given = layer.locator('[data-layer-given]');
+    await given.waitFor({ timeout: 60000 });
+    await see('feel-given', { Yours: layer.locator('[data-layer-mine]') }, { settle: 3000, show: layer.locator('[data-layer-mine]') });
+  },
+  'writing-to-piece': async ({ phone: get }) => {
+    const { page, go, see, words } = await get();
+    await go('/writings/the-universal-language');
+    await see('story-read', { Title: page.locator('h1').first() }, { settle: 2500 });
+    const work = page.locator('main a[href^="/creations/doorways"]').filter({ visible: true }).first();
+    await see('story-works', { Work: work }, { settle: 2000, show: work });
+    await work.click();
+    await page.waitForURL(/\/creations\/doorways/);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await clear(page);
+    await see('story-piece', { Name: words('Doorways Of The Unknown') }, { settle: 1500 });
+  },
+  'for-my-place': async ({ phone: get }) => {
+    const { page, go, see, button, way, words } = await get();
+    await go('/commission');
+    const path = page.locator('a[href$="/commission/spaces"]').filter({ visible: true }).first();
+    await see('place-choose', { Place: path }, { settle: 1500, show: path });
+    await go('/commission/spaces');
+    await page.locator('#q-space').fill('A tea house by the river');
+    await page.locator('#q-wall').fill('Six metres');
+    await see('place-space', { Space: page.locator('#q-space'), Wall: page.locator('#q-wall') }, { show: page.locator('#q-space') });
+    await page.locator('#q-name').fill('Mara Sample');
+    await page.locator('#q-email').fill('mara@practice.invalid');
+    const send = button(/start the conversation/i);
+    await see('place-you', { You: page.locator('#q-email'), Send: send }, { show: page.locator('#q-email') });
+    await send.click();
+    await words(/conversation has begun/i).waitFor();
+    await see('place-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
+  },
+  'coming-back': async ({ phone: get, register }) => {
+    const piece = await register('UL-109');
+    const { page, go, see, keep, words } = await get();
+    await keep(piece, person('Ivo', 'Lisbon'));
+    await go('/account');
+    const mine = page.locator('[data-your-piece]').filter({ visible: true }).first();
+    await see('back-account', { Piece: mine }, { settle: 2500, show: mine });
+    await mine.click();
+    const lit = words(/a light in the Resonant Grid/);
+    await lit.waitFor();
+    await see('back-piece', { Light: lit, Add: words('Add to your piece') }, { settle: 3000 });
+  },
+  'nobody-handed-it': async ({ phone: get, register }) => {
+    const piece = await register('UL-108');
+    const first = await get();
+    await first.keep(piece, person('Ada', 'Lisbon'));
+    const next = await get();
+    await next.underside(piece);
+    const ask = next.button('Ask them');
+    await ask.waitFor();
+    await next.field('Your name').fill('Bo Sample');
+    await next.field('Your email').fill('bo@practice.invalid');
+    await next.see('alone-ask', { You: next.field('Your email'), Ask: ask }, { settle: 1500, show: ask });
+    await ask.click();
+    await next.field('The six numbers').waitFor();
+    await next.field('The six numbers').fill(await next.sixNumbers('bo@practice.invalid'));
+    await next.words(/We have written/).waitFor();
+    await next.see('alone-wait', { Asked: next.words(/We have written/), Days: next.words(/thirty days/) }, { settle: 1500 });
   },
   'claim-piece': async ({ phone: get, register }) => {
     const { page, go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();
@@ -363,11 +452,13 @@ const JOURNEYS = {
     await see('guest-given', { Words: words(/It stopped me in the hallway/) });
   },
   'behind-my-card': async ({ phone: get }) => {
-    const { go, see, way, words } = await get();
+    const { page, go, see, words } = await get();
     await go('/creations/doorways-of-the-unknown-48?from=mandalacodes&card=48');
     await see('card-piece', { 'The piece': words('Doorways Of The Unknown'), Back: words('Your reading') }, { settle: 2500 });
-    const home = way(/Return to your reading/i);
-    await see('card-return', { Return: home }, { show: home });
+    await page.locator('[data-side-tab=card]').click();
+    const home = page.locator('[data-card-link=return]');
+    await home.waitFor();
+    await see('card-return', { Turn: page.locator('[data-side-tab=card]'), Return: home }, { settle: 1800, show: home });
   },
 };
 

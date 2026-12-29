@@ -8,9 +8,12 @@
       "steps": [
         {"id": "art-arrive", "title": "Arrive", "line": "The site opens on the studio at work. Go to the works.", "why": "The film shows the work being made, so you know at once that a person makes these by hand.", "screen": true, "marks": {"The way in": "Opens every work.", "Commission": "For something made for you."}, "parts": ["home", "works", "commission"]},
         {"id": "art-all", "title": "Wander", "line": "Drag in any direction. Every work is here, and they never run out.", "why": "You find a piece by looking, not by knowing its name.", "stuck": "Lost? Choose See all for a plain list, or search by name.", "screen": true, "marks": {"Filters": "Colour, size and more.", "Families": "Show one family of works, such as the 64 of the Universal Language.", "Made": "Most pieces can be made larger or smaller."}, "parts": ["works"]},
-        {"id": "art-piece", "title": "Open one", "line": "Tap a work and its own page opens.", "why": "Everything about one piece is here: its size, its price, what it is made of and where to ask for it.", "screen": true, "marks": {"Evening": "See it in evening light.", "Name": "Its name, and below it what it is made of.", "Back": "Back to all works, where you left."}, "parts": ["piece-page", "works"]},
-        {"id": "art-closer", "title": "Look closer", "line": "Under the piece are details of its photograph. Tap one and it fills the frame.", "why": "A photograph of the whole piece hides the layers. This shows them.", "screen": true, "marks": {"Closer": "You are looking at a detail of the same photograph."}, "parts": ["piece-page"]},
-        {"id": "art-room", "title": "See it on a wall", "line": "Tap the small picture of the piece on a wall, by the sizes. It opens in a room at its real size, over a sofa.", "why": "Size is hard to feel from a number. Here you see how much wall it takes.", "screen": true, "marks": {"Light": "Day or evening.", "Size": "The real size it is drawn at."}, "parts": ["room", "piece-page"]}
+        {"id": "art-piece", "title": "Open one", "line": "Tap a work and its own page opens.", "why": "Everything about one piece is here: what it is, how it is made, its sizes and what it costs.", "screen": true, "marks": {"Name": "Its plaque: its name, who made it, what it is made of and its size.", "Back": "Back to all works, where you left."}, "parts": ["piece-page", "works"]},
+        {"id": "art-closer", "title": "Look closer", "line": "Further down are details of its photograph. Tap one and it fills the frame.", "why": "A photograph of the whole piece hides the layers. This shows them.", "screen": true, "marks": {"Closer": "You are looking at a detail of the same photograph."}, "parts": ["piece-page"]},
+        {"id": "art-made", "title": "Turn it over: how it is made", "line": "Tap How it's made, joined to the foot of the piece. It turns over and shows the making, step by step.", "why": "Once you see the hours and the layers, the price makes sense.", "screen": true, "marks": {"Turn": "Turns the piece to this side.", "Steps": "Each step of the making. Tap one to see it."}, "parts": ["piece-page", "making"]},
+        {"id": "art-card", "title": "Turn it over: its card", "line": "Tap Its card. You read what this one of the 64 speaks to, and can go on to the full card.", "why": "A number tells a stranger nothing. These words give them something to feel.", "screen": true, "marks": {"Turn": "Turns the piece to its card.", "Reading": "The Universal Language part of its card on Mandala Codes."}, "parts": ["piece-page", "card"]},
+        {"id": "art-room", "title": "See it on a wall", "line": "Under the small picture of the piece on a wall, tap See it on your wall. It opens in a room at its real size, over a sofa.", "why": "Size is hard to feel from a number. Here you see how much wall it takes.", "screen": true, "marks": {"Light": "Day or evening.", "Size": "The real size it is drawn at.", "Back": "Back to the piece, with the size you chose."}, "parts": ["room", "piece-page"]},
+        {"id": "art-sizes", "title": "Go back and choose", "line": "Tap Back to buy. You land on its sizes and prices, with your size still chosen.", "why": "You can go from looking to asking without searching for your place again.", "screen": true, "marks": {"Sizes": "The size you saw on the wall."}, "parts": ["piece-page", "room"]}
       ]
     },
     {
@@ -24,11 +27,28 @@
       ]
     },
     {
+      "id": "leave-a-feeling", "want": "I want to leave something of mine here", "person": "Someone just looking", "purpose": "Lets anyone take part in the artwork, with no piece and no account.", "start": "You have scrolled the home page, past the globe.", "done": "By the end your words are part of the light in one real piece.", "piece": "Metamorphosis", "link": "https://adrianrasmussen.com/v2/", "linkText": "Open the home page",
+      "next": [{"journey": "see-the-art", "when": "You want to see more of the art."}, {"journey": "what-is-this", "when": "You wonder where your words went."}],
+      "steps": [
+        {"id": "feel-ask", "title": "Say what you feel", "line": "One piece asks you one question. A few words are enough, and your name is up to you.", "why": "It is the first moment you are part of this, and not only looking at it.", "stuck": "Nothing comes? Leave it and go on. The question will still be here.", "screen": true, "marks": {"Words": "Whatever comes. There is no right answer.", "Place": "Gives your words to the piece."}, "parts": ["home", "words", "wall"]},
+        {"id": "feel-given", "title": "They become its light", "line": "Your words go into the piece, and it glows a little more.", "why": "Whoever finds this piece later can read them.", "stuck": "Want to say more? Choose Leave it a few words.", "screen": true, "marks": {"Yours": "Your words, kept with the piece."}, "parts": ["home", "words", "light"]}
+      ]
+    },
+    {
+      "id": "writing-to-piece", "want": "I read something Adrian wrote. Show me the piece it is about", "person": "Someone just looking", "purpose": "Leads a reader from a writing to the art it speaks of.", "start": "You are reading one of the Writings.", "done": "By the end you are looking at a piece the writing is about.", "link": "https://adrianrasmussen.com/v2/writings", "linkText": "Open the Writings",
+      "next": [{"journey": "buy-piece", "when": "You found the one."}, {"journey": "see-the-art", "when": "You want to keep looking."}],
+      "steps": [
+        {"id": "story-read", "title": "Read it", "line": "Open any writing and read as far as you like.", "why": "Some people come to the art through words first.", "screen": true, "marks": {"Title": "Each writing says how long it takes to read."}, "parts": ["writings"]},
+        {"id": "story-works", "title": "See the works it speaks of", "line": "At the end are the pieces this writing belongs to.", "why": "You don't have to go and search for them.", "stuck": "In a hurry? Scroll straight to the end. The pieces are there.", "screen": true, "marks": {"Work": "Opens that piece."}, "parts": ["writings", "works"]},
+        {"id": "story-piece", "title": "Meet the piece", "line": "The piece opens on its own page.", "why": "The words now have something to stand beside.", "screen": true, "marks": {"Name": "Lower on this page, a line leads back to the writing."}, "parts": ["piece-page", "writings"]}
+      ]
+    },
+    {
       "id": "buy-piece", "want": "I want to buy this piece", "person": "Someone who wants a piece", "purpose": "Turns wanting a piece into a real conversation with Adrian. Nothing is paid here.", "start": "You are on the page of a piece you love.", "done": "By the end Adrian has your request and will write back.", "piece": "Doorways Of The Unknown - 48", "picture": "piece.jpg", "link": "https://adrianrasmussen.com/v2/creations/doorways-of-the-unknown-48", "linkText": "See this piece on the site",
       "next": [{"journey": "pay-for-piece", "when": "Adrian wrote back, and you said yes."}],
       "steps": [
-        {"id": "buy-size", "title": "Choose a size", "line": "Tap a size to see its price. The piece on the wall above grows or shrinks to that size.", "why": "The price depends on the size, so it comes first.", "stuck": "If the size you need is not there, ask for a custom size.", "screen": true, "marks": {"Sizes": "Each size with its price.", "Custom": "Ask for a size of your own."}, "parts": ["piece-page"]},
-        {"id": "buy-extras", "title": "Add to it", "line": "Add crystals, a frame or light if you like. The price follows. Then confirm.", "why": "You see the full price before you say anything to anyone.", "screen": true, "marks": {"Extras": "Each one shows what it adds.", "Ask": "Opens a short form with your choices filled in."}, "parts": ["piece-page", "ask"]},
+        {"id": "buy-size", "title": "Choose a size", "line": "Tap a size to see its price. The piece on the wall below grows or shrinks to that size.", "why": "The price depends on the size, so it comes first.", "stuck": "If the size you need is not there, ask for a custom size.", "screen": true, "marks": {"Sizes": "Each size with its price.", "Custom": "Ask for a size of your own."}, "parts": ["piece-page"]},
+        {"id": "buy-extras", "title": "Add to it", "line": "Open Add crystals, a frame or light, and pick what you like. The price follows. Then confirm.", "why": "You see the full price before you say anything to anyone.", "screen": true, "marks": {"Extras": "Each one shows what it adds.", "Ask": "Opens a short form with your choices filled in."}, "parts": ["piece-page", "ask"]},
         {"id": "buy-ask", "title": "Say who you are", "line": "Give your name, your email and where it should go.", "why": "Adrian answers you himself, so he needs a way to reach you. The place helps him work out the shipping.", "stuck": "If it says the email is not valid, check for a missing letter. Nothing you typed is lost.", "screen": true, "marks": {"Who": "Where Adrian writes back.", "Where": "So he can work out shipping.", "Send": "Sends the request. You pay nothing yet."}, "parts": ["ask"]},
         {"id": "buy-sent", "title": "It is on its way", "line": "Your request is with the studio.", "why": "You have not paid and you have not promised anything. This only starts the conversation.", "stuck": "No answer after a few days? Look in your spam folder, then write to the studio.", "screen": true, "marks": {"Sent": "It arrived.", "Next": "What Adrian does next."}, "parts": ["ask", "requests"]}
       ]
@@ -72,6 +92,16 @@
       ]
     },
     {
+      "id": "for-my-place", "want": "I want something made for my place", "person": "Someone who wants a piece", "purpose": "Begins a large work for a hotel, a stage, a tea house or another place people enter.", "start": "You have a place in mind.", "done": "By the end Adrian knows about your place and will write back.", "link": "https://adrianrasmussen.com/v2/commission/spaces", "linkText": "See the page for places",
+      "next": [{"journey": "see-the-art", "when": "You want to look at the art while you wait."}],
+      "steps": [
+        {"id": "place-choose", "title": "Choose Installations", "line": "Commission has two ways in. This one is for places people walk into.", "why": "A place needs different questions than a home does.", "stuck": "If it is for your own home, choose Artworks.", "screen": true, "marks": {"Place": "Opens the page for places."}, "parts": ["commission", "installations"]},
+        {"id": "place-space", "title": "Say what you imagine", "line": "Write what the place is and what you want there. A rough size helps.", "why": "It lets Adrian picture it before you speak.", "stuck": "Don't know the size yet? Leave it empty.", "screen": true, "marks": {"Space": "A sentence is enough.", "Wall": "A guess is fine."}, "parts": ["installations", "ask"]},
+        {"id": "place-you", "title": "Say who you are", "line": "Your name and your email, then begin.", "why": "Adrian answers you himself.", "stuck": "You can also write to him directly, just below.", "screen": true, "marks": {"You": "Where he writes back.", "Send": "Starts the conversation. You pay nothing."}, "parts": ["installations", "ask"]},
+        {"id": "place-sent", "title": "It has begun", "line": "Your words are with the studio.", "why": "This only starts the conversation. Nothing is promised yet.", "stuck": "No answer after a week? Look in your spam folder, then write to the studio.", "screen": true, "marks": {"Begun": "It arrived."}, "parts": ["installations", "requests"]}
+      ]
+    },
+    {
       "id": "claim-piece", "want": "I want to claim my piece", "person": "Someone who has a piece", "start": "You are standing in front of your piece, phone in hand.", "done": "By the end it is yours on record, and a light on the globe.", "piece": "Doorways Of The Unknown - 48", "link": "https://adrianrasmussen.com/v2/creations/doorways-of-the-unknown-48", "linkText": "See this piece on the site", "purpose": "Makes the person holding a piece its keeper on record, and gives the piece its light.", "picture": "piece.jpg",
       "next": [{"journey": "pass-on", "when": "One day, someone else will live with it."}],
       "steps": [
@@ -90,6 +120,14 @@
         {"id": "first-words-birth", "title": "Read it back", "line": "Read your words once more and tap Place it, truly. The first time, it asks for your birthday, and then places them.", "why": "Placed words can't be taken back, so you read them once more first.", "stuck": "You can add to them any time, but not change them.", "screen": true, "marks": {"Birth": "The day, the time and the place you were born. Asked once.", "Place it": "Places your words. They stay with the piece for good."}, "parts": ["dream", "account"]},
         {"id": "backup-email", "title": "Protect it", "line": "Add a second email, so you can always be reached about your piece. You can do this later.", "why": "People lose their email. This is how you keep your piece if that happens.", "stuck": "The second address gets a letter, and someone has to say yes in it.", "screen": true, "marks": {"Backup email": "A second address: yours, or someone you trust.", "Protect": "Saves it.", "Later": "Skips this for now."}, "parts": ["backup", "passing"]},
         {"id": "its-page", "title": "Home", "line": "This is your piece's page from now on. Scan the plate or sign in, and you come back here.", "why": "Everything you can do with your piece starts here.", "stuck": "Signed out? Type your email and the six numbers come again.", "screen": true, "marks": {"The piece": "Your piece.", "Its light": "Its light. It grows as you add to it.", "Words": "The words you placed.", "Add": "Leave more words, or answer a question about it."}, "parts": ["keeper-page", "light", "garden", "passing"]}
+      ]
+    },
+    {
+      "id": "coming-back", "want": "I have had my piece for a year. I am back", "person": "Someone who has a piece", "purpose": "Brings someone back to their piece, so its light can keep growing.", "start": "You sign in, or scan the plate again.", "done": "By the end you are with your piece, and can add to it.", "link": "https://adrianrasmussen.com/v2/account", "linkText": "Open your account",
+      "next": [{"journey": "pass-on", "when": "It is going to someone else."}],
+      "steps": [
+        {"id": "back-account", "title": "Find it in your account", "line": "Sign in, and your piece is the first thing there.", "why": "You don't need the piece in front of you to be with it.", "stuck": "Don't see it? Sign in with the email you gave when it became yours.", "screen": true, "marks": {"Piece": "Opens your piece."}, "parts": ["account", "piece"]},
+        {"id": "back-piece", "title": "You are with it again", "line": "Everything you left is here, and there is room for more.", "why": "Its light grows when you come back.", "screen": true, "marks": {"Light": "Your piece is part of the grid.", "Add": "Answer a question, or leave a few words."}, "parts": ["keeper-page", "light", "garden"]}
       ]
     },
     {
@@ -113,6 +151,14 @@
         {"id": "gift-sealed", "title": "Sealed", "line": "Now give the piece as it is.", "why": "There is nothing more to do on a screen. Give it as you would any gift.", "stuck": "Tell them to turn the piece over one day and scan the code. That is how they find your words.", "screen": true, "marks": {"Sealed": "Your words wait inside."}, "parts": ["piece"]},
         {"id": "gift-found", "title": "They make it theirs", "line": "They scan the underside, give their name and type their six numbers. Then this appears.", "why": "It is theirs from the first moment. It was never on record as yours.", "screen": true, "marks": {"Left": "They learn that something waits for them.", "Open": "Opens your words."}, "parts": ["claim", "letters"]},
         {"id": "gift-read", "title": "They read your words", "line": "Your words, before anything else.", "why": "The gift begins with you, not with a form.", "screen": true, "marks": {"Words": "Exactly what you wrote."}, "parts": ["piece", "keeper"]}
+      ]
+    },
+    {
+      "id": "nobody-handed-it", "want": "I have this piece, but nobody handed it to me", "person": "Someone who has a piece", "purpose": "Finds a fair way when a piece has a new home and its last keeper has not passed it on.", "start": "You scanned the square underneath, and someone else is its keeper.", "done": "By the end its keeper has been asked, and you know what happens next.", "link": "https://adrianrasmussen.com/v2/atlas", "linkText": "See where the pieces live",
+      "next": [{"journey": "claim-piece", "when": "The answer was yes."}],
+      "steps": [
+        {"id": "alone-ask", "title": "Ask its keeper", "line": "The piece already has a keeper. Leave your name and email, and they are asked for you.", "why": "Nobody can take a piece quietly, and nobody is shut out either.", "stuck": "If its keeper is beside you, ask them to pass it on from their own phone. It takes a minute.", "screen": true, "marks": {"You": "Where the answer comes.", "Ask": "Writes to its keeper. Six numbers in your email show that it is you."}, "parts": ["claim", "keeper", "letters"]},
+        {"id": "alone-wait", "title": "Now it waits", "line": "If they say yes, it is yours. If nobody answers for thirty days, Adrian is asked.", "why": "It leaves time for someone who is travelling, ill or grieving.", "stuck": "You don't have to do anything more. If nobody has said no thirty days after that, it passes to you.", "screen": true, "marks": {"Asked": "Your question is on its way.", "Days": "What happens if nobody answers."}, "parts": ["claim", "letters", "passing"]}
       ]
     },
     {
@@ -154,7 +200,7 @@
       "next": [{"journey": "buy-piece", "when": "You want to live with it."}, {"journey": "what-is-this", "when": "You wonder who made it."}],
       "steps": [
         {"id": "card-piece", "title": "Meet the piece", "line": "The piece behind your card opens.", "why": "The card and the sculpture are the same work, one to read and one to live with.", "screen": true, "marks": {"The piece": "The same name and number as your card.", "Back": "Your reading waits here while you look around."}, "parts": ["card", "piece-page"]},
-        {"id": "card-return", "title": "Go back to your reading", "line": "Lower on the page, one line returns you to your card.", "why": "You don't lose your reading by looking around.", "screen": true, "marks": {"Return": "Back to Mandala Codes, where you were."}, "parts": ["card", "piece-page"]}
+        {"id": "card-return", "title": "Go back to your reading", "line": "Tap Its card under the piece. It turns over, and one line returns you to your card.", "why": "You don't lose your reading by looking around.", "screen": true, "marks": {"Turn": "Turns the piece over to its card.", "Return": "Back to Mandala Codes, where you were."}, "parts": ["card", "piece-page"]}
       ]
     }
   ]

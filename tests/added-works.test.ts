@@ -252,6 +252,13 @@ describe('when the store is empty, broken or slow', () => {
     assert.equal(FULL_ARCHIVE.length, built);
   });
 
+  it('opens every page without the added works when the store does not answer', { timeout: 5000 }, async () => {
+    const never = new Promise(() => {});
+    const response = await publicList.onRequestGet({ env: { ARTWORK_REGISTRY_BACKUP: { get: () => never } } });
+    assert.equal(await response.text(), 'window.__ADDED_WORKS__=[];');
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  });
+
   it('keeps the works it knew through a fault', async () => {
     await storePhoto();
     await post({ work: work(), shown: true });
