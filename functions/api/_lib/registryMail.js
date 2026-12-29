@@ -31,7 +31,7 @@ export function pieceLink(env, { pieceId, publicCode, answer = false }) {
 }
 
 /** True only when Resend accepted the message. Never throws. */
-export async function sendRegistryEmail(env, { to, subject, html, idempotencyKey, headers }) {
+export async function sendRegistryEmail(env, { to, subject, html, text, replyTo, idempotencyKey, headers }) {
   if (!env?.RESEND_API_KEY || typeof to !== 'string' || !to.trim()) return false;
   const fromEmail = env.RESEND_FROM_EMAIL || 'noreply@adrianrasmussen.com';
   try {
@@ -47,6 +47,8 @@ export async function sendRegistryEmail(env, { to, subject, html, idempotencyKey
         to: [to.trim()],
         subject,
         html,
+        ...(text ? { text } : {}),
+        ...(replyTo ? { reply_to: replyTo } : {}),
         ...(headers ? { headers } : {}),
       }),
     });

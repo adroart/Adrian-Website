@@ -4,8 +4,8 @@
  * Body: { name, email, vision, commissionType, budget?, timeline?, referral?, door?, held? }
  *
  * Stores the request in the inquiries table when the database is bound
- * (migration 058, never public), then sends the studio email via Resend and
- * returns { ok: true }. The response never echoes what was stored.
+ * (migration 058, never public), then sends the studio email via Resend, thanks
+ * a person who asked to buy a piece (firstReply.js), and returns { ok: true }. The response never echoes what was stored.
  *
  * Environment variables (set in .dev.vars locally, Cloudflare Pages dashboard in prod):
  *   RESEND_API_KEY     — re_... API key from resend.com
@@ -17,6 +17,7 @@ import { rateLimit, clientIp } from './_lib/ratelimit.js';
 import { waitForForm } from './_lib/signInLimits.js';
 import { findStaticArtwork } from './_lib/artworkCatalog.js';
 import { buildInquiryRow, CONFIRM, markEmailed, recheckAvailability, storeInquiry } from './_lib/inquiryStore.js';
+import { sendFirstReply } from './_lib/firstReply.js';
 import { companionCardUrl, ulCardNumber } from '../../utils/universalLanguage.ts';
 
 const ALLOWED_ORIGINS = [
@@ -265,6 +266,13 @@ export async function onRequestPost(context) {
   }
 
   if (stored) await markEmailed(env, row.id);
+
+  // A commission request gets none: it needs words of its own (canon W21).
+  if (isPurchase && artwork) {
+    const reply = sendFirstReply(env, { to: email, name, pieceId: artwork.id, origin: requestOrigin || request.url });
+    if (context.waitUntil) context.waitUntil(reply);
+    else await reply;
+  }
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

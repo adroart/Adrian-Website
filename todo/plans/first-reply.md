@@ -1,8 +1,8 @@
 # The first reply to someone who asks about a piece
 
-The words Adrian accepted on 25 December 2026 (canon W21). Nothing sends them: today a
-person who asks hears nothing until Adrian writes to them himself. Sending this
-automatically needs his own separate yes.
+The words Adrian accepted on 25 December 2026 (canon W21). `functions/api/_lib/firstReply.js`
+sends them when someone asks to buy a piece; the pull request that carries it waited for his
+own separate yes to sending.
 
 > Hello [name],
 >
@@ -15,9 +15,11 @@ automatically needs his own separate yes.
 >
 > Adrian
 
-## If he says yes to sending it
+## How it is sent
 
-`functions/api/inquire.js` already has the person's name, email and the piece. Send it after
-his own copy has gone out, from the same address, with replies going to
-hello@adrianrasmussen.com. A failed reply must never fail the request itself. It is written
-for a piece; a commission request needs its own words.
+`functions/api/inquire.js` sends it after his own copy has gone out, from the same address,
+with replies going to hello@adrianrasmussen.com. A failed reply never fails the request
+itself. One address gets three a day at most, and a name that is not plainly a name is left
+out, so the form cannot be used to write to strangers. It is written for a piece; a
+commission request needs its own words and gets none. The subject line, "About [piece]", is
+not his: it only names the piece.

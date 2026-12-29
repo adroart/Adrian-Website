@@ -18,7 +18,7 @@ it('includes the exact artwork and optional shipping destination in the studio e
     env: { RESEND_API_KEY: 're_test_fixture', INQUIRY_TO_EMAIL: 'studio@example.test' },
   });
   assert.equal(response.status, 200);
-  assert.equal(send.mock.callCount(), 1);
+  assert.equal(send.mock.callCount(), 2, 'his own copy, then the first reply (tests/first-reply.test.ts)');
   const delivery = send.mock.calls[0].arguments as unknown as [string, RequestInit];
   const email = JSON.parse(String(delivery[1].body));
   assert.equal(email.reply_to, 'buyer@example.test');
