@@ -52,6 +52,14 @@ const JOURNEYS = {
     await detail.click();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await see('art-closer', { Closer: words(/Detail from the photograph/i) }, { settle: 1800 });
+    const turn = (side) => page.locator(`[data-side-tab=${side}]`);
+    await turn('made').click();
+    await page.locator('[data-piece-back=made]').waitFor();
+    await see('art-made', { Turn: turn('made'), Steps: page.locator('[data-piece-back=made] button').filter({ visible: true }).first() }, { settle: 3000 });
+    await turn('card').click();
+    await page.locator('[data-card-reading] p').first().waitFor();
+    await see('art-card', { Turn: turn('card'), Reading: page.locator('[data-card-reading]') }, { settle: 1800 });
+    await turn('piece').click();
     await page.locator('[data-on-your-wall]').filter({ visible: true }).first().click();
     await page.waitForURL(/\/room\/doorways-of-the-unknown-48/);
     await see('art-room', { Light: button(/^evening$/i), Size: words(/placed to scale/), Back: page.locator('.v2-place-back').filter({ visible: true }).first() }, { settle: 3000 });
@@ -79,9 +87,8 @@ const JOURNEYS = {
     await button(/^90 cm/).click();
     await see('buy-size', { Sizes: button(/^90 cm/), Custom: button(/^Custom/) }, { settle: 1200, show: button(/^90 cm/) });
     const ask = page.locator('a[href*="/inquire?"]').filter({ visible: true }).first();
+    await page.locator('[data-config-add]').filter({ visible: true }).first().click();
     await see('buy-extras', { Extras: button(/Add wood frame/), Ask: ask }, { show: button(/Illuminate this piece/) });
-    const comes = page.locator('[data-comes-with]').filter({ visible: true }).first();
-    await see('buy-comes', { Certificate: comes }, { settle: 1200, show: comes });
     await ask.click();
     await page.locator('#buy-name').fill(buyer.name);
     await page.locator('#buy-email').fill(buyer.email);
@@ -448,8 +455,10 @@ const JOURNEYS = {
     const { page, go, see, words } = await get();
     await go('/creations/doorways-of-the-unknown-48?from=mandalacodes&card=48');
     await see('card-piece', { 'The piece': words('Doorways Of The Unknown'), Back: words('Your reading') }, { settle: 2500 });
+    await page.locator('[data-side-tab=card]').click();
     const home = page.locator('[data-card-link=return]');
-    await see('card-return', { Return: home }, { show: home });
+    await home.waitFor();
+    await see('card-return', { Turn: page.locator('[data-side-tab=card]'), Return: home }, { settle: 1800, show: home });
   },
 };
 
