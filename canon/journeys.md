@@ -33,8 +33,9 @@ Redrawn 24 December 2026. The heart of it is one piece with five places, always 
                   language/N                  (no book yet:
                   (the 64 only)               light=<id>#feeding)
 
- The five stand on the piece page, the opened dream, the guest book over the globe,
+ The five stand on the opened dream, the guest book over the globe,
  the garden and the last screen of a scanned fire. One component: PiecePlaces.tsx.
+ The piece's own page has its sides instead: how it is made, its card (H40).
 
  STANDING WITH A PIECE   the engraved code ──▶ /wall/<code> ──▶ its words ──▶ the five
  HOLDING A PIECE         letter or code ──▶ /works/:id (own rooms, no bar, no selling)
@@ -76,7 +77,7 @@ A path rarely ends where a project does. Each row is one place where a person, a
 |---|---|---|---|---|---|
 | card-to-piece | Someone holding a card opens its sculpture, `/creations/:piece?from=mandalacodes&card=N` | `mandala:playbook` | `art:journey:behind-my-card` | `utils/reading.ts` | Works: the way back stays in every room of the visit (J17) |
 | card-to-asking | Someone holding a card chooses a size and asks for the sculpture | `mandala:playbook` | `art:journey:buy-piece` | `utils/reading.ts` | Works: the piece stays with them, and so does the way back |
-| piece-to-card | Someone looking at one of the 64 opens its card. This is the connector Adrian asked for | `art:journey:see-the-art` `art:part:card-link` | `mandala:playbook` | `components/v2/foundation/PiecePlaces.tsx` | Works |
+| piece-to-card | Someone looking at one of the 64 opens its card. This is the connector Adrian asked for | `art:journey:see-the-art` `art:part:card-link` | `mandala:playbook` | `components/v2/piece/PieceSides.tsx` | Works |
 | plaque-to-card | The code on a numbered plaque, `/qr/:n`: 1 to 64 open the card, others open the original's page | `art:part:card-link` | `mandala:playbook` | `functions/qr/[number].js` | Works, permanent, not touched. Someone who holds that piece still has no way on from the card to claiming it |
 | two-atlases | Someone on the globe opens the other site's Atlas, with the opened piece | `art:journey:what-is-this` `art:part:atlas` | `mandala:playbook` | `components/v2/atlas/AtlasPage.tsx` | Half: works from here. The line back is Mandala Codes' to write (J11) |
 | one-fire | Words left for a piece on either site | `mandala:playbook` | `art:journey:guest-words` `art:part:hearth` | `functions/api/_lib/mandalaWords.js` | Half: the fire here shows both, each saying where it was left. Mandala Codes does not show the words left here yet (J16) |

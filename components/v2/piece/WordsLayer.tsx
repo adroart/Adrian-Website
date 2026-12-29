@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import { STORIES } from '../../../data/generatedStories';
 import { PIECE_LINES } from '../../../data/v2/pieceLines';
@@ -8,8 +8,6 @@ import type { Artwork } from '../../../types';
 import { usePieceStory } from '../../../hooks/usePieceStory';
 import { img, mediaUrl } from '../../../utils/media';
 import { recordingPath, type Recording, type RecordingKind } from '../../../utils/pieceStories';
-import { companionCardUrl, contextualCardReturn, ulCardNumber } from '../../../utils/universalLanguage';
-import { cardUrl as urlOfCard, currentReading } from '../../../utils/reading';
 import { withMount } from '../../../utils/v2/mount';
 import HonestLabel from '../foundation/HonestLabel';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -34,28 +32,22 @@ export function largeLines(artId: string, own: { reason: string; line: string } 
  * it's my words and my story that's first and foremost"). In order: his
  * lines in large type (or silence), the story he gave this piece in Studio
  * (utils/pieceStories.ts: words, film, voice), the piece's own description, the
- * way into the whole story, then for a Universal Language piece its card on Mandala
- * Codes. Then the page itself says where its light is, with every place the
- * piece lives (PiecePlaces). Each part rises in once as it
+ * way into the whole story. The card of a Universal Language piece is on the
+ * piece's own back (PieceSides.tsx, H40), and so is how it is made. Each part rises in once as it
  * comes into view, upward only (R25), never replayed.
  */
 const WordsLayer: React.FC<{
   art: Pick<Artwork, 'id' | 'series' | 'relatedStorySlug' | 'coverImage' | 'longDescription' | 'description'>;
 }> = ({ art }) => {
-  const location = useLocation();
   const story = usePieceStory(art.id);
   // A writing he chose for this piece in Studio comes before any the catalogue links.
   const chosen = story?.writing ? STORIES.find((s) => s.slug === story.writing) : undefined;
   const resolved = chosen ? resolveStory({ ...art, relatedStorySlug: chosen.slug }, [chosen]) : resolveStory(art, STORIES);
   const lines = largeLines(art.id, resolved);
-  const about = (art.longDescription || art.description || '').split(/\n{2,}/).filter(Boolean);
+  // "Number 48 in the Universal Language series." is a catalogue line, not his words, and the page already says it.
+  const about = (art.longDescription || art.description || '').split(/\n{2,}/).filter((one) => one && !/^Number \d+ in the Universal Language series\.$/.test(one.trim()));
   const film = story?.film ? asMedia('film', story.film) : resolved?.media.find((m) => m.kind === 'film');
   const voice = story?.voice ? asMedia('voice', story.voice) : resolved?.media.find((m) => m.kind === 'voice');
-  const cardUrl = companionCardUrl(art);
-  const cardNo = cardUrl ? ulCardNumber(art.coverImage) : null;
-  // Their reading is kept for the whole visit, so the way back stays after they have walked on and returned.
-  const back = cardUrl ? contextualCardReturn(art, location.search) ?? (cardNo !== null && currentReading(location.search) === cardNo ? urlOfCard(cardNo) : null) : null;
-  const intro = PIECE_LINES[art.id]?.intro;
 
   const root = useRef<HTMLElement>(null);
   const still = useReducedMotion();
@@ -120,17 +112,6 @@ const WordsLayer: React.FC<{
           <span className="v2-link font-body text-sm whitespace-nowrap">Read the story · {resolved.story.readMinutes} minutes</span>
         </Link>
       )}
-
-      {cardUrl && (
-        <div className="border border-v2-line p-6 flex flex-col gap-3" data-rise data-card-door>
-          {cardNo !== null && <p className="v2-caps text-xs text-v2-ink-muted">Universal Language {cardNo}</p>}
-          {intro && <p className="font-body text-base text-v2-ink max-w-[62ch]" data-card-intro>{intro}</p>}
-          <a href={back ?? cardUrl} className="v2-link font-body text-sm" data-card-link={back ? 'return' : 'card'}>
-            {back ? 'Return to your reading on Mandala Codes' : 'Explore this piece’s companion card on Mandala Codes'}
-          </a>
-        </div>
-      )}
-
     </section>
   );
 };

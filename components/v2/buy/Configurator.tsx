@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { splitSizes } from '../../../data/v2/builtSizes';
-import { cutoutAt } from '../../../data/v2/cutouts';
 import { customLabel, customQuote, longestSide, rangeWords, TALK_FROM_USD } from '../../../data/v2/customPrice';
 import { CUSTOM_SIZE, sizeChoicesFor, type SizeChoice } from '../../../data/v2/sizes';
 import { useOriginals } from '../../../hooks/useOriginals';
@@ -12,13 +11,11 @@ import { formatPrice } from '../../../utils/formatPrice';
 import { cardInSearch, inquiryHref, withCard } from '../../../utils/inquiryLink';
 import { addOnsFor, type AddOn, type AddOnKey } from '../../../utils/addOns';
 import { FINISHES, offersFinish, stainedPrice, type Finish } from '../../../utils/finish';
-import { img } from '../../../utils/media';
 import { availabilityFor, ONE_SIZE, type PublicOriginal } from '../../../utils/originals';
 import { isHeld } from '../../../utils/v2/held';
 import { useHeld } from '../foundation/useHeld';
 import { useZoomNavigate } from '../foundation/zoomNavigate';
 import { useReducedMotion } from '../foundation/useReducedMotion';
-import ComesWith from './ComesWith';
 import OnYourWall from './OnYourWall';
 import { pieceFacts } from '../piece/pieceFacts';
 
@@ -29,10 +26,10 @@ import { pieceFacts } from '../piece/pieceFacts';
  * the prices increase are very important. I don't want text links below it
  * like commission a piece like these or see it in your space.").
  *
- * Two kinds of having it, shown by the controls, not by words (S10, S11):
- * Buy this one is the actual piece in the photograph, with its size and the
- * place it is; Begin yours is every other size, then Custom, made once the
- * visitor pays. Choosing a size moves one total: the price counts to the new
+ * One list of sizes in plain view (H40): the actual piece in the photograph
+ * first, said to be the original and here now, then every other size, then
+ * Custom, made once the visitor pays. The button says which: Buy this one, or
+ * Begin yours. Choosing a size moves one total: the price counts to the new
  * figure, and the piece still to come fills in from a faint drawing. Custom
  * opens a slider for how big, and its action begins the commission with that
  * size. Prices are the published ones (S1); a size without one reads On request. Custom follows the piece's own
@@ -138,6 +135,12 @@ export function notHere(art: Artwork, onPayment: SizeChoice[], originals: Public
   return { original: onPayment.filter(isOriginal), make: onPayment.filter((c) => !isOriginal(c)) };
 }
 
+/** The closed line above what can be added, naming only what this size takes: "Add crystals, a frame or light". */
+export function extrasWords(extras: AddOn[]): string {
+  const names = extras.map((a) => ({ crystals: 'crystals', woodFrame: 'a frame', illumination: 'light' })[a.key]);
+  return `Add ${names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0] ?? ''}`;
+}
+
 /** The chosen extras added to what a size costs. A size of the visitor's own that reaches about $10,000 with them becomes a conversation too (H38). */
 export function withExtras(base: ConfigState, extras: AddOn[]): ConfigState {
   if (!extras.length || !base.href || base.price == null) return base;
@@ -185,7 +188,7 @@ const Configurator: React.FC<{
   chooseSize?: (size: string) => void;
   originals?: PublicOriginal[] | null;
   loaded?: boolean;
-  /** The page wants the picture of the piece on a wall above the sizes (a wide computer window shows it in the left column instead). */
+  /** The page wants the picture of the piece on a wall under the buying (a wide computer window shows it in the left column instead). */
   wall?: boolean;
   /** Told the custom size as it is chosen, so the picture on the left follows it too. */
   onCustomCm?: (cm: number) => void;
@@ -242,52 +245,37 @@ const Configurator: React.FC<{
   useEffect(() => { void import('../commission/PurchaseRequest'); void import('../commission/PersonalDoor'); }, []);
   const holding = isHeld(held.items, art.id, sizeParam);
 
-  const thumb = cutoutAt(art, 300) ?? img(art.coverImage, { w: 400 });
   const priceOf = (c: SizeChoice) => pieceFacts(art, c.size, originals, loaded).price;
 
+  // One list: the piece itself first where it can be had now, then its other sizes, then the visitor's own (H40).
   const row = (c: SizeChoice) => {
+    const here = now.some((n) => n.size === c.size);
     // The sizes made for the visitor read at the finish chosen; an original keeps its own price.
     const p = c.origin === 'custom' ? null : finish === 'stained' && make.includes(c) ? configFor(art, c.size, 0, originals, loaded, finish).price : priceOf(c);
     const kept = c.origin !== 'custom' && availabilityFor(art, c.size, loaded ? originals : []).kind === 'collected';
+    const said = here ? (c.origin === 'own' ? 'The original, here now' : 'Here now') : original.includes(c) ? 'The original' : null;
     return (
-      <button key={c.size} type="button" className="v2-cfg-size" aria-pressed={c.size === size} onClick={() => choose(c.size)} data-config-size={c.size}>
-        <span>{c.label}</span>
-        <span className="tabular-nums">{c.origin === 'custom' ? '' : kept ? 'With its keeper' : p != null ? formatPrice(p) : 'On request'}</span>
+      <button key={c.size} type="button" className="v2-cfg-size" aria-pressed={c.size === size} onClick={() => choose(c.size)} data-config-size={c.size} data-config-now={here ? c.size : undefined}>
+        <span className="flex flex-col gap-1 text-left">
+          <span>{c.label}</span>
+          {said && <span className="v2-cfg-sub" data-config-said>{said}</span>}
+        </span>
+        <span className="tabular-nums whitespace-nowrap">{c.origin === 'custom' ? 'Your own size' : kept ? 'With its keeper' : p != null ? formatPrice(p) : 'On request'}</span>
       </button>
     );
   };
+  const rows = [...now, ...original, ...make];
+
+  // What can be added stays one line until it is asked for, and says what has been chosen when it is closed again.
+  const [adding, setAdding] = useState(false);
+  const addWords = extrasWords(extras);
+  const added = chosenExtras.reduce((t, a) => t + a.price, 0);
 
   return (
     <section aria-label="Have this piece" className={`v2-cfg ${className}`} data-configurator data-config-path={state.path}>
-      {wall && <div className="xl:hidden mb-2"><OnYourWall size={size} art={art} customCm={customCm} /></div>}
-      {now.length > 0 && <p className="v2-cfg-group" data-config-group="now">Here now</p>}
-      {now.map((c) => {
-        const p = priceOf(c);
-        return (
-          <button key={c.size} type="button" className="v2-cfg-now" aria-pressed={c.size === size} onClick={() => choose(c.size)} data-config-now={c.size}>
-            <img src={thumb} alt="" aria-hidden="true" />
-            <span className="flex flex-col gap-1">
-              <span className="v2-cfg-name">Buy this one</span>
-              <span className="v2-cfg-sub" data-config-where>{c.label}, {c.where.charAt(0).toLowerCase() + c.where.slice(1)} · {READY_IN}</span>
-            </span>
-            <span className="v2-cfg-price tabular-nums">{p != null ? formatPrice(p) : ''}</span>
-          </button>
-        );
-      })}
-
+      <p className="v2-cfg-group" data-config-group="size">{rows.length > 1 ? 'Choose your size' : 'Size'}</p>
       {!loaded && now.length === 0 && <p className="v2-cfg-sub" data-config-checking>Checking the studio…</p>}
-
-      {original.length > 0 && (
-        <>
-          <p className="v2-cfg-group" data-config-group="original">The original</p>
-          <div role="group" aria-label="The original" className="v2-cfg-sizes">{original.map(row)}</div>
-        </>
-      )}
-
-      {make.length > 0 && <p className="v2-cfg-group" data-config-group="make">{now.length + original.length > 0 ? 'Or made for you' : 'Made for you'}</p>}
-      <div role="group" aria-label="Begin yours, in the size you choose" className="v2-cfg-sizes">
-        {make.map(row)}
-      </div>
+      <div role="group" aria-label="Choose your size" className="v2-cfg-sizes">{rows.map(row)}</div>
 
       {size === CUSTOM_SIZE && (
         <label className="v2-cfg-custom" data-config-custom>
@@ -322,20 +310,21 @@ const Configurator: React.FC<{
       )}
 
       {extras.length > 0 && (
-        <>
-          <p className="v2-cfg-group" data-config-group="add">Add to your piece</p>
-          <div role="group" aria-label="Add to your piece" className="v2-cfg-sizes" data-config-addons>
-            {extras.map((a) => (
-              <button key={a.key} type="button" className="v2-cfg-size" aria-pressed={picked.includes(a.key)} onClick={() => toggle(a.key)} data-config-addon={a.key}>
-                <span className="flex flex-col gap-1 text-left">
-                  <span>{a.label}</span>
-                  {a.note && <span className="v2-cfg-sub">{a.note}</span>}
-                </span>
-                <span className="tabular-nums">+{formatPrice(a.price)}</span>
-              </button>
-            ))}
-          </div>
-        </>
+        <div className="v2-cfg-sizes" data-config-addons>
+          <button type="button" className="v2-cfg-size v2-cfg-add" aria-expanded={adding} onClick={() => setAdding((v) => !v)} data-config-add>
+            <span className="text-left">{addWords}</span>
+            <span className="tabular-nums whitespace-nowrap">{added > 0 ? `+${formatPrice(added)}` : ''} <span aria-hidden="true">{adding ? '−' : '+'}</span></span>
+          </button>
+          {adding && extras.map((a) => (
+            <button key={a.key} type="button" className="v2-cfg-size" aria-pressed={picked.includes(a.key)} onClick={() => toggle(a.key)} data-config-addon={a.key}>
+              <span className="flex flex-col gap-1 text-left">
+                <span>{a.label}</span>
+                {a.note && <span className="v2-cfg-sub">{a.note}</span>}
+              </span>
+              <span className="tabular-nums">+{formatPrice(a.price)}</span>
+            </button>
+          ))}
+        </div>
       )}
 
       <div className="v2-cfg-total">
@@ -351,7 +340,7 @@ const Configurator: React.FC<{
           <div className="flex items-center justify-between gap-4">
             <span className="v2-cfg-sub" data-config-note aria-live="polite">
               {/* Adrian 15:17: the status is said once, here, under the button (it used to repeat in the details). */}
-              {size === CUSTOM_SIZE ? `${state.label} · ${state.note}` : <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={`${state.label} · `} />}
+              {state.path === 'now' ? `${state.note} · ${READY_IN}` : size === CUSTOM_SIZE ? `${state.label} · ${state.note}` : <StatusLine art={art} size={size} originals={originals} loaded={loaded} prefix={`${state.label} · `} />}
             </span>
             <button
               type="button"
@@ -365,7 +354,7 @@ const Configurator: React.FC<{
           </div>
         )}
       </div>
-      {state.action && <ComesWith image={thumb} />}
+      {wall && <div className="xl:hidden mt-6"><OnYourWall size={size} art={art} customCm={customCm} /></div>}
     </section>
   );
 };

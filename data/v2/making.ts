@@ -293,12 +293,6 @@ export function makingFor(art: Pick<Artwork, 'material' | 'category'> & { id?: s
 export const MAKING_PATH = '/making';
 
 /**
- * The pieces that carry a door into the process: only the piece the process
- * is shown on. He adds a piece here when he wants its page to open the making.
- */
-export const MAKING_DOORS: readonly string[] = [SKETCH_WORK];
-
-/**
  * The process as /making tells it: his whole order, on the piece it is shown
  * on. It is his way of making, not this piece's parts list, so no step is
  * left out for what one piece happens to carry (the crystals are always there).
@@ -306,5 +300,3 @@ export const MAKING_DOORS: readonly string[] = [SKETCH_WORK];
 export function processFor(art: Pick<Artwork, 'category'> & { id?: string }): MakingElement[] {
   return makingFor({ id: art.id, category: art.category, material: undefined });
 }
-
-export const opensMaking = (art: { id: string }): boolean => MAKING_DOORS.includes(art.id);
