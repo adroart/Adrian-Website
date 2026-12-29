@@ -27,6 +27,12 @@
  *   uses it to dress itself for its caretaker (wording record §5, "One page,
  *   ever": the same page warmed, Add to your piece, no Unlock).
  *
+ * GET  ?mine=1
+ *   Every piece the signed-in user looks after now, as main or second keeper:
+ *     { ok: true, pieces: [{ artworkId, publicCode }] }   (oldest first)
+ *   The account page uses it to lead someone back to their piece without the
+ *   piece in front of them. Only the asker's own active bindings come back.
+ *
  * PUT  { publicCode, currentDisplayLocation }
  *   The steward edits where the piece currently lives. Presentation state only:
  *   it is shown on the certificate's provenance and NEVER enters the ledger
@@ -83,6 +89,20 @@ const WORK_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
 async function handleGet(context, auth) {
   const { request, env } = context;
   const url = new URL(request.url);
+  if (url.searchParams.get('mine') === '1') {
+    const rows = await env.DB
+      .prepare(
+        `SELECT piece_id, public_code FROM keeper_pieces
+          WHERE keeper_user_id = ?1 AND released_at IS NULL AND public_code IS NOT NULL
+          ORDER BY claimed_at, id`,
+      )
+      .bind(auth.userId)
+      .all();
+    const pieces = [...(rows?.results || []), ...await secondKept(env, { userId: auth.userId })]
+      .filter((row) => isPublicRegistryCode(row.public_code))
+      .map((row) => ({ artworkId: row.piece_id, publicCode: row.public_code }));
+    return json({ ok: true, pieces });
+  }
   if (url.searchParams.has('work') && !url.searchParams.has('publicCode')) {
     const work = (url.searchParams.get('work') || '').trim();
     if (!WORK_ID.test(work)) return json({ ok: false, error: 'valid work is required' }, 400);

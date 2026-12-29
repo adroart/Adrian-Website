@@ -248,6 +248,11 @@ describe('a second keeper', () => {
     // Writing down a city used to take everyone off the piece (migration 071).
     assert.equal((await list()).people.length, 1);
     assert.deepEqual((await send('sam', pieceStatus, undefined, { method: 'GET', query: '?work=UL-101' })).body.mine, [publicCode]);
+    // Back on their account a year later, both keepers find the piece; nobody else does.
+    const mine = async (who: string) => (await send(who, pieceStatus, undefined, { method: 'GET', query: '?mine=1' })).body.pieces;
+    assert.deepEqual(await mine('sam'), [{ artworkId: 'UL-101', publicCode }]);
+    assert.deepEqual(await mine('maya'), [{ artworkId: 'UL-101', publicCode }]);
+    assert.deepEqual(await mine('noa'), []);
     await joins('noa');
     assert.equal((await send('noa', pieceStatus, { publicCode, currentDisplayLocation: 'Rome' }, { method: 'PUT' })).status, 403);
   });
