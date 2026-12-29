@@ -200,6 +200,52 @@ const JOURNEYS = {
     // Not brought into view here: the page has to do that itself.
     await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
   },
+  'writing-to-piece': async ({ phone: get }) => {
+    const { page, go, see, words } = await get();
+    await go('/writings/the-universal-language');
+    await see('story-read', { Title: page.locator('h1').first() }, { settle: 2500 });
+    const work = page.locator('main a[href^="/creations/doorways"]').filter({ visible: true }).first();
+    await see('story-works', { Work: work }, { settle: 2000, show: work });
+    await work.click();
+    await page.waitForURL(/\/creations\/doorways/);
+    const back = page.locator('[data-story-read]');
+    await see('story-piece', { Story: back }, { settle: 3000, show: back });
+  },
+  'for-my-place': async ({ phone: get }) => {
+    const { page, go, see, button, way, words } = await get();
+    await go('/commission');
+    const path = page.locator('a[href$="/commission/spaces"]').filter({ visible: true }).first();
+    await see('place-choose', { Place: path }, { settle: 1500, show: path });
+    await go('/commission/spaces');
+    await page.locator('#q-space').fill('A tea house by the river');
+    await page.locator('#q-wall').fill('Six metres');
+    await see('place-space', { Space: page.locator('#q-space'), Wall: page.locator('#q-wall') }, { show: page.locator('#q-space') });
+    await page.locator('#q-name').fill('Mara Sample');
+    await page.locator('#q-email').fill('mara@practice.invalid');
+    const send = button(/start the conversation/i);
+    await see('place-you', { You: page.locator('#q-email'), Send: send }, { show: page.locator('#q-email') });
+    await send.click();
+    await words(/conversation has begun/i).waitFor();
+    await see('place-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
+  },
+  'nobody-handed-it': async ({ phone: get, register }) => {
+    const piece = await register('UL-108');
+    const first = await get();
+    await first.keep(piece, person('Ada', 'Lisbon'));
+    const next = await get();
+    await next.underside(piece);
+    const ask = next.button('Ask them');
+    await ask.waitFor();
+    await next.field('Your name').fill('Bo Sample');
+    await next.field('Your email').fill('bo@practice.invalid');
+    await next.see('alone-ask', { You: next.field('Your email'), Ask: ask }, { settle: 1500, show: ask });
+    await ask.click();
+    await next.field('The six numbers').waitFor();
+    await next.field('The six numbers').fill(await next.sixNumbers('bo@practice.invalid'));
+    await next.page.waitForTimeout(4000);
+    console.log('ALONE', (await next.page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 900));
+    await next.see('alone-wait', { Asked: next.page.locator('h1:visible, h2:visible').first() }, { settle: 500 });
+  },
   'claim-piece': async ({ phone: get, register }) => {
     const { page, go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();
     const writing = () => page.locator('textarea:visible').first();
