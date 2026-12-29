@@ -15,6 +15,7 @@
  * Data source today: baked-in SAMPLE_VIEWING. Later: GET /api/viewings/:token.
  * "Request these pieces" sends the selection to the Studio for pricing and invoicing.
  */
+import { PURCHASE_WORDS } from '../v2/commission/doors';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { img } from '../../utils/media';
@@ -399,10 +400,12 @@ const Viewing: React.FC<{ data?: ViewingData }> = ({ data: dataProp }) => {
                 disabled={requesting || requested}
                 className="font-label text-label uppercase tracking-[0.18em] text-bronze-700 border border-bronze-500 px-4 py-2 hover:bg-bronze-200 disabled:opacity-60 transition-colors"
               >
-                {requested ? '✓ Request received' : requesting ? 'Sending…' : 'Request these pieces'}
+                {requested ? 'Request received' : requesting ? 'Sending…' : 'Request these pieces'}
               </button>
             </div>
 
+            {/* A quiet button alone left the person not knowing what happens now: Adrian's own words say it. */}
+            {requested && <p role="status" className="max-w-3xl mx-auto px-6 pb-3 text-sm text-wood-800">{PURCHASE_WORDS.sentNext}</p>}
             {requestError && (
               <p role="alert" className="max-w-3xl mx-auto px-6 pb-3 text-sm text-wood-800">{requestError}</p>
             )}

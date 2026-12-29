@@ -80,7 +80,7 @@ const Conversation: React.FC<{
     ? `Estimate explored: ${est.lines.map((l) => `${l.label}: ${l.value}`).join(', ')}.${est.range ? ` ${ESTIMATE_WORDS.rangeLabel}: ${est.range}.` : ''}`
     : '';
   const message = compose(answers);
-  const vision = [message, estimateText, heldTitles.length ? `Held: ${heldTitles.join(', ')}` : ''].filter(Boolean).join('\n\n');
+  const vision = [message, estimateText, heldTitles.length ? `Saved: ${heldTitles.join(', ')}` : ''].filter(Boolean).join('\n\n');
   const name = (answers.name ?? '').trim();
   const email = (answers.email ?? '').trim();
   const body = {
@@ -266,7 +266,7 @@ const Conversation: React.FC<{
           {showEstimate && est?.chosen && est.range && (
             <div className="v2c-said" data-said-range><dt>{ESTIMATE_WORDS.rangeLabel}</dt><dd className="v2c-said-figure">{est.range}</dd></div>
           )}
-          {heldTitles.length > 0 && <div className="v2c-said" data-held-sent><dt>Held</dt><dd>{heldTitles.join(' · ')}</dd></div>}
+          {heldTitles.length > 0 && <div className="v2c-said" data-held-sent><dt>Saved</dt><dd>{heldTitles.join(' · ')}</dd></div>}
         </dl>
         {said.length === 0 && !reference && <p className="font-body text-sm text-v2-ink-muted">It fills in as you write.</p>}
         {heldTitles.length > 0 && <p className="font-body text-sm text-v2-ink-muted">A request is not a reservation. It starts a conversation.</p>}

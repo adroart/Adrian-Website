@@ -1633,7 +1633,7 @@ test('In your room (S10, S11, 19 December 10:02): ordering sits in the panel wit
   await page.waitForTimeout(700);
   if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
   // The same words and price as the piece's own page (H37).
-  await expect(page.locator('[data-order-link]')).toHaveText(/^(Buy this one|Begin yours|Confirm availability)\$[\d,]+$/);
+  await expect(page.locator('[data-order-link]')).toHaveText(/^(Buy this one|Begin yours|Ask for this one)\$[\d,]+$/);
   await expect(page.locator('[data-order] p')).toHaveCount(0);
   await page.locator('[data-preset="Small"]').click({ force: true });
   await page.locator('[data-custom-width] input').fill('120');
@@ -2098,9 +2098,9 @@ test('Held: a piece is held on the device, shows in the tray, and travels with t
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
   await page.locator('[data-hold]').click();
   await expect(page.locator('[data-hold]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-held-tray]')).toContainText('Held · one work');
+  await expect(page.locator('[data-held-tray]')).toContainText('Saved · one work');
   await page.reload();
-  await expect(page.locator('[data-held-tray]')).toContainText('Held · one work');
+  await expect(page.locator('[data-held-tray]')).toContainText('Saved · one work');
   await page.getByRole('link', { name: 'Ask about these' }).click();
   await expect(page).toHaveURL(/\/commission\/personal/);
   await expect(page.locator('[data-held-tray]')).toHaveCount(0);
@@ -2150,7 +2150,10 @@ test('P25: the story is words under the art, the piece follows the page down and
   await expect(intro).toContainText('Each piece is a light. Each keeper feeds it.');
   await expect(intro).toContainText('When you feed the fire, the fire grows.');
   await expect(page.locator('[data-claim]')).toHaveAttribute('href', /\/door\?piece=/);
-  await expect(page.locator('[data-buy]')).toHaveAttribute('href', '#piece-page');
+  await expect(page.locator('[data-buy]')).toHaveAttribute('href', '#make-it-yours');
+  // On a phone the old address had no place on the page, so the door did nothing.
+  await page.locator('[data-buy]').click();
+  await expect(page.locator('[data-configurator]')).toBeInViewport();
 });
 
 test('P23: the planet rises with the scroll, already moving before it fills the screen', async ({ page }) => {

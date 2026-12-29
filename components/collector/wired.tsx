@@ -534,6 +534,12 @@ const AccountJourney: React.FC<WiredJourneyProps & {
     }
   }, [passingToken, signedIn, incomingPassing, incomingPassingError]);
 
+  /* A keeper came in with six numbers and never made a password, so that is how they come back. */
+  const openSignIn = () => {
+    if (PIECE_IS_KEY()) setAuthMode('code-email');
+    setAuthOpen(true);
+  };
+
   /* someone claimed this piece and its keeper has not answered. The question
      opens by itself, once a visit; the email's link (?answer=1) only has to
      ask for the sign in first. */
@@ -546,7 +552,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
   useEffect(() => {
     if (!arrivedToAnswer || answerSignInAsked.current || !account.isLoaded || signedIn) return;
     answerSignInAsked.current = true;
-    setAuthOpen(true);
+    openSignIn();
   }, [arrivedToAnswer, account.isLoaded, signedIn]);
   useEffect(() => {
     if (!pendingClaim || claimAsked.current || passingToken || step.kind !== 'piece') return;
@@ -1986,7 +1992,7 @@ const AccountJourney: React.FC<WiredJourneyProps & {
           ? { title: identity.title, entries: pastWords.data }
           : placedBefore.length > 0 ? { title: identity.title, line: KEEP.placedLine, entries: placedBefore } : null}
         onBegin={() => setStep({ kind: 'code' })}
-        onSignIn={() => setAuthOpen(true)}
+        onSignIn={openSignIn}
         onWalk={go}
       />
     );

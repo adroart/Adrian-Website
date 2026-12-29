@@ -34,6 +34,17 @@ const secrets = {
   VITE_ART_EXPERIENCE: '1', RESEND_API_KEY: 'practice-only', LETTER_TEST_RECIPIENTS: 'sam@practice.invalid,maya@practice.invalid,mara@practice.invalid', COLLECTOR_LETTERS_SERVICE_KEY: randomBytes(32).toString('hex'),
 };
 
+/** Lets one request happen some days from now, so a walk can wait sixty days in a moment. Per request: walks run side by side. */
+const CLOCK = `import { AsyncLocalStorage } from 'node:async_hooks';
+const later = new AsyncLocalStorage();
+const Today = Date;
+globalThis.Date = class extends Today {
+  constructor(...given) { if (given.length) super(...given); else super(Today.now() + (later.getStore() ?? 0)); }
+  static now() { return Today.now() + (later.getStore() ?? 0); }
+};
+export const onRequest = (context) => later.run(Number(context.request.headers.get('x-practice-days') || 0) * 86400000, () => answer(context));
+`;
+
 function change(file, from, to) {
   const at = path.join(TREE, file);
   const text = readFileSync(at, 'utf8');
@@ -57,6 +68,7 @@ function build() {
       if (text.includes('https://api.resend.com')) writeFileSync(file, text.replaceAll('https://api.resend.com', `http://localhost:${MAIL_PORT}`));
     }
   }
+  change('functions/api/_middleware.js', 'export async function onRequest(', `${CLOCK}async function answer(`);
   writeFileSync(path.join(TREE, '.dev.vars'), `${Object.entries(secrets).map(([k, v]) => `${k}=${v}`).join('\n')}\n`);
   execFileSync(bin('vite'), ['build'], { cwd: TREE, env: { ...quiet, VITE_ART_EXPERIENCE: '1' }, stdio: 'pipe', maxBuffer: 1e8 });
 }
@@ -124,5 +136,14 @@ export async function openStudio(browser) {
     await send(`/api/admin/pieces/${piece.keeperPieceId}/verify-recovery`, { backupDocument: await copy.text(), qualificationKind: 'identity' });
     return piece;
   };
-  return { send, read, register, state: () => context.storageState() };
+  /** The site's daily run, on every day from one to the other. */
+  const days = async (from, to) => {
+    for (let day = from; day <= to; day += 1) {
+      const answer = await context.request.post(`${BASE}/api/collector/letters-runner`, {
+        headers: { 'x-practice-days': String(day), 'X-Collector-Letters-Key': secrets.COLLECTOR_LETTERS_SERVICE_KEY }, data: {},
+      });
+      if (!answer.ok()) throw new Error(`the daily run on day ${day}: ${answer.status()} ${await answer.text()}`);
+    }
+  };
+  return { send, read, register, days, state: () => context.storageState() };
 }

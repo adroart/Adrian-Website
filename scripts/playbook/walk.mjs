@@ -32,6 +32,8 @@ const clear = (page) => page.waitForFunction(() => {
   return true;
 }, null, { timeout: 45000, polling: 500 });
 
+const CALENDAR = new Set(['keeper-gone', 'studio-silence']);
+
 const JOURNEYS = {
   'see-the-art': async ({ phone: get }) => {
     let { page, go, see, button, way, words } = await get();
@@ -39,10 +41,12 @@ const JOURNEYS = {
     await see('art-arrive', { 'The way in': way(/Explore the works/i), Commission: way(/Commission a piece/i) }, { settle: 3000 });
     await way(/Explore the works/i).click();
     await page.waitForURL(/\/creations/);
-    await see('art-three', { Piece: page.locator('[data-three-way]').first(), Every: way(/Or see every work/i) }, { settle: 3500 });
-    await way(/Or see every work/i).click();
+    const every = way(/Or see every work/i);
+    await see('art-three', { Piece: page.locator('[data-three-way]').first() }, { settle: 3500 });
+    await every.scrollIntoViewIfNeeded();
+    await every.click();
     await page.waitForURL(/view=wander/);
-    await see('art-all', { Filters: button('Colour: Every colour'), Families: button('Universal Language'), Made: way(/Most pieces can be made/i) }, { settle: 4500 });
+    await see('art-all', { Filters: button('Colour: Every colour'), Families: button('Universal Language'), Made: way(/Most pieces can be made/i) }, { settle: 2000 });
     // The moving wall keeps a machine without a graphics card busy, so the piece opens on a fresh phone.
     await page.context().close();
     ({ page, go, see, button, way, words } = await get());
@@ -295,6 +299,46 @@ const JOURNEYS = {
     await next.words(/We have written/).waitFor();
     await next.see('alone-wait', { Asked: next.words(/We have written/), Days: next.words(/thirty days/) }, { settle: 1500 });
   },
+  // Sixty silent days: nobody answers for the keeper, and nobody else answers either.
+  'keeper-gone': async ({ phone: get, register, studio, letters }) => {
+    const piece = await register('UL-110');
+    const parent = await get();
+    await parent.keep(piece, person('Ruth', 'Lisbon'));
+    await parent.keepWords('I put this where the morning finds it. Whoever has it next, sit with it before the house wakes.');
+    const child = await get();
+    await child.underside(piece);
+    const ask = child.button('Ask them');
+    await ask.waitFor();
+    await child.field('Your name').fill('Theo Sample');
+    await child.field('Your email').fill('theo@practice.invalid');
+    await child.see('gone-ask', { You: child.field('Your email'), Ask: ask }, { settle: 1500, show: ask });
+    await ask.click();
+    await child.field('The six numbers').fill(await child.sixNumbers('theo@practice.invalid'));
+    await child.words(/We have written/).waitFor();
+    await studio.days(1, 31);
+    await child.read(await child.letterSaying('theo@practice.invalid', /has not answered/));
+    await child.see('gone-asking', { Asking: child.words(/We are still asking/), Day: child.words(/If nobody says no by/) });
+    await studio.days(32, 63);
+    const later = await get({ days: 63 });
+    await later.read(await later.letterSaying('theo@practice.invalid', /You are the keeper of/));
+    const open = later.way('Open the piece');
+    await later.see('gone-yours', { Yours: later.words(/You are the keeper of/), Open: open }, { show: open });
+    const link = new URL(await open.getAttribute('href'));
+    await later.go(link.href.slice(link.origin.length));
+    const email = later.field('Email');
+    await email.fill('theo@practice.invalid');
+    await later.see('gone-enter', { Email: email, Send: later.button('Send code') });
+    const before = letters.filter((one) => one.to === 'theo@practice.invalid').length;
+    await later.button('Send code').click();
+    const numbers = await later.sixNumbers('theo@practice.invalid', before);
+    await later.page.locator('input:visible').first().fill(numbers);
+    await later.button('Sign in').click();
+    const passed = later.button(/Passed to you with the piece/);
+    await later.see('gone-open', { Passed: passed, Tend: later.button(/Add to your piece/) }, { settle: 2500, show: passed });
+    await passed.click();
+    await later.page.locator('[data-passed-words]').first().click();
+    await later.see('gone-read', { Words: later.words(/Whoever has it next/) }, { settle: 2500 });
+  },
   'claim-piece': async ({ phone: get, register }) => {
     const { page, go, see, button, field, words, whoAndWhere, sixNumbers, underside, bare } = await get();
     const writing = () => page.locator('textarea:visible').first();
@@ -506,8 +550,11 @@ try {
       for (const one of phones) await one.context.close();
     }
   };
-  const queue = [...wanted];
+  // A walk that moves the calendar goes last, so its daily run writes no letters into the others.
+  const later = wanted.filter((id) => CALENDAR.has(id));
+  const queue = wanted.filter((id) => !CALENDAR.has(id));
   await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) await walk(queue.shift()); }));
+  for (const id of later) await walk(id);
 } finally {
   await browser.close();
   site.close();
