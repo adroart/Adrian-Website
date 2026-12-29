@@ -30,6 +30,15 @@ export function largeLines(artId: string, own: { reason: string; line: string } 
 }
 
 /**
+ * What he says of the whole series, for a piece that belongs to one: his own
+ * text, word for word, up to where it turns to the other systems and the cards,
+ * which have their own place on Mandala Codes.
+ */
+export function seriesWords(text?: string): string {
+  return (text ?? '').split(' If you want to dive deeper into the knowledge')[0].trim();
+}
+
+/**
  * Under the art, his words first (Adrian, 23:51 16 December 2026: "anytime
  * it's my words and my story that's first and foremost"). In order: his
  * lines in large type (or silence), the story he gave this piece in Studio
@@ -40,7 +49,7 @@ export function largeLines(artId: string, own: { reason: string; line: string } 
  * comes into view, upward only (R25), never replayed.
  */
 const WordsLayer: React.FC<{
-  art: Pick<Artwork, 'id' | 'series' | 'relatedStorySlug' | 'coverImage' | 'longDescription' | 'description'>;
+  art: Pick<Artwork, 'id' | 'series' | 'relatedStorySlug' | 'coverImage' | 'longDescription' | 'description' | 'seriesDescription'>;
 }> = ({ art }) => {
   const location = useLocation();
   const story = usePieceStory(art.id);
@@ -49,6 +58,7 @@ const WordsLayer: React.FC<{
   const resolved = chosen ? resolveStory({ ...art, relatedStorySlug: chosen.slug }, [chosen]) : resolveStory(art, STORIES);
   const lines = largeLines(art.id, resolved);
   const about = (art.longDescription || art.description || '').split(/\n{2,}/).filter(Boolean);
+  const ofSeries = seriesWords(art.seriesDescription);
   const film = story?.film ? asMedia('film', story.film) : resolved?.media.find((m) => m.kind === 'film');
   const voice = story?.voice ? asMedia('voice', story.voice) : resolved?.media.find((m) => m.kind === 'voice');
   const cardUrl = companionCardUrl(art);
@@ -111,6 +121,8 @@ const WordsLayer: React.FC<{
           {about.map((p, i) => <p key={i}>{p}</p>)}
         </div>
       )}
+
+      {ofSeries && <p className="font-body text-base leading-prose text-v2-ink max-w-[62ch]" data-rise data-piece-series>{ofSeries}</p>}
 
       {resolved && (
         <Link to={`/writings/${resolved.story.slug}`} className="group flex items-baseline justify-between gap-4 border-t border-v2-line pt-4" data-rise data-story-read>
