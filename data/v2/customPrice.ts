@@ -10,6 +10,7 @@
  * shows no figure: the visitor arranges a call or contacts Adrian.
  */
 import type { Artwork } from '../../types';
+import { offersFinish, STAINED_LESS, stainedPrice, type Finish } from '../../utils/finish';
 import { formatPrice } from '../../utils/formatPrice';
 import { FULL_ARCHIVE } from '../mockData';
 import { physicalFor } from './experience';
@@ -74,15 +75,18 @@ function priceAt(listed: Listed[], area: number): number {
 }
 
 /** The piece at a chosen width, its height following its own proportions (A43). Null when its shape is not known. */
-export function customQuote(art: Artwork, widthCm: number): CustomQuote | null {
+export function customQuote(art: Artwork, widthCm: number, finish: Finish = 'painted'): CustomQuote | null {
   const shape = sizeChoicesFor(art).filter((c) => c.size !== CUSTOM_SIZE).map((c) => physicalFor(art, c.size)).filter(Boolean).pop();
   if (!shape || !(widthCm > 0)) return null;
   const heightCm = Math.round((shape.heightCm * widthCm) / shape.widthCm);
   const listed = listedPrices(art);
   const exact = listed.find((l) => Math.round(l.widthCm) === Math.round(widthCm));
   const area = widthCm * heightCm;
-  const low = art.series === 'Light Codes' ? null : Math.max(floorRate * area, listed.length ? priceAt(listed, area) : 0);
-  const range = exact ? { low: exact.price, high: exact.price } : low !== null ? { low: up(low), high: up(low * (1 + RANGE_UP)) } : null;
+  const stained = finish === 'stained' && offersFinish(art);
+  const painted = art.series === 'Light Codes' ? null : Math.max(floorRate * area, listed.length ? priceAt(listed, area) : 0);
+  const low = painted !== null && stained ? painted * (1 - STAINED_LESS) : painted;
+  const set = exact ? (stained ? stainedPrice(exact.price) : exact.price) : 0;
+  const range = exact ? { low: set, high: set } : low !== null ? { low: up(low), high: up(low * (1 + RANGE_UP)) } : null;
   const talk = !exact && (!fitsSheet(widthCm, heightCm) || (range !== null && range.high >= TALK_FROM_USD));
   return { widthCm, heightCm, range: talk ? null : range, talk };
 }
