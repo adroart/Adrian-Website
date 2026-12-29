@@ -1321,6 +1321,26 @@ test('after the globe the piece asks one question, and a few words from anywhere
   await expect(layer.locator('[data-glass-card]').last()).toContainText('from afar');
 });
 
+test('the question under the globe never rises over the Atlas words, on any size of window', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  for (const [width, height] of [[1280, 800], [1920, 1080], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const layer = page.locator('[data-your-layer]');
+    const atlas = page.locator('[data-opening-atlas]');
+    await expect(layer).toBeAttached();
+    const top = await layer.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate((y) => window.scrollTo(0, y), top - height * 0.8);
+    // Still there to read as the question comes into view, and wholly above it.
+    await expect.poll(() => atlas.evaluate((el) => Number(getComputedStyle(el.parentElement!).opacity))).toBe(1);
+    await expect.poll(async () => {
+      const words = (await atlas.boundingBox())!;
+      const next = await layer.evaluate((el) => Math.min(...[...el.querySelectorAll('.v2-your-layer-art, h2, textarea')].map((n) => n.getBoundingClientRect().top)));
+      return next - (words.y + words.height);
+    }, { message: `${width}x${height}` }).toBeGreaterThan(0);
+  }
+});
+
 test('the opening piece forms out of particles as it scrolls in, then its photograph takes over (R21)', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page, FIXTURE_B);
