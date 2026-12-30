@@ -33,7 +33,7 @@ describe('H14: one configurator, buy this one or begin yours', () => {
     assert.equal(c.price, 3000);
     assert.equal(c.note, 'At a shop in Canggu, Bali');
   });
-  it('begins a made size with its published price and promises no time (S14)', () => {
+  it('begins a made size with its published price and promises no time (S17)', () => {
     const c = configFor(doorways, '29 cm', 150, counted, true);
     assert.equal(c.path, 'make');
     assert.equal(c.action, 'Begin yours');

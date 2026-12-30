@@ -2064,7 +2064,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-take-down:hover { background: var(--color-v2-ground); }
 @media (hover: none) { .v2-take-down { opacity: 1; } }
 .v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
-/* On a touch screen the size line does this work, so nothing sits on the art (S16). */
+/* On a touch screen the size line does this work, so nothing sits on the art (S14). */
 @media (hover: none) { .v2-resize { display: none; } }
 .v2-let-go { font-size: var(--v2-text-label); }
 /* How it is made, as a door beside the piece (components/v2/piece/MakingDoor.tsx, H14). */
@@ -3650,7 +3650,7 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 
 /* The certificate, under the buying button (H35): the piece lit, and two lines beside it. */
 
-/* In the room every control stands around the picture and none on it (Adrian, 30 December 2026, S16): a strip over it
+/* In the room every control stands around the picture and none on it (Adrian, 30 December 2026, S14): a strip over it
    with the way back to buy, a line under it saying what it is, then on a phone one low drawer and one bar. */
 .v2-place { display: flex; flex-direction: column; }
 .v2-place-strip { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1rem; flex: none; }
@@ -3659,9 +3659,7 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 .v2-place-back:hover .v2-place-back-mark { transform: translateX(-3px); }
 .v2-place-back-word { display: block; font-family: var(--font-label); font-size: 0.8125rem; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.35; color: var(--color-v2-title); white-space: nowrap; }
 .v2-place-back-name { display: block; font-family: var(--font-label); font-size: var(--v2-text-label); line-height: 1.35; color: var(--color-v2-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.v2-place-tools { display: flex; align-items: center; gap: 1.5rem; flex: none; }
-.v2-place-tools .v2-chip-word { min-height: 2.75rem; }
-.v2-place-tools .v2-order-go { padding: 0.5rem 1rem; }
+.v2-place-tools { display: flex; align-items: stretch; gap: 0.75rem; flex: none; }
 .v2-place-caption { display: flex; align-items: center; padding: 0 1rem; }
 .v2-place-caption p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v2-chosen { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -3699,10 +3697,8 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 .v2-row-word[aria-pressed='true'] { color: var(--color-v2-title); border-color: var(--color-v2-title); }
 .v2-row-art li, .v2-row-art .v2-room-pick { flex: none; width: 3.25rem; }
 .v2-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.75rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
-.v2-foot .v2-side-tabs { flex: none; border: 0; padding: 0; background: none; }
-.v2-foot .v2-side-tab { min-width: 3.1rem; min-height: 2.75rem; padding: 0 0.4rem; letter-spacing: 0.1em; }
-.v2-foot .v2-order { flex: 1 1 auto; min-width: 0; max-width: 15rem; }
-.v2-foot .v2-order-go { flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-height: 2.9rem; padding: 0.3rem 0.5rem; letter-spacing: 0.06em; line-height: 1.25; font-size: 0.8125rem; }
+.v2-foot .v2-order { flex: 1 1 auto; min-width: 0; }
+.v2-foot .v2-order-go { align-items: center; min-height: 2.75rem; padding: 0.3rem 1rem; }
 .v2-place-phone .v2-place-caption p, .v2-place-phone .v2-honest-note { font-size: 0.75rem; letter-spacing: 0; }
 /* A finger's 44px reach on the size line: the line and its marks stay in the middle of it. */
 @media (pointer: coarse) {
@@ -3714,20 +3710,48 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
   button.v2-take-down:not(.sr-only) { min-height: 0; min-width: 0; }
 }
 /* A low window (a phone on its side): the panel scrolls as one. */
-@media (max-height: 560px) { .v2-side-body { overflow-y: auto; } .v2-side-body > .v2-side-list { flex: none; overflow: visible; } }
+@media (max-height: 560px) { .v2-side-body { overflow-y: auto; } .v2-side-body > .v2-side-list { flex: none; overflow: visible; order: 2; } }
 .v2-drawer .v2-size-rows { gap: 0.1rem; }
 .v2-row-art { padding-block: 9px 2px; margin-top: -0.6rem; }
 .v2-drawer .v2-row-art .v2-wall-pick { width: 3.25rem; height: 3.25rem; }
 .v2-place-phone .v2-place-strip { gap: 0.75rem; }
-.v2-place-phone .v2-place-tools { gap: 0.9rem; }
-.v2-place-phone .v2-chip-word { letter-spacing: 0.1em; }
+.v2-place-phone .v2-place-tools { gap: 0.5rem; }
 .v2-place-phone.v2-place-full { justify-content: center; }
-.v2-place-alone { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 5; padding: 0.7rem 1rem; color: var(--color-v2-title); background: color-mix(in srgb, var(--color-v2-ground) 80%, transparent); }
+.v2-place-alone { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 5; background: color-mix(in srgb, var(--color-v2-ground) 80%, transparent); }
 @media (prefers-reduced-motion: reduce) { .v2-drawer-body { animation: none; } }
 .v2-price-words { text-transform: none; letter-spacing: 0.01em; white-space: nowrap; }
 .v2-order-go > span { white-space: nowrap; }
 .v2-order-go { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .v2-order-go > span:only-child { margin-inline: auto; }
+/* S16 (Adrian, 30 December 2026: "day and evening like buttons very clearly", Room and Art "on the same area", the
+   close at the upper right, and a zoom). One row of plain buttons: a line round each, the chosen one filled. */
+.v2-place .v2-side-tabs { flex: none; gap: 0; padding: 0; border: 0; background: none; }
+.v2-place .v2-side-tab, .v2-tool, .v2-zoomer { min-height: 2.5rem; border: 1px solid color-mix(in srgb, var(--color-v2-ink) 34%, transparent); }
+.v2-place .v2-side-tab { min-width: 0; padding: 0 0.7rem; letter-spacing: 0.08em; color: var(--color-v2-ink); }
+.v2-place .v2-side-tab + .v2-side-tab { margin-left: -1px; }
+.v2-place .v2-side-tab:hover, .v2-tool:hover { background: color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-place .v2-side-tab[aria-pressed='true'], .v2-place .v2-side-tab[aria-expanded='true'] { position: relative; color: var(--color-v2-ground); background: var(--color-v2-title); border-color: var(--color-v2-title); box-shadow: none; }
+.v2-tool { padding: 0 0.85rem; font-family: var(--font-label); font-size: var(--v2-text-label); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--color-v2-ink); transition: background 0.25s; }
+.v2-place-tools .v2-order-go { min-height: 2.5rem; padding: 0.4rem 1rem; }
+.v2-zoomer { display: flex; align-items: stretch; font-family: var(--font-label); color: var(--color-v2-ink); }
+.v2-zoomer button { width: 2.25rem; display: grid; place-items: center; font-family: var(--font-display); font-weight: 300; font-size: 1.5rem; line-height: 1; color: var(--color-v2-title); transition: background 0.2s; }
+.v2-zoomer button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-zoomer button:disabled { color: var(--color-v2-ink-muted); opacity: 0.45; }
+.v2-zoomer span { align-self: center; padding: 0 0.35rem; font-size: var(--v2-text-label); letter-spacing: 0.08em; text-transform: uppercase; }
+.v2-stage { touch-action: none; -webkit-user-select: none; user-select: none; }
+.v2-stage-close, .v2-stage-close .v2-room-work { cursor: grab; }
+.v2-stage-close:active, .v2-stage-close:active .v2-room-work { cursor: grabbing; }
+.v2-room-evening .v2-piece-sharp { filter: brightness(0.86) sepia(0.12); }
+.v2-place .v2-side { background: var(--color-v2-ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.v2-side-head { display: flex; align-items: center; gap: 0.75rem; }
+.v2-side-body { padding-top: 0; }
+.v2-side-close { margin: 0 -0.75rem 0 auto; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; font-family: var(--font-display); font-weight: 300; font-size: 1.75rem; line-height: 1; color: var(--color-v2-title); transition: background 0.2s; }
+.v2-side-close:hover { background: color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-side-foot { display: flex; flex-direction: column; gap: 1rem; padding-top: 1.1rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 14%, transparent); }
+.v2-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.75rem; }
+.v2-bar .v2-side-tab { min-height: 2.75rem; }
+.v2-place-phone .v2-tool { padding: 0 0.65rem; }
+@media (max-width: 380px) { .v2-zoomer span { display: none; } .v2-zoomer button { width: 2.5rem; } .v2-bar .v2-side-tab { padding: 0 0.5rem; letter-spacing: 0.04em; } }
 [data-configurator] { scroll-margin-top: 5rem; }
 
 /* The piece, its tabs and its plaque are one object (H40, components/v2/piece/PieceSides.tsx): everything under the
