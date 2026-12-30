@@ -38,7 +38,7 @@ import { pieceFacts } from '../piece/pieceFacts';
  * original (S2).
  */
 
-/** How soon a piece on hand is with you. Anything made is timed in the conversation, never promised here (Adrian, 24 December 2026, S14). */
+/** How soon a piece on hand is with you. Anything made is timed in the conversation, never promised here (Adrian, 24 December 2026, S17). */
 export const READY_IN = 'About two weeks';
 /** The largest custom size the slider offers, in cm. */
 export const CUSTOM_MAX_CM = 300;

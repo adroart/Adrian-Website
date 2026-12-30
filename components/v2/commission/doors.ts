@@ -96,7 +96,7 @@ export const INQUIRE_WORDS = {
 /** WhatsApp from the live inquiry page, international format without +. */
 export const WHATSAPP_NUMBER = '18313259164';
 
-/** The live page's common questions. How long things take is in Adrian's own words of 24 December 2026 (canon S14). */
+/** The live page's common questions. How long things take is in Adrian's own words of 24 December 2026 (canon S17). */
 export const COMMON_QUESTIONS = [
   {
     q: 'How long does a commission take?',

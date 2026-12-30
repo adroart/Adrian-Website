@@ -123,6 +123,7 @@ Each of these is walked by a script on a practice copy, with a real screen for e
 | keeper-gone | "Its keeper is gone, and the piece is with me now": sixty silent days, then theirs, with the words left in it | `art:part:piece` `art:part:plate` `art:part:account` `art:part:keeper` `art:part:ledger` | `scripts/playbook/walk.mjs` |
 | its-lights | "My piece has lights. Turn them on, or tell me why it is dark": from its page to the light controls, and from its plate to help | `art:part:piece` `art:part:keeper` `art:part:plate` | `scripts/playbook/walk.mjs`; Lightweaver walks its own side |
 | guest-words | "I want to leave words for this piece": from the code beside a piece to words in its fire | `art:part:piece` `art:part:gateway` `art:part:hearth` `art:part:light` | `scripts/playbook/walk.mjs` |
+| words-from-anywhere | "I am not near this piece. I want to leave words for it": from a piece's page to words in the layer left from anywhere (G89) | `art:part:piece` | `scripts/playbook/walk.mjs` |
 | behind-my-card | "I want to see the piece behind my card": from a card to its piece and back | `art:part:work` `art:part:card-link` | `scripts/playbook/walk.mjs` |
 
 ## The gaps

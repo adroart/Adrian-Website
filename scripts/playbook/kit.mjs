@@ -124,11 +124,28 @@ export async function phone(browser, out, steps, { state, days = 0 } = {}) {
     await button(/Closed to new words/i).click();
     await button(/Open to guests/i).waitFor();
   };
+  /** From a scan to what comes after the first screen: someone to answer, or your own words when nobody has written yet. */
   const toTheFire = async (piece) => {
     await go(`/wall/${piece.publicCode}?here`);
     await words(/^(tap|click) to go on$/i).waitFor();
-    for (let i = 0; i < 2; i += 1) { await page.waitForTimeout(1800); await page.mouse.click(195, 520); }
-    await button(/Leave your mark/i).waitFor();
+    await page.waitForTimeout(1800);
+    await page.mouse.click(195, 520);
+    const turn = page.locator('#found-answer, #found-words').first();
+    // With nobody to answer, one more quiet screen comes first.
+    if (!await turn.waitFor({ timeout: 4000 }).then(() => true, () => false)) await page.mouse.click(195, 520);
+    await turn.waitFor();
+  };
+  /** A guest's whole visit in one go, for when somebody has to have been there before. */
+  const guestWas = async (piece, name, said) => {
+    await toTheFire(piece);
+    await page.locator('#found-words').fill(said);
+    await page.locator('[data-found-next]').click();
+    await field(/first name/).fill(name);
+    await page.locator('[data-found-to-hold]').click();
+    await words(/Hold to give it/i).waitFor();
+    await page.waitForTimeout(2500);
+    await holdToGive();
+    await page.locator('[data-found-left]').waitFor();
   };
   const holdToGive = async () => {
     const hold = words(/Hold to give it/i);
@@ -136,5 +153,5 @@ export async function phone(browser, out, steps, { state, days = 0 } = {}) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down(); await page.waitForTimeout(1600); await page.mouse.up();
   };
-  return { keepWords, openFire, toTheFire, holdToGive, page, context, go, button, way, field, words, see, sixNumbers, letterSaying, read, underside, whoAndWhere, lightIt, fourScreens, keep, bare };
+  return { keepWords, openFire, toTheFire, guestWas, holdToGive, page, context, go, button, way, field, words, see, sixNumbers, letterSaying, read, underside, whoAndWhere, lightIt, fourScreens, keep, bare };
 }
