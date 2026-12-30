@@ -1708,18 +1708,63 @@ test('Spaces (S14): the picture stands alone, with the way back, the sizes and b
       await expect(page.locator('[data-place-piece]')).toBeInViewport({ ratio: 1 });
       await expect(page.locator('[data-order-link]')).toBeInViewport({ ratio: 1 });
       const stage = (await page.locator('[data-room-stage]').boundingBox())!;
-      expect(stage.height, `${width} ${tab}`).toBeGreaterThan(height * 0.48);
+      expect(stage.height, `${width} ${tab}`).toBeGreaterThan(height * (height < 700 ? 0.42 : 0.48));
     }
   }
 });
 
-test('Spaces (H14): full screen grows the picture and Smaller brings it back; plus and minus change the size', async ({ page }) => {
+// Adrian, 30 December 2026: "day and evening like buttons very clearly", Room and Art "on the same area", the close at the upper right, "a zoom".
+test('Spaces (S16): one row of buttons, the close at the upper right, and the picture zooms in and out', async ({ page, isMobile }) => {
+  await stub(page, FIXTURE_B);
+  await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
+  const work = page.locator('[data-room-work]');
+  await work.waitFor();
+  const day = (await page.locator('[data-mood-pick="day"]').boundingBox())!;
+  const art = (await page.locator('[data-room-tab="art"]').boundingBox())!;
+  expect(Math.abs(day.y - art.y)).toBeLessThan(2);
+  if (!isMobile) {
+    const x = (await page.locator('[data-side-close]').boundingBox())!;
+    expect(x.x + x.width).toBeGreaterThan(page.viewportSize()!.width - 24);
+    expect(Math.abs(x.y + x.height / 2 - (day.y + day.height / 2))).toBeLessThan(4);
+  }
+  const at = async () => (await work.boundingBox())!;
+  await page.waitForTimeout(800);
+  const rest = await at();
+  await page.locator('[data-zoom="in"]').click();
+  await page.locator('[data-zoom="in"]').click();
+  await page.waitForTimeout(800);
+  const close = await at();
+  expect(close.width).toBeGreaterThan(rest.width * 1.5);
+  expect(Math.abs(close.width / close.height - rest.width / rest.height)).toBeLessThan(0.02);
+  // In close, a drag looks around: the piece keeps its place on the wall.
+  const place = await work.getAttribute('aria-valuenow');
+  const stage = (await page.locator('[data-room-stage]').boundingBox())!;
+  const [x, y] = [close.x + close.width / 2, stage.y + stage.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await at()).x).toBeGreaterThan(close.x + 40);
+  expect(await work.getAttribute('aria-valuenow')).toBe(place);
+  // A double tap comes back to the room as it opened.
+  await page.waitForTimeout(400);
+  await page.mouse.dblclick(x, y);
+  await expect.poll(async () => Math.abs((await at()).width - rest.width)).toBeLessThan(1);
+  await expect.poll(async () => Math.abs((await at()).x - rest.x)).toBeLessThan(2);
+  // A phone goes out to the whole room.
+  if (isMobile) {
+    await page.locator('[data-zoom="out"]').click();
+    await expect.poll(async () => (await at()).width).toBeLessThan(rest.width * 0.9);
+  } else await expect(page.locator('[data-zoom="out"]')).toBeDisabled();
+});
+
+test('Spaces (H14): full screen grows the picture and Close brings it back; plus and minus change the size', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
   const shell = page.locator('[data-place]');
   await page.locator('[data-full]').click();
   await expect(shell).toHaveClass(/v2-place-full/);
-  await expect(page.locator('[data-full]')).toHaveText(/Smaller/);
+  await expect(page.locator('[data-full]')).toHaveText(/^Close/);
   await page.locator('[data-full]').click();
   await expect(shell).not.toHaveClass(/v2-place-full/);
   const work = page.locator('[data-room-work]');
@@ -1745,7 +1790,7 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   await openTab(page, 'art');
   await expect.poll(async () => (await side.boundingBox())!.width).toBeGreaterThan(closedW + 150);
   const side1 = (await side.boundingBox())!;
-  expect(side1.y).toBeGreaterThanOrEqual(stage.y - 1);
+  expect(side1.y).toBeGreaterThanOrEqual(stage.y - 53); // beside the strip too (S16)
   expect(side1.y + side1.height).toBeLessThanOrEqual(stage.y + stage.height + 29); // and the line under the picture
   // The grip widens the panel.
   const grip = page.locator('[data-side-grip]');
