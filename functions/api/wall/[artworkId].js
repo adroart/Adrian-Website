@@ -1,13 +1,15 @@
 /**
  * A piece's wall (migration 063, functions/api/_lib/pieceWall.js).
  *
- * GET  /api/wall/<artworkId>[?before=<iso>]   public: the posts and their answers
+ * GET  /api/wall/<artworkId>[?before=<iso>][&layer=here|anywhere]   public: the posts and their answers
+ *   `layer` reads one of a work's two layers (G89): left in front of the piece, or from anywhere.
  * POST /api/wall/<artworkId>                  signed in:
- *   { action: 'post', body, parentId? }        leave words, or answer a post
+ *   { action: 'post', body, parentId?, here? } leave words, or answer a post; `here` when standing with the piece
+ *                                              leaving your own asks for an answer first (answer_first)
  *   { action: 'remove', postId }               take your own words down
  *   { action: 'flag', postId }                 mark a post for whoever looks after it
- * POST /api/wall/<AR-code> with no account (migration 065, Adrian 23 December 2026):
- *   { action: 'guest-post', body, name?, instagram?, website?, email?, fax? }   a guest leaves words on a piece's fire
+ * POST with no account (migration 065, Adrian 23 December 2026; on a work's page too since G89):
+ *   { action: 'guest-post', body, parentId?, here?, name?, instagram?, website?, email?, fax? }   a guest leaves words, or answers
  *   { action: 'remove', postId }               a guest takes their own words down
  *   Both carry the X-Fire-Guest header: the random token the guest's device keeps.
  *   `fax` is a field no person sees; a machine that fills it is thanked and dropped.
@@ -30,6 +32,8 @@ import { jsonResponse, verifyRequest, requireUser } from '../_lib/auth.js';
 import { clientErrorCode } from '../_lib/clientError.js';
 import { clientIp } from '../_lib/ratelimit.js';
 import {
+  LAYERS,
+  assertAnswered,
   flagWallPost,
   guestIdFor,
   ipHashFor,
@@ -50,12 +54,12 @@ import { isAdminEmail } from '../_lib/staff.js';
 import { isV2Request } from '../../gallery.js';
 
 const FIELDS = {
-  post: { required: ['action', 'body'], optional: ['parentId'] },
+  post: { required: ['action', 'body'], optional: ['parentId', 'here'] },
   remove: { required: ['action', 'postId'], optional: [] },
   flag: { required: ['action', 'postId'], optional: [] },
   'keep-remove': { required: ['action', 'postId', 'abuse'], optional: [] },
   'keep-fire': { required: ['action', 'open'], optional: [] },
-  'guest-post': { required: ['action', 'body'], optional: ['name', 'instagram', 'website', 'email', 'fax'] },
+  'guest-post': { required: ['action', 'body'], optional: ['parentId', 'here', 'name', 'instagram', 'website', 'email', 'fax'] },
   'keep-remove-link': { required: ['action', 'postId', 'link', 'abuse'], optional: [] },
   write: { required: ['action', 'postId', 'from', 'words'], optional: ['name', 'fax'] },
   letters: { required: ['action', 'postId', 'token', 'allow'], optional: [] },
@@ -72,7 +76,7 @@ async function isStudio(env, auth) {
 
 export function wallErrorStatus(code) {
   if (code === 'wall_not_found' || code === 'post_not_found') return 404;
-  if (['email_not_verified', 'fire_closed', 'not_keeper', 'before_your_time', 'guests_not_here', 'letters_link_invalid', 'letters_closed'].includes(code)) return 403;
+  if (['email_not_verified', 'fire_closed', 'not_keeper', 'before_your_time', 'answer_first', 'letters_link_invalid', 'letters_closed'].includes(code)) return 403;
   if (code === 'wall_slow_down') return 429;
   if (code === 'db_not_configured' || code === 'wall_unavailable' || ['guests_unavailable', 'ways_unavailable', 'letters_unavailable', 'letter_failed'].includes(code)) return 503;
   return 400;
@@ -103,9 +107,11 @@ export async function onRequest({ request, env, params, waitUntil }) {
   try {
     if (request.method === 'GET') {
       // Reading needs no account; a signed in reader is told which posts are theirs.
-      const before = new URL(request.url).searchParams.get('before');
+      const query = new URL(request.url).searchParams;
+      const before = query.get('before');
+      const layer = LAYERS.includes(query.get('layer')) ? query.get('layer') : null;
       // The words left for this piece on Mandala Codes stand in the same fire (J16), on its first page.
-      const elsewhere = !before && isWallWork(artworkId) ? readMandalaWords(artworkId) : [];
+      const elsewhere = !before && layer !== 'here' && isWallWork(artworkId) ? readMandalaWords(artworkId) : [];
       const viewer = await verifyRequest(request, env).catch(() => null);
       const guest = viewer?.userId ? null : await guestIdFor(request.headers.get('X-Fire-Guest'));
       const wall = await readWall(env, {
@@ -113,6 +119,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
         viewer: viewer?.userId ?? guest,
         studio: await isStudio(env, viewer),
         before,
+        layer,
       });
       return jsonResponse(gatherWords(wall, await elsewhere), { status: 200, headers: { 'Cache-Control': 'no-store' } }, request, env);
     }
@@ -137,12 +144,18 @@ export async function onRequest({ request, env, params, waitUntil }) {
     }
     // A guest with no account (G62): they leave words on a piece's fire, and take their own down.
     const token = request.headers.get('X-Fire-Guest');
+    const here = typeof body.here === 'boolean' ? body.here : null;
+    const parentId = body.parentId ?? null;
     const signedIn = await verifyRequest(request, env).catch(() => null);
     if (!signedIn?.userId && token && GUEST_ACTIONS.has(body.action)) {
       let result;
       if (body.action === 'guest-post') {
+        const writerId = await guestIdFor(token);
+        if (parentId === null && writerId) await assertAnswered(env, { writerId, artworkId, here });
         result = await postAsGuest(env, {
           token,
+          parentId,
+          here,
           name: body.name ?? null,
           instagram: body.instagram ?? null,
           website: body.website ?? null,
@@ -169,12 +182,14 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const keeping = { userId: auth.userId, studio, key: artworkId, now };
     let result;
     if (body.action === 'post') {
+      if (parentId === null) await assertAnswered(env, { writerId: auth.userId, artworkId, here, studio });
       result = await postToWall(env, {
         userId: auth.userId,
         emailVerified: auth.user?.emailVerified === true || auth.user?.emailVerified === 1,
         artworkId,
         body: body.body,
-        parentId: body.parentId ?? null,
+        parentId,
+        here,
         studio,
         now,
       });

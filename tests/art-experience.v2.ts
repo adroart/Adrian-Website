@@ -273,7 +273,7 @@ test('crossings carry the piece: its card on Mandala Codes, its light on the Atl
   // The way back is kept for the whole visit, in every room, and back on the piece itself.
   await page.goto('/creations/UL-102?side=card&from=mandalacodes&card=48');
   await expect(page.locator('[data-reading-return="48"]')).toHaveCount(1);
-  for (const path of ['/atlas', '/creations', '/writings', '/wall/UL-102']) {
+  for (const path of ['/atlas', '/creations', '/writings', '/wall/UL-102?here']) {
     await page.goto(path);
     await expect(page.locator('[data-reading-return]'), path).toHaveAttribute('href', 'https://mandalacodes.com/universal-language/48');
   }
@@ -283,7 +283,7 @@ test('crossings carry the piece: its card on Mandala Codes, its light on the Atl
   // A work outside the 64 has no card, so it has no side for one.
   await page.goto('/creations/SIG-105');
   await expect(page.locator('h1')).toBeVisible();
-  await expect(page.locator('[data-side-tab]')).toHaveText(['The piece', 'How it’s made']);
+  await expect(page.locator('[data-side-tab]')).toHaveText(['The piece', 'How it’s made', 'Its words']);
 
   // A card alone opens the Atlas on the piece it is, and the way out to Mandala Codes carries that piece.
   await page.goto('/atlas?from=mandalacodes&card=1');
@@ -458,7 +458,7 @@ test('H40: tabs joined to the foot of the art turn it over to how it is made and
   await page.goto('/creations/doorways-of-the-unknown-48?size=90+cm');
   const tabs = page.locator('[data-side-tab]');
   const art = page.locator('.v2-piece-art');
-  await expect(tabs).toHaveText(['The piece', 'How it’s made', 'Its card']);
+  await expect(tabs).toHaveText(['The piece', 'How it’s made', 'Its card', 'Its words']);
   await expect(art).toBeVisible();
   // One object: the art, its tabs and its plaque share one width and touch.
   const [a, t, p] = await Promise.all([art, page.locator('[data-piece-tabs]'), page.locator('[data-piece-plaque]')].map(async (l) => (await l.boundingBox())!));
@@ -2027,7 +2027,7 @@ test('P35: the making is one process, not a page for every piece', async ({ page
   await expect(page.locator('[data-piece-back="made"] [data-feature="made"]')).toHaveAttribute('href', '/making');
   await page.goto('/creations/LC-100');
   await expect(page.locator('[data-piece-plaque]')).toBeVisible();
-  await expect(page.locator('[data-side-tab]')).toHaveCount(0);
+  await expect(page.locator('[data-side-tab]')).toHaveText(['The piece', 'Its words']);
 });
 
 test('the commission doors stand on existing photographs, say what to expect, and send the door', async ({ page }) => {

@@ -7,6 +7,7 @@ import { cardUrl as urlOfCard, currentReading } from '../../../utils/reading';
 import { companionCardUrl, contextualCardReturn, ulCardNumber } from '../../../utils/universalLanguage';
 import HexagramMark from '../foundation/HexagramMark';
 import { useReducedMotion } from '../foundation/useReducedMotion';
+import WordsSide from './WordsSide';
 import PieceFeatures, { OPENING_STEPS, type PieceFeature } from '../opening/PieceFeatures';
 
 /**
@@ -15,7 +16,7 @@ import PieceFeatures, { OPENING_STEPS, type PieceFeature } from '../opening/Piec
  * they know they're on the piece and then they know they can go to the other ones"). The tabs are joined to the
  * foot of the art. Choosing one turns the piece over, in depth and at its true shape, to that side.
  */
-export type Side = 'piece' | 'made' | 'card';
+export type Side = 'piece' | 'made' | 'card' | 'words';
 
 /** His five steps, for a piece his process makes: cut in wood and painted. Crystals only where the piece carries or is offered them. */
 export function stepsFor(art: Pick<Artwork, 'series' | 'material'>): PieceFeature[] {
@@ -29,6 +30,8 @@ export function sidesFor(art: Pick<Artwork, 'series' | 'material' | 'coverImage'
   const out: Side[] = ['piece'];
   if (stepsFor(art).length > 0) out.push('made');
   if (companionCardUrl(art)) out.push('card');
+  // Every piece takes words (G89).
+  out.push('words');
   return out;
 }
 
@@ -77,7 +80,7 @@ export function useTurn(ref: React.RefObject<HTMLElement | null>, side: Side, si
   return shown.current.pieceId === pieceId ? face : side;
 }
 
-const NAMES: Record<Side, string> = { piece: 'The piece', made: 'How it’s made', card: 'Its card' };
+const NAMES: Record<Side, string> = { piece: 'The piece', made: 'How it’s made', card: 'Its card', words: 'Its words' };
 
 const Mark: React.FC<{ side: Side; card: number | null }> = ({ side, card }) => {
   if (side === 'card') return card ? <HexagramMark card={card} /> : null;
@@ -85,6 +88,7 @@ const Mark: React.FC<{ side: Side; card: number | null }> = ({ side, card }) => 
     <svg viewBox="0 0 24 24" aria-hidden="true">
       {side === 'piece'
         ? <><rect x="4" y="4" width="16" height="16" /><circle cx="12" cy="12" r="5" /><path d="M12 4v16M4 12h16" /></>
+        : side === 'words' ? <><path d="M3.5 5h12v8.5H9L5.8 16.6v-3.1H3.5Z" /><path d="M18.2 9h2.3v8.5h-2.3v3.1L15 17.5h-4.2" /></>
         : <><path d="M12 4 20.5 8.5 12 13 3.5 8.5Z" /><path d="M3.5 12.2 12 16.7l8.5-4.5" /><path d="M3.5 15.9 12 20.4l8.5-4.5" /></>}
     </svg>
   );
@@ -184,6 +188,7 @@ export const BackSide: React.FC<{ art: Artwork; face: Side; sides: Side[] }> = (
   return (
     <div className="v2-turned" data-piece-back={face}>
       {face === 'made' && <PieceFeatures work={art} steps={steps} autoPlay />}
+      {face === 'words' && <WordsSide key={art.id} art={art} />}
       {face === 'card' && <CardSide key={art.id} art={art} reading={reading} />}
     </div>
   );

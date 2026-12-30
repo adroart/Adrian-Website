@@ -23,7 +23,8 @@ import {
   writeToGuest,
 } from '../functions/api/_lib/pieceWall.js';
 import { answerGuestLetters, cleanEmail, cleanWebsite, lettersToken } from '../functions/api/_lib/guestWays.js';
-import { wallErrorStatus } from '../functions/api/wall/[artworkId].js';
+import { onRequest as wallRequest, wallErrorStatus } from '../functions/api/wall/[artworkId].js';
+import { toAnswer } from '../utils/pieceWall.ts';
 import { GUEST_FEEDING_CAP, feedingActs } from '../utils/resonantGrid.ts';
 
 /*
@@ -196,6 +197,80 @@ describe('the card that stands beside the piece', async () => {
   });
 });
 
+describe('two layers of words on every piece (Adrian, 30 December 2026, G89)', () => {
+  const token = (who: string) => `layer-token-${who}-aaaaaaaaaaaaaaaa`;
+  const ask = async (env: object, method: string, path: string, who?: string, body?: unknown) => {
+    const url = `https://v2.adrian-website-421.pages.dev/api/wall/${path}`;
+    const response = await wallRequest({
+      request: new Request(url, { method, headers: { 'Content-Type': 'application/json', ...(who ? { 'X-Fire-Guest': token(who) } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }),
+      env, params: { artworkId: path.split('?')[0] },
+    } as never);
+    return { status: response.status, body: await response.json() as any };
+  };
+  const leave = (env: object, who: string, body: string, more: Record<string, unknown> = {}, key = 'UL-103') => ask(env, 'POST', key, who, { action: 'guest-post', body, here: false, ...more });
+  const layer = async (env: object, which: string, key = 'UL-103') => (await ask(env, 'GET', `${key}?layer=${which}`, 'me')).body.posts;
+
+  it('anyone leaves words on a piece with no account; the next person answers someone first, once for each of their own', async () => {
+    const { env } = setup();
+    assert.equal((await leave(env, 'ana', 'I keep coming back.', { name: 'Ana' })).status, 200);
+    const refused = await leave(env, 'ben', 'Mine.');
+    assert.deepEqual([refused.status, refused.body.error], [403, 'answer_first']);
+    const [first] = await layer(env, 'anywhere');
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal((await leave(env, 'ben', 'Me too.', { parentId: first.id })).status, 200);
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal((await leave(env, 'ben', 'Mine.')).status, 200);
+    assert.equal((await leave(env, 'ben', 'Another.')).body.error, 'answer_first');
+    const posts = await layer(env, 'anywhere');
+    assert.deepEqual(posts.map((p: any) => p.body).sort(), ['I keep coming back.', 'Mine.']);
+    assert.equal(posts.find((p: any) => p.id === first.id).answers[0].body, 'Me too.');
+    assert.equal(posts[0].writer.afar, true);
+  });
+
+  it('keeps the two apart: only words left standing there are in front of it, and nobody answers before the first of those', async () => {
+    const { env } = setup();
+    await leave(env, 'ana', 'From far away.');
+    assert.equal((await leave(env, 'ben', 'I am here.', { here: true })).status, 200);
+    assert.deepEqual((await layer(env, 'here')).map((p: any) => [p.body, p.writer.afar]), [['I am here.', undefined]]);
+    assert.deepEqual((await layer(env, 'anywhere')).map((p: any) => p.body), ['From far away.']);
+    assert.equal((await ask(env, 'GET', 'UL-103')).body.posts.length, 2);
+  });
+
+  it('a piece\'s open fire is read in front of it, and answered from the page into that same fire; a closed one is not shown', async () => {
+    const { env } = setup();
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: true, now: T(1) });
+    await leave(env, 'ana', 'By the window.', { here: true }, HOME);
+    const [post] = await layer(env, 'here', 'UL-102');
+    assert.deepEqual([post.body, post.book], ['By the window.', HOME]);
+    await leave(env, 'ben', 'I can see it.', { parentId: post.id }, HOME);
+    const [again] = await layer(env, 'here', 'UL-102');
+    assert.equal(again.answers[0].writer.afar, true);
+    // Whoever holds the piece can still take that answer down.
+    assert.deepEqual(await keeperRemoveWallPost(env, { userId: 'auth-a', key: HOME, postId: again.answers[0].id, abuse: 'spam', now: new Date().toISOString() }), { removed: true });
+    await setPieceFire(env, { userId: 'auth-a', key: HOME, open: false, now: T(9) });
+    assert.deepEqual(await layer(env, 'here', 'UL-102'), []);
+  });
+
+  it('takes no web address from anywhere, and no answer to words on another piece', async () => {
+    const { env } = setup();
+    assert.equal((await leave(env, 'ana', 'Visit cheap-pills.com now')).body.error, 'no_addresses');
+    assert.equal((await leave(env, 'ana', 'It slowed me down.It is quiet.')).status, 200);
+    const [post] = await layer(env, 'anywhere');
+    assert.equal((await leave(env, 'ben', 'Hello.', { parentId: post.id }, 'UL-104')).status, 404);
+  });
+
+  it('asks for an answer to whoever has waited longest, and stops asking once they have answered', () => {
+    const at = (m: number) => T(m);
+    const post = (id: string, m: number, more: object = {}) => ({ id, body: id, createdAt: at(m), writer: { name: 'Someone', tag: null, links: [] }, answers: [], ...more });
+    const answer = post('a', 5, { mine: true });
+    assert.equal(toAnswer([]), null);
+    assert.equal(toAnswer([post('new', 3), post('old', 1), post('older', 0, { answers: [post('b', 2)] })] as never)?.id, 'old');
+    assert.equal(toAnswer([post('new', 3, { answers: [answer] }), post('old', 1)] as never), null);
+    assert.equal(toAnswer([post('mine', 6, { mine: true }), post('new', 3, { answers: [answer] }), post('old', 1)] as never)?.id, 'old');
+    assert.equal(toAnswer([post('codes', 3, { from: 'mandalacodes' })] as never), null);
+  });
+});
+
 describe('a guest with no account (Adrian, 23 December 2026, G62)', () => {
   const TOKEN = 'guest-token-aaaaaaaaaaaaaaaaaaaa';
   const IP = 'f'.repeat(64);
@@ -217,14 +292,8 @@ describe('a guest with no account (Adrian, 23 December 2026, G62)', () => {
     assert.equal(wall.posts[0].writer.name, 'Someone');
   });
 
-  it('only on a piece\'s fire, never on a wall that needs an account', async () => {
-    const { env } = setup();
-    await assert.rejects(postAsGuest(env, { token: TOKEN, artworkId: 'UL-102', body: 'Hi.', ipHash: IP, now: T(1) }), /guests_not_here/);
-  });
-
-  it('takes no new words from anywhere for the piece on the opening, and keeps the ones left there (G88)', async () => {
+  it('keeps the words left on the opening, never as left in front of the piece (G88)', async () => {
     const { db, env } = setup();
-    await assert.rejects(postAsGuest(env, { token: TOKEN, artworkId: 'SIG-112', body: 'Hi.', ipHash: IP, now: T(2) }), /guests_not_here/);
     const guest = await guestIdFor(TOKEN);
     db.prepare('INSERT INTO piece_wall_posts (id, artwork_id, author_user_id, parent_id, body, created_at, approved_at) VALUES (?, ?, ?, NULL, ?, ?, ?)').run('pwp-left-before', 'SIG-112', guest, 'My grandmother.', T(1), T(1));
     db.prepare('INSERT INTO piece_wall_guests (post_id, name, instagram, ip_hash, created_at) VALUES (?, ?, NULL, ?, ?)').run('pwp-left-before', 'Noor', IP, T(1));

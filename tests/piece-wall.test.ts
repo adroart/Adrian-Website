@@ -58,7 +58,7 @@ describe('a piece\'s wall', () => {
     const wall = await readWall(env, { artworkId: 'UL-102', viewer: 'auth-b' });
     assert.deepEqual(wall.posts.map((p: { body: string }) => p.body), ['The light moves on it.', 'Standing here in the rain.']);
     const ana = wall.posts[1];
-    assert.deepEqual(ana.writer, { name: 'Ana', tag: 'ana.draws', links: [{ kind: 'instagram', url: 'https://www.instagram.com/ana.draws' }], about: 'Draws.' });
+    assert.deepEqual(ana.writer, { name: 'Ana', tag: 'ana.draws', links: [{ kind: 'instagram', url: 'https://www.instagram.com/ana.draws' }], about: 'Draws.', afar: true });
     assert.equal(ana.answers[0].body, 'Me too, a minute ago.');
     assert.equal(ana.answers[0].mine, true);
     assert.equal(ana.mine, undefined);
@@ -71,7 +71,7 @@ describe('a piece\'s wall', () => {
     await setCollectorLinks(env, { userId: 'auth-a', links: [{ url: 'example.com' }], shareLinks: false, tag: 'ana', now: T(0) });
     await postToWall(env, { userId: 'auth-a', emailVerified: true, artworkId: 'UL-102', body: 'Hello.', now: T(1) });
     const [post] = (await readWall(env, { artworkId: 'UL-102' })).posts;
-    assert.deepEqual(post.writer, { name: 'Ana', tag: 'ana', links: [] });
+    assert.deepEqual(post.writer, { name: 'Ana', tag: 'ana', links: [], afar: true });
   });
 
   it('answers only a post on the same wall, one level deep', async () => {

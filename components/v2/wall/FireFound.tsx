@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
 import { piecePath } from '../../../utils/pieceSlug';
-import type { WallThread, WallWriter } from '../../../utils/pieceWall';
+import { toAnswer, type WallThread, type WallWriter } from '../../../utils/pieceWall';
+import { blessingFor } from '../../../data/v2/blessings';
 import { cutoutFor } from '../../../data/v2/cutouts';
 import ArtImage from '../../ArtImage';
 import GlobeCanvas, { useGlobeLights } from '../foundation/globe/GlobeCanvas';
@@ -68,13 +69,18 @@ export const FOUND = {
   fedUnder: 'When we do it together, we feel the love of those around us.',
   unfed: 'Meaning is made by putting love into something.',
   unfedUnder: 'Nobody has placed anything in this one yet. Be the first.',
-  you: 'When you feed the fire, the fire grows.',
   hold: 'Hold to give it your light',
   // The locked collector wording (collector-screen-wording.md, "It carries on").
   held: 'Hundreds of years from now, whoever is fortunate enough to caretake this art will feel the love you have infused it with today.',
-  words: 'Leave it a few words',
-  // "the process of dreaming, expressing and sharing what lights us up" (Adrian, 18 December 2026).
-  wordsHint: 'What lights you up?',
+  // The drawing he approved, 30 December 2026 (G89): answer the person before you, then your own.
+  standing: 'You are standing in front of',
+  before: 'Someone stood here before you',
+  answerTo: (name: string) => (name === SOMEONE ? 'Answer them' : `Answer ${name}`),
+  answerSend: 'Send your answer',
+  answerThen: 'Then it is your turn.',
+  feel: 'What do you feel here?',
+  others: 'Others who stood here',
+  aFew: 'A few words',
   place: 'Place them',
   placeSignIn: 'Sign in to place them',
   name: 'Your first name, if you like',
@@ -110,13 +116,10 @@ export const FOUND = {
   kin: 'Its kin',
   // Drafted (00:35 UTC 23 December 2026, his direction, not his words): once they know they want to
   // leave a mark, they choose to write now or read the piece's story first; the way back is always there.
-  carries: 'Your words stay with this piece wherever it goes.',
-  writeNow: 'Leave your mark',
-  storyFirst: 'Read its story first',
+  writeNow: 'Leave your words',
   backToWords: 'Back to my words',
   closed: 'Its fire is resting for now.',
-  toWhoever: 'Write to whoever lives with this piece next.',
-  signNext: 'Sign them',
+  signNext: 'Leave it with the piece',
   signLine: 'Sign your words, if you like.',
   signUnder: 'So whoever lives with it can find you.',
   toHold: 'Give them to the piece',
@@ -370,6 +373,8 @@ const FireFound: React.FC<{
   onPlace: (body: string, mark: GuestMark) => Promise<{ failed: string | null; asked?: boolean }>;
   /** passes a letter to someone who left words here */
   onLetter: SendLetter;
+  /** answers the person before them, before they leave their own (G89) */
+  onAnswer: (post: WallThread, body: string, name: string) => Promise<string | null>;
   onSignIn: () => void;
   /** the draft is kept here across a sign in */
   draftKey: string;
@@ -381,11 +386,13 @@ const FireFound: React.FC<{
   here?: boolean;
   /** whether a website and an email can be left too: a guest with no account, on a piece's fire (G67) */
   ways?: boolean;
-}> = ({ art, posts, open, signedIn, onPlace, onLetter, onSignIn, draftKey, where = null, startAt = 0, here = true, ways = false }) => {
+}> = ({ art, posts, open, signedIn, onPlace, onAnswer, onLetter, onSignIn, draftKey, where = null, startAt = 0, here = true, ways = false }) => {
   const [step, setStep] = useState(startAt);
   const [arrived, setArrived] = useState(false);
-  // Their turn, in order: choose (write now, or its story first), story, write, sign, hold, placed.
-  const [phase, setPhase] = useState<'choose' | 'story' | 'write' | 'sign' | 'hold' | 'placed'>('choose');
+  // Their turn, in order: write (its story one tap away), sign, hold, placed.
+  const [phase, setPhase] = useState<'story' | 'write' | 'sign' | 'hold' | 'placed'>('write');
+  const [answer, setAnswer] = useState('');
+  const [chosen, setChosen] = useState<WallThread | null>(null);
   const [body, setBody] = useState(() => (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(draftKey) ?? '' : ''));
   const [said, setSaid] = useState<string | null>(null);
   const [placed, setPlaced] = useState(false);
@@ -434,7 +441,25 @@ const FireFound: React.FC<{
     if (typeof window !== 'undefined' && window.scrollY > 0) window.scrollTo({ top: 0 });
   }, [step, phase]);
   // Tapping the screen goes on, through the story screens only.
-  const tapOn = step < 2 ? next : undefined;
+  const asking = step === 1 && here && open ? chosen ?? toAnswer(posts) : null;
+  const tapOn = step < 2 && !asking ? next : undefined;
+  const sendAnswer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!asking || !answer.trim() || busy) return;
+    if (!signedIn) { onSignIn(); return; }
+    // The words they are answering stay on the screen while the answer goes, whatever else arrives.
+    setChosen(asking);
+    setBusy(true);
+    const failed = await onAnswer(asking, answer, mark.name);
+    setBusy(false);
+    setSaid(failed);
+    if (failed) return;
+    setAnswer('');
+    setChosen(null);
+    next();
+  };
+  const blessing = blessingFor(art.id);
+  const standing = <p className="v2-found-standing">{FOUND.standing}<span className="v2-found-standing-name">{title}</span></p>;
 
   const place = async () => {
     if (!body.trim() || busy) return;
@@ -521,9 +546,33 @@ const FireFound: React.FC<{
           </div>
         )}
 
-        {step === 1 && (
+        {asking && (
+          <div className="v2-found-scene" data-found="answer">
+            <Embers level={0.25} />
+            {standing}
+            {blessing && <p className="v2-found-blessing" data-found-blessing>{blessing}</p>}
+            <form className="v2-found-words v2-found-page" onSubmit={sendAnswer} data-found-answer={asking.id}>
+              <p className="v2-found-seen">{FOUND.before}</p>
+              <div className="v2-found-before"><GlassCard words={asking.body} writer={{ ...asking.writer, links: [], tag: null, letters: false }} added={asking.added} onRead={() => setReading({ post: asking })} /></div>
+              <label className="v2-found-line v2-found-line-small" htmlFor="found-answer">{FOUND.answerTo(asking.writer.name)}</label>
+              <textarea id="found-answer" value={answer} onChange={(e) => setAnswer(e.target.value)} maxLength={2000} rows={3} placeholder={FOUND.aFew} className="v2-found-field v2-found-field-short" />
+              {ways && answer.trim() && (
+                <input value={mark.name} onChange={(e) => setMark({ ...mark, name: e.target.value })} maxLength={40} placeholder={FOUND.name} aria-label={FOUND.name}
+                  autoComplete="given-name" className="v2-found-input" data-found-answer-name />
+              )}
+              {answer.trim() && LASTING_LINE && <p className="v2-found-seen" data-lasting-line>{LASTING_LINE}</p>}
+              {said && <p className="v2-found-said" role="alert">{said}</p>}
+              <button type="submit" className="v2-found-place" disabled={!answer.trim() || busy} data-found-answer-send>{FOUND.answerSend}</button>
+              <p className="v2-found-seen">{FOUND.answerThen}</p>
+            </form>
+          </div>
+        )}
+
+        {step === 1 && !asking && (
           <div className="v2-found-scene" data-found="fed">
             <Embers level={0.35} />
+            {here && standing}
+            {blessing && <p className="v2-found-blessing" data-found-blessing>{blessing}</p>}
             {posts.length > 0 && <Rising posts={posts} onRead={(post, writing) => setReading({ post, writing })} />}
             <p className="v2-found-line">{posts.length ? FOUND.fed : FOUND.unfed}</p>
             <p className="v2-found-under">{posts.length ? FOUND.fedUnder : FOUND.unfedUnder}</p>
@@ -543,16 +592,10 @@ const FireFound: React.FC<{
           <div className="v2-found-scene" data-found="you" data-found-phase={phase}>
             <Embers level={phase === 'hold' ? hold.progress : placed ? 0.6 : 0.25} toward="centre" />
 
-            {phase === 'choose' && (
+            {!open && phase === 'write' && (
               <>
-                <p className="v2-found-line">{FOUND.you}</p>
-                <p className="v2-found-under">{FOUND.carries}</p>
-                {open ? (
-                  <div className="v2-found-choose">
-                    <button type="button" className="v2-found-place" onClick={() => setPhase('write')} data-found-write-now>{FOUND.writeNow}</button>
-                    {story.length > 0 && <button type="button" className="v2-found-quiet" onClick={() => setPhase('story')} data-found-story-first>{FOUND.storyFirst}</button>}
-                  </div>
-                ) : <p className="v2-found-under">{FOUND.closed}</p>}
+                {standing}
+                <p className="v2-found-under">{FOUND.closed}</p>
               </>
             )}
 
@@ -568,22 +611,28 @@ const FireFound: React.FC<{
               </div>
             )}
 
-            {phase === 'write' && (
+            {open && phase === 'write' && (
               <div className="v2-found-words v2-found-page" data-found-words>
+                {standing}
                 {/* The piece warms as their words grow: love put into it, made visible (Adrian, 01:53 UTC 23 December 2026). */}
                 <div className="v2-found-warm" style={{ '--w': warmth } as React.CSSProperties} aria-hidden="true">
                   <span className="v2-found-warm-glow"><SoftGlow level={0.2 + warmth * 0.6} /></span>
                   {art.coverImage && <ArtImage publicId={art.coverImage} alt="" variant="tile" className="v2-found-warm-art" />}
                 </div>
-                <p className="v2-found-line v2-found-line-small">{FOUND.toWhoever}</p>
+                <label className="v2-found-line v2-found-line-small" htmlFor="found-words">{FOUND.feel}</label>
                 {LASTING_LINE && <p className="v2-found-seen" data-lasting-line>{LASTING_LINE}</p>}
-                <label className="sr-only" htmlFor="found-words">{FOUND.words}</label>
-                <textarea id="found-words" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={7}
-                  placeholder={FOUND.wordsHint} className="v2-found-field" autoFocus />
+                <textarea id="found-words" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={4}
+                  placeholder={FOUND.aFew} className="v2-found-field v2-found-field-short" />
                 <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
                   <button type="button" className="v2-found-place" disabled={!body.trim()} onClick={() => setPhase('sign')} data-found-next>{FOUND.signNext}</button>
                   {story.length > 0 && <button type="button" className="v2-found-quiet" onClick={() => setPhase('story')} data-found-story-open>{FOUND.story}</button>}
                 </div>
+                {posts.some((p) => !p.mine) && (
+                  <div className="v2-found-others" data-found-others>
+                    <p className="v2-found-seen">{FOUND.others}</p>
+                    <Rising posts={posts.filter((p) => !p.mine)} onRead={(post, writing) => setReading({ post, writing })} />
+                  </div>
+                )}
               </div>
             )}
 
@@ -687,7 +736,7 @@ const FireFound: React.FC<{
               </div>
             )}
 
-            {(phase === 'placed' || phase === 'choose') && (
+            {(phase === 'placed' || phase === 'write') && (
               <button type="button" className="v2-found-quiet" onClick={next} data-found-onward>{phase === 'placed' ? FOUND.onward : FOUND.notNow}</button>
             )}
           </div>
