@@ -222,15 +222,16 @@ describe('a guest with no account (Adrian, 23 December 2026, G62)', () => {
     await assert.rejects(postAsGuest(env, { token: TOKEN, artworkId: 'UL-102', body: 'Hi.', ipHash: IP, now: T(1) }), /guests_not_here/);
   });
 
-  it('takes a few words from anywhere for the piece on the opening, with no account, marked as left from afar', async () => {
-    const { env } = setup();
-    await postAsGuest(env, { token: TOKEN, artworkId: 'SIG-112', body: 'My grandmother.', name: 'Noor', ipHash: IP, now: T(1) });
-    const wall = await readWall(env, { artworkId: 'SIG-112', viewer: await guestIdFor(TOKEN) });
+  it('takes no new words from anywhere for the piece on the opening, and keeps the ones left there (G88)', async () => {
+    const { db, env } = setup();
+    await assert.rejects(postAsGuest(env, { token: TOKEN, artworkId: 'SIG-112', body: 'Hi.', ipHash: IP, now: T(2) }), /guests_not_here/);
+    const guest = await guestIdFor(TOKEN);
+    db.prepare('INSERT INTO piece_wall_posts (id, artwork_id, author_user_id, parent_id, body, created_at, approved_at) VALUES (?, ?, ?, NULL, ?, ?, ?)').run('pwp-left-before', 'SIG-112', guest, 'My grandmother.', T(1), T(1));
+    db.prepare('INSERT INTO piece_wall_guests (post_id, name, instagram, ip_hash, created_at) VALUES (?, ?, NULL, ?, ?)').run('pwp-left-before', 'Noor', IP, T(1));
+    const wall = await readWall(env, { artworkId: 'SIG-112', viewer: guest });
     assert.equal(wall.posts.length, 1);
     assert.equal(wall.posts[0].mine, true);
     assert.deepEqual(wall.posts[0].writer, { name: 'Noor', tag: null, links: [], guest: true, afar: true });
-    const elsewhere = await readWall(env, { artworkId: 'UL-102' });
-    assert.equal(elsewhere.posts.length, 0);
   });
 
   it('drops what a machine fills in the field no person sees, and refuses a handle Instagram would not take', async () => {

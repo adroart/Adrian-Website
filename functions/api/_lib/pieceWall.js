@@ -45,7 +45,7 @@
  *     its own, by the same rules, leaving the words (G68, migration 067).
  */
 import { workById } from '../../../data/mockData.ts';
-import { takesWordsFromAfar } from '../../../utils/afar.ts';
+import { hasWordsFromAfar } from '../../../utils/afar.ts';
 import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
 import { LINK_KINDS, readSharedPeople, readTags } from './collectorLinks.js';
 import {
@@ -275,7 +275,7 @@ export async function readWall(env, { artworkId, viewer = null, studio = false, 
       id: row.id,
       body: row.body,
       createdAt: row.created_at,
-      writer: { ...writerOf(row, who), ...(takesWordsFromAfar(artworkId) ? { afar: true } : {}) },
+      writer: { ...writerOf(row, who), ...(hasWordsFromAfar(artworkId) ? { afar: true } : {}) },
       ...(row.id === firstId ? { first: true } : {}),
       ...(added.has(row.id) ? {
         added: added.get(row.id).map((more) => ({ ...more, ...(mayTakeDown(row, more.createdAt) ? { canTakeDown: true } : {}) })),
@@ -360,9 +360,8 @@ export function cleanInstagram(value) {
 
 /**
  * A guest leaves words on a piece's fire with no account (Adrian, 23 December
- * 2026, G62). A piece's fire (an AR- code) takes guests, and so do the few works
- * that take words from anywhere (utils/afar.ts); a wall Adrian placed in public
- * keeps asking for an account. `trap` is a field no person
+ * 2026, G62). Only a piece's fire (an AR- code) takes guests; a wall Adrian
+ * placed in public keeps asking for an account. `trap` is a field no person
  * sees: anything in it means a machine filled the form, and it is quietly
  * thanked and dropped. `token` is the random token the guest's device keeps;
  * `ipHash` only slows a flood from one place.
@@ -371,7 +370,7 @@ export async function postAsGuest(env, { token, name = null, instagram = null, w
   if (!env?.DB) throw coded('db_not_configured');
   const guestId = await guestIdFor(token);
   if (!guestId) throw coded('invalid_post');
-  if (!isPublicRegistryCode(artworkId) && !takesWordsFromAfar(artworkId)) throw coded('guests_not_here');
+  if (!isPublicRegistryCode(artworkId)) throw coded('guests_not_here');
   const words = cleanBody(body);
   const shown = cleanGuestName(name);
   const handle = cleanInstagram(instagram);

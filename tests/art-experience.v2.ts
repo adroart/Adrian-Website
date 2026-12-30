@@ -1294,51 +1294,29 @@ test('after the pull back the planet is already rising, and a field of every wor
   }
 });
 
-test('after the globe the piece asks one question, and a few words from anywhere join it with no account', async ({ page }) => {
-  const at = new Date().toISOString();
-  const left = (id: string, body: string, name: string, mine = false) => ({ id, body, createdAt: at, answers: [], writer: { name, tag: null, links: [], guest: true, afar: true }, ...(mine ? { mine } : {}) });
-  let posts = [left('one', 'My grandmother.', 'Noor')];
-  let sent: Record<string, unknown> | null = null;
-  await page.route('**/api/wall/SIG-112*', async (route) => {
-    if (route.request().method() === 'POST') {
-      sent = route.request().postDataJSON() as Record<string, unknown>;
-      posts = [left('two', String(sent.body), 'Someone', true), ...posts];
-      return route.fulfill({ json: { id: 'two', waiting: false } });
-    }
-    return route.fulfill({ json: { artworkId: 'SIG-112', posts, next: null } });
-  });
-  await page.goto('/');
-  const layer = page.locator('[data-your-layer]');
-  await layer.scrollIntoViewIfNeeded();
-  // Others' words come after your own turn, never before it (G65).
-  await expect(layer.locator('[data-glass-card]')).toHaveCount(0);
-  await expect(layer.getByRole('button')).toBeDisabled();
-  await layer.locator('textarea').fill('My mother.');
-  await layer.getByRole('button').click();
-  await expect(layer.locator('[data-layer-given]')).toBeVisible({ timeout: 30_000 });
-  expect(sent).toEqual({ action: 'guest-post', body: 'My mother.' });
-  await expect(layer.locator('[data-layer-mine]')).toContainText('My mother.');
-  await expect(layer.locator('[data-glass-card]')).toHaveCount(2);
-  await expect(layer.locator('[data-glass-card]').last()).toContainText('from afar');
-});
-
-test('the question under the globe never rises over the Atlas words, on any size of window', async ({ page }) => {
+test('nobody is asked to write anything on the opening, and the works never rise over the Atlas words (G88)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   for (const [width, height] of [[1280, 800], [1920, 1080], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    const layer = page.locator('[data-your-layer]');
+    const field = page.locator('[data-opening-field]');
     const atlas = page.locator('[data-opening-atlas]');
-    await expect(layer).toBeAttached();
-    const top = await layer.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    await page.evaluate((y) => window.scrollTo(0, y), top - height * 0.8);
-    // Still there to read as the question comes into view, and wholly above it.
-    await expect.poll(() => atlas.evaluate((el) => Number(getComputedStyle(el.parentElement!).opacity))).toBe(1);
-    await expect.poll(async () => {
-      const words = (await atlas.boundingBox())!;
-      const next = await layer.evaluate((el) => Math.min(...[...el.querySelectorAll('.v2-your-layer-art, h2, textarea')].map((n) => n.getBoundingClientRect().top)));
-      return next - (words.y + words.height);
-    }, { message: `${width}x${height}` }).toBeGreaterThan(0);
+    await expect(field).toBeAttached();
+    await expect(page.locator('main textarea')).toHaveCount(0);
+    await expect(page.getByText('what do you feel', { exact: false })).toHaveCount(0);
+    const top = await field.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    // They come in close up and draw back, so they reach highest partway in.
+    for (const part of [0.75, 0.6, 0.45]) {
+      await page.evaluate((y) => window.scrollTo(0, y), top - height * part);
+      await expect.poll(() => atlas.evaluate((el) => {
+        const words = el.getBoundingClientRect();
+        const works = [...document.querySelectorAll('.v2-opening-field-grid a')]
+          .filter((n) => Number(getComputedStyle(n).opacity) > 0.1)
+          .map((n) => n.getBoundingClientRect())
+          .filter((r) => r.right > words.left && r.left < words.right);
+        return Math.min(...works.map((r) => r.top), 9999) - words.bottom;
+      }), { message: `${width}x${height} at ${part}` }).toBeGreaterThan(-8);
+    }
   }
 });
 
