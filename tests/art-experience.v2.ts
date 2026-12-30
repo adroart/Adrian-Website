@@ -1294,16 +1294,17 @@ test('after the pull back the planet is already rising, and a field of every wor
   }
 });
 
-test('nobody is asked to write anything on the opening (G88), and the globe is gone into until the works open out of it (A50)', async ({ page }) => {
-  await stub(page, FIXTURE_B);
-  for (const [width, height] of [[1280, 800], [1920, 1080], [390, 844]]) {
+for (const [width, height] of [[1280, 800], [1920, 1080], [390, 844]]) {
+  test(`at ${width} px nobody is asked to write anything on the opening (G88), and the globe is gone into until the works open out of it (A50)`, async ({ page }) => {
+    test.slow(); // The whole planet at a large size is drawn without a graphics card here, so each step takes longer.
+    await stub(page, FIXTURE_B);
     await page.setViewportSize({ width, height });
     await page.goto('/');
     const field = page.locator('[data-opening-field]');
     await expect(field).toBeAttached();
     await expect(page.locator('[data-v2="opening"] :is(textarea, input)')).toHaveCount(0);
-    const start = await field.evaluate((el) => el.getBoundingClientRect().top + window.scrollY - 56);
-    const at = (u: number) => page.evaluate((y) => window.scrollTo(0, y), start + u * 1.3 * height);
+    // Measured at each step: the page above may still be settling when it first loads.
+    const at = (u: number) => field.evaluate((el, y) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 56 + y), u * 1.3 * height);
     const words = page.locator('[data-pullback-ending]');
     const grid = page.locator('.v2-opening-field-grid');
     const seen = () => page.locator('.v2-opening-field-stage').evaluate((el) => getComputedStyle(el).visibility);
@@ -1323,8 +1324,8 @@ test('nobody is asked to write anything on the opening (G88), and the globe is g
     await at(1.02);
     await expect.poll(() => grid.evaluate((el) => Math.round(new DOMMatrix(getComputedStyle(el).transform).a * 100))).toBe(100);
     await expect(page.locator('[data-field-tag]')).toBeVisible();
-  }
-});
+  });
+}
 
 test('every planet comes closer by a button or a pinch, and the last words lie on the Earth (A49)', async ({ page }) => {
   await stub(page, FIXTURE_B);

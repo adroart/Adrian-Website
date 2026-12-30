@@ -514,6 +514,7 @@ export function createGlobe(
   let textureReady = false;
   /** How far the land has come up out of the dark since its picture arrived, 0 to 1. */
   let landShown = 0;
+  let landFrom = 0;
   /** Whether this device can take the 8k Earth, and whether it has been asked for yet. */
   let canFine = false;
   let fineAsked = false;
@@ -572,6 +573,7 @@ export function createGlobe(
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.activeTexture(gl.TEXTURE0);
+          earthKey = '';
           kick();
         }))
         .catch(() => undefined);
@@ -609,6 +611,7 @@ export function createGlobe(
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           textureReady = true;
+          earthKey = '';
           kick();
         }))
         .catch(() => undefined);
@@ -854,7 +857,11 @@ export function createGlobe(
       fineAsked = true;
       earthAt(EARTH_TEXTURE_FINE);
     }
-    if (textureReady && landShown < 1) landShown = still ? 1 : Math.min(1, landShown + dt / 900);
+    if (textureReady && landShown < 1) {
+      // By the clock, not by the frame, so a slow phone is not kept waiting for its land.
+      landFrom ||= t;
+      landShown = still ? 1 : clamp01((t - landFrom) / 900);
+    }
     draw(t, dt);
     // Once the works have taken its place the planet costs nothing.
     if (dive >= 1) return;
@@ -872,6 +879,8 @@ export function createGlobe(
    * coast where people tend shines and a quiet place barely warms.
    */
   let poolKey = '';
+  /** What the drawn Earth was made from: while only the lights stir on it, it is not drawn again. */
+  let earthKey = '';
   function landPools(): Float32Array {
     const key = `${points.length}|${sceneLights.map((l, i) => `${lightGlow(l).toFixed(2)}:${(presence[i] ?? 1).toFixed(1)}`).join()}`;
     if (key === poolKey) return poolData;
@@ -922,7 +931,10 @@ export function createGlobe(
     });
 
     const sphere = !!(gl && program);
-    if (gl && program) {
+    const pools = landPools();
+    const drawnFrom = [glCanvas.width, glCanvas.height, V.cx, V.cy, V.r, V.lat, V.lng, landShown, poolKey].join();
+    if (gl && program && drawnFrom !== earthKey) {
+      earthKey = drawnFrom;
       gl.viewport(0, 0, glCanvas.width, glCanvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -937,7 +949,7 @@ export function createGlobe(
         const margin = Math.max(4, mode === 'horizon' ? Math.max(24, V.cy - V.r) : Math.min(V.cx, w - V.cx, V.cy, h - V.cy) - V.r);
         gl.uniform1f(uW, Math.max(2, Math.min(28, V.r * 0.08, margin / 4)) * dpr);
         if (uE) gl.uniform1f(uE, ease(landShown));
-        if (uPL) gl.uniform4fv(uPL, landPools());
+        if (uPL) gl.uniform4fv(uPL, pools);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     }
@@ -1562,6 +1574,8 @@ export function createGlobe(
     },
     setVisible(v) {
       visible = v;
+      // A picture left off the screen may have been let go, so it is made again on the way back.
+      earthKey = '';
       if (v) kick();
     },
     turn(degrees) {
