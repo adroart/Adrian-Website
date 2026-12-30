@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 
 import type { Artwork } from '../../../types';
 import { useAccount } from '../../../lib/account/useAccount';
@@ -26,7 +25,6 @@ const WORDS = {
   empty: 'Nobody has left words here yet.',
   unread: 'Its guest book could not be opened right now.',
   how: 'Words are left here by those who stand with the piece.',
-  wall: 'Leave words here',
   close: 'Close',
 };
 export const OPEN_BOOK = WORDS.open;
@@ -140,7 +138,6 @@ const AtlasBook: React.FC<{
             {load.state === 'failed' && <p className="v2-glass-words" role="status">{WORDS.unread}</p>}
             <footer className="v2-book-foot">
               <p className="v2-glass-when">{WORDS.how}</p>
-              {!isPieceFireKey(bookKey) && <Link to={`/wall/${encodeURIComponent(bookKey)}`} className="v2-glass-way" data-book-wall>{WORDS.wall}</Link>}
               {art && <PiecePlaces art={art} at="fire" lightKey={lightKey} bookKey={bookKey} className="basis-full" />}
             </footer>
           </div>

@@ -44,7 +44,7 @@ test('a piece\'s wall: the piece large, words under each writer\'s name and tag,
   await expect(links.first()).toHaveAttribute('rel', /nofollow/);
   await expect(post.locator('[data-wall-answer="pwp-2"]')).toContainText('Me too, a minute ago.');
   await expect(wall).not.toContainText('ana@example.com');
-  // Signed out: reading is open, writing asks for an account.
+  // From anywhere: reading is open, writing is for whoever stands with it.
   await expect(wall.locator('[data-wall-sign-in]')).toBeVisible();
   await expect(wall.locator('[data-wall-compose]')).toHaveCount(0);
 });
@@ -68,12 +68,33 @@ test('an opened dream leads to its piece\'s guest book', async ({ page }) => {
   await page.locator('[data-board-record] [data-stop="fire"] a').click();
   const book = page.locator('[data-atlas-book="UL-102"]');
   await expect(book.locator('[data-book-posts]')).toContainText('Standing here in the rain.');
-  await expect(book.locator('[data-book-wall]')).toHaveAttribute('href', '/wall/UL-102');
+  // From here it is only read: words are left in person (G88).
+  await expect(book).toContainText('Words are left here by those who stand with the piece.');
+  await expect(book.getByText('Leave words here')).toHaveCount(0);
+});
+
+test('a piece in a public place is read from anywhere, and takes words only from whoever scans beside it (G88)', async ({ page }) => {
+  await stub(page, WALL);
+  await page.goto('/wall/UL-102');
+  const wall = page.locator('[data-v2="wall"]');
+  await expect(wall.locator('[data-wall-post="pwp-1"]')).toContainText('Standing here in the rain.');
+  await expect(wall.locator('[data-wall-sign-in]')).toHaveText(/those who stand with it/);
+  await expect(wall.getByRole('button', { name: /^Answer$|leave your dream/ })).toHaveCount(0);
+  const stage = wall.locator('.v2-found-stage');
+  await stage.click({ position: { x: 10, y: 10 } });
+  await stage.click({ position: { x: 10, y: 10 } });
+  await expect(wall.locator('[data-found="away"]')).toBeVisible();
+  await expect(wall.locator('#found-words')).toHaveCount(0);
+  // The mark of standing there is taken off the address, and holds for the visit.
+  await page.goto('/wall/UL-102?here');
+  await expect(page).toHaveURL(/\/wall\/UL-102$/);
+  await expect(wall.getByRole('button', { name: /leave your dream/ })).toBeVisible();
+  await expect(wall.getByRole('button', { name: 'Answer' }).first()).toBeVisible();
 });
 
 test('whoever scans the card finds the piece, what others left, their own turn with its story a tap away, then where it glows (Adrian, 20 and 23 December)', async ({ page }) => {
   await page.route('**/api/wall/**', (route) => route.fulfill({ status: 503, json: { error: 'wall_unavailable' } }));
-  await page.goto('/wall/UL-102');
+  await page.goto('/wall/UL-102?here');
   const found = page.locator('[data-wall-found]');
   await expect(found.locator('[data-found="light"]')).toBeVisible();
   await expect(found.locator('[data-wall-venue]')).toContainText('A shop in Canggu');
@@ -101,7 +122,7 @@ test('whoever scans the card finds the piece, what others left, their own turn w
   await found.locator('[data-found-next]').click();
   await expect(found.locator('[data-found-sign]')).toBeVisible();
   await expect(found.locator('[data-found-to-hold]')).toBeVisible();
-  await page.goto('/wall/UL-102');
+  await page.goto('/wall/UL-102?here');
   await stage.click({ position: { x: 10, y: 10 } });
   await stage.click({ position: { x: 10, y: 10 } });
   await found.getByRole('button', { name: 'Not now' }).click();

@@ -162,10 +162,11 @@ const WallPage: React.FC = () => {
   });
   const [lettersSaid, setLettersSaid] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
-  // Standing with the piece (G63): the card's QR opens /wall/<code>?here. Kept for this visit, and
-  // dropped from the address bar at once so a shared address never carries it.
+  // Standing with the piece (G63, and G88 for a piece in a public place): the card's QR opens
+  // /wall/<code>?here. Kept for this visit, and dropped from the address bar at once so a shared
+  // address never carries it. Anywhere else the words are read, not left.
   const [here] = useState(() => {
-    if (!fireKey) return true;
+    if (fireSample) return true;
     const mark = `fire-here:${id}`;
     try {
       if (params.has('here')) { sessionStorage.setItem(mark, '1'); return true; }
@@ -274,8 +275,10 @@ const WallPage: React.FC = () => {
   const keeper = wall?.keeper === true;
   const fire = wall?.fire;
   const canWrite = account.isSignedIn || (load.state === 'ready' && load.sample && fireSample === 'keeper');
+  /** Words are left by whoever stands with it; its holder may always write. */
+  const mayWrite = here || keeper;
   // A piece's fire needs no account (G62): a guest goes back to their own turn, the hold and their words.
-  const signIn = isFire && !here ? (
+  const signIn = !here ? (
     <p className="font-body text-v2-ink-muted" data-wall-sign-in>Its fire is fed by those who stand with it. Find it, and open the gateway beside it.</p>
   ) : isFire ? (
     <button type="button" onClick={() => { setAgain((n) => n + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
@@ -302,7 +305,7 @@ const WallPage: React.FC = () => {
 
   const actions = (p: WallPost, top: boolean) => (
     <div className="flex flex-wrap gap-x-5 gap-y-1 font-body text-sm">
-      {top && (canWrite
+      {top && (mayWrite || isFire) && (canWrite
         ? <button type="button" className="v2-link" onClick={() => setAnswering(answering === p.id ? null : p.id)}>Answer</button>
         : <button type="button" className="v2-link" onClick={() => setSigningIn(true)}>Answer</button>)}
       {/* No way back for the writer: they can add to their words, never remove them (G77). The server's own
@@ -472,7 +475,7 @@ const WallPage: React.FC = () => {
       <div className="v2-book-inner">
         <div className="flex flex-col gap-4 max-w-2xl">
           <h2 id="book-heading" className="v2-heading">{isFire ? FIRE.heading : 'Its wall'}</h2>
-          {canWrite
+          {canWrite && mayWrite
             ? <Compose label={isFire ? FIRE.feed : 'Leave your dream'} placeholder={isFire ? FIRE.placeholder : 'What do you dream of, standing here?'} onSend={(body) => act({ action: 'post', body })} />
             : signIn}
         </div>
@@ -523,7 +526,7 @@ const WallPage: React.FC = () => {
               </li>
             ))}
           </ol>
-        ) : <p className="v2-glass-words" data-wall-empty>{isFire ? FIRE.empty : 'Nobody has left words here yet. Be the first.'}</p>)}
+        ) : <p className="v2-glass-words" data-wall-empty>{isFire ? FIRE.empty : `Nobody has left words here yet.${mayWrite ? ' Be the first.' : ''}`}</p>)}
       </div>
     </section>
     </div>
