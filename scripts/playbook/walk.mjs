@@ -488,16 +488,20 @@ const JOURNEYS = {
     const keeper = await get();
     await keeper.keep(piece, person('Ola', 'Lisbon'));
     await keeper.openFire(piece);
+    const before = await get();
+    await before.guestWas(piece, 'Tom', 'It was raining, and this kept me company.');
     const { page, go, see, button, field, words, toTheFire, holdToGive } = await get();
     await go(`/wall/${piece.publicCode}?here`);
     await see('guest-found', { On: words(/^(tap|click) to go on$/i), Skip: words(/Skip to its fire/i) }, { settle: 1500 });
     await toTheFire(piece);
-    await see('guest-mark', { Mark: button(/Leave your mark/i), Later: button('Not now') }, { settle: 1500 });
-    await button(/Leave your mark/i).click();
-    const text = page.locator('textarea:visible').first();
+    const reply = page.locator('#found-answer');
+    await reply.fill('It kept me company too.');
+    await see('guest-answer', { Before: words(/It was raining/), Reply: reply, Send: page.locator('[data-found-answer-send]') }, { settle: 1500 });
+    await page.locator('[data-found-answer-send]').click();
+    const text = page.locator('#found-words');
     await text.fill('It stopped me in the hallway. I stayed a while.');
-    await see('guest-write', { Words: text, On: button(/Sign them/i) }, { settle: 1200 });
-    await button(/Sign them/i).click();
+    await see('guest-write', { Words: text, On: page.locator('[data-found-next]') }, { settle: 1200 });
+    await page.locator('[data-found-next]').click();
     await field(/first name/).fill('Ines');
     await see('guest-sign', { Name: field(/first name/), Shown: words(/shown with this piece/), Give: button(/Give them to the piece/i) });
     await button(/Give them to the piece/i).click();
@@ -505,6 +509,37 @@ const JOURNEYS = {
     await holdToGive();
     await page.waitForTimeout(6000);
     await see('guest-given', { Words: words(/It stopped me in the hallway/) });
+  },
+  'words-from-anywhere': async ({ phone: get }) => {
+    const side = '/creations/doorways-of-the-unknown-48?side=words';
+    const leave = async ({ page }, said, name) => {
+      await page.locator('[data-words-field]').fill(said);
+      await page.locator('[data-words-name]').fill(name);
+      await page.locator('[data-words-form] button[type=submit]').click();
+      await page.locator('[data-words-form] [role=status]').waitFor();
+    };
+    const before = await get();
+    await before.go(side);
+    await leave(before, 'I keep coming back to this one.', 'Tom');
+    const me = await get();
+    const { page, go, see } = me;
+    await go(side.split('?')[0]);
+    const tab = page.getByRole('tab', { name: 'Its words' });
+    await see('any-open', { Tab: tab }, { settle: 3500, show: tab });
+    await tab.click();
+    const field = page.locator('[data-words-field]');
+    await field.waitFor();
+    await page.locator('[data-words-pick=anywhere]').click();
+    await see('any-read', { Layers: page.locator('.v2-words-pick'), Theirs: page.locator('[data-words-layer=anywhere] [data-words-post]').first() }, { settle: 2000, show: page.locator('.v2-words-pick') });
+    await field.fill('So do I. It is the light in the middle.');
+    await page.locator('[data-words-name]').fill('Ines');
+    const send = page.locator('[data-words-form] button[type=submit]');
+    await see('any-answer', { To: page.locator('[data-words-to]'), Reply: field, Send: send }, { settle: 1200, show: field });
+    await send.click();
+    await page.locator('[data-words-form=own]').waitFor();
+    await leave(me, 'I want my home to feel like this.', 'Ines');
+    const mine = page.locator('[data-words-layer=anywhere]').getByText('I want my home to feel like this.');
+    await see('any-left', { Yours: mine }, { settle: 2000, show: mine });
   },
   'behind-my-card': async ({ phone: get }) => {
     const { page, go, see, words } = await get();
