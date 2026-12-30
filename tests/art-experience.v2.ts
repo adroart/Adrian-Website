@@ -1502,14 +1502,14 @@ test('In your room (Adrian, 24 December): the Villa\'s tall wall opens with the 
   await expect(page).toHaveURL(/cw=UL-102(%3A|:)120$/);
 });
 
-test('In your room (R16, H14): one bar under the picture with Room, Art, day and evening; light travels with the room, every swap says what changed', async ({ page }) => {
+test('In your room (R16, S14): Room, Art, day and evening stand around the picture, never on it; light travels with the room, every swap says what changed', async ({ page, isMobile }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
-  // Adrian 15:19: the options sit on the picture and in a side panel, never below it.
+  // Adrian, 30 December: every control stands around the picture, never on it.
   const stage = (await page.locator('[data-room-stage]').boundingBox())!;
   const corner = (await page.locator('[data-place-bar]').boundingBox())!;
-  expect(corner.y).toBeLessThan(stage.y + stage.height / 2);
-  await expect(page.locator('[data-room-tab]')).toHaveCount(2);
+  expect(corner.y + corner.height).toBeLessThanOrEqual(stage.y + 1);
+  await expect(page.locator('[data-room-tab]')).toHaveCount(isMobile ? 3 : 2);
   await expect(page.getByRole('group', { name: 'Light in the room' })).toBeVisible();
   await openTab(page, 'room');
   await page.getByRole('group', { name: 'Room', exact: true }).getByRole('button', { name: 'Terrace' }).click();
@@ -1537,8 +1537,11 @@ test('In your room (R16, H14): one bar under the picture with Room, Art, day and
 });
 
 // Opens a side tab only when it is not already out: on a desktop the room opens with Art out.
-async function openTab(page: import('@playwright/test').Page, tab: 'room' | 'art') {
-  const t = page.locator(`[data-room-tab="${tab}"]`).first();
+// Sizes stand at the top of the desktop panel and have a tab of their own on a phone (S14).
+async function openTab(page: import('@playwright/test').Page, tab: 'size' | 'room' | 'art') {
+  await page.locator('[data-side-tabs]').first().waitFor();
+  const own = page.locator(`[data-room-tab="${tab}"]`);
+  const t = (await own.count()) ? own.first() : page.locator('[data-room-tab="art"]').first();
   await t.waitFor();
   if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click();
 }
@@ -1643,7 +1646,7 @@ test('In your room (S10, S11, 19 December 10:02): ordering sits in the panel wit
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?room=lobby');
   await page.waitForTimeout(700);
-  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await openTab(page, 'size');
   // The same words and price as the piece's own page (H37).
   await expect(page.locator('[data-order-link]')).toHaveText(/^(Buy this one|Begin yours|Ask for this one)\$[\d,]+$/);
   await expect(page.locator('[data-order] p')).toHaveCount(0);
@@ -1684,6 +1687,32 @@ test('Spaces (R19, H14): works you hold come first in Art, the Held bar stays aw
   expect(stage.height).toBeGreaterThan(vh * 0.45);
 });
 
+// Adrian, 30 December 2026: "You don't want back to buy over the art piece. Look at how much space the slider takes up on the phone."
+test('Spaces (S14): the picture stands alone, with the way back, the sizes and buying around it, and it keeps most of a phone', async ({ page, isMobile }) => {
+  await stub(page, FIXTURE_B);
+  const sizes = isMobile ? [[390, 844], [360, 640], [481, 1290]] : [[1440, 900], [1024, 700]];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
+    await page.locator('[data-room-work]').waitFor();
+    for (const tab of ['size', 'room', 'art'] as const) {
+      await openTab(page, tab);
+      await page.waitForTimeout(700);
+      // Nothing but the piece itself answers at its middle, its edges and its corners.
+      const covered = await page.locator('[data-room-work]').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [0.02, 0.5, 0.98].flatMap((x) => [0.02, 0.5, 0.98].map((y) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)))
+          .filter((hit) => !hit || !el.contains(hit)).length;
+      });
+      expect(covered, `${width} ${tab}`).toBe(0);
+      await expect(page.locator('[data-place-piece]')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-order-link]')).toBeInViewport({ ratio: 1 });
+      const stage = (await page.locator('[data-room-stage]').boundingBox())!;
+      expect(stage.height, `${width} ${tab}`).toBeGreaterThan(height * 0.48);
+    }
+  }
+});
+
 test('Spaces (H14): full screen grows the picture and Smaller brings it back; plus and minus change the size', async ({ page }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
@@ -1717,7 +1746,7 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   await expect.poll(async () => (await side.boundingBox())!.width).toBeGreaterThan(closedW + 150);
   const side1 = (await side.boundingBox())!;
   expect(side1.y).toBeGreaterThanOrEqual(stage.y - 1);
-  expect(side1.y + side1.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
+  expect(side1.y + side1.height).toBeLessThanOrEqual(stage.y + stage.height + 29); // and the line under the picture
   // The grip widens the panel.
   const grip = page.locator('[data-side-grip]');
   await grip.focus();
@@ -1728,7 +1757,7 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   // The picture fills the height and slides back to the middle once the panel closes (19 December 14:26).
   await page.waitForTimeout(700);
   const stage2 = (await page.locator('[data-room-stage]').boundingBox())!;
-  expect(stage2.height).toBeGreaterThan(900 - 80);
+  expect(stage2.height).toBeGreaterThan(900 - 140); // the menu, the strip and the line under the picture (S14)
 
   // Up and down: the whole group moves together.
   const main = page.locator('[data-room-work]');
@@ -1771,7 +1800,7 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
 });
 
 // Adrian, 17 December 05:28: Room and Art as tabs you can see, Art by favorites or series, and a size slider.
-test('In your room: Room and Art are readable tabs, Art opens by favorites or series, and a slider sets the size', async ({ page }) => {
+test('In your room: Room and Art are readable tabs, Art opens by favorites or series, and a slider sets the size', async ({ page, isMobile }) => {
   await stub(page, FIXTURE_B);
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('seeded')) {
@@ -1780,18 +1809,26 @@ test('In your room: Room and Art are readable tabs, Art opens by favorites or se
     }
   });
   await page.goto('/room/doorways-of-the-unknown-48?size=90+cm');
-  await expect(page.locator('[data-room-tab]')).toHaveText(['Room', 'Art']);
+  await expect(page.locator('[data-room-tab]')).toHaveText(isMobile ? ['Size', 'Room', 'Art'] : ['Room', 'Art']);
   await openTab(page, 'art');
-  await expect(page.locator('[data-side-tabs] [data-room-tab]')).toHaveText(['Room', 'Art']);
-  // Each choice shows its own pieces and opens or closes on a click (05:51); favorites open first.
-  await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('[data-art-shelf="favorites"] img').first()).toBeAttached();
-  await expect(page.locator('[data-work-pick]')).toHaveCount(1);
-  await page.locator('[data-art-shelf="Mandala"]').click();
-  await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-expanded', 'false');
-  expect(await page.locator('[data-work-pick]').count()).toBeGreaterThan(3);
-  await page.locator('[data-art-shelf="Mandala"]').click();
-  await expect(page.locator('[data-work-pick]')).toHaveCount(0);
+  if (isMobile) {
+    // One row to swipe, favorites first; a series swaps the pictures in the row (S14).
+    await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-work-pick]')).toHaveCount(1);
+    await page.locator('[data-art-shelf="Mandala"]').click();
+    expect(await page.locator('[data-work-pick]').count()).toBeGreaterThan(3);
+  } else {
+    // Each choice shows its own pieces and opens or closes on a click (05:51); favorites open first.
+    await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('[data-art-shelf="favorites"] img').first()).toBeAttached();
+    await expect(page.locator('[data-work-pick]')).toHaveCount(1);
+    await page.locator('[data-art-shelf="Mandala"]').click();
+    await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-expanded', 'false');
+    expect(await page.locator('[data-work-pick]').count()).toBeGreaterThan(3);
+    await page.locator('[data-art-shelf="Mandala"]').click();
+    await expect(page.locator('[data-work-pick]')).toHaveCount(0);
+  }
+  await openTab(page, 'size');
   // Sizes are buttons too.
   await expect(page.locator('[data-size-option="90 cm"]')).toHaveAttribute('aria-pressed', 'true');
   // The size slider steps through the real sizes and the piece follows.
@@ -1829,7 +1866,7 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48?with=SIG-102');
   await page.waitForTimeout(700);
-  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await openTab(page, 'size');
   // Its real sizes as marks on the line, smallest at the left, no Small, Medium, Large words (19 December 05:49).
   await expect(page.locator('[data-preset]')).toHaveCount(3);
   await expect(page.locator('[data-size-slider]')).not.toContainText(/Small|Medium|Large/);
@@ -1867,7 +1904,7 @@ test('In your room (Adrian, 18 December 06:50): Small, Medium, Large first, bigg
   await expect(page.locator('[data-room-work]')).toHaveAttribute('data-width-cm', '127');
   await page.reload();
   await page.waitForTimeout(700);
-  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await openTab(page, 'size');
   await expect(page.locator('[data-unit="in"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -1877,12 +1914,13 @@ test('In your room (Adrian, 19 December 09:55 and 23 December 15:31): a small x 
   await expect(page.locator('[data-room-extra="SIG-102"]')).toBeVisible();
   await expect(page.locator('[data-room-wall] [data-take-down]')).toHaveCount(0);
   await page.waitForTimeout(700);
-  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await openTab(page, 'size');
   await page.locator('[data-wall-pick="SIG-102"]').hover();
   await page.locator('[data-take-down="SIG-102"]').click();
   await expect(page.locator('[data-room-extra]')).toHaveCount(0);
   await expect(page).not.toHaveURL(/with=SIG-102/);
   // The last piece comes down too, and the wall stays empty until another is chosen.
+  await openTab(page, 'art');
   await page.locator('[data-take-down]').click();
   await expect(page).toHaveURL(/bare=1/);
   await expect(page.locator('[data-room-work]')).toHaveCount(0);
@@ -1896,7 +1934,7 @@ test('In your room (Adrian, 23 December 15:31): the size line drags smoothly and
   await stub(page, FIXTURE_B);
   await page.goto('/room/universal-crest-13');
   await page.waitForTimeout(700);
-  if (!(await page.locator('[data-chosen]').isVisible())) await page.locator('[data-room-tab="art"]').first().click();
+  await openTab(page, 'size');
   const work = page.locator('[data-room-work]');
   const range = page.locator('.v2-size-range');
   const r = (await range.boundingBox())!;
