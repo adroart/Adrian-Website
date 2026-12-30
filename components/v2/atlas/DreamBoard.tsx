@@ -16,7 +16,7 @@ import {
   type BoardStatus,
   type Kin,
 } from '../../../utils/dreamBoard';
-import { KIND_OPTIONS, claimName, numberText, type PieceKind, type SizeBand } from '../../../utils/arrivals';
+import { KIND_OPTIONS, claimName, type PieceKind, type SizeBand } from '../../../utils/arrivals';
 import { SIZE_LABELS } from '../collection/filters';
 import { GRID_EMBER_GLOW } from '../../../utils/resonantGrid';
 import { piecePath } from '../../../utils/pieceSlug';
@@ -281,7 +281,7 @@ const DreamCard: React.FC<{
             (Adrian, 12:34 16 December: "The person is connected to the words...
             The words should touch and move you. So you want to find out more.").
             Who they are, their links and the piece open with the record. */}
-        {card.light ? <span data-card-number data-legacy={card.legacy || undefined} className="v2-claim">{card.legacy ? claimName(card.light) : numberText(card.light)}</span> : null}
+        {card.light && card.legacy ? <span data-card-legacy data-legacy className="v2-claim">Legacy</span> : null}
         <span className="v2-dream-card-sign" data-dream-sign>
           {who ?? 'Someone'}{where ? `, ${where}` : ''}
         </span>

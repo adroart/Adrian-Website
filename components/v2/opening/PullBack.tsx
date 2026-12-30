@@ -7,6 +7,7 @@ import { piecePath } from '../../../utils/pieceSlug';
 import ArtImage from '../../ArtImage';
 import GlobeCanvas, { useGlobeLights, type GlobeHandle } from '../foundation/globe/GlobeCanvas';
 import { PULLBACK_CENTRE, standingFrame } from '../foundation/globe/renderer';
+import GlobeZoom from '../foundation/globe/GlobeZoom';
 import HonestLabel from '../foundation/HonestLabel';
 import MeasuredRule from '../foundation/MeasuredRule';
 import { useReducedMotion } from '../foundation/useReducedMotion';
@@ -24,6 +25,12 @@ const READ_ROOM = 1.6;
 const TELL_ROOM = 1.3;
 /** The point of the held movement where that scroll is spent: the globe is whole and its box has arrived. */
 const TELL_AT = 0.955 * HOLD;
+/**
+ * Extra scroll, in screens, at the end: the globe is gone into, down to the lights at the piece's place, and the works
+ * open out of them (Adrian, 30 December 2026: "it should be moving into the grid of pieces"). OpeningField lies over
+ * these screens and follows the same scroll; `.v2-pullback` is taller by the same (--leave in master.css).
+ */
+export const LEAVE_ROOM = 1.3;
 /** R41: degrees a second the held globe turns on its own, and degrees for the whole held scroll. */
 const DRIFT = 2.4;
 const HELD_TURN = 18;
@@ -74,6 +81,7 @@ const PullBack: React.FC<{
   const before = useRef<HTMLDivElement>(null);
   const after = useRef<HTMLDivElement>(null);
   const told = useRef<HTMLOListElement>(null);
+  const zoomRef = useRef<HTMLDivElement>(null);
   const captionRef = useRef<HTMLDivElement>(null);
   const sides = useRef<HTMLDivElement[]>([]);
   const handle = useRef<GlobeHandle | null>(null);
@@ -152,7 +160,8 @@ const PullBack: React.FC<{
       const s = section.current;
       const st = stage.current;
       if (!s || !st) return;
-      const travel = s.offsetHeight - st.offsetHeight;
+      const leaveRoom = LEAVE_ROOM * (window.innerHeight || 1);
+      const travel = s.offsetHeight - st.offsetHeight - leaveRoom;
       const stickyTop = parseFloat(getComputedStyle(st).top) || 0;
       const top = s.getBoundingClientRect().top;
       // R39 (Adrian 19 Dec): once the globe has risen and its story has arrived, it pauses. The whole
@@ -252,13 +261,19 @@ const PullBack: React.FC<{
         side.style.setProperty('--formed', formed.toFixed(3));
         side.style.pointerEvents = (wide ? progress > 0.26 : turn < 0.5 || keep < 0.5) || formed < 0.9 ? 'none' : '';
       });
-      // R39: as the globe moves out, it fades, so the works rising behind it come through, never cut off.
-      const leave = clamp01((vh - s.getBoundingClientRect().bottom) / (vh * 0.55));
+      // 30 December: the globe never slides off the page. It holds its place and is gone into, and the works open out of its lights.
+      const leave = clamp01((scrolled - travel) / leaveRoom);
       gone.current = leave > 0;
+      handle.current?.dive(ramp(leave, 0.06, 0.8));
+      if (zoomRef.current) {
+        const whole = Math.min(ramp(progress, 0.97, 1), 1 - ramp(leave, 0, 0.06));
+        zoomRef.current.style.opacity = whole.toFixed(3);
+        zoomRef.current.style.visibility = whole > 0 ? 'visible' : 'hidden';
+      }
       if (after.current) {
         // 03:07: as the piece fades into its light, the story of the Atlas arrives. R39: below the globe, not over it.
-        // The story scrolls away with the globe: what follows starts below it (29 December), so it stays readable and its links work until it is gone.
-        after.current.style.opacity = String(ramp(progress, 0.8, 0.95));
+        // The story steps aside before the globe is gone into, so nothing ever lies over it.
+        after.current.style.opacity = String(Math.min(ramp(progress, 0.8, 0.95), 1 - ramp(leave, 0, 0.12)));
         // First the globe in a few short lines, one at a time; then they give their place to his words.
         const turn = ramp(tell, 0.76, 0.86);
         if (told.current) {
@@ -270,13 +285,13 @@ const PullBack: React.FC<{
         after.current.dataset.turn = turn > 0.5 ? 'words' : 'telling';
         after.current.style.setProperty('--arrive', ramp(progress, 0.8, 0.95).toFixed(3));
         // R39: the globe lifts as its story arrives beneath it, so the box only meets its lower edge.
-        globeWrap.current?.style.setProperty('--settle', atlas ? ease(ramp(progress, 0.78, 0.96)).toFixed(3) : '0');
-        after.current.style.visibility = progress > 0.78 ? 'visible' : 'hidden';
+        globeWrap.current?.style.setProperty('--settle', atlas ? (ease(ramp(progress, 0.78, 0.96)) * (1 - ease(ramp(leave, 0, 0.2)))).toFixed(3) : '0');
+        after.current.style.visibility = progress > 0.78 && leave < 0.12 ? 'visible' : 'hidden';
       }
       // 23 Dec (Adrian: choppy going back up): the Earth is never faded. It simply scrolls away. Fading it
       // made the browser drop the globe's drawing surface, and rebuilding it on the way back up stalled the page.
       st.style.opacity = '';
-      st.style.pointerEvents = leave > 0.4 && !atlas ? 'none' : '';
+      st.style.pointerEvents = leave > 0.4 ? 'none' : '';
       s.dataset.progress = progress.toFixed(2);
       // R21: the piece stands above the curve of the planet (his Metamorphosis
       // look A); the planet turns in as the section arrives, then rises and
@@ -355,6 +370,7 @@ const PullBack: React.FC<{
         <div ref={globeWrap} className="v2-pullback-globe">
           <GlobeCanvas ref={handle} mode="standing" work={who} className="v2-globe-fill" />
         </div>
+        <div ref={zoomRef} className="v2-pullback-zoom" style={{ opacity: 0, visibility: 'hidden' }}><GlobeZoom globe={handle} /></div>
         {forming && typeof document !== 'undefined' && createPortal(
           <div ref={grainsCanvas} className="v2-forming-overlay">
             <FormingParticles ref={grains} src={forming} target={pieceInner} className="w-full h-full" />

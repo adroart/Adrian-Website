@@ -7,6 +7,7 @@ import { useMetaTags } from '../../../hooks/useMetaTags';
 import { piecePath } from '../../../utils/pieceSlug';
 import { pieceOfCard, readingIn } from '../../../utils/reading';
 import GlobeCanvas, { useGlobeLights, type AtlasHere, type GlobeHandle } from '../foundation/globe/GlobeCanvas';
+import GlobeZoom from '../foundation/globe/GlobeZoom';
 import DoorInvite from '../door/DoorInvite';
 import Placeholder from '../foundation/Placeholder';
 import { placementSentence, useAtlasField, type Placement } from '../foundation/useAtlasField';
@@ -176,14 +177,13 @@ const AtlasPage: React.FC = () => {
           onPickLight={(key) => { setFace('planet'); arrivals.choose(key); }}
           arrangement={arrivals.arrangement}
           onHere={setHere}
-          zoomWords={false}
         />
         {/* Zoomed in, what is here and how it joins the dreams (ruling A21). */}
         {here && !arrivals.chosen && <HerePanel here={here} cards={board.cards} onOpen={openOnBoard} onWider={() => globeRef.current?.zoomBy(1 / 3)} hasBook={books.has} onBook={setBook} />}
+        {/* Always in sight, on every width and both faces (Adrian, 30 December 2026: the Atlas "doesn't let you zoom into it"). */}
+        <GlobeZoom globe={globeRef} className="v2-atlas-zoom" />
         {/* The trial's controls (H14): plain words, each plainly a button. */}
         <div className="v2-world-ctl" role="group" aria-label="The planet">
-          <button type="button" className="v2-word text-xs" data-ctl="zoom" onClick={() => globeRef.current?.zoomBy(1.9)} data-globe-closer>Closer</button>
-          <button type="button" className="v2-word text-xs" data-ctl="zoom" onClick={() => globeRef.current?.zoomBy(1 / 1.9)} data-globe-further>Further</button>
           <button type="button" className="v2-word text-xs" data-ctl="zoom" onClick={() => globeRef.current?.home()} data-globe-home>Whole planet</button>
           {face === 'planet'
             ? <button type="button" className="v2-word text-xs" data-ctl="face" onClick={() => setFace('dreams')} data-face-to="dreams">Dreams</button>
@@ -197,13 +197,13 @@ const AtlasPage: React.FC = () => {
           label="View"
           className="v2-atlas-switch"
         />
-        <div className="v2-atlas-tag" data-bare={!sentence && !shown ? '' : undefined}>
+        <div className="v2-atlas-tag" data-bare={!sentence && (!shown || arrivals.chosen) ? '' : undefined}>
           <h1 id="atlas-title" className="v2-heading">The Atlas</h1>
           <ol className="v2-atlas-lines">{ATLAS_LINES.map((line) => <li key={line}>{line}</li>)}</ol>
           {sentence && <p className="v2-data text-v2-ink-muted mt-2">{sentence}</p>}
           {globe.sample && <span className="v2-sample-stamp mt-2" data-honest-label="placeholder">Sample lights</span>}
-          {shown && (
-            <p className="mt-3 border-t border-v2-line pt-3 flex flex-col gap-1" data-globe-shows={shown.key}>
+          {shown && !arrivals.chosen && (
+            <p className="v2-atlas-shows" data-globe-shows={shown.key}>
               <span className="font-body text-v2-ink">{shown.title}</span>
               {shown.place && <span className="v2-data text-v2-ink-muted">{shown.place.city}, {shown.place.country}</span>}
               <button type="button" className="self-start v2-link font-body text-sm" onClick={() => backToWords(shown)}>

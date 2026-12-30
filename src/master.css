@@ -1282,9 +1282,22 @@
 .v2-globe { overflow: hidden; }
 .v2-globe-fill { position: absolute; inset: 0; }
 .v2-globe-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.v2-globe[data-globe-canvas='atlas'] canvas.v2-globe-layer:nth-of-type(2) { cursor: grab; touch-action: pan-y; }
+.v2-globe:is([data-globe-canvas='atlas'], [data-globe-canvas='horizon'], [data-globe-canvas='standing'], [data-globe-canvas='pullback']) canvas.v2-globe-layer:nth-of-type(2) { cursor: grab; touch-action: pan-y; }
+/* Closer and further, always in sight beside a planet (30 December 2026). */
+.v2-globe-zoom { display: flex; flex-direction: column; border: 1px solid var(--color-v2-line-strong); background: color-mix(in srgb, var(--color-v2-ground) 72%, transparent); }
+.v2-globe-zoom button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; font-family: var(--font-display); font-weight: 300; font-size: 1.5rem; line-height: 1; color: var(--color-v2-title); transition: background-color 200ms ease; }
+.v2-globe-zoom button + button { border-top: 1px solid var(--color-v2-line); }
+.v2-globe-zoom button:hover { background: var(--color-v2-raised); }
 /* The horizon at the foot of every page. */
-.v2-horizon { position: relative; width: 100%; height: clamp(15rem, 40svh, 26rem); }
+.v2-horizon { position: relative; width: 100%; height: clamp(24rem, 66svh, 44rem); }
+/* The Earth runs to the very end of the page, and the last words lie on it (30 December 2026). */
+.v2-foot-way { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 3.5rem 1.25rem 0; text-align: center; }
+.v2-foot-earth { position: relative; }
+/* Come closer and the ground fills the band: its top melts into the page, never a cut edge. */
+.v2-foot-earth .v2-horizon { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%); mask-image: linear-gradient(to bottom, transparent, #000 14%); }
+.v2-foot-zoom { position: absolute; right: clamp(1rem, 4vw, 3rem); top: 42%; z-index: 2; }
+.v2-foot-line { position: absolute; inset: auto 0 0; z-index: 1; padding: 5rem 0 1.75rem; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--color-v2-ground) 78%, transparent), color-mix(in srgb, var(--color-v2-ground) 60%, transparent) 45%, transparent); }
+.v2-foot-line a { pointer-events: auto; }
 /* Number 8: the globe turning behind the piece, kept behind its face. */
 .v2-globe-behind-wrap { position: relative; isolation: isolate; }
 /* The piece on its globe (the store). The world sits low beneath the work, the
@@ -1313,12 +1326,14 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
 .v2-atlas-tag { position: absolute; left: clamp(1rem, 4vw, 3rem); bottom: 1.25rem; max-width: 20rem; padding: 0.9rem 1.1rem; background: color-mix(in srgb, var(--color-v2-ground) 82%, transparent); border: 1px solid var(--color-v2-line); }
 /* A21: zoomed in, what is here. Right of the globe on a wide screen, a sheet along the foot on a phone. */
 .v2-atlas-here { position: absolute; right: clamp(1rem, 4vw, 3rem); top: 1.5rem; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100% - 3rem); overflow-y: auto; padding: 1rem 1.1rem; background: color-mix(in srgb, var(--color-v2-ground) 88%, transparent); border: 1px solid var(--color-v2-line); z-index: 2; }
-@media (max-width: 767px) { .v2-atlas-here { top: auto; bottom: 0.75rem; left: 1rem; right: 1rem; width: auto; max-height: 46%; background: var(--color-v2-ground); } .v2-atlas-stage:has(.v2-atlas-here) .v2-atlas-tag { display: none; } }
+@media (max-width: 767px) { .v2-atlas-here { top: auto; bottom: 0.75rem; left: 1rem; right: 1rem; width: auto; max-height: 46%; background: var(--color-v2-ground); } }
 .v2-atlas-switch { position: absolute; left: clamp(1.25rem, 4vw, 3rem); top: 1.25rem; z-index: 1; }
 .v2-atlas-places > summary { list-style: none; }
 .v2-atlas-places > summary::-webkit-details-marker { display: none; }
 /* Number 7: the pull back. The section is tall; the stage stays under the menu while it scrolls. */
-.v2-pullback { position: relative; z-index: 1; height: 400svh; pointer-events: none; } /* A40: room for map, boxes fading, art shrinking, the pull back; R39: then the globe holds (HOLD in PullBack.tsx) */
+/* --leave: LEAVE_ROOM in PullBack.tsx, the scroll that goes into the globe and out into the works. */
+:root { --leave: 130svh; }
+.v2-pullback { position: relative; z-index: 1; --long: 400svh; height: calc(var(--long) + var(--leave)); pointer-events: none; } /* A40: room for map, boxes fading, art shrinking, the pull back; R39: then the globe holds (HOLD in PullBack.tsx) */
 .v2-pullback-stage { pointer-events: auto; }
 .v2-pullback-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); overflow: hidden; }
 .v2-pullback-piece {
@@ -1428,7 +1443,16 @@ html:has(.v2), html:has(.v2) body { overflow-x: clip; }
   .v2-invocation-line { grid-area: auto; }
 }
 /* A41, R21: after the pull back, every work around the one piece; each opens its own page, the dark between them opens the endless canvas. */
-.v2-opening-field { position: relative; height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.v2-pullback-zoom { position: absolute; right: clamp(1rem, 4vw, 3rem); top: 22%; z-index: 3; }
+.v2-opening-field { position: relative; }
+.v2-opening-field-stage { position: relative; height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+/* It lies over the end of the pull back, held in the same place, and stays a moment once the grid is whole. */
+.v2-opening-field[data-opening-field='scroll'] { z-index: 2; pointer-events: none; margin-top: calc(3.5rem - 100svh - var(--leave)); height: calc(100svh - 3.5rem + var(--leave) + 40svh); }
+.v2-opening-field[data-opening-field='scroll'] .v2-opening-field-stage { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); visibility: hidden; }
+#making-works { scroll-margin-top: calc(-1 * var(--leave)); }
+.v2-opening-field-night { position: absolute; inset: 0; background: var(--color-v2-ground); opacity: 0; will-change: opacity; }
+.v2-opening-field-door, .v2-field-tag { z-index: 1; }
+.v2-opening-field-door { position: relative; }
 .v2-opening-field-door { display: block; width: min(96vw, 140svh); cursor: zoom-in; }
 @media (max-width: 47.99rem) { .v2-opening-field-door { width: min(100vw, 56svh); } }
 .v2-opening-field-grid {
@@ -1454,7 +1478,6 @@ a.v2-opening-field-cell { opacity: 0; transform: scale(0.72); transition: opacit
 .v2-opening-field-grid[data-ring="7"] a:not([data-ring="8"]),
 .v2-opening-field-grid[data-ring="8"] a.v2-opening-field-cell { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { a.v2-opening-field-cell { opacity: 1 !important; transform: none !important; transition: none; } }
-.v2-opening-field-veil { position: absolute; inset: 0 0 auto; height: 45svh; z-index: 1; pointer-events: none; background: linear-gradient(to bottom, var(--color-v2-ground), transparent); opacity: 0; will-change: opacity; }
 .v2-opening-field-cell img { max-width: 100%; max-height: 100%; object-fit: contain; }
 a.v2-opening-field-cell:hover img, a.v2-opening-field-cell:focus-visible img { transition: transform 300ms ease; }
 a.v2-opening-field-cell { cursor: pointer; }
@@ -2323,6 +2346,8 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
    globe on the left beside the board; Planet lets the globe take the room. */
 .v2-world { position: relative; }
 .v2-world-wall { max-width: 72rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.v2-atlas-zoom { position: absolute; right: clamp(1rem, 4vw, 3rem); bottom: 4rem; z-index: 3; }
+.v2-atlas-shows { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-v2-line); }
 .v2-world-ctl { position: absolute; right: clamp(1rem, 4vw, 3rem); bottom: 1.25rem; z-index: 3; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0.25rem 1.25rem; }
 .v2-world-ctl [data-ctl='face'] { display: none; }
 @media (max-width: 1023px) { .v2-world-ctl { bottom: auto; top: 4.5rem; } }
@@ -2352,20 +2377,15 @@ textarea.v2c-box { resize: vertical; min-height: 9rem; }
 .v2-arrivals-words .v2-word { min-height: 2.75rem; font-size: 0.8125rem; }
 .v2-claim-card .v2-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .v2-arrivals .v2-board-select { width: auto; min-height: 2.75rem; font-size: 0.9375rem; }
-.v2-claim-line { position: relative; display: flex; align-items: center; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; padding: 6rem 50% 0; pointer-events: none; -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
-.v2-claim-line::-webkit-scrollbar { display: none; }
-.v2-claim-number, .v2-claim-zero { pointer-events: auto; flex: none; min-width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 300; font-size: 1.1875rem; font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); transition: font-size 0.35s ease; }
-.v2-claim-number[data-legacy], .v2-claim-big[data-legacy], .v2-claim[data-legacy] { color: var(--color-v2-globe-legacy-number); }
-.v2-claim-number:hover { font-weight: 400; }
-.v2-claim-number[data-rare] { font-weight: 500; }
-.v2-claim-number[aria-pressed='true'] { font-size: 1.75rem; }
-.v2-claim-zero { color: var(--color-v2-ink-muted); border-inline: 1px solid var(--color-v2-line); }
-.v2-claim-next { opacity: 0.6; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
-.v2-claim-next:hover, .v2-claim-next:focus-visible { opacity: 1; }
+/* From one light to the next, in the order people joined, with no numbers (Adrian, 30 December 2026). */
+.v2-light-steps { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; align-items: center; width: min(26rem, 100%); margin-inline: auto; background: color-mix(in srgb, var(--color-v2-ground) 72%, transparent); }
+.v2-light-steps button { width: 2.75rem; height: 2.75rem; font-size: 1.25rem; color: var(--color-v2-title); border: 1px solid var(--color-v2-line-strong); transition: background-color 200ms ease; }
+.v2-light-steps button:hover { background: var(--color-v2-raised); }
+.v2-light-now { padding-inline: 0.75rem; text-align: center; font-family: var(--font-body); font-size: 1rem; line-height: 1.35; color: var(--color-v2-ink); text-wrap: balance; }
+.v2-light-now[data-legacy], .v2-claim-kind[data-legacy], .v2-claim[data-legacy] { color: var(--color-v2-globe-legacy-number); }
 .v2-claim { position: absolute; left: 1.15rem; bottom: 2.3rem; font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-v2-globe-light); }
 .v2-glass.v2-claim-card { gap: 0.5rem; padding: 1.1rem 1.25rem; }
-.v2-claim-kind { font-size: 1.25rem; letter-spacing: 0.12em; text-transform: uppercase; }
-.v2-claim-big { font-family: var(--font-display); font-weight: 200; font-size: 3rem; line-height: 1; color: var(--color-v2-globe-light); }
+.v2-claim-kind { font-family: var(--font-display); font-size: 0.875rem; letter-spacing: 0.12em; text-transform: uppercase; }
 .v2-claim-art { width: 100%; max-height: 13rem; object-fit: contain; }
 .v2-atlas-tag[data-bare] { background: none; border-color: transparent; padding: 0; }
 .v2-places-summary::after { content: ' +'; }
@@ -2375,7 +2395,7 @@ details[open] > .v2-places-summary::after { content: ' −'; }
   .v2-world[data-face='dreams'] .v2-arrivals { display: none; }
   .v2-arrivals-bar { display: contents; }
   .v2-arrivals-words { position: absolute; z-index: 2; right: clamp(1rem, 4vw, 3rem); top: 1.05rem; margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-  .v2-claim-line { position: absolute; z-index: 2; left: 50%; bottom: var(--claim-bottom, 4.5rem); width: min(34rem, 56%); padding: 9rem min(17rem, 28%) 0; transform: translateX(-50%); }
+  .v2-light-steps { position: absolute; z-index: 2; left: 50%; bottom: 1rem; transform: translateX(-50%); width: min(24rem, 34%); }
   .v2-glass.v2-claim-card { position: absolute; z-index: 3; right: clamp(1rem, 4vw, 3rem); top: 5rem; width: 19rem; max-height: calc(100% - 9.5rem); overflow-y: auto; }
 }
 /* Between a tablet and a full laptop the row slides, so it never meets the words on its left. */
@@ -2388,7 +2408,13 @@ details[open] > .v2-places-summary::after { content: ' −'; }
 @media (max-width: 1023px) {
   .v2-world .v2-atlas-stage { min-height: 0; padding: 4.75rem 0 0; }
   .v2-atlas-tag[data-bare], .v2-world-ctl:not(:focus-within) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .v2-claim-line { margin-top: -5.25rem; }
+  /* What is named stands under the planet, never over it (Adrian's picture, 30 December). */
+  .v2-atlas-tag:not([data-bare]) { position: static; justify-self: stretch; max-width: none; margin: 0.75rem 1rem 0; padding: 0; background: none; border: 0; text-align: center; }
+  .v2-atlas-tag:not([data-bare]) :is(h1, .v2-atlas-lines) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .v2-atlas-shows { border: 0; margin: 0; padding: 0; align-items: center; }
+  .v2-atlas-stage .v2-atlas-here { position: static; justify-self: stretch; width: auto; max-height: none; margin: 1rem 1rem 0; }
+  .v2-atlas-zoom { bottom: auto; top: 5rem; }
+  .v2-light-steps { margin-top: 1rem; }
 }
 /* A small rubber stamp on sample words (Adrian, 12:48 16 December). */
 .v2-sample-stamp {
@@ -2542,12 +2568,6 @@ html[data-zoom='step']::view-transition-new(root) { animation: v2-zoom-words 260
 /* R39: the globe lifts as the Atlas's story arrives beneath it (--settle 0 to 1), so the box only meets its lower edge. */
 .v2-pullback-globe { --drop: -9svh; transform: translateY(calc(var(--settle, 0) * var(--drop))); }
 @media (max-width: 63.99rem) { .v2-pullback-globe { --drop: -12svh; } }
-/* R39: the works rise in behind the held globe, not after it: the field slides under the end of the pull back, its top edge soft. */
-.v2-pullback + .v2-opening-field { margin-top: -55svh; z-index: 0; }
-/* Phones (24 Dec walk): the Atlas words fill the lower half under the globe, so the works rise later and never run under them. */
-@media (max-width: 47.99rem) { .v2-pullback + .v2-opening-field { margin-top: -22svh; } }
-/* Wide screens: the works still slide under the globe's end (R40) but start below the Atlas words, never under them. */
-@media (min-width: 48rem) { .v2-pullback + .v2-opening-field { margin-top: -32svh; } }
 /* Boxes whose words run long keep their title at the top, not at the foot. */
 @media (min-width: 48rem) { .v2-tag-wide.v2-tag-top { align-items: start; } }
 .v2-tag-wide .v2-tag-body > :last-child { margin-bottom: 0; }
@@ -3569,7 +3589,7 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 }
 
 /* On a phone the words beside the piece get scroll of their own (READ_ROOM in PullBack.tsx). */
-.v2-pullback[data-reads] { height: 560svh; }
+.v2-pullback[data-reads] { --long: 560svh; }
 /* On a phone the sentences need the room, so the plate leaves off its small label and never touches the art. */
 @media (max-width: 63.99rem) {
   .v2-pullback[data-reads] .v2-pullback-right .v2-plate-head { display: none; }
@@ -3627,8 +3647,8 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 
 /* The globe told one short line at a time as it is held, each staying as the next arrives, then his words take their
    place (Adrian, 28 December 2026). Lines and words share one place under the globe, so neither ever sits on it (R39). */
-.v2-pullback[data-tells] { height: 530svh; }
-.v2-pullback[data-reads][data-tells] { height: 690svh; }
+.v2-pullback[data-tells] { --long: 530svh; }
+.v2-pullback[data-reads][data-tells] { --long: 690svh; }
 .v2-telling, .v2-atlas-lines { list-style: none; margin: 0; padding: 0; }
 .v2-telling { display: flex; flex-direction: column; gap: 0.6rem; text-align: center; font-family: var(--font-body); font-size: clamp(1.25rem, 1.9vw, 1.75rem); line-height: 1.35; color: var(--color-v2-title); }
 [data-pullback="scroll"] .v2-telling { position: absolute; inset-inline: 1.25rem; top: 50%; transform: translateY(-50%); }

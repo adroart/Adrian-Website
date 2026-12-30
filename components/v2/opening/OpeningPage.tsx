@@ -1,4 +1,4 @@
-import FootLine from '../foundation/FootLine';
+import GlobeFoot from '../foundation/GlobeFoot';
 import React, { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 
@@ -8,14 +8,12 @@ import { ATLAS_LINES, OPENING_ATLAS, OPENING_CLOSE, OPENING_FIRST, OPENING_COMMI
 import { useMetaTags } from '../../../hooks/useMetaTags';
 import { sizesOf } from '../../../utils/originals';
 import { piecePath } from '../../../utils/pieceSlug';
-import { useAccount } from '../../../lib/account/useAccount';
 import { displayTitle, openingWork } from '../workDisplay';
 import PullBack from './PullBack';
 import { useReducedMotion } from '../foundation/useReducedMotion';
 import { cutoutAt } from '../../../data/v2/cutouts';
 import PieceFeatures, { OPENING_STEPS } from './PieceFeatures';
 import OpeningField from './OpeningField';
-import YourLayer from './YourLayer';
 import WholeDoors from '../foundation/WholeDoors';
 import WritingsFeature from '../writings/WritingsFeature';
 import { passWords, usePassages } from '../foundation/usePassages';
@@ -76,7 +74,6 @@ function useReturnToPlace() {
  */
 const OpeningPage: React.FC = () => {
   useReturnToPlace();
-  const { isSignedIn } = useAccount();
   const reduced = useReducedMotion();
   const work = FULL_ARCHIVE.find((a) => a.id === OPENING_WORK) ?? openingWork(FULL_ARCHIVE);
   const workSize = sizesOf(work).at(-1)!;
@@ -182,9 +179,6 @@ const OpeningPage: React.FC = () => {
         ending={atlas}
       />
 
-      {/* The piece comes back out of its light and asks (28 December): a few words, from anywhere, become one of its layers. */}
-      <YourLayer work={work} />
-
       {/* 4 · The collection: every work opens around the one piece, and its tag rises in as the field settles. */}
       <OpeningField work={work} />
 
@@ -237,12 +231,8 @@ const OpeningPage: React.FC = () => {
         </div>
       </section>
 
-      {/* The globe was told above, so no second globe here. */}
-      <footer className="border-t border-v2-line py-6 px-5 text-center" data-opening-foot>
-        <p className="v2-data text-v2-ink-muted">
-          <FootLine isSignedIn={isSignedIn} />
-        </p>
-      </footer>
+      {/* Adrian, 30 December: the Earth is the last thing seen, here as on every page. */}
+      <GlobeFoot />
     </div>
   );
 };
