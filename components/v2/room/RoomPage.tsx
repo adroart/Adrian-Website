@@ -48,7 +48,7 @@ const UNIT_KEY = 'v2.room.unit';
 const PULL_KEY = 'v2.room.pull';
 type Unit = 'cm' | 'in';
 const CM_PER_IN = 2.54;
-/** The page's rows, in px. Every control stands around the picture and none on it (Adrian, 30 December 2026, S14). */
+/** The page's rows, in px. Every control stands around the picture and none on it (Adrian, 30 December 2026, S16). */
 const MENU_H = 56;
 const STRIP_H = 52;
 const CAPTION_H = 28;
@@ -345,7 +345,7 @@ const RoomPage: React.FC = () => {
   const drawerH = drawerMin + (tab ? availH - stageH : 0);
   const tall = !phone || drawerH >= DRAWER_TALL;
   const box = work && hang ? workBoxPx(room, wallPx, work, hang) : null;
-  // On a phone the picture follows the pieces across: the group sits in the middle. Nothing covers them (S14).
+  // On a phone the picture follows the pieces across: the group sits in the middle. Nothing covers them (S16).
   const groupBox = box && work && group.length ? (() => {
     const boxes = group.map((h, i) => workBoxPx(room, wallPx, groupSizes[i], h));
     const l = Math.min(...boxes.map((b) => b.left));
@@ -859,7 +859,7 @@ const RoomPage: React.FC = () => {
       </div>
     );
   }
-  // Two short rows: the line to slide with the size beside it, then its real sizes as buttons and a width of your own (S14).
+  // Two short rows: the line to slide with the size beside it, then its real sizes as buttons and a width of your own (S16).
   const sizeBlock = bare ? (
     <p className="font-body text-sm text-v2-ink-muted" data-wall-empty>The wall is empty. Choose a piece to hang it.</p>
   ) : work ? (
@@ -938,7 +938,7 @@ const RoomPage: React.FC = () => {
       )}
     </div>
   ) : null;
-  // One buying button, for the piece chosen, always in sight and never on the picture (19 December 10:02, S14).
+  // One buying button, for the piece chosen, always in sight and never on the picture (19 December 10:02, S16).
   const order = work && !bare ? (
     <div className="v2-order" data-order>
       <Link to={orderHref} className="v2-cta v2-order-go v2-caps text-sm" {...(chosenCw ? { 'data-ask-custom': '' } : {})} data-order-link>
@@ -1051,7 +1051,7 @@ const RoomPage: React.FC = () => {
       <h1 className="sr-only">{displayTitle(art)} in your room</h1>
       {work && hang && box ? (
         <figure>
-          {/* Spaces and the room are one place (H14): the picture, every control around it, none on it (S14). */}
+          {/* Spaces and the room are one place (H14): the picture, every control around it, none on it (S16). */}
           <section ref={shellRef} className={`v2-place${full ? ' v2-place-full' : ''}${phone ? ' v2-place-phone' : ''}`} aria-label="The room" data-place>
           {alone ? fullButton : strip}
           <div className="relative">
@@ -1159,7 +1159,7 @@ const RoomPage: React.FC = () => {
                 : note && <span key={note.at} className="v2-swap-note v2-caps text-xs px-4 py-2 block whitespace-nowrap">{note.text}</span>}
             </p>
           </div>
-          {/* What the picture is, as a line under it (S14). */}
+          {/* What the picture is, as a line under it (S16). */}
           {!alone && (
             <div className="v2-place-caption" style={{ height: CAPTION_H, width: viewW }} data-place-label>
               <HonestLabel kind={own || room.photo?.kind === 'photograph' ? 'photograph' : 'render'}>

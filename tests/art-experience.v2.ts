@@ -1502,7 +1502,7 @@ test('In your room (Adrian, 24 December): the Villa\'s tall wall opens with the 
   await expect(page).toHaveURL(/cw=UL-102(%3A|:)120$/);
 });
 
-test('In your room (R16, S14): Room, Art, day and evening stand around the picture, never on it; light travels with the room, every swap says what changed', async ({ page, isMobile }) => {
+test('In your room (R16, S16): Room, Art, day and evening stand around the picture, never on it; light travels with the room, every swap says what changed', async ({ page, isMobile }) => {
   await stub(page, FIXTURE_B);
   await page.goto('/room/doorways-of-the-unknown-48');
   // Adrian, 30 December: every control stands around the picture, never on it.
@@ -1537,7 +1537,7 @@ test('In your room (R16, S14): Room, Art, day and evening stand around the pictu
 });
 
 // Opens a side tab only when it is not already out: on a desktop the room opens with Art out.
-// Sizes stand at the top of the desktop panel and have a tab of their own on a phone (S14).
+// Sizes stand at the top of the desktop panel and have a tab of their own on a phone (S16).
 async function openTab(page: import('@playwright/test').Page, tab: 'size' | 'room' | 'art') {
   await page.locator('[data-side-tabs]').first().waitFor();
   const own = page.locator(`[data-room-tab="${tab}"]`);
@@ -1688,7 +1688,7 @@ test('Spaces (R19, H14): works you hold come first in Art, the Held bar stays aw
 });
 
 // Adrian, 30 December 2026: "You don't want back to buy over the art piece. Look at how much space the slider takes up on the phone."
-test('Spaces (S14): the picture stands alone, with the way back, the sizes and buying around it, and it keeps most of a phone', async ({ page, isMobile }) => {
+test('Spaces (S16): the picture stands alone, with the way back, the sizes and buying around it, and it keeps most of a phone', async ({ page, isMobile }) => {
   await stub(page, FIXTURE_B);
   const sizes = isMobile ? [[390, 844], [360, 640], [481, 1290]] : [[1440, 900], [1024, 700]];
   for (const [width, height] of sizes) {
@@ -1757,7 +1757,7 @@ test('In your room: the side panel opens over the picture and widens; pieces mov
   // The picture fills the height and slides back to the middle once the panel closes (19 December 14:26).
   await page.waitForTimeout(700);
   const stage2 = (await page.locator('[data-room-stage]').boundingBox())!;
-  expect(stage2.height).toBeGreaterThan(900 - 140); // the menu, the strip and the line under the picture (S14)
+  expect(stage2.height).toBeGreaterThan(900 - 140); // the menu, the strip and the line under the picture (S16)
 
   // Up and down: the whole group moves together.
   const main = page.locator('[data-room-work]');
@@ -1812,7 +1812,7 @@ test('In your room: Room and Art are readable tabs, Art opens by favorites or se
   await expect(page.locator('[data-room-tab]')).toHaveText(isMobile ? ['Size', 'Room', 'Art'] : ['Room', 'Art']);
   await openTab(page, 'art');
   if (isMobile) {
-    // One row to swipe, favorites first; a series swaps the pictures in the row (S14).
+    // One row to swipe, favorites first; a series swaps the pictures in the row (S16).
     await expect(page.locator('[data-art-shelf="favorites"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-work-pick]')).toHaveCount(1);
     await page.locator('[data-art-shelf="Mandala"]').click();

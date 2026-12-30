@@ -2064,7 +2064,7 @@ a.v2-making-frame:focus-visible { outline: 2px solid var(--color-v2-brass); outl
 .v2-take-down:hover { background: var(--color-v2-ground); }
 @media (hover: none) { .v2-take-down { opacity: 1; } }
 .v2-room-work:hover .v2-resize, .v2-room-work:focus-visible .v2-resize { opacity: 1; }
-/* On a touch screen the size line does this work, so nothing sits on the art (S14). */
+/* On a touch screen the size line does this work, so nothing sits on the art (S16). */
 @media (hover: none) { .v2-resize { display: none; } }
 .v2-let-go { font-size: var(--v2-text-label); }
 /* How it is made, as a door beside the piece (components/v2/piece/MakingDoor.tsx, H14). */
@@ -3650,7 +3650,7 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 
 /* The certificate, under the buying button (H35): the piece lit, and two lines beside it. */
 
-/* In the room every control stands around the picture and none on it (Adrian, 30 December 2026, S14): a strip over it
+/* In the room every control stands around the picture and none on it (Adrian, 30 December 2026, S16): a strip over it
    with the way back to buy, a line under it saying what it is, then on a phone one low drawer and one bar. */
 .v2-place { display: flex; flex-direction: column; }
 .v2-place-strip { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1rem; flex: none; }
