@@ -225,21 +225,6 @@ const JOURNEYS = {
     await see('ask-sent', { Begun: words(/conversation has begun/i) }, { settle: 1500 });
     await letterSaying('maya@practice.invalid', /^Hello Maya Sample,\s+Your note has reached me/);
   },
-  'leave-a-feeling': async ({ phone: get, register }) => {
-    await register('SIG-112');
-    const { page, go, see } = await get();
-    await go('/');
-    const layer = page.locator('[data-your-layer]');
-    await layer.scrollIntoViewIfNeeded();
-    const say = layer.locator('textarea');
-    await say.fill('It is quiet, and I want to stay.');
-    const place = layer.locator('button[type=submit]');
-    await see('feel-ask', { Words: say, Place: place }, { settle: 3000, show: say });
-    await place.click();
-    const given = layer.locator('[data-layer-given]');
-    await given.waitFor({ timeout: 60000 });
-    await see('feel-given', { Yours: layer.locator('[data-layer-mine]') }, { settle: 3000, show: layer.locator('[data-layer-mine]') });
-  },
   'writing-to-piece': async ({ phone: get }) => {
     const { page, go, see, words } = await get();
     await go('/writings/the-universal-language');

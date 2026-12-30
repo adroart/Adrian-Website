@@ -28,14 +28,6 @@
       ]
     },
     {
-      "id": "leave-a-feeling", "want": "I want to leave something of mine here", "person": "Someone just looking", "purpose": "Lets anyone take part in the artwork, with no piece and no account.", "start": "You have scrolled the home page, past the globe.", "done": "By the end your words are part of the light in one real piece.", "piece": "Metamorphosis", "link": "https://adrianrasmussen.com/v2/", "linkText": "Open the home page",
-      "next": [{"journey": "see-the-art", "when": "You want to see more of the art."}, {"journey": "what-is-this", "when": "You wonder where your words went."}],
-      "steps": [
-        {"id": "feel-ask", "title": "Say what you feel", "line": "One piece asks you one question. A few words are enough, and your name is up to you.", "why": "It is the first moment you are part of this, and not only looking at it.", "stuck": "Nothing comes? Leave it and go on. The question will still be here.", "screen": true, "marks": {"Words": "Whatever comes. There is no right answer.", "Place": "Gives your words to the piece."}, "parts": ["home", "words", "wall"]},
-        {"id": "feel-given", "title": "They become its light", "line": "Your words go into the piece, and it glows a little more.", "why": "Whoever finds this piece later can read them.", "stuck": "Want to say more? Choose Leave it a few words.", "screen": true, "marks": {"Yours": "Your words, kept with the piece."}, "parts": ["home", "words", "light"]}
-      ]
-    },
-    {
       "id": "writing-to-piece", "want": "I read something Adrian wrote. Show me the piece it is about", "person": "Someone just looking", "purpose": "Leads a reader from a writing to the art it speaks of.", "start": "You are reading one of the Writings.", "done": "By the end you are looking at a piece the writing is about.", "link": "https://adrianrasmussen.com/v2/writings", "linkText": "Open the Writings",
       "next": [{"journey": "buy-piece", "when": "You found the one."}, {"journey": "see-the-art", "when": "You want to keep looking."}],
       "steps": [
