@@ -271,6 +271,12 @@ export async function getRegistryIdentity(publicCode: string): Promise<ApiOutcom
   );
 }
 
+/** Whether this piece has a light anyone may see: the same public answer, with nothing about its keeper. */
+export async function hasPublicLight(publicCode: string): Promise<boolean> {
+  const outcome = await jsonRequest<{ ok: true; light?: unknown }>(`/api/registry/${encodeURIComponent(publicCode)}`);
+  return outcome.ok && Boolean(outcome.data.light);
+}
+
 // ============================================================================
 // Step 3 — Show the record: certificate + lineage (contract §4 step 3)
 // ============================================================================

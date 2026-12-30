@@ -204,6 +204,8 @@ export type PieceLive = {
   light?: { name: string; colors: string[]; updatedAt: number; hidden: boolean } | null;
   /** the one quiet door to the lights, only for the piece's caretaker and only when its light is not hidden */
   lightsHref?: string | null;
+  /** help for whoever finds the piece dark, keeper or guest; needs no account */
+  lightOutHref?: string | null;
   /** hide or show that light on the public record; resolves true when it landed */
   setLightHidden?: ((hidden: boolean) => Promise<boolean>) | null;
 };

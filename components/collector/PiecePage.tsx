@@ -36,7 +36,7 @@ import { Orbit } from './Orbit';
 import { GlowDot } from './glowDot';
 import { feedingActs, feedingGlow } from '../../utils/resonantGrid';
 import { PASSED_ROW } from './PassedRoom';
-import { Room, RoomKey } from './rooms';
+import { LIGHT_DOOR, LIGHT_OUT, Room, RoomKey } from './rooms';
 import type { PieceLive } from './live';
 import { composeGround } from '../../utils/collectorGround';
 import { countInWords } from '../../data/v2/originLine';
@@ -473,6 +473,23 @@ export const PiecePage: React.FC<Props> = ({
 
         {/* links, not rows, because rows open in place and links travel */}
         <div style={{ paddingTop: 17, textAlign: 'var(--pp-link-align,inherit)' as React.CSSProperties['textAlign'] }}>
+          {/* a piece with lights is switched on from its own page, not from the account;
+              whoever finds it dark can ask for help without one */}
+          {[
+            [LIGHT_DOOR, isCaretaker && live?.lightsHref, 'piece-lights'],
+            [LIGHT_OUT, live?.lightOutHref, 'piece-light-out'],
+          ].map(([label, href, id]) => href && (
+            <a
+              key={id as string}
+              data-testid={id as string}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: 'block', fontFamily: F.body, fontSize: 14, color: C.inkQuiet, textDecoration: 'none', marginBottom: 10 }}
+            >
+              {label}
+            </a>
+          ))}
           {recordProbe.status === 'present' && recordProbe.publicCode === publicCode && (
             <a
               href={publicRecordUrl(publicCode!)}

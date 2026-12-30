@@ -63,6 +63,7 @@ const ACCOUNT_KEEP_ACTION = ph('Keep it');
    choice the keeper has over it, whether it shows on the public record. */
 const LIGHT_LABEL = ph('Light');
 export const LIGHT_DOOR = ph('Open the lights');
+export const LIGHT_OUT = ph('Is its light out?');
 const LIGHT_SET_WORD = ph('Last set');
 const LIGHT_SHOWN = ph('Shown on the public record.');
 const LIGHT_HIDDEN = ph('Kept off the public record.');

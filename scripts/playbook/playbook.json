@@ -28,14 +28,6 @@
       ]
     },
     {
-      "id": "leave-a-feeling", "want": "I want to leave something of mine here", "person": "Someone just looking", "purpose": "Lets anyone take part in the artwork, with no piece and no account.", "start": "You have scrolled the home page, past the globe.", "done": "By the end your words are part of the light in one real piece.", "piece": "Metamorphosis", "link": "https://adrianrasmussen.com/v2/", "linkText": "Open the home page",
-      "next": [{"journey": "see-the-art", "when": "You want to see more of the art."}, {"journey": "what-is-this", "when": "You wonder where your words went."}],
-      "steps": [
-        {"id": "feel-ask", "title": "Say what you feel", "line": "One piece asks you one question. A few words are enough, and your name is up to you.", "why": "It is the first moment you are part of this, and not only looking at it.", "stuck": "Nothing comes? Leave it and go on. The question will still be here.", "screen": true, "marks": {"Words": "Whatever comes. There is no right answer.", "Place": "Gives your words to the piece."}, "parts": ["home", "words", "wall"]},
-        {"id": "feel-given", "title": "They become its light", "line": "Your words go into the piece, and it glows a little more.", "why": "Whoever finds this piece later can read them.", "stuck": "Want to say more? Choose Leave it a few words.", "screen": true, "marks": {"Yours": "Your words, kept with the piece."}, "parts": ["home", "words", "light"]}
-      ]
-    },
-    {
       "id": "writing-to-piece", "want": "I read something Adrian wrote. Show me the piece it is about", "person": "Someone just looking", "purpose": "Leads a reader from a writing to the art it speaks of.", "start": "You are reading one of the Writings.", "done": "By the end you are looking at a piece the writing is about.", "link": "https://adrianrasmussen.com/v2/writings", "linkText": "Open the Writings",
       "next": [{"journey": "buy-piece", "when": "You found the one."}, {"journey": "see-the-art", "when": "You want to keep looking."}],
       "steps": [
@@ -173,6 +165,14 @@
         {"id": "gone-enter", "title": "Come in", "line": "Type the same email. Six numbers arrive, and they let you in.", "why": "You never made a password, so you are not asked for one.", "stuck": "No numbers? Look in your spam folder, or ask for them again.", "screen": true, "marks": {"Email": "The one you asked with.", "Send": "Sends the six numbers."}, "parts": ["account", "letters"]},
         {"id": "gone-open", "title": "What was left for you", "line": "On the piece's page, open Passed to you with the piece.", "why": "What they wrote stayed with the piece. It was never lost with their account.", "stuck": "If the line is not there, they left no words.", "screen": true, "marks": {"Passed": "Everything earlier keepers left with it.", "Tend": "Your own words can stand beside theirs."}, "parts": ["keeper-page", "words"]},
         {"id": "gone-read", "title": "Read their words", "line": "Open one and take your time.", "why": "This is what the piece is for. It holds what someone put into it, for whoever comes next.", "screen": true, "marks": {"Words": "Their words, just as they wrote them, with the day."}, "parts": ["words", "piece"]}
+      ]
+    },
+    {
+      "id": "its-lights", "want": "My piece has lights. Turn them on, or tell me why it is dark", "person": "Someone who has a piece", "purpose": "Takes a piece from its page to its lights, and to help when they stay dark.", "start": "Your piece has lights inside it, and it is yours on record.", "done": "By the end your wall is lit, or its maker knows it is dark.",
+      "next": [{"journey": "coming-back", "when": "You want to add something to your piece."}],
+      "steps": [
+        {"id": "glow-open", "title": "Open its lights", "line": "On your piece's page, scroll to the end of the list and tap Open the lights.", "why": "The lights belong to the piece, so they open from its own page.", "stuck": "The line is not there? The lights have not been set up yet. The card that came in the box begins it.", "screen": true, "marks": {"Door": "Opens the light controls. The first time, type your email there and the six numbers that arrive.", "Out": "Three things to try, and then its maker is told."}, "parts": ["keeper-page", "light"]},
+        {"id": "glow-out", "title": "Someone else finds it dark", "line": "Anyone near the piece can scan its plate and tap Is its light out?", "why": "A piece in a house with guests, or in a café, can be cared for by whoever is there.", "stuck": "Hot, or does it smell burnt? Unplug it first.", "screen": true, "marks": {"Out": "Follow the cord, restart it, try another socket. No account needed."}, "parts": ["plate", "light", "piece"]}
       ]
     },
     {

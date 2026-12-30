@@ -102,13 +102,16 @@ export async function open() {
   throw new Error('the practice site did not start');
 }
 
-function verified(email) {
+function inDatabase(sql, ...values) {
   const dir = path.join(STATE, 'v3/d1/miniflare-D1DatabaseObject');
   const db = new DatabaseSync(path.join(dir, readdirSync(dir).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite')));
   db.exec('PRAGMA busy_timeout = 8000');
-  db.prepare('UPDATE user SET emailVerified = 1 WHERE email = ?').run(email);
+  db.prepare(sql).run(...values);
   db.close();
 }
+const verified = (email) => inDatabase('UPDATE user SET emailVerified = 1 WHERE email = ?', email);
+/** What Lightweaver writes when a piece's lights are first set. */
+const lit = (piece, look, colors) => inDatabase('INSERT INTO piece_lights (public_code, look_name, colors, updated_at) VALUES (?, ?, ?, ?)', piece.publicCode, look, JSON.stringify(colors), Date.now());
 
 /** The studio, signed in once with its registry open. `state` lets a page be opened as the studio. */
 export async function openStudio(browser) {
@@ -145,5 +148,5 @@ export async function openStudio(browser) {
       if (!answer.ok()) throw new Error(`the daily run on day ${day}: ${answer.status()} ${await answer.text()}`);
     }
   };
-  return { send, read, register, days, state: () => context.storageState() };
+  return { send, read, register, lit, days, state: () => context.storageState() };
 }
