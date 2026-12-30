@@ -22,14 +22,14 @@ const PIECE = '/creations/doorways-of-the-unknown-48';
 
 /** Every v2 room, and whether it ends at the Globe foot. */
 const ROUTES: Array<[string, boolean]> = [
-  ['/', false], // R29: the opening ends on commission; its globe is told in the Atlas box above
+  ['/', true], // A49: the Earth is the last thing seen on every page, the opening too
   ['/creations', true], // three pieces first (A47)
   ['/creations?view=wander', false], // Wander: the globe foot lives on See all
   ['/creations?view=all', true],
   [PIECE, true],
   ['/room/doorways-of-the-unknown-48', false], // one screen with its ordering in the panel (Adrian, 19 December)
   ['/gallery', false], // Spaces is the same one screen (H14)
-  ['/making', false], // ends on the pull back to the globe, like the opening (P48)
+  ['/making', true],
   ['/atlas', false], // the Atlas is the globe
   ['/commission', true],
   ['/commission/spaces', true],
@@ -1250,7 +1250,7 @@ test('the opening pulls the piece back until it is one light on the globe', asyn
   await expect(section).toHaveAttribute('data-progress', '0.00');
   const piece = page.locator('[data-pullback-piece]');
   const top = await section.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  const travel = await section.evaluate((el) => (el as HTMLElement).offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight);
+  const travel = await section.evaluate((el) => (el as HTMLElement).offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight - 1.3 * window.innerHeight); // less the going in (LEAVE_ROOM)
   await page.evaluate((y) => window.scrollTo(0, y), top - 56 + travel);
   await expect.poll(async () => Number(await section.getAttribute('data-progress'))).toBeGreaterThan(0.95);
   const scale = await piece.evaluate((el) => Number(el.style.transform.match(/scale\(([\d.e-]+)\)/)![1]));
@@ -1279,7 +1279,7 @@ test('after the pull back the planet is already rising, and a field of every wor
   await expect(page.locator('[data-opening-field] [data-centre]')).toHaveAttribute('href', /metamorphosis/i);
   await expect(page.locator('[data-field-work="UL-102"]')).toHaveAttribute('href', /doorways/i);
   // Back from a piece returns to the field, not to the top of the page.
-  await page.locator('[data-opening-field]').scrollIntoViewIfNeeded();
+  await page.evaluate(() => { const f = document.querySelector('[data-opening-field]')!; window.scrollTo(0, f.getBoundingClientRect().top + scrollY - 56 + 1.35 * innerHeight); });
   const before = await page.evaluate(() => window.scrollY);
   await page.locator('[data-opening-field] [data-centre]').click();
   await expect(page).toHaveURL(/metamorphosis/i);
@@ -1294,29 +1294,62 @@ test('after the pull back the planet is already rising, and a field of every wor
   }
 });
 
-test('nobody is asked to write anything on the opening, and the works never rise over the Atlas words (G88)', async ({ page }) => {
+test('nobody is asked to write anything on the opening (G88), and the globe is gone into until the works open out of it (A50)', async ({ page }) => {
   await stub(page, FIXTURE_B);
   for (const [width, height] of [[1280, 800], [1920, 1080], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     const field = page.locator('[data-opening-field]');
-    const atlas = page.locator('[data-opening-atlas]');
     await expect(field).toBeAttached();
-    await expect(page.locator('main textarea')).toHaveCount(0);
-    await expect(page.getByText('what do you feel', { exact: false })).toHaveCount(0);
-    const top = await field.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    // They come in close up and draw back, so they reach highest partway in.
-    for (const part of [0.75, 0.6, 0.45]) {
-      await page.evaluate((y) => window.scrollTo(0, y), top - height * part);
-      await expect.poll(() => atlas.evaluate((el) => {
-        const words = el.getBoundingClientRect();
-        const works = [...document.querySelectorAll('.v2-opening-field-grid a')]
-          .filter((n) => Number(getComputedStyle(n).opacity) > 0.1)
-          .map((n) => n.getBoundingClientRect())
-          .filter((r) => r.right > words.left && r.left < words.right);
-        return Math.min(...works.map((r) => r.top), 9999) - words.bottom;
-      }), { message: `${width}x${height} at ${part}` }).toBeGreaterThan(-8);
-    }
+    await expect(page.locator('[data-v2="opening"] :is(textarea, input)')).toHaveCount(0);
+    const start = await field.evaluate((el) => el.getBoundingClientRect().top + window.scrollY - 56);
+    const at = (u: number) => page.evaluate((y) => window.scrollTo(0, y), start + u * 1.3 * height);
+    const words = page.locator('[data-pullback-ending]');
+    const grid = page.locator('.v2-opening-field-grid');
+    const seen = () => page.locator('.v2-opening-field-stage').evaluate((el) => getComputedStyle(el).visibility);
+    // The Atlas words alone, whole and readable, the works not there yet.
+    await at(-0.05);
+    await expect.poll(() => words.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+    expect(await seen(), `${width}x${height}`).toBe('hidden');
+    // Going in: the words are gone before any work shows.
+    await at(0.3);
+    await expect(words).toBeHidden();
+    expect(await grid.evaluate((el) => Number(el.style.opacity))).toBe(0);
+    // The globe holds its place the whole way: it never slides off with a cut edge.
+    await at(0.7);
+    await expect.poll(() => page.locator('.v2-pullback-stage').evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(56);
+    await expect.poll(() => grid.evaluate((el) => Number(el.style.opacity))).toBe(1);
+    // The grid whole, at its own size, and open to a touch.
+    await at(1.02);
+    await expect.poll(() => grid.evaluate((el) => Math.round(new DOMMatrix(getComputedStyle(el).transform).a * 100))).toBe(100);
+    await expect(page.locator('[data-field-tag]')).toBeVisible();
+  }
+});
+
+test('every planet comes closer by a button or a pinch, and the last words lie on the Earth (A49)', async ({ page }) => {
+  await stub(page, FIXTURE_B);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/atlas');
+    for (const way of ['closer', 'further']) await expect(page.locator(`#atlas-globe [data-globe-${way}]`)).toBeVisible();
+    // Already the whole planet: scrolling on moves the page, never trapped (a wheel, not a pinch).
+    const taken = (ctrlKey: boolean, deltaY: number) => page.locator('#atlas-globe canvas').last().evaluate((el, [c, d]) => {
+      const e = new WheelEvent('wheel', { deltaY: d as number, ctrlKey: c as boolean, bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    }, [ctrlKey, deltaY] as [boolean, number]);
+    await expect.poll(() => taken(true, -5)).toBe(true);
+    await page.goto('/studio');
+    const foot = page.locator('[data-v2-furniture="globe-foot"]');
+    await foot.scrollIntoViewIfNeeded();
+    await expect(foot.locator('[data-globe-closer]')).toBeVisible();
+    const [earth, line, end] = await foot.evaluate((el) => [el.querySelector('.v2-horizon')!, el.querySelector('[data-foot-contact]')!, el].map((n) => n.getBoundingClientRect().toJSON()));
+    expect(line.top).toBeGreaterThan(earth.top);
+    expect(line.bottom).toBeLessThan(earth.bottom);
+    expect(Math.abs(earth.bottom - end.bottom)).toBeLessThan(2);
+    // A touch on the Earth still leads to the Atlas.
+    await foot.locator('[data-globe-foot-earth]').click({ position: { x: width / 2, y: 150 } });
+    await expect(page).toHaveURL(/\/atlas/);
   }
 });
 
