@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import { useMetaTags } from '../../../hooks/useMetaTags';
@@ -13,6 +13,7 @@ import {
   readPieceWall,
   sampleFire,
   sampleWall,
+  toAnswer,
   type PieceWall,
   type WallPost,
   type WallThread,
@@ -35,7 +36,8 @@ import { BOOK, GlassCard, GuestReader, PieceRoom, Signature, type Reading, type 
  * beside a piece in a public place opens this page. The piece stands large;
  * below it, what people standing in front of it have left, and their answers
  * to each other, each under the name and tag they chose, with their links
- * where they chose to share them. Anyone can read; an account writes.
+ * where they chose to share them. Nobody needs an account (G89). Opened from
+ * anywhere else, a work's address leads to the words side of its own page.
  *
  * The same page is a physical piece's fire (Adrian, 20 December 2026: "every
  * art piece that someone has in their house, if they decide to display the QR
@@ -165,7 +167,7 @@ const WallPage: React.FC = () => {
   // Standing with the piece (G63): the card's QR opens /wall/<code>?here. Kept for this visit, and
   // dropped from the address bar at once so a shared address never carries it.
   const [here] = useState(() => {
-    if (!fireKey) return true;
+    if (fireSample) return true;
     const mark = `fire-here:${id}`;
     try {
       if (params.has('here')) { sessionStorage.setItem(mark, '1'); return true; }
@@ -195,7 +197,7 @@ const WallPage: React.FC = () => {
     }
     const sample = () => (!fireKey && preview ? { state: 'ready' as const, wall: sampleWall(id), sample: true } : { state: 'closed' as const });
     try {
-      const guest = fireKey ? guestToken() : null;
+      const guest = guestToken();
       const response = await account.fetchAuthed(`/api/wall/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json', ...(guest ? { 'X-Fire-Guest': guest } : {}) } });
       if (!response.ok) {
         const failed = await response.json().catch(() => ({})) as { error?: string; artworkId?: string };
@@ -220,7 +222,7 @@ const WallPage: React.FC = () => {
     if (!art) return 'wall_not_found';
     if (load.state === 'ready' && load.sample) {
       // On the preview a guest's words join the sample fire on this screen only, so the moment can be tried.
-      if (payload.action === 'guest-post' && typeof payload.body === 'string') {
+      if (payload.action === 'guest-post' && typeof payload.body === 'string' && !payload.parentId) {
         const mark: WallThread = {
           id: `sample-mine-${Date.now()}`, body: payload.body, createdAt: new Date().toISOString(), mine: true,
           writer: { name: typeof payload.name === 'string' && payload.name ? payload.name : 'Someone', tag: typeof payload.instagram === 'string' ? payload.instagram : null, links: [
@@ -232,9 +234,15 @@ const WallPage: React.FC = () => {
         setLoad({ ...load, wall: { ...load.wall, posts: [mark, ...load.wall.posts] } });
         return null;
       }
+      if (payload.action === 'guest-post' && typeof payload.body === 'string' && typeof payload.parentId === 'string') {
+        const said: WallPost = { id: `sample-answer-${Date.now()}`, body: payload.body, createdAt: new Date().toISOString(), mine: true,
+          writer: { name: typeof payload.name === 'string' && payload.name ? payload.name : 'Someone', tag: null, links: [], guest: true } };
+        setLoad({ ...load, wall: { ...load.wall, posts: load.wall.posts.map((p) => (p.id === payload.parentId ? { ...p, answers: [...p.answers, said] } : p)) } });
+        return null;
+      }
       return 'These are sample words on the preview, so nothing is sent yet.';
     }
-    const guest = isFire ? guestToken() : null;
+    const guest = guestToken();
     const response = await account.fetchAuthed(`/api/wall/${encodeURIComponent(key)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(guest ? { 'X-Fire-Guest': guest } : {}) },
@@ -249,7 +257,7 @@ const WallPage: React.FC = () => {
     asked.current = result?.asked === true;
     await refresh();
     return null;
-  }, [art, key, account, load, refresh, isFire]);
+  }, [art, key, account, load, refresh]);
 
   useMetaTags({
     title: art ? `${art.title}: ${isFire ? 'its fire' : 'its wall'}` : 'A piece’s wall',
@@ -268,25 +276,29 @@ const WallPage: React.FC = () => {
     );
   }
 
+  // From anywhere, a work's words are read and left on its own page (G89); this one is for standing in front of it.
+  if (!fireKey && !fireSample && !here && !letters && !lettersSaid) return <Navigate to={`${piecePath(art)}?side=words`} replace />;
+
   const venue = isFire ? null : publicVenueFor(art.id);
   const wall = load.state === 'ready' ? load.wall : null;
   const posts = wall?.posts ?? [];
   const keeper = wall?.keeper === true;
   const fire = wall?.fire;
   const canWrite = account.isSignedIn || (load.state === 'ready' && load.sample && fireSample === 'keeper');
-  // A piece's fire needs no account (G62): a guest goes back to their own turn, the hold and their words.
-  const signIn = isFire && !here ? (
+  // Nobody needs an account to leave words (G62, G89): they go back to their own turn, the hold and their words.
+  const signIn = !here ? (
     <p className="font-body text-v2-ink-muted" data-wall-sign-in>Its fire is fed by those who stand with it. Find it, and open the gateway beside it.</p>
-  ) : isFire ? (
+  ) : (
     <button type="button" onClick={() => { setAgain((n) => n + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
       className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
-      {FIRE.feed}
-    </button>
-  ) : (
-    <button type="button" onClick={() => setSigningIn(true)} className="self-start v2-caps text-sm text-v2-title border border-v2-ink-muted hover:border-v2-title px-5 py-3" data-wall-sign-in>
-      Sign in or join to leave your dream
+      {isFire ? FIRE.feed : 'Leave your words'}
     </button>
   );
+  /** Leaves words here, or answers someone, with or without an account. */
+  const say = (body: string, more: Record<string, unknown> = {}) => {
+    const { parentId, ...mark } = more;
+    return act({ action: account.isSignedIn ? 'post' : 'guest-post', body, here, ...(parentId ? { parentId } : {}), ...(account.isSignedIn ? {} : mark) });
+  };
   const flagLabel = isFire && fire?.holder !== 'studio' ? FIRE.showHolder : 'Show the studio';
   const setFire = async (next: { open: boolean }) => setNotice(await act({ action: 'keep-fire', ...next }));
 
@@ -304,7 +316,7 @@ const WallPage: React.FC = () => {
     <div className="flex flex-wrap gap-x-5 gap-y-1 font-body text-sm">
       {top && (canWrite
         ? <button type="button" className="v2-link" onClick={() => setAnswering(answering === p.id ? null : p.id)}>Answer</button>
-        : <button type="button" className="v2-link" onClick={() => setSigningIn(true)}>Answer</button>)}
+        : here && (!isFire || fire?.open) && <button type="button" className="v2-link" onClick={() => setAnswering(answering === p.id ? null : p.id)}>Answer</button>)}
       {/* No way back for the writer: they can add to their words, never remove them (G77). The server's own
           'remove' action is left in place, unused, until the lawyer has answered. */}
       {!p.mine && canWrite && !keeper && (
@@ -359,7 +371,7 @@ const WallPage: React.FC = () => {
         setLoad({ ...load, wall: { ...load.wall, posts: load.wall.posts.map((t) => ({ ...onto(t), answers: t.answers.map(onto) })) } });
         return null;
       }
-      const failed = await addWords(account.fetchAuthed, p.id, body, attempt, isFire ? guestToken() : null);
+      const failed = await addWords(account.fetchAuthed, p.id, body, attempt, guestToken());
       if (!failed) await refresh();
       return failed;
     }} />
@@ -396,18 +408,19 @@ const WallPage: React.FC = () => {
     {found && (
       <FireFound
         key={again}
-        startAt={again ? 2 : 0}
+        startAt={again ? (toAnswer(posts) ? 1 : 2) : 0}
         here={here}
         art={art}
         posts={posts}
         open={isFire ? fire?.open === true : true}
-        signedIn={canWrite || isFire}
-        ways={isFire && !account.isSignedIn}
+        signedIn
+        ways={!account.isSignedIn}
         onLetter={onLetter}
+        onAnswer={(post, body, name) => say(body, { parentId: post.id, ...(name.trim() ? { name: name.trim() } : {}) })}
         onPlace={async (body: string, mark: GuestMark) => {
           asked.current = false;
           const chosen = Object.fromEntries(Object.entries(mark).filter(([, value]) => value));
-          const failed = await act(account.isSignedIn || !isFire ? { action: 'post', body } : { action: 'guest-post', body, ...chosen });
+          const failed = await say(body, chosen);
           return { failed, asked: asked.current };
         }}
         onSignIn={() => setSigningIn(true)}
@@ -473,7 +486,7 @@ const WallPage: React.FC = () => {
         <div className="flex flex-col gap-4 max-w-2xl">
           <h2 id="book-heading" className="v2-heading">{isFire ? FIRE.heading : 'Its wall'}</h2>
           {canWrite
-            ? <Compose label={isFire ? FIRE.feed : 'Leave your dream'} placeholder={isFire ? FIRE.placeholder : 'What do you dream of, standing here?'} onSend={(body) => act({ action: 'post', body })} />
+            ? <Compose label={isFire ? FIRE.feed : 'Leave your words'} placeholder={isFire ? FIRE.placeholder : 'What do you feel here?'} onSend={(body) => say(body)} />
             : signIn}
         </div>
         {notice && <p className="v2-glass-words" role="status">{notice}</p>}
@@ -510,7 +523,7 @@ const WallPage: React.FC = () => {
                             autoFocus
                             onCancel={() => setAnswering(null)}
                             onSend={async (body) => {
-                              const failed = await act({ action: 'post', body, parentId: p.id });
+                              const failed = await say(body, { parentId: p.id });
                               if (!failed) setAnswering(null);
                               return failed;
                             }}
