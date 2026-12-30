@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import GlobeCanvas, { useGlobeLights, type GlobeHandle } from '../foundation/globe/GlobeCanvas';
+import GlobeZoom from '../foundation/globe/GlobeZoom';
 import HonestLabel from '../foundation/HonestLabel';
 import { img } from '../../../utils/media';
 import { cutoutAt } from '../../../data/v2/cutouts';
@@ -86,6 +87,7 @@ const AtlasReveal: React.FC<{ work: { id: string; title: string }; related?: Rel
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const after = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<HTMLDivElement>(null);
   const sky = useRef<HTMLDivElement>(null);
   const handle = useRef<GlobeHandle | null>(null);
 
@@ -105,6 +107,10 @@ const AtlasReveal: React.FC<{ work: { id: string; title: string }; related?: Rel
       if (after.current) {
         after.current.style.opacity = String(ramp(progress, 0.72, 0.95));
         after.current.style.visibility = progress > 0.7 ? 'visible' : 'hidden';
+      }
+      if (zoomRef.current) {
+        zoomRef.current.style.opacity = String(ramp(progress, 0.9, 1));
+        zoomRef.current.style.visibility = progress > 0.9 ? 'visible' : 'hidden';
       }
       s.dataset.progress = progress.toFixed(2);
       s.dataset.rise = rise.toFixed(2);
@@ -154,6 +160,7 @@ const AtlasReveal: React.FC<{ work: { id: string; title: string }; related?: Rel
         <div ref={sky} className="absolute inset-0">
           <GlobeCanvas ref={handle} mode="pullback" work={work} className="v2-globe-fill" />
         </div>
+        <div ref={zoomRef} className="v2-pullback-zoom" style={{ opacity: 0, visibility: 'hidden' }}><GlobeZoom globe={handle} /></div>
         {/* The sample label stays readable the whole way, never hidden with the ending. */}
         {sample && <div className="absolute inset-x-0 top-6 px-5 text-center">{sample}</div>}
         <div ref={after} className="absolute inset-x-0 bottom-6 md:bottom-10 px-5 flex flex-col items-center text-center gap-2 invisible opacity-0" data-reveal-ending>

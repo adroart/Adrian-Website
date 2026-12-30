@@ -6,41 +6,48 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
 });
 
-test('a number turns to its piece, says it is a sample, and opens its record', async ({ page }) => {
+const now = '[data-light-now]';
+
+test('two arrows walk from light to light with no number in sight, and a light opens its record', async ({ page }) => {
   await page.goto('/atlas?face=planet');
-  const line = page.locator('[data-claim-line]');
-  await expect(line.locator('[data-zero]')).toHaveText('0');
-  await line.getByRole('button', { name: /^Legacy 2,/ }).click();
-  await expect(page).toHaveURL(/n=sample/);
   const card = page.locator('[data-arrival]');
-  await expect(card).toContainText('Legacy 2');
-  await expect(card).toContainText('Lisbon');
+  await page.locator('[data-light-step="back"]').click();
+  await expect(page).toHaveURL(/n=sample/);
+  await expect(card).toContainText('Legacy');
   await expect(card.locator('[data-sample-stamp]')).toBeVisible();
-  await line.getByRole('button', { name: /^Legacy 2,/ }).press('ArrowRight');
-  await expect(card).toContainText('Legacy 1');
+  const first = await page.locator(now).textContent();
+  await page.locator('[data-light-step="on"]').click();
+  await expect(page.locator(now)).not.toHaveText(first!);
+  await expect(card).not.toContainText('Legacy');
+  await page.locator('[data-light-step="back"]').click();
+  await expect(page.locator(now)).toHaveText(first!);
+  // Adrian, 30 December 2026: "I don't want to see them."
+  for (const text of await page.locator('.v2-arrivals button, .v2-light-now, .v2-claim').allTextContents()) expect(text).not.toMatch(/\d/);
   await card.getByRole('button', { name: 'Open its record' }).click();
   await expect(page.locator('[data-board-record]')).toBeVisible();
 });
 
-test('legacy and size narrow the numbers, and the board follows', async ({ page }) => {
+test('legacy narrows the walk, and the board follows', async ({ page }) => {
   await page.goto('/atlas?face=planet');
-  const numbers = page.locator('[data-claim-line] button');
-  await expect(page.locator('[data-next="new"]')).toBeAttached();
-  await expect.poll(() => numbers.count()).toBeGreaterThan(7);
-  const all = await numbers.count();
   await page.locator('[data-arrivals-kind="legacy"]').click();
   await expect(page).toHaveURL(/lt=legacy/);
-  await expect.poll(() => numbers.count()).toBeLessThan(all);
-  expect(await numbers.evaluateAll((all) => all.every((b) => b.getAttribute('aria-label')?.startsWith('Legacy ')))).toBe(true);
+  for (let i = 0; i < 4; i += 1) {
+    await page.locator('[data-light-step="on"]').click();
+    await expect(page.locator('[data-arrival]')).toContainText('Legacy');
+  }
   await page.locator('[data-arrivals-size]').selectOption('large');
   await expect(page).toHaveURL(/lz=large/);
   await expect(page.locator('[data-board-kind]')).toHaveValue('legacy');
 });
 
-test('the next number at each end is an open door, and nothing runs off the page', async ({ page }) => {
-  await page.goto('/atlas?face=planet');
-  await expect(page.locator('[data-next="legacy"]')).toHaveAttribute('href', /\/door$/);
-  await expect(page.locator('[data-next="new"]')).toHaveAttribute('href', /\/creations$/);
+test('on a narrow window what is named stands under the planet, never over it', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 1300 });
+  await page.goto('/atlas?face=planet&light=UL-102');
+  const planet = (await page.locator('.v2-atlas-globe').boundingBox())!;
+  const shows = page.locator('[data-globe-shows]');
+  await expect(shows).toBeVisible();
+  expect((await shows.boundingBox())!.y).toBeGreaterThanOrEqual(planet.y + planet.height - 1);
+  expect((await page.locator('[data-light-steps]').boundingBox())!.y).toBeGreaterThanOrEqual(planet.y + planet.height - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 

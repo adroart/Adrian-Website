@@ -9,7 +9,7 @@ import { img, mediaUrl } from '../../../utils/media';
 import { piecePath } from '../../../utils/pieceSlug';
 import PullBack from '../opening/PullBack';
 import OpeningField from '../opening/OpeningField';
-import FootLine from '../foundation/FootLine';
+import GlobeFoot from '../foundation/GlobeFoot';
 import { useAccount } from '../../../lib/account/useAccount';
 import HonestLabel from '../foundation/HonestLabel';
 import { displayTitle } from '../workDisplay';
@@ -122,9 +122,7 @@ const MakingPage: React.FC = () => {
       <div id="making-works" className="scroll-mt-14">
         <OpeningField work={work} />
       </div>
-      <p className="v2-data text-v2-ink-muted py-6 px-5 text-center border-t border-v2-line">
-        <FootLine isSignedIn={isSignedIn} />
-      </p>
+      <GlobeFoot />
     </div>
   );
 };

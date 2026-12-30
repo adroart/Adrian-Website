@@ -203,7 +203,7 @@ describe('v2 globe: many lights at one place (G30, G31)', () => {
     const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
     assert.match(source, /clusterLights\(sceneLights, CLUSTER_PX \/ V\.r\)/);
     assert.match(source, /buildNetwork\(ps, 2\)/);
-    assert.match(source, /swarmOffset\(/);
+    assert.match(source, /landSeats\(/);
     // No drawn rings any more (A25: "Right now they feel like rings").
     assert.doesNotMatch(source, /orbitRadii\(/);
   });
@@ -354,8 +354,25 @@ describe('v2 globe: a crowd sits on the planet as it turns (Adrian, 16 December 
   });
   it('the renderer draws each light at its seat, never a flat screen offset', () => {
     const source = readFileSync(join(root, 'components/v2/foundation/globe/renderer.ts'), 'utf8');
-    assert.match(source, /seatOnSphere\(c\.vec/);
-    assert.doesNotMatch(source, /offsets\[i\]/);
+    assert.match(source, /seatOnSphere\(spot/);
+    assert.doesNotMatch(source, /offsets\[i\]|lightRise/);
+  });
+  it('gives every light of a crowd its own spot on land, near its place, never in the sea (A48)', async () => {
+    const { landSeats, LAND_REACH } = await import('../components/v2/foundation/globe/landSeats.ts');
+    // An island about the size of Bali, its place near the south coast.
+    const land = (lat: number, lng: number) => (((lng - 115.15) / 0.6) ** 2 + ((lat + 8.38) / 0.24) ** 2 < 1 ? 1 : 0);
+    for (const n of [1, 5, 40, 170]) {
+      const { spots } = landSeats(-8.51, 115.26, n, land);
+      assert.equal(spots.length, n);
+      for (const s of spots) {
+        assert.equal(land(s.lat, s.lng), 1, `${n}: a light at sea`);
+        assert.ok(Math.hypot(s.lat + 8.51, (s.lng - 115.26) * Math.cos(0.1485)) <= LAND_REACH + 1e-9);
+      }
+      assert.equal(new Set(spots.map((s) => `${s.lat},${s.lng}`)).size, n, 'every light its own');
+    }
+    // A city whose dot falls in the water stands on its nearest shore; with no land near, at the place itself.
+    assert.equal(land(landSeats(-8.64, 115.2, 1, land).spots[0].lat, landSeats(-8.64, 115.2, 1, land).spots[0].lng), 1);
+    assert.deepEqual(landSeats(0, -140, 2, () => 0).spots, [{ lat: 0, lng: -140 }, { lat: 0, lng: -140 }]);
   });
 });
 

@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 
-import { atlasShare } from '../foundation/globe/lights';
 import { FULL_ARCHIVE } from '../../../data/mockData';
 import {
-  KIND_OPTIONS, firstInCountry, matchesKind, nextNumbers, claimName, numberText,
+  KIND_OPTIONS, firstInCountry, matchesKind,
   type Arrival, type PieceKind, type SizeBand,
 } from '../../../utils/arrivals';
 import { longestSideCm } from '../../../utils/resonantGrid';
@@ -19,9 +18,9 @@ import type { DreamBoardState } from './useDreamBoard';
  * Who joined, and when (Adrian, 25 December 2026, canon/rulings.md G81 to G86):
  * "these numbers move across the planet. And as they are moving across the
  * planet, you can see who claimed what who became a part of this earlier and
- * later". Zero stands in the middle; legacy pieces count down to its left, new
- * ones up to its right. A number chosen here turns the planet to its light;
- * Play carries each number across the planet in the order people truly came.
+ * later". Since 30 December 2026 no number is shown here (his words, below): two
+ * arrows walk from one light to the next in the order people joined, and Play
+ * lights them one after another in that same order.
  *
  * Built to be added to: a new way to look is one entry in KIND_OPTIONS and one
  * line in matchesKind (utils/arrivals.ts), and the globe, the line and the
@@ -29,13 +28,9 @@ import type { DreamBoardState } from './useDreamBoard';
  */
 
 const CHOSEN = 'n';
-/** How many numbers stand either side of the chosen one; the rest come as you move. */
-const REACH = 60;
 const TRAVEL_MS = 1500;
 const REST_MS = 1300;
 const GONE = 0.05;
-/** How far the numbers stand outside the planet's edge. */
-const OUTSIDE = 46;
 /** On a phone the planet already fills its place, so it only turns. */
 const closeness = (zoom: number) => (window.matchMedia('(min-width: 1024px)').matches ? zoom : 1);
 
@@ -141,79 +136,28 @@ export function useArrivals(board: DreamBoardState, globe: React.RefObject<Globe
   return { chosen, choose, playing: landed !== null, play, stop, narrow, arrangement };
 }
 
-/* ─── The line of numbers ───────────────────────────────────────────────── */
+/* ─── From light to light ────────────────────────────────────────────────── */
 
-const NumberLine: React.FC<{ all: Arrival[]; shown: Arrival[]; chosen: Arrival | null; onChoose: (key: string) => void }> = ({ all, shown, chosen, onChoose }) => {
-  const box = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+/**
+ * One light to the next, in the order people joined, with no numbers (Adrian,
+ * 30 December 2026, on the row of numbers that stood here: "These numbers
+ * below do not fit. I don't want to see them figure out a better way."). The
+ * planet turns to each, and round again after the last.
+ */
+const LightSteps: React.FC<{ shown: Arrival[]; chosen: Arrival | null; onChoose: (key: string) => void }> = ({ shown, chosen, onChoose }) => {
   const line = useMemo(() => [...shown].sort((a, b) => a.number - b.number), [shown]);
-  const at = chosen ? line.findIndex((a) => a.key === chosen.key) : line.findIndex((a) => a.number > 0);
-  const middle = at < 0 ? line.length : at;
-  const near = line.slice(Math.max(0, middle - REACH), middle + REACH);
-  const next = nextNumbers(all);
-  const whole = shown.length === all.length && near.length === line.length;
-
-  // The numbers follow the planet's own lower edge, just outside it.
-  useEffect(() => {
-    const el = box.current;
-    const planet = el?.closest('.v2-world')?.querySelector<HTMLElement>('.v2-atlas-globe');
-    if (!el || !planet) return undefined;
-    const bend = () => {
-      const rim = Math.min(planet.clientWidth, planet.clientHeight) * atlasShare(planet.clientWidth, planet.clientHeight) + OUTSIDE;
-      if (rim <= 0) return;
-      el.style.setProperty('--claim-bottom', `${planet.clientHeight / 2 - rim - 22}px`);
-      const centre = el.scrollLeft + el.clientWidth / 2;
-      for (const child of Array.from(el.children) as HTMLElement[]) {
-        const x = Math.min(rim * 0.9, Math.abs(child.offsetLeft + child.offsetWidth / 2 - centre));
-        child.style.transform = `translateY(${Math.round(Math.sqrt(rim * rim - x * x) - rim)}px)`;
-      }
-    };
-    bend();
-    const watch = new ResizeObserver(bend);
-    watch.observe(planet);
-    el.addEventListener('scroll', bend, { passive: true });
-    return () => { watch.disconnect(); el.removeEventListener('scroll', bend); };
-  }, [near.length, whole]);
-
-  // The chosen number, or zero, stands in the middle.
-  useEffect(() => {
-    const el = box.current;
-    const target = el?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? el?.querySelector<HTMLElement>('[data-zero]');
-    if (el && target) el.scrollTo({ left: target.offsetLeft + target.offsetWidth / 2 - el.clientWidth / 2, behavior: reduced ? 'auto' : 'smooth' });
-  }, [chosen?.key, near.length, reduced]);
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!dir) return;
-    e.preventDefault();
-    const goal = line[chosen && at >= 0 ? at + dir : middle + (dir < 0 ? -1 : 0)];
-    if (!goal) return;
-    onChoose(goal.key);
-    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }));
-  };
-  const stop = chosen && at >= 0 ? chosen.key : near[Math.min(near.length - 1, line.findIndex((a) => a.number > 0) < 0 ? near.length - 1 : middle)]?.key;
-  const one = (a: Arrival) => (
-    <button
-      key={a.key}
-      type="button"
-      className="v2-claim-number"
-      aria-pressed={a.key === chosen?.key}
-      aria-label={[claimName(a.number), a.title, a.place?.city].filter(Boolean).join(', ')}
-      tabIndex={a.key === stop ? 0 : -1}
-      data-legacy={a.legacy || undefined}
-      data-rare={a.commission ? 'commission' : a.signature ? 'signature' : undefined}
-      onClick={() => onChoose(a.key)}
-    >
-      {numberText(a.number)}
-    </button>
-  );
+  if (!line.length) return null;
+  const at = chosen ? line.findIndex((a) => a.key === chosen.key) : -1;
+  // With none chosen, on begins with the first new piece and back with the last from before.
+  const first = Math.max(0, line.findIndex((a) => a.number > 0));
+  const on = line[at < 0 ? first : (at + 1) % line.length];
+  const back = line[at < 0 ? (first - 1 + line.length) % line.length : (at - 1 + line.length) % line.length];
+  const name = (a: Arrival) => [a.title, a.place?.city].filter(Boolean).join(', ');
   return (
-    <div ref={box} className="v2-claim-line" role="group" aria-label="The order people joined" onKeyDown={onKeyDown} data-claim-line>
-      {whole && <Link to="/door" className="v2-claim-number v2-claim-next" data-legacy aria-label={`${claimName(next.legacy)} is next. Bring your piece.`} data-next="legacy">{numberText(next.legacy)}</Link>}
-      {near.filter((a) => a.number < 0).map(one)}
-      <span className="v2-claim-zero" data-zero>0</span>
-      {near.filter((a) => a.number > 0).map(one)}
-      {whole && <Link to="/creations" className="v2-claim-number v2-claim-next" aria-label={`${claimName(next.new)} is next. See the works.`} data-next="new">{next.new}</Link>}
+    <div className="v2-light-steps" role="group" aria-label="From light to light" data-light-steps>
+      <button type="button" onClick={() => onChoose(back.key)} aria-label={`The light before: ${name(back)}`} data-light-step="back">←</button>
+      <span className="v2-light-now" data-legacy={(at >= 0 && chosen?.legacy) || undefined} data-light-now>{at >= 0 && chosen ? name(chosen) : 'From light to light'}</span>
+      <button type="button" onClick={() => onChoose(on.key)} aria-label={`The next light: ${name(on)}`} data-light-step="on">→</button>
     </div>
   );
 };
@@ -228,13 +172,13 @@ const ArrivalCard: React.FC<{ arrival: Arrival; all: Arrival[]; onClose: () => v
   return (
     <aside className="v2-glass v2-claim-card" aria-live="polite" data-arrival={a.key}>
       <div className="flex w-full items-start justify-between gap-4">
-        <p className="v2-claim-big" data-legacy={a.legacy || undefined}>{a.legacy && <span className="v2-claim-kind">Legacy </span>}{numberText(a.number)}</p>
-        <button type="button" className="v2-word" onClick={onClose}>close</button>
+        <h2 className="v2-heading">{a.title}</h2>
+        <button type="button" className="v2-word flex-none whitespace-nowrap" onClick={onClose}>close</button>
       </div>
       {a.photo
         ? <img src={a.photo} alt={`${a.title}, photographed by its keeper`} className="w-full max-h-64 object-contain" data-keeper-photo />
         : art?.coverImage && <ArtImage publicId={art.coverImage} alt={altFor(art)} variant="tile" className="v2-claim-art" />}
-      <h2 className="v2-heading">{a.title}</h2>
+      {a.legacy && <p className="v2-claim-kind" data-legacy>Legacy</p>}
       {a.sample && <span className="v2-sample-stamp" data-sample-stamp>Sample</span>}
       {kind && <p className="v2-data text-v2-ink-muted">{kind}</p>}
       <p className="font-body text-v2-ink">
@@ -274,7 +218,7 @@ const Arrivals: React.FC<{ board: DreamBoardState; state: ArrivalsState; onOpen:
             <button type="button" className="v2-word" onClick={playing ? stop : play} data-arrivals-play>{playing ? 'Stop' : 'Play'}</button>
           )}
         </div>
-        <NumberLine all={board.arrivals} shown={board.arrivalsShown} chosen={chosen} onChoose={choose} />
+        <LightSteps shown={board.arrivalsShown} chosen={chosen} onChoose={choose} />
       </div>
       {chosen && <ArrivalCard arrival={chosen} all={board.arrivals} onClose={() => choose(null)} onOpen={card ? () => onOpen(card.key) : null} />}
     </section>

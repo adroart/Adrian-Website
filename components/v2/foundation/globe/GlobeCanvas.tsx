@@ -80,10 +80,8 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   onPickLight?: (key: string) => void;
   /** On the Atlas, zoomed in: the works at the place in the middle of the view, or null (ruling A21). */
   onHere?: (here: AtlasHere | null) => void;
-  /** False when the page draws its own zoom words (the Atlas, H14). */
-  zoomWords?: boolean;
   arrangement?: GlobeArrangement | null;
-}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork, onPickLight, onHere, zoomWords = true, arrangement = null }, ref) => {
+}>(({ mode, work, className = '', decorative = false, onFocusPoint, onPickWork, onPickLight, onHere, arrangement = null }, ref) => {
   const hereCb = useRef(onHere);
   const hereKey = useRef('');
   hereCb.current = onHere;
@@ -102,6 +100,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
   const handle = useRef<GlobeHandle | null>(null);
   const progress = useRef(0);
   const arrived = useRef(1);
+  const dived = useRef(0);
   const faced = useRef(false);
   const [near, setNear] = useState(false);
   const [live, setLive] = useState(false);
@@ -120,6 +119,10 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     flyTo: (lat, lng, z) => handle.current?.flyTo(lat, lng, z),
     home: () => handle.current?.home(),
     lookAt: (place) => handle.current?.lookAt(place),
+    dive: (u) => {
+      dived.current = u;
+      handle.current?.dive(u);
+    },
     arrange: (l, m, c) => handle.current?.arrange(l, m, c),
     send: (from, to, ms) => handle.current?.send(from, to, ms),
     onFocus: (l) => handle.current?.onFocus(l),
@@ -140,7 +143,14 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
       handle.current?.setVisible(entry.isIntersecting);
     }, { rootMargin: '400px 0px' });
     io.observe(el);
-    return () => io.disconnect();
+    // The land is fetched a good way before that, so it is there when the planet is reached.
+    const early = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      early.disconnect();
+      import('./renderer').then(({ warmEarth }) => warmEarth()).catch(() => undefined);
+    }, { rootMargin: '300% 0px' });
+    early.observe(el);
+    return () => { io.disconnect(); early.disconnect(); };
   }, []);
 
   useEffect(() => {
@@ -152,6 +162,7 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
       made = createGlobe(host.current, glCanvas.current, overlay.current, mode, reduced);
       handle.current = made;
       made.setProgress(progress.current, arrived.current);
+      made.dive(dived.current);
       made.onFocus((p) => focusCb.current?.(p));
       made.onPick((i) => {
         const picked = lightsRef.current[i];
@@ -239,12 +250,6 @@ const GlobeCanvas = forwardRef<GlobeHandle | null, {
     >
       <canvas ref={glCanvas} className="v2-globe-layer" aria-hidden="true" />
       <canvas ref={overlay} className="v2-globe-layer" aria-hidden="true" />
-      {atlas && zoomWords && (
-        <div className="absolute right-3 bottom-3 flex gap-4" data-globe-zoom>
-          <button type="button" className="v2-word text-xs" onClick={() => handle.current?.zoomBy(1.8)}>Closer</button>
-          <button type="button" className="v2-word text-xs" onClick={() => handle.current?.zoomBy(1 / 1.8)}>Further</button>
-        </div>
-      )}
     </div>
   );
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { composeLights } from '../components/v2/foundation/globe/lights.ts';
-import { lightRise } from '../components/v2/foundation/globe/renderer.ts';
+import { lightReach } from '../components/v2/foundation/globe/renderer.ts';
 import { FULL_ARCHIVE } from '../data/mockData.ts';
 import type { CollectorFieldState } from '../utils/collectorField.ts';
 import { arrivalsOf, bandOf, claimNumbers, firstInCountry, matchesKind, nextNumbers, claimName, numberText, sampleArrivals } from '../utils/arrivals.ts';
@@ -59,9 +59,9 @@ describe('lights that say what a piece is, and what people put into it (G84 to G
     assert.equal(unclaimedWarmth(600), unclaimedWarmth(6));
   });
 
-  it('raises a well fed light and leaves a new one on the ground', () => {
-    assert.equal(lightRise(0), 0);
-    assert.ok(lightRise(1) > lightRise(0.85) && lightRise(1) <= 0.08);
+  it('a well fed light reaches further and every light stays on the ground (G86, A48)', () => {
+    assert.equal(lightReach(0), 0);
+    assert.ok(lightReach(1) > lightReach(0.85) && lightReach(1) <= 1);
   });
 
   it('gives a commission its own light before a signature piece, and stand-ins only on the preview', () => {
