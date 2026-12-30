@@ -38,6 +38,7 @@ Redrawn 24 December 2026. The heart of it is one piece with five places, always 
  The piece's own page has its sides instead: how it is made, its card (H40).
 
  STANDING WITH A PIECE   the engraved code ──▶ /wall/<code> ──▶ its words ──▶ the five
+ FROM ANYWHERE           /creations/:piece?side=words, both layers of its words (G89); /wall/<work id> leads there
  HOLDING A PIECE         letter or code ──▶ /works/:id (own rooms, no bar, no selling)
                          the garden /creations/:piece/garden ──▶ the five
  FROM A READING          card ──▶ /creations/:piece?from=mandalacodes&card=N

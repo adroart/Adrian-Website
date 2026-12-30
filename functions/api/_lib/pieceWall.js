@@ -45,7 +45,6 @@
  *     its own, by the same rules, leaving the words (G68, migration 067).
  */
 import { workById } from '../../../data/mockData.ts';
-import { hasWordsFromAfar } from '../../../utils/afar.ts';
 import { isPublicRegistryCode } from '../../../utils/publicRegistry.ts';
 import { LINK_KINDS, readSharedPeople, readTags } from './collectorLinks.js';
 import {
@@ -150,6 +149,87 @@ export function looksAfter(wall, { userId = null, studio = false } = {}) {
   return studio === true;
 }
 
+/*
+ * Two layers of words on every piece (Adrian, 30 December 2026, G89): what is
+ * left on its page from anywhere, and what is left by someone standing in front
+ * of it, who scanned the code beside it. Which one a post is stands in its id,
+ * which can never change. Words on a piece's own fire (AR-) were always left
+ * standing with it, so there only words from anywhere are marked; on a work's
+ * wall it is the other way round, so older words there are never claimed to
+ * have been left in front of the piece.
+ */
+const HERE_ID = 'pwp-here-';
+const AWAY_ID = 'pwp-away-';
+export const LAYERS = ['here', 'anywhere'];
+
+function newPostId(key, here) {
+  const mark = isPublicRegistryCode(key) ? (here === false ? AWAY_ID : 'pwp-') : (here === true ? HERE_ID : 'pwp-');
+  return `${mark}${crypto.randomUUID()}`;
+}
+
+/** Whether this post was left by someone standing with the piece. */
+export function leftHere(row) {
+  return isPublicRegistryCode(row.artwork_id) ? !row.id.startsWith(AWAY_ID) : row.id.startsWith(HERE_ID);
+}
+
+/** The same test, in a query that calls piece_wall_posts `post`. */
+const LEFT_HERE = `(CASE WHEN substr(post.artwork_id, 1, 3) = 'AR-' THEN substr(post.id, 1, 9) <> '${AWAY_ID}' ELSE substr(post.id, 1, 9) = '${HERE_ID}' END)`;
+
+/** A work's wall, and the fires of its pieces that are open to guests now. A closed fire stays off the work's page. */
+async function booksOf(env, wall) {
+  if (wall.kind === 'piece') return [wall.key];
+  const codes = rows(await env.DB.prepare(
+    `SELECT piece.public_code AS code FROM keeper_pieces piece JOIN piece_fires fire ON fire.public_code = piece.public_code
+      WHERE piece.piece_id = ?1 AND fire.open = 1 LIMIT 200`,
+  ).bind(wall.key).all());
+  const open = await Promise.all(codes.map(({ code }) => wallFor(env, code).then((one) => (one.open ? code : null)).catch(() => null)));
+  return [wall.key, ...open.filter(Boolean)];
+}
+
+/**
+ * Answering someone comes before leaving your own words (Adrian, 29 December
+ * 2026: "they have to in order to post their own"). When someone else's words
+ * stand here and this writer has answered nobody since they last left their
+ * own, throws answer_first. Whoever looks after the piece is never held to it.
+ */
+export async function assertAnswered(env, { writerId, artworkId, here = null, studio = false }) {
+  if (!env?.DB) throw coded('db_not_configured');
+  if (!isWallKey(artworkId)) throw coded('wall_not_found');
+  try {
+    const wall = await wallFor(env, artworkId);
+    if (studio || looksAfter(wall, { userId: writerId, studio })) return;
+    const books = JSON.stringify(await booksOf(env, wall));
+    const others = await env.DB.prepare(
+      `SELECT post.id FROM piece_wall_posts post
+        WHERE post.artwork_id IN (SELECT value FROM json_each(?1)) AND post.parent_id IS NULL AND post.author_user_id <> ?2
+          AND ${SHOWN} ${here === true && wall.kind === 'work' ? `AND ${LEFT_HERE}` : ''} LIMIT 1`,
+    ).bind(books, writerId).first();
+    if (!others) return;
+    const answered = await env.DB.prepare(
+      `SELECT answer.id FROM piece_wall_posts answer
+        WHERE answer.author_user_id = ?2 AND answer.parent_id IS NOT NULL
+          AND answer.artwork_id IN (SELECT value FROM json_each(?1))
+          AND answer.created_at > COALESCE((SELECT MAX(own.created_at) FROM piece_wall_posts own
+            WHERE own.author_user_id = ?2 AND own.parent_id IS NULL AND own.artwork_id IN (SELECT value FROM json_each(?1))), '')
+        LIMIT 1`,
+    ).bind(books, writerId).first();
+    if (!answered) throw coded('answer_first');
+  } catch (error) {
+    if (missingTable(error)) throw coded('wall_unavailable');
+    throw error;
+  }
+}
+
+/** The words an answer goes under: standing, and one of this wall's own. */
+async function answerable(env, { parentId, artworkId }) {
+  if (typeof parentId !== 'string') throw coded('invalid_post');
+  const parent = await env.DB.prepare(
+    `SELECT id FROM piece_wall_posts post WHERE post.id = ?1 AND post.artwork_id = ?2
+        AND post.parent_id IS NULL AND ${SHOWN}`,
+  ).bind(parentId, artworkId).first();
+  if (!parent) throw coded('post_not_found');
+}
+
 function cleanBody(value) {
   if (typeof value !== 'string') throw coded('invalid_post');
   const body = value.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -229,7 +309,7 @@ function writerOf(row, who) {
  * marked each and which they may take down as abuse; nobody else does. A
  * closed fire stays readable: it holds the record.
  */
-export async function readWall(env, { artworkId, viewer = null, studio = false, before = null, limit = WALL_PAGE }) {
+export async function readWall(env, { artworkId, viewer = null, studio = false, before = null, limit = WALL_PAGE, layer = null }) {
   if (!env?.DB) throw coded('db_not_configured');
   if (!isWallKey(artworkId)) throw coded('wall_not_found');
   const take = Math.max(1, Math.min(WALL_PAGE, Math.floor(Number(limit)) || WALL_PAGE));
@@ -237,30 +317,33 @@ export async function readWall(env, { artworkId, viewer = null, studio = false, 
   try {
     const wall = await wallFor(env, artworkId);
     const keeper = looksAfter(wall, { userId: viewer, studio });
-    const seen = SHOWN;
+    // On a piece's page each layer is read on its own; the layer in front of it gathers its open fires too.
+    const one = wall.kind === 'work' && LAYERS.includes(layer) ? layer : null;
+    const books = JSON.stringify(one === 'here' ? await booksOf(env, wall) : [artworkId]);
+    const seen = one ? `${SHOWN} AND ${one === 'here' ? '' : 'NOT '}${LEFT_HERE}` : SHOWN;
     const top = rows(await env.DB.prepare(
-      `SELECT post.id, post.author_user_id, post.body, post.created_at, post.approved_at,
+      `SELECT post.id, post.artwork_id, post.author_user_id, post.body, post.created_at, post.approved_at,
               (SELECT COUNT(*) FROM piece_wall_flags flag WHERE flag.post_id = post.id) AS flags
          FROM piece_wall_posts post
-        WHERE post.artwork_id = ?1 AND post.parent_id IS NULL AND ${seen}
+        WHERE post.artwork_id IN (SELECT value FROM json_each(?1)) AND post.parent_id IS NULL AND ${seen}
           ${cursor ? 'AND post.created_at < ?3' : ''}
         ORDER BY post.created_at DESC, post.id DESC LIMIT ?2`,
-    ).bind(artworkId, take + 1, ...(cursor ? [cursor] : [])).all());
+    ).bind(books, take + 1, ...(cursor ? [cursor] : [])).all());
     const page = top.slice(0, take);
     // The first words this piece ever held stay marked as the first, for good.
     const firstRow = await env.DB.prepare(
       `SELECT post.id FROM piece_wall_posts post
-        WHERE post.artwork_id = ?1 AND post.parent_id IS NULL AND ${seen}
+        WHERE post.artwork_id = ?1 AND post.parent_id IS NULL AND ${SHOWN}
         ORDER BY post.created_at ASC, post.id ASC LIMIT 1`,
     ).bind(artworkId).first();
     const firstId = firstRow?.id ?? null;
     let answers = [];
     if (page.length) {
       answers = rows(await env.DB.prepare(
-        `SELECT post.id, post.parent_id, post.author_user_id, post.body, post.created_at, post.approved_at,
+        `SELECT post.id, post.artwork_id, post.parent_id, post.author_user_id, post.body, post.created_at, post.approved_at,
                 (SELECT COUNT(*) FROM piece_wall_flags flag WHERE flag.post_id = post.id) AS flags
            FROM piece_wall_posts post
-          WHERE post.parent_id IN (SELECT value FROM json_each(?1)) AND ${seen}
+          WHERE post.parent_id IN (SELECT value FROM json_each(?1)) AND ${SHOWN}
           ORDER BY post.created_at ASC, post.id ASC`,
       ).bind(JSON.stringify(page.map((p) => p.id))).all());
     }
@@ -275,7 +358,9 @@ export async function readWall(env, { artworkId, viewer = null, studio = false, 
       id: row.id,
       body: row.body,
       createdAt: row.created_at,
-      writer: { ...writerOf(row, who), ...(hasWordsFromAfar(artworkId) ? { afar: true } : {}) },
+      writer: { ...writerOf(row, who), ...(leftHere(row) ? {} : { afar: true }) },
+      // Which book it is in, so an answer goes to the same one; only where a page gathers several.
+      ...(one && row.artwork_id !== artworkId ? { book: row.artwork_id } : {}),
       ...(row.id === firstId ? { first: true } : {}),
       ...(added.has(row.id) ? {
         added: added.get(row.id).map((more) => ({ ...more, ...(mayTakeDown(row, more.createdAt) ? { canTakeDown: true } : {}) })),
@@ -335,6 +420,8 @@ export async function ipHashFor(ip, env) {
 export const GUEST_PER_PLACE_HOUR = 60;
 export const GUEST_NAME_MAX = 40;
 
+const WEB_ADDRESS = /https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|info|biz|xyz|ru|cn|io)\b/i;
+
 /** A first name a guest shows, or null. */
 export function cleanGuestName(value) {
   if (value === null || value === undefined) return null;
@@ -359,19 +446,21 @@ export function cleanInstagram(value) {
 }
 
 /**
- * A guest leaves words on a piece's fire with no account (Adrian, 23 December
- * 2026, G62). Only a piece's fire (an AR- code) takes guests; a wall Adrian
- * placed in public keeps asking for an account. `trap` is a field no person
- * sees: anything in it means a machine filled the form, and it is quietly
- * thanked and dropped. `token` is the random token the guest's device keeps;
- * `ipHash` only slows a flood from one place.
+ * A guest leaves words with no account (Adrian, 23 December 2026, G62), or
+ * answers someone: on a piece's fire, or on a work's own page from anywhere
+ * (G89, 30 December 2026). From anywhere the words carry no web address, which
+ * is what machines come to leave. `trap` is a field no person sees: anything in
+ * it means a machine filled the form, and it is quietly thanked and dropped.
+ * `token` is the random token the guest's device keeps; `ipHash` only slows a
+ * flood from one place.
  */
-export async function postAsGuest(env, { token, name = null, instagram = null, website = null, email = null, artworkId, body, trap = '', ipHash, origin = 'https://adrianrasmussen.com', now = new Date().toISOString() }) {
+export async function postAsGuest(env, { token, name = null, instagram = null, website = null, email = null, artworkId, body, parentId = null, here = null, trap = '', ipHash, origin = 'https://adrianrasmussen.com', now = new Date().toISOString() }) {
   if (!env?.DB) throw coded('db_not_configured');
   const guestId = await guestIdFor(token);
   if (!guestId) throw coded('invalid_post');
-  if (!isPublicRegistryCode(artworkId)) throw coded('guests_not_here');
+  if (!isWallKey(artworkId)) throw coded('wall_not_found');
   const words = cleanBody(body);
+  if (here !== true && !(isPublicRegistryCode(artworkId) && here === null) && WEB_ADDRESS.test(`${words} ${typeof name === 'string' ? name : ''}`)) throw coded('no_addresses');
   const shown = cleanGuestName(name);
   const handle = cleanInstagram(instagram);
   const site = cleanWebsite(website);
@@ -381,6 +470,7 @@ export async function postAsGuest(env, { token, name = null, instagram = null, w
   try {
     const wall = await wallFor(env, artworkId);
     if (!wall.open) throw coded('fire_closed');
+    if (parentId !== null) await answerable(env, { parentId, artworkId });
     const hourAgo = new Date(Date.parse(now) - 3_600_000).toISOString();
     const fromHere = await env.DB.prepare(
       `SELECT COUNT(*) AS n FROM piece_wall_guests WHERE ip_hash = ?1 AND created_at > ?2`,
@@ -396,12 +486,12 @@ export async function postAsGuest(env, { token, name = null, instagram = null, w
       throw coded('wall_slow_down');
     }
     if (site || address) await assertWaysReady(env.DB);
-    const id = `pwp-${crypto.randomUUID()}`;
+    const id = newPostId(artworkId, here);
     // The guest table is checked above (the flood count reads it), so both rows land together.
     await env.DB.prepare(
       `INSERT INTO piece_wall_posts (id, artwork_id, author_user_id, parent_id, body, created_at, approved_at)
-       VALUES (?1, ?2, ?3, NULL, ?4, ?5, ?5)`,
-    ).bind(id, artworkId, guestId, words, now).run();
+       VALUES (?1, ?2, ?3, ?6, ?4, ?5, ?5)`,
+    ).bind(id, artworkId, guestId, words, now, parentId).run();
     await env.DB.prepare(
       `INSERT INTO piece_wall_guests (post_id, name, instagram, ip_hash, created_at) VALUES (?1, ?2, ?3, ?4, ?5)`,
     ).bind(id, shown, handle, ipHash, now).run();
@@ -419,7 +509,7 @@ export async function postAsGuest(env, { token, name = null, instagram = null, w
 }
 
 /** Leave words on a piece's wall, or answer a post there. */
-export async function postToWall(env, { userId, emailVerified, artworkId, body, parentId = null, studio = false, now = new Date().toISOString() }) {
+export async function postToWall(env, { userId, emailVerified, artworkId, body, parentId = null, here = null, studio = false, now = new Date().toISOString() }) {
   if (!env?.DB) throw coded('db_not_configured');
   if (typeof userId !== 'string' || !userId) throw coded('unauthorized');
   if (!emailVerified) throw coded('email_not_verified');
@@ -431,14 +521,7 @@ export async function postToWall(env, { userId, emailVerified, artworkId, body, 
     if (!wall.open && !keeper) throw coded('fire_closed');
     // A piece's fire never holds words back: it is only ever cleared of abuse.
     const waits = wall.kind === 'work' && WALL_NEEDS_APPROVAL;
-    if (parentId !== null) {
-      if (typeof parentId !== 'string') throw coded('invalid_post');
-      const parent = await env.DB.prepare(
-        `SELECT id FROM piece_wall_posts post WHERE post.id = ?1 AND post.artwork_id = ?2
-            AND post.parent_id IS NULL AND ${SHOWN}`,
-      ).bind(parentId, artworkId).first();
-      if (!parent) throw coded('post_not_found');
-    }
+    if (parentId !== null) await answerable(env, { parentId, artworkId });
     const minuteAgo = new Date(Date.parse(now) - 60_000).toISOString();
     const dayAgo = new Date(Date.parse(now) - 86_400_000).toISOString();
     const recent = await env.DB.prepare(
@@ -448,7 +531,7 @@ export async function postToWall(env, { userId, emailVerified, artworkId, body, 
     if (Number(recent?.minute ?? 0) >= WALL_PER_MINUTE || Number(recent?.day ?? 0) >= WALL_PER_DAY) {
       throw coded('wall_slow_down');
     }
-    const id = `pwp-${crypto.randomUUID()}`;
+    const id = newPostId(artworkId, here);
     await env.DB.prepare(
       `INSERT INTO piece_wall_posts (id, artwork_id, author_user_id, parent_id, body, created_at, approved_at)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,

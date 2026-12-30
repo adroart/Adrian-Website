@@ -7,7 +7,7 @@
 import { readLine, readSharedLinks, type SharedLink } from './sharedLinks';
 import { addedPart, type AddedWords } from './yourWords';
 
-export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string; /** left with no account (G62) */ guest?: boolean; /** they said yes to being written to; the address never leaves the server (G67) */ letters?: boolean; /** left from anywhere, not standing with the piece (utils/afar.ts) */ afar?: boolean };
+export type WallWriter = { name: string; tag: string | null; links: SharedLink[]; about?: string; openTo?: string; /** left with no account (G62) */ guest?: boolean; /** they said yes to being written to; the address never leaves the server (G67) */ letters?: boolean; /** left from anywhere, not standing with the piece (G89) */ afar?: boolean };
 export type WallPost = {
   id: string; body: string; createdAt: string; writer: WallWriter; mine?: boolean;
   /** the first words this piece ever held (G62) */
@@ -16,6 +16,8 @@ export type WallPost = {
   flags?: number; canTakeDown?: boolean;
   /** left for this piece on Mandala Codes, and looked after there (functions/api/_lib/mandalaWords.js) */
   from?: 'mandalacodes';
+  /** the fire these words stand in, on a page that gathers several: an answer goes there */
+  book?: string;
   /** what they wrote on under these words later, oldest first (G78) */
   added?: AddedWords[];
 };
@@ -89,6 +91,7 @@ function post(v: unknown): WallPost | null {
     ...(p.first === true ? { first: true } : {}),
     ...(p.canTakeDown === true ? { canTakeDown: true } : {}),
     ...addedPart(p.added),
+    ...(typeof p.book === 'string' && PUBLIC_CODE.test(p.book) ? { book: p.book } : {}),
     ...(p.from === 'mandalacodes' ? { from: 'mandalacodes' as const } : {}),
     ...(typeof p.flags === 'number' && Number.isSafeInteger(p.flags) && p.flags > 0 ? { flags: p.flags } : {}),
   };
@@ -124,6 +127,21 @@ export function readPieceWall(value: unknown): PieceWall | null {
 export function readGuestBooks(value: unknown): string[] {
   const books = value && typeof value === 'object' ? (value as Record<string, unknown>).books : null;
   return Array.isArray(books) ? books.filter((key): key is string => typeof key === 'string' && key.length > 0 && key.length <= 64) : [];
+}
+
+/**
+ * Whose words to answer before leaving your own (G89): someone nobody has
+ * answered yet comes first, the one who waited longest. Null when there is
+ * nobody to answer, or they have answered since they last left their own.
+ */
+export function toAnswer(posts: WallThread[]): WallThread | null {
+  const others = posts.filter((p) => !p.mine && !p.from);
+  if (!others.length) return null;
+  const at = (p: WallPost) => Date.parse(p.createdAt);
+  const own = Math.max(0, ...posts.filter((p) => p.mine).map(at));
+  if (posts.some((p) => p.answers.some((a) => a.mine && at(a) > own))) return null;
+  const waiting = others.filter((p) => !p.answers.length);
+  return waiting.length ? waiting.reduce((a, b) => (at(b) < at(a) ? b : a)) : others[0];
 }
 
 /** "@tag" when they chose one, else nothing. */
@@ -164,7 +182,8 @@ export const WALL_ERRORS: Record<string, string> = {
   letters_link_invalid: 'This link no longer works.',
   letter_failed: 'Your letter did not go through. Try again in a moment.',
   invalid_instagram: 'That does not look like an Instagram name. Letters, numbers, dots and underscores.',
-  guests_not_here: 'Sign in to leave your words here.',
+  answer_first: 'Answer someone first, then leave your own.',
+  no_addresses: 'Leave your words without a web address, please.',
   guests_unavailable: 'Words from guests are not open yet. Sign in to leave yours.',
 };
 

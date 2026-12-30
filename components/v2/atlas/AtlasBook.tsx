@@ -7,6 +7,7 @@ import { WALL_ERRORS, isPieceFireKey, readGuestBooks, readPieceWall, sampleFire,
 import { PUBLIC_VENUES, publicVenueFor } from '../../../data/v2/globe/venues';
 import type { BoardCard } from '../../../utils/dreamBoard';
 import { isPreview } from '../foundation/isPreview';
+import { piecePath } from '../../../utils/pieceSlug';
 import { displayTitle } from '../workDisplay';
 import PiecePlaces from '../foundation/PiecePlaces';
 import { GlassCard, GuestReader, PieceRoom, type Reading, type SendLetter } from '../wall/GuestBook';
@@ -16,7 +17,7 @@ import { GlassCard, GuestReader, PieceRoom, type Reading, type SendLetter } from
  * 23 December 2026: "put it in the two places it belongs, one in the scanning
  * area and then the other in the big globe"; canon G63: public pieces "and
  * what they are fed, show well in the Atlas"). Here it is read, and people can
- * reach each other; leaving words stays with those who stand before the piece.
+ * reach each other; words are left on the piece's page, or in front of it (G89).
  */
 
 /** Drafted, not Adrian's words yet. */
@@ -25,7 +26,6 @@ const WORDS = {
   open: 'Open its guest book',
   empty: 'Nobody has left words here yet.',
   unread: 'Its guest book could not be opened right now.',
-  how: 'Words are left here by those who stand with the piece.',
   wall: 'Leave words here',
   close: 'Close',
 };
@@ -139,8 +139,7 @@ const AtlasBook: React.FC<{
             {load.state === 'ready' && load.wall.posts.length === 0 && <p className="v2-glass-words">{WORDS.empty}</p>}
             {load.state === 'failed' && <p className="v2-glass-words" role="status">{WORDS.unread}</p>}
             <footer className="v2-book-foot">
-              <p className="v2-glass-when">{WORDS.how}</p>
-              {!isPieceFireKey(bookKey) && <Link to={`/wall/${encodeURIComponent(bookKey)}`} className="v2-glass-way" data-book-wall>{WORDS.wall}</Link>}
+              {art && <Link to={`${piecePath(art)}?side=words`} className="v2-glass-way" data-book-wall>{WORDS.wall}</Link>}
               {art && <PiecePlaces art={art} at="fire" lightKey={lightKey} bookKey={bookKey} className="basis-full" />}
             </footer>
           </div>

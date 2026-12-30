@@ -32,7 +32,7 @@ async function stub(page: Page, wall: unknown | 'closed') {
 
 test('a piece\'s wall: the piece large, words under each writer\'s name and tag, answers beneath, safe links only', async ({ page }) => {
   await stub(page, WALL);
-  await page.goto('/wall/UL-102');
+  await page.goto('/wall/UL-102?here');
   const wall = page.locator('[data-v2="wall"]');
   await expect(wall.locator('[data-wall-found]')).toBeVisible();
   await expect(wall.getByRole('heading', { name: 'Its wall' })).toBeAttached();
@@ -44,14 +44,14 @@ test('a piece\'s wall: the piece large, words under each writer\'s name and tag,
   await expect(links.first()).toHaveAttribute('rel', /nofollow/);
   await expect(post.locator('[data-wall-answer="pwp-2"]')).toContainText('Me too, a minute ago.');
   await expect(wall).not.toContainText('ana@example.com');
-  // Signed out: reading is open, writing asks for an account.
-  await expect(wall.locator('[data-wall-sign-in]')).toBeVisible();
+  // Nobody needs an account to leave words (G89).
+  await expect(wall.locator('[data-wall-sign-in]')).toHaveText('Leave your words');
   await expect(wall.locator('[data-wall-compose]')).toHaveCount(0);
 });
 
 test('before the wall opens, the preview shows labelled sample words', async ({ page }) => {
   await stub(page, 'closed');
-  await page.goto('/wall/UL-102?notes=1');
+  await page.goto('/wall/UL-102?here&notes=1');
   await expect(page.locator('[data-sample-stamp]')).toBeVisible();
   expect(await page.locator('[data-wall-post]').count()).toBeGreaterThan(1);
 });
@@ -68,30 +68,30 @@ test('an opened dream leads to its piece\'s guest book', async ({ page }) => {
   await page.locator('[data-board-record] [data-stop="fire"] a').click();
   const book = page.locator('[data-atlas-book="UL-102"]');
   await expect(book.locator('[data-book-posts]')).toContainText('Standing here in the rain.');
-  await expect(book.locator('[data-book-wall]')).toHaveAttribute('href', '/wall/UL-102');
+  await expect(book.locator('[data-book-wall]')).toHaveAttribute('href', /doorways-of-the-unknown-48\?side=words$/);
 });
 
 test('whoever scans the card finds the piece, what others left, their own turn with its story a tap away, then where it glows (Adrian, 20 and 23 December)', async ({ page }) => {
   await page.route('**/api/wall/**', (route) => route.fulfill({ status: 503, json: { error: 'wall_unavailable' } }));
-  await page.goto('/wall/UL-102');
+  await page.goto('/wall/UL-102?here');
   const found = page.locator('[data-wall-found]');
   await expect(found.locator('[data-found="light"]')).toBeVisible();
   await expect(found.locator('[data-wall-venue]')).toContainText('A shop in Canggu');
   const stage = found.locator('.v2-found-stage');
   // One line of the piece itself comes with its name (G59, 23 December).
   await expect(found.locator('[data-found-piece-line]')).toContainText('There is a language that all of us speak');
-  // Two taps to the invitation: the piece, then what others left.
+  // Then someone who stood here before them, to answer first (G89, 30 December).
   await stage.click({ position: { x: 10, y: 10 } });
-  await expect(found.locator('[data-found="fed"]')).toBeVisible();
-  // What others left stands on dark glass with the piece drifting behind it, signed (Adrian, 14:27 23 December).
   await expect(page.locator('[data-wall-fire] > [data-piece-room]')).toHaveCount(1);
-  await expect(found.locator('[data-found="fed"] [data-glass-card] [data-wall-writer]').first()).toBeVisible();
-  await stage.click({ position: { x: 10, y: 10 } });
-  await expect(found.locator('[data-found-write-now]')).toBeVisible();
-  // Once they want to leave a mark, they choose: write now, or the piece's story first (00:35, 23 December).
-  await found.locator('[data-found-story-first]').click();
-  await expect(found.locator('[data-found-story]')).toContainText('a language that all of us speak');
-  await found.locator('[data-found-story-back]').click();
+  const answer = found.locator('[data-found="answer"]');
+  await expect(answer).toContainText('You are standing in front of');
+  await expect(answer.locator('[data-glass-card] [data-wall-writer]')).toBeVisible();
+  // His blessing is his to write: until he has, nothing stands in for it.
+  await expect(answer.locator('[data-found-blessing]')).toHaveCount(0);
+  await answer.locator('#found-answer').fill('Me too.');
+  await answer.locator('[data-found-answer-send]').click();
+  await expect(found.getByLabel('What do you feel here?')).toBeVisible();
+  await expect(found.locator('[data-found-others] [data-glass-card]').first()).toBeVisible();
   await found.locator('#found-words').fill('For whoever lives with you next.');
   // The story stays one tap away, and their words are kept.
   await found.locator('[data-found-story-open]').click();
@@ -101,9 +101,10 @@ test('whoever scans the card finds the piece, what others left, their own turn w
   await found.locator('[data-found-next]').click();
   await expect(found.locator('[data-found-sign]')).toBeVisible();
   await expect(found.locator('[data-found-to-hold]')).toBeVisible();
-  await page.goto('/wall/UL-102');
+  await page.goto('/wall/UL-102?here');
   await stage.click({ position: { x: 10, y: 10 } });
-  await stage.click({ position: { x: 10, y: 10 } });
+  await answer.locator('#found-answer').fill('Me too.');
+  await answer.locator('[data-found-answer-send]').click();
   await found.getByRole('button', { name: 'Not now' }).click();
   await expect(found.locator('[data-found="grid"]')).toBeVisible();
   const ways = found.locator('[data-wall-way]');
@@ -123,6 +124,7 @@ test('the wall is the public piece\'s own: a piece in someone\'s home opens on t
 
 /* A piece's fire (Adrian, 20 December 2026): its QR card opens /wall/<public code>. */
 const FIRE_CODE = 'AR-HHHHHHHH';
+// Ben, reading this, has already answered Ana.
 const FIRE_WALL = { ...WALL, publicCode: FIRE_CODE, fire: { open: true, holder: 'caretaker' } };
 
 async function stubFire(page: Page, answer: { status: number; body: unknown }, posted: unknown[] = []) {
@@ -163,7 +165,6 @@ test('a guest leaves their words with no account: first name, Instagram, the hid
   const wall = page.locator('[data-v2="wall"]');
   await wall.locator('[data-wall-sign-in]').click();
   const found = page.locator('[data-wall-found]');
-  await found.locator('[data-found-write-now]').click();
   await found.locator('#found-words').fill('For every dinner under it.');
   await found.locator('[data-found-next]').click();
   await found.locator('[data-found-name]').fill('Mara');
@@ -181,7 +182,7 @@ test('a guest leaves their words with no account: first name, Instagram, the hid
   await page.mouse.up();
   // The second, separate ask comes only after the words are placed, and the email is never part of them.
   await expect(found.locator('[data-found-close] [data-found-email]')).toBeVisible();
-  expect(posted).toEqual([{ action: 'guest-post', body: 'For every dinner under it.', name: 'Mara', instagram: 'mara.k', website: 'https://mara.example/', email: 'mara@example.com' }]);
+  expect(posted).toEqual([{ action: 'guest-post', body: 'For every dinner under it.', here: true, name: 'Mara', instagram: 'mara.k', website: 'https://mara.example/', email: 'mara@example.com' }]);
   expect(tokens[0]).toMatch(/^[A-Za-z0-9_-]{24,64}$/);
 });
 
@@ -280,7 +281,7 @@ test('the piece stays still behind the fire while its words scroll, once and nev
   await stub(page, 'closed');
   await page.goto('/wall/UL-102?as=guest');
   await page.locator('.v2-found-stage').click({ position: { x: 8, y: 60 } });
-  await expect(page.locator('[data-found="fed"]')).toBeVisible();
+  await expect(page.locator('[data-found="answer"]')).toBeVisible();
   const rooms = page.locator('[data-piece-room] img');
   await expect(rooms).toHaveCount(1);
   const at = async () => { const b = await rooms.boundingBox(); return [Math.round(b!.x), Math.round(b!.y), Math.round(b!.width)]; };
@@ -289,4 +290,55 @@ test('the piece stays still behind the fire while its words scroll, once and nev
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
     expect(await at()).toEqual(before);
   }
+});
+
+test('every piece has its words: both layers apart, answer someone, then leave your own (Adrian, 30 December, G89)', async ({ page }) => {
+  const writer = (name: string, afar = true) => ({ name, tag: null, links: [], guest: true, ...(afar ? { afar: true } : {}) });
+  const at = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const books: Record<string, any[]> = {
+    here: [{ id: 'pwp-h', body: 'Homesick, in a good way.', createdAt: at(50), writer: writer('Wayan', false), answers: [{ id: 'pwp-b', body: 'Me too.', createdAt: at(40), writer: writer('Ayu') }], book: FIRE_CODE }],
+    anywhere: [{ id: 'pwp-a', body: 'Like I can slow down.', createdAt: at(30), writer: writer('Someone'), answers: [] }],
+  };
+  const posted: { url: string; body: any }[] = [];
+  await stub(page, WALL);
+  await page.route('**/api/wall/**', (r) => {
+    const url = new URL(r.request().url());
+    if (r.request().method() === 'GET') return r.fulfill({ json: { artworkId: 'UL-102', next: null, posts: books[url.searchParams.get('layer') ?? 'anywhere'] } });
+    const body = r.request().postDataJSON();
+    posted.push({ url: url.pathname, body });
+    const said = { id: `pwp-${posted.length}`, body: body.body, createdAt: new Date().toISOString(), writer: writer(body.name ?? 'Someone'), mine: true };
+    if (body.parentId) [...books.here, ...books.anywhere].find((p) => p.id === body.parentId).answers.push(said);
+    else books.anywhere.unshift({ ...said, answers: [] });
+    return r.fulfill({ json: { id: said.id, waiting: false } });
+  });
+  // A work's wall, opened from anywhere, is the words side of its page.
+  await page.goto('/wall/UL-102');
+  await expect(page).toHaveURL(/doorways-of-the-unknown-48\?side=words$/);
+  const side = page.locator('[data-words-side]');
+  const one = async (layer: 'here' | 'anywhere') => {
+    const pick = side.locator(`[data-words-pick="${layer}"]`);
+    if (await pick.isVisible()) await pick.click();
+    return side.locator(`[data-words-layer="${layer}"]`);
+  };
+  await expect(await one('here')).toContainText('Homesick, in a good way.');
+  await expect(await one('here')).not.toContainText('slow down');
+  await expect(await one('anywhere')).toContainText('Like I can slow down.');
+  // The one nobody has answered comes first.
+  const form = side.locator('[data-words-form]');
+  await expect(form).toHaveAttribute('data-words-form', 'answer');
+  await expect(form.locator('[data-words-to]')).toContainText('Like I can slow down.');
+  // They may answer someone who stood in front of it instead: it goes into that piece's own fire.
+  await (await one('here')).getByRole('button', { name: 'Answer Wayan' }).click();
+  await form.locator('[data-words-field]').fill('I know that one.');
+  await form.locator('[data-words-name]').fill('Noor');
+  await form.locator('button[type="submit"]').click();
+  await expect(form).toHaveAttribute('data-words-form', 'own');
+  await form.locator('[data-words-field]').fill('My grandmother.');
+  await form.locator('button[type="submit"]').click();
+  await expect(side.locator('[data-words-layer="anywhere"]')).toContainText('My grandmother.');
+  expect(posted).toEqual([
+    { url: `/api/wall/${FIRE_CODE}`, body: { action: 'guest-post', body: 'I know that one.', here: false, parentId: 'pwp-h', name: 'Noor' } },
+    { url: '/api/wall/UL-102', body: { action: 'guest-post', body: 'My grandmother.', here: false, name: 'Noor' } },
+  ]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
