@@ -27,6 +27,8 @@ import { cutoutAt } from '../../../data/v2/cutouts';
 import { img, imageSrc } from '../../../utils/media';
 import { altFor, displayTitle } from '../workDisplay';
 import RoomScene from './RoomScene';
+import { useRoomZoom, type RoomFrame } from './useRoomZoom';
+import { MAX_ROOM_ZOOM, minZoom, placeRoom } from '../../../utils/v2/roomZoom';
 
 /**
  * In your room (spaces.md section 5, backlog 2F). The work at its true size
@@ -40,9 +42,9 @@ import RoomScene from './RoomScene';
 const MAX_EXTRA = 2;
 
 /** The side panel: closed, its tabs sit on the picture's corner; open, a panel the visitor can widen or narrow. */
-const PANEL_MIN = 280;
+const PANEL_MIN = 340;
 const PANEL_MAX = 560;
-const PANEL_DEFAULT = 360;
+const PANEL_DEFAULT = 380;
 const PANEL_KEY = 'v2.room.panel';
 const UNIT_KEY = 'v2.room.unit';
 const PULL_KEY = 'v2.room.pull';
@@ -52,16 +54,20 @@ const CM_PER_IN = 2.54;
 const MENU_H = 56;
 const STRIP_H = 52;
 const CAPTION_H = 28;
-/** A phone's one low drawer, and the bar under it with Size, Room, Art and the buying button. */
-const DRAWER_H = 124;
+/** A phone's row of buttons under the picture: Day, Evening, then Size, Room and Art (S16). */
+const BAR_H = 52;
+/** A phone's one low drawer, and the buying button under it. */
+const DRAWER_H = 116;
 const DRAWER_OWN_H = 250;
 /** With more than one piece up, the size drawer also shows which one is being sized. */
 const DRAWER_GROUP_H = 182;
-const FOOT_H = 64;
+const FOOT_H = 60;
 /** From this height the drawer has room for a grid of pictures instead of one row. */
 const DRAWER_TALL = 230;
 /** How much wider than the screen a phone's room may be drawn, so a tall window still shows the room and not only the piece. */
 const PHONE_REACH = 2.4;
+/** A piece drawn wider than this takes its full photograph, as on its own page. */
+const SHARP_PX = 420;
 type Pull = 'size' | 'room' | 'art';
 /** A length in the visitor's unit, whole numbers. */
 const inUnit = (cm: number, unit: Unit) => (unit === 'in' ? Math.round(cm / CM_PER_IN) : Math.round(cm));
@@ -113,6 +119,22 @@ const RoomPage: React.FC = () => {
   const [full, setFull] = useState(false);
   const held = useHeld();
   const sizing = useRef<{ x: number; widthPx: number } | null>(null);
+  // Closer to the picture and back out (S16); what it needs to know of the page is filled in as the page is laid out.
+  const frameRef = useRef<RoomFrame | null>(null);
+  const tapPiece = useRef<(id: string) => void>(() => {});
+  const zoom = useRoomZoom(wallRef, frameRef, {
+    key: `${room.type}:${own?.id ?? ''}:${art?.id ?? ''}`,
+    paused: editing,
+    onTapPiece: (id) => tapPiece.current(id),
+    // A second finger turns a drag into a pinch, and the piece goes back where it hung.
+    onPinch: () => {
+      const d = drag.current;
+      drag.current = null;
+      setSnap({ x: null, y: false });
+      setLeaving(null);
+      if (d) setOffs((prev) => ({ ...prev, [d.id]: { dx: d.dx, dy: d.dy } }));
+    },
+  });
   const drag = useRef<{ x: number; y: number; dx: number; dy: number; baseX: number; id: string } | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -332,30 +354,38 @@ const RoomPage: React.FC = () => {
   // Full screen on a phone is the picture alone.
   const alone = phone && full;
   const drawerMin = !tab ? 0 : own && tab === 'room' ? DRAWER_OWN_H : tab === 'size' && extras.length > 0 && !bare ? DRAWER_GROUP_H : DRAWER_H;
-  const availH = alone ? vh : Math.max(200, vh - (full ? 0 : MENU_H) - STRIP_H - CAPTION_H - (phone ? drawerMin + FOOT_H : 0));
+  const footH = bare ? 0 : FOOT_H;
+  const availH = alone ? vh : Math.max(200, vh - (full ? 0 : MENU_H) - STRIP_H - CAPTION_H - (phone ? BAR_H + drawerMin + footH : 0));
   const aspect = frameHeightPx(room, 1000) / 1000;
   // On a phone the picture fills the height, unless the pieces hung side by side would not fit across.
   const groupCm = work ? groupSizes.reduce((t, g) => t + g.widthCm, 0) + 20 * (groupSizes.length - 1) : 0;
   const fitAcross = extras.length > 0 && groupCm > 0 ? (0.86 * boxW) / (groupCm * (pxPerCm(room, 1000) / 1000)) : Infinity;
   // On a desktop the picture spans the whole height under the menu from the start, and the width too, so you see
   // more of everything; the room is trimmed at its edges around the pieces, never stretched (Adrian, 19 December 14:26).
-  const wallPx = Math.round(phone ? Math.max(boxW, Math.min(availH / aspect, fitAcross, tab && !alone ? boxW * PHONE_REACH : Infinity)) : Math.max(viewW, availH / aspect));
-  const stageH = phone ? Math.min(availH, Math.round(wallPx * aspect)) : availH;
+  const basePx = Math.round(phone ? Math.max(boxW, Math.min(availH / aspect, fitAcross, tab && !alone ? boxW * PHONE_REACH : Infinity)) : Math.max(viewW, availH / aspect));
+  const stageH = phone ? Math.min(availH, Math.round(basePx * aspect)) : availH;
   // What the picture leaves over goes to the drawer.
   const drawerH = drawerMin + (tab ? availH - stageH : 0);
   const tall = !phone || drawerH >= DRAWER_TALL;
-  const box = work && hang ? workBoxPx(room, wallPx, work, hang) : null;
   // On a phone the picture follows the pieces across: the group sits in the middle. Nothing covers them (S14).
-  const groupBox = box && work && group.length ? (() => {
-    const boxes = group.map((h, i) => workBoxPx(room, wallPx, groupSizes[i], h));
-    const l = Math.min(...boxes.map((b) => b.left));
-    const r = Math.max(...boxes.map((b) => b.left + b.width));
-    return { cx: (l + r) / 2 };
-  })() : null;
+  const baseBoxes = work ? group.map((h, i) => workBoxPx(room, basePx, groupSizes[i], h)) : [];
+  const groupCx = baseBoxes.length ? (Math.min(...baseBoxes.map((b) => b.left)) + Math.max(...baseBoxes.map((b) => b.left + b.width))) / 2 : null;
   // A desktop keeps the room still and centred while pieces move; a phone follows the pieces.
-  const sceneLeft = phone && groupBox ? Math.min(0, Math.max(boxW - wallPx, boxW / 2 - groupBox.cx)) : Math.min(0, Math.round((viewW - wallPx) / 2));
-  const sceneTop = Math.min(0, Math.round((stageH - wallPx * aspect) / 2));
+  const baseLeft = phone && groupCx !== null ? Math.min(0, Math.max(boxW - basePx, boxW / 2 - groupCx)) : Math.min(0, Math.round((viewW - basePx) / 2));
+  const atRest = { width: basePx, height: basePx * aspect, left: baseLeft, top: Math.min(0, Math.round((stageH - basePx * aspect) / 2)) };
+  const stage = { width: viewW, height: stageH };
+  // Then as close as the visitor has gone (S16). Everything below is laid out at that width, so it stays sharp and true to scale.
+  const view = placeRoom(zoom.view, atRest, stage);
+  const wallPx = view.width;
+  const sceneLeft = view.left;
+  const sceneTop = view.top;
+  const box = work && hang ? workBoxPx(room, wallPx, work, hang) : null;
   const s = pxPerCm(room, wallPx);
+  frameRef.current = {
+    base: atRest,
+    stage,
+    focus: baseBoxes[0] && !bare ? { x: atRest.left + baseBoxes[0].left + baseBoxes[0].width / 2, y: atRest.top + baseBoxes[0].top + baseBoxes[0].height / 2 } : null,
+  };
   // Move one piece by its id, along and up, from where the wall first hung it.
   const nudge = (id: string, ddx: number, ddy: number) => {
     const o = offs[id] ?? { dx: 0, dy: 0 };
@@ -466,6 +496,12 @@ const RoomPage: React.FC = () => {
     const out = !!r && (e.clientX < r.left + 4 || e.clientY < r.top + 4 || e.clientY > r.bottom - 4 || e.clientX > r.right - sideW - 4);
     setLeaving(out ? d.id : null);
   };
+  const choosePiece = (id: string) => {
+    setChosenId(id);
+    if (phone) setPull('size');
+    else if (!tab) setPull('art');
+  };
+  tapPiece.current = choosePiece;
   const onPointerUp = (e?: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
@@ -474,9 +510,7 @@ const RoomPage: React.FC = () => {
     setLeaving(null);
     // A click, not a drag, chooses the piece and opens the panel on it.
     if (d && !off && e && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) {
-      setChosenId(d.id);
-      if (phone) setPull('size');
-      else if (!tab) setPull('art');
+      choosePiece(d.id);
       return;
     }
     if (!d || !off) return;
@@ -950,13 +984,30 @@ const RoomPage: React.FC = () => {
   ) : null;
   const canBuy = !!configFor(art, mainCw ? CUSTOM_SIZE : size, mainCw ?? 0, originals, loaded).action;
   const fullButton = (
-    <button type="button" aria-pressed={full} onClick={toggleFull} className={`v2-chip-word${alone ? ' v2-place-alone' : ''}`} data-full>
-      {full ? 'Smaller' : <>Full{!phone && ' screen'}</>}
+    <button type="button" aria-pressed={full} onClick={toggleFull} className={`v2-tool${alone ? ' v2-place-alone' : ''}`} data-full>
+      {full ? (phone ? 'Close' : 'Close full screen') : <>Full{!phone && ' screen'}</>}
     </button>
   );
-  // The strip over the picture: the way back to where the piece is bought (H36), the light, full screen.
+  // Day and Evening as two plain buttons, always beside Room and Art (Adrian, 30 December 2026, S16).
+  const light = (
+    <div role="group" aria-label="Light in the room" className="v2-side-tabs">
+      {(['day', 'evening'] as const).map((m) => (
+        <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)} className="v2-side-tab" data-mood-pick={m}>
+          {m === 'day' ? 'Day' : 'Evening'}
+        </button>
+      ))}
+    </div>
+  );
+  const zoomer = (
+    <div role="group" aria-label="Zoom" className="v2-zoomer" data-room-zoom={zoom.view.z.toFixed(2)}>
+      <button type="button" aria-label="Zoom out" disabled={zoom.view.z <= minZoom(atRest, stage) + 0.005} onClick={() => zoom.press(-1)} data-zoom="out">−</button>
+      <span aria-hidden>Zoom</span>
+      <button type="button" aria-label="Zoom in" disabled={zoom.view.z >= MAX_ROOM_ZOOM - 0.005} onClick={() => zoom.press(1)} data-zoom="in">+</button>
+    </div>
+  );
+  // The strip over the picture: the way back to where the piece is bought (H36), and what is done to the picture itself.
   const strip = (
-    <div className="v2-place-strip" style={{ height: STRIP_H }} data-place-bar>
+    <div className="v2-place-strip" style={{ height: STRIP_H, width: viewW }} data-place-bar>
       <Link to={back} state={{ toSizes: true }} className="v2-place-back" data-place-piece>
         <span aria-hidden className="v2-place-back-mark">‹</span>
         <span className="min-w-0">
@@ -965,15 +1016,9 @@ const RoomPage: React.FC = () => {
         </span>
       </Link>
       <div className="v2-place-tools">
-        {!phone && !tab && <>{order}{tabs}</>}
-        <div role="group" aria-label="Light in the room" className="flex items-center gap-3">
-          {(['day', 'evening'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)} className="v2-chip-word" data-mood-pick={m}>
-              {m === 'day' ? 'Day' : 'Evening'}
-            </button>
-          ))}
-        </div>
+        {zoomer}
         {fullButton}
+        {!phone && !tab && <>{light}{tabs}{boxW >= 1100 && order}</>}
       </div>
     </div>
   );
@@ -990,9 +1035,13 @@ const RoomPage: React.FC = () => {
     grip.current = null;
     try { window.localStorage?.setItem(PANEL_KEY, String(panelW)); } catch { /* private mode */ }
   };
-  // A phone: one low drawer under the picture, then one bar. A tall window has room for the rooms under the sizes too.
+  // A phone: the buttons right under the picture, one low drawer for what they open, then the buying button (S16). A tall window has room for the rooms under the sizes too.
   const drawer = (
     <aside className="v2-drawer" aria-label="Size, room and art" data-place-side>
+      <div className="v2-bar" style={{ height: BAR_H }}>
+        {light}
+        {tabs}
+      </div>
       {tab && (
         <div id="place-pull" className="v2-drawer-body" style={{ height: drawerH }} data-room-tray={tab}>
           {tab === 'size' && (bare ? artRow() : <>{sizeBlock}{tall && roomPanel}</>)}
@@ -1000,23 +1049,25 @@ const RoomPage: React.FC = () => {
           {tab === 'art' && (tall ? <>{bare ? sizeBlock : onWallGroup()}{artPanel()}</> : artRow())}
         </div>
       )}
-      <div className="v2-foot" style={{ height: FOOT_H }}>
-        {tabs}
-        {order}
-      </div>
+      {order && <div className="v2-foot" style={{ height: footH }}>{order}</div>}
     </aside>
   );
   const side = (
     <aside className={`v2-side${tab ? ' v2-side-open' : ''}`} style={{ width: sideW }} aria-label="Room and art" data-place-side onKeyDown={(e) => e.key === 'Escape' && setPull(null)}>
       {tab && (
         <div id="place-pull" className="v2-side-body" data-room-tray={tab}>
-          {sizeBlock}
-          <div className="flex items-center justify-between gap-4">
+          {/* Every choice about the picture in one row, and the close at the upper right (S16). */}
+          <div className="v2-side-head" style={{ minHeight: STRIP_H }}>
+            {light}
             {tabs}
-            <button type="button" onClick={() => setPull(null)} className="v2-chip-word" data-side-close>Close</button>
+            <button type="button" onClick={() => setPull(null)} className="v2-side-close" aria-label="Close the panel" data-side-close>×</button>
           </div>
           <div className="v2-side-list">{tab === 'room' ? roomPanel : artPanel()}</div>
-          {order}
+          {/* Its size, then its price, together at the foot. */}
+          <div className="v2-side-foot">
+            {sizeBlock}
+            {order}
+          </div>
         </div>
       )}
       {tab && (
@@ -1057,7 +1108,7 @@ const RoomPage: React.FC = () => {
           <div className="relative">
           <div
             ref={wallRef}
-            className="relative w-full overflow-hidden"
+            className={`relative w-full overflow-hidden v2-stage${zoom.view.z > 1.02 ? ' v2-stage-close' : ''}`}
             style={{ height: stageH }}
             data-room-stage
             onDragOver={(e) => {
@@ -1080,7 +1131,7 @@ const RoomPage: React.FC = () => {
               void addWall(file);
             }}
           >
-            <div key={`${room.type}:${own?.id ?? ''}:${art.id}`} className="v2-swap-in v2-scene-move absolute" style={{ left: sceneLeft, top: sceneTop, width: wallPx }}>
+            <div key={`${room.type}:${own?.id ?? ''}:${art.id}`} className="v2-swap-in v2-scene-move absolute" style={{ left: sceneLeft, top: sceneTop, width: wallPx, ...(zoom.live ? { transition: 'none' } : {}) }}>
               <RoomScene room={room} widthPx={wallPx} mood={mood} own={own && urls[own.id] && place ? { src: urls[own.id], place } : undefined}>
                 {!bare && <div
                   className="v2-room-work absolute cursor-grab active:cursor-grabbing touch-none focus-visible:outline-2 focus-visible:outline-v2-brass"
@@ -1101,7 +1152,7 @@ const RoomPage: React.FC = () => {
                   data-room-work
                   data-width-cm={work.widthCm}
                 >
-                  <HungImage art={art} alt={altFor(art)} />
+                  <HungImage art={art} alt={altFor(art)} close={box.width > SHARP_PX} />
                   {fitting.length > 1 && (
                     <span
                       className="v2-resize"
@@ -1134,7 +1185,7 @@ const RoomPage: React.FC = () => {
                     data-room-extra={e.art.id}
                     data-width-cm={e.size.widthCm}
                   >
-                    <HungImage art={e.art} alt={altFor(e.art)} />
+                    <HungImage art={e.art} alt={altFor(e.art)} close={e.size.widthCm * s > SHARP_PX} />
                   </div>
                 ))}
                 {snap.x !== null && (
@@ -1167,8 +1218,8 @@ const RoomPage: React.FC = () => {
               </HonestLabel>
             </div>
           )}
-          {!phone && side}
           </div>
+          {!phone && side}
           {phone && !alone && drawer}
           </section>
         </figure>
