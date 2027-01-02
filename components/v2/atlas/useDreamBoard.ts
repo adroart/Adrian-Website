@@ -154,7 +154,10 @@ export function useDreamBoard(): DreamBoardState {
     [arrivals, query.kind, query.size],
   );
   const rawView = params.get(VIEW_PARAM) as BoardView | null;
-  const view: BoardView = rawView && VIEWS.includes(rawView) ? rawView : 'dreams';
+  // Before anyone's words are there, the board opens on the pieces, never on an empty page.
+  const wordless = status === 'ready' && !sample && !cards.some((c) => c.dream || c.answers.length > 0);
+  const firstView: BoardView = wordless ? 'art' : 'dreams';
+  const view: BoardView = rawView && VIEWS.includes(rawView) ? rawView : firstView;
   const questions = useMemo(() => questionOptions(cards), [cards]);
   const places = useMemo(() => placeOptions(cards), [cards]);
   const [yoursKey, setYoursKey] = useState<string | null>(() => {
@@ -204,10 +207,10 @@ export function useDreamBoard(): DreamBoardState {
   }), [edit]);
 
   const setView = useCallback((v: BoardView) => edit((p) => {
-    if (v === 'dreams') p.delete(VIEW_PARAM);
+    if (v === firstView) p.delete(VIEW_PARAM);
     else p.set(VIEW_PARAM, v);
     p.delete(OPEN_PARAM);
-  }), [edit]);
+  }), [edit, firstView]);
 
   const clear = useCallback(() => edit((p) => {
     for (const key of Object.values(PARAM)) p.delete(key);

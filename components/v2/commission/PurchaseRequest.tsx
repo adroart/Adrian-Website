@@ -5,6 +5,7 @@ import type { Artwork } from '../../../types';
 import type { InquiryRouterState } from '../../../utils/inquiryLink';
 import { arriveAtSent } from './arriveAtSent';
 import AskStage from './AskStage';
+import NotEmailed from './NotEmailed';
 import { INQUIRE_WORDS, PURCHASE_WORDS, WHATSAPP_NUMBER } from './doors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,6 +19,7 @@ const PurchaseRequest: React.FC<{ art: Artwork; ask: InquiryRouterState }> = ({ 
   const [state, setState] = useState<'asking' | 'sending' | 'sent' | 'error'>('asking');
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false);
+  const [unsent, setUnsent] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const name = form.name.trim();
   const email = form.email.trim();
@@ -72,6 +74,9 @@ const PurchaseRequest: React.FC<{ art: Artwork; ask: InquiryRouterState }> = ({ 
         const data = await res.json().catch(() => ({}));
         throw new Error((data as { error?: string })?.error || 'Submission failed.');
       }
+      // Kept by the studio, but the email that tells Adrian did not go out.
+      const result = await res.json().catch(() => ({}));
+      setUnsent((result as { emailed?: boolean })?.emailed === false);
       setState('sent');
       window.dispatchEvent(new CustomEvent('inquiry_submitted', { detail: { commissionType: 'personal', budget: '' } }));
     } catch (err) {
@@ -88,7 +93,7 @@ const PurchaseRequest: React.FC<{ art: Artwork; ask: InquiryRouterState }> = ({ 
       {state === 'sent' ? (
         <div ref={arriveAtSent} tabIndex={-1} className="v2c-sent flex flex-col gap-4" role="status" data-sent>
           <h2 id="ask-heading" className="v2c-ask-title">{PURCHASE_WORDS.sentTitle}</h2>
-          <p className="v2c-read">{PURCHASE_WORDS.sentLine(title)}</p>
+          {unsent ? <NotEmailed mailto={mailto} /> : <p className="v2c-read">{PURCHASE_WORDS.sentLine(title)}</p>}
           <p className="v2c-read text-v2-paper-muted" data-sent-next>{PURCHASE_WORDS.sentNext}</p>
           <div className="border-t border-v2-paper-muted/30 mt-4 pt-6 flex flex-col gap-3">
             <p className="v2c-label">{INQUIRE_WORDS.whileYouWait}</p>

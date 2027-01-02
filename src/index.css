@@ -292,19 +292,6 @@ html.dark body { background-color: var(--surface-page); }
   100% { opacity: 0.3; }
 }
 
-/* ─── Chinese serif (Mingti / Song) for hexagram glyph labels ──────────── */
-/* Loads Noto Serif TC from Google Fonts (see index.html) for consistent
- * sharp Mingti rendering across platforms. Falls back to system Song fonts
- * if the network fails. */
-.font-chinese-serif {
-  font-family: var(--font-chinese);
-  font-weight: 600;
-  font-feature-settings: "palt";
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
 /* ─── System overlay (full-screen system explainer) ─────────────────────── */
 /* Triggered by tapping the oversized hexagram on each system header.
  * Entrance mirrors Oracle Gateway's slow-rise cadence; exit on outside-tap

@@ -1348,6 +1348,8 @@ test('every planet comes closer by a button or a pinch, and the last words lie o
     expect(line.top).toBeGreaterThan(earth.top);
     expect(line.bottom).toBeLessThan(earth.bottom);
     expect(Math.abs(earth.bottom - end.bottom)).toBeLessThan(2);
+    // The Earth fills the page's width (a shared class name once squeezed it to nothing, 2 January).
+    expect(earth.width).toBeGreaterThan(width - 20);
     // A touch on the Earth still leads to the Atlas.
     await foot.locator('[data-globe-foot-earth]').click({ position: { x: width / 2, y: 150 } });
     await expect(page).toHaveURL(/\/atlas/);

@@ -8,6 +8,7 @@ import HonestLabel from '../foundation/HonestLabel';
 import { isPreview } from '../foundation/isPreview';
 import { useHeld } from '../foundation/useHeld';
 import { arriveAtSent } from './arriveAtSent';
+import NotEmailed from './NotEmailed';
 import { EXPECT_STEPS, INQUIRE_WORDS, sentWords, WHATSAPP_NUMBER } from './doors';
 import Estimate, { Boxes, ESTIMATE_WORDS, type EstimateState } from './Estimate';
 
@@ -60,6 +61,7 @@ const Conversation: React.FC<{
   const [state, setState] = useState<'asking' | 'sending' | 'sent' | 'error'>('asking');
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false);
+  const [unsent, setUnsent] = useState(false);
   const [est, setEst] = useState<EstimateState | null>(null);
   const set = (key: string, v: string) => setAnswers((a) => ({ ...a, [key]: v }));
 
@@ -113,6 +115,9 @@ const Conversation: React.FC<{
         const data = await res.json().catch(() => ({}));
         throw new Error((data as { error?: string })?.error || 'Sending did not work.');
       }
+      // Kept by the studio, but the email that tells Adrian did not go out.
+      const result = await res.json().catch(() => ({}));
+      setUnsent((result as { emailed?: boolean })?.emailed === false);
       setState('sent');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sending did not work.');
@@ -125,7 +130,7 @@ const Conversation: React.FC<{
     return (
       <div ref={arriveAtSent} tabIndex={-1} className="v2c-sent flex flex-col gap-4 max-w-2xl" role="status" data-sent>
         <p className="v2c-voice">{words.title}</p>
-        <p className="v2c-read">{words.line}</p>
+        {unsent ? <NotEmailed mailto={mailto} /> : <p className="v2c-read">{words.line}</p>}
         <p className="v2c-read text-v2-paper-muted" data-sent-next>{words.next}</p>
         <div className="border-t border-v2-paper-muted/30 mt-4 pt-6 flex flex-col gap-3">
           <p className="v2c-label">{INQUIRE_WORDS.whileYouWait}</p>

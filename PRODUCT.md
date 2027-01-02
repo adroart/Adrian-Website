@@ -2,6 +2,12 @@
 
 > This file describes the admin only, not the visitor site. Start at [canon/README.md](canon/README.md).
 
+## Product direction
+
+I want my site to be the home for the full body of my artwork. People can discover a piece, see whether it’s available, and buy it. Once it has a keeper, its registry record can carry its history, intentions, and letters over time. The global map lets collectors who choose to participate see how the work is connected across the world.
+
+This site owns sales and the artwork registry across all series. The [collector journey](todo/plans/the-collector-journey.md) brings the globe and collector rituals into the registry experience. [Mandala Codes](../mandalacodes/PRODUCT.md#product-direction) owns the oracle and its related-code experience, and directs visitors to this site for purchases and the ownership record.
+
 ## Register
 
 product

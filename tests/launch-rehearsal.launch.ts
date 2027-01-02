@@ -25,7 +25,7 @@ const ROOMS = [
 const HIDDEN = [
   '/door', '/account', '/qr', '/collector', '/no-such-page', '/creations/no-such-piece', '/room/no-such-piece',
   '/writings/no-such-writing', '/poetry/no-such-poem', '/creations/multidimensional-art/no-such-series', '/works/no-such-plate',
-  '/creations/creation-unfolding/garden', '/creations/creation-unfolding/begin', '/wall/UL-102',
+  '/creations/creation-unfolding/garden', '/creations/creation-unfolding/begin', '/wall/UL-102?here',
 ];
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
@@ -81,6 +81,16 @@ test.describe('launch rehearsal: what the public sees', () => {
       expect((await head(page)).robots).toMatch(/^noindex/);
     });
   }
+
+  test('the dream board opens on the pieces while nobody has shared a dream', async ({ page }) => {
+    await open(page, '/atlas');
+    const board = page.locator('[data-v2="dream-board"]');
+    await board.scrollIntoViewIfNeeded();
+    await expect(board.locator('[data-board-list] > li').first()).toBeVisible();
+    await expect(board.locator('[data-board-empty]')).toHaveCount(0);
+    await board.locator('[data-board-view="dreams"]').click();
+    await expect(board.locator('[data-board-empty]')).toBeVisible();
+  });
 
   // A shared link shows the head the build wrote; the open page shows its own. They must say the same.
   test('the heads written for shared links match the pages', async ({ page }) => {
