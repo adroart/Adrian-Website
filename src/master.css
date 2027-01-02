@@ -3696,9 +3696,9 @@ html[data-v2] p > a[href^="mailto:"] { text-decoration: underline; text-underlin
 .v2-row-word { flex: none; min-height: 1.75rem; font-family: var(--font-label); font-size: 0.8125rem; color: var(--color-v2-ink-muted); border-bottom: 1px solid transparent; transition: color 0.2s, border-color 0.2s; }
 .v2-row-word[aria-pressed='true'] { color: var(--color-v2-title); border-color: var(--color-v2-title); }
 .v2-row-art li, .v2-row-art .v2-room-pick { flex: none; width: 3.25rem; }
-.v2-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.75rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
-.v2-foot .v2-order { flex: 1 1 auto; min-width: 0; }
-.v2-foot .v2-order-go { align-items: center; min-height: 2.75rem; padding: 0.3rem 1rem; }
+.v2-room-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.75rem; border-top: 1px solid color-mix(in srgb, var(--color-v2-ink) 10%, transparent); }
+.v2-room-foot .v2-order { flex: 1 1 auto; min-width: 0; }
+.v2-room-foot .v2-order-go { align-items: center; min-height: 2.75rem; padding: 0.3rem 1rem; }
 .v2-place-phone .v2-place-caption p, .v2-place-phone .v2-honest-note { font-size: 0.75rem; letter-spacing: 0; }
 /* A finger's 44px reach on the size line: the line and its marks stay in the middle of it. */
 @media (pointer: coarse) {

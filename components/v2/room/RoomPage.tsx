@@ -1049,7 +1049,7 @@ const RoomPage: React.FC = () => {
           {tab === 'art' && (tall ? <>{bare ? sizeBlock : onWallGroup()}{artPanel()}</> : artRow())}
         </div>
       )}
-      {order && <div className="v2-foot" style={{ height: footH }}>{order}</div>}
+      {order && <div className="v2-room-foot" style={{ height: footH }}>{order}</div>}
     </aside>
   );
   const side = (
