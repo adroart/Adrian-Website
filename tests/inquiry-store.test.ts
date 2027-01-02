@@ -120,7 +120,8 @@ describe('inquiry storage (backlog BP4)', () => {
     t.mock.method(globalThis, 'fetch', async () => new Response('{}', { status: 500 }));
     const { db, DB } = d1();
     const res = await post({ DB }, { name: 'C', email: 'c@example.test', vision: 'x', commissionType: 'personal', door: 'personal' });
-    assert.equal(res.status, 502);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, emailed: false });
     const row: any = db.prepare('SELECT emailed FROM inquiries').get();
     assert.equal(row.emailed, 0);
 
@@ -138,7 +139,8 @@ describe('inquiry storage (backlog BP4)', () => {
     t.mock.method(console, 'error', () => {});
     const { db, DB } = d1();
     const res = await post({ DB }, { name: 'G', email: 'g@example.test', vision: 'x', commissionType: 'personal' });
-    assert.equal(res.status, 502);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, emailed: false });
     assert.deepEqual({ ...(db.prepare('SELECT name, emailed FROM inquiries').get() as object) }, { name: 'G', emailed: 0 });
   });
 
@@ -146,7 +148,8 @@ describe('inquiry storage (backlog BP4)', () => {
     const send = t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'ok' }));
     const { db, DB } = d1();
     const res = await post({ DB, RESEND_API_KEY: '' }, { name: 'E', email: 'e@example.test', vision: 'x', commissionType: 'personal', door: 'personal' });
-    assert.equal(res.status, 503);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, emailed: false });
     assert.equal(send.mock.callCount(), 0);
     const row: any = db.prepare('SELECT name, emailed FROM inquiries').get();
     assert.deepEqual({ ...row }, { name: 'E', emailed: 0 });
@@ -218,10 +221,11 @@ describe('an inquiry is kept even when email cannot be sent (canon/launch-plan.m
     return { DB, writes };
   };
 
-  it('stores the row before it finds there is no mail key, and tells the visitor to write directly', async () => {
+  it('stores the row before it finds there is no mail key, and says the email did not go', async () => {
     const { DB, writes } = recordingDb();
     const res = await post({ DB });
-    assert.equal(res.status, 503);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, emailed: false });
     assert.equal(writes.filter((sql) => /INSERT INTO inquiries/.test(sql)).length, 1);
     assert.equal(writes.some((sql) => /SET emailed = 1/.test(sql)), false);
   });
@@ -230,7 +234,8 @@ describe('an inquiry is kept even when email cannot be sent (canon/launch-plan.m
     t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'refused' }, { status: 422 }));
     const { DB, writes } = recordingDb();
     const res = await post({ DB, RESEND_API_KEY: 're_test_fixture' });
-    assert.equal(res.status, 502);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, emailed: false });
     assert.equal(writes.filter((sql) => /INSERT INTO inquiries/.test(sql)).length, 1);
     assert.equal(writes.some((sql) => /SET emailed = 1/.test(sql)), false);
   });

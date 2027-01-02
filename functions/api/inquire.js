@@ -225,7 +225,11 @@ export async function onRequestPost(context) {
 
   // Checked only after the row is kept: a request is never lost because the
   // email service is missing (a preview, or a key that lapsed).
+  // The studio sees the row at /admin/inquiries, marked as not emailed;
+  // `emailed: false` lets the page ask the sender to write as well.
+  const keptWithoutEmail = () => new Response(JSON.stringify({ ok: true, emailed: false }), { status: 200, headers: corsHeaders });
   if (!env.RESEND_API_KEY) {
+    if (stored) return keptWithoutEmail();
     return new Response(
       JSON.stringify({ error: 'Email service is not configured. Please contact the studio directly.' }),
       { status: 503, headers: corsHeaders }
@@ -259,6 +263,7 @@ export async function onRequestPost(context) {
   if (!resendRes?.ok) {
     const err = resendRes ? await resendRes.json().catch(() => ({})) : {};
     console.error('Resend error:', JSON.stringify(err));
+    if (stored) return keptWithoutEmail();
     return new Response(
       JSON.stringify({ error: 'Your message could not be sent. Please try again or contact the studio directly.' }),
       { status: 502, headers: corsHeaders }
