@@ -25,7 +25,7 @@ const ROOMS = [
 const HIDDEN = [
   '/door', '/account', '/qr', '/collector', '/no-such-page', '/creations/no-such-piece', '/room/no-such-piece',
   '/writings/no-such-writing', '/poetry/no-such-poem', '/creations/multidimensional-art/no-such-series', '/works/no-such-plate',
-  '/creations/creation-unfolding/garden', '/creations/creation-unfolding/begin', '/wall/UL-102',
+  '/creations/creation-unfolding/garden', '/creations/creation-unfolding/begin', '/wall/UL-102?here',
 ];
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');

@@ -14,6 +14,7 @@ import { addToYourWords, claimGuestWords, readYourWords } from '../functions/api
 import { onRequest as wordsRoute, wordsErrorStatus } from '../functions/api/words.js';
 import { readDreamsWall } from '../utils/dreamsWall.ts';
 import { readPieceWall } from '../utils/pieceWall.ts';
+import { V2_LAUNCHED } from '../utils/v2/launch.ts';
 import { dayOf, readYourWords as readClient } from '../utils/yourWords.ts';
 
 /*
@@ -320,14 +321,14 @@ describe('before the migration, and the address itself', () => {
     db.exec(all.find((m) => m.n.startsWith('072'))!.sql);
   });
 
-  it('answers a guest device on version 2 and nothing on the live site', async () => {
+  it('answers a guest device on version 2, and on the live site only once it is launched', async () => {
     const { env } = setup();
     await openFire(env);
     const { id } = await guestWords(env);
     const call = (host: string, init: RequestInit = {}) => wordsRoute({
       request: new Request(`https://${host}/api/words`, { ...init, headers: { 'X-Fire-Guest': TOKEN, 'Content-Type': 'application/json' } }), env,
     } as any);
-    assert.equal((await call('adrianrasmussen.com')).status, 404);
+    assert.equal((await call('adrianrasmussen.com')).status, V2_LAUNCHED ? 200 : 404);
     const host = 'v2.adrian-website-421.pages.dev';
     const body: any = await (await call(host)).json();
     assert.equal(body.words[0].id, id);

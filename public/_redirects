@@ -80,6 +80,31 @@
 /creations/oracle-cards                          https://mandalacodes.com/oracle/universal-language          301
 
 # ============================================================
+# Before launch, version 2 stood at /v2 (workers/v2-mount.js, which answers
+# first while it is up). Links people kept from then still open. Page
+# addresses only: version 2's own files really do live under /v2/.
+# ============================================================
+/v2                 /                    302
+/v2/creations       /creations           302
+/v2/creations/*     /creations/:splat    302
+/v2/room/*          /room/:splat         302
+/v2/gallery         /gallery             302
+/v2/making          /making              302
+/v2/commission      /commission          302
+/v2/commission/*    /commission/:splat   302
+/v2/about           /about               302
+/v2/atlas           /atlas               302
+/v2/studio          /studio              302
+/v2/wall/*          /wall/:splat         302
+/v2/words           /words               302
+/v2/writings        /writings            302
+/v2/writings/*      /writings/:splat     302
+/v2/poetry          /poetry              302
+/v2/poetry/*        /poetry/:splat       302
+/v2/inquire         /inquire             302
+/v2/door            /door                302
+
+# ============================================================
 # Codes engraved in wood are /Q/<code> (functions/Q/[code].js).
 # Someone typing one by hand may use a small q. PERMANENT.
 # ============================================================

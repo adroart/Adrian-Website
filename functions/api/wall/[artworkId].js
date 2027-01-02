@@ -47,6 +47,7 @@ import {
   keeperRemoveLink,
   writeToGuest,
 } from '../_lib/pieceWall.js';
+import { tellStudioOfWords } from '../_lib/caretakerDoor.js';
 import { tellKeeperOfFire } from '../_lib/fireLetters.js';
 import { answerGuestLetters } from '../_lib/guestWays.js';
 import { gatherWords, readMandalaWords } from '../_lib/mandalaWords.js';
@@ -91,9 +92,9 @@ function exact(body) {
     && keys.every((k) => fields.required.includes(k) || fields.optional.includes(k));
 }
 
-/** Lets the keeper know their fire was fed, after the answer has gone back to the person who fed it. */
-function letterAfter(waitUntil, env, input) {
-  const letter = tellKeeperOfFire(env, input);
+/** Lets the keeper know their fire was fed, and the studio that there are new words, after the answer has gone back. */
+function letterAfter(waitUntil, env, { origin, studio = false, ...input }) {
+  const letter = Promise.all([tellKeeperOfFire(env, input), studio ? null : tellStudioOfWords(env, { artworkId: input.publicCode, origin })]);
   if (typeof waitUntil === 'function') waitUntil(letter);
   return letter;
 }
@@ -167,7 +168,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
           ipHash: await ipHashFor(clientIp(request), env),
           now,
         });
-        if (result.id) letterAfter(waitUntil, env, { publicCode: artworkId, now });
+        if (result.id) letterAfter(waitUntil, env, { publicCode: artworkId, now, origin });
       } else {
         const guestId = await guestIdFor(token);
         if (!guestId) return jsonResponse({ error: 'invalid_input' }, { status: 400 }, request, env);
@@ -193,7 +194,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
         studio,
         now,
       });
-      letterAfter(waitUntil, env, { publicCode: artworkId, by: auth.userId, now });
+      letterAfter(waitUntil, env, { publicCode: artworkId, by: auth.userId, now, origin, studio });
     } else if (body.action === 'remove') {
       result = await removeOwnWallPost(env, { userId: auth.userId, postId: body.postId, now });
     } else if (body.action === 'flag') {

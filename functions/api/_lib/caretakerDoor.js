@@ -19,6 +19,7 @@
  */
 
 import { findStaticArtwork } from './artworkCatalog.js';
+import { mayWriteTo } from './signInLimits.js';
 import { markLegacy } from './legacyPieces.js';
 import { ERASED_EMAIL } from './personalDataErasure.js';
 
@@ -194,33 +195,55 @@ export async function keepDoorRequest(env, request, {
   return { kept: true, id };
 }
 
-/**
- * Where the studio's "someone wrote through the door" note goes. PLACEHOLDER:
- * Adrian has not chosen the address yet. Until he does, no note is sent and
- * requests wait quietly at /admin/door. The environment value
- * ARTIST_NOTIFY_EMAIL, when set, wins over this.
- */
-export const STUDIO_NOTIFY_EMAIL_PLACEHOLDER = null;
+/** Where short notes to the studio go: the address on every page. ARTIST_NOTIFY_EMAIL, when set, wins over it. */
+const STUDIO_NOTE_TO = 'hello@adrianrasmussen.com';
 
-/** A short private note to Adrian that a request came in. Names nothing about the sender. */
-export async function notifyStudio(env, fetcher = fetch) {
-  const to = env?.ARTIST_NOTIFY_EMAIL || STUDIO_NOTIFY_EMAIL_PLACEHOLDER;
-  if (!env?.RESEND_API_KEY || !to) return false;
+async function sendStudioNote(env, { subject, text }, fetcher = fetch) {
+  if (!env?.RESEND_API_KEY) return false;
   try {
     const response = await fetcher('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: `Adrian Rasmussen Art <${env.RESEND_FROM_EMAIL || 'noreply@adrianrasmussen.com'}>`,
-        to: [to],
-        subject: 'Someone wrote through the door',
-        text: 'Someone who may live with one of your pieces wrote to you. Open the studio, Collector sales, The door.',
+        to: [env.ARTIST_NOTIFY_EMAIL || STUDIO_NOTE_TO],
+        subject,
+        text,
       }),
     });
     return response.ok;
   } catch {
     return false;
   }
+}
+
+/** A short private note to Adrian that a request came in. Names nothing about the sender. */
+export function notifyStudio(env, fetcher = fetch) {
+  return sendStudioNote(env, {
+    subject: 'Someone wrote through the door',
+    text: 'Someone who may live with one of your pieces wrote to you. Open the studio, Collector sales, The door.',
+  }, fetcher);
+}
+
+/** At most this many notes a day, so a flood of words is never a flood of mail. */
+const WORDS_NOTES_A_DAY = 5;
+
+/**
+ * Anyone may leave words on a piece and they show at once (G89), so Adrian is
+ * told, and can take abuse down. The note never carries the words or the name.
+ */
+export async function tellStudioOfWords(env, { artworkId, origin }, fetcher = fetch) {
+  const title = findStaticArtwork(artworkId)?.title;
+  if (!title) return false; // A held piece's own fire: its keeper looks after it, and is told.
+  try {
+    if (!env?.RESEND_API_KEY || !await mayWriteTo(env, 'words-note', 'studio', WORDS_NOTES_A_DAY)) return false;
+  } catch {
+    return false;
+  }
+  return sendStudioNote(env, {
+    subject: 'Someone left words on a piece',
+    text: `New words on ${title}. Read them, or take them down if they are abuse: ${origin}/admin/words\n\nYou get at most ${WORDS_NOTES_A_DAY} of these a day, so there may be more there.`,
+  }, fetcher);
 }
 
 function view(row) {
