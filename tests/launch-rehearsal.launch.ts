@@ -82,6 +82,16 @@ test.describe('launch rehearsal: what the public sees', () => {
     });
   }
 
+  test('the dream board opens on the pieces while nobody has shared a dream', async ({ page }) => {
+    await open(page, '/atlas');
+    const board = page.locator('[data-v2="dream-board"]');
+    await board.scrollIntoViewIfNeeded();
+    await expect(board.locator('[data-board-list] > li').first()).toBeVisible();
+    await expect(board.locator('[data-board-empty]')).toHaveCount(0);
+    await board.locator('[data-board-view="dreams"]').click();
+    await expect(board.locator('[data-board-empty]')).toBeVisible();
+  });
+
   // A shared link shows the head the build wrote; the open page shows its own. They must say the same.
   test('the heads written for shared links match the pages', async ({ page }) => {
     const roomsOnce = v2RouteMeta().filter((r) => !r.passage && !r.path.startsWith('room/'));
