@@ -21,7 +21,7 @@ const PrivacyPolicy: React.FC = () => {
             You can leave words on a piece without an account. They are public, with the name and the Instagram you choose to show, or with neither. If you give an email it is never shown. It only lets someone write to you through the site, and only after you say yes from your own inbox.
           </p>
           <p>
-            Words left on a piece are meant to stay with it. You can take yours down from the same phone or computer you wrote them on, and you can ask us to take them down at any time. We take down abuse.
+            Words left on a piece are meant to stay with it. You can add to yours later, from the same phone or computer or from your account, but the site has no button to erase them. If you need them taken down, write to us. We take down abuse.
           </p>
           <p>
             To stop floods of messages we keep a scrambled form of the internet address they came from. It cannot be turned back into your address by reading it, and it is never shown.
