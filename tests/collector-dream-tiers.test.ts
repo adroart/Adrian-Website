@@ -578,6 +578,9 @@ describe('collector dream tiers (migration 042)', () => {
     const priorFlag = LAUNCH_FLAGS.livingLegacy;
     LAUNCH_FLAGS.livingLegacy = true;
     t.after(() => { LAUNCH_FLAGS.livingLegacy = priorFlag; });
+    // The endpoint reads the real clock, so pin it outside the keeper's
+    // birthday window; the last assertion needs the words to be locked.
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-08-02T00:00:00.000Z') });
     const db = database();
     try {
       const env = { DB: d1(db) };
